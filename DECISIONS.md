@@ -752,3 +752,67 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   federation "inline bootstrap from qat init" is realized as: `--shell` writes `qat.federate.js`
   and `qat dev` / `qat compress` inline the boot from it into index.html (D64), so the inlined
   code always matches the installed `@qat/federate` instead of being a copy frozen at init time.
+
+## 2026-10-19 · Phase 4 toolchain (sources: main spec §9, additions §2 and §5.3, fix prompt B10/B11, the owner's Phase 4 message)
+
+- **D84 — `qat dev`.** A node `http` server, no bundle: per-file transforms cached by mtime;
+  node_modules through an import map injected before any module (`/@modules/<pkg>/…` for ESM;
+  CommonJS pre-bundled once by esbuild with named-export wrappers into `node_modules/.qat/deps`,
+  re-done when the lockfile or the package set changes); `?import` turns CSS, JSON and assets
+  imported from JS into modules; `--proxy prefix=url` (repeatable); single-page fallback to
+  index.html; CORS on every response. Cold start on examples/shop: 12–15 ms (target < 100 ms,
+  asserted in `packages/toolchain/test/dev.test.ts`).
+- **D85 — HMR mechanism.** The compiler's dev output (`hmr: true`) wraps each named component in
+  `hot.c(url, name, impl, signature)` and each `state` in `hot.s(name, initializerKind, make)` /
+  module state in `hot.m`; plain `.js` modules get `export const x = store(…)`/`signal(…)`
+  instrumented as `hot.store`/`hot.signal` (keyed by file and export name). A swapped instance
+  lives between two stable comment markers: the swap disposes its owner (effects, `watch`, loads,
+  listeners — the normal unmount path), removes its DOM, and runs setup again in a new owner whose
+  mount hooks run after insertion; the old wrapper identity stays, so parents, the router and
+  `keep` caches hold the same function. A store keeps its signals; its actions and derived read
+  the live definition (derived recompute on swap). The server decides the kind from the previous
+  and new transform (only the `_hot$css` call differs → `style`), walks importers up to the first
+  module that can absorb a change (a hot component module, `routes.js`, a module whose exports are
+  all instrumented store/signal), and versions the chain (`?t=`) so re-executed boundaries import
+  the new code. The router's dev hook (behind `import.meta.env.DEV` and the dev client's flag,
+  stripped from builds) swaps a re-executed table into the live router, reusing each level whose
+  path, depth and module are unchanged. Layouts re-rendered by a swap refill their outlet through
+  a host hook (`Symbol.for('qat.hot')`). Focus (by id) and scroll are restored.
+- **D86 — HMR latency.** Files the page uses are also watched directly (kqueue): the recursive
+  watcher (FSEvents) batches quick successive writes into ~40 ms. The §2.4 matrix waits for network
+  idle before each edit, since right after a load the router's viewport prefetch is still
+  evaluating page modules on the main thread; measured from the file write to the applied update:
+  4–18 ms on examples/shop, 6–14 ms over two hops across federation. A kept page that is not in the
+  document when its component is swapped keeps its old version until the next swap.
+- **D87 — Package builds define `import.meta.env.DEV` as false** in `dist/min` (what size-limit
+  measures and what compress inlines), so dev-only branches cost 0 B; `dist/` keeps them for
+  `qat dev`. Router min with the dev hooks present in `dist/`: 2,687 B.
+- **D88 — `qat compress`.** Rolldown with a `qat` plugin (the compiler with `extractCss`, the route
+  compiler, env checks, CSS and asset loaders); `qat` and `@qat/*` in one `qat` chunk; CSS per chunk
+  keyed by the chunk's modules (file names are not final in `renderChunk`), the entry route's CSS
+  inlined, a lazy chunk's loaded next to it via `import.meta.url`; `manifest.json`;
+  `--sourcemap [hidden]`; `--analyze`; `--out`, `--mode`. examples/shop: 15 chunks, 0.1–0.4 s,
+  initial route JS 10.42 kB gzip (≤ 15 kB); 10k lines / 100 routes: 0.35–0.5 s (< 5 s).
+- **D89 — Env.** `.env`, `.env.local`, `.env.<mode>`, `.env.<mode>.local`; the browser sees
+  `MODE`, `DEV`, `PROD` and `PUBLIC_*` only; `QX-ENV-UNKNOWN` (a name no file defines) and
+  `QX-ENV-PRIVATE` (a non-public name in client code) are compile errors in `.qx`, `.tsx`, `.ts`,
+  `.js` and `routes.js`; `env.d.ts` is generated; dev prepends `import.meta.env = {…}` to a module
+  that reads it, compress defines the values.
+- **D90 — Plugins.** `package.json#qat.plugins` (D61's sibling convention): Vite plugin factories
+  with options. The adapter gives Vite plugins a resolved config with `createResolver` (resolving
+  `exports` with custom conditions — Tailwind's `style`), honors `apply`/`enforce`/hook filters,
+  `configureServer` (connect-style middlewares), `transformIndexHtml`, and `addWatchFile` (a
+  stylesheet built from sources is rebuilt when they change). Bare specifiers a plugin resolves are
+  served as `/@id/<id>` in dev. In compress the same plugins run in Rolldown; CSS ids are left to
+  the CSS pipeline so CSS plugins see CSS in both. `@tailwindcss/vite` imports `vite`, so the
+  example installs it as the peer; qat never runs it. Verified: Tailwind v4 and unplugin-icons, in
+  dev (including a class added while running) and from dist/.
+- **D91 — Stylesheets (additions §5.3).** `sass-embedded`, `postcss` and `tailwindcss` are
+  optional peers, resolved from the project's own node_modules only (not `NODE_PATH`), with an
+  error naming the package or the missing `postcss.config.js`; `<style lang="…">` and `@apply` are
+  preprocessed before the compiler scopes the block, in dev and compress alike; a preprocessing
+  error is an overlay (`QX-STYLE-PREPROCESS`). Lightning CSS reads the project's browserslist.
+  Scoping stays D22 (the attribute on each selector's last compound).
+- **D92 — Fix found on the way:** CSS of lazy chunks was not in `manifest.json` (and the entry's
+  inlined CSS was also written as a file); both fixed with tests. The shop gained a small `Likes`
+  counter on the home page (the HMR matrix's subject).
