@@ -39,9 +39,15 @@ const NONE: unknown = {}
 
 // Each binder is one render effect holding the last value; the DOM is written only on change.
 
-/** `fn` is a getter (one render effect holding the last value) or a value that cannot change (set once, no effect) */
-function bindValue(fn: unknown, set: (v: unknown, prev: unknown) => unknown): void {
-  typeof fn == 'function' ? renderEffect((prev) => set(fn(), prev), NONE) : set(fn, NONE)
+/** a binder's value: the getter's result, or the plain value */
+const val = (fn: unknown) => (typeof fn == 'function' ? fn() : fn)
+
+/**
+ * `fn` is a getter (one render effect holding the last value) or a value that cannot change
+ * (written once, no effect). `write` reads `fn` itself, so a binder costs one closure.
+ */
+function bindValue(fn: unknown, write: (prev: any) => unknown): void {
+  typeof fn == 'function' ? renderEffect(write, NONE) : write(NONE)
 }
 
 /**
@@ -49,7 +55,7 @@ function bindValue(fn: unknown, set: (v: unknown, prev: unknown) => unknown): vo
  * @example attr(a, 'href', () => url())
  */
 export function attr(el: Element, name: string, fn: unknown): void {
-  bindValue(fn, (v, prev) => (v !== prev && R.setAttribute(el, name, str(v)), v))
+  bindValue(fn, (prev, v = val(fn)) => (v !== prev && R.setAttribute(el, name, str(v)), v))
 }
 
 /**
@@ -57,7 +63,7 @@ export function attr(el: Element, name: string, fn: unknown): void {
  * @example prop(input, 'value', () => name())
  */
 export function prop(el: Element, name: string, fn: unknown): void {
-  bindValue(fn, (v, prev) => (v !== prev && R.setProperty(el, name, v), v))
+  bindValue(fn, (prev, v = val(fn)) => (v !== prev && R.setProperty(el, name, v), v))
 }
 
 /**
@@ -67,9 +73,10 @@ export function prop(el: Element, name: string, fn: unknown): void {
  * @example toggleClass(li, 'done', () => todo.done); toggleClass(b, 'size', () => size)
  */
 export function toggleClass(el: Element, name: string, fn: unknown): void {
-  bindValue(fn, (v, prev: any) => {
+  bindValue(fn, (prev, v: any = val(fn)) => {
     v = v ? (typeof v == 'string' ? name + '-' + v : name) : ''
-    v !== prev && (prev.trim && prev && R.setClass(el, prev, false), v && R.setClass(el, v as string, true))
+    // (prev[0]: a non-empty class name, not the initial sentinel)
+    v !== prev && (prev[0] && R.setClass(el, prev, false), v && R.setClass(el, v as string, true))
     return v
   })
 }
@@ -79,7 +86,7 @@ export function toggleClass(el: Element, name: string, fn: unknown): void {
  * @example style(div, 'color', () => color())
  */
 export function style(el: Element, name: string, fn: unknown): void {
-  bindValue(fn, (v, prev) => (v !== prev && R.setStyle(el, name, str(v)), v))
+  bindValue(fn, (prev, v = val(fn)) => (v !== prev && R.setStyle(el, name, str(v)), v))
 }
 
 // (contextmenu and beforeinput attach directly: D45)

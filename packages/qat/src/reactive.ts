@@ -510,7 +510,7 @@ export function component<P, R>(Comp: (props: P) => R, props: P): R {
     const hooks: (() => void)[] = (Hooks = [])
     try {
       const r: any = runWithOwner(new Owner(), () => Comp(props || ({} as P)))
-      if (r?.then) throw Error('async setup') // (compiled code reports QX-ASYNC-SETUP with the fix)
+      if (r?.then) throw Error('async') // an async component (compiled code reports QX-ASYNC-SETUP with the fix)
       Mounts!.push(...hooks)
       return r
     } finally {

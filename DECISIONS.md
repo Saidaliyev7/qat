@@ -544,3 +544,9 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   content is RCDATA: `<!>` markers would be text). `x.set(…)`/`x.update(…)` on an imported or local
   signal are calls on the signal, never unwrapped by `u()`.
 - **Note:** the repository's main spec (CLAUDE.md §6) has no "TanStack note"; nothing to apply.
+- **D55 — Binders cost one closure again (D35 follow-up).** The Phase 3 benchmark pass found run
+  memory up 86 KB (`.qx` app 1.103× Solid, over the 1.10 budget): D35's plain-value support had
+  given every getter binder two closures (a per-call setter and the effect wrapper). Each binder's
+  closure now reads its value itself (`v = val(fn)`) and is the render effect's function: one
+  closure, as before D35 (run memory 3.136 MB = Phase 2b's). Core 4,098 B, paid for by the runtime
+  "async" message (the compiler's `QX-ASYNC-SETUP` carries the explanation and fix).
