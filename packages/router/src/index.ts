@@ -67,7 +67,8 @@ interface Level {
   _c: Comp
   _data: Signal<unknown>
   _key: string
-  _err?: [unknown, () => void]
+  /** a catch level: its props */
+  _err?: { error: unknown; retry: () => void }
 }
 
 export const page = (c: Loader, o: PageOptions = {}): Def => ({ _c: c, _o: o })
@@ -89,6 +90,8 @@ export const params = (): Record<string, string> => new Proxy({}, { get: (_, k: 
 const at = (h: string | URL) => new URL(h, location.href)
 
 /** a URL search param as a signal: reading tracks navigations; writing updates the URL (replace) */
+export function query(name: string, fallback: string): Signal<string>
+export function query(name: string, fallback: number): Signal<number>
 export function query<T extends string | number>(name: string, fallback: T): Signal<T> {
   const r = active
   const s: any = computed(() => {
@@ -147,15 +150,16 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
   const toward = signal<Route | null>(null)
   const pending: any = computed(() => !!toward())
   pending.to = toward
-  const hooks: ((from: Route, to: Route) => void | false)[] = []
+  const hooks = new Set<(from: Route, to: Route) => void | false>()
   const kept = new Map<Def, Map<string, [Node[], () => void, number[]]>>()
-  const early = new Map<string, Promise<unknown>[]>()
+  /** prefetched loads (with their controller, which the navigation that adopts them takes over) */
+  const early = new Map<string, [Promise<unknown>[], AbortController]>()
   let ctrl: AbortController | undefined
 
   /** the loads of a chain: one promise per level, all started now */
   const prepare = (chain: Def[], p: Record<string, string>, url: URL, signal: AbortSignal) => {
     const data: Promise<unknown>[] = []
-    chain.forEach((d, i) => (data[i] = Promise.resolve().then(() => d._o.load?.({ params: p, query: url.searchParams, signal, parent: () => data[i - 1] }))))
+    chain.forEach((d, i) => (data[i] = (async () => d._o.load?.({ params: p, query: url.searchParams, signal, parent: () => data[i - 1] }))()))
     return data
   }
   const match = (url: URL): [Compiled | undefined, Record<string, string>] => {
@@ -170,7 +174,7 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
   async function go(url: URL, mode: number, missing?: boolean): Promise<void> {
     const [r, p] = missing ? [star, {}] : match(url)
     const to: Route = { path: r?._path ?? '', params: p, url }
-    if (mode && hooks.some((h) => h(untrack(route), to) === false)) return
+    if (mode) for (const h of hooks) if (h(untrack(route), to) === false) return
     ctrl?.abort()
     const c = (ctrl = new AbortController())
     toward.set(to)
@@ -179,7 +183,7 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
     const last = chain.length - 1
     let comps: Comp[] | undefined
     /** a level, reusing the previous instance of the same layout (or the same keyed page) */
-    const lvl = (d: Def, i: number, v?: unknown, err?: [unknown, () => void]): Level => {
+    const lvl = (d: Def, i: number, v?: unknown, err?: Level['_err']): Level => {
       const keep: any = d._o.keep
       const key = err ? '!' : i < last ? '' : keep?.key ? keep.key(p) : url.pathname + url.search
       const old = prev[i]
@@ -189,8 +193,10 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
     try {
       for (const d of chain) if (d._g && !(await d._g[0]())) throw redirect(d._g[1])
       const mods = Promise.all(chain.map((d) => modOf(d._c)))
-      const data = early.get(url.href) ?? prepare(chain, p, url, c.signal)
+      const pre = early.get(url.href)
       early.delete(url.href)
+      if (pre) c.signal.onabort = () => pre[1].abort()
+      const data = pre?.[0] ?? prepare(chain, p, url, c.signal)
       comps = await mods
       // a deferred page renders at once: its data is { loading } until the load settles
       const values = await Promise.all(data.map((x, i) => (chain[i]._o.defer ? { loading: true } : x)))
@@ -210,7 +216,7 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
       k = Math.max(k, 0)
       const comp = await modOf(loader)
       comps = [...(comps ?? []).slice(0, k), comp]
-      commit([...chain.slice(0, k).map((d, i) => lvl(d, i)), lvl(chain[k] ?? page(loader), k, undefined, [e, () => go(at(location.href), 2)])], to, url, mode)
+      commit([...chain.slice(0, k).map((d, i) => lvl(d, i)), lvl(chain[k] ?? page(loader), k, undefined, { error: e, retry: () => go(at(location.href), 2) })], to, url, mode)
     } finally {
       if (c == ctrl) toward.set(null)
     }
@@ -220,7 +226,7 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
     if (mode) history.replaceState({ ...history.state, y: scrollY }, ''), history[mode == 1 ? 'pushState' : 'replaceState']({}, '', url)
     const apply = () =>
       transition(() => (route.set(to), levels.set(next))).then(() => {
-        mode ? (url.hash ? document.getElementById(url.hash.slice(1))?.scrollIntoView() : scrollTo(0, 0)) : scrollTo(0, history.state?.y ?? 0)
+        mode ? (url.hash ? document.getElementById(url.hash.slice(1))?.scrollIntoView() : scrollTo(0, 0)) : scrollTo(0, history.state?.y) // (undefined scrolls to 0)
         document.querySelectorAll('a[href]').forEach((a) => io?.observe(a))
       })
     const vt = (document as any).startViewTransition
@@ -235,7 +241,7 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
       return (
         L &&
         untrack(() => {
-          const props = { get data() { return L._data() }, error: L._err?.[0], retry: L._err?.[1] }
+          const props = { get data() { return L._data() }, ...L._err }
           const keep: any = !L._err && L._d._o.keep
           if (!keep) return mount(L, props, i)
           let cache = kept.get(L._d)
@@ -246,7 +252,7 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
           cache.set(L._key, hit)
           for (const [k, v] of cache) if (cache.size > (keep.max || 5) && k != L._key) v[1](), cache.delete(k)
           const [nodes, , tops] = hit
-          queueMicrotask(() => nodes.forEach((n: any, j) => (n.scrollTop = tops[j] ?? 0)))
+          queueMicrotask(() => nodes.forEach((n: any, j) => (n.scrollTop = tops[j])))
           onCleanup(() => nodes.forEach((n: any, j) => (tops[j] = n.scrollTop)))
           return nodes
         })
@@ -254,31 +260,38 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
     }
   }
 
-  function mount(L: Level, props: object, i: number) {
-    const content = component(L._c, props)
-    if (L._d._k && !L._err)
-      for (const n of [content].flat(9) as Element[]) {
-        const out = n.localName == OUTLET ? n : n.querySelector?.(OUTLET)
-        if (out) return insert(out, slot(i + 1) as any), content
-      }
-    return content
-  }
+  // the outlet is filled inside the layout component (its owner), so its pages inject what it provides
+  const mount = (L: Level, props: object, i: number) =>
+    component((p: object) => {
+      const content = L._c(p)
+      if (L._d._k && !L._err)
+        for (const n of [content].flat(9) as Element[]) {
+          const out = n.localName == OUTLET ? n : n.querySelector?.(OUTLET)
+          if (out) return insert(out, slot(i + 1) as any), content
+        }
+      return content
+    }, props)
 
   /** modules and loads for `href`, reused by the navigation that follows (for 30 s) */
   const prefetch = (href: string) => {
     const url = at(href)
     const [r, p] = match(url)
     if (!r || early.has(url.href) || r._chain.some((d) => d._o.prefetch === false || d._g)) return
-    r._chain.forEach((d) => modOf(d._c))
-    early.set(url.href, prepare(r._chain, p, url, new AbortController().signal))
+    preload(href)
+    const ac = new AbortController()
+    const data = prepare(r._chain, p, url, ac.signal)
+    data.forEach((x) => x.catch(() => {})) // a failure is the navigation's to report
+    early.set(url.href, [data, ac])
     setTimeout(() => early.delete(url.href), 3e4)
   }
-  const io = self.IntersectionObserver && new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && prefetch((e.target as HTMLAnchorElement).href)))
+  /** modules only (no loads) for links entering the viewport: a list of links must not fetch every page's data */
+  const preload = (href: string) => match(at(href))[0]?._chain.forEach((d) => d._o.prefetch !== false && modOf(d._c))
+  const io = self.IntersectionObserver && new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && preload((e.target as HTMLAnchorElement).href)))
 
   const link = (e: MouseEvent) => {
     const a = (e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null
     if (!a || a.origin != location.origin || a.matches('[data-no-router],[download],[target]:not([target=_self])')) return
-    if (e.type != 'click') return prefetch(a.href)
+    if (e.type > 'm') return prefetch(a.href) // mouseover (the only other event)
     if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     e.preventDefault()
     go(at(a.href), a.href == location.href ? 2 : 1)
@@ -298,7 +311,7 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
   view.navigate = (to, o = {}) => go(at(to), o.replace ? 2 : 1)
   view.pending = pending
   view.route = route
-  view.onNavigate = (fn) => (hooks.push(fn), () => void hooks.splice(hooks.indexOf(fn), 1))
+  view.onNavigate = (fn) => (hooks.add(fn), () => void hooks.delete(fn))
   view.prefetch = prefetch
   return view
 }

@@ -1,0 +1,39 @@
+// The route table (main spec §7). Page and layout files are split points; `to` (typed links) and
+// routes.d.ts are generated from this table by @qat/compiler.
+import { guard, layout, notFound, page, redirect, router } from '@qat/router'
+import { api } from './api.js'
+import { cart } from './stores/cart.js'
+
+export default router(
+  {
+    '/': layout('./layouts/shell.qx', {
+      '/': page('./pages/home.qx', { load: ({ signal }) => api.featured(signal) }),
+      '/products': layout(
+        './layouts/catalog.qx',
+        {
+          '/': page('./pages/products/list.qx', { load: ({ signal }) => api.products(signal) }),
+          '/:id': page('./pages/products/detail.qx', {
+            // runs in parallel with the layout's load; parent() joins it for the category
+            load: async ({ params, signal, parent }) => {
+              const [product, cats] = await Promise.all([api.product(params.id, signal), parent()])
+              if (!product) throw notFound()
+              return { product, category: cats.find((c) => c.id === product.category) }
+            },
+            keep: { max: 2 },
+            catch: './pages/product-error.qx',
+          }),
+        },
+        { load: ({ signal }) => api.categories(signal) },
+      ),
+      '/sale': page('./pages/home.qx', {
+        load: () => {
+          throw redirect('/products')
+        },
+      }),
+      '/cart': page('./pages/cart.tsx'),
+      '/checkout': guard(() => cart.count() > 0, page('./pages/checkout.qx'), { redirect: '/cart' }),
+      '/done': page('./pages/done.qx'),
+    }, { catch: './pages/error.qx' }),
+    '*': page('./pages/404.qx'),
+  },
+)

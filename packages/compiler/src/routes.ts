@@ -86,7 +86,7 @@ export function compileRoutes(source: string, options: { filename?: string } = {
   for (const rt of routes) {
     let o = tree
     rt.name.slice(0, -1).forEach((k) => (o = o[k] ??= {}))
-    o[rt.name[rt.name.length - 1]] = rt
+    o[rt.name[rt.name.length - 1]] ??= rt // a page file used by two routes is named after the first
   }
   const pathExpr = (rt: RouteInfo) =>
     '`' + rt.path.replace(/\/\*\*$/, '').replace(/[`$\\]/g, '\\$&').replace(/:(\w+)/g, (_, k) => '${encodeURIComponent(p.' + k + ')}') + '`'

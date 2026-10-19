@@ -6,69 +6,79 @@ import { Head, head } from '../src'
 const el = (html: string) => () => template(html)()
 const titles = () => [...document.head.querySelectorAll('title')].map((t) => t.textContent)
 const metas = (name: string) => [...document.head.querySelectorAll(`meta[name="${name}"]`)].map((m) => m.getAttribute('content'))
+/** head updates land after the current update (a microtask) */
+const tick = () => Promise.resolve()
 
 beforeEach(() => {
   document.head.innerHTML = '<title>Shop</title><meta name="description" content="site">'
   document.body.innerHTML = ''
-  head.clear()
+  head.length = 0
 })
 
 const page = (title: string, desc?: string) => () =>
   component(Head, { children: () => [el(`<title>${title}</title>`)(), ...(desc ? [el(`<meta name="description" content="${desc}">`)()] : [])] })
 
 describe('<Head>', () => {
-  it('title is single, meta by name; restored on unmount', () => {
+  it('title is single, meta by name; restored on unmount', async () => {
     const dispose = render(page('Cart', 'your cart'), document.body)
+    await tick()
     expect(titles()).toEqual(['Cart'])
     expect(metas('description')).toEqual(['your cart'])
     dispose()
+    await tick()
     expect(titles()).toEqual(['Shop'])
     expect(metas('description')).toEqual(['site'])
   })
-  it('the deepest mounted wins; unmounting it restores the outer one', () => {
+  it('the deepest mounted wins; unmounting it restores the outer one', async () => {
     const inner = signal(true)
-    const dispose = render(
-      () => [component(Head, { children: () => el('<title>Layout</title>')() }), branch(() => (inner() ? 0 : -1), [page('Product')])],
-      document.body,
-    )
+    const dispose = render(() => [component(Head, { children: () => el('<title>Layout</title>')() }), branch(() => (inner() ? 0 : -1), [page('Product')])], document.body)
+    await tick()
     expect(titles()).toEqual(['Product'])
     inner.set(false)
+    await tick()
     expect(titles()).toEqual(['Layout'])
     dispose()
+    await tick()
     expect(titles()).toEqual(['Shop'])
   })
-  it('reactive content', () => {
+  it('a <Head> whose page is detached (a hidden keep page) drops out until it is back', async () => {
+    const box = document.createElement('div')
+    document.body.append(box)
+    const dispose = render(page('Kept', 'kept page'), box)
+    await tick()
+    expect(metas('description')).toEqual(['kept page'])
+    box.remove() // what the router does to a kept page it hides
+    render(page('Other'), document.body)
+    await tick()
+    expect([titles(), metas('description')]).toEqual([['Other'], ['site']])
+    document.body.prepend(box) // shown again
+    render(() => component(Head, {}), document.body) // any head update re-evaluates
+    await tick()
+    expect(metas('description')).toEqual(['kept page'])
+    dispose()
+  })
+  it('reactive content', async () => {
     const name = signal('A')
-    const dispose = render(
-      () =>
-        component(Head, {
-          children: () => {
-            const t = el('<title></title>')() as Element
-            insert(t, name)
-            return t
-          },
-        }),
-      document.body,
-    )
+    const dispose = render(() => component(Head, { children: () => { const t = el('<title></title>')() as Element; insert(t, name); return t } }), document.body)
+    await tick()
     expect(document.title).toBe('A')
     name.set('B')
     expect(document.title).toBe('B')
     dispose()
   })
-  it('link by rel + href; elements without a key are just added', () => {
-    const dispose = render(
-      () => component(Head, { children: () => [el('<link rel="canonical" href="/a">')(), el('<link rel="canonical" href="/a">')(), el('<script type="ld+json">{}</script>')()] }),
-      document.body,
-    )
+  it('link by rel + href; elements without a key are just added', async () => {
+    const dispose = render(() => component(Head, { children: () => [el('<link rel="canonical" href="/a">')(), el('<link rel="canonical" href="/a">')(), el('<script type="ld+json">{}</script>')()] }), document.body)
+    await tick()
     expect(document.head.querySelectorAll('link[rel=canonical]').length).toBe(1)
     expect(document.head.querySelectorAll('script').length).toBe(1)
     dispose()
+    await tick()
     expect(document.head.querySelectorAll('link, script').length).toBe(0)
   })
-  it('the stacks are inspectable (for a future string renderer)', () => {
+  it('the mounted heads are inspectable (for a future string renderer)', async () => {
     const dispose = render(page('X', 'd'), document.body)
-    expect([...head.keys()].filter((k) => typeof k === 'string')).toEqual(['TITLE', 'METAdescription'])
-    expect(head.get('TITLE')!.map((t) => t.textContent)).toEqual(['Shop', 'X'])
+    await tick()
+    expect(head.map(([, els]) => els.map((e) => e.outerHTML))).toEqual([['<title>Shop</title>', '<meta name="description" content="site">'], ['<title>X</title>', '<meta name="description" content="d">']])
     dispose()
   })
 })

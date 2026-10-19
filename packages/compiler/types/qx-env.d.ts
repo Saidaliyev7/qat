@@ -11,7 +11,8 @@ export interface Load<T> {
   readonly data: T | undefined
   readonly error: unknown
   reload(): void
-  mutate(fn: (data: T | undefined) => T): void
+  /** optimistic: shows at once; a rejected `commit` rolls back */
+  mutate(fn: (data: T | undefined) => T, commit?: Promise<unknown> | (() => Promise<unknown>)): Promise<unknown> | undefined
 }
 export interface LoadOptions {
   key?: unknown

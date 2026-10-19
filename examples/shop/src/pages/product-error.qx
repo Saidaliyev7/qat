@@ -1,0 +1,10 @@
+// The product route's own catch: rendered when its load fails.
+export default function ProductError({ error, retry }: { error: Error; retry: () => void }) {
+  return (
+    <section class="product-error">
+      <h1>This product could not be loaded</h1>
+      <p class="error">{error.message}</p>
+      <button class="retry" on:click={retry}>Retry</button>
+    </section>
+  )
+}

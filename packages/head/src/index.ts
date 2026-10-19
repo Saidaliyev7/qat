@@ -7,34 +7,34 @@
  */
 import { onCleanup } from 'qat'
 
-/** the dedupe key: title, meta by name/property, link by rel + href; null: no dedupe */
-const keyOf = (e: Element, t = e.tagName, a = (n: string) => e.getAttribute(n)) =>
-  t == 'TITLE' ? t : t == 'META' ? t + (a('name') ?? a('property')) : t == 'LINK' ? t + a('rel') + a('href') : null
+/** the dedupe key: title, meta by name/property, link by rel + href; undefined: no dedupe */
+const keyOf = (e: Element): string | null | undefined =>
+  (({ TITLE: 't', META: e.getAttribute('name') ?? e.getAttribute('property'), LINK: e.getAttribute('rel')! + e.getAttribute('href') }) as Record<string, string | null>)[e.tagName]
 
-/** key → elements, last wins (the first are the page's own, if any); an element without a key is its own key */
-export const head = new Map<unknown, Element[]>()
+/**
+ * Every mounted `<Head>`, in mount order, as `[anchor, elements]`; the first entry is the page's own
+ * keyed elements. For each key the last element whose `<Head>` is in the document wins (one inside
+ * a hidden `keep` page drops out until it is shown again).
+ */
+export const head: [Node, Element[]][] = []
 
-export function Head(props: { children?: () => unknown }): null {
-  const h = document.head
+/** put the winners in document.head — after the current update, so pages it moved count */
+const refresh = () => {
+  const win = new Map<unknown, Element>()
+  for (const [a, els] of head) for (const e of els) e.remove(), a.isConnected && win.set(keyOf(e) ?? e, e)
+  document.head.append(...win.values())
+}
+
+export function Head(props: { children?: () => unknown }): Node {
+  head[0] ??= [document, [...document.head.children].filter(keyOf)]
   // elements only (whitespace text between them is dropped)
-  const els = [props.children?.()].flat(9).filter((n: any): n is Element => n?.tagName)
-  const keys = els.map((e) => {
-    const key = keyOf(e) ?? e
-    let s = head.get(key)
-    if (!s) head.set(key, (s = [...h.children].filter((x) => keyOf(x) == key)))
-    s.at(-1)?.remove()
-    h.append(e)
-    s.push(e)
-    return key
+  const entry: [Node, Element[]] = [new Comment(), [props.children?.()].flat(9).filter((n: any) => n?.tagName) as Element[]]
+  head.push(entry)
+  queueMicrotask(refresh)
+  onCleanup(() => {
+    head.splice(head.indexOf(entry), 1)
+    entry[1].forEach((e) => e.remove())
+    queueMicrotask(refresh)
   })
-  onCleanup(() =>
-    els.forEach((e, i) => {
-      const s = head.get(keys[i])!
-      const last = s.at(-1) == e
-      s.splice(s.indexOf(e), 1)
-      e.remove()
-      if (last && s.length) h.append(s.at(-1)!)
-    }),
-  )
-  return null
+  return entry[0]
 }

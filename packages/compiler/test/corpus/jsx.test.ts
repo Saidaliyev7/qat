@@ -84,6 +84,14 @@ export default function A({ id }: { id: string }) {
 }`).code
     for (const name of ['title', 'id', 'data-a', 'data-d', 'data-n']) expect(code).toContain(`attr(_p$1, '${name}', `)
   })
+  it('<title> and <textarea> content is text only: one binding, no markers (RCDATA)', async () => {
+    const src = 'export default function A() { let n = state(\'Kettle\'); return <div><title>{n} · `Shop` \\ $</title><b on:click={() => (n = \'Lamp\')}>x</b></div> }'
+    expect(qx(src).code).toContain("prop(_title$1, 'textContent', () => `${n()} · \\`Shop\\` \\\\ $`)")
+    const t = await app(src)
+    expect(t.q('title').textContent).toBe('Kettle · `Shop` \\ $')
+    t.q('b').click()
+    expect(t.q('title').textContent).toBe('Lamp · `Shop` \\ $')
+  })
   it('comments in JSX are dropped', async () => {
     const t = await one(`return <p>{/* note */}x</p>`)
     expect(t.html()).toBe('<p>x</p>')

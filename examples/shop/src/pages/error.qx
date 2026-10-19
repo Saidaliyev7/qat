@@ -1,0 +1,10 @@
+// The shell's catch: any load failure the page itself does not catch.
+export default function ShellError({ error, retry }: { error: Error; retry: () => void }) {
+  return (
+    <section class="shell-error">
+      <h1>Something went wrong</h1>
+      <p class="error">{error.message}</p>
+      <button class="retry" on:click={retry}>Retry</button>
+    </section>
+  )
+}

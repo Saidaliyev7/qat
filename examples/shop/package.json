@@ -1,0 +1,27 @@
+{
+  "name": "shop",
+  "private": true,
+  "type": "module",
+  "description": "The flagship example: nested routes, route loads, typed routes, keep, stores, load, forms, <Head>, one .tsx page.",
+  "scripts": {
+    "build": "node build.js",
+    "serve": "node serve.js",
+    "check": "qat check .",
+    "e2e": "node build.js && playwright test"
+  },
+  "dependencies": {
+    "qat": "workspace:*",
+    "@qat/router": "workspace:*",
+    "@qat/store": "workspace:*",
+    "@qat/load": "workspace:*",
+    "@qat/form": "workspace:*",
+    "@qat/head": "workspace:*"
+  },
+  "devDependencies": {
+    "@qat/compiler": "workspace:*",
+    "@qat/toolchain": "workspace:*",
+    "@playwright/test": "1.64.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^6.0.3"
+  }
+}

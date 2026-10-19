@@ -1,0 +1,38 @@
+// The product list: search bound to ?q= (query()), the catalog's scoped view mode, review counts
+// that share their load key with the product page.
+import { Head } from '@qat/head'
+import { query } from '@qat/router'
+import { to } from '../../routes.js'
+import { View } from '../../stores/view.js'
+import ReviewCount from '../../components/review-count.qx'
+
+type Product = { id: string; name: string; price: number }
+
+export default function List({ data }: { data: Product[] }) {
+  const q = query('q', '')
+  const view = inject<any>(View)
+  let shown = derived(data.filter((p) => p.name.toLowerCase().includes(q.toLowerCase())))
+  return (
+    <section>
+      <Head><title>Products · Qat Shop</title></Head>
+      <div class="toolbar">
+        <input class="search" type="search" placeholder="Search" value={q} on:input={(e) => q.set(e.currentTarget.value)} />
+        <button class="toggle" on:click={() => view.toggle()}>{view.mode}</button>
+      </div>
+      <ul class={'products ' + view.mode}>
+        {for (const p of shown)}
+          <li key={p.id}>
+            <a href={to.products.detail({ id: p.id })}>{p.name}</a> <span class="price">${p.price}</span> <ReviewCount id={p.id} />
+          </li>
+        {/for}
+      </ul>
+      <p class="more"><a href={to.products.detail({ id: 'slow' })}>A slow product</a> · <a href={to.products.detail({ id: 'broken' })}>A broken one</a></p>
+    </section>
+  )
+}
+
+<style>
+.toolbar { display: flex; gap: var(--gap); }
+.products.list li { display: block; }
+.products.grid { display: grid; grid-template-columns: repeat(2, 1fr); }
+</style>

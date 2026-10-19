@@ -354,6 +354,19 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     if (VOID.has(tag)) return html
     const kids = items(ctx, el.children)
     const inSvg = svg || tag === 'svg'
+    // <title>/<textarea> content is text only (RCDATA): no markers, one textContent binding
+    if ((tag === 'title' || tag === 'textarea') && kids.some((k) => k.kind !== 'text')) {
+      t.ref = true
+      queue.push((names) => {
+        const out: Code = [gen(`${ctx.core('prop')}(${names.get(t)}, 'textContent', () => \``, el.start)]
+        for (const k of kids)
+          if (k.kind === 'text') out.push(gen(k.text.replace(/[`\\]|\$\{/g, (c) => '\\' + c), k.node.start))
+          else if (k.kind === 'expr') out.push(gen('${', k.expr.start), ...p.print(k.expr), gen('}', k.expr.end))
+          else ctx.error('QX-PARSE', k.node, { message: `<${tag}> contains text only` })
+        return [...out, gen('`)', el.end)]
+      })
+      return html + `</${tag}>`
+    }
     if (kids.length === 1 && kids[0].kind !== 'text' && kids[0].kind !== 'element') {
       // the only child is dynamic: it becomes the element's whole content
       t.ref = true
