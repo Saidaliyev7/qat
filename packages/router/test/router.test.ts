@@ -159,7 +159,7 @@ describe('router', () => {
     off()
   })
   it('query(): reactive, and writing it updates the URL', async () => {
-    let q: ReturnType<typeof query<number>> | undefined
+    let q: import("qat").Signal<number> | undefined
     const r = router({ '/list': page(() => () => { q = query('page', 1); const p = el('<p></p>'); insert(p, () => 'page ' + q!()); return p }) })
     history.replaceState(null, '', '/list?page=3')
     start(r)
