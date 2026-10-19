@@ -378,3 +378,12 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   `typescriptServerPlugins`) join layer 3 with the compiler and toolchain. The CLI gains
   `qat check` with TypeScript (`--no-types` keeps the compiler-only check), `qat dts [--out]`
   (`<name>.qx.d.ts`, which plain `tsc` resolves for `import './x.qx'`) and `qat lsp`.
+- **D35 — Static attributes (owner item 4, time-boxed).** Compile-time constants fold into the
+  template with no binder: literals, `const` bindings initialized with one (`const SIZE = 3`), and
+  arithmetic/comparison/unary/conditional/template combinations of those, in attributes, text
+  children, `class:x` (→ `classList.add` once) and `style:x` (→ `style.setProperty` once). Zero
+  runtime bytes. **Open issue:** values that are static but not known at compile time (a non-keyed
+  `{for}` item, a function or class binding) still go through `attr(el, n, () => v)`, whose effect
+  D27 releases right after its first run (an allocation, no retained memory). The fix is binders
+  that accept a plain value (measured +24 B core: 4.066 → 4.090 kB); under D3 that needs an equal
+  removal, so it waits for the owner's call rather than a budget trade.

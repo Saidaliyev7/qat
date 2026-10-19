@@ -40,6 +40,32 @@ describe('jsx: static structure', () => {
   it('literal expressions are static text', () => {
     expect(qx(`export default function A() { return <p>{'a'}{1}{\`b\`}</p> }`).code).toContain(`'<p>a1b</p>'`)
   })
+  it('compile-time constants fold into the template (no binder, no effect)', async () => {
+    const src = `const SIZE = 3
+const KIND = 'box'
+export default function A() {
+  const label = \`size \${SIZE * 2}\`
+  const on = !false
+  return <p class={KIND} data-size={SIZE} title={label} hidden={!on} class:on={on} class:off={SIZE > 5 ? true : ''} style:width={SIZE + 'px'}>{label}!</p>
+}`
+    const code = qx(src).code
+    expect(code).toContain(`template('<p class="box" data-size="3" title="size 6">size 6!</p>')`)
+    expect(code).toContain(`.classList.add('on')`)
+    expect(code).toContain(`.style.setProperty('width', '3px')`)
+    expect(code).not.toMatch(/\b(attr|prop|toggleClass|style|insert)\(/)
+    const t = await app(src)
+    expect(t.html()).toBe('<p class="box on" data-size="3" title="size 6" style="width: 3px;">size 6!</p>')
+  })
+  it('what is not a compile-time constant keeps its binder', () => {
+    const code = qx(`import { X } from './x'
+export default function A({ id }: { id: string }) {
+  const { a } = { a: 'x' }
+  let n = state(1)
+  const d = derived(n + 1)
+  return <p title={X} id={id} data-a={a} data-d={d} data-n={n * 2} />
+}`).code
+    for (const name of ['title', 'id', 'data-a', 'data-d', 'data-n']) expect(code).toContain(`attr(_p$1, '${name}', `)
+  })
   it('comments in JSX are dropped', async () => {
     const t = await one(`return <p>{/* note */}x</p>`)
     expect(t.html()).toBe('<p>x</p>')

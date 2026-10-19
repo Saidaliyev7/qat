@@ -73,7 +73,7 @@ function items(ctx: Ctx, children: Node[]): Item[] {
     } else if (c.type === 'JSXExpressionContainer') {
       const e = c.expression
       if (e.type === 'JSXEmptyExpression') continue
-      const lit = staticText(e)
+      const lit = staticText(e, ctx)
       if (lit !== null) out.push({ kind: 'text', text: lit, node: c })
       else out.push({ kind: 'expr', node: c, expr: e })
     } else if (c.type === 'JSXElement') out.push({ kind: isComponentName(tagOf(c)) ? 'component' : 'element', node: c })
@@ -91,9 +91,74 @@ function items(ctx: Ctx, children: Node[]): Item[] {
   return merged
 }
 
-function staticText(e: Node): string | null {
+/** text of a compile-time constant string or number (folded into the template), else null */
+function staticText(e: Node, ctx?: Ctx): string | null {
   if (e.type === 'Literal' && (typeof e.value === 'string' || typeof e.value === 'number')) return String(e.value)
   if (e.type === 'TemplateLiteral' && !e.expressions.length) return e.quasis[0].value.cooked
+  const c = ctx && constant(ctx, e)
+  return c && (typeof c.v === 'string' || typeof c.v === 'number') ? String(c.v) : null
+}
+
+const BINARY: Partial<Record<string, (a: any, b: any) => unknown>> = {
+  '+': (a, b) => a + b,
+  '-': (a, b) => a - b,
+  '*': (a, b) => a * b,
+  '/': (a, b) => a / b,
+  '%': (a, b) => a % b,
+  '<': (a, b) => a < b,
+  '>': (a, b) => a > b,
+  '<=': (a, b) => a <= b,
+  '>=': (a, b) => a >= b,
+  '===': (a, b) => a === b,
+  '!==': (a, b) => a !== b,
+}
+
+/**
+ * The value of an expression known at compile time: literals, `const` bindings initialized with
+ * one (`const SIZE = 3`), and arithmetic, comparison, unary, conditional and template combinations.
+ */
+function constant(ctx: Ctx, e: Node, depth = 0): { v: unknown } | null {
+  if (depth > 8) return null
+  const k = (x: Node) => constant(ctx, x, depth + 1)
+  switch (e.type) {
+    case 'Literal':
+      return e.regex || typeof e.value === 'bigint' ? null : { v: e.value }
+    case 'ParenthesizedExpression':
+    case 'TSAsExpression':
+    case 'TSSatisfiesExpression':
+      return k(e.expression)
+    case 'Identifier': {
+      const b = ctx.binding(e)
+      if (!b || b.role || b.kind !== 'const' || !b.init || b.decl?.id !== b.id) return null
+      return k(b.init)
+    }
+    case 'TemplateLiteral': {
+      let v = e.quasis[0].value.cooked
+      for (let i = 0; i < e.expressions.length; i++) {
+        const x = k(e.expressions[i])
+        if (!x || (typeof x.v !== 'string' && typeof x.v !== 'number')) return null
+        v += String(x.v) + e.quasis[i + 1].value.cooked
+      }
+      return { v }
+    }
+    case 'UnaryExpression': {
+      const x = ['-', '+', '!'].includes(e.operator) && k(e.argument)
+      if (!x) return null
+      return { v: e.operator === '!' ? !x.v : e.operator === '-' ? -(x.v as number) : +(x.v as number) }
+    }
+    case 'BinaryExpression': {
+      const op = BINARY[e.operator]
+      const l = op && k(e.left)
+      const r = l && k(e.right)
+      if (!l || !r || ![l.v, r.v].every((v) => typeof v === 'string' || typeof v === 'number')) return null
+      if (!['+', '===', '!=='].includes(e.operator) && (typeof l.v !== 'number' || typeof r.v !== 'number')) return null
+      return { v: op!(l.v, r.v) }
+    }
+    case 'ConditionalExpression': {
+      const t = k(e.test)
+      return t && k(t.v ? e.consequent : e.alternate)
+    }
+  }
   return null
 }
 
@@ -390,9 +455,10 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       if (!value) return ' ' + name
       if (value.type === 'Literal') return ` ${name}="${escAttr(decodeEntities(String(value.value)))}"`
       if (!expr) return ''
-      const lit = staticText(expr)
+      const lit = staticText(expr, ctx)
       if (lit !== null && name !== 'value') return ` ${name}="${escAttr(lit)}"`
-      if (expr.type === 'Literal' && typeof expr.value === 'boolean') return expr.value ? ' ' + name : ''
+      const known = constant(ctx, expr)
+      if (known && typeof known.v === 'boolean') return known.v ? ' ' + name : ''
       if (name === 'style' && unparen(expr).type === 'ObjectExpression') {
         for (const prop of unparen(expr).properties as Node[]) {
           if (prop.type !== 'Property' || prop.computed) {
@@ -402,7 +468,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         }
         for (const prop of unparen(expr).properties as Node[]) {
           const k = prop.key.type === 'Identifier' ? prop.key.name : String(prop.key.value)
-          const lit2 = staticText(prop.value)
+          const lit2 = staticText(prop.value, ctx)
           if (lit2 !== null) {
             op((el) => [gen(`${el}.style.setProperty(${quote(kebab(k))}, ${quote(lit2)})`, prop.start)])
             continue
@@ -436,14 +502,20 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         op((el) => eventOp(el, name, expr, mods, a))
         return ''
       }
-      case 'class':
+      case 'class': {
         if (!expr) return ' class="' + escAttr(name) + '"'
-        op((el) => [gen(`${ctx.core('toggleClass')}(${el}, ${quote(name)}, `, a.start), ...thunk(expr, a.start), gen(')', a.end)])
+        const known = constant(ctx, expr)
+        if (known) known.v && op((el) => [gen(`${el}.classList.add(${quote(name)})`, a.start)])
+        else op((el) => [gen(`${ctx.core('toggleClass')}(${el}, ${quote(name)}, `, a.start), ...thunk(expr, a.start), gen(')', a.end)])
         return ''
-      case 'style':
+      }
+      case 'style': {
         if (!expr) return ''
-        op((el) => [gen(`${ctx.core('style')}(${el}, ${quote(kebab(name))}, `, a.start), ...thunk(expr, a.start), gen(')', a.end)])
+        const lit = staticText(expr, ctx)
+        if (lit !== null) op((el) => [gen(`${el}.style.setProperty(${quote(kebab(name))}, ${quote(lit)})`, a.start)])
+        else op((el) => [gen(`${ctx.core('style')}(${el}, ${quote(kebab(name))}, `, a.start), ...thunk(expr, a.start), gen(')', a.end)])
         return ''
+      }
       case 'bind':
         if (!expr) {
           ctx.error('QX-BIND-TARGET', a, { what: name })
