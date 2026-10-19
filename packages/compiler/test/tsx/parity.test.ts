@@ -57,7 +57,7 @@ describe('the .tsx half type-checks with plain tsc --noEmit', () => {
       return `${d.file?.fileName.slice(dir.length) ?? ''}:${pos ? pos.line + 1 + ':' + (pos.character + 1) : ''} TS${d.code} ${ts.flattenDiagnosticMessageText(d.messageText, '\n').split('\n')[0]}`
     })
     expect(ds.join("\n")).toBe("")
-  })
+  }, 30_000) // a full tsc program: seconds under a parallel run
 })
 
 describe('the benchmark app (additions §3.3)', () => {

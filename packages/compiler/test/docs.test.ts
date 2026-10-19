@@ -10,6 +10,8 @@ for (const doc of DOCS) {
   const md = readFileSync(root + doc, 'utf8')
   // ```jsx blocks are .qx; ```tsx blocks are the standard .tsx surface; ```js blocks plain modules
   const blocks = [...md.matchAll(/```(jsx|tsx|js)\n([\s\S]*?)```/g)].map((m) => [m[2], m[1] === 'jsx' ? 'qx' : m[1]] as const)
+  // (pages with commands only — compress.md, migrate.md — are run by packages/toolchain/test/docs-commands.test.ts)
+  if (!blocks.length) continue
   describe(doc, () => {
     blocks.forEach(([code, ext], i) =>
       it(`example ${i + 1} compiles`, () => {

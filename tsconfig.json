@@ -1,5 +1,7 @@
 {
   "extends": "./tsconfig.base.json",
   "compilerOptions": { "noEmit": true, "types": ["node"] },
-  "include": ["packages/*/src", "packages/*/test"]
+  "include": ["packages/*/src", "packages/*/test"],
+  // the toolchain is plain JS; its tests exercise behavior (vitest) rather than types
+  "exclude": ["packages/toolchain/test"]
 }

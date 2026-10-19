@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 const repo = process.cwd()
 const bin = join(repo, 'packages/toolchain/bin/qat.js')
 const out = join(repo, 'packages/toolchain/test/.out/docs')
-const env = { ...process.env, QAT_NO_OPEN: '1', PORTAL_OVERRIDE_TOKEN: 'docs-token' }
+const env: Record<string, string | undefined> = { ...process.env, QAT_NO_OPEN: '1', PORTAL_OVERRIDE_TOKEN: 'docs-token' }
 
 /** the page → where its commands run (`fresh`: set up again before each command) */
 const PAGES: Record<string, { cwd: string; setup?: () => void; fresh?: boolean; cleanup?: () => void }> = {
