@@ -7,6 +7,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import { basename, dirname, extname, join, relative, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { loadEnv } from './env.js'
+import { bootCode, bootHTML, buildShared, compressReact, isShared, manifest as fedManifest, readFederation, sharedPackages } from './federation.js'
 
 const hash8 = (s) => createHash('sha256').update(s).digest('base64url').slice(0, 8)
 const ASSET = /\.(svg|png|jpe?g|gif|webp|avif|woff2?|ttf|ico|txt)$/
@@ -28,9 +29,16 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   const finishCSS = (text) => finish0(text, root)
   const { createPlugins } = await import('./plugins.js')
   const user = await createPlugins(root, { command: 'build', mode, env: env.client })
-  const html = readFileSync(join(root, 'index.html'), 'utf8')
-  const { scripts, styles } = htmlEntries(html)
+  // federation (qat.federate.js): exposes are entries too; shared packages stay imports (built apart)
+  const fed = await readFederation(root)
+  if (fed?.framework === 'react') return compressReact(root, fed, { outDir, log, t0 })
+  const shared = fed ? sharedPackages(root, fed) : []
+  const html = existsSync(join(root, 'index.html')) ? readFileSync(join(root, 'index.html'), 'utf8') : null
+  if (!html && !Object.keys(fed?.exposes ?? {}).length) throw new Error(`qat compress: ${root} has no index.html (and no exposes in qat.federate.js)`)
+  const { scripts, styles } = html ? htmlEntries(html) : { scripts: [], styles: [] }
   const input = Object.fromEntries(scripts.map((s, i) => [basename(s.src).replace(/\.\w+$/, '') + (i ? i : ''), join(root, s.src)]))
+  const pageEntries = new Set(Object.values(input))
+  for (const [key, e] of Object.entries(fed?.exposes ?? {})) input[key.slice(2).replace(/[^\w]+/g, '-')] = join(root, typeof e === 'string' ? e : e.file)
   const moduleCSS = new Map() // module id → its CSS
   const errors = []
   const fail = (file, ds) => errors.push(...ds.map((d) => `${relative(root, file)}:${d.line}:${d.col} ${d.code} ${d.message}`))
@@ -74,9 +82,10 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       if (!css) return null
       const name = `assets/${chunk.name}-${hash8(css)}.css`
       // (file names are not final yet here: keyed by the chunk's modules)
-      chunkCSS.set(chunkKey(chunk), { name, css, entry: chunk.isEntry })
-      if (chunk.isEntry) return null // inlined into index.html
-      return `(function(h){if(!document.querySelector('link[href="'+h+'"]')){var l=document.createElement('link');l.rel='stylesheet';l.href=h;document.head.append(l)}})(${JSON.stringify('/' + name)});\n` + code
+      chunkCSS.set(chunkKey(chunk), { name, css, entry: chunk.isEntry && pageEntries.has(chunk.facadeModuleId) })
+      if (chunk.isEntry && pageEntries.has(chunk.facadeModuleId)) return null // inlined into index.html
+      // next to the chunk (assets/): right on any route, and from another origin (a remote's expose)
+      return `(function(h){if(!document.querySelector('link[href="'+h+'"]')){var l=document.createElement('link');l.rel='stylesheet';l.href=h;document.head.append(l)}})(new URL(${JSON.stringify('./' + basename(name))},import.meta.url).href);\n` + code
     },
   }
   const chunkCSS = new Map()
@@ -94,6 +103,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     cwd: root,
     plugins: [...user.rollup, qat],
     platform: 'browser',
+    ...(shared.length ? { external: (id) => isShared(shared, id) } : {}),
     transform: { define },
     resolve: { conditionNames: ['browser', 'import', 'module', 'default'] },
     logLevel: 'silent',
@@ -119,14 +129,28 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     writeFileSync(join(outDir, name), await finishCSS(css))
   }
 
+  // federation: the shared packages, built once; qat.json
+  const boot = html && fed && Object.keys(fed.remotes).length
+  let sharedFiles = {}
+  if (fed) {
+    sharedFiles = await buildShared(root, shared, outDir)
+    const exposes = {}
+    for (const [key, e] of Object.entries(fed.exposes)) {
+      const c = chunks.find((c) => c.isEntry && c.facadeModuleId === join(root, typeof e === 'string' ? e : e.file))
+      exposes[key] = typeof e === 'string' ? 'assets/' + c.fileName : { ...e, file: 'assets/' + c.fileName }
+    }
+    writeFileSync(join(outDir, 'qat.json'), JSON.stringify(fedManifest(fed, { exposes, shared: sharedFiles }), null, 2))
+  }
+
   // index.html: hashed entry, modulepreload for what it imports, the entry route's CSS inlined, global sheets hashed
-  let page = html
+  let page = html ?? ''
   const manifest = {}
   for (const c of chunks) manifest[c.facadeModuleId ? relative(root, c.facadeModuleId) : c.fileName] = { file: 'assets/' + c.fileName, imports: c.imports.map((i) => 'assets/' + i), dynamicImports: c.dynamicImports.map((i) => 'assets/' + i), css: cssOf(c)?.entry ? 'inline' : cssOf(c)?.name }
   for (const s of scripts) {
     const chunk = chunks.find((c) => c.isEntry && c.facadeModuleId === join(root, s.src))
     if (!chunk) continue
-    const preload = chunk.imports.map((i) => `<link rel="modulepreload" href="/assets/${i}">`).join('')
+    // (a federated shell's modules wait for the import map: no preload before it)
+    const preload = boot ? '' : chunk.imports.map((i) => `<link rel="modulepreload" href="/assets/${i}">`).join('')
     const inline = cssOf(chunk)
     page = page.replace(s.tag, `${inline ? `<style>${await finishCSS(inline.css)}</style>` : ''}${preload}<script type="module" src="/assets/${chunk.fileName}"></script>`)
   }
@@ -139,8 +163,11 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     writeFileSync(join(outDir, name), css)
     page = page.replace(st.tag, st.tag.replace(st.href, '/' + name))
   }
-  page = await user.html(page, '/')
-  writeFileSync(join(outDir, 'index.html'), page)
+  if (boot) {
+    const own = Object.fromEntries(Object.entries(sharedFiles).map(([n, s]) => [n, { ...s, imports: Object.fromEntries(Object.entries(s.imports).map(([k, v]) => [k, '/' + v])) }]))
+    page = bootHTML(page, { code: await bootCode(root), options: { name: fed.name, remotes: fed.remotes, shared: own } })
+  }
+  if (html) writeFileSync(join(outDir, 'index.html'), await user.html(page, '/'))
   writeFileSync(join(outDir, 'manifest.json'), JSON.stringify(manifest, null, 2))
   // public/ is copied as it is
   if (existsSync(join(root, 'public'))) copyDir(join(root, 'public'), outDir)

@@ -1,0 +1,21 @@
+import { User, user } from '../user.js'
+
+export default function Shell() {
+  provide(User, user)
+  return (
+    <div class="shell">
+      <header>
+        <a href="/">Shop</a> <a href="/pay">Pay</a> <a href="/account">Account</a>
+        <span class="who">Signed in as {user}</span>
+        <button class="switch" on:click={() => user.set(user() === 'Ada' ? 'Grace' : 'Ada')}>Switch user</button>
+      </header>
+      <main>
+        <qat-outlet />
+      </main>
+    </div>
+  )
+}
+
+<style>
+header { display: flex; gap: 1rem; align-items: center; }
+</style>

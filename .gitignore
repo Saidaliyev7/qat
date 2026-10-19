@@ -20,3 +20,6 @@ examples/shop/test-results
 examples/shop/playwright-report
 examples/shop/src/routes.d.ts
 examples/shop/.out
+examples/federation/*/dist
+examples/federation/test-results
+examples/plugins/test-results

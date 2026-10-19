@@ -74,6 +74,8 @@ export function compileRoutes(source: string, options: { filename?: string } = {
     if (!n || typeof n !== 'object') return
     if (Array.isArray(n)) return n.forEach(walk)
     if (n.type === 'CallExpression' && n.callee.type === 'Identifier' && n.callee.name === 'router' && n.arguments[0]?.type === 'ObjectExpression') return table(n.arguments[0], '')
+    // a table on its own (a lazy child table, a federation remote's routes): `export default { … }`
+    if (n.type === 'ExportDefaultDeclaration' && n.declaration.type === 'ObjectExpression') return table(n.declaration, '')
     for (const k in n) if (k !== 'parent' && typeof n[k] === 'object') walk(n[k])
   }
   walk(r.program)

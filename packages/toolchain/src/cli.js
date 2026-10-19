@@ -41,8 +41,9 @@ const USAGE = `usage: qat <command>
           serve dist/ as it will be deployed
   init [dir]
           a new project (no config files)
-  federate [dir]
-          write qat.json, the federation manifest of this app's exposes
+  federate [dir] [--out dist] [--mode production]
+          the federated build (qat.federate.js): exposes as entries, shared packages built once,
+          and qat.json, the manifest other apps load
   migrate <dir> [--to tsx|qx]
           React → Qat (Phase 4). The default target is standard .tsx (the smaller diff, additions §3);
           --to qx goes all the way to .qx`
@@ -58,6 +59,18 @@ export async function main(args) {
     const { compress } = await import('./compress.js')
     const sm = rest.includes('--sourcemap') ? (opt('--sourcemap') === 'hidden' ? 'hidden' : true) : false
     await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze') })
+    return 0
+  }
+  if (cmd === 'federate') {
+    // the federated build: compress with qat.federate.js (exposes, shared packages, qat.json)
+    const { readFederation } = await import('./federation.js')
+    if (!(await readFederation(dir))) {
+      console.error(`qat federate: no qat.federate.js in ${dir}`)
+      return 1
+    }
+    const { compress } = await import('./compress.js')
+    const r = await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', analyze: rest.includes('--analyze') })
+    console.log(`qat.json → ${relative(process.cwd(), join(r.outDir, 'qat.json'))}`)
     return 0
   }
   if (cmd === 'preview') {

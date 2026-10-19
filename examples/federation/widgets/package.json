@@ -1,0 +1,13 @@
+{
+  "name": "federation-widgets",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "@qat/bridge-react": "workspace:*"
+  },
+  "devDependencies": {
+    "@qat/toolchain": "workspace:*"
+  }
+}

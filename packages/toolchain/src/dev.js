@@ -6,6 +6,7 @@ import { createServer, request } from 'node:http'
 import { extname, join, normalize, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadEnv, writeEnvTypes } from './env.js'
+import { bootCode, bootHTML, devManifest, readFederation, sharedPackages } from './federation.js'
 import { importMap, moduleFile, scanPackages } from './modules.js'
 import { TransformError, createTransformer, envPrelude, isModule } from './transform.js'
 
@@ -46,6 +47,8 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   }
 
   const routes = proxy.map((p) => (typeof p === 'string' ? p.split('=') : [p.path, p.target]))
+  const fed = await readFederation(root)
+  let boot
   const middlewares = []
   const server = createServer(async (req, res) => {
     // Vite plugins' configureServer middlewares first
@@ -59,6 +62,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
     const fwd = routes.find(([prefix]) => path.startsWith(prefix))
     if (fwd) return forward(req, res, fwd[1])
     try {
+      if (path === '/qat.json' && fed) return send200(res, '.json', JSON.stringify(devManifest(root, fed)))
       if (path === '/@qat/hmr.js') return send200(res, '.js', readFileSync(CLIENT, 'utf8').replace('__QAT_HMR__', JSON.stringify(hmr && !url.searchParams.has('reload'))))
       if (path.startsWith('/@id/')) {
         const code = await tx.virtual(path.slice(5).replace(/^__x00__/, '\0') + url.search)
@@ -84,7 +88,13 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       // pages: index.html for anything else (single-page fallback)
       const html = isFile ? file : join(root, 'index.html')
       if (!existsSync(html)) return notFound(res)
-      return send200(res, '.html', await plugins.html(injectHTML(readFileSync(html, 'utf8'), map, { hmr }), path))
+      let page = injectHTML(readFileSync(html, 'utf8'), map, { hmr })
+      // a federated shell: the boot runs before the app's modules (the shared packages are in the map above)
+      if (fed && Object.keys(fed.remotes).length) {
+        const shared = Object.fromEntries(sharedPackages(root, fed).map((p) => [p.name, { version: p.version, imports: {} }]))
+        page = bootHTML(page, { code: (boot ??= await bootCode(root)), options: { name: fed.name, remotes: fed.remotes, shared } })
+      }
+      return send200(res, '.html', await plugins.html(page, path))
     } catch (e) {
       if (e instanceof TransformError) {
         send({ kind: 'error', file: e.file.slice(root.length), diagnostics: e.diagnostics })
@@ -146,7 +156,8 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
 }
 
 function send200(res, ext, body, noCache) {
-  res.writeHead(200, { 'content-type': TYPES[ext] ?? 'application/octet-stream', 'cache-control': noCache || ext === '.js' ? 'no-cache' : 'max-age=0' })
+  // (CORS: a federation remote in dev is loaded from the shell's origin)
+  res.writeHead(200, { 'content-type': TYPES[ext] ?? 'application/octet-stream', 'cache-control': noCache || ext === '.js' ? 'no-cache' : 'max-age=0', 'access-control-allow-origin': '*' })
   res.end(body)
 }
 const notFound = (res) => res.writeHead(404, { 'content-type': 'text/plain' }).end('not found')

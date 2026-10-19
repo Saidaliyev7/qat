@@ -1,0 +1,12 @@
+{
+  "name": "federation-payments",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "qat": "workspace:*",
+    "@qat/router": "workspace:*"
+  },
+  "devDependencies": {
+    "@qat/toolchain": "workspace:*"
+  }
+}

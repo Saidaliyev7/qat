@@ -1,0 +1,14 @@
+{
+  "name": "federation-shell",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "qat": "workspace:*",
+    "@qat/router": "workspace:*",
+    "@qat/federate": "workspace:*",
+    "@qat/bridge-react": "workspace:*"
+  },
+  "devDependencies": {
+    "@qat/toolchain": "workspace:*"
+  }
+}

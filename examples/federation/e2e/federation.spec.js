@@ -1,0 +1,81 @@
+// Federation (main spec §8, fix prompt B7), on the built apps: a Qat shell, two Qat remotes that
+// expose route tables, and a React remote through @qat/bridge-react.
+import { expect, test } from '@playwright/test'
+
+/** serve a remote's qat.json with its shared qat declared at another version */
+async function qatVersion(page, remote, port, version) {
+  await page.route(`http://localhost:${port}/qat.json`, async (route) => {
+    const m = await (await route.fetch()).json()
+    m.shared.qat.version = version
+    await route.fulfill({ json: m })
+  })
+}
+/** the shell's own shared qat version, in its inline boot */
+async function shellVersion(page, version) {
+  await page.route((url) => url.port === '4300' && !url.pathname.includes('.'), async (route) => {
+    const html = await (await route.fetch()).text()
+    await route.fulfill({ body: html.replace(/("qat":\{"version":)"[^"]*"/, `$1"${version}"`), contentType: 'text/html' })
+  })
+}
+const qatLoads = (page) => page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /\/assets\/shared\/qat-[\w-]{8}\.js$/.test(n)))
+
+test('singleton merge: qat@1.2 and qat@1.5 remotes (shell 1.3) → the 1.5 copy, loaded once; a shell signal is reactive in both', async ({ page }) => {
+  await shellVersion(page, '1.3.0')
+  await qatVersion(page, 'payments', 4301, '1.2.0')
+  await qatVersion(page, 'account', 4303, '1.5.0')
+  await page.goto('/pay')
+  await expect(page.locator('.payer')).toHaveText('Paying as Ada')
+  const map = await page.evaluate(() => JSON.parse([...document.querySelectorAll('script[type=importmap]')].at(-1).textContent))
+  expect(map.imports.qat).toMatch(/^http:\/\/localhost:4303\/assets\/shared\/qat-[\w-]{8}\.js$/)
+  expect(map.scopes).toEqual({})
+  await page.locator('header a', { hasText: 'Account' }).click()
+  await expect(page.locator('.profile .name')).toHaveText('Profile of Ada')
+  await page.locator('.switch').click()
+  await expect(page.locator('.profile .name')).toHaveText('Profile of Grace')
+  await expect(page.locator('.who')).toHaveText('Signed in as Grace')
+  expect(await qatLoads(page)).toEqual([map.imports.qat]) // one runtime for the shell and both remotes
+})
+
+test('major mismatch: a remote on qat@2 → QatFederationError naming each app and version; the app does not start', async ({ page }) => {
+  await shellVersion(page, '1.4.0')
+  await qatVersion(page, 'payments', 4301, '2.0.0')
+  const errors = []
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  await page.goto('/')
+  const message = page.locator('[data-qat-federation-error]')
+  await expect(message).toHaveText('qat federation: qat must have one major version, found shop qat@1.4.0, payments qat@2.0.0, account qat@0.0.0. The app was not started.')
+  await expect(page.locator('#app')).toBeEmpty()
+  expect(await qatLoads(page)).toEqual([])
+  expect(errors.join('\n')).toContain('QatFederationError')
+})
+
+test('React remote isolation: its own React copy behind a Custom Element; props in, events out', async ({ page }) => {
+  await page.goto('/')
+  const rating = page.locator('widgets-rating')
+  await expect(rating.locator('button')).toHaveCount(5)
+  await expect(rating.locator('.rating')).toHaveAttribute('data-react', '19.2.0')
+  await expect(rating.locator('button.on')).toHaveCount(2) // value={stars} as a property (a number)
+  await rating.locator('button').nth(3).click() // onRate(4) → CustomEvent('rate', { detail: 4 })
+  await expect(page.locator('.stars')).toHaveText('Rated 4 of 5')
+  await expect(rating.locator('button.on')).toHaveCount(4)
+  // the shell has no React: nothing named react in its import map, no React global, no React file from the shell
+  const map = await page.evaluate(() => JSON.parse([...document.querySelectorAll('script[type=importmap]')].at(-1).textContent))
+  expect(Object.keys(map.imports).filter((k) => /react(?!-)|react-dom/.test(k) && !k.startsWith('@qat/'))).toEqual([])
+  expect(await page.evaluate(() => typeof globalThis.React)).toBe('undefined')
+  const files = await page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name))
+  expect(files.filter((f) => f.startsWith('http://localhost:4302/'))).toEqual([expect.stringMatching(/\/qat\.json$/), expect.stringMatching(/\/assets\/Rating-[\w-]{8}\.js$/)])
+})
+
+test('a shell signal is reactive inside the Qat remote (no re-mount); the remote’s routes and loads work below the prefix', async ({ page }) => {
+  await page.goto('/')
+  await page.locator('header a', { hasText: 'Pay' }).click()
+  await expect(page.locator('.payer')).toHaveText('Paying as Ada')
+  const before = await page.evaluate(() => ((globalThis.__el = document.querySelector('.checkout')), globalThis.__checkoutMounts))
+  await page.locator('.switch').click()
+  await expect(page.locator('.payer')).toHaveText('Paying as Grace')
+  expect(await page.evaluate(() => [globalThis.__el === document.querySelector('.checkout'), globalThis.__checkoutMounts])).toEqual([true, before])
+  await expect(page.locator('.payer')).toHaveCSS('font-weight', '700') // the remote's scoped CSS, loaded from its origin
+  await page.getByText('See receipt 7').click()
+  await expect(page.locator('.receipt h1')).toHaveText('Receipt 7')
+  await expect(page).toHaveURL('/pay/7')
+})

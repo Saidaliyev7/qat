@@ -244,7 +244,8 @@ async function apply(msg) {
 }
 
 {
-  const ws = new WebSocket(`ws://${location.host}/__qat`)
+  // the server this client came from (a federation remote in dev has its own)
+  const ws = new WebSocket(`ws://${new URL(import.meta.url).host}/__qat`)
   ws.onmessage = async (e) => {
     const received = Date.now()
     const msg = JSON.parse(e.data)

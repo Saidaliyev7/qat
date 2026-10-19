@@ -8,13 +8,16 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
 export async function preview({ root = process.cwd(), out = 'dist', port = 4173, log = console.log } = {}) {
   const dir = resolve(root, out)
-  if (!existsSync(join(dir, 'index.html'))) throw new Error(`qat preview: no ${out}/index.html — run qat compress first`)
+  if (!existsSync(join(dir, 'index.html')) && !existsSync(join(dir, 'qat.json'))) throw new Error(`qat preview: no ${out}/index.html — run qat compress first`)
   const server = createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname)
     let file = normalize(join(dir, path))
     if (!file.startsWith(dir) || !existsSync(file) || statSync(file).isDirectory()) file = join(dir, 'index.html')
+    // (a federation remote's files are loaded from other origins)
+    const cors = { 'access-control-allow-origin': '*' }
+    if (!existsSync(file)) return res.writeHead(404, cors).end('not found')
     const hashed = /-[\w-]{8}\.\w+$/.test(file)
-    res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': hashed ? 'public, max-age=31536000, immutable' : 'no-cache' })
+    res.writeHead(200, { ...cors, 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': hashed ? 'public, max-age=31536000, immutable' : 'no-cache' })
     res.end(readFileSync(file))
   })
   await new Promise((r) => server.listen(port, r))

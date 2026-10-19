@@ -1,0 +1,12 @@
+// A React remote's component, as a Custom Element (@qat/bridge-react): `value` is a property,
+// `rate` a CustomEvent. The widget brings its own React; the shell has none.
+export default function Home() {
+  let stars = state(2)
+  return (
+    <section class="home">
+      <h1>Home</h1>
+      <widgets-rating value={stars} max={5} on:rate={(e) => (stars = e.detail)} />
+      <p class="stars">Rated {stars} of 5</p>
+    </section>
+  )
+}
