@@ -1,6 +1,13 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { dynamic, on, onCleanup, onMount, template, text } from '../src'
+import {
+  dynamic,
+  insert,
+  on,
+  onCleanup,
+  onMount,
+  template,
+} from '../src'
 import { define } from '../src/element'
 
 afterEach(() => {
@@ -12,7 +19,7 @@ function UserCard(props: any) {
   // compiled form of: let emit = emits<{ select: { id: string } }>(); … emit('select', { id: userId })
   const emit = (type: string, args: unknown[], options?: object) => props['on:' + type]?.apply(options, args)
   const el = card() as Element
-  text(el.firstChild!.firstChild!, () => props.name)
+  insert(el.firstChild!, () => props.name)
   on(el.lastChild as Element, 'click', () => emit('select', [{ id: props.userId }]))
   if (props.children) el.append(...props.children())
   return el

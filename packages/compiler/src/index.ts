@@ -18,6 +18,7 @@ import { scan } from './scan'
 import { analyze } from './scope'
 
 export { DIAGNOSTICS, RESERVED, ENTRY, toJSON, hash }
+export { check, type CheckOptions } from './check'
 export type { CompileOptions, ComponentMeta, Diagnostic, SourceMap }
 
 export interface CompileResult {
@@ -30,7 +31,7 @@ export interface CompileResult {
   meta: {
     components: ComponentMeta[]
     /** import specifiers of the file, and the local names imported from each */
-    imports: { source: string; names: string[]; start: number; end: number }[]
+    imports: { source: string; specifiers: { local: string; imported: string }[]; start: number; end: number }[]
     /** components used in JSX: local name → occurrences with attributes, for cross-file checks */
     usages: { name: string; start: number; end: number; events: string[]; binds: string[]; ref: boolean }[]
   }
@@ -62,16 +63,25 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
   assignBlockRoles(ctx)
   const components = transformScript(ctx)
   transformJSX(ctx, components)
-  const body = printer.print(program)
+  // the whole file, not just the program's range (which starts at the first token)
+  const body = printer.slice(0, source.length, program)
 
   // header: auto-imports (D2), hoisted templates, styles
   const header: Code = []
-  for (const [entry, names] of ctx.imports) header.push(gen(`import { ${[...names].sort().join(', ')} } from '${entry}'\n`, 0))
+  const used = body.map((p) => p.text).join('') + ctx.hoisted.join('\n')
+  for (const [entry, names] of ctx.imports) {
+    const list = [...names]
+      .filter(([, local]) => new RegExp(`(^|[^\\w$.])${local.replace(/\$/g, '\\$')}\\b`).test(used))
+      .sort(([a], [b]) => (a < b ? -1 : 1))
+      .map(([name, local]) => (name === local ? name : `${name} as ${local}`))
+    if (list.length) header.push(gen(`import { ${list.join(', ')} } from '${entry}'\n`, 0))
+  }
   for (const entry of ctx.sideEffectImports) header.push(gen(`import '${entry}'\n`, 0))
   if (css !== null) header.push(gen(`import { css as _css$ } from '${ENTRY.style}'\n`, 0))
   for (const h of ctx.hoisted) header.push(gen(h + '\n', 0))
   if (css !== null) header.push(gen(`_css$(${JSON.stringify(ctx.scopeAttr)}, ${JSON.stringify(css)})\n`, scanned.styles[0].start))
-  const code: Code = [...header, ...body]
+  // the blanked <style> region keeps only its newlines (pieces are split so the map stays exact)
+  const code: Code = [...header, ...withoutStyle(body, scanned.styles)]
   let text = code.map((p) => p.text).join('')
   const diagnostics = [...early, ...ctx.diagnostics]
 
@@ -95,6 +105,30 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
   }
 }
 
+function withoutStyle(body: Code, styles: { start: number; end: number }[]): Code {
+  if (!styles.length) return body
+  const out: Code = []
+  for (const p of body) {
+    if (!('orig' in p)) {
+      out.push(p)
+      continue
+    }
+    let piece = p
+    for (const st of styles) {
+      const a = Math.max(st.start, piece.orig)
+      const b = Math.min(st.end, piece.orig + piece.text.length)
+      if (a >= b) continue
+      const cut1 = a - piece.orig
+      const cut2 = b - piece.orig
+      if (cut1) out.push({ text: piece.text.slice(0, cut1), orig: piece.orig })
+      out.push(gen(piece.text.slice(cut1, cut2).replace(/[^\n]/g, ''), a))
+      piece = { text: piece.text.slice(cut2), orig: b }
+    }
+    if (piece.text) out.push(piece)
+  }
+  return out
+}
+
 function quiet<T>(fn: () => T): T {
   const emit = process.emitWarning
   process.emitWarning = () => {}
@@ -108,7 +142,15 @@ function quiet<T>(fn: () => T): T {
 function importsOf(program: any): CompileResult['meta']['imports'] {
   return program.body
     .filter((s: any) => s.type === 'ImportDeclaration')
-    .map((s: any) => ({ source: String(s.source.value), names: s.specifiers.map((x: any) => x.local.name), start: s.start, end: s.end }))
+    .map((s: any) => ({
+      source: String(s.source.value),
+      specifiers: s.specifiers.map((x: any) => ({
+        local: x.local.name,
+        imported: x.type === 'ImportDefaultSpecifier' ? 'default' : x.type === 'ImportNamespaceSpecifier' ? '*' : (x.imported.name ?? x.imported.value),
+      })),
+      start: s.start,
+      end: s.end,
+    }))
 }
 
 function usagesOf(ctx: Ctx): CompileResult['meta']['usages'] {

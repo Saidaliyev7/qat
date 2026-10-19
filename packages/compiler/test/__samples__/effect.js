@@ -1,0 +1,13 @@
+import { effect, insert, template } from 'qat'
+const _tpl$1 = template('<h1></h1>')
+export default function Title(props) {
+  effect(() => {
+    document.title = props.text
+  })
+  return (() => {
+    const _h1$1 = _tpl$1();
+    insert(_h1$1, () => props.text);
+    return _h1$1;
+  })()
+}
+Title.props = ["text"]

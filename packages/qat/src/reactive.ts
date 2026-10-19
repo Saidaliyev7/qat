@@ -312,6 +312,11 @@ export function renderEffect<T>(fn: (prev: T) => T, init?: T): Computation {
   const node = new Computation(fn, RENDER)
   node._value = init
   run(node)
+  // a binding that read nothing can never re-run: release it (it was the owner's last child)
+  if (!node._src && !node._owned && !node._cleanups) {
+    const o = node._owner?._owned
+    o && o[o.length - 1] === node && o.pop()
+  }
   return node
 }
 

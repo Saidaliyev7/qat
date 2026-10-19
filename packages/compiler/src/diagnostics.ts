@@ -46,6 +46,7 @@ export const DIAGNOSTICS: Record<string, [Severity, string]> = {
   'QX-STYLE-UNCLOSED': ['error', '<style> is never closed; add </style>'],
   'QX-STYLE-DUPLICATE': ['error', 'only one top-level <style> is allowed per file'],
   'QX-PARSE': ['error', '{message}'],
+  'QX-ENTRY-IMPORT': ['error', '`{entry}` is imported automatically in .qx files (from the syntax you use); remove this import'],
   // TypeScript
   'QX-TS-UNSUPPORTED': ['error', '{what} is not supported in .qx files; move it to a .ts module'],
   // macros

@@ -6,3 +6,4 @@ benchmarks/js-framework-benchmark/build
 benchmarks/js-framework-benchmark/results/*.json
 !benchmarks/js-framework-benchmark/results/phase-*.json
 scripts/test/.docs
+packages/compiler/test/.out

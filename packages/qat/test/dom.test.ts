@@ -5,8 +5,6 @@ import {
   branch,
   component,
   computed,
-  onError,
-  onMount,
   dynamic,
   effect,
   inject,
@@ -14,13 +12,14 @@ import {
   list,
   on,
   onCleanup,
+  onError,
+  onMount,
   prop,
   provide,
   render,
   signal,
   style,
   template,
-  text,
   toggleClass,
 } from '../src'
 import { deep } from '../src/deep'
@@ -53,16 +52,6 @@ describe('template', () => {
 })
 
 describe('binders', () => {
-  it('text updates the node data', () => {
-    const s = signal<string | number | null>('a')
-    const el = div()
-    text(el.firstChild!, s)
-    expect(el.textContent).toBe('a')
-    s.set(5)
-    expect(el.textContent).toBe('5')
-    s.set(null)
-    expect(el.textContent).toBe('')
-  })
   it('attr sets, removes and handles booleans', () => {
     const s = signal<unknown>('x')
     const el = div() as Element
@@ -305,7 +294,7 @@ describe('branch', () => {
         branch(() => (user() ? 0 : 1), [
           () => {
             const el = div()
-            text(el.firstChild!, () => user()!.name)
+            insert(el, () => user()!.name)
             return el
           },
           () => 'anon',
@@ -339,7 +328,7 @@ describe('list', () => {
         created()
         onCleanup(disposed)
         const li = rowTpl() as Element
-        text(li.firstChild!, () => (key ? item().label : item))
+        insert(li, () => (key ? item().label : item))
         return li
       },
       key,
@@ -425,7 +414,7 @@ describe('list', () => {
     ul.replaceChildren(
       list(items, (item: string, i: () => number) => {
         const li = rowTpl() as Element
-        text(li.firstChild!, () => i() + item)
+        insert(li, () => i() + item)
         return li
       }),
     )
@@ -461,7 +450,7 @@ describe('list', () => {
           () => todos,
           (x: { t: string }) => {
             const li = rowTpl()
-            text(li.firstChild!, () => x.t)
+            insert(li, () => x.t)
             return li
           },
         ),
@@ -540,7 +529,7 @@ describe('tryCatch', () => {
           () => {
             onCleanup(cleanup)
             const el = div()
-            text(el.firstChild!, () => {
+            insert(el, () => {
               if (s() === 1) throw new Error('one')
               return s()
             })
@@ -572,7 +561,7 @@ describe('tryCatch', () => {
         tryCatch(
           () => {
             const el = div()
-            text(el.firstChild!, () => {
+            insert(el, () => {
               throw new Error('x')
             })
             return el
@@ -651,7 +640,7 @@ describe('tryCatch', () => {
         tryCatch(
           () => {
             const el = div()
-            text(el.firstChild!, c)
+            insert(el, c)
             return el
           },
           (err) => dynamic(() => 'E:' + err().message),

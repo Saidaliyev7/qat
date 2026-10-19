@@ -44,6 +44,9 @@ importers:
 
   benchmarks/js-framework-benchmark:
     dependencies:
+      '@qat/compiler':
+        specifier: workspace:*
+        version: link:../../packages/compiler
       qat:
         specifier: workspace:*
         version: link:../../packages/qat
@@ -68,6 +71,12 @@ importers:
         version: 0.154.0
 
   packages/qat: {}
+
+  packages/toolchain:
+    dependencies:
+      '@qat/compiler':
+        specifier: workspace:*
+        version: link:../compiler
 
 packages:
 

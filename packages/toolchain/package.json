@@ -1,0 +1,12 @@
+{
+  "name": "@qat/toolchain",
+  "version": "0.0.0",
+  "description": "The qat CLI. Phase 2: `qat check`; dev, compress and the rest arrive in Phase 4.",
+  "type": "module",
+  "license": "MIT",
+  "bin": { "qat": "./bin/qat.js" },
+  "files": ["bin", "src"],
+  "dependencies": {
+    "@qat/compiler": "workspace:*"
+  }
+}

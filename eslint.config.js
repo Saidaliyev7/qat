@@ -31,7 +31,7 @@ const layerRules = LAYERS.flatMap((layer, level) =>
 )
 
 export default [
-  { ignores: ['**/dist/**', '**/node_modules/**', 'benchmarks/**/build/**'] },
+  { ignores: ['**/dist/**', '**/node_modules/**', 'benchmarks/**/build/**', '**/test/.out/**', '**/test/__samples__/**'] },
   ...tseslint.configs.recommended,
   {
     rules: {

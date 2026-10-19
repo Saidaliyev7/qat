@@ -53,7 +53,8 @@ export interface CompileOptions {
 
 export class Ctx {
   readonly diagnostics: Diagnostic[] = []
-  readonly imports = new Map<string, Set<string>>()
+  /** entry → imported name → local name */
+  readonly imports = new Map<string, Map<string, string>>()
   readonly sideEffectImports = new Set<string>()
   readonly hoisted: string[] = []
   readonly components = new Map<Node, ComponentMeta>()
@@ -74,7 +75,20 @@ export class Ctx {
     readonly scanned: ScanResult,
   ) {
     this.usedNames = new Set(info.bindings.map((b) => b.name))
+    this.userNames = new Set(this.usedNames)
+    // unresolved references are user names too (globals), except macros, which are ours
+    for (const [id, b] of info.refs) if (id.name && !(b === null && RESERVED_SET.has(id.name))) this.userNames.add(id.name)
   }
+  /** the local name of `import { name } from entry` in the user's code, if any */
+  private userImport(entry: string, name: string): string | null {
+    for (const s of this.program.body as Node[])
+      if (s.type === 'ImportDeclaration' && s.source.value === entry && s.importKind !== 'type')
+        for (const sp of s.specifiers) if (sp.type === 'ImportSpecifier' && sp.importKind !== 'type' && (sp.imported.name ?? sp.imported.value) === name) return sp.local.name
+    return null
+  }
+
+  /** every name the user's code declares or refers to */
+  private userNames: Set<string>
 
   error(code: string, n: { start: number; end: number }, args: Record<string, string> = {}, fixes: FixSpec[] = []) {
     const level = this.lintLevel(code)
@@ -89,12 +103,18 @@ export class Ctx {
     return this.options.lint?.[name]
   }
 
-  /** request a runtime import; returns the local name */
+  /** request a runtime import; returns the local name (aliased when the file uses that name itself) */
   use(entry: string, name: string): string {
-    let s = this.imports.get(entry)
-    if (!s) this.imports.set(entry, (s = new Set()))
-    s.add(name)
-    return name
+    let m = this.imports.get(entry)
+    if (!m) this.imports.set(entry, (m = new Map()))
+    let local = m.get(name)
+    if (!local) {
+      // the file already imports it from the same entry: reuse that binding
+      const own = this.userImport(entry, name)
+      if (own) return own
+      m.set(name, (local = this.userNames.has(name) ? this.uid(name) : name))
+    }
+    return local
   }
 
   core(name: string) {
@@ -138,6 +158,53 @@ export class Ctx {
 
   binding(id: Node): Binding | null {
     return this.info.refs.get(id) ?? this.info.decls.get(id) ?? null
+  }
+
+  /**
+   * Is the binding certainly not reactive? (Then reads need neither `u()` nor a getter.)
+   * Functions, classes, `qat` imports, consts initialized with a literal/function/object/array,
+   * component props objects, and `{for}` items without a key (plain values).
+   */
+  staticBinding(b: Binding): boolean {
+    if (b.role) return false
+    if (b.kind === 'function' || b.kind === 'class' || b.kind === 'for-item') return true
+    if (b.kind === 'import') {
+      const src = String(b.decl.source?.value ?? '')
+      return src === 'qat' || src.startsWith('qat/') || src.startsWith('@qat/')
+    }
+    if (b.kind === 'const' && b.init) {
+      const t = b.init.type
+      return /Literal$/.test(t) || ['ArrowFunctionExpression', 'FunctionExpression', 'ClassExpression', 'ObjectExpression', 'ArrayExpression', 'JSXElement', 'NewExpression'].includes(t)
+    }
+    return false
+  }
+
+  /** Is the expression certainly not reactive? (no calls or member reads: they may hit getters or proxies) */
+  staticExpr(e: Node): boolean {
+    switch (e.type) {
+      case 'Literal':
+      case 'ArrowFunctionExpression':
+      case 'FunctionExpression':
+        return true
+      case 'TemplateLiteral':
+        return e.expressions.every((x: Node) => this.staticExpr(x))
+      case 'Identifier': {
+        const b = this.binding(e)
+        return !!b && this.staticBinding(b)
+      }
+      case 'ParenthesizedExpression':
+      case 'TSAsExpression':
+      case 'TSNonNullExpression':
+        return this.staticExpr(e.expression)
+      case 'UnaryExpression':
+        return e.operator !== 'delete' && this.staticExpr(e.argument)
+      case 'BinaryExpression':
+      case 'LogicalExpression':
+        return this.staticExpr(e.left) && this.staticExpr(e.right)
+      case 'ConditionalExpression':
+        return this.staticExpr(e.test) && this.staticExpr(e.consequent) && this.staticExpr(e.alternate)
+    }
+    return false
   }
 
   /** how a read of binding `b` compiles (by role) */

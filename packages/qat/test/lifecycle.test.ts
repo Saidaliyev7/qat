@@ -5,6 +5,7 @@ import {
   branch,
   component,
   effect,
+  insert,
   list,
   on,
   onCleanup,
@@ -12,7 +13,6 @@ import {
   render,
   signal,
   template,
-  text,
   watch,
 } from '../src'
 import { fade, slide, transition } from '../src/transitions'
@@ -30,7 +30,7 @@ describe('§5.1 setup runs exactly once per instance', () => {
     function Counter() {
       setup()
       const el = div()
-      text(el.firstChild!, count)
+      insert(el, count)
       return el
     }
     render(() => component(Counter, {}), document.body)
@@ -208,7 +208,7 @@ describe('§5.6 there is no component-level update phase', () => {
     let root!: Element
     function C() {
       root = tpl() as Element
-      text(root.lastChild!.firstChild!, s)
+      insert(root.lastChild!, s)
       return root
     }
     render(() => component(C, {}), document.body)
@@ -318,7 +318,7 @@ describe('§5.9 keep preserves the instance', () => {
       const el = input() as HTMLElement
       inp = el.firstChild as HTMLInputElement
       scroller = el.lastChild as HTMLElement
-      text(scroller.firstChild!, count)
+      insert(scroller, count)
       return el
     }
     render(() => keepBranch(tab, [() => component(Form, {}), () => div()]), document.body)
@@ -346,7 +346,7 @@ describe('§5.9 keep preserves the instance', () => {
     let el!: Node
     function A() {
       el = div()
-      text(el.firstChild!, s)
+      insert(el, s)
       onCleanup(cleanup)
       return el
     }

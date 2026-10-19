@@ -49,6 +49,14 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     ctx.error('QX-RESERVED', b.id, { name: b.name, how }, fixes)
   }
 
+  // ---------------------------------------------------------------- secondary entry points (D2)
+  const AUTO = new Set<string>([ENTRY.deep, ENTRY.collections, ENTRY.boundary, ENTRY.transition, ENTRY.element, ENTRY.props, ENTRY.portal, ENTRY.dynamic, ENTRY.style])
+  for (const s of ctx.program.body as Node[])
+    if (s.type === 'ImportDeclaration' && AUTO.has(String(s.source.value)))
+      ctx.error('QX-ENTRY-IMPORT', s, { entry: String(s.source.value) }, [{ message: 'remove the import', edits: [{ start: s.start, end: s.end, text: '' }] }])
+  // define() is a compiler global in .qx: it imports qat/element
+  for (const [id, b] of info.refs) if (b === null && id.type === 'Identifier' && id.name === 'define') p.replace(id, ctx.use(ENTRY.element, 'define'))
+
   // ---------------------------------------------------------------- components
   const components = new Map<Node, ComponentInfo>()
   const exportsOf = exportedNames(ctx)
@@ -408,6 +416,12 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
 
   function isCalleeOrTarget(id: Node, par: Node | null) {
     if (!par) return false
+    // ref={x} and bind:value={x} assign to x; they do not read it
+    if (par.type === 'JSXExpressionContainer') {
+      const attr = p.parentOf(par)
+      const n = attr?.type === 'JSXAttribute' ? attr.name : null
+      if (n && ((n.type === 'JSXIdentifier' && n.name === 'ref') || (n.type === 'JSXNamespacedName' && n.namespace.name === 'bind'))) return true
+    }
     if ((par.type === 'CallExpression' || par.type === 'NewExpression') && par.callee === id) return true
     if (par.type === 'TaggedTemplateExpression' && par.tag === id) return true
     if (par.type === 'AssignmentExpression' && par.left === id) return true
@@ -417,18 +431,10 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
   }
 
   function mayBeSignal(b: Binding): boolean {
-    if (b.kind === 'function' || b.kind === 'class') return false
-    if (b.kind === 'import') {
-      const src = String(b.decl.source?.value ?? '')
-      return !(src === 'qat' || src.startsWith('qat/') || src.startsWith('@qat/'))
-    }
-    if (b.kind === 'const' && b.init) {
-      const t = b.init.type
-      if (/Literal$/.test(t) || ['ArrowFunctionExpression', 'FunctionExpression', 'ClassExpression', 'ObjectExpression', 'ArrayExpression', 'JSXElement', 'NewExpression'].includes(t)) return false
-    }
+    if (ctx.staticBinding(b)) return false
     if (b.kind === 'param' && components.has(b.decl)) return false
     // {for} items/indices and {catch} errors compile by role (accessors) or are plain values (SPEC §3)
-    if (b.kind === 'for-item' || b.kind === 'for-index' || b.kind === 'catch-param') return false
+    if (b.kind === 'for-index' || b.kind === 'catch-param') return false
     return true
   }
 
@@ -496,7 +502,11 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     const wrap = (v: Code): Code => (role.deep ? [gen(ctx.use(ENTRY.deep, 'deep') + '(', par.start), ...v, gen(')', par.end)] : v)
     if (par.type === 'UpdateExpression') {
       const op = par.operator === '++' ? '+' : '-'
-      const statement = p.parentOf(par)?.type === 'ExpressionStatement'
+      // statement position, or the body of an on: handler (its return value is ignored)
+      const holder = p.parentOf(par)
+      const holderAttr = holder?.type === 'ArrowFunctionExpression' && holder.body === par ? p.parentOf(p.parentOf(holder)!) : null
+      const statement =
+        holder?.type === 'ExpressionStatement' || (holderAttr?.type === 'JSXAttribute' && holderAttr.name.type === 'JSXNamespacedName' && holderAttr.name.namespace.name === 'on')
       const set = `${x}.set(${x}() ${op} 1)`
       p.replace(par, statement ? set : par.prefix ? `(${set}, ${x}())` : `(${set}, ${x}() ${op === '+' ? '-' : '+'} 1)`)
       return
@@ -520,7 +530,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     if (c.prelude.length) {
       const lines = c.prelude.join('\n')
       if (body.type === 'BlockStatement')
-        p.replace(body, (pr) => [gen('{\n' + lines, body.start), ...pr.slice(body.start + 1, body.end, body)])
+        p.replace(body, (pr) => [gen('{\n' + lines + '\n', body.start), ...pr.slice(body.start + 1, body.end, body)])
       else p.replace(body, (pr) => [gen(`{\n${lines}\nreturn `, body.start), ...pr.print(body), gen('\n}', body.end)])
     }
     if (c.meta.props.length && c.meta.name !== 'default') {
@@ -550,8 +560,9 @@ function rootObject(m: Node): Node {
   return x
 }
 
+/** literals that make `state(v)` a plain (shallow) signal: B4 decides deepness by the initial value */
 export function isPrimitiveLiteral(n: Node): boolean {
-  if (n.type === 'Literal') return n.value !== null && typeof n.value !== 'object'
+  if (n.type === 'Literal') return !n.regex
   if (n.type === 'TemplateLiteral') return n.expressions.length === 0
   if (n.type === 'UnaryExpression' && (n.operator === '-' || n.operator === '+')) return n.argument.type === 'Literal' && typeof n.argument.value === 'number'
   if (n.type === 'Identifier') return n.name === 'undefined'

@@ -233,11 +233,11 @@ Compiled from `<Comp … />`. Runs setup once, untracked, in its own owner. Reac
 getters.
 
 ```js
-import { component, render, signal, template, text } from 'qat'
+import { component, insert, render, signal, template } from 'qat'
 const tpl = template('<h1> </h1>')
 function Hello(props) {
   const h1 = tpl()
-  text(h1.firstChild, () => 'Hello ' + props.name)
+  insert(h1, () => 'Hello ' + props.name)
   return h1
 }
 const name = signal('Ada')
@@ -270,16 +270,16 @@ const card = template('<div class="card"><b></b></div>')
 check(card().outerHTML, '<div class="card"><b></b></div>')
 ```
 
-### `text(node, fn)` · `attr(el, name, fn)` · `prop(el, name, fn)` · `toggleClass(el, name, fn)` · `style(el, name, fn)`
+### `attr(el, name, fn)` · `prop(el, name, fn)` · `toggleClass(el, name, fn)` · `style(el, name, fn)`
 
 One reactive binding per node; the DOM is written only when the value changes. For `attr`,
 `null`/`false` remove the attribute and `true` sets it empty.
 
 ```js
-import { attr, prop, signal, style, template, text, toggleClass } from 'qat'
+import { attr, insert, prop, signal, style, template, toggleClass } from 'qat'
 const el = template('<a> </a>')()
 const done = signal(false)
-text(el.firstChild, () => (done() ? 'Done' : 'Todo'))
+insert(el, () => (done() ? 'Done' : 'Todo'))
 attr(el, 'aria-pressed', done)
 prop(el, 'title', () => 'state: ' + done())
 toggleClass(el, 'done', done)
@@ -445,12 +445,12 @@ emitted with `{ bubbles: true }`; `expose({…})` members become element methods
 light-DOM children become `children` and `slots` (projected once). Light DOM unless `shadow: true`.
 
 ```js
-import { on, template, text } from 'qat'
+import { insert, on, template } from 'qat'
 import { define } from 'qat/element'
 const tpl = template('<button> </button>')
 function LikeButton(props) {
   const b = tpl()
-  text(b.firstChild, () => '♥ ' + props.label)
+  insert(b, () => '♥ ' + props.label)
   // what `emit('like', { label }, { bubbles: true })` compiles to
   on(b, 'click', () => props['on:like']?.apply({ bubbles: true }, [{ label: props.label }]))
   return b
@@ -471,11 +471,11 @@ Every DOM mutation goes through the active renderer, so a string or server rende
 in without changing compiled output. `dom` is the default.
 
 ```js
-import { dom, setRenderer, signal, template, text } from 'qat'
+import { dom, insert, setRenderer, signal, template } from 'qat'
 const writes = []
 setRenderer({ ...dom, setText: (node, value) => (writes.push(value), dom.setText(node, value)) })
 const label = signal('draft')
-text(template('<i> </i>')().firstChild, label)
+insert(template('<i> </i>')(), label)
 label.set('sent')
 setRenderer(dom)
 check(writes.join(), 'draft,sent')

@@ -40,18 +40,6 @@ const NONE: unknown = {}
 // Each binder is one render effect holding the last value; the DOM is written only on change.
 
 /**
- * Set a text node's data reactively.
- * @example text(td.firstChild, () => row.label())
- */
-export function text(node: Node, fn: () => unknown): void {
-  renderEffect((prev) => {
-    const v = fn()
-    v !== prev && R.setText(node, str(v) ?? '')
-    return v
-  }, NONE)
-}
-
-/**
  * Set an attribute reactively. `null`/`undefined`/`false` remove it, `true` sets it empty.
  * @example attr(a, 'href', () => url())
  */

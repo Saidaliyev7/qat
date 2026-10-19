@@ -233,3 +233,81 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   deep +562 B, collections +333 B over deep, props +227 B (A6 target ≤ 200 B — open), transition
   +220 B, keep +201 B, boundary +162 B, dynamic +85 B, portal +84 B, style +78 B.
 
+## 2026-10-19 · Phase 2 compiler (sources: main spec §4, fix prompt B1/B4/B5/B6/B9, A1–A7/A9)
+
+- **D12 — Compiler architecture.** A hand-written structure scanner finds the `.qx`-only syntax
+  (block tags, `|modifiers`, top-level `<style>`, adjacent roots) and replaces it with same-length
+  placeholders, so the result is TSX with identical offsets; oxc-parser parses it; block heads are
+  parsed separately at their original offsets and the JSX children are restructured into `Qx*` block
+  nodes; a scope analysis resolves every reference; transforms register *replacements* on nodes and an
+  edit-based printer prints the original text with replacements substituted, so untouched code is
+  copied byte for byte and the source map falls out of the printed pieces. The common TypeScript
+  syntax is erased by the printer; anything left (class member modifiers, …) is erased by Node's
+  position-preserving `stripTypeScriptTypes` as a safety net. `enum`, `namespace` and constructor
+  parameter properties are `QX-TS-UNSUPPORTED` (non-erasable; use a `.ts` module). The only
+  dependency is oxc-parser.
+- **D13 — Deep or shallow is decided by the initializer (B4).** `state(v)` with a primitive literal,
+  `null`, `undefined` or a template literal compiles to a plain `signal(v)` and plain writes;
+  anything else compiles to `signal(deep(v))` and writes `x.set(deep(v))` (deep() is value-based,
+  so a non-literal initializer that turns out primitive stays primitive). `new Map`/`new Set` as the
+  initializer or in a write also imports `qat/deep/collections`.
+- **D14 — `QX-REACTIVE-ARG` scope (B9).** The lint fires only for calls evaluated directly by
+  setup code (component body or module top level), outside reactive positions and closures:
+  `{format(n)}` re-runs anyway and `() => save(n)` reads at call time, so both are correct and not
+  reported. Lint levels come from `package.json#qat.lint`, keyed by the code without `QX-` in lower
+  case (`"reactive-arg": "off" | "warn" | "error"`).
+- **D15 — Component events (A2/A3).** `on:name={fn}` on a component is the prop `'on:name'`;
+  `let emit = emits<T>()` compiles to an inline
+  `(type, args, options) => props['on:' + type]?.apply(options, args)`; `emit('x', a, b)` packs its
+  payload (`emit('x', [a, b])`) using the `emits` type literal (tuple members are positional; other
+  events take one payload plus an optional options object). Options travel as `this` to the listener;
+  custom elements use them for `bubbles`. `bind:x` = getter `x` + `'on:update:x'` setter.
+- **D16 — Children (A1).** `children: () => content`; `slot="name"` children go to
+  `slots: { name: () => content }` with the attribute removed; a single arrow-function child is the
+  render prop itself. Dev builds wrap the getter so a second evaluation throws. Since a function in
+  content position is reactive content, `{children}` and `{slots.x}` insert them directly.
+- **D17 — `render(fn, root, { onError })`, not `mount(App, root, …)`.** A9 names the app-mounting
+  function `mount`, but `mount` is the lifecycle macro (principle 2: one word, one meaning), so the
+  option lives on the existing `render`.
+- **D18 — Error routing (A9).** An error goes to the nearest `{try}`; else to the `onError` of the
+  `render()` root; else to the global `onError` handler, then `console.error` — it is not rethrown.
+  Errors in mount hooks, effects, watches and `derived` (including a `derived` that throws while its
+  reader is only being checked) reach boundaries; errors in delegated event handlers go to the
+  global handler (boundaries never see them); listeners attached directly (`focus`, `capture`, …)
+  are not wrapped.
+- **D19 — Static values.** An expression with no calls and no member reads whose identifiers are
+  all certainly non-reactive (functions, classes, consts initialized with literals/functions/
+  objects, `qat` imports, non-keyed `{for}` items) is passed to components as a plain value, not a
+  getter, and is never wrapped in `u()`. Everything else that is not declared by a macro in the file
+  is read through `u()` in reactive positions (B1).
+- **D20 — Generated names.** Runtime imports the user's code shadows are aliased
+  (`import { on as _on$1 }`); a runtime name the user already imports from the same entry is reused;
+  generated locals are `_name$N`; unused imports are dropped.
+- **D21 — `define()` is a compiler global in `.qx` (D2).** It auto-imports from `qat/element`.
+  Importing any secondary entry point explicitly in a `.qx` file is `QX-ENTRY-IMPORT` (with a
+  fix-it removing the import).
+- **D22 — CSS (B6).** Vue's strategy: the attribute goes on the last compound selector of each
+  complex selector, after its last non-pseudo part; `:global(x)` unscopes only its own part (a last
+  compound outside it is still scoped); `:deep(x)` scopes the compound before it; keyframes are
+  renamed `name-hash` and `animation`/`animation-name` references follow; `@media`/`@supports`/
+  `@container`/`@layer` recurse. Native CSS nesting inside a rule is not rewritten. The hash is
+  FNV-1a of the file path.
+- **D23 — `insert(parent, value, marker?)`.** Solid's signature: with a marker, content goes before
+  it; without, a reactive value is the element's whole content (one text node for text, no markers),
+  so `<p>{x}</p>` costs no extra nodes. JSX text and attribute strings decode HTML entities (numeric
+  and the common named ones) and follow React's whitespace rules.
+- **D24 — Keyed `{for}` items.** With `key={…}` on the single direct child, the item is an accessor
+  (`item()`); a destructured keyed item reads each field through it; the key function sees the plain
+  item. Without a key, items are identity-keyed plain values and may be destructured directly.
+- **D25 — Several roots.** `return <a/> <b/>` (whitespace between roots) compiles to an array; roots
+  written with no whitespace between them are `QX-ADJACENT-ROOTS`.
+- **D26 — `qat check` arrives with the compiler.** `@qat/toolchain` gets the `qat` binary now with
+  only `check [dir] [--json]` (cross-file component protocol checks use each file's compile
+  metadata); the remaining commands land in Phase 4. TypeScript's lib is ES2023 (`findLast`).
+- **D27 — Constant bindings cost no memory; `text()` removed to pay for it (D3).** A render effect
+  that read nothing on its first run can never re-run, so it is released from its owner right away
+  (`textContent={id}` with a plain `id` no longer keeps a computation per row: the `.qx` benchmark's
+  run memory was 1.133× Solid before, see `results/`). Core +30 B for this, paid for by removing
+  the `text(node, fn)` binder (−30 B): the compiler never emits it, and `insert(el, fn)` (whole
+  content, one text node) or `prop(textNode, 'data', fn)` do the same. Core stays 4.07 kB.
+

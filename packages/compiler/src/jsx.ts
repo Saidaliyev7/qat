@@ -23,6 +23,21 @@ const escAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
 const quote = (s: string) => "'" + s.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n') + "'"
 const kebab = (s: string) => (s.startsWith('--') ? s : s.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase()))
 
+const ENTITIES: Record<string, string> = {
+  amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', copy: '©', reg: '®', trade: '™', hellip: '…', mdash: '—',
+  ndash: '–', laquo: '«', raquo: '»', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', times: '×', divide: '÷', middot: '·',
+  bull: '•', deg: '°', plusmn: '±', para: '¶', sect: '§', euro: '€', pound: '£', yen: '¥', cent: '¢', larr: '←', rarr: '→',
+  uarr: '↑', darr: '↓', harr: '↔', check: '✓', hearts: '♥', star: '☆', infin: '∞', ne: '≠', le: '≤', ge: '≥', shy: '\u00ad',
+  zwj: '\u200d', zwnj: '\u200c', ensp: '\u2002', emsp: '\u2003', thinsp: '\u2009',
+}
+
+/** JSX text and attribute strings decode HTML entities (unknown named ones stay as written) */
+export function decodeEntities(s: string): string {
+  return s.replace(/&(#x[0-9a-f]+|#\d+|[a-z][a-z0-9]*);/gi, (m, e: string) =>
+    e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1)) : (ENTITIES[e] ?? m),
+  )
+}
+
 /** React's JSX whitespace rules */
 export function cleanText(raw: string): string {
   const lines = raw.split(/\r\n|\n|\r/)
@@ -53,7 +68,7 @@ function items(ctx: Ctx, children: Node[]): Item[] {
   const out: Item[] = []
   for (const c of children) {
     if (c.type === 'JSXText') {
-      const t = cleanText(c.value)
+      const t = decodeEntities(cleanText(c.value))
       if (t) out.push({ kind: 'text', text: t, node: c })
     } else if (c.type === 'JSXExpressionContainer') {
       const e = c.expression
@@ -306,7 +321,8 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     if (it.kind === 'block') return block(it.node)
     if (it.kind === 'expr') {
       const e = unparen(it.expr)
-      if (isFunction(e) || e.type === 'JSXElement') return p.print(it.expr)
+      // functions are reactive content already; values that cannot change are inserted once
+      if (isFunction(e) || e.type === 'JSXElement' || ctx.staticExpr(it.expr)) return p.print(it.expr)
       return [gen('() => ', it.expr.start), ...p.print(it.expr)]
     }
     if (it.kind === 'element') return element(it.node)
@@ -351,7 +367,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       }
       // static
       if (!value) return ' ' + name
-      if (value.type === 'Literal') return ` ${name}="${escAttr(String(value.value))}"`
+      if (value.type === 'Literal') return ` ${name}="${escAttr(decodeEntities(String(value.value)))}"`
       if (!expr) return ''
       const lit = staticText(expr)
       if (lit !== null && name !== 'value') return ` ${name}="${escAttr(lit)}"`
@@ -379,6 +395,11 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         return ''
       }
       const bind = (kind: string, prop: string) => op((el) => [gen(`${ctx.core(kind)}(${el}, ${quote(prop)}, () => `, a.start), ...p.print(expr), gen(')', a.end)])
+      // textContent with a value that cannot change on an empty element: insert it once (no effect)
+      if (name === 'textContent' && ctx.staticExpr(expr) && !items(ctx, (p.parentOf(p.parentOf(a)!) as Node).children).length) {
+        op((el) => [gen(`${ctx.core('insert')}(${el}, `, a.start), ...p.print(expr), gen(')', a.end)])
+        return ''
+      }
       if (name === 'class') bind(svg ? 'attr' : 'prop', svg ? 'class' : 'className')
       else bind(PROPS.has(name) || (custom && !/^(aria-|data-)/.test(name)) ? 'prop' : 'attr', name)
       return ''
@@ -622,12 +643,11 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         return [[gen(`ref: (${v}) => `, a.start), ...refValue(expr, v)]]
       }
       if (!value) return [[gen(`${keyText(name)}: true`, a.start)]]
-      if (value.type === 'Literal') return [[gen(`${keyText(name)}: ${quote(String(value.value))}`, a.start)]]
+      if (value.type === 'Literal') return [[gen(`${keyText(name)}: ${quote(decodeEntities(String(value.value)))}`, a.start)]]
       if (value.type === 'JSXElement') return [[gen(`get ${keyText(name)}() { return `, a.start), ...p.print(value), gen(' }', a.end)]]
       if (!expr) return null
-      const e = unparen(expr)
-      if (e.type === 'Literal' || isFunction(e) || (e.type === 'TemplateLiteral' && !e.expressions.length))
-        return [[gen(`${keyText(name)}: `, a.start), ...p.print(expr)]]
+      // values that cannot change are passed as is; everything else is a getter (lazy, reactive)
+      if (ctx.staticExpr(expr)) return [[gen(`${keyText(name)}: `, a.start), ...p.print(expr)]]
       return [[gen(`get ${keyText(name)}() { return `, a.start), ...p.print(expr), gen(' }', a.end)]]
     }
     if (ns === 'on') {
@@ -769,12 +789,12 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
   }
 
   function switchBlock(n: Node): Code {
-    const out: Code = [gen(`${ctx.core('branch')}(() => {\n    switch (`, n.start), ...p.print(n.discriminant), gen(') {\n', n.discriminant.end)]
+    const out: Code = [gen(`${ctx.core('branch')}(() => {\n  switch (`, n.start), ...p.print(n.discriminant), gen(') {\n', n.discriminant.end)]
     n.cases.forEach((c: Node, i: number) => {
-      if (c.test) out.push(gen('      case ', c.start), ...p.print(c.test), gen(`: return ${i}\n`, c.test.end))
-      else out.push(gen(`      default: return ${i}\n`, c.start))
+      if (c.test) out.push(gen('    case ', c.start), ...p.print(c.test), gen(`: return ${i}\n`, c.test.end))
+      else out.push(gen(`    default: return ${i}\n`, c.start))
     })
-    out.push(gen('    }\n    return -1\n  }, ', n.start), ...branchArray(n.cases), gen(')', n.end))
+    out.push(gen('  }\n  return -1\n}, ', n.start), ...branchArray(n.cases), gen(')', n.end))
     return out
   }
 

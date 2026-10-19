@@ -23,6 +23,10 @@ A component function runs once; updates go straight to the DOM nodes that depend
 | `className`, `htmlFor`, `onClick` | `class`, `for`, `on:click` |
 | `value` + `onChange` | `bind:value` |
 
+**Reserved in `.qx` files** (compiler globals — they cannot be imported, declared or shadowed):
+`state derived load effect watch mount unmount idle visible resize lazy emits emit expose provide
+inject raw shallow ref untrack batch defer transition`
+
 ## A component
 
 ```jsx
@@ -52,11 +56,12 @@ Inside a closure, a `state` variable is read **live**. Passed to a function, it 
 | Piece | State |
 |---|---|
 | Runtime core (`qat`) — signals, templates, blocks, keyed lists, events, custom elements | Phase 1 ✓ |
-| `.qx` compiler | Phase 2 |
+| `.qx` compiler (`@qat/compiler`) and `qat check` | Phase 2 ✓ |
 | Router, store, load, form | Phase 3 |
 | Toolchain (`qat dev`, `qat compress`, `qat check`), federation, React bridge, migrate | Phase 4 |
 
-Until the compiler lands, the runtime is usable directly from JavaScript: [runtime.md](./runtime.md).
+The language: [`packages/compiler/SPEC.md`](../packages/compiler/SPEC.md). The runtime is also
+usable directly from JavaScript: [runtime.md](./runtime.md).
 
 ## More
 

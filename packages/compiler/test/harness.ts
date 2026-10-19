@@ -1,0 +1,92 @@
+// Test harness: compile .qx sources, load the output against the runtime sources, mount components.
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { compile } from '../src/index'
+import type { CompileOptions, Diagnostic } from '../src/index'
+
+const root = process.cwd() + '/'
+const out = root + 'packages/compiler/test/.out/'
+mkdirSync(out, { recursive: true })
+const rt = (f: string) => JSON.stringify(root + 'packages/qat/src/' + f)
+const ENTRIES: Record<string, string> = {
+  qat: rt('index.ts'),
+  'qat/deep': rt('deep.ts'),
+  'qat/deep/collections': rt('deep-collections.ts'),
+  'qat/boundary': rt('boundary.ts'),
+  'qat/transition': rt('transitions.ts'),
+  'qat/element': rt('element.ts'),
+  'qat/props': rt('props.ts'),
+  'qat/portal': rt('portal.ts'),
+  'qat/dynamic': rt('dynamic.ts'),
+  'qat/style': rt('style.ts'),
+  'qat/keep': rt('keep.ts'),
+  '@qat/load': JSON.stringify(root + 'packages/compiler/test/load-stub.ts'),
+}
+
+let n = 0
+
+export interface Compiled {
+  code: string
+  diagnostics: Diagnostic[]
+  errors: Diagnostic[]
+  warnings: Diagnostic[]
+}
+
+/** compile one file (no evaluation) */
+export function qx(src: string, options: CompileOptions = {}): Compiled {
+  const r = compile(src, { filename: 'case.qx', ...options })
+  return {
+    code: r.code,
+    diagnostics: r.diagnostics,
+    errors: r.diagnostics.filter((d) => d.severity === 'error'),
+    warnings: r.diagnostics.filter((d) => d.severity === 'warning'),
+  }
+}
+
+/** diagnostic codes of a source */
+export const codes = (src: string, options?: CompileOptions) => qx(src, options).diagnostics.map((d) => d.code)
+
+/**
+ * Compile and import `files` (the first is the entry). Imports of other files in the set
+ * (`./child.qx`) and of the runtime entry points are rewritten.
+ */
+export async function load(files: string | Record<string, string>, options: CompileOptions = {}): Promise<any> {
+  const set = typeof files === 'string' ? { 'main.qx': files } : files
+  // unique per worker and call: parallel test files must not overwrite (or reuse cached) modules
+  const id = `${process.pid}-${Date.now().toString(36)}-${++n}`
+  const outName = (f: string) => `case${id}-${f.replace(/[^\w]/g, '_')}.mjs`
+  for (const [name, src] of Object.entries(set)) {
+    const r = compile(src, { filename: name, ...options })
+    const errors = r.diagnostics.filter((d) => d.severity === 'error')
+    if (errors.length) throw new Error(`${name}: ` + errors.map((d) => `${d.code} ${d.line}:${d.col} ${d.message}`).join('\n'))
+    const code = r.code.replace(/(from |import )'([^']+)'/g, (m, kw, spec) => {
+      if (ENTRIES[spec]) return kw + ENTRIES[spec]
+      const local = spec.replace(/^\.\//, '')
+      if (local in set) return kw + JSON.stringify('./' + outName(local))
+      return m
+    })
+    writeFileSync(out + outName(name), code)
+  }
+  return import(/* @vite-ignore */ out + outName(Object.keys(set)[0]))
+}
+
+/** mount `Comp` with props into a fresh container in document.body */
+export async function mount(Comp: any, props: Record<string, unknown> = {}) {
+  const { render, component } = await import('../../qat/src/index')
+  const host = document.createElement('div')
+  document.body.append(host)
+  const dispose = render(() => component(Comp, props) as any, host)
+  return {
+    host,
+    dispose,
+    html: () => host.innerHTML.replace(/<!---->/g, '').replace(/ q-\w+=""/g, '').replace(/ q-\w+/g, ''),
+    text: () => host.textContent,
+    q: (sel: string) => host.querySelector(sel) as HTMLElement,
+    all: (sel: string) => [...host.querySelectorAll(sel)] as HTMLElement[],
+  }
+}
+
+/** compile, import and mount the default export */
+export async function app(src: string | Record<string, string>, props: Record<string, unknown> = {}, options?: CompileOptions) {
+  const mod = await load(src, options)
+  return { mod, ...(await mount(mod.default, props)) }
+}

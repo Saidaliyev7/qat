@@ -65,7 +65,7 @@ exactly once, then appends its hooks to the *mount scope* after its children's h
 finish setup first), giving `child mount → parent mount`. User `effect`s created during setup are
 deferred to the same scope and run after all mounts. Whoever inserts nodes into the document
 (`render`, a block update) opens the scope around *create + insert* and flushes it synchronously
-right after insertion — i.e. before the browser can paint. Node binders (`text`, `attr`, …) are
+right after insertion — i.e. before the browser can paint. Node binders (`attr`, `prop`, …) are
 internal render effects that run immediately so the DOM is complete before insertion.
 
 ## DOM

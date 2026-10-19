@@ -35,7 +35,6 @@ export {
   render,
   style,
   template,
-  text,
   toggleClass,
 } from './dom'
 export { type Renderer, dom, setRenderer } from './renderer'

@@ -15,7 +15,20 @@ const solid = {
     })
   },
 }
-const frameworks = { qat: 'src/qat/main.js', solid: 'src/solid/main.jsx' }
+// .qx files are compiled by @qat/compiler (Phase 2)
+const qx = {
+  name: 'qx',
+  setup(b) {
+    b.onLoad({ filter: /\.qx$/ }, async (args) => {
+      const { compile } = await import('@qat/compiler')
+      const r = compile(readFileSync(args.path, 'utf8'), { filename: args.path })
+      const errors = r.diagnostics.filter((d) => d.severity === 'error')
+      if (errors.length) return { errors: errors.map((d) => ({ text: `${d.code} ${d.message}`, location: { file: args.path, line: d.line, column: d.col - 1 } })) }
+      return { contents: r.code, loader: 'js', resolveDir: args.path.replace(/\/[^/]*$/, '') }
+    })
+  },
+}
+const frameworks = { qat: 'src/qat/main.js', 'qat-qx': 'src/qat-qx/main.js', solid: 'src/solid/main.jsx' }
 mkdirSync('build', { recursive: true })
 copyFileSync('src/shared/style.css', 'build/style.css')
 for (const [name, entry] of Object.entries(frameworks)) {
@@ -28,7 +41,7 @@ for (const [name, entry] of Object.entries(frameworks)) {
     outfile: `build/${name}/main.js`,
     conditions: ['browser', 'production'],
     define: { 'process.env.NODE_ENV': '"production"' },
-    plugins: [solid],
+    plugins: [solid, qx],
     logLevel: 'warning',
   })
   writeFileSync(`build/${name}/index.html`, readFileSync('src/shared/index.html', 'utf8').replace('__NAME__', name))

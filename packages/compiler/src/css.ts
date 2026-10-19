@@ -139,7 +139,12 @@ export function scopeSelectorList(list: string, attr: string): string {
 
 /** scope one complex selector */
 export function scopeSelector(sel: string, attr: string): string {
-  if (sel.includes(':global(')) return unwrap(sel, ':global(')
+  if (sel.includes(':global(')) {
+    // only the :global(…) parts are unscoped; a last compound outside them is still scoped
+    if (/:global\([^]*\)\s*$/.test(sel) && lastCompoundStart(sel) >= sel.lastIndexOf(':global(')) return unwrap(sel, ':global(')
+    const g = unwrap(sel, ':global(')
+    return scopeCompound(g, attr)
+  }
   const deep = sel.indexOf(':deep(')
   if (deep >= 0) {
     const before = sel.slice(0, deep).replace(/\s+$/, '')
@@ -164,9 +169,8 @@ function unwrap(sel: string, fn: string): string {
   return out
 }
 
-/** add the attribute to the last compound selector, after its last non-pseudo part */
-function scopeCompound(sel: string, attr: string): string {
-  // find where the last compound starts (after the last top-level combinator)
+/** where the last compound selector starts (after the last top-level combinator) */
+function lastCompoundStart(sel: string): number {
   let depth = 0
   let start = 0
   for (let i = 0; i < sel.length; i++) {
@@ -175,10 +179,15 @@ function scopeCompound(sel: string, attr: string): string {
     else if (c === ')' || c === ']') depth--
     else if (depth === 0 && (c === ' ' || c === '>' || c === '+' || c === '~')) start = i + 1
   }
+  return start
+}
+
+/** add the attribute to the last compound selector, after its last non-pseudo part */
+function scopeCompound(sel: string, attr: string): string {
+  const start = lastCompoundStart(sel)
   const compound = sel.slice(start)
   // position after the last non-pseudo simple selector
   let insert = 0
-  depth = 0
   for (let i = 0; i < compound.length; i++) {
     const c = compound[i]
     if (c === '[') {

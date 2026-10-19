@@ -44,11 +44,11 @@ Declaration macros must initialize a `let` (or `const`) with a single identifier
 
 | Source | Output | Notes |
 |---|---|---|
-| `let x = state(v)` | `const x = signal(v)` when `v` is a primitive literal (number, string, boolean, bigint, `undefined`, template literal without expressions, `-1`); otherwise `const x = signal(deep(v))` (`qat/deep`) | Map/Set: when `v`, or any value written to `x`, is `new Map(…)`/`new Set(…)`, `qat/deep/collections` is imported too (D9) |
+| `let x = state(v)` | `const x = signal(v)` when `v` is a primitive literal (number, string, boolean, bigint, `null`, `undefined`, template literal without expressions, `-1`); otherwise `const x = signal(deep(v))` (`qat/deep`) | Map/Set: when `v`, or any value written to `x`, is `new Map(…)`/`new Set(…)`, `qat/deep/collections` is imported too (D9) |
 | reads of `x` | `x()` | |
 | `x = v` | `x.set(v)` — deep states: `x.set(deep(v))` | |
 | `x += v`, `x -= v`, … | `x.set(x() + v)` | all compound operators |
-| `x++`, `++x`, `x--`, `--x` (statement) | `x.set(x() + 1)` | in expression position: `(x.set(x() + 1), x())` for prefix, `(x.set(x() + 1), x() - 1)` for postfix |
+| `x++`, `++x`, `x--`, `--x` (statement, or the body of an `on:` handler) | `x.set(x() + 1)` | in expression position: `(x.set(x() + 1), x())` for prefix, `(x.set(x() + 1), x() - 1)` for postfix |
 | `let x = shallow(v)` | `const x = signal(v)` | never deep (D4) |
 | `let y = derived(expr)` | `const y = computed(() => expr)` | assigning to `y` is `QX-DERIVED-ASSIGN`; side effects in `expr` are `QX-DERIVED-IMPURE` (assignment, `++`/`--`, `delete`, or a call to `fetch`, `console.*`, `alert`, `setTimeout`, `setInterval`, `localStorage.*`, `sessionStorage.*`, `document.*`/`window.*` methods, or a state's `.set`) |
 | `let r = load(fn, opts?)` | `const r = createLoad(fn, opts)` (`@qat/load`) | `r.loading`, `r.data`, `r.error` → `r.loading()` … ; `r.reload()`, `r.mutate(fn)` unchanged |
@@ -80,8 +80,9 @@ callee of a call, or a `typeof` operand.
 
 **The closure rule.** A reactive identifier inside a closure is read when the closure runs. Passed
 as a call argument it passes its value; `ref(x)` passes the signal. Lint `QX-REACTIVE-ARG`
-(warning, B9): a `state`/`derived`/`load` identifier passed directly as an argument to a call other
-than a macro or a known DOM API (`console.*`, `JSON.*`, `Math.*`, `String`, `Number`, `Boolean`,
+(warning, B9): in code that setup evaluates directly (not inside a closure, not in a reactive
+position — those re-read anyway), a `state`/`derived`/`load` identifier passed directly as an
+argument to a call other than a macro or a known DOM API (`console.*`, `JSON.*`, `Math.*`, `String`, `Number`, `Boolean`,
 `Array.*`, `Object.*`, `structuredClone`, `encodeURIComponent`, `parseInt`, `parseFloat`). Fix-its:
 `ref(x)` and `() => x`. Suppress with `// qat-ignore reactive-arg` on the line, or
 `"qat": { "lint": { "reactive-arg": "off" } }` in `package.json`.
@@ -198,9 +199,11 @@ errors are values). `retry()` re-creates the content. Uncaught errors go to the 
 
 The compiler adds one import per entry point used: `qat` (core), `qat/deep` (deep `state`, `raw`),
 `qat/deep/collections` (side-effect import), `qat/boundary` (`{try}`), `qat/transition`
-(`transition:`), `qat/element` (`define`), `qat/props` (spread, `...rest` props), `qat/portal`,
-`qat/dynamic`, `qat/style` (`<style>`), `@qat/load` (`load`). Users never import these in `.qx`.
-Generated local names start with `_` and a `$` (`_div$1`, `_tpl$1`).
+(`transition:`), `qat/element` (`define()`, a compiler global in `.qx`), `qat/props` (spread,
+`...rest` props), `qat/portal`, `qat/dynamic`, `qat/style` (`<style>`), `@qat/load` (`load`).
+Users never import these in `.qx` (`QX-ENTRY-IMPORT`); core API such as `selector` is imported from
+`qat` as usual. Generated local names are `_name$N`; runtime names the file shadows are aliased; a
+runtime name the file already imports from the same entry is reused; unused imports are dropped.
 
 ## 10. Diagnostics
 

@@ -115,16 +115,17 @@ for (const m of MEM.filter((o) => !ONLY_OPS || ONLY_OPS.some((p) => o.id.startsW
 }
 
 let over = 0
-if (FRAMEWORKS.includes('qat') && FRAMEWORKS.includes('solid')) {
-  console.log('\nqat / solid (median; < 1.05 is within budget for time, < 1.10 for memory)')
-  for (const [id, r] of Object.entries(results)) {
-    const ratio = r.qat.median / r.solid.median
-    const limit = id.includes('memory') ? 1.1 : 1.05
-    r.ratio = ratio
-    ratio <= limit || over++
-    console.log(id.padEnd(26), ratio.toFixed(3), ratio <= limit ? 'ok' : 'OVER')
+if (FRAMEWORKS.includes('solid'))
+  for (const fw of FRAMEWORKS.filter((f) => f !== 'solid')) {
+    console.log(`\n${fw} / solid (median; < 1.05 is within budget for time, < 1.10 for memory)`)
+    for (const [id, r] of Object.entries(results)) {
+      const ratio = r[fw].median / r.solid.median
+      const limit = id.includes('memory') ? 1.1 : 1.05
+      ;(r.ratio ||= {})[fw] = ratio
+      ratio <= limit || over++
+      console.log(id.padEnd(26), ratio.toFixed(3), ratio <= limit ? 'ok' : 'OVER')
+    }
   }
-}
 mkdirSync('results', { recursive: true })
 writeFileSync(`results/${new Date().toISOString().slice(0, 19).replace(/:/g, '-')}.json`, JSON.stringify({ runs: RUNS, chrome: browser.version(), results }, null, 2))
 await browser.close()
