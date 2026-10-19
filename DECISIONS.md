@@ -577,3 +577,15 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   re-read once the file is added.
 - **Open, unchanged:** `QX-VARIANT-UNSTYLED` does not read `.tsx` call types; the select row is
   reported with min / median / max only.
+
+## 2026-10-19 · Phase 3b carry-over budget (source: project owner, answering a stop-for-decision)
+
+- **D58 — Core ≤ 4.15 kB** (was 4.1 kB with D57's net ≤ 0 B per change). Routing rejected promises
+  from async event handlers and async store actions to `onError` cost the core +40 B (delegated
+  dispatch +11, directly attached listeners +26, the public `report` for `@qat/store` +3), and no
+  removal covered it. Options offered: raise the core to 4.15 kB (chosen); compiler-only routing
+  (handlers passed to `on()` from plain `.ts` and imported async functions uncovered); move
+  `selector` out of the core (reverses additions §1.3). `watch(src, fn, { debounce, throttle })`
+  costs the core nothing: with options the compiler imports `watch` from `qat/schedule` (a wrapper
+  over the core's), and plain `.ts` imports it from there. D57's rule (core changes net ≤ 0 B,
+  delta reported) applies from 4,140 B on.

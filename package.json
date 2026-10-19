@@ -31,7 +31,7 @@
       "name": "qat core (entry every component loads)",
       "path": "packages/qat/dist/min/index.js",
       "import": "*",
-      "limit": "4.1 kB",
+      "limit": "4.15 kB",
       "gzip": true
     },
     {
