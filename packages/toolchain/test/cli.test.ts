@@ -33,6 +33,6 @@ describe('qat check', () => {
   it('a clean project exits 0', () => {
     const r = run('check', process.cwd() + '/packages/language/test/lib')
     expect(r.code).toBe(0)
-    expect(r.out).toContain('5 files, 0 errors, 0 warnings')
+    expect(r.out).toContain('6 files, 0 errors, 0 warnings')
   })
 })

@@ -12,7 +12,7 @@ const written = emitDeclarations(dir + 'src', dir + 'types')
 
 describe('qat dts', () => {
   it('writes <name>.qx.d.ts for every component, and the .ts modules\' declarations', () => {
-    expect(written).toEqual(['../types/card.qx.d.ts', '../types/editor.qx.d.ts', '../types/plain.qx.d.ts', '../types/store.d.ts', '../types/table.qx.d.ts', '../types/toggle.qx.d.ts', '../types/types.d.ts'])
+    expect(written).toEqual(['../types/card.qx.d.ts', '../types/editor.qx.d.ts', '../types/plain.qx.d.ts', '../types/store.d.ts', '../types/table.qx.d.ts', '../types/tabs.qx.d.ts', '../types/toggle.qx.d.ts', '../types/types.d.ts'])
   })
 
   it('a component declaration carries its props, handle and events', () => {

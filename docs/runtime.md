@@ -168,8 +168,8 @@ check(seen, 'dark')
 
 ### `onError(handler)`
 
-Errors that no `{try}` boundary catches — including errors thrown by event handlers — reach the
-handler, then `console.error`. `render(fn, root, { onError })` installs a handler for one app.
+Errors that no `{try}` boundary catches — including errors thrown by event handlers and rejected
+promises returned by async ones — reach the handler, then `console.error`. `render(fn, root, { onError })` installs a handler for one app.
 
 ```js
 import { effect, onError, signal } from 'qat'
@@ -185,6 +185,23 @@ n.set(1)
 console.error = log
 onError(() => {})
 check(seen.join(), 'bad state')
+```
+
+### `report(error)`
+
+Routes an error the way an uncaught one goes — to the `onError` handler, then `console.error` — for
+code that catches errors itself. Event handlers and store actions use it for rejected promises.
+
+```js
+import { onError, report } from 'qat'
+const seen = []
+onError((e) => seen.push(e))
+const log = console.error
+console.error = () => {}
+report('lost connection')
+console.error = log
+onError(() => {})
+check(seen.join(), 'lost connection')
 ```
 
 ### `getOwner()` / `runWithOwner(owner, fn)`
