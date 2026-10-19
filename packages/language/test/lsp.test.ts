@@ -22,6 +22,8 @@ const files: Record<string, string> = {
   'index.html': `<link rel="stylesheet" href="/global.css"><script type="module" src="/main.js"></script>`,
   'global.css': `:root { --brand: red; }\n.btn { padding: 4px; }\n.btn-primary { color: var(--brand); }\n`,
   'styled.qx': `export default function S() {\n  return <p class="btn ">x</p>\n}\n<style>\n.note { color: var(--b) }\n</style>\n`,
+  'tabs.qx': `function Tab({ label }: { label: string }) {\n  return <button>{label}</button>\n}\nexport default function Tabs() {\n  return <div />\n}\nTabs.Tab = Tab\n`,
+  'compound.qx': `import Tabs from './tabs.qx'\nexport default function C() {\n  return <Tabs.Tab label="x" />\n}\n`,
   'tsconfig.json': JSON.stringify({ compilerOptions: { strict: true, jsx: 'preserve', jsxImportSource: 'qat', module: 'esnext', moduleResolution: 'bundler', noEmit: true, skipLibCheck: true } }),
 }
 
@@ -135,6 +137,13 @@ describe('qat lsp', () => {
     const r = await client.request('textDocument/definition', { textDocument: { uri: uri('app.qx') }, position: at('app.qx', '<Card', 2) })
     const locs = (Array.isArray(r) ? r : [r]).map((l: any) => l.uri ?? l.targetUri)
     expect(locs.some((u: string) => u.endsWith('/card.qx'))).toBe(true)
+  }, 60_000)
+
+  it('go to definition: a compound part (Tabs.Tab) lands on its function', async () => {
+    client.notify('textDocument/didOpen', { textDocument: { uri: uri('compound.qx'), languageId: 'qat', version: 1, text: files['compound.qx'] } })
+    const r = await client.request('textDocument/definition', { textDocument: { uri: uri('compound.qx') }, position: at('compound.qx', 'Tabs.Tab', 6) })
+    const locs = (Array.isArray(r) ? r : [r]).map((l: any) => [(l.uri ?? l.targetUri).replace(/^.*\//, ''), (l.range ?? l.targetSelectionRange).start.line])
+    expect(locs).toContainEqual(['tabs.qx', 0])
   }, 60_000)
 
   it('go to definition: a state variable within the file', async () => {

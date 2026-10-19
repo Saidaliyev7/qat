@@ -1,0 +1,97 @@
+// Tabs, a compound component: <Tabs> shares the selection with its parts through provide/inject;
+// each <Tabs.Tab> registers itself while it is mounted (mount's cleanup unregisters it), so the
+// keyboard order follows the tabs actually on the page. Controlled with bind:value, or
+// uncontrolled with `default` (else the first tab).
+//
+//   <Tabs bind:value={tab} label="Product">
+//     <Tabs.List><Tabs.Tab id="info">Info</Tabs.Tab><Tabs.Tab id="reviews">Reviews</Tabs.Tab></Tabs.List>
+//     <Tabs.Panel id="info">…</Tabs.Panel><Tabs.Panel id="reviews">…</Tabs.Panel>
+//   </Tabs>
+import type { QatNode } from 'qat/jsx-runtime'
+
+const TabsContext = Symbol('tabs')
+interface Ctx {
+  selected(): string | undefined
+  select(id: string, focus?: boolean): void
+  register(id: string, el: HTMLElement): () => void
+  move(from: string, key: string): void
+  prefix: string
+}
+let count = 0
+
+export default function Tabs({ value, default: initial, label, children }: { value?: string; default?: string; label?: string; children?: () => QatNode }) {
+  let emit = emits<{ 'update:value': string }>()
+  let own = state<string | undefined>(initial)
+  let tabs = shallow<[string, HTMLElement][]>([])
+  // controlled when the parent passes `value` (bind:value); otherwise our own state, then the first tab
+  let selected = derived(value ?? own ?? tabs[0]?.[0])
+  const prefix = 'tabs' + ++count
+  provide(TabsContext, {
+    selected: () => selected,
+    select(id, focus) {
+      own = id
+      emit('update:value', id)
+      if (focus) tabs.find(([t]) => t === id)?.[1].focus()
+    },
+    register(id, el) {
+      tabs = [...tabs, [id, el]]
+      return () => (tabs = tabs.filter(([t]) => t !== id))
+    },
+    move(from, key) {
+      const ids = tabs.map(([t]) => t)
+      const i = ids.indexOf(from)
+      const next = key === 'Home' ? 0 : key === 'End' ? ids.length - 1 : key === 'ArrowRight' ? (i + 1) % ids.length : key === 'ArrowLeft' ? (i - 1 + ids.length) % ids.length : -1
+      if (next >= 0) this.select(ids[next], true)
+    },
+    prefix,
+  } satisfies Ctx)
+  return <div class="tabs" aria-label={label}>{children}</div>
+}
+
+function List({ children }: { children?: () => QatNode }) {
+  return <div class="tab-list" role="tablist">{children}</div>
+}
+
+function Tab({ id, children }: { id: string; children?: () => QatNode }) {
+  const ctx = inject<Ctx>(TabsContext)
+  let el: HTMLButtonElement | undefined
+  mount(() => ctx.register(id, el!))
+  return (
+    <button
+      ref={el}
+      type="button"
+      role="tab"
+      id={ctx.prefix + '-tab-' + id}
+      class="tab"
+      class:selected={ctx.selected() === id}
+      aria-selected={String(ctx.selected() === id)}
+      aria-controls={ctx.prefix + '-panel-' + id}
+      tabindex={ctx.selected() === id ? 0 : -1}
+      on:click={() => ctx.select(id)}
+      on:keydown={(e) => (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key) && e.preventDefault(), ctx.move(id, e.key))}
+    >
+      {children}
+    </button>
+  )
+}
+
+function Panel({ id, children }: { id: string; children?: () => QatNode }) {
+  const ctx = inject<Ctx>(TabsContext)
+  return (
+    <div role="tabpanel" class="tab-panel" id={ctx.prefix + '-panel-' + id} aria-labelledby={ctx.prefix + '-tab-' + id} hidden={ctx.selected() !== id}>
+      {children}
+    </div>
+  )
+}
+
+Tabs.List = List
+Tabs.Tab = Tab
+Tabs.Panel = Panel
+
+<style>
+.tabs { display: block; }
+.tab-list { display: flex; gap: 2px; border-bottom: 1px solid var(--muted); }
+.tab { border: 0; background: none; padding: 0.4rem 0.8rem; cursor: pointer; }
+.tab.selected { border-bottom: 2px solid var(--accent); }
+.tab-panel { padding: var(--gap) 0; }
+</style>

@@ -600,6 +600,29 @@ export default function Card({ title }: { title: string }) {
   return <section class="card"><h2>{title}</h2></section>
 }`,
   ],
+  'compound components (Tabs.Tab)': [
+    `const Ctx = Symbol('tabs')
+function Tab({ id }: { id: string }) {
+  const sel = inject<() => string>(Ctx)
+  return <button class:on={sel() === id}>{id}</button>
+}
+export default function Tabs({ value }: { value: string }) {
+  provide(Ctx, () => value)
+  return <div><Tabs.Tab id="a" /><Tabs.Tab id="b" /></div>
+}
+Tabs.Tab = Tab`,
+    `import { inject, provide } from 'qat'
+const Ctx = Symbol('tabs')
+function Tab({ id }: { id: string }) {
+  const sel = inject<() => string>(Ctx)
+  return <button class:on={sel() === id}>{id}</button>
+}
+export default function Tabs({ value }: { value: string }) {
+  provide(Ctx, () => value)
+  return <div><Tabs.Tab id="a" /><Tabs.Tab id="b" /></div>
+}
+Tabs.Tab = Tab`,
+  ],
   'compile-time constants (D35)': [
     `const SIZE = 3
 export default function C() {

@@ -1,14 +1,25 @@
 import { Head } from '@qat/head'
 import { to } from '../routes.js'
+import Tabs from '../components/tabs.qx'
 
 export default function Home({ data }: { data: { id: string; name: string; price: number }[] }) {
   return (
     <section class="home">
       <Head><title>Welcome · Qat Shop</title></Head>
-      <h1>Featured</h1>
-      <ul class="featured">
-        {for (const p of data)}<li><a href={to.products.detail({ id: p.id })}>{p.name}</a> <span class="price">${p.price}</span></li>{/for}
-      </ul>
+      <Tabs default="featured" label="Home">
+        <Tabs.List>
+          <Tabs.Tab id="featured">Featured</Tabs.Tab>
+          <Tabs.Tab id="about">About us</Tabs.Tab>
+          <Tabs.Tab id="shipping">Shipping</Tabs.Tab>
+        </Tabs.List>
+        <Tabs.Panel id="featured">
+          <ul class="featured">
+            {for (const p of data)}<li><a href={to.products.detail({ id: p.id })}>{p.name}</a> <span class="price">${p.price}</span></li>{/for}
+          </ul>
+        </Tabs.Panel>
+        <Tabs.Panel id="about"><p>A small shop built with Qat.</p></Tabs.Panel>
+        <Tabs.Panel id="shipping"><p>Free over $50.</p></Tabs.Panel>
+      </Tabs>
     </section>
   )
 }

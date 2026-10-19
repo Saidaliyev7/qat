@@ -1,0 +1,2 @@
+import Tabs from './tabs.qx'
+export default function A() { return <Tabs><Tabs.Tab id="a" /><Tabs.Tab idd="b" /></Tabs> }

@@ -8,6 +8,7 @@ import Toggle from './lib/toggle.qx'
 import Editor from './lib/editor.qx'
 import Table from './lib/table.qx'
 import Plain from './lib/plain.qx'
+import Tabs from './lib/tabs.qx'
 import { count, name, doubled } from './lib/store'
 import type { Row, Shape, User } from './lib/types'
 import type { Expose } from 'qat/jsx-runtime'
@@ -76,6 +77,7 @@ export const ERRORS: Record<string, string> = {
   'expose: handle method return type': c(`let ed: Expose<typeof Editor> | undefined\nconst go = () => { const @@n: number = ed!.getValue() }`, `<Editor ref={ed} />`),
   'ref: component without expose takes no ref': c(`let p`, `<Plain @@ref={p} />`),
 
+  'compound: a part checks its own props': c('', `<Tabs><Tabs.Tab @@label={1} /></Tabs>`),
   // ---- emit (inside a component)
   'emit: undeclared event name': `export default function E() {\nlet emit = emits<{ save: number }>()\nemit(@@'sav', 1)\nreturn <p/>\n}\n`,
   'emit: payload type': `export default function E() {\nlet emit = emits<{ save: number }>()\nemit('save', @@'one')\nreturn <p/>\n}\n`,
@@ -134,6 +136,7 @@ export const PASSES: Record<string, string> = {
   'emit inside a component': `export default function E() {\nlet emit = emits<{ save: number; pick: [id: string, multi: boolean] }>()\nreturn <p on:click={() => { emit('save', 1); emit('pick', 'a', false); emit('save', 2, { bubbles: true }) }} />\n}\n`,
   'expose inside a component': `export default function X() {\nlet n = state(0)\nexpose({ inc: () => n++, get value() { return n } })\nreturn <p>{n}</p>\n}\n`,
   'multiple roots': `export default function M() {\nreturn (\n<h1>a</h1>\n<p>b</p>\n)\n}\n`,
+  'compound: Tabs.Tab': c('', `<Tabs><Tabs.Tab label="a" /><Tabs.Tab label="b" /></Tabs>`),
   'Portal and Dynamic': c(`let tag = state('h2')`, `<div><Portal to="body"><p>x</p></Portal><Dynamic tag={tag}>t</Dynamic><Dynamic component={Card} title="t" /></div>`),
   'custom elements accept any attribute': c('', `<my-widget config={{ a: 1 }} mode="x" on:change={() => 1} />`),
   'svg elements': c('', `<svg viewBox="0 0 10 10"><circle cx="5" cy="5" r="4" on:click={(e) => e.clientX} /></svg>`),

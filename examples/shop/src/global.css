@@ -17,7 +17,7 @@ body { margin: 0; }
 .featured, .products, .lines, .reviews { padding-left: 1rem; }
 .search, .qty, .review-text { padding: 0.3rem; }
 .toggle, .add, .remove, .retry { cursor: pointer; }
-.home, .cart, .checkout, .done, .not-found, .product-error, .shell-error, .more, .order, .total, .empty, .content { display: block; }
+.home, .cart, .checkout, .done, .not-found, .product-error, .shell-error, .more, .order, .total, .empty, .content, .blurb, .tab-state { display: block; }
 .checkout label { display: block; margin-top: var(--gap); }
 .cart-link { font-weight: 600; }
 .review { margin-top: var(--gap); }

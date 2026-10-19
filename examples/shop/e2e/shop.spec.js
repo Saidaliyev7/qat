@@ -129,6 +129,7 @@ test('a global store persisted in localStorage; the .tsx cart page', async ({ pa
 
 test('load with a shared key: the list’s badge and the page’s reviews; optimistic mutate with rollback', async ({ page }) => {
   await page.goto('/products/3')
+  await page.getByRole('tab', { name: 'Reviews' }).click()
   await expect(page.locator('.reviews li')).toHaveCount(2)
   await page.locator('.review-text').fill('Great')
   await page.locator('.review button').click()
@@ -174,4 +175,35 @@ test('<Head>: one title and one description per page, the deepest wins, restored
   await page.locator('.cart-link').click()
   await expect(page).toHaveTitle('Cart · Qat Shop')
   expect(await head()).toEqual({ titles: 1, descriptions: ['A small shop built with Qat'] }) // the shell's again
+})
+
+test('compound Tabs: keyboard selection, ARIA, controlled and uncontrolled', async ({ page }) => {
+  // uncontrolled (home): default="featured"
+  await page.goto('/')
+  const featured = page.getByRole('tab', { name: 'Featured' })
+  await expect(featured).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('tabpanel')).toHaveCount(1) // the others are hidden
+  await featured.focus()
+  await page.keyboard.press('ArrowRight')
+  const about = page.getByRole('tab', { name: 'About us' })
+  await expect(about).toBeFocused()
+  await expect(about).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('tabpanel')).toHaveText('A small shop built with Qat.')
+  await page.keyboard.press('End')
+  await expect(page.getByRole('tab', { name: 'Shipping' })).toBeFocused()
+  await page.keyboard.press('ArrowRight') // wraps around
+  await expect(featured).toBeFocused()
+  await page.keyboard.press('ArrowLeft')
+  await expect(page.getByRole('tab', { name: 'Shipping' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('tab', { name: 'Shipping' })).toHaveAttribute('tabindex', '0')
+  await expect(featured).toHaveAttribute('tabindex', '-1')
+  // controlled (product page): bind:value reflects the selection outside the tabs
+  await page.goto('/products/1')
+  await expect(page.locator('.tab-state')).toHaveText('Showing about')
+  await page.getByRole('tab', { name: 'About' }).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.locator('.tab-state')).toHaveText('Showing reviews')
+  await expect(page.getByRole('tabpanel')).toContainText('Fast and quiet.')
+  const panel = page.getByRole('tabpanel')
+  await expect(panel).toHaveAttribute('aria-labelledby', await page.getByRole('tab', { name: 'Reviews' }).getAttribute('id'))
 })
