@@ -51,7 +51,7 @@ describe('qat compress on examples/shop', () => {
     const css = readFileSync(join(dist, home.css!), 'utf8')
     expect(css).toMatch(/\[q-[\w]+\]/)
     expect(css).not.toContain('\n  ')
-    expect(readFileSync(join(dist, 'assets', home.file), 'utf8')).toContain('/' + home.css)
+    expect(readFileSync(join(dist, 'assets', home.file), 'utf8')).toContain('./' + home.css!.split('/').pop())
   })
 
   it('the initial route’s JS is ≤ 15 kB gzip (Phase 4 DoD)', () => {
