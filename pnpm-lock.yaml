@@ -187,9 +187,18 @@ importers:
       '@qat/language':
         specifier: workspace:*
         version: link:../language
+      browserslist:
+        specifier: ^4.29.3
+        version: 4.29.3
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
+      lightningcss:
+        specifier: 1.33.0
+        version: 1.33.0
+      rolldown:
+        specifier: 1.2.14
+        version: 1.2.14
       typescript:
         specifier: '>=5.4'
         version: 6.0.3

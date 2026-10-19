@@ -14,7 +14,10 @@
   "dependencies": {
     "@qat/compiler": "workspace:*",
     "@qat/language": "workspace:*",
+    "browserslist": "^4.29.3",
     "esbuild": "^0.28.2",
+    "lightningcss": "1.33.0",
+    "rolldown": "1.2.14",
     "ws": "8.22.0"
   },
   "peerDependencies": {

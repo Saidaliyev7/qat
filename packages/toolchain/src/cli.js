@@ -54,6 +54,17 @@ export async function main(args) {
   const dir = resolve(rest.find((a, i) => !a.startsWith('--') && !VALUE.has(rest[i - 1])) ?? '.')
   const opt = (name) => (rest.includes(name) ? rest[rest.indexOf(name) + 1] : undefined)
   const all = (name) => rest.flatMap((a, i) => (a === name ? [rest[i + 1]] : []))
+  if (cmd === 'compress') {
+    const { compress } = await import('./compress.js')
+    const sm = rest.includes('--sourcemap') ? (opt('--sourcemap') === 'hidden' ? 'hidden' : true) : false
+    await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze') })
+    return 0
+  }
+  if (cmd === 'preview') {
+    const { preview } = await import('./preview.js')
+    await preview({ root: dir, out: opt('--out') ?? 'dist', port: Number(opt('--port') ?? 4173) })
+    return new Promise(() => {})
+  }
   if (cmd === 'dev') {
     const { dev } = await import('./dev.js')
     await dev({ root: dir, port: Number(opt('--port') ?? 5173), proxy: all('--proxy'), mode: opt('--mode') ?? 'development', hmr: !rest.includes('--no-hmr') })

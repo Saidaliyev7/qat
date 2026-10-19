@@ -4,6 +4,7 @@ export async function createPlugins(root, { command, mode }) {
   void root, command, mode
   return {
     list: [],
+    rollup: [],
     load: async () => null,
     transform: async () => null,
     html: async (html) => html,
