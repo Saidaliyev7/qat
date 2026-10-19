@@ -3,7 +3,7 @@
 // in-page as script + style + layout of the click (forced synchronous layout), which excludes
 // paint (identical DOM for every framework). Memory is JS heap after a forced GC (CDP).
 //
-//   node bench.js [--runs 15] [--only qat,solid] [--ops 01,07,22] [--strict: exit 1 if over budget]
+//   node bench.js [--runs 15] [--only qat,solid] [--ops 01,07,22] [--op-runs 03:30] [--strict: exit 1 if over budget]
 import { serve } from './serve.js'
 import { writeFileSync, mkdirSync } from 'node:fs'
 import { chromium } from 'playwright-core'
@@ -16,6 +16,8 @@ const args = Object.fromEntries(
 const RUNS = Number(args.runs || 15)
 const FRAMEWORKS = (args.only || 'qat,solid').split(',')
 const ONLY_OPS = args.ops ? args.ops.split(',') : null // e.g. --ops 01,07,22
+// per-row run counts, e.g. --op-runs 03:30 (the partial-update row is noisy: collect more and report the spread)
+const OP_RUNS = Object.fromEntries((args['op-runs'] || '').split(',').filter(Boolean).map((x) => x.split(':')).map(([k, v]) => [k, Number(v)]))
 
 const { server, base } = serve()
 
@@ -89,13 +91,22 @@ const results = {}
 for (const op of OPS.filter((o) => !ONLY_OPS || ONLY_OPS.some((p) => o.id.startsWith(p)))) {
   const samples = Object.fromEntries(FRAMEWORKS.map((f) => [f, []]))
   const rowCounts = {}
-  for (let r = 0; r < RUNS; r++)
+  const runs = Object.entries(OP_RUNS).find(([k]) => op.id.startsWith(k))?.[1] ?? RUNS
+  for (let r = 0; r < runs; r++)
     for (const fw of r % 2 ? [...FRAMEWORKS].reverse() : FRAMEWORKS) {
       const { ms, rows } = await measure(fw, op)
       samples[fw].push(ms)
       rowCounts[fw] = rows
     }
-  results[op.id] = Object.fromEntries(FRAMEWORKS.map((f) => [f, { median: median(samples[f]), mean: mean(samples[f]), sd: sd(samples[f]), rows: rowCounts[f], samples: samples[f] }]))
+  const q = (a, p) => [...a].sort((x, y) => x - y)[Math.min(a.length - 1, Math.round(p * (a.length - 1)))]
+  results[op.id] = Object.fromEntries(
+    FRAMEWORKS.map((f) => [
+      f,
+      { runs, median: median(samples[f]), mean: mean(samples[f]), sd: sd(samples[f]), spread: [0, 0.25, 0.5, 0.75, 1].map((p) => q(samples[f], p)), rows: rowCounts[f], samples: samples[f] },
+    ]),
+  )
+  if (runs !== RUNS)
+    for (const f of FRAMEWORKS) console.log(`   ${op.id} ${f}: ${runs} runs, min/p25/median/p75/max = ${results[op.id][f].spread.map((x) => x.toFixed(2)).join(' / ')} ms`)
   console.log(
     op.id.padEnd(26),
     FRAMEWORKS.map((f) => `${f} ${results[op.id][f].median.toFixed(2)}ms ±${results[op.id][f].sd.toFixed(2)} (${rowCounts[f]} rows)`).join('   '),

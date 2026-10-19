@@ -54,7 +54,9 @@ Memory: `21` after page load, `22` after creating 1,000 rows, `25` after five cr
 
 - 15 samples per operation and framework (`--runs 15`, the CI setting), interleaved and alternating
   which framework goes first, to cancel drift. Memory: 5 samples.
-- The reported figure is the **median**; standard deviation is shown for context.
+- The reported figure is the **median**; standard deviation is shown for context. `--op-runs 03:30`
+  collects more samples for one row and prints its spread (min / p25 / median / p75 / max) — used for
+  the partial-update row, whose median moves between 0.95× and 1.08× across 15-run passes.
 - Budget (spec §10): Qat median ≤ 1.05 × Solid median for every time row, ≤ 1.10 × for memory.
   `--strict` makes the process exit 1 if any row is over.
 
