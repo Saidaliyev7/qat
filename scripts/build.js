@@ -24,4 +24,5 @@ const common = {
 }
 rmSync(dir + 'dist', { recursive: true, force: true })
 await build({ ...common, outdir: dir + 'dist' })
-await build({ ...common, outdir: dir + 'dist/min', minify: true })
+// what ships: dev-only branches (`import.meta.env.DEV`) are removed
+await build({ ...common, outdir: dir + 'dist/min', minify: true, define: { 'import.meta.env.DEV': 'false' } })

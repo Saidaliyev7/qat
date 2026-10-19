@@ -23,8 +23,20 @@ export function rewriteImports(code) {
 /** the `import.meta.env` a module sees (only when it reads it) */
 export const envPrelude = (code, client) => (code.includes('import.meta.env') ? `import.meta.env = ${JSON.stringify(client)};\n` : '') + code
 
+/**
+ * dev (additions §2.2): module-scope `export const x = store(…)` / `signal(…)` in a plain module keep
+ * their state when the module re-executes (keyed by file and export name, B10)
+ */
+export function instrument(code) {
+  let n = 0
+  const out = code.replace(/\bexport\s+const\s+([\w$]+)\s*=\s*(store|signal)\s*\(/g, (m, name, fn) => (n++, `export const ${name} = __qat_hot.${fn}(import.meta.url, ${JSON.stringify(name)}, ${fn}, `))
+  // on the first line, so line numbers do not move
+  return n ? `import { hot as __qat_hot } from '/@qat/hmr.js';` + out : code
+}
+
 export function createTransformer({ root, env, hmr = false, lint, plugins = null }) {
   const cache = new Map()
+  const self = { env }
   let compiler
   const load = async () => (compiler ??= await import('@qat/compiler'))
 
@@ -38,34 +50,40 @@ export function createTransformer({ root, env, hmr = false, lint, plugins = null
     const ext = extname(file)
     if (ext === '.qx' || ext === '.tsx' || ext === '.jsx' || /\.qx\.(ts|js)$/.test(file)) {
       const { compile } = await load()
-      const r = compile(code, { filename: file, dev: true, hmr, env: env.names, lint })
+      const r = compile(code, { filename: file, dev: true, hmr, env: self.env.names, lint })
       const errors = r.diagnostics.filter((d) => d.severity === 'error')
       if (errors.length) throw new TransformError(file, errors)
       result = { code: r.code, meta: r.meta, css: r.css, warnings: r.diagnostics.filter((d) => d.severity === 'warning') }
     } else if (/(^|[\\/])routes\.js$/.test(file)) {
       const { compileRoutes, checkEnv } = await load()
-      const errs = checkEnv(code, file, env.names)
+      const errs = checkEnv(code, file, self.env.names)
       if (errs.length) throw new TransformError(file, errs)
       const r = compileRoutes(code, { filename: file, dev: hmr })
       writeFileSync(file.replace(/\.js$/, '.d.ts'), r.dts)
       result = { code: r.code, routes: r.routes }
     } else if (ext === '.ts' || ext === '.mts') {
       const { checkEnv } = await load()
-      const errs = checkEnv(code, file, env.names)
+      const errs = checkEnv(code, file, self.env.names)
       if (errs.length) throw new TransformError(file, errs)
       const { transform } = await import('esbuild')
       result = { code: (await transform(code, { loader: 'ts', format: 'esm', sourcefile: file, sourcemap: 'inline' })).code }
     } else {
       const { checkEnv } = await load()
-      const errs = checkEnv(code, file, env.names)
+      const errs = checkEnv(code, file, self.env.names)
       if (errs.length) throw new TransformError(file, errs)
-      result = { code }
+      result = { code: hmr && !file.includes('node_modules') ? instrument(code) : code }
     }
     if (plugins) result.code = (await plugins.transform(result.code, file)) ?? result.code
-    result.code = envPrelude(rewriteImports(result.code), env.client)
+    result.code = envPrelude(rewriteImports(result.code), self.env.client)
     cache.set(file, { mtime, result })
     return result
   }
 
-  return { transform, cache, invalidate: (file) => cache.delete(file) }
+  return Object.assign(self, {
+    transform,
+    cache,
+    invalidate: (file) => cache.delete(file),
+    /** after .env changed: new values, every module transformed again */
+    setEnv: (e) => ((self.env = e), cache.clear()),
+  })
 }

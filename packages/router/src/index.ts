@@ -84,6 +84,11 @@ export const redirect = (to: string) => ({ [TO]: to })
 export const notFound = () => NOT_FOUND
 
 let active: Signal<Route>
+/**
+ * dev, with the `qat dev` HMR client on the page (`__qat_dev`): the router a re-executed routes.js
+ * swaps its table into (additions §2.2). Stripped from builds.
+ */
+let hot: any
 /** the current route's params, reactive */
 export const params = (): Record<string, string> => new Proxy({}, { get: (_, k: string) => active().params[k] })
 
@@ -143,8 +148,9 @@ export interface Router {
 const OUTLET = 'qat-outlet'
 
 export function router(table: Table, options: { catch?: Loader } = {}): Router {
-  const routes = flatten(table)
-  const star = routes.find((r) => r._path == '*')
+  if (import.meta.env?.DEV && hot) return hot._swap(table, options), hot
+  let routes = flatten(table)
+  let star = routes.find((r) => r._path == '*')
   const route = (active = signal<Route>({ path: '', params: {}, url: at(location.href) }))
   const levels = signal<Level[]>([])
   const toward = signal<Route | null>(null)
@@ -262,14 +268,18 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
 
   // the outlet is filled inside the layout component (its owner), so its pages inject what it provides
   const mount = (L: Level, props: object, i: number) =>
-    component((p: object) => {
-      const content = L._c(p)
-      if (L._d._k && !L._err)
-        for (const n of [content].flat(9) as Element[]) {
-          const out = n.localName == OUTLET ? n : n.querySelector?.(OUTLET)
-          if (out) return insert(out, slot(i + 1) as any), content
-        }
-      return content
+    component((p: any) => {
+      const fill = (content: unknown) => {
+        if (L._d._k && !L._err)
+          for (const n of [content].flat(9) as Element[]) {
+            const out = n.localName == OUTLET ? n : n.querySelector?.(OUTLET)
+            if (out) return insert(out, slot(i + 1) as any), content
+          }
+        return content
+      }
+      // dev: a hot-swapped layout re-renders its DOM, so the wrapper fills the new outlet after each render
+      if (import.meta.env?.DEV && (L._c as any).hot) return (p[Symbol.for('qat.hot')] = fill), L._c(p)
+      return fill(L._c(p))
     }, props)
 
   /** modules and loads for `href`, reused by the navigation that follows (for 30 s) */
@@ -313,5 +323,18 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
   view.route = route
   view.onNavigate = (fn) => (hooks.add(fn), () => void hooks.delete(fn))
   view.prefetch = prefetch
+  if (import.meta.env?.DEV && (globalThis as any).__qat_dev) {
+    // levels whose definition is unchanged (same path, depth and module) keep their Def, so their instances survive
+    hot = view
+    ;(view as any)._swap = (t: Table, o: typeof options) => {
+      const key = (r: Compiled, d: Def, i: number) => r._path + i + d._c
+      const old = new Map(routes.flatMap((r) => r._chain.map((d, i) => [key(r, d, i), d])))
+      routes = flatten(t)
+      for (const r of routes) r._chain = r._chain.map((d, i) => Object.assign(old.get(key(r, d, i)) ?? d, d))
+      star = routes.find((r) => r._path == '*')
+      options = o
+      return go(at(location.href), 2)
+    }
+  }
   return view
 }

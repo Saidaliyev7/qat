@@ -34,6 +34,9 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   const plugins = await createPlugins(root, { command: 'serve', mode })
   const tx = createTransformer({ root, env, hmr, lint, plugins })
   const clients = new Set()
+  // file changes → HMR messages (or full reloads), see hmr.js
+  const { createHMR } = await import('./hmr.js')
+  const hot = createHMR({ root, tx, send: (m) => send(m), hmr, reloadEnv: () => ((env = loadEnv(root, mode)), writeEnvTypes(root, env), tx.setEnv(env)) })
   const send = (msg) => {
     const data = JSON.stringify(msg)
     for (const c of clients) c.send(data)
@@ -56,8 +59,13 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       const file = normalize(join(root, path))
       if (!file.startsWith(root)) return notFound(res)
       const isFile = existsSync(file) && statSync(file).isFile()
-      if (url.searchParams.has('import') && isFile) return send200(res, '.js', await importModule(file, path))
-      if (isFile && isModule(file)) return send200(res, '.js', (await tx.transform(file)).code, true)
+      if (url.searchParams.has('import') && isFile) return send200(res, '.js', hot.versioned(file, await importModule(file, path)))
+      if (isFile && isModule(file)) {
+        const { code } = await tx.transform(file)
+        hot.record(file, code)
+        return send200(res, '.js', hot.versioned(file, code), true)
+      }
+      if (isFile && /\.(css|scss|sass)$/.test(file)) return hot.sheet(file), send200(res, '.css', await plugins.css(readFileSync(file, 'utf8'), file))
       if (isFile && extname(file) !== '.html') return send200(res, extname(file), readFileSync(file))
       // pages: index.html for anything else (single-page fallback)
       const html = isFile ? file : join(root, 'index.html')
@@ -76,6 +84,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   /** CSS and assets imported from JS */
   async function importModule(file, path) {
     if (/\.(css|scss|sass)$/.test(file)) {
+      hot.sheet(file)
       const css = await plugins.css(readFileSync(file, 'utf8'), file)
       return `const id = ${JSON.stringify(path)}\nlet s = document.querySelector(\`style[data-qat-css="\${id}"]\`)\nif (!s) (s = document.createElement('style')), s.setAttribute('data-qat-css', id), document.head.append(s)\ns.textContent = ${JSON.stringify(css)}\nexport default ${JSON.stringify(css)}\n`
     }
@@ -83,22 +92,19 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
     return `export default ${JSON.stringify(path)}\n`
   }
 
-  // file changes → HMR messages (or full reloads), see hmr.js
-  const { createHMR } = await import('./hmr.js')
-  const hot = createHMR({ root, tx, send, hmr, reloadEnv: () => ((env = loadEnv(root, mode)), writeEnvTypes(root, env), (tx.env = env)) })
   const watcher = watch(root, { recursive: true }, (_, name) => {
     if (!name || /(^|[\\/])(node_modules|\.git|dist)([\\/]|$)/.test(name) || /routes\.d\.ts$|env\.d\.ts$/.test(name)) return
     hot.change(join(root, name))
   })
 
-  if (hmr) {
-    const { WebSocketServer } = await import('ws')
-    const wss = new WebSocketServer({ server, path: '/__qat' })
-    wss.on('connection', (c) => {
-      clients.add(c)
-      c.on('close', () => clients.delete(c))
-    })
-  }
+  // the page's channel (with --no-hmr it only carries reloads and errors)
+  const { WebSocketServer } = await import('ws')
+  const wss = new WebSocketServer({ server, path: '/__qat' })
+  wss.on('connection', (c, req) => {
+    req.socket.setNoDelay(true)
+    clients.add(c)
+    c.on('close', () => clients.delete(c))
+  })
   await new Promise((r) => server.listen(port, r))
   const ready = performance.now() - t0
   const actual = server.address().port
@@ -109,7 +115,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
     ready,
     server,
     send,
-    close: () => (watcher.close(), [...clients].forEach((c) => c.close()), new Promise((r) => server.close(r))),
+    close: () => (watcher.close(), hot.close(), [...clients].forEach((c) => c.terminate()), wss.close(), new Promise((r) => server.close(r))),
   }
 }
 

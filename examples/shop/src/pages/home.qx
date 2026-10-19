@@ -1,6 +1,7 @@
 import { Head } from '@qat/head'
 import { to } from '../routes.js'
 import Tabs from '../components/tabs.qx'
+import Likes from '../components/likes.qx'
 
 export default function Home({ data }: { data: { id: string; name: string; price: number }[] }) {
   return (
@@ -20,6 +21,7 @@ export default function Home({ data }: { data: { id: string; name: string; price
         <Tabs.Panel id="about"><p>A small shop built with Qat.</p></Tabs.Panel>
         <Tabs.Panel id="shipping"><p>Free over $50.</p></Tabs.Panel>
       </Tabs>
+      <Likes />
     </section>
   )
 }

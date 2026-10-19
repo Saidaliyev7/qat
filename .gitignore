@@ -13,7 +13,8 @@ packages/language/test/.dts
 packages/toolchain/test/.out
 packages/typescript-plugin/test/.out
 packages/vscode/test/e2e/.workspace
-qat-additions-prompt.mdpackages/language/test/.routes
+qat-additions-prompt.md
+packages/language/test/.routes
 examples/shop/dist
 examples/shop/test-results
 examples/shop/playwright-report

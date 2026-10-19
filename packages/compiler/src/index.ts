@@ -122,9 +122,11 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
   }
   for (const entry of ctx.sideEffectImports) header.push(gen(`import '${entry}'\n`, 0))
   const register = css !== null && !options.extractCss
-  if (register) header.push(gen(`import { css as _css$ } from '${ENTRY.style}'\n`, 0))
+  // dev: the HMR client registers the sheet, so an edit to <style> replaces it in place
+  if (register && options.hmr) header.push(gen(`import { hot as _hot$css } from '/@qat/hmr.js'\n`, 0))
+  else if (register) header.push(gen(`import { css as _css$ } from '${ENTRY.style}'\n`, 0))
   for (const h of ctx.hoisted) header.push(gen(h + '\n', 0))
-  if (register) header.push(gen(`_css$(${JSON.stringify(ctx.scopeAttr)}, ${JSON.stringify(css)})\n`, cssAt))
+  if (register) header.push(gen(`${options.hmr ? '_hot$css.css' : '_css$'}(${JSON.stringify(ctx.scopeAttr)}, ${JSON.stringify(css)})\n`, cssAt))
   // the blanked <style> region keeps only its newlines (pieces are split so the map stays exact)
   const code: Code = [...header, ...withoutStyle(body, scanned.styles)]
   let text = code.map((p) => p.text).join('')

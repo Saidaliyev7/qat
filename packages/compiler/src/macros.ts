@@ -9,6 +9,8 @@ import { type Code, type Printer, gen } from './printer'
 import { type Binding, patternIds } from './scope'
 
 const FN = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression'])
+/** the dev server's client (HMR runtime): imported only by `hmr` builds, never in dist/ */
+const HOT = '/@qat/hmr.js'
 const DECL_MACROS = new Set(['state', 'shallow', 'derived', 'load', 'emits'])
 const KNOWN_PURE_CALLEES = new Set(['String', 'Number', 'Boolean', 'structuredClone', 'encodeURIComponent', 'decodeURIComponent', 'parseInt', 'parseFloat', 'isNaN', 'isFinite'])
 const KNOWN_PURE_OBJECTS = new Set(['console', 'JSON', 'Math', 'Array', 'Object', 'Number', 'String', 'Date', 'Intl'])
@@ -236,10 +238,18 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       const deep = name === 'state' && !primitive && (empty || !isPrimitiveLiteral(init))
       b.role = { type: 'state', deep, collections: !!init && isCollection(init) }
       const signal = ctx.core('signal')
+      // dev (B10): state is kept across hot swaps by name and initializer kind
+      const hot = ctx.options.hmr && where !== 'nested' ? ctx.use(HOT, 'hot') : null
+      const tag = !init ? 'none' : init.type === 'Literal' ? typeof init.value : init.type
       p.replace(call, (pr) => {
-        if (!init) return [gen(signal + '()', call.start)]
-        const v = pr.print(init)
-        return deep && !empty ? [gen(`${signal}(${ctx.use(ENTRY.deep, 'deep')}(`, call.start), ...v, gen('))', call.end)] : [gen(signal + '(', call.start), ...v, gen(')', call.end)]
+        const make: Code = !init
+          ? [gen(signal + '()', call.start)]
+          : deep && !empty
+            ? [gen(`${signal}(${ctx.use(ENTRY.deep, 'deep')}(`, call.start), ...pr.print(init), gen('))', call.end)]
+            : [gen(signal + '(', call.start), ...pr.print(init), gen(')', call.end)]
+        if (!hot) return make
+        const key = where === 'module' ? `import.meta.url, ` : ''
+        return [gen(`${hot}.${where === 'module' ? 'm' : 's'}(${key}${JSON.stringify(d.id.name)}, ${JSON.stringify(tag)}, () => `, call.start), ...make, gen(')', call.end)]
       })
       if (b.role.collections) ctx.sideEffectImports.add(ENTRY.collections)
     } else if (name === 'derived' && tsx) {
@@ -621,11 +631,21 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
         p.replace(body, (pr) => [gen('{\n' + lines + '\n', body.start), ...pr.slice(body.start + 1, body.end, body)])
       else p.replace(body, (pr) => [gen(`{\n${lines}\nreturn `, body.start), ...pr.print(body), gen('\n}', body.end)])
     }
-    if (c.meta.props.length && c.meta.name !== 'default') {
+    const after: string[] = []
+    if (c.meta.props.length && c.meta.name !== 'default') after.push(`${c.meta.name}.props = ${JSON.stringify(c.meta.props)}`)
+    // dev (HMR, additions §2): the component behind a hot wrapper that swaps its implementation
+    const decl = parent(c.fn)
+    const named = c.meta.name !== 'default' && (c.fn.type === 'FunctionDeclaration' || decl?.type === 'VariableDeclarator')
+    if (ctx.options.hmr && named) {
+      const sig = JSON.stringify([c.meta.props, c.meta.emits && [...c.meta.emits.keys()], c.meta.hasExpose])
+      after.push(`${c.meta.name} = ${ctx.use(HOT, 'hot')}.c(import.meta.url, ${JSON.stringify(c.meta.name)}, ${c.meta.name}, ${JSON.stringify(sig)})`)
+    }
+    if (after.length) {
       const stmt = statementOf(c.fn)
-      const list = `${c.meta.name}.props = ${JSON.stringify(c.meta.props)}`
-      const prev = p.hasReplacement(stmt)
-      if (!prev) p.replace(stmt, (pr) => [...pr.slice(stmt.start, stmt.end, stmt), gen('\n' + list, stmt.end)])
+      // a `const` component is reassigned by the hot wrapper: `let` in dev output
+      const relet = ctx.options.hmr && stmt.type === 'VariableDeclaration' && stmt.kind === 'const'
+      if (!p.hasReplacement(stmt))
+        p.replace(stmt, (pr) => [...(relet ? [gen('let', stmt.start), ...pr.slice(stmt.start + 5, stmt.end, stmt)] : pr.slice(stmt.start, stmt.end, stmt)), gen('\n' + after.join('\n'), stmt.end)])
     }
   }
 
