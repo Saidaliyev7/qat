@@ -1,0 +1,28 @@
+# js-framework-benchmark vs SolidJS. Fails if any row is over budget (time > 1.05×, memory > 1.10×).
+# Nightly and on demand: a 5% threshold is too tight for noisy shared runners on every push.
+name: bench
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: browser-actions/setup-chrome@v1
+        id: chrome
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm --filter js-framework-benchmark bench -- --runs 15 --strict
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bench-results
+          path: benchmarks/js-framework-benchmark/results/*.json

@@ -1,0 +1,27 @@
+// The layer-discipline lint rule really rejects upward and third-party imports.
+import { ESLint } from 'eslint'
+import { describe, expect, it } from 'vitest'
+
+const eslint = new ESLint({ cwd: new URL('../..', import.meta.url).pathname })
+async function errors(file: string, code: string) {
+  const [r] = await eslint.lintText(code, { filePath: file })
+  return r.messages.filter((m) => m.ruleId === 'no-restricted-imports').map((m) => m.message)
+}
+
+describe('layer discipline', () => {
+  it('the runtime imports nothing but itself', async () => {
+    expect(await errors('packages/qat/src/x.ts', "import './reactive'")).toEqual([])
+    expect(await errors('packages/qat/src/x.ts', "import 'react'")).toHaveLength(1)
+    expect((await errors('packages/qat/src/x.ts', "import '@qat/router'"))[0]).toMatch(/layer violation/)
+  })
+  it('layer 2 may use qat and its own layer, not federate/toolchain/bridges or third parties', async () => {
+    expect(await errors('packages/router/src/x.ts', "import { signal } from 'qat'; import '@qat/load'")).toEqual([])
+    expect(await errors('packages/router/src/x.ts', "import '@qat/federate'")).toHaveLength(1)
+    expect(await errors('packages/store/src/x.ts', "import '@qat/toolchain/dev'")).toHaveLength(1)
+    expect(await errors('packages/form/src/x.ts', "import 'zod'")).toHaveLength(1)
+  })
+  it('the toolchain may use lower layers and third parties, not bridges', async () => {
+    expect(await errors('packages/toolchain/src/x.ts', "import 'qat'; import '@qat/federate'; import 'esbuild'")).toEqual([])
+    expect(await errors('packages/toolchain/src/x.ts', "import '@qat/bridge-react'")).toHaveLength(1)
+  })
+})

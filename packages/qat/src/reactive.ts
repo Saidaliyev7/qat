@@ -1,0 +1,483 @@
+/**
+ * Reactive core: signals, lazy computeds, effects, ownership.
+ * Algorithm: see ../DESIGN.md. Internal properties start with `_` and are mangled in the build.
+ */
+
+export type Dispose = () => void
+export type Signal<T> = (() => T) & {
+  /** Replace the value. Observers are notified when `!Object.is(old, value)`. */
+  set(value: T): void
+  /** Replace the value with `fn(current)`. */
+  update(fn: (value: T) => T): void
+}
+export type Computed<T> = () => T
+export type Accessor<T> = () => T
+
+const CLEAN = 0
+const CHECK = 1
+const DIRTY = 2
+const DISPOSED = 3
+
+/** @internal a readable node */
+export class Sig<T = any> {
+  _obs?: Computation[] | null
+  _obsSlots?: number[] | null
+  _value: T
+  constructor(v: T) {
+    this._value = v
+  }
+}
+
+/** push onto a lazily created array (a literal, so V8 does not over-allocate) */
+const add = <T>(a: T[] | null | undefined, x: T): T[] => (a ? (a.push(x), a) : [x])
+
+/** @internal An ownership node: roots, component instances, list rows, and (subclassed) computations. */
+export class Owner {
+  _owner: Owner | null
+  _owned?: Owner[] | null
+  _cleanups?: (() => void)[] | null
+  _ctx?: Map<unknown, unknown> | null
+  _state = CLEAN
+  constructor(owner: Owner | null = CurrentOwner, attach = true) {
+    this._owner = owner
+    if (attach && owner) owner._owned = add(owner._owned, this)
+  }
+}
+
+const COMPUTED = 0
+const EFFECT = 1
+const RENDER = 2
+
+/**
+ * @internal computed (`_kind` 0), user effect (1: a returned function is its cleanup) or render
+ * effect (2: the returned value is passed back as `prev` on the next run).
+ */
+export class Computation extends Owner {
+  _obs?: Computation[] | null
+  _obsSlots?: number[] | null
+  _src?: Sig[] | null
+  _srcSlots?: number[] | null
+  _value: any
+  _fn: (prev: any) => any
+  _kind: number
+  constructor(fn: (prev: any) => any, kind: number) {
+    super()
+    this._fn = fn
+    this._kind = kind
+    this._state = DIRTY
+  }
+}
+
+let CurrentOwner: Owner | null = null
+let Listener: Computation | null = null
+let Depth = 0
+let Queue: Computation[] = []
+let Flushing = false
+
+// ---------------------------------------------------------------- graph
+
+function link(s: Sig) {
+  const l = Listener!
+  const src = l._src
+  if (src && src[src.length - 1] === s) return
+  const i = src ? src.length : 0
+  l._src = add(src, s)
+  l._srcSlots = add(l._srcSlots, s._obs ? s._obs.length : 0)
+  s._obs = add(s._obs, l)
+  s._obsSlots = add(s._obsSlots, i)
+}
+
+function unlink(n: Computation) {
+  const src = n._src!
+  for (let i = src.length - 1; i >= 0; i--) {
+    const s = src[i]
+    const obs = s._obs!
+    const slots = s._obsSlots!
+    const idx = n._srcSlots![i]
+    const last = obs.pop()!
+    const lastSlot = slots.pop()!
+    if (idx < obs.length) (obs[idx] = last), (slots[idx] = lastSlot), (last._srcSlots![lastSlot] = idx)
+  }
+  n._src = n._srcSlots = null
+}
+
+function mark(n: Computation, state: number) {
+  if (n._state < state) {
+    if (!n._state) {
+      if (n._kind) Queue.push(n)
+      const obs = n._obs
+      if (obs) for (let i = 0; i < obs.length; i++) mark(obs[i], CHECK)
+    }
+    n._state = state
+  }
+}
+
+function markAll(s: Sig) {
+  const obs = s._obs
+  if (obs) for (let i = 0; i < obs.length; i++) mark(obs[i], DIRTY)
+}
+
+/** @internal write a raw node and notify */
+export function writeNode(s: Sig, v: unknown) {
+  if (!Object.is(s._value, v)) (s._value = v), notify(s)
+}
+
+/** @internal notify observers of a node without changing its value */
+export function notify(s: Sig) {
+  if (s._obs && s._obs.length) batch(() => markAll(s))
+}
+
+/** @internal read a raw node, tracking it */
+export function readNode(s: Sig) {
+  if ((s as unknown as Computation)._state) update(s as unknown as Computation)
+  if (Listener) link(s)
+  return s._value
+}
+
+function update(n: Computation) {
+  if (n._state === CHECK)
+    for (const s of n._src!) {
+      if ((s as unknown as Computation)._state) update(s as unknown as Computation)
+      if ((n._state as number) === DIRTY) break
+    }
+  if (n._state === DIRTY) run(n)
+  else if (n._state === CHECK) n._state = CLEAN
+}
+
+function run(n: Computation) {
+  clean(n)
+  const o = CurrentOwner
+  const l = Listener
+  CurrentOwner = Listener = n
+  n._state = CLEAN
+  try {
+    const v = n._fn(n._value)
+    if (n._kind === RENDER) n._value = v
+    else if (n._kind) typeof v === 'function' && (n._cleanups = add(n._cleanups, v))
+    else if (!Object.is(v, n._value)) (n._value = v), markAll(n)
+  } catch (e) {
+    if (!n._kind) throw ((n._state = DIRTY), e)
+    handleError(e, n)
+  } finally {
+    CurrentOwner = o
+    Listener = l
+  }
+}
+
+function clean(n: Owner) {
+  if ((n as Computation)._src) unlink(n as Computation)
+  const owned = n._owned
+  const cleanups = n._cleanups
+  n._owned = n._cleanups = null
+  if (owned) for (let i = owned.length - 1; i >= 0; i--) dispose(owned[i])
+  if (cleanups) for (let i = cleanups.length - 1; i >= 0; i--) cleanups[i]()
+}
+
+/** @internal */
+export function dispose(n: Owner) {
+  if (n._state !== DISPOSED) clean(n), (n._state = DISPOSED), (n._ctx = null)
+}
+
+const stale = (n: Owner) => n._state === CHECK || n._state === DIRTY
+
+function runTop(n: Computation) {
+  const chain = [n]
+  for (let o = n._owner; o; o = o._owner) if (stale(o)) chain.push(o as Computation)
+  for (let i = chain.length - 1; i >= 0; i--) if (stale(chain[i])) update(chain[i])
+}
+
+function flush() {
+  if (Flushing) return
+  Flushing = true
+  let error: [unknown] | undefined
+  for (let i = 0; i < Queue.length; i++)
+    try {
+      stale(Queue[i]) && runTop(Queue[i])
+    } catch (e) {
+      error ||= [e]
+    }
+  Queue = []
+  Flushing = false
+  if (error) throw error[0]
+}
+
+// ---------------------------------------------------------------- errors & context
+
+const ERROR = Symbol()
+
+function lookup(token: unknown, o: Owner | null): unknown {
+  for (; o; o = o._owner) if (o._ctx?.has(token)) return o._ctx.get(token)
+}
+
+/** @internal route an error to the nearest boundary, or rethrow */
+export function handleError(e: unknown, owner: Owner | null): void {
+  const h = lookup(ERROR, owner) as ((e: unknown) => void) | undefined
+  if (!h) throw e
+  h(e)
+}
+
+/** @internal install an error handler on an owner */
+export function onError(owner: Owner, fn: (e: unknown) => void) {
+  runWithOwner(owner, () => provide(ERROR, fn))
+}
+
+/**
+ * Make `value` available to every descendant of the current owner under `token`.
+ * @example provide(Theme, signal('dark'))
+ */
+export function provide<T>(token: unknown, value: T): T {
+  CurrentOwner && (CurrentOwner._ctx ||= new Map()).set(token, value)
+  return value
+}
+
+/**
+ * Read the nearest value provided for `token` up the owner tree, or `fallback`.
+ * @example const theme = inject(Theme)
+ */
+export function inject<T>(token: unknown, fallback?: T): T {
+  const v = lookup(token, CurrentOwner)
+  return (v === undefined ? fallback : v) as T
+}
+
+// ---------------------------------------------------------------- public API
+
+/**
+ * Tag carried by every signal and computed accessor (its value is the graph node). `Symbol.for`, so
+ * the tag survives duplicate copies of the runtime.
+ */
+export const SIG: unique symbol = Symbol.for('qat.sig') as any
+
+/**
+ * A writable reactive value.
+ * @example const n = signal(0); n.set(1); n.update(v => v + 1); n() // 2
+ */
+export function signal<T>(initial: T): Signal<T> {
+  const node = new Sig(initial)
+  const s = (() => {
+    if (Listener) link(node)
+    return node._value
+  }) as Signal<T>
+  s.set = (v) => writeNode(node, v)
+  s.update = (fn) => writeNode(node, fn(node._value))
+  ;(s as any)[SIG] = node
+  return s
+}
+
+/**
+ * Unwrap a value that may be reactive: a signal or computed is read (and tracked), anything else is
+ * returned as is. Compiled output uses it for identifiers the compiler cannot see the declaration of
+ * (imports, parameters).
+ * @example effect(() => log(u(maybeSignal)))
+ */
+export function u<T>(x: T | (() => T)): T {
+  return typeof x === 'function' && (x as any)[SIG] ? (x as () => T)() : (x as T)
+}
+
+/**
+ * A lazy, memoized, auto-tracked derived value. Recomputes at most once per change, only when read.
+ * @example const double = computed(() => n() * 2)
+ */
+export function computed<T>(fn: (prev: T | undefined) => T): Computed<T> {
+  const node = new Computation(fn, COMPUTED)
+  const c = () => readNode(node as unknown as Sig)
+  ;(c as any)[SIG] = node
+  return c
+}
+
+/**
+ * @internal Effect that runs immediately (DOM binders, blocks). `fn` receives what it returned
+ * last time (`init` the first time).
+ */
+export function renderEffect<T>(fn: (prev: T) => T, init?: T): Computation {
+  const node = new Computation(fn, RENDER)
+  node._value = init
+  run(node)
+  return node
+}
+
+/**
+ * Run `fn` now and whenever what it read changes. A returned function is the cleanup; it runs
+ * before each re-run and on dispose. Inside component setup the first run waits until after mount.
+ * @example effect(() => { document.title = title() })
+ */
+export function effect(fn: () => unknown): Dispose {
+  const node = new Computation(fn, EFFECT)
+  Hooks && Effects ? Effects.push(node) : run(node)
+  return () => dispose(node)
+}
+
+/**
+ * Call `fn(now, before)` whenever `src()` changes to a different value. Does not run initially.
+ * @example watch(() => user().id, (id, prev) => log(prev, '→', id))
+ */
+export function watch<T>(src: () => T, fn: (now: T, before: T) => void): Dispose {
+  const first = {}
+  const node = renderEffect<T>((prev) => {
+    const now = src()
+    prev === first || Object.is(now, prev) || untrack(() => fn(now, prev))
+    return now
+  }, first as T)
+  return () => dispose(node)
+}
+
+/**
+ * Run `fn` without tracking what it reads.
+ * @example effect(() => log(a(), untrack(b)))
+ */
+export function untrack<T>(fn: () => T): T {
+  const l = Listener
+  Listener = null
+  try {
+    return fn()
+  } finally {
+    Listener = l
+  }
+}
+
+/**
+ * Group writes; effects run once at the end.
+ * @example batch(() => { a.set(1); b.set(2) })
+ */
+export function batch(fn: () => void): void {
+  Depth++
+  try {
+    fn()
+  } finally {
+    --Depth || flush()
+  }
+}
+
+/**
+ * Create an ownership scope. Everything created inside is disposed together by `dispose`.
+ * A root is not disposed with the scope it was created in (it still sees its context).
+ * @example const stop = root(dispose => { effect(() => log(n())); return dispose })
+ */
+export function root<T>(fn: (dispose: Dispose) => T): T {
+  const o = new Owner(CurrentOwner, false)
+  return runWithOwner(o, () => fn(() => dispose(o)))
+}
+
+/**
+ * Register `fn` to run when the current owner is disposed or re-runs.
+ * @example onCleanup(() => clearInterval(id))
+ */
+export function onCleanup(fn: () => void): void {
+  CurrentOwner && (CurrentOwner._cleanups = add(CurrentOwner._cleanups, fn))
+}
+
+/** @internal set the current owner without a closure; returns the previous one */
+export function swapOwner(o: Owner | null): Owner | null {
+  const p = CurrentOwner
+  CurrentOwner = o
+  return p
+}
+
+/** The current owner, for resuming ownership after an `await` (see runWithOwner). */
+export function getOwner(): Owner | null {
+  return CurrentOwner
+}
+
+/**
+ * Run `fn` with `owner` as the current owner (and no tracking).
+ * @example const o = getOwner(); await x; runWithOwner(o, () => effect(...))
+ */
+export function runWithOwner<T>(owner: Owner | null, fn: () => T): T {
+  const o = CurrentOwner
+  CurrentOwner = owner
+  try {
+    return untrack(fn)
+  } finally {
+    CurrentOwner = o
+  }
+}
+
+/**
+ * O(1) selection: `is(key)` is true only for the key equal to `src()`; changing `src` re-runs only
+ * the observers of the old and the new key.
+ * @example const isSelected = selector(selected); attr(tr, 'class', () => isSelected(id) ? 'on' : '')
+ */
+export function selector<K>(src: () => K): (key: K) => boolean {
+  const nodes = new Map<K, Sig<boolean>>()
+  const cur = renderEffect<K>((prev) => {
+    const next = src()
+    if (!Object.is(prev, next)) {
+      const a = nodes.get(prev)
+      const b = nodes.get(next)
+      a && writeNode(a, false)
+      b && writeNode(b, true)
+    }
+    return next
+  })
+  return (key) => {
+    let n = nodes.get(key)
+    if (!n) nodes.set(key, (n = new Sig(Object.is(key, cur._value))))
+    if (Listener) {
+      const node = n
+      onCleanup(() => node._obs!.length || nodes.delete(key))
+      link(node)
+    }
+    return n._value
+  }
+}
+
+// ---------------------------------------------------------------- mount scope
+
+let Hooks: (() => void)[] | null = null
+let Mounts: (() => void)[] | null = null
+let Effects: Computation[] | null = null
+
+/**
+ * Register `fn` to run after the current component's DOM is in the document (before paint).
+ * A returned function is registered as cleanup.
+ * @example onMount(() => input.focus())
+ */
+export function onMount(fn: () => unknown): void {
+  const o = CurrentOwner
+  const hook = () =>
+    runWithOwner(o, () => {
+      const c = fn()
+      typeof c === 'function' && onCleanup(c as () => void)
+    })
+  ;(Hooks || Mounts)?.push(hook) ?? hook()
+}
+
+/**
+ * @internal Run `fn` (create + insert DOM) as a mount scope: mount hooks and deferred effects
+ * created inside run synchronously right after it returns. Nested scopes join the outer one.
+ */
+export function mountScope<T>(fn: () => T): T {
+  if (Mounts) return fn()
+  const m: (() => void)[] = (Mounts = [])
+  const e: Computation[] = (Effects = [])
+  let r: T
+  try {
+    r = fn()
+  } finally {
+    Mounts = Effects = null
+  }
+  batch(() => {
+    m.forEach((h) => h())
+    e.forEach((x) => x._state === DIRTY && runTop(x))
+  })
+  return r
+}
+
+/**
+ * Create a component instance: runs setup exactly once, untracked, in its own owner.
+ * Compiled from `<Comp ... />`.
+ * @example component(Counter, { get start() { return n() } })
+ */
+export function component<P, R>(Comp: (props: P) => R, props: P): R {
+  return mountScope(() => {
+    const prev = Hooks
+    const hooks: (() => void)[] = (Hooks = [])
+    try {
+      const r: any = runWithOwner(new Owner(), () => Comp(props || ({} as P)))
+      if (r?.then) throw Error('async setup: use load()')
+      Mounts!.push(...hooks)
+      return r
+    } finally {
+      Hooks = prev
+    }
+  })
+}

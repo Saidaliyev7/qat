@@ -1,0 +1,49 @@
+// @vitest-environment happy-dom
+// Runs every ```js example in docs/runtime.md against the runtime sources.
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { afterAll, beforeEach, describe, it } from 'vitest'
+
+const root = process.cwd() + '/' // vitest runs from the repo root
+const md = readFileSync(root + 'docs/runtime.md', 'utf8')
+const tmp = root + 'scripts/test/.docs/'
+rmSync(tmp, { recursive: true, force: true })
+mkdirSync(tmp, { recursive: true })
+const src = (entry: string) => root + 'packages/qat/src/' + entry
+const ENTRIES: Record<string, string> = {
+  qat: src('index.ts'),
+  'qat/deep': src('deep.ts'),
+  'qat/boundary': src('boundary.ts'),
+  'qat/transition': src('transitions.ts'),
+  'qat/element': src('element.ts'),
+}
+
+;(globalThis as any).check = (actual: unknown, expected: unknown) => {
+  if (actual !== expected) throw new Error(`expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`)
+}
+
+const examples: { title: string; code: string }[] = []
+let title = ''
+for (const block of md.split(/^(?=### |```js\n)/m)) {
+  if (block.startsWith('### ')) title = block.slice(4, block.indexOf('\n'))
+  else if (block.startsWith('```js\n')) examples.push({ title, code: block.slice(6, block.indexOf('\n```')) })
+}
+
+describe('docs/runtime.md examples', () => {
+  beforeEach(() => {
+    document.body.innerHTML = ''
+  })
+  afterAll(() => rmSync(tmp, { recursive: true, force: true }))
+  examples.forEach(({ title, code }, i) =>
+    it(title, async () => {
+      const file = `${tmp}example-${i}.ts`
+      writeFileSync(file, code.replace(/from '(qat[^']*)'/g, (_, m) => `from ${JSON.stringify(ENTRIES[m])}`))
+      await import(file)
+    }),
+  )
+  it('covers every public export', async () => {
+    const exported = Object.keys(await import(ENTRIES.qat))
+      .concat(...(await Promise.all(Object.values(ENTRIES).slice(1).map(async (e) => Object.keys(await import(e))))))
+    const missing = exported.filter((name) => !md.includes('`' + name))
+    if (missing.length) throw new Error('undocumented: ' + missing.join(', '))
+  })
+})

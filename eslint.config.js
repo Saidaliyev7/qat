@@ -1,0 +1,46 @@
+// Layer discipline (spec §1.4): runtime → router/store/load/form → federate → toolchain → bridges.
+// A package may import only packages in its own or a lower layer. Runtime packages take no
+// third-party dependencies at all.
+import tseslint from 'typescript-eslint'
+
+const LAYERS = [
+  ['qat'],
+  ['router', 'store', 'load', 'form'],
+  ['federate'],
+  ['compiler', 'toolchain'],
+  ['bridge-react', 'ui'],
+]
+const spec = (pkg) => (pkg === 'qat' ? 'qat' : `@qat/${pkg}`)
+const RUNTIME = new Set(LAYERS.slice(0, 3).flat())
+
+const layerRules = LAYERS.flatMap((layer, level) =>
+  layer.map((pkg) => {
+    const higher = LAYERS.slice(level + 1).flat()
+    const patterns = higher.map((p) => ({
+      group: [spec(p), `${spec(p)}/*`],
+      message: `layer violation: ${pkg} (layer ${level}) must not import ${spec(p)} (a higher layer)`,
+    }))
+    if (pkg === 'qat') patterns.push({ regex: '^[^.]', message: 'the qat runtime has no dependencies' })
+    else if (RUNTIME.has(pkg))
+      patterns.push({ regex: '^(?!\\.|qat(/|$)|@qat/)', message: 'runtime packages take no third-party dependencies' })
+    return {
+      files: [`packages/${pkg}/src/**/*.{ts,tsx,js}`],
+      rules: { 'no-restricted-imports': ['error', { patterns }] },
+    }
+  }),
+)
+
+export default [
+  { ignores: ['**/dist/**', '**/node_modules/**', 'benchmarks/**/build/**'] },
+  ...tseslint.configs.recommended,
+  {
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'off',
+      '@typescript-eslint/no-unused-expressions': 'off',
+      '@typescript-eslint/no-non-null-assertion': 'off',
+      '@typescript-eslint/no-this-alias': 'off',
+      'no-sequences': 'off',
+    },
+  },
+  ...layerRules,
+]

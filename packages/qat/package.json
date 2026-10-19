@@ -1,0 +1,37 @@
+{
+  "name": "qat",
+  "version": "0.0.0",
+  "description": "React, finished. Runtime core: signals, templates, blocks, custom elements.",
+  "type": "module",
+  "sideEffects": false,
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./element": {
+      "types": "./dist/element.d.ts",
+      "default": "./dist/element.js"
+    },
+    "./transition": {
+      "types": "./dist/transitions.d.ts",
+      "default": "./dist/transitions.js"
+    },
+    "./deep": {
+      "types": "./dist/deep.d.ts",
+      "default": "./dist/deep.js"
+    },
+    "./boundary": {
+      "types": "./dist/boundary.d.ts",
+      "default": "./dist/boundary.js"
+    }
+  },
+  "files": [
+    "dist",
+    "DESIGN.md"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build.js qat && tsc -p tsconfig.json --emitDeclarationOnly"
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "name": "qat-monorepo",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.0.9",
+  "scripts": {
+    "build": "pnpm -r --filter ./packages/* build",
+    "test": "vitest run",
+    "lint": "eslint packages",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "size": "size-limit",
+    "bench": "pnpm --filter js-framework-benchmark bench",
+    "changeset": "changeset",
+    "check": "pnpm build && pnpm typecheck && pnpm lint && pnpm test && pnpm size"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^3.0.3",
+    "@size-limit/esbuild": "^14.2.0",
+    "@size-limit/file": "^14.2.0",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.13.0",
+    "happy-dom": "^21.0.3",
+    "size-limit": "^14.2.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.71.2",
+    "vitest": "^5.0.5"
+  },
+  "size-limit": [
+    {
+      "name": "qat core (entry every component loads)",
+      "path": "packages/qat/dist/min/index.js",
+      "import": "*",
+      "limit": "4.1 kB",
+      "gzip": true
+    },
+    {
+      "name": "qat package, all entry points",
+      "path": "scripts/size/qat-all.js",
+      "limit": "6 kB",
+      "gzip": true
+    }
+  ]
+}

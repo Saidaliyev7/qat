@@ -1,0 +1,122 @@
+# Reactivity
+
+## Setup runs once
+
+A component is a function that runs **exactly once per instance**. It creates state, wires DOM
+nodes to it, and returns. When state changes, only the nodes (and effects) that read it update.
+There is no re-render, so there is nothing to memoize and no dependency array to get wrong.
+
+## The primitives
+
+| `.qx` | Runtime | Meaning |
+|---|---|---|
+| `let x = state(v)` | `signal(v)` | a value you can write |
+| `let y = derived(expr)` | `computed(() => expr)` | a value computed from others; lazy, cached |
+| `effect(() => …)` | `effect(fn)` | runs after mount and again when what it read changes |
+| `watch(a, (now, before) => …)` | `watch(() => a, fn)` | runs only when `a` changes, never initially |
+| `mount(() => …)` | `onMount(fn)` | runs once, after the component's DOM is in the document |
+| `unmount(() => …)` | `onCleanup(fn)` | runs once, when the component goes away |
+
+Reads are tracked automatically: whatever a `derived`, `effect` or DOM binding reads during its run
+becomes its dependency, and dependencies are re-collected on every run (so `cond ? a : b` depends on
+`a` *or* `b`, never both).
+
+Updates are **glitch-free**: a `derived` recomputes at most once per change and only if someone
+reads it, and effects run after every `derived` has settled. Writes inside `batch()` (and inside
+store actions) notify once, at the end.
+
+Equality is `Object.is`: writing the same value does nothing.
+
+## The closure rule
+
+This is the single most important rule for correct Qat code.
+
+```jsx
+let count = state(0)
+
+const log = () => console.log(count) // reads count LIVE, at call time
+setTimeout(log, 1000)                // logs the value one second from now
+
+track(count)                         // passes the current VALUE (a number)
+track(ref(count))                    // passes the signal itself, so track() can read it later
+```
+
+- A `state`/`derived` variable used **inside a closure** (arrow function, callback, event handler)
+  is read when the closure runs. There are no stale closures.
+- A `state`/`derived` variable used **as an argument** passes its current value.
+- `ref(x)` passes the underlying signal (a function: call it to read, `.set(v)` to write).
+
+## Deep state
+
+`state(v)` is deep when `v` is a plain object, an array, a `Map` or a `Set`: nested reads are
+tracked per path and nested writes notify only the readers of that path. Anything else (class
+instances, `Date`, DOM nodes, functions) makes a plain signal that notifies when replaced.
+
+```jsx
+let todos = state([{ text: 'milk', done: false }])
+
+todos[0].done = true          // re-runs only what read todos[0].done
+todos.push({ text: 'eggs' })  // in place; notifies `length` and the new index
+todos = []                    // replaces the whole value; everything that read todos updates
+```
+
+Rules:
+
+1. Deep means **plain objects** (`{}` or `Object.create(null)`), **arrays**, and **`Map`/`Set`**
+   instances (not subclasses). Frozen objects are never proxied.
+2. Proxies are cached: the same object always yields the same proxy, nested values become proxies
+   lazily when read, and `raw(p)` returns the object behind `p` (`raw(p) === raw(p2)` whenever they
+   wrap the same object).
+3. Tracking is path-level: an `effect` reading `list[3].name` re-runs only when `list[3].name`, the
+   element `list[3]`, or `list` itself changes.
+4. Array methods (`push`, `pop`, `shift`, `unshift`, `splice`, `sort`, `reverse`, `fill`,
+   `copyWithin`) mutate in place and notify once, at the end of the call. Calling them inside an
+   `effect` does not make the effect depend on the array.
+5. Iteration (`for…of`, `map`, `filter`, `Object.keys`, a Map's or Set's iterators and `forEach`,
+   `size`) depends on the key set *and* reads every element, so it re-runs when anything is added,
+   removed or replaced. `map.get(k)`, `map.has(k)`, `set.has(v)` and `'k' in obj` depend on that one
+   key.
+6. Writing an `Object.is`-equal value notifies nothing.
+7. Assigning `x = value` replaces the whole value; a new proxy wraps the new object.
+8. Storing a proxy into another stores the plain object (no proxy-in-proxy); reading it back gives
+   the proxy again.
+9. Writes made through `raw(x)` are **not** tracked — use it only to hand data out.
+10. `JSON.stringify(x)` works on proxies. `structuredClone`, `postMessage` and libraries that
+    mutate or compare identities need `raw(x)`.
+
+### `shallow`
+
+`let rows = shallow(bigList)` is a plain signal: it notifies only when you assign a new value, and
+its elements are never proxied. Use it for large lists (more than ~1,000 items) and for anything you
+hand to third-party libraries.
+
+## Ownership and cleanup
+
+Everything reactive belongs to the component (or block branch, or list row) that created it. When
+that goes away, its effects, watches, `derived` values, timers registered with `unmount`, and
+in-flight `load` requests are disposed — children first, then the parent, each in reverse order of
+creation. You never unsubscribe by hand.
+
+## Lifecycle guarantees
+
+```
+setup (1×) → mount (DOM attached, before paint) → effects/watch → unmount (reverse order)
+```
+
+1. Setup runs exactly once per instance.
+2. Parent setup → children setup (in tree order) → children mount → parent mount. A parent's
+   `mount` sees its children's DOM.
+3. `mount` runs synchronously right after the DOM is inserted into the document — before paint.
+4. `effect` runs once after mount, then whenever its dependencies change; its cleanup runs before
+   each re-run and on unmount.
+5. `watch` does not run initially and receives `(now, before)`.
+6. There is no component-level update phase.
+7. Unmount disposes everything in reverse order; `load` requests are aborted; event listeners need
+   no cleanup (they are delegated).
+8. Setup cannot be async — use `load`.
+9. `keep` (router, tabs) preserves an instance: its state, scroll position and form values survive
+   navigating away and back.
+10. `transition:fade` / `transition:slide={{ duration: 300 }}` animate in on insert; leaving waits
+    for the animation before removing the node.
+
+Each guarantee is a test in `packages/qat/test/lifecycle.test.ts`.

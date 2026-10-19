@@ -1,0 +1,27 @@
+01_run1k                   qat 16.92ms ±0.43 (1000 rows)   solid 16.54ms ±0.79 (1000 rows)
+02_replace1k               qat 17.46ms ±0.53 (1000 rows)   solid 17.98ms ±0.56 (1000 rows)
+03_update10th1k            qat 7.69ms ±0.64 (1000 rows)   solid 7.38ms ±0.73 (1000 rows)
+04_select1k                qat 0.55ms ±0.17 (1000 rows)   solid 0.55ms ±0.21 (1000 rows)
+05_swap1k                  qat 7.11ms ±0.38 (1000 rows)   solid 7.44ms ±0.41 (1000 rows)
+06_remove-one-1k           qat 7.19ms ±0.41 (994 rows)   solid 7.56ms ±0.26 (994 rows)
+07_create10k               qat 177.89ms ±3.63 (10000 rows)   solid 173.08ms ±7.11 (10000 rows)
+08_create1k-after1k_x2     qat 17.54ms ±1.88 (2000 rows)   solid 17.10ms ±0.94 (2000 rows)
+09_clear1k_x8              qat 9.69ms ±0.69 (0 rows)   solid 9.82ms ±0.84 (0 rows)
+21_ready-memory            qat 1.858MB   solid 1.868MB
+22_run-memory              qat 3.132MB   solid 2.920MB
+25_run-clear-memory        qat 2.005MB   solid 2.042MB
+
+qat / solid (median; < 1.05 is within budget for time, < 1.10 for memory)
+01_run1k                   1.023 ok
+02_replace1k               0.971 ok
+03_update10th1k            1.043 ok
+04_select1k                0.991 ok
+05_swap1k                  0.956 ok
+06_remove-one-1k           0.950 ok
+07_create10k               1.028 ok
+08_create1k-after1k_x2     1.026 ok
+09_clear1k_x8              0.986 ok
+21_ready-memory            0.995 ok
+22_run-memory              1.073 ok
+25_run-clear-memory        0.982 ok
+exit 0

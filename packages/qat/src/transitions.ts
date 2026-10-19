@@ -1,0 +1,2 @@
+// `qat/transition`: `transition:` directives (imported by compiled output).
+export { type TransitionConfig, type TransitionFn, fade, slide, transition } from './transition'

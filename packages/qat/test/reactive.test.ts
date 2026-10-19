@@ -1,0 +1,410 @@
+import { describe, expect, it, vi } from 'vitest'
+import {
+  batch,
+  computed,
+  effect,
+  getOwner,
+  inject,
+  onCleanup,
+  provide,
+  root,
+  runWithOwner,
+  selector,
+  signal,
+  untrack,
+  watch,
+} from '../src'
+
+describe('signal', () => {
+  it('reads, sets, updates', () => {
+    const s = signal(1)
+    expect(s()).toBe(1)
+    s.set(2)
+    expect(s()).toBe(2)
+    s.update((v) => v + 1)
+    expect(s()).toBe(3)
+  })
+  it('does not notify on equal writes (Object.is)', () => {
+    const s = signal(NaN)
+    const fn = vi.fn(() => s())
+    effect(fn)
+    s.set(NaN)
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
+  it('set/update can be detached from the signal', () => {
+    const s = signal(0)
+    const { set, update } = s
+    set(5)
+    update((v) => v * 2)
+    expect(s()).toBe(10)
+  })
+})
+
+describe('computed', () => {
+  it('is lazy', () => {
+    const s = signal(1)
+    const fn = vi.fn(() => s() * 2)
+    const c = computed(fn)
+    expect(fn).not.toHaveBeenCalled()
+    expect(c()).toBe(2)
+    s.set(2)
+    s.set(3)
+    expect(fn).toHaveBeenCalledTimes(1)
+    expect(c()).toBe(6)
+    expect(fn).toHaveBeenCalledTimes(2)
+  })
+  it('is memoized', () => {
+    const s = signal(1)
+    const fn = vi.fn(() => s())
+    const c = computed(fn)
+    c()
+    c()
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
+  it('receives the previous value', () => {
+    const s = signal(1)
+    const c = computed<number>((prev) => (prev ?? 0) + s())
+    expect(c()).toBe(1)
+    s.set(2)
+    expect(c()).toBe(3)
+  })
+  it('is glitch-free in a diamond and recomputes once per batch', () => {
+    const a = signal(1)
+    const b = computed(() => a() + 1)
+    const c = computed(() => a() * 2)
+    const dFn = vi.fn(() => b() + c())
+    const d = computed(dFn)
+    const seen: number[] = []
+    effect(() => {
+      seen.push(d())
+    })
+    batch(() => {
+      a.set(2)
+      a.set(3)
+    })
+    expect(seen).toEqual([4, 10])
+    expect(dFn).toHaveBeenCalledTimes(2)
+  })
+  it('stops propagation when the value is unchanged', () => {
+    const a = signal(1)
+    const parity = computed(() => a() % 2)
+    const fn = vi.fn(() => parity())
+    effect(fn)
+    a.set(3)
+    a.set(5)
+    expect(fn).toHaveBeenCalledTimes(1)
+    a.set(4)
+    expect(fn).toHaveBeenCalledTimes(2)
+  })
+  it('effects run after all computeds settle', () => {
+    const a = signal(1)
+    const log: string[] = []
+    const c = computed(() => {
+      log.push('c')
+      return a()
+    })
+    effect(() => {
+      log.push('e1:' + a())
+    })
+    effect(() => {
+      log.push('e2:' + c())
+    })
+    log.length = 0
+    a.set(2)
+    expect(log).toEqual(['e1:2', 'c', 'e2:2'])
+  })
+  it('rethrows errors from fn and retries on next read', () => {
+    const s = signal(0)
+    const c = computed(() => {
+      if (s() === 0) throw new Error('zero')
+      return s()
+    })
+    expect(() => c()).toThrow('zero')
+    s.set(1)
+    expect(c()).toBe(1)
+  })
+})
+
+describe('effect', () => {
+  it('runs immediately outside components and on change', () => {
+    const s = signal(1)
+    const seen: number[] = []
+    effect(() => {
+      seen.push(s())
+    })
+    s.set(2)
+    expect(seen).toEqual([1, 2])
+  })
+  it('runs cleanup before each re-run and on dispose', () => {
+    const s = signal(1)
+    const log: string[] = []
+    const stop = effect(() => {
+      const v = s()
+      log.push('run' + v)
+      return () => log.push('clean' + v)
+    })
+    s.set(2)
+    stop()
+    s.set(3)
+    expect(log).toEqual(['run1', 'clean1', 'run2', 'clean2'])
+  })
+  it('tracks dependencies dynamically', () => {
+    const flag = signal(true)
+    const a = signal('a')
+    const b = signal('b')
+    const fn = vi.fn(() => (flag() ? a() : b()))
+    effect(fn)
+    b.set('b2')
+    expect(fn).toHaveBeenCalledTimes(1)
+    flag.set(false)
+    expect(fn).toHaveBeenCalledTimes(2)
+    a.set('a2')
+    expect(fn).toHaveBeenCalledTimes(2)
+    b.set('b3')
+    expect(fn).toHaveBeenCalledTimes(3)
+  })
+  it('disposes nested effects on re-run', () => {
+    const outer = signal(0)
+    const inner = signal(0)
+    const innerRuns = vi.fn()
+    effect(() => {
+      outer()
+      effect(() => {
+        inner()
+        innerRuns()
+      })
+    })
+    outer.set(1)
+    outer.set(2)
+    innerRuns.mockClear()
+    inner.set(1)
+    expect(innerRuns).toHaveBeenCalledTimes(1)
+  })
+  it('runs a stale parent before its children (no stale reads in disposed branches)', () => {
+    const user = signal<{ name: string } | null>({ name: 'ada' })
+    const names: string[] = []
+    effect(() => {
+      if (!user()) return
+      effect(() => {
+        names.push(user()!.name)
+      })
+    })
+    expect(() => user.set(null)).not.toThrow()
+    expect(names).toEqual(['ada'])
+  })
+  it('handles writes inside effects', () => {
+    const a = signal(1)
+    const b = signal(0)
+    effect(() => b.set(a() * 10))
+    a.set(2)
+    expect(b()).toBe(20)
+  })
+  it('continues the flush when one effect throws, then rethrows', () => {
+    const s = signal(0)
+    const ok = vi.fn()
+    effect(() => {
+      if (s() === 1) throw new Error('boom')
+    })
+    effect(() => {
+      s()
+      ok()
+    })
+    expect(() => s.set(1)).toThrow('boom')
+    expect(ok).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('watch', () => {
+  it('does not run initially and receives (now, before)', () => {
+    const s = signal(1)
+    const fn = vi.fn()
+    watch(s, fn)
+    expect(fn).not.toHaveBeenCalled()
+    s.set(2)
+    s.set(5)
+    expect(fn.mock.calls).toEqual([
+      [2, 1],
+      [5, 2],
+    ])
+  })
+  it('only fires when the source value changes', () => {
+    const s = signal(1)
+    const fn = vi.fn()
+    watch(() => s() > 5, fn)
+    s.set(2)
+    s.set(6)
+    s.set(7)
+    expect(fn.mock.calls).toEqual([[true, false]])
+  })
+  it('does not track inside the callback', () => {
+    const s = signal(1)
+    const other = signal(0)
+    const fn = vi.fn(() => other())
+    watch(s, fn)
+    s.set(2)
+    other.set(1)
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
+  it('stops when disposed', () => {
+    const s = signal(1)
+    const fn = vi.fn()
+    const stop = watch(s, fn)
+    stop()
+    s.set(2)
+    expect(fn).not.toHaveBeenCalled()
+  })
+})
+
+describe('untrack / batch', () => {
+  it('untrack reads without subscribing', () => {
+    const a = signal(1)
+    const b = signal(1)
+    const fn = vi.fn(() => a() + untrack(b))
+    effect(fn)
+    b.set(2)
+    expect(fn).toHaveBeenCalledTimes(1)
+    a.set(2)
+    expect(fn).toHaveBeenCalledTimes(2)
+  })
+  it('batch defers effects to the end, and nests', () => {
+    const a = signal(1)
+    const b = signal(1)
+    const fn = vi.fn(() => a() + b())
+    effect(fn)
+    batch(() => {
+      a.set(2)
+      batch(() => b.set(2))
+      expect(fn).toHaveBeenCalledTimes(1)
+    })
+    expect(fn).toHaveBeenCalledTimes(2)
+  })
+  it('reads inside a batch see fresh computed values', () => {
+    const a = signal(1)
+    const c = computed(() => a() * 2)
+    batch(() => {
+      a.set(5)
+      expect(c()).toBe(10)
+    })
+  })
+})
+
+describe('root / ownership', () => {
+  it('disposes everything created inside', () => {
+    const s = signal(0)
+    const fn = vi.fn(() => s())
+    const dispose = root((d) => {
+      effect(fn)
+      return d
+    })
+    dispose()
+    s.set(1)
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
+  it('disposes children before parents, in reverse creation order', () => {
+    const log: string[] = []
+    root((d) => {
+      onCleanup(() => log.push('root-1'))
+      effect(() => {
+        onCleanup(() => log.push('a'))
+        effect(() => () => log.push('a.child'))
+      })
+      effect(() => () => log.push('b'))
+      onCleanup(() => log.push('root-2'))
+      d()
+    })
+    expect(log).toEqual(['b', 'a.child', 'a', 'root-2', 'root-1'])
+  })
+  it('a nested root outlives its parent scope but keeps its context', () => {
+    const fn = vi.fn()
+    const T = Symbol()
+    let inner!: () => void
+    root((d) => {
+      provide(T, 'ctx')
+      root((d2) => {
+        inner = d2
+        expect(inject(T)).toBe('ctx')
+        onCleanup(fn)
+      })
+      d()
+    })
+    expect(fn).not.toHaveBeenCalled()
+    inner()
+    expect(fn).toHaveBeenCalled()
+  })
+  it('is untracked', () => {
+    const s = signal(0)
+    const fn = vi.fn()
+    effect(() => {
+      fn()
+      root(() => s())
+    })
+    s.set(1)
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
+  it('runWithOwner resumes ownership after await', async () => {
+    const fn = vi.fn()
+    let dispose!: () => void
+    let owner: ReturnType<typeof getOwner>
+    root((d) => {
+      dispose = d
+      owner = getOwner()
+    })
+    await Promise.resolve()
+    runWithOwner(owner!, () => onCleanup(fn))
+    dispose()
+    expect(fn).toHaveBeenCalled()
+  })
+})
+
+describe('provide / inject', () => {
+  it('looks up the owner tree', () => {
+    const Theme = Symbol('theme')
+    root(() => {
+      provide(Theme, 'dark')
+      effect(() => {
+        expect(inject(Theme)).toBe('dark')
+        root(() => {
+          provide(Theme, 'light')
+          expect(inject(Theme)).toBe('light')
+        })
+        expect(inject(Theme)).toBe('dark')
+      })
+    })
+  })
+  it('returns the fallback when nothing is provided', () => {
+    root(() => {
+      expect(inject('missing', 42)).toBe(42)
+      expect(inject('missing')).toBeUndefined()
+    })
+  })
+})
+
+describe('selector', () => {
+  it('only re-runs observers of the old and new key', () => {
+    const sel = signal(1)
+    root(() => {
+      const is = selector(sel)
+      const runs = [0, 0, 0, 0]
+      for (let k = 0; k < 4; k++)
+        effect(() => {
+          is(k)
+          runs[k]++
+        })
+      sel.set(2)
+      expect(runs).toEqual([1, 2, 2, 1])
+      sel.set(3)
+      expect(runs).toEqual([1, 2, 3, 2])
+    })
+  })
+  it('returns correct values', () => {
+    const sel = signal('a')
+    root(() => {
+      const is = selector(sel)
+      const v = computed(() => is('b'))
+      expect(v()).toBe(false)
+      sel.set('b')
+      expect(v()).toBe(true)
+      expect(is('b')).toBe(true)
+    })
+  })
+})

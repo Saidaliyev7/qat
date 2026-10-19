@@ -1,0 +1,66 @@
+# Qat
+
+**React, finished.** The JSX you know, without hooks, re-renders, dependency arrays or memo.
+A component function runs once; updates go straight to the DOM nodes that depend on them.
+
+## React → Qat
+
+| React | Qat |
+|---|---|
+| `useState` | `state` (`setX(v)` → `x = v`) |
+| `useMemo` | `derived` |
+| `useCallback`, `memo`, `forwardRef` | removed |
+| `useEffect(fn, [])` / `useLayoutEffect` | `mount` |
+| `useEffect(fn, [a])` | `effect` or `watch(a, ...)` |
+| `useRef` | `let x` + `ref={x}` |
+| `useContext` / Provider | `inject` / `provide` |
+| `useReducer` | `store()` or plain function + `state` |
+| ErrorBoundary | `{try}{catch}{/try}` |
+| `Suspense` + `use()` | `load` + `{if x.loading}` |
+| `useTransition` | `transition()` / `defer()` |
+| `{a && <B/>}`, `? :` | `{if}{else}{/if}` |
+| `.map(... key)` | `{for}{/for}` + `key` |
+| `className`, `htmlFor`, `onClick` | `class`, `for`, `on:click` |
+| `value` + `onChange` | `bind:value` |
+
+## A component
+
+```jsx
+// counter.qx
+export default function Counter({ start = 0 }) {
+  let count = state(start)
+  let double = derived(count * 2)
+  mount(() => console.log('in the document'))
+
+  return (
+    <button on:click={() => count++}>
+      {count} × 2 = {double}
+    </button>
+  )
+}
+```
+
+`Counter` runs once. Clicking updates one text node.
+
+## The one rule to remember
+
+Inside a closure, a `state` variable is read **live**. Passed to a function, it passes its current
+**value**; to pass the signal itself, write `ref(x)`. Details: [reactivity.md](./reactivity.md).
+
+## Status
+
+| Piece | State |
+|---|---|
+| Runtime core (`qat`) — signals, templates, blocks, keyed lists, events, custom elements | Phase 1 ✓ |
+| `.qx` compiler | Phase 2 |
+| Router, store, load, form | Phase 3 |
+| Toolchain (`qat dev`, `qat compress`, `qat check`), federation, React bridge, migrate | Phase 4 |
+
+Until the compiler lands, the runtime is usable directly from JavaScript: [runtime.md](./runtime.md).
+
+## More
+
+- [reactivity.md](./reactivity.md) — signals, deep state, the closure rule, lifecycle guarantees
+- [runtime.md](./runtime.md) — every runtime function with an example
+- [`packages/qat/DESIGN.md`](../packages/qat/DESIGN.md) — how the reactive graph works
+- [`DECISIONS.md`](../DECISIONS.md) — every open spec point and how it was resolved
