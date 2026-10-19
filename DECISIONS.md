@@ -550,3 +550,30 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   closure now reads its value itself (`v = val(fn)`) and is the render effect's function: one
   closure, as before D35 (run memory 3.136 MB = Phase 2b's). Core 4,098 B, paid for by the runtime
   "async" message (the compiler's `QX-ASYNC-SETUP` carries the explanation and fix).
+
+## 2026-10-19 · Owner review of Phase 3 (source: project owner)
+
+- **D44–D55 approved.**
+- **D56 — Paying for bytes with semantics.** Changing runtime semantics to pay for bytes (the
+  delegation set, defaults, error text users may match on) is allowed only when the change is
+  listed in the phase report as a semantic change and covered by a test. D45 qualifies: tests pin
+  `contextmenu`/`beforeinput` attaching directly (and firing) and the runtime's `'async'` message.
+- **D57 — Core changes are net ≤ 0 B.** The core is at 4,098 B of 4,100; from now on every core
+  change must be net ≤ 0 B, with the delta reported per change.
+- **D52 revised — the chunked frame test asserts script time.** The whole-frame target was wrong:
+  laying out a 10k-row striped table costs 70–100 ms per frame whatever the script does. CI asserts
+  < 8 ms of script per task with `chunked(rows, 500)`; the layout-side remedy
+  (`content-visibility: auto`, no `:nth-*` striping, `<VirtualList>`) is documented in
+  `docs/reactivity.md` (Large lists). Issue closed.
+- **`<VirtualList>` exists** in `@qat/ui` (`packages/ui/components/virtual-list.qx`, Phase 3, D53).
+- **D46 naming approved:** runtime entries are `qat/*` (imported by the compiler), packages are
+  `@qat/*` (imported by you) — stated once in `docs/README.md` (Packages and entry points); docs
+  examples and the `qat init` templates (Phase 4) follow it.
+- **D48 viewport prefetch** (modules only; data on hover) approved.
+- **Spec gap.** The owner replaced the main prompt with `qat-main-prompt.md`; that file is not in
+  the repository (only the old `CLAUDE.md` copy is). Phase 4 proceeds from the owner's message,
+  which restates its scope and targets, and the old copy's §8/§9/§12; the new §6 (TanStack note —
+  nothing to build until Phase 9), §7.5, §10, §12 Phase 6 and the Phase 7–12 roadmap are to be
+  re-read once the file is added.
+- **Open, unchanged:** `QX-VARIANT-UNSTYLED` does not read `.tsx` call types; the select row is
+  reported with min / median / max only.

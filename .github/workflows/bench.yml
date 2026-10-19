@@ -26,7 +26,7 @@ jobs:
       - run: pnpm --filter js-framework-benchmark bench -- --runs 15 --strict
         env:
           CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
-      # B8: chunked creation of 10k rows keeps every task's script under 16 ms
+      # B8: chunked creation of 10k rows keeps every task's script under 8 ms
       - run: cd benchmarks/js-framework-benchmark && node frames.js --strict
         env:
           CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}

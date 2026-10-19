@@ -1,11 +1,11 @@
 // Fix prompt B8: creating 10k rows with {for (const r of chunked(rows, 500))} keeps the main thread
 // responsive. A Chrome trace of the creation, task by task, reports:
-//   script — the JavaScript in each task (what the scheduler controls): every task < 16 ms;
+//   script — the JavaScript in each task (what the scheduler controls): every task < 8 ms;
 //   frame  — the whole task, including the browser's style/layout/paint of the growing table.
 // With the benchmark's table CSS, style and layout of the growing 10k-row table dominate the frames
 // whatever the script does (`:nth-of-type` striping restyles every row on each append); the variants
 // show what page CSS (block rows with `content-visibility`, no striping) does to them.
-//   node frames.js [--strict]   (strict: the chunked creation's script < 16 ms in every task)
+//   node frames.js [--strict]   (strict: the chunked creation's script < 8 ms in every task; owner, 2026-10-19)
 import { chromium } from 'playwright-core'
 import { serve } from './serve.js'
 
@@ -53,4 +53,4 @@ for (const [label, name, css] of [['chunked', 'qat-chunked', ''], ['chunked, tab
 await browser.close()
 server.close()
 // the scheduler's part: the chunked creation's script per task (frames are reported, CSS-bound)
-if (strict && results.chunked.script >= 16) process.exitCode = 1
+if (strict && results.chunked.script >= 8) process.exitCode = 1

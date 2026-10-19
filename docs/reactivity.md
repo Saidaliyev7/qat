@@ -152,3 +152,18 @@ setup (1×) → mount (DOM attached, before paint) → effects/watch → unmount
     for the animation before removing the node.
 
 Each guarantee is a test in `packages/qat/test/lifecycle.test.ts`.
+
+## Large lists
+
+A `{for}` creates every row in one go. For lists in the thousands:
+
+- **`chunked(list, n)`** renders the first `n` items at once and `n` more per background task:
+  `{for (const row of chunked(rows, 500))}` keeps each task's script short (creating 10,000 rows:
+  under 8 ms per task, against ~30 ms in one go). Keys work as in a plain `{for}`.
+- **The layout side is CSS.** Each new chunk makes the browser restyle and lay out the list again;
+  for a 10,000-row striped table that alone is 70–100 ms per frame, whatever the script does.
+  `content-visibility: auto` with `contain-intrinsic-size` on block-level rows lets the browser skip
+  off-screen rows, and avoiding `:nth-child`/`:nth-of-type` striping avoids restyling every row on
+  each append.
+- **`<VirtualList>`** (`@qat/ui`, copied into your app) keeps only the visible rows in the DOM at
+  all: the answer for very large or endless data.

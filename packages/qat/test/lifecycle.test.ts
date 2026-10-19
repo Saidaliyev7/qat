@@ -296,7 +296,8 @@ describe('§5.8 no async setup', () => {
     async function Bad() {
       return div()
     }
-    expect(() => component(Bad, {})).toThrow(/async/)
+    // the runtime message is 'async' (D45/D55: shortened to pay for bytes; compiled code reports QX-ASYNC-SETUP)
+    expect(() => component(Bad, {})).toThrow(/^async$/)
     const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     render(() => component(Bad, {}) as unknown as Node, document.body)
     expect(log).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringMatching(/async/) }))

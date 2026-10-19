@@ -63,6 +63,16 @@ Inside a closure, a `state` variable is read **live**. Passed to a function, it 
 The language: [`packages/compiler/SPEC.md`](../packages/compiler/SPEC.md). The runtime is also
 usable directly from JavaScript: [runtime.md](./runtime.md).
 
+## Packages and entry points
+
+- **`qat`** is the runtime, and **`qat/*`** are its entry points: `qat/deep`, `qat/deep/collections`,
+  `qat/boundary`, `qat/transition`, `qat/element`, `qat/props`, `qat/portal`, `qat/dynamic`,
+  `qat/style`, `qat/keep`, `qat/schedule`. In `.qx` and `.tsx` you never import them: the compiler
+  does, from the syntax you use. Plain `.ts`/`.js` files import them explicitly.
+- **`@qat/*`** are separate packages you import yourself: `@qat/router`, `@qat/store`,
+  `@qat/load`, `@qat/form`, `@qat/head`, `@qat/ui` (copy-in components such as `<VirtualList>`),
+  and the tooling (`@qat/compiler`, `@qat/toolchain`, `@qat/language`).
+
 ## More
 
 - [reactivity.md](./reactivity.md) — signals, deep state, the closure rule, lifecycle guarantees

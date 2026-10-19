@@ -166,6 +166,18 @@ describe('events', () => {
     on(el, 'scroll', () => {})
     expect(add.mock.calls.map((c) => c[0])).toEqual(['focus', 'scroll'])
   })
+  it('contextmenu and beforeinput attach directly and still fire (D45: a semantic change paid for bytes)', () => {
+    const el = div() as HTMLElement
+    document.body.append(el)
+    const add = vi.spyOn(el, 'addEventListener')
+    const seen: string[] = []
+    on(el, 'contextmenu', (e) => seen.push(e.type))
+    on(el, 'beforeinput', (e) => seen.push(e.type))
+    expect(add.mock.calls.map((c) => c[0])).toEqual(['contextmenu', 'beforeinput'])
+    el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true }))
+    el.dispatchEvent(new Event('beforeinput', { bubbles: true }))
+    expect(seen).toEqual(['contextmenu', 'beforeinput'])
+  })
   it('skips disabled elements', () => {
     const b = template('<button disabled></button>')() as HTMLButtonElement
     document.body.append(b)
