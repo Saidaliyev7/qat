@@ -415,3 +415,42 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
 - **Additions prompt** (`qat-additions-prompt.md`) is in the repo and wins over the main and fix
   prompts where they conflict. §3 is implemented in Phase 2b; §4, §5.1–5.2 in Phase 3; §2, §5.3 in
   Phase 4. Its §1.4 budgets (6 kB package) are superseded by D29 (6.5 kB, owner, 2026-10-19).
+
+## 2026-10-19 · Phase 2b: the standard `.tsx` surface (source: additions prompt §3, owner review)
+
+- **D37 — Compile targets have no runtime code.** In `.tsx`, `state`, `shallow`, `derived`, `load`,
+  `effect`, `watch`, `mount`, `unmount`, `idle`, `provide`, `inject`, `raw`, `untrack`, `batch`,
+  `emits`, `expose`, `define`, `Portal`, `Dynamic`, `If`, `For`, `Switch`, `Case`, `Default`, `Try`
+  and `withModifiers` imported from `qat` are compile targets: the compiler lowers each to exactly
+  what the `.qx` macro or block produces and drops the import specifier. They are declared in
+  `qat`'s types (`types/index.d.ts`) and absent from its runtime, so uncompiled code importing one
+  fails at link time (stronger than §3.1's "throws in dev", at zero bytes). The compiler decides by
+  extension: `.tsx`/`.jsx` are never scanned for `.qx` syntax, and macro names are ordinary
+  identifiers there. In `.qx`, the control-flow components still compile but warn
+  (`QX-CONTROL-COMPONENT`).
+- **D38 — Modifiers in `.tsx` are `withModifiers(fn, ['prevent', …])`.** `on:click|prevent` is not
+  valid JSX, so `tsc` and Prettier cannot read it; the shape is Vue's `withModifiers`. With a
+  literal list it compiles to the same code as the `.qx` modifiers.
+- **D39 — `x.set(fn)` with a function literal is an updater.** It compiles to `x.update(fn)`; any
+  other argument is stored as the value, so a signal can still hold a function. The runtime's `set`
+  is unchanged. `state()` returns `State<T>` (= `Signal<T>` plus the updater overload).
+- **D40 — `<For>`.** `<For each={…} key={(item) => …}>{(item, index) => …}</For>`: with `key` the
+  item is an accessor (`item()`, rows matched by key, as `.qx` keyed items); without `key` it is
+  the value (destructuring allowed). The index is an accessor. `<If fallback={<If …>}>` is an
+  else-if chain. Control-flow components live in JSX children, like blocks: as a component's root
+  they are `QX-CONTROL-ROOT`.
+- **D41 — Props are the same on both surfaces.** Destructured props in `.tsx` compile exactly as in
+  `.qx` (`props.x` reads, so they stay reactive). A `.tsx` component declares what `.qx` infers:
+  events with `Events<E>` (`on:x` and `bind:x` props) and the handle with `ref?: Ref<H>`; `bind:`
+  takes the signal itself.
+- **D42 — Parity.** "Byte-identical after formatting" means equal after esbuild reprints both
+  outputs. Two compiler changes made outputs agree, both to the benefit of `.qx` too: the scope
+  attribute is hashed from the path without its extension (`card.qx` and `card.tsx` agree), and a
+  write whose value is always primitive (`n.set(n() + 1)`, `n = a + b`) skips `deep()`. `u()` stays a
+  `.qx`-only feature (§3.1: in `.tsx` a reactive read is always a call), so pairs whose `.qx` half
+  would read a value of unknown reactivity in a reactive position are not byte-identical by design.
+  The built-in globals (`Portal`, `Dynamic`, `define`) are no longer aliased in `.qx` output.
+- **D43 — Editor and migrate.** The `.qx` TextMate grammar covers blocks, macros, directive
+  attributes, modifiers and `<style>` (verified in VS Code by captured token scopes). `qat migrate`
+  exists as a hook (`--to tsx` default, `--to qx`); the command is Phase 4. Packaging the extension
+  as a `.vsix` is Phase 6 (open).

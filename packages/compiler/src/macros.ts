@@ -27,12 +27,21 @@ export interface ComponentInfo {
 export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
   const { printer: p, info } = ctx
   const parent = (n: Node) => p.parentOf(n)
-  const isMacro = (id: Node, name?: string) =>
-    id?.type === 'Identifier' && RESERVED_SET.has(id.name) && info.refs.get(id) === null && (!name || id.name === name)
+  /** the macro `id` names: an unbound reserved global in `.qx`, a compile-target import in `.tsx` */
+  const macroName = (id: Node): string | null => {
+    const t = id?.type === 'Identifier' ? ctx.target(id) : null
+    return t && RESERVED_SET.has(t) ? t : null
+  }
+  const isMacro = (id: Node, name?: string) => {
+    const m = macroName(id)
+    return !!m && (!name || m === name)
+  }
+  const tsx = !!ctx.tsx
 
   // ---------------------------------------------------------------- reserved names (B5)
   for (const b of info.bindings) {
-    if (!RESERVED_SET.has(b.name)) continue
+    // .tsx files are plain TypeScript: the names are ordinary there
+    if (tsx || !RESERVED_SET.has(b.name)) continue
     if (b.name === 'emit' && b.init?.type === 'CallExpression' && isMacro(b.init.callee, 'emits')) continue
     const how = b.kind === 'import' ? 'imported' : b.kind === 'param' || b.kind === 'catch' || b.kind === 'catch-param' ? 'used as a parameter name' : 'declared'
     const fixes: FixSpec[] = []
@@ -55,7 +64,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     if (s.type === 'ImportDeclaration' && AUTO.has(String(s.source.value)))
       ctx.error('QX-ENTRY-IMPORT', s, { entry: String(s.source.value) }, [{ message: 'remove the import', edits: [{ start: s.start, end: s.end, text: '' }] }])
   // define() is a compiler global in .qx: it imports qat/element
-  for (const [id, b] of info.refs) if (b === null && id.type === 'Identifier' && id.name === 'define') p.replace(id, ctx.use(ENTRY.element, 'define'))
+  for (const [id] of info.refs) if (id.type === 'Identifier' && ctx.target(id) === 'define') p.replace(id, ctx.use(ENTRY.element, 'define'))
 
   // ---------------------------------------------------------------- components
   const components = new Map<Node, ComponentInfo>()
@@ -185,7 +194,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
 
   walk(ctx.program, (n) => {
     if (n.type !== 'VariableDeclaration') return
-    const macroDecls = n.declarations.filter((d: Node) => d.init?.type === 'CallExpression' && isMacro(d.init.callee) && DECL_MACROS.has(d.init.callee.name))
+    const macroDecls = n.declarations.filter((d: Node) => d.init?.type === 'CallExpression' && DECL_MACROS.has(macroName(d.init.callee) ?? ''))
     if (!macroDecls.length) return
     for (const d of macroDecls) declarationMacro(d)
     if (macroDecls.length === n.declarations.length && n.kind !== 'const') {
@@ -196,7 +205,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
 
   function declarationMacro(d: Node) {
     const call = d.init as Node
-    const name = call.callee.name as string
+    const name = macroName(call.callee)!
     if (d.id.type !== 'Identifier') return ctx.error('QX-MACRO-DECL', d.id, { name })
     const where = placement(d)
     const comp = insideComponent(d)
@@ -222,6 +231,13 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
         return deep && !empty ? [gen(`${signal}(${ctx.use(ENTRY.deep, 'deep')}(`, call.start), ...v, gen('))', call.end)] : [gen(signal + '(', call.start), ...v, gen(')', call.end)]
       })
       if (b.role.collections) ctx.sideEffectImports.add(ENTRY.collections)
+    } else if (name === 'derived' && tsx) {
+      // .tsx: derived(() => a() + b()) is computed(() => a() + b())
+      const fn = args[0] && unparenNode(args[0])
+      if (args.length !== 1 || !fn || !FN.has(fn.type)) return ctx.error('QX-MACRO-ARGS', call, { name, expected: 'one function: derived(() => a() + b())' })
+      b.role = { type: 'derived' }
+      checkPure(fn.body)
+      p.replace(call.callee, ctx.core('computed'))
     } else if (name === 'derived') {
       if (args.length !== 1) ctx.error('QX-MACRO-ARGS', call, { name, expected: 'one expression: derived(a + b)' })
       b.role = { type: 'derived' }
@@ -284,9 +300,11 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       const b = info.refs.get(callee)
       if (b?.role?.type === 'emit') return void emitCall(n, b)
     }
-    if (!isMacro(callee)) return
-    const name = callee.name as string
+    const name = macroName(callee)
+    if (!name) return
     const par = parent(n)
+    /** in .tsx the callee is the user's import (maybe aliased): point it at the runtime name */
+    const callTo = (local: string) => tsx && callee.name !== local && p.replace(callee, local)
     if (DECL_MACROS.has(name)) {
       if (!(par?.type === 'VariableDeclarator' && par.init === n)) ctx.error('QX-MACRO-DECL', n, { name })
       return
@@ -305,7 +323,11 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
         if (nestedFn) return ctx.error('QX-MACRO-PLACEMENT', callee, { name, where: 'in a component body or at module top level' })
         if (name === 'effect') {
           if (args.length !== 1) return ctx.error('QX-MACRO-ARGS', n, { name, expected: 'one function: effect(() => …)' })
-          ctx.core('effect')
+          callTo(ctx.core('effect'))
+        } else if (tsx) {
+          // .tsx: the explicit API, watch(() => source, fn)
+          if (args.length !== 2) return ctx.error('QX-MACRO-ARGS', n, { name, expected: 'a getter and a callback: watch(() => x(), (now, before) => …)' })
+          callTo(ctx.core('watch'))
         } else {
           if (args.length !== 2) return ctx.error('QX-MACRO-ARGS', n, { name, expected: 'a source and a callback: watch(x, (now, before) => …)' })
           const w = ctx.core('watch')
@@ -325,15 +347,15 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       }
       case 'provide':
         if (!needComponent('in a component body')) return
-        ctx.core('provide')
+        callTo(ctx.core('provide'))
         return
       case 'inject':
       case 'untrack':
       case 'batch':
-        ctx.core(name)
+        callTo(ctx.core(name))
         return
       case 'raw':
-        ctx.use(ENTRY.deep, 'raw')
+        callTo(ctx.use(ENTRY.deep, 'raw'))
         return
       case 'ref': {
         const a = args[0]
@@ -411,6 +433,13 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     if (id.type !== 'Identifier') continue
     const par = parent(id)
     if (par?.type === 'ExportSpecifier') continue
+    if (tsx) {
+      // reads and writes are explicit (n(), n.set(v)); props and deep writes still compile
+      if (b && ctx.tsx!.has(b) && !(par?.type === 'CallExpression' && par.callee === id)) ctx.error('QX-TSX-TARGET', id, { name: ctx.tsx!.get(b)! })
+      else if (b?.role?.type === 'prop') rewrite(id, b, par)
+      else if (b?.role?.type === 'state') explicitWrite(id, b, par)
+      continue
+    }
     if (b?.role) rewrite(id, b, par)
     else if (b && reactive(id) && !localTo(id, b) && mayBeSignal(b) && !isCalleeOrTarget(id, par)) wrapU(id, par)
     // lints on call arguments
@@ -508,10 +537,33 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     else p.replace(id, () => [gen(read(), id.start)])
   }
 
+  /**
+   * `.tsx` writes: `x.set(fn)` with a function literal is an updater (`x.update(fn)`), and a deep
+   * state's written values go through `deep()`, exactly as `x = v` does in `.qx`.
+   */
+  function explicitWrite(id: Node, b: Binding, par: Node | null) {
+    if (par?.type !== 'MemberExpression' || par.object !== id || par.computed) return
+    const call = parent(par)
+    if (call?.type !== 'CallExpression' || call.callee !== par || call.arguments.length !== 1) return
+    const method = par.property.name
+    if (method !== 'set' && method !== 'update') return
+    const role = b.role as { type: 'state'; deep: boolean }
+    const arg = call.arguments[0] as Node
+    const updater = method === 'update' || FN.has(unparenNode(arg).type)
+    if (method === 'set' && updater) p.replace(par.property, 'update')
+    if (!role.deep || (!updater && primitiveExpr(arg))) return
+    if (isCollection(arg)) ctx.sideEffectImports.add(ENTRY.collections)
+    const deep = ctx.use(ENTRY.deep, 'deep')
+    // the call is replaced (not the argument, which may carry its own rewrite, e.g. a prop read)
+    const [open, close] = updater ? [`((${(updater && ctx.uid('v'))}) => ${deep}((`, ''] : [`(${deep}(`, '))']
+    const v = open.slice(2, open.indexOf(')'))
+    p.replace(call, (pr) => [...pr.print(call.callee), gen(open, arg.start), ...pr.print(arg), gen(updater ? `)(${v})))` : close, arg.end)])
+  }
+
   function writeState(id: Node, b: Binding, par: Node) {
     const role = b.role as { type: 'state'; deep: boolean }
     const x = id.name
-    const wrap = (v: Code): Code => (role.deep ? [gen(ctx.use(ENTRY.deep, 'deep') + '(', par.start), ...v, gen(')', par.end)] : v)
+    const wrap = (v: Code): Code => (role.deep && !primitiveExpr(par.right) ? [gen(ctx.use(ENTRY.deep, 'deep') + '(', par.start), ...v, gen(')', par.end)] : v)
     if (par.type === 'UpdateExpression') {
       const op = par.operator === '++' ? '+' : '-'
       // statement position, or the body of an on: handler (its return value is ignored)
@@ -562,6 +614,8 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
   }
 }
 
+const unparenNode = (e: Node): Node => (e.type === 'ParenthesizedExpression' || e.type === 'TSAsExpression' || e.type === 'TSSatisfiesExpression' ? unparenNode(e.expression) : e)
+
 function keyName(prop: Node): string {
   return prop.key.type === 'Identifier' ? prop.key.name : String(prop.key.value)
 }
@@ -594,6 +648,27 @@ export function isPrimitiveLiteral(n: Node): boolean {
   if (n.type === 'UnaryExpression' && (n.operator === '-' || n.operator === '+')) return n.argument.type === 'Literal' && typeof n.argument.value === 'number'
   if (n.type === 'Identifier') return n.name === 'undefined'
   if (n.type === 'TSAsExpression' || n.type === 'TSSatisfiesExpression') return isPrimitiveLiteral(n.expression)
+  return false
+}
+
+/** an expression whose value is always a primitive (no proxy needed when it is stored) */
+function primitiveExpr(n: Node): boolean {
+  switch (n.type) {
+    case 'Literal':
+      return !n.regex
+    case 'TemplateLiteral':
+    case 'BinaryExpression':
+    case 'UnaryExpression':
+    case 'UpdateExpression':
+      return true
+    case 'ParenthesizedExpression':
+    case 'TSAsExpression':
+    case 'TSSatisfiesExpression':
+    case 'TSNonNullExpression':
+      return primitiveExpr(n.expression)
+    case 'ConditionalExpression':
+      return primitiveExpr(n.consequent) && primitiveExpr(n.alternate)
+  }
   return false
 }
 
@@ -689,7 +764,9 @@ function stripTypes(ctx: Ctx, p: Printer) {
     if (n.type === 'TSParameterProperty') return void ctx.error('QX-TS-UNSUPPORTED', n, { what: 'a constructor parameter property' })
     if (n.type === 'ImportDeclaration') {
       if (n.importKind === 'type') return void p.replace(n, '')
-      const kept = n.specifiers.filter((s: Node) => s.importKind !== 'type')
+      // .tsx compile targets (state, If, …) have no runtime export
+      const target = (s: Node) => !!ctx.tsx && ctx.tsx.has(ctx.info.decls.get(s.local)!)
+      const kept = n.specifiers.filter((s: Node) => s.importKind !== 'type' && !target(s))
       if (kept.length !== n.specifiers.length) {
         if (!kept.length) return void p.replace(n, '')
         p.replace(n, () => [gen(importText(ctx, n, kept), n.start)])

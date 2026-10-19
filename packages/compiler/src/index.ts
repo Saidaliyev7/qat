@@ -5,7 +5,9 @@
  * scope analysis → script transforms (macros, references, lints, TS erasure) → JSX codegen → print
  * (edit-based, so untouched code is copied verbatim) → source map.
  */
+import { readFileSync } from 'node:fs'
 import { stripTypeScriptTypes } from 'node:module'
+import { dirname, resolve } from 'node:path'
 import { parseSync } from 'oxc-parser'
 import { parse } from './ast'
 import { type ComponentMeta, type CompileOptions, Ctx, ENTRY, RESERVED } from './context'
@@ -14,12 +16,14 @@ import { type Diagnostic, DIAGNOSTICS, diag, toJSON } from './diagnostics'
 import { assignBlockRoles, transformJSX } from './jsx'
 import { transformScript } from './macros'
 import { type Code, Printer, type SourceMap, gen, sourceMap } from './printer'
-import { scan } from './scan'
+import { type ScanResult, scan } from './scan'
 import { analyze } from './scope'
+import { isTsx, lowerControlFlow, tsxTargets } from './tsx'
 
 export { DIAGNOSTICS, RESERVED, ENTRY, toJSON, hash }
 export { check, type CheckOptions } from './check'
 export { qx2tsx, QX_ENV, type Shadow, type CodeMapping } from './qx2tsx'
+export { isTsx, TSX_TARGETS } from './tsx'
 export type { CompileOptions, ComponentMeta, Diagnostic, SourceMap }
 
 export interface CompileResult {
@@ -40,26 +44,54 @@ export interface CompileResult {
 
 export function compile(source: string, options: CompileOptions = {}): CompileResult {
   const file = options.filename ?? 'input.qx'
-  const scanned = scan(source, file)
+  // .tsx/.jsx (additions §3): standard TSX, no .qx syntax to scan
+  const tsx = isTsx(file)
+  const scanned: ScanResult = tsx ? { code: source, blocks: new Map(), styles: [], modifiers: new Map(), diagnostics: [] } : scan(source, file)
   const parsed = parse(source, scanned, file)
   const early = [...scanned.diagnostics, ...parsed.diagnostics]
   const empty: CompileResult['meta'] = { components: [], imports: [], usages: [] }
   if (early.some((d) => d.severity === 'error')) return { code: '', map: null, diagnostics: early, css: null, meta: empty }
 
   const program = parsed.program
+  lowerControlFlow(program, source, file, tsx, early)
   const info = analyze(program)
   // the printer copies from the source with <style> blanked (block tags and modifiers only occur
   // inside JSX, which codegen replaces)
   let printSrc = source
   for (const st of scanned.styles) printSrc = printSrc.slice(0, st.start) + source.slice(st.start, st.end).replace(/[^\n]/g, ' ') + printSrc.slice(st.end)
   const printer = new Printer(printSrc, program)
-  const ctx = new Ctx(source, file, program, info, printer, options, scanned)
+  const ctx = new Ctx(source, file, program, info, printer, options, scanned, tsx ? tsxTargets(program, info) : null)
   let css: string | null = null
+  let cssAt = 0
+  // the scope attribute depends on the component's path, not its extension: card.qx and card.tsx agree
+  const scopeAttr = () => 'q-' + hash(file.replace(/\.(qx|[jt]sx)$/, ''))
   if (scanned.styles.length) {
     const st = scanned.styles[0]
-    ctx.scopeAttr = 'q-' + hash(file)
+    ctx.scopeAttr = scopeAttr()
     css = scopeCSS(source.slice(st.contentStart, st.contentEnd), ctx.scopeAttr, st.attrs.scope === 'native')
+    cssAt = st.start
   }
+  // .tsx: import './card.css' with { scope: 'component' } is the file's scoped stylesheet
+  if (tsx)
+    for (const s of program.body as any[]) {
+      if (s.type !== 'ImportDeclaration' || !s.attributes?.some((a: any) => (a.key.name ?? a.key.value) === 'scope' && a.value.value === 'component')) continue
+      const path = resolve(dirname(file), String(s.source.value))
+      let text: string | undefined
+      try {
+        text = options.readFile ? options.readFile(path) : readFileSync(path, 'utf8')
+      } catch {
+        text = undefined
+      }
+      if (text === undefined) {
+        ctx.error('QX-STYLE-IMPORT', s.source, { path: String(s.source.value) })
+        continue
+      }
+      ctx.scopeAttr = scopeAttr()
+      css = scopeCSS(text, ctx.scopeAttr, false)
+      cssAt = s.start
+      printer.replace(s, '')
+      break
+    }
 
   assignBlockRoles(ctx)
   const components = transformScript(ctx)
@@ -80,14 +112,15 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
   for (const entry of ctx.sideEffectImports) header.push(gen(`import '${entry}'\n`, 0))
   if (css !== null) header.push(gen(`import { css as _css$ } from '${ENTRY.style}'\n`, 0))
   for (const h of ctx.hoisted) header.push(gen(h + '\n', 0))
-  if (css !== null) header.push(gen(`_css$(${JSON.stringify(ctx.scopeAttr)}, ${JSON.stringify(css)})\n`, scanned.styles[0].start))
+  if (css !== null) header.push(gen(`_css$(${JSON.stringify(ctx.scopeAttr)}, ${JSON.stringify(css)})\n`, cssAt))
   // the blanked <style> region keeps only its newlines (pieces are split so the map stays exact)
   const code: Code = [...header, ...withoutStyle(body, scanned.styles)]
   let text = code.map((p) => p.text).join('')
   const diagnostics = [...early, ...ctx.diagnostics]
 
   // safety net: erase any TypeScript the printer did not (class modifiers, …), keeping positions
-  if (parseSync('out.js', text, { lang: 'js' }).errors.length) {
+  // (with errors the output is discarded: no point reporting what they broke)
+  if (!diagnostics.some((d) => d.severity === 'error') && parseSync('out.js', text, { lang: 'js' }).errors.length) {
     try {
       text = quiet(() => stripTypeScriptTypes(text, { mode: 'strip' }))
     } catch (e) {

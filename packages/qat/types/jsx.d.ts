@@ -32,10 +32,22 @@ export type EventProps<E> = {
   [K in keyof E & string as `on:${K}`]?: (...args: E[K] extends readonly unknown[] ? E[K] : [E[K]]) => void
 }
 
+/** what `bind:` takes in `.tsx`: the signal itself (`.qx` binds the variable, typed as its value) */
+export type Bound<T> = (() => T) & { set(value: T): void }
+
 /** `bind:x` props for the `update:x` events `E` declares. */
 export type BindProps<E> = {
-  [K in keyof E & string as K extends `update:${infer N}` ? `bind:${N}` : never]?: E[K]
+  [K in keyof E & string as K extends `update:${infer N}` ? `bind:${N}` : never]?: E[K] | Bound<E[K]>
 }
+
+/**
+ * A `.tsx` component's events, declared in its props (a `.qx` component's come from `emits<E>()`):
+ * `function Toggle(props: { value?: boolean } & Events<{ 'update:value': boolean }>)`.
+ */
+export type Events<E> = EventProps<E> & BindProps<E>
+
+/** A `.tsx` component's `ref` prop when it calls `expose(handle)`. */
+export type Ref<H> = H | ((handle: H) => void) | null | undefined
 
 /** Zero-argument `children` getters accept JSX content; render props keep their function type. */
 type Children<P> = 'children' extends keyof P
@@ -127,9 +139,9 @@ export type ElementAttributes<E extends Element, Events = HTMLElementEventMap, N
     key?: unknown
     slot?: string
     'bind:value'?: unknown
-    'bind:checked'?: boolean
+    'bind:checked'?: boolean | Bound<boolean>
     'bind:group'?: unknown
-    'bind:files'?: FileList | null
+    'bind:files'?: FileList | null | Bound<FileList | null>
     [className: `class:${string}`]: unknown
     [styleProp: `style:${string}`]: string | number | null | undefined
     [transition: `transition:${string}`]: unknown

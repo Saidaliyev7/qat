@@ -84,6 +84,13 @@ export const DIAGNOSTICS: Record<string, [Severity, string]> = {
   'QX-TRANSITION': ['error', 'unknown transition `{name}`; use fade, slide or a transition function in scope'],
   'QX-FOR-HEAD': ['error', '{for} needs `const item of list` or `const [i, item] of entries(list)`'],
   'QX-CHILDREN-TWICE': ['warning', '`children` is inserted more than once; children can be inserted once — use a render prop to repeat'],
+  // the .tsx surface (additions §3)
+  'QX-CONTROL-PROPS': ['error', '{message}'],
+  'QX-CONTROL-COMPONENT': ['warning', '<{name}> is the .tsx form; in .qx write the block ({if}, {for}, {switch}, {try})'],
+  'QX-CONTROL-ROOT': ['error', '<{name}> must be a child of an element (it compiles to a block in JSX children)'],
+  'QX-TSX-TARGET': ['error', '`{name}` from qat is compiled away: call it directly ({name}(…)) instead of using it as a value'],
+  'QX-TSX-MODIFIERS': ['error', 'withModifiers(handler, [\'prevent\', …]) needs a handler and an array of modifier names'],
+  'QX-STYLE-IMPORT': ['error', 'cannot read the component stylesheet `{path}`'],
   // cross-file (check)
   'QX-EVENT-UNDECLARED': ['error', '<{component}> does not declare the event `{name}` (in {file}); add it to emits<…>()'],
   'QX-BIND-UNDECLARED': ['error', 'bind:{name} on <{component}> needs `update:{name}` in its emits<…>() (in {file})'],

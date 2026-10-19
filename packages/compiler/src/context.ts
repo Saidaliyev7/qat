@@ -12,6 +12,8 @@ export const RESERVED = [
   'provide', 'inject', 'raw', 'shallow', 'ref', 'untrack', 'batch', 'defer', 'transition',
 ] as const
 export const RESERVED_SET = new Set<string>(RESERVED)
+/** unbound names in .qx that the compiler replaces (macros and built-in components): not user names */
+const BUILTIN_GLOBALS = new Set<string>([...RESERVED, 'Portal', 'Dynamic', 'define', 'entries'])
 /** reserved for later phases */
 export const NOT_AVAILABLE = new Set(['visible', 'resize', 'lazy', 'defer'])
 
@@ -49,6 +51,8 @@ export interface CompileOptions {
   dev?: boolean
   /** lint settings from package.json#qat.lint, e.g. { 'reactive-arg': 'off' } */
   lint?: Record<string, 'off' | 'warn' | 'error'>
+  /** reads a file imported by the module (`.css` with `{ scope: 'component' }`); default: node:fs */
+  readFile?: (path: string) => string | undefined
 }
 
 export class Ctx {
@@ -75,18 +79,39 @@ export class Ctx {
     readonly printer: Printer,
     readonly options: CompileOptions,
     readonly scanned: ScanResult,
+    /** `.tsx`/`.jsx` (additions §3): compile targets imported from `qat` (binding → name); null for `.qx` */
+    readonly tsx: Map<Binding, string> | null = null,
   ) {
-    this.usedNames = new Set(info.bindings.map((b) => b.name))
+    // compile targets' import bindings disappear from the output: their names are free
+    this.usedNames = new Set(info.bindings.filter((b) => !tsx?.has(b)).map((b) => b.name))
     this.userNames = new Set(this.usedNames)
     // unresolved references are user names too (globals), except macros, which are ours
-    for (const [id, b] of info.refs) if (id.name && !(b === null && RESERVED_SET.has(id.name))) this.userNames.add(id.name)
+    for (const [id, b] of info.refs) if (id.name && !(b === null && BUILTIN_GLOBALS.has(id.name)) && !(b && tsx?.has(b))) this.userNames.add(id.name)
+  }
+
+  /**
+   * The compiler-known name `id` stands for, if any: in `.qx` an unbound macro global (`state`,
+   * `Portal`, …); in `.tsx` an import of a compile target from `qat` (`state`, `If`, …).
+   */
+  target(id: Node | null | undefined): string | null {
+    if (!id || (id.type !== 'Identifier' && id.type !== 'JSXIdentifier')) return null
+    const b = this.info.refs.get(id)
+    if (this.tsx) return b ? (this.tsx.get(b) ?? null) : null
+    return b === null && (RESERVED_SET.has(id.name) || id.name === 'Portal' || id.name === 'Dynamic' || id.name === 'define') ? id.name : null
   }
   /** the local name of `import { name } from entry` in the user's code, if any */
   private userImport(entry: string, name: string): string | null {
     for (const s of this.program.body as Node[])
       if (s.type === 'ImportDeclaration' && s.source.value === entry && s.importKind !== 'type')
-        for (const sp of s.specifiers) if (sp.type === 'ImportSpecifier' && sp.importKind !== 'type' && (sp.imported.name ?? sp.imported.value) === name) return sp.local.name
+        for (const sp of s.specifiers)
+          if (sp.type === 'ImportSpecifier' && sp.importKind !== 'type' && (sp.imported.name ?? sp.imported.value) === name && !this.isTarget(sp.local)) return sp.local.name
     return null
+  }
+
+  /** an import specifier's local name that is a `.tsx` compile target (removed from the output) */
+  private isTarget(local: Node): boolean {
+    const b = this.info.decls.get(local)
+    return !!b && !!this.tsx?.has(b)
   }
 
   /** every name the user's code declares or refers to */

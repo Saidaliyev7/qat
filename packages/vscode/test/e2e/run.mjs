@@ -21,6 +21,7 @@ const files = {
   'card.qx': `export default function Card({ title }: { title: string }) {\n  let emit = emits<{ pick: number }>()\n  return <h2 on:click={() => emit('pick', 1)}>{title}</h2>\n}\n`,
   'app.qx': `import Card from './card.qx'\nexport default function App() {\n  let count = state(0)\n  let label: string = count\n  return <div className="box" on:click={() => count++}><Card title="x" />{cou}</div>\n}\n`,
   'main.tsx': `import Card from './card.qx'\nexport const view = <Card title="x" on:pick={(n) => n.toFixed()} />\nexport const bad = <Card title={1} />\n`,
+  'grammar.qx': `export default function G() {\n  let n = state(0)\n  let d = derived(n * 2)\n  let ok = state(true)\n  return <form on:click|prevent={() => n++}>\n    {if (ok)}<input bind:value={n} class:on={ok} />{/if}\n    {for (const x of [1])}<b>{x}</b>{/for}\n  </form>\n}\n<style>\nb { color: red }\n</style>\n`,
   'tsconfig.json': JSON.stringify({ compilerOptions: { strict: true, jsx: 'preserve', jsxImportSource: 'qat', module: 'esnext', moduleResolution: 'bundler', noEmit: true, skipLibCheck: true } }),
 }
 for (const [f, src] of Object.entries(files)) writeFileSync(join(ws, f), src)

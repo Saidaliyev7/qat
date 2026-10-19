@@ -58,6 +58,25 @@ exports.run = async function run() {
       tsDs = vscode.languages.getDiagnostics(main)
     }
     out.tsxDiagnostics = tsDs.map((d) => `${d.range.start.line + 1}:${d.range.start.character + 1} ${typeof d.code === 'object' ? d.code.value : d.code}`)
+
+    // the grammar: scopes VS Code assigns to Qat's syntax
+    const g = vscode.Uri.joinPath(root, 'grammar.qx')
+    await vscode.window.showTextDocument(await vscode.workspace.openTextDocument(g))
+    const tokens = await vscode.commands.executeCommand('_workbench.captureSyntaxTokens', g)
+    const scopeOf = (text, nth = 0) => tokens.filter((t) => t.c.trim() === text)[nth]?.t ?? null
+    out.grammar = {
+      macro: scopeOf('state'),
+      derived: scopeOf('derived'),
+      blockIf: scopeOf('if'),
+      blockClose: scopeOf('/if'),
+      blockFor: scopeOf('for'),
+      onNamespace: scopeOf('on'),
+      onEvent: scopeOf('click'),
+      modifier: scopeOf('|prevent'),
+      bindNamespace: scopeOf('bind'),
+      classNamespace: scopeOf('class'),
+      cssProperty: scopeOf('color'),
+    }
   } catch (e) {
     out.error = String(e && e.stack)
   }

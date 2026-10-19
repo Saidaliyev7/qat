@@ -1,0 +1,63 @@
+// Additions §1.3 over the .tsx surface: each secondary entry point is reachable only through its
+// syntax, and a file using none of them imports from `qat` only.
+import { describe, expect, it } from 'vitest'
+import { compile, ENTRY } from '../../src/index'
+import { LIB, PAIRS } from './pairs'
+
+const TRIGGERS: Record<string, string> = {
+  [ENTRY.deep]: `import { state } from 'qat'\nexport default function A() { const o = state({ a: 1 }); return <p>{o().a}</p> }`,
+  [ENTRY.collections]: `import { state } from 'qat'\nexport default function A() { const m = state(new Map()); return <p>{m().size}</p> }`,
+  [ENTRY.boundary]: `import { Try } from 'qat'\nexport default function A() { return <p><Try fallback={<b>y</b>}>x</Try></p> }`,
+  [ENTRY.transition]: `export default function A() { return <p transition:fade>x</p> }`,
+  [ENTRY.element]: `import { define } from 'qat'\nexport default function A() { return <p/> }\ndefine('x-a', A)`,
+  [ENTRY.props]: `import C from './c'\nexport default function A(p: object) { return <C {...p} /> }`,
+  [ENTRY.portal]: `import { Portal } from 'qat'\nexport default function A() { return <div><Portal>x</Portal></div> }`,
+  [ENTRY.dynamic]: `import { Dynamic } from 'qat'\nexport default function A() { return <div><Dynamic tag="b">x</Dynamic></div> }`,
+  [ENTRY.style]: `import './a.css' with { scope: 'component' }\nexport default function A() { return <p/> }`,
+}
+const tsx = (src: string) => compile(src, { filename: '/x/a.tsx', readFile: () => 'p { margin: 0 }' })
+const imports = (code: string) => [...code.matchAll(/^import (?:.* from )?'([^']+)'/gm)].map((m) => m[1])
+const qatOnly = (list: string[]) => list.filter((s) => s === 'qat' || s.startsWith('qat/'))
+
+describe('.tsx: secondary entry points are reachable only through syntax', () => {
+  for (const [entry, src] of Object.entries(TRIGGERS)) {
+    it(`${entry} is imported by its syntax`, () => {
+      const r = tsx(src)
+      expect(r.diagnostics.filter((d) => d.severity === 'error')).toEqual([])
+      expect(imports(r.code)).toContain(entry)
+    })
+    it(`${entry} is not imported by any other syntax`, () => {
+      for (const [other, s] of Object.entries(TRIGGERS)) {
+        if (other === entry || (entry === ENTRY.deep && other === ENTRY.collections)) continue
+        expect(imports(tsx(s).code), `${other} sample`).not.toContain(entry)
+      }
+    })
+  }
+  it('the corpus: a .tsx file imports exactly the entry points its syntax uses', () => {
+    for (const [name, [, src]] of Object.entries(PAIRS)) {
+      const used = qatOnly(imports(compile(src, { filename: '/x/p.tsx', readFile: (p) => LIB[p.replace('/x/', '')] }).code))
+      const expected = new Set<string>()
+      if (/state\((\{|\[|new Map|new Set)|state<[^>]*[A-Z\[{][^>]*>\(|raw\(/.test(src) && !/shallow/.test(src)) expected.add(ENTRY.deep)
+      if (/new (Map|Set)/.test(src)) expected.add(ENTRY.collections)
+      if (src.includes('<Try')) expected.add(ENTRY.boundary)
+      if (src.includes('transition:')) expected.add(ENTRY.transition)
+      if (src.includes('define(')) expected.add(ENTRY.element)
+      if (src.includes('{...')) expected.add(ENTRY.props)
+      if (src.includes('<Portal')) expected.add(ENTRY.portal)
+      if (src.includes('<Dynamic')) expected.add(ENTRY.dynamic)
+      if (src.includes("scope: 'component'")) expected.add(ENTRY.style)
+      // (whether the core itself is imported depends on what the file renders)
+      const secondary = (list: Iterable<string>) => new Set([...list].filter((s) => s !== 'qat'))
+      expect(secondary(used), name).toEqual(secondary(expected))
+    }
+  })
+  it('a file using none of them imports from qat only', () => {
+    const r = tsx(`import { state, derived, If, For } from 'qat'
+export default function A() {
+  const n = state(0)
+  const d = derived(() => n() * 2)
+  return <ul><If when={n() > 1}><li>{d()}</li></If><For each={[1, 2]}>{(x) => <li>{x}</li>}</For></ul>
+}`)
+    expect(qatOnly(imports(r.code))).toEqual(['qat'])
+  })
+})

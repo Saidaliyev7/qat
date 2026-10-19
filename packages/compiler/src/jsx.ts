@@ -171,7 +171,8 @@ const unparen = (e: Node): Node => (e.type === 'ParenthesizedExpression' ? unpar
 export function assignBlockRoles(ctx: Ctx) {
   walk(ctx.program, (n) => {
     if (n.type === 'QxFor') {
-      const key = forKey(n)
+      // .tsx: <For key={(item) => …}> (the function itself); .qx: key={…} on the single child
+      const key = forKey(n) ?? (n as any).keyFn ?? null
       ;(n as any).key = key
       const ids = patternIds(n.item)
       if (key) {
@@ -396,7 +397,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     if (e.type === 'Identifier') {
       const b = ctx.binding(e)
       if (b?.role && fixed(e) && !ctx.plain.has(b)) return [gen(e.name, e.start)]
-    } else if (e.type === 'CallExpression' && !e.arguments.length && !e.optional && e.callee.type === 'Identifier' && fixed(e.callee) && !ctx.binding(e.callee)?.role)
+    } else if (e.type === 'CallExpression' && !e.arguments.length && !e.optional && e.callee.type === 'Identifier' && fixed(e.callee) && explicitRead(e.callee))
       return [gen(e.callee.name, e.start)]
     return [gen('() => ', at), ...p.print(expr)]
   }
@@ -417,6 +418,12 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     }
     if (known && /Logical|Conditional/.test(e.type)) return thunk(expr, at)
     return p.print(expr)
+  }
+
+  /** `f()` may be passed as `f`: a plain binding, or in .tsx an explicit read of a signal (`n()`) */
+  function explicitRead(callee: Node): boolean {
+    const role = ctx.binding(callee)?.role
+    return !role || (!!ctx.tsx && (role.type === 'state' || role.type === 'derived' || role.type === 'accessor'))
   }
 
   /** the value inserted for a dynamic child */
@@ -443,8 +450,18 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     const ns = n.type === 'JSXNamespacedName' ? n.namespace.name : null
     const name = ns ? n.name.name : n.name
     const value = a.value as Node | null
-    const expr = value?.type === 'JSXExpressionContainer' ? (value.expression.type === 'JSXEmptyExpression' ? null : value.expression) : null
-    const mods = ctx.scanned.modifiers.get(n.start)?.mods ?? []
+    let expr = value?.type === 'JSXExpressionContainer' ? (value.expression.type === 'JSXEmptyExpression' ? null : value.expression) : null
+    let mods = ctx.scanned.modifiers.get(n.start)?.mods ?? []
+    // .tsx: on:click={withModifiers(fn, ['prevent'])} is on:click|prevent={fn}
+    if (ns === 'on' && expr?.type === 'CallExpression' && ctx.target(expr.callee) === 'withModifiers') {
+      const [h, list] = expr.arguments as Node[]
+      if (!h || list?.type !== 'ArrayExpression' || !list.elements.every((x: Node | null) => x?.type === 'Literal' && typeof x.value === 'string')) {
+        ctx.error('QX-TSX-MODIFIERS', expr)
+        return ''
+      }
+      mods = list.elements.map((x: Node) => x.value as string)
+      expr = h
+    }
     const op = (f: (el: string) => Code) => {
       t.ref = true
       queue.push((names) => f(names.get(t)!))
@@ -635,7 +652,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     const prop = ctx.core('prop')
     const on = ctx.core('on')
     const typeAttr = attrValue(p.parentOf(a)!, 'type')
-    const read = (): Code => p.print(target)
+    const read = (): Code => bindRead(target)
     if (what === 'value') {
       const numeric = typeAttr === 'number' || typeAttr === 'range'
       const event = tag === 'select' ? 'change' : 'input'
@@ -669,6 +686,13 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     return []
   }
 
+  /** the current value of a bind: target; .tsx binds the signal itself (bind:value={name}), read as name() */
+  function bindRead(target: Node): Code {
+    const x = unparen(target)
+    if (ctx.tsx && x.type === 'Identifier' && ctx.binding(x)?.role?.type === 'state') return [gen(x.name + '()', x.start)]
+    return p.print(target)
+  }
+
   function attrValue(opening: Node, name: string): string | null {
     const a = opening.attributes?.find((x: Node) => x.type === 'JSXAttribute' && x.name.type === 'JSXIdentifier' && x.name.name === name)
     return a?.value?.type === 'Literal' ? String(a.value.value) : null
@@ -686,8 +710,8 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
   function componentCall(el: Node): Code {
     const name = tagOf(el)
     let callee: Code
-    if (name.type === 'JSXIdentifier' && (name.name === 'Portal' || name.name === 'Dynamic') && !ctx.binding(name))
-      callee = [gen(ctx.use(name.name === 'Portal' ? ENTRY.portal : ENTRY.dynamic, name.name), name.start)]
+    const builtin = ctx.target(name)
+    if (builtin === 'Portal' || builtin === 'Dynamic') callee = [gen(ctx.use(builtin === 'Portal' ? ENTRY.portal : ENTRY.dynamic, builtin), name.start)]
     else {
       const b = name.type === 'JSXIdentifier' ? ctx.binding(name) : null
       callee = b?.role ? [gen(ctx.read(b), name.start)] : [{ text: ctx.src.slice(name.start, name.end), orig: name.start }]
@@ -769,6 +793,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       }
       const mods = ctx.scanned.modifiers.get(n.start)?.mods
       if (mods?.length) ctx.error('QX-MODIFIER', a, { mod: mods[0] })
+      if (expr.type === 'CallExpression' && ctx.target(expr.callee) === 'withModifiers') ctx.error('QX-MODIFIER', expr, { mod: 'withModifiers' })
       return [[gen(`${quote('on:' + name)}: `, a.start), ...p.print(expr)]]
     }
     if (ns === 'bind') {
@@ -778,7 +803,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       }
       const v = ctx.uid('v')
       return [
-        [gen(`get ${keyText(name)}() { return `, a.start), ...p.print(expr), gen(' }', a.end)],
+        [gen(`get ${keyText(name)}() { return `, a.start), ...bindRead(expr), gen(' }', a.end)],
         [gen(`${quote('on:update:' + name)}: (${v}) => `, a.start), ...assignTo(expr, v, a.start)],
       ]
     }
@@ -919,7 +944,8 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     const indexCode: Code = n.index ? [gen(', ', n.index.start), ...p.print(n.index)] : []
     const out: Code = [gen(`${list}(() => `, n.start), ...p.print(n.iterable), gen(', (', n.start), ...itemCode, ...indexCode, gen(') => ', n.start)]
     out.push(...content(items(ctx, n.children), n))
-    if (key) {
+    if (key && (n as any).keyFn === key) out.push(gen(', ', key.start), ...p.print(key))
+    else if (key) {
       const keyExpr = key.value?.type === 'JSXExpressionContainer' ? key.value.expression : key.value
       // inside the key function the item is a plain value
       const bindings = patternIds(n.item).map((id) => ctx.info.decls.get(id)!).filter(Boolean)

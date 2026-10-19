@@ -83,14 +83,14 @@ describe('integration', () => {
         <style>p { color: red }</style>`,
       'c.qx': `export default function C() { return <span>c</span> }`,
     })
-    const attr = 'q-' + hash('main.qx')
+    const attr = 'q-' + hash('main') // the path without its extension (card.qx and card.tsx agree)
     expect(t.host.querySelector('div')!.hasAttribute(attr)).toBe(true)
     expect(t.host.querySelector('p')!.hasAttribute(attr)).toBe(true)
     expect(t.host.querySelector('span')!.hasAttribute(attr)).toBe(false)
   })
   it('compile() returns the scoped CSS and registers it with qat/style', () => {
     const r = compile(`export default function A() { return <p/> }\n<style>p { margin: 0 }</style>`, { filename: 'x.qx' })
-    expect(r.css).toBe(`p[q-${hash('x.qx')}] { margin: 0 }`)
+    expect(r.css).toBe(`p[q-${hash('x')}] { margin: 0 }`)
     expect(r.code).toContain("import { css as _css$ } from 'qat/style'")
   })
   it('the <style> does not appear in the output', () => {

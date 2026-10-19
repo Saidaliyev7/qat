@@ -15,11 +15,11 @@ const solid = {
     })
   },
 }
-// .qx files are compiled by @qat/compiler (Phase 2)
+// .qx (Phase 2) and Qat .tsx (Phase 2b) files are compiled by @qat/compiler
 const qx = {
   name: 'qx',
   setup(b) {
-    b.onLoad({ filter: /\.qx$/ }, async (args) => {
+    b.onLoad({ filter: /\.(qx|tsx)$/ }, async (args) => {
       const { compile } = await import('@qat/compiler')
       const r = compile(readFileSync(args.path, 'utf8'), { filename: args.path })
       const errors = r.diagnostics.filter((d) => d.severity === 'error')
@@ -28,7 +28,7 @@ const qx = {
     })
   },
 }
-const frameworks = { qat: 'src/qat/main.js', 'qat-qx': 'src/qat-qx/main.js', solid: 'src/solid/main.jsx' }
+const frameworks = { qat: 'src/qat/main.js', 'qat-qx': 'src/qat-qx/main.js', 'qat-tsx': 'src/qat-tsx/main.js', solid: 'src/solid/main.jsx' }
 mkdirSync('build', { recursive: true })
 copyFileSync('src/shared/style.css', 'build/style.css')
 for (const [name, entry] of Object.entries(frameworks)) {

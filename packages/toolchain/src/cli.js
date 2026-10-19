@@ -32,12 +32,15 @@ const USAGE = `usage: qat <command>
           --no-types   skip TypeScript (no typescript install needed)
   dts [dir] [--out dir]
           write <name>.qx.d.ts for every .qx file (next to it, or every declaration into --out)
-  lsp     the .qx language server, on stdio (for editors)`
+  lsp     the .qx language server, on stdio (for editors)
+  migrate <dir> [--to tsx|qx]
+          React → Qat (Phase 4). The default target is standard .tsx (the smaller diff, additions §3);
+          --to qx goes all the way to .qx`
 
 /** @returns the exit code */
 export async function main(args) {
   const [cmd, ...rest] = args
-  const dir = resolve(rest.find((a, i) => !a.startsWith('--') && rest[i - 1] !== '--out') ?? '.')
+  const dir = resolve(rest.find((a, i) => !a.startsWith('--') && rest[i - 1] !== '--out' && rest[i - 1] !== '--to') ?? '.')
   if (cmd === 'check') return checkCommand(dir, rest)
   if (cmd === 'dts') {
     const { emitDeclarations } = await import('@qat/language')
@@ -46,6 +49,11 @@ export async function main(args) {
     for (const f of written) console.log(f)
     console.log(`${written.length} declaration files`)
     return 0
+  }
+  if (cmd === 'migrate') {
+    const { migrate } = await import('./migrate.js')
+    const to = rest.includes('--to') ? rest[rest.indexOf('--to') + 1] : 'tsx'
+    return migrate(dir, { to })
   }
   if (cmd === 'lsp') {
     if (!process.argv.some((a) => a.startsWith('--stdio') || a.startsWith('--node-ipc') || a.startsWith('--socket'))) process.argv.push('--stdio')
