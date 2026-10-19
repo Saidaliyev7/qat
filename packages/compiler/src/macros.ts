@@ -59,12 +59,23 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
   }
 
   // ---------------------------------------------------------------- secondary entry points (D2)
-  const AUTO = new Set<string>([ENTRY.deep, ENTRY.collections, ENTRY.boundary, ENTRY.transition, ENTRY.element, ENTRY.props, ENTRY.portal, ENTRY.dynamic, ENTRY.style])
+  const AUTO = new Set<string>([ENTRY.deep, ENTRY.collections, ENTRY.boundary, ENTRY.transition, ENTRY.element, ENTRY.props, ENTRY.portal, ENTRY.dynamic, ENTRY.style, ENTRY.schedule])
   for (const s of ctx.program.body as Node[])
     if (s.type === 'ImportDeclaration' && AUTO.has(String(s.source.value)))
       ctx.error('QX-ENTRY-IMPORT', s, { entry: String(s.source.value) }, [{ message: 'remove the import', edits: [{ start: s.start, end: s.end, text: '' }] }])
   // define() is a compiler global in .qx: it imports qat/element
   for (const [id] of info.refs) if (id.type === 'Identifier' && ctx.target(id) === 'define') p.replace(id, ctx.use(ENTRY.element, 'define'))
+  // scheduling (B8): defer(), transition(), transition.pending, chunked() come from qat/schedule
+  for (const [id] of info.refs) {
+    const t = id.type === 'Identifier' ? ctx.target(id) : null
+    if (t !== 'defer' && t !== 'transition' && t !== 'chunked') continue
+    const local = ctx.use(ENTRY.schedule, t)
+    const par = parent(id)
+    // .qx reads transition.pending as its value (it is a signal)
+    if (!tsx && t === 'transition' && par?.type === 'MemberExpression' && par.object === id && !par.computed && par.property.name === 'pending' && !(parent(par)?.type === 'CallExpression' && parent(par)!.callee === par))
+      p.replace(par, `${local}.pending()`)
+    else if (local !== id.name) p.replace(id, local)
+  }
 
   // ---------------------------------------------------------------- components
   const components = new Map<Node, ComponentInfo>()
@@ -309,7 +320,8 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       if (!(par?.type === 'VariableDeclarator' && par.init === n)) ctx.error('QX-MACRO-DECL', n, { name })
       return
     }
-    if (NOT_AVAILABLE.has(name) || name === 'transition') return ctx.error('QX-NOT-AVAILABLE', callee, { name: name + '()' })
+    if (NOT_AVAILABLE.has(name)) return ctx.error('QX-NOT-AVAILABLE', callee, { name: name + '()' })
+    if (name === 'defer' || name === 'transition') return // qat/schedule, above
     const args = n.arguments as Node[]
     const comp = insideComponent(n)
     const nestedFn = enclosingFn(n) && !comp
@@ -435,7 +447,9 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     if (par?.type === 'ExportSpecifier') continue
     if (tsx) {
       // reads and writes are explicit (n(), n.set(v)); props and deep writes still compile
-      if (b && ctx.tsx!.has(b) && !(par?.type === 'CallExpression' && par.callee === id)) ctx.error('QX-TSX-TARGET', id, { name: ctx.tsx!.get(b)! })
+      const called = par?.type === 'CallExpression' && par.callee === id
+      const member = par?.type === 'MemberExpression' && par.object === id && ctx.tsx!.get(b!) === 'transition' // transition.pending()
+      if (b && ctx.tsx!.has(b) && !called && !member) ctx.error('QX-TSX-TARGET', id, { name: ctx.tsx!.get(b)! })
       else if (b?.role?.type === 'prop') rewrite(id, b, par)
       else if (b?.role?.type === 'state') explicitWrite(id, b, par)
       continue

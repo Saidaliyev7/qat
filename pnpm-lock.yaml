@@ -104,7 +104,19 @@ importers:
         specifier: ^6.0.3
         version: 6.0.3
 
+  packages/load:
+    devDependencies:
+      qat:
+        specifier: workspace:*
+        version: link:../qat
+
   packages/qat: {}
+
+  packages/store:
+    devDependencies:
+      qat:
+        specifier: workspace:*
+        version: link:../qat
 
   packages/toolchain:
     dependencies:

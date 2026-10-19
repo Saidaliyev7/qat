@@ -1,0 +1,81 @@
+/**
+ * `store()` (main spec §6, additions §4.1): a convention over signals, not a second system. Every
+ * `state` field is a signal, every `derived` entry a computed, every action a function run in
+ * `batch`. Use it when you need `persist`, `devtools` or named actions; otherwise a module-scope
+ * `signal`/`computed` is the same thing with less ceremony.
+ *
+ * The store is itself a (tagged) signal whose value is a live view of its fields: `.qx` reads it
+ * through `u()` like any imported signal, so `cart.total` is the value and `cart.count = 5` writes;
+ * in `.ts`, `cart.total()` reads the computed and `const { items } = cart` yields the signal.
+ */
+import { type Computed, type Signal, SIG, batch, computed, effect, signal } from 'qat'
+import { deep } from 'qat/deep'
+
+/** where `persist` keeps the state: `localStorage`, `sessionStorage`, or anything Storage-shaped */
+export interface Adapter {
+  getItem(key: string): string | null
+  setItem(key: string, value: string): void
+}
+
+export interface StoreDef<S, D, A> {
+  /** names the store in devtools and in its persist key (`qat:<name>`); default 'store' */
+  name?: string
+  state: S
+  /** the one place `derived` is a function of an argument: it receives the state */
+  derived?: D & { [K in keyof D]: (state: S) => unknown }
+  /** synchronous actions run batched; async actions are ordinary async functions */
+  actions?: A & { [K in keyof A]: (state: S & Values<D>, ...args: any[]) => unknown }
+  persist?: 'local' | 'session' | Adapter
+  /** log actions and snapshots to `window.__QAT_DEVTOOLS__` */
+  devtools?: boolean
+}
+
+type Values<D> = { readonly [K in keyof D]: D[K] extends (...a: any[]) => infer R ? R : never }
+type Actions<A> = { [K in keyof A]: A[K] extends (state: any, ...args: infer P) => infer R ? (...args: P) => R : never }
+
+/** what `.qx` sees (and `cart()` returns): values, writable state, actions */
+export type StoreView<S, D, A> = S & Values<D> & Actions<A>
+export type Store<S, D = object, A = object> = Signal<StoreView<S, D, A>> & { [K in keyof S]: Signal<S[K]> } & { [K in keyof D]: Computed<Values<D>[K]> } & Actions<A>
+
+export function store<S extends object, D = object, A = object>(def: StoreDef<S, D, A>): Store<S, D, A> {
+  const name = def.name ?? 'store'
+  const view: any = {}
+  const fields: any = {}
+  const field = (k: string, f: any, set?: (v: unknown) => void) => {
+    fields[k] = f
+    Object.defineProperty(view, k, { get: f, set, enumerable: true })
+  }
+  const storage = def.persist === 'local' ? localStorage : def.persist === 'session' ? sessionStorage : def.persist
+  const key = 'qat:' + name
+  const saved = storage && JSON.parse(storage.getItem(key) || 'null')
+  for (const k in def.state) {
+    const s: any = signal(deep(saved && k in saved ? saved[k] : def.state[k]))
+    // deep-capable: objects written later are proxied too
+    const set = s.set
+    s.set = (v: unknown) => set(deep(v))
+    field(k, s, s.set)
+  }
+  for (const k in def.derived) field(k, computed(() => (def.derived as any)[k](view)))
+  const snapshot = () => JSON.parse(JSON.stringify(Object.fromEntries(Object.keys(def.state).map((k) => [k, fields[k]()]))))
+  const tools = def.devtools && typeof window !== 'undefined' ? ((window as any).__QAT_DEVTOOLS__ ??= { log: [], stores: {} }) : null
+  if (tools) tools.stores[name] = snapshot
+  for (const k in def.actions) {
+    const act = (...args: unknown[]) => {
+      let r: unknown
+      batch(() => (r = (def.actions as any)[k](view, ...args)))
+      tools?.log.push({ store: name, action: k, args, state: snapshot() })
+      return r
+    }
+    fields[k] = view[k] = act
+  }
+  if (storage) effect(() => storage.setItem(key, JSON.stringify(snapshot())))
+  const self: any = () => view
+  self[SIG] = true
+  return Object.assign(self, fields)
+}
+
+/**
+ * A store owned by the calling component (additions §4.2): one instance per owner tree, disposed
+ * with it. `provide(Cart, store.scoped(def))` in the root of a tree, `inject(Cart)` below it.
+ */
+store.scoped = <S extends object, D = object, A = object>(def: StoreDef<S, D, A>): Store<S, D, A> => store(def)

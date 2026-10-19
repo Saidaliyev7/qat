@@ -15,7 +15,7 @@ import type { Binding, ScopeInfo } from './scope'
 /** names `qat` exports for `.tsx` that exist only as compile targets (no runtime code) */
 export const TSX_TARGETS = new Set([
   'state', 'shallow', 'derived', 'load', 'effect', 'watch', 'mount', 'unmount', 'idle', 'provide', 'inject', 'raw', 'untrack', 'batch',
-  'emits', 'expose', 'define', 'Portal', 'Dynamic', 'If', 'For', 'Switch', 'Case', 'Default', 'Try', 'withModifiers',
+  'emits', 'expose', 'define', 'Portal', 'Dynamic', 'If', 'For', 'Switch', 'Case', 'Default', 'Try', 'withModifiers', 'defer', 'transition', 'chunked',
 ])
 const CONTROL = new Set(['If', 'For', 'Switch', 'Try'])
 

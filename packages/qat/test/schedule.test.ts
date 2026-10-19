@@ -1,0 +1,97 @@
+// @vitest-environment happy-dom
+// Fix prompt B8: defer, transition, chunked.
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { computed, effect, list, root, signal, template } from '../src'
+import { chunked, defer, transition } from '../src/schedule'
+
+/** a controllable scheduler.postTask: tasks run only when the test says so */
+let tasks: (() => void)[] = []
+let priorities: string[] = []
+beforeEach(() => {
+  tasks = []
+  priorities = []
+  ;(globalThis as any).scheduler = { postTask: (f: () => void, o: { priority: string }) => (priorities.push(o.priority), tasks.push(f)) }
+})
+afterEach(() => delete (globalThis as any).scheduler)
+const runTasks = () => {
+  while (tasks.length) tasks.shift()!()
+}
+
+describe('defer', () => {
+  it('writes are held back: readers see old values until the background flush', async () => {
+    const a = signal(1)
+    const b = signal('x')
+    const twice = computed(() => a() * 2)
+    const seen: number[] = []
+    root(() => effect(() => void seen.push(a())))
+    const done = defer(() => {
+      a.set(2)
+      b.set('y')
+    })
+    expect([a(), b(), twice(), seen]).toEqual([1, 'x', 2, [1]])
+    expect(priorities).toEqual(['background'])
+    runTasks()
+    await done
+    expect([a(), b(), twice(), seen]).toEqual([2, 'y', 4, [1, 2]])
+  })
+  it('flushes in slices of ≤ 8 ms, yielding between them', async () => {
+    const sigs = Array.from({ length: 50 }, () => signal(0))
+    let t = 0
+    const now = performance.now
+    performance.now = () => t++ // every clock read is 1 ms later
+    try {
+      const done = defer(() => sigs.forEach((s) => s.set(1)))
+      tasks.shift()!()
+      const first = sigs.filter((s) => s() === 1).length
+      expect(first).toBeGreaterThan(0)
+      expect(first).toBeLessThanOrEqual(8)
+      expect(tasks.length).toBe(1) // the next slice is scheduled, not run
+      runTasks()
+      await done
+      expect(sigs.every((s) => s() === 1)).toBe(true)
+    } finally {
+      performance.now = now
+    }
+  })
+  it('falls back to requestIdleCallback, then setTimeout', async () => {
+    delete (globalThis as any).scheduler
+    const s = signal(0)
+    await defer(() => s.set(5))
+    expect(s()).toBe(5)
+  })
+})
+
+describe('transition', () => {
+  it('pending is true until the writes are committed, in one batch', async () => {
+    const n = signal(0)
+    const runs: number[] = []
+    root(() => effect(() => void runs.push(n())))
+    expect(transition.pending()).toBe(false)
+    const done = transition(() => {
+      n.set(1)
+      n.set(2)
+    })
+    expect([transition.pending(), n()]).toEqual([true, 0])
+    runTasks()
+    await done
+    expect([transition.pending(), n(), runs]).toEqual([false, 2, [0, 2]])
+  })
+})
+
+describe('chunked', () => {
+  it('renders the first chunk now and the rest in background tasks', () => {
+    const rows = signal(Array.from({ length: 1000 }, (_, i) => i))
+    const tpl = template('<li></li>')
+    const ul = document.createElement('ul')
+    root(() => ul.append(list(() => chunked(rows(), 300), () => tpl()) as Node))
+    expect(ul.children.length).toBe(300)
+    tasks.shift()!()
+    expect(ul.children.length).toBe(600)
+    runTasks()
+    expect(ul.children.length).toBe(1000)
+  })
+  it('a list no longer than one chunk is returned as is', () => {
+    const xs = [1, 2]
+    expect(chunked(xs, 10)).toBe(xs)
+  })
+})

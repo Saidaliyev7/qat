@@ -48,6 +48,12 @@ declare global {
   function emits<E extends QatEvents>(): Emit<E>
   /** make `handle` the value a parent's `ref` receives */
   function expose<H>(handle: H): H
+  /** low-priority writes: applied in background slices of ≤ 8 ms; resolves when applied (B8) */
+  function defer(fn: () => void): Promise<void>
+  /** like defer, committed at once; `transition.pending` is true meanwhile (B8) */
+  const transition: ((fn: () => void) => Promise<void>) & { readonly pending: boolean }
+  /** `{for (const r of chunked(rows, 200))}`: the first chunk now, the rest in background tasks */
+  function chunked<T>(list: readonly T[], size: number): readonly T[]
   /** `{for (const [i, item] of entries(list))}` */
   function entries<T>(list: Iterable<T>): Iterable<[number, T]>
   function define(tag: string, component: (props: any) => unknown, options?: { shadow?: boolean; props?: string[] }): CustomElementConstructor

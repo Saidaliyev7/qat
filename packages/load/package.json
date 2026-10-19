@@ -1,0 +1,26 @@
+{
+  "name": "@qat/load",
+  "version": "0.0.0",
+  "description": "Async data for Qat: `load()` with a shared keyed cache, stale-while-revalidate, dedupe, retry and optimistic mutate.",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build.js load && tsc -p tsconfig.json --emitDeclarationOnly"
+  },
+  "peerDependencies": {
+    "qat": "workspace:*"
+  },
+  "devDependencies": {
+    "qat": "workspace:*"
+  }
+}

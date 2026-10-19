@@ -53,6 +53,15 @@ export declare function idle(fn: () => void): void
 /** The plain object behind a deep-state proxy. */
 export declare function raw<T>(value: T): T
 
+// ---------------------------------------------------------------- scheduling (B8; compile targets → qat/schedule)
+
+/** Low-priority writes: collected, then applied in background slices of ≤ 8 ms. */
+export declare function defer(fn: () => void): Promise<void>
+/** Like `defer`, committed in one batch; `transition.pending()` is true meanwhile. */
+export declare const transition: ((fn: () => void) => Promise<void>) & { readonly pending: Computed<boolean> }
+/** `<For each={chunked(rows(), 200)}>`: the first chunk now, the rest in background tasks. */
+export declare function chunked<T>(list: readonly T[], size: number): readonly T[]
+
 // ---------------------------------------------------------------- component protocol
 
 /** Declare the component's events; `emit(name, payload)` calls the parent's `on:name`. */

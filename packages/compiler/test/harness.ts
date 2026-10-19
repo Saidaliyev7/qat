@@ -19,6 +19,7 @@ const ENTRIES: Record<string, string> = {
   'qat/dynamic': rt('dynamic.ts'),
   'qat/style': rt('style.ts'),
   'qat/keep': rt('keep.ts'),
+  'qat/schedule': rt('schedule.ts'),
   '@qat/load': JSON.stringify(root + 'packages/compiler/test/load-stub.ts'),
 }
 

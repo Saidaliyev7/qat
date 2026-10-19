@@ -55,6 +55,10 @@
       "types": "./dist/keep.d.ts",
       "default": "./dist/keep.js"
     },
+    "./schedule": {
+      "types": "./dist/schedule.d.ts",
+      "default": "./dist/schedule.js"
+    },
     "./jsx-runtime": {
       "types": "./types/jsx-runtime.d.ts",
       "default": "./types/jsx-runtime.js"

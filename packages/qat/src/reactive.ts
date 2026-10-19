@@ -122,9 +122,15 @@ function markAll(s: Sig) {
   if (obs) for (let i = 0; i < obs.length; i++) mark(obs[i], DIRTY)
 }
 
-/** @internal write a raw node and notify */
-export function writeNode(s: Sig, v: unknown) {
+/** @internal write a raw node and notify; `defer()` swaps in a writer that queues (setWriter) */
+export let writeNode = (s: Sig, v: unknown) => {
   if (!Object.is(s._value, v)) (s._value = v), notify(s)
+}
+/** @internal replace the writer; returns the previous one */
+export const setWriter = (w: typeof writeNode): typeof writeNode => {
+  const prev = writeNode
+  writeNode = w
+  return prev
 }
 
 /** @internal notify observers of a node without changing its value */

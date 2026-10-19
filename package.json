@@ -39,6 +39,32 @@
       "path": "scripts/size/qat-all.js",
       "limit": "6.5 kB",
       "gzip": true
+    },
+    {
+      "name": "@qat/load",
+      "path": "packages/load/dist/min/index.js",
+      "import": "*",
+      "limit": "1.5 kB",
+      "gzip": true,
+      "ignore": [
+        "qat",
+        "qat/deep",
+        "qat/schedule",
+        "@qat/load"
+      ]
+    },
+    {
+      "name": "@qat/store",
+      "path": "packages/store/dist/min/index.js",
+      "import": "*",
+      "limit": "1.5 kB",
+      "gzip": true,
+      "ignore": [
+        "qat",
+        "qat/deep",
+        "qat/schedule",
+        "@qat/load"
+      ]
     }
   ]
 }

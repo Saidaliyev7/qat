@@ -13,9 +13,9 @@ export const RESERVED = [
 ] as const
 export const RESERVED_SET = new Set<string>(RESERVED)
 /** unbound names in .qx that the compiler replaces (macros and built-in components): not user names */
-const BUILTIN_GLOBALS = new Set<string>([...RESERVED, 'Portal', 'Dynamic', 'define', 'entries'])
+const BUILTIN_GLOBALS = new Set<string>([...RESERVED, 'Portal', 'Dynamic', 'define', 'entries', 'chunked'])
 /** reserved for later phases */
-export const NOT_AVAILABLE = new Set(['visible', 'resize', 'lazy', 'defer'])
+export const NOT_AVAILABLE = new Set(['visible', 'resize', 'lazy'])
 
 /** runtime entry points (DECISIONS D1/D2) */
 export const ENTRY = {
@@ -29,6 +29,7 @@ export const ENTRY = {
   portal: 'qat/portal',
   dynamic: 'qat/dynamic',
   style: 'qat/style',
+  schedule: 'qat/schedule',
   load: '@qat/load',
 } as const
 
@@ -97,7 +98,7 @@ export class Ctx {
     if (!id || (id.type !== 'Identifier' && id.type !== 'JSXIdentifier')) return null
     const b = this.info.refs.get(id)
     if (this.tsx) return b ? (this.tsx.get(b) ?? null) : null
-    return b === null && (RESERVED_SET.has(id.name) || id.name === 'Portal' || id.name === 'Dynamic' || id.name === 'define') ? id.name : null
+    return b === null && (RESERVED_SET.has(id.name) || id.name === 'Portal' || id.name === 'Dynamic' || id.name === 'define' || id.name === 'chunked') ? id.name : null
   }
   /** the local name of `import { name } from entry` in the user's code, if any */
   private userImport(entry: string, name: string): string | null {

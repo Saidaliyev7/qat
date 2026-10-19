@@ -1,0 +1,115 @@
+// @vitest-environment happy-dom
+import { effect, inject, provide, root, u } from 'qat'
+import 'qat/deep/collections'
+import { afterEach, describe, expect, it } from 'vitest'
+import { store } from '../src'
+
+afterEach(() => {
+  localStorage.clear()
+  delete (window as any).__QAT_DEVTOOLS__
+})
+
+const cartDef = () => ({
+  name: 'cart',
+  state: { items: [] as { sku: string; qty: number }[], coupon: '' },
+  derived: { count: (s: { items: { qty: number }[] }) => s.items.reduce((n, i) => n + i.qty, 0) },
+  actions: {
+    add(s: { items: { sku: string; qty: number }[] }, sku: string) {
+      const line = s.items.find((i) => i.sku === sku)
+      if (line) line.qty++
+      else s.items.push({ sku, qty: 1 })
+    },
+    clear(s: { items: unknown[]; coupon: string }) {
+      s.items = []
+      s.coupon = ''
+    },
+  },
+})
+
+describe('store()', () => {
+  it('fields are signals, derived are computeds, actions mutate the state view', () => {
+    const cart = store(cartDef())
+    cart.add('a')
+    cart.add('a')
+    cart.add('b')
+    expect(cart.count()).toBe(3)
+    expect(cart.items().map((i) => i.sku)).toEqual(['a', 'b'])
+    cart.coupon.set('X')
+    expect(cart.coupon()).toBe('X')
+  })
+  it('taking it apart yields the underlying signals', () => {
+    const cart = store(cartDef())
+    const { items, count } = cart
+    cart.add('a')
+    expect([items().length, count()]).toEqual([1, 1])
+  })
+  it('deep: nested writes notify; objects written later are proxied too', () => {
+    const cart = store(cartDef())
+    const seen: number[] = []
+    root(() => effect(() => void seen.push(cart.count())))
+    cart.add('a')
+    cart.add('a') // nested qty++ through the proxy
+    cart.items.set([{ sku: 'z', qty: 5 }])
+    cart.items()[0].qty = 6 // proxied after set()
+    expect(seen).toEqual([0, 1, 2, 5, 6])
+  })
+  it('actions are batched: observers run once per action', () => {
+    const cart = store(cartDef())
+    cart.add('a')
+    cart.coupon.set('C')
+    let runs = 0
+    root(() => effect(() => void (runs++, cart.items(), cart.coupon())))
+    runs = 0
+    cart.clear()
+    expect(runs).toBe(1)
+  })
+  it('in .qx it reads like a signal: u(store) is a live view (values, writes, actions)', () => {
+    const cart = store(cartDef())
+    const view = u(cart) as any
+    view.add('a')
+    expect(view.count).toBe(1)
+    view.coupon = 'Q'
+    expect(cart.coupon()).toBe('Q')
+    expect(Object.keys(view)).toContain('items')
+  })
+  it('persist: hydrates on creation and saves on change', () => {
+    const a = store({ ...cartDef(), persist: 'local' })
+    a.add('p')
+    expect(JSON.parse(localStorage.getItem('qat:cart')!).items).toEqual([{ sku: 'p', qty: 1 }])
+    const b = store({ ...cartDef(), persist: 'local' })
+    expect(b.count()).toBe(1)
+  })
+  it('persist: any Storage-shaped adapter', () => {
+    const data = new Map<string, string>()
+    const adapter = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) }
+    const s = store({ name: 'prefs', state: { theme: 'light' }, persist: adapter })
+    s.theme.set('dark')
+    expect(JSON.parse(data.get('qat:prefs')!)).toEqual({ theme: 'dark' })
+  })
+  it('devtools: an action log with snapshots', () => {
+    const cart = store({ ...cartDef(), devtools: true })
+    cart.add('d')
+    const tools = (window as any).__QAT_DEVTOOLS__
+    expect(tools.log).toEqual([{ store: 'cart', action: 'add', args: ['d'], state: { items: [{ sku: 'd', qty: 1 }], coupon: '' } }])
+    expect(tools.stores.cart()).toEqual({ items: [{ sku: 'd', qty: 1 }], coupon: '' })
+  })
+  it('async actions are ordinary async functions', async () => {
+    const s = store({ state: { n: 0 }, actions: { async later(st: { n: number }) { await Promise.resolve(); st.n = 5 } } })
+    await s.later()
+    expect(s.n()).toBe(5)
+  })
+  it('store.scoped: one instance per owner tree via provide/inject, disposed with it', () => {
+    const Cart = Symbol('cart')
+    const trees = [1, 2].map(() =>
+      root((dispose) => {
+        provide(Cart, store.scoped({ ...cartDef(), persist: 'session' }))
+        return { cart: inject<ReturnType<typeof store>>(Cart) as any, dispose }
+      }),
+    )
+    trees[0].cart.add('x')
+    expect([trees[0].cart.count(), trees[1].cart.count()]).toEqual([1, 0])
+    trees[0].dispose()
+    trees[0].cart.add('y') // its persist effect is gone with the tree
+    expect(JSON.parse(sessionStorage.getItem('qat:cart')!).items).toEqual([{ sku: 'x', qty: 1 }]) // no 'y'
+  })
+})

@@ -1,0 +1,26 @@
+{
+  "name": "@qat/store",
+  "version": "0.0.0",
+  "description": "store() for Qat: a convention over signals with named batched actions, persist and devtools.",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build.js store && tsc -p tsconfig.json --emitDeclarationOnly"
+  },
+  "peerDependencies": {
+    "qat": "workspace:*"
+  },
+  "devDependencies": {
+    "qat": "workspace:*"
+  }
+}

@@ -1,0 +1,154 @@
+// @vitest-environment happy-dom
+import { effect, provide, root, signal } from 'qat'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createCache, createLoad, invalidate, keyOf, LoadCache, prefetch } from '../src'
+
+const tick = () => new Promise((r) => setTimeout(r, 0))
+const flush = async () => {
+  for (let i = 0; i < 5; i++) await tick()
+}
+afterEach(() => vi.useRealTimers())
+
+describe('createLoad', () => {
+  it('loading → data, and error as a value', async () => {
+    let ok: any, bad: any
+    const dispose = root((d) => {
+      ok = createLoad(async () => 42)
+      bad = createLoad(async () => {
+        throw new Error('no')
+      })
+      return d
+    })
+    expect(ok.loading()).toBe(true)
+    await flush()
+    expect([ok.loading(), ok.data(), ok.error()]).toEqual([false, 42, undefined])
+    expect([bad.loading(), bad.data(), (bad.error() as Error).message]).toEqual([false, undefined, 'no'])
+    dispose()
+  })
+  it('refetches when what fn reads changes, aborting the superseded request', async () => {
+    const id = signal(1)
+    const seen: number[] = []
+    const aborted: number[] = []
+    let r: any
+    root(() => {
+      r = createLoad(({ signal: s }) => {
+        const n = id()
+        seen.push(n)
+        s.addEventListener('abort', () => aborted.push(n))
+        return new Promise((res) => setTimeout(() => res(n * 10), 5))
+      })
+    })
+    await tick()
+    id.set(2)
+    await new Promise((res) => setTimeout(res, 20))
+    expect(seen).toEqual([1, 2])
+    expect(aborted).toEqual([1])
+    expect(r.data()).toBe(20)
+  })
+  it('is aborted on dispose', async () => {
+    let aborted = false
+    const dispose = root((d) => {
+      createLoad(({ signal: s }) => new Promise(() => s.addEventListener('abort', () => (aborted = true))))
+      return d
+    })
+    await tick()
+    dispose()
+    expect(aborted).toBe(true)
+  })
+  it('a shared key: one request, the same data everywhere, mutate seen by all', async () => {
+    const cache = createCache()
+    const fn = vi.fn(async () => ({ n: 1 }))
+    let a: any, b: any
+    root(() => {
+      // a per-root cache (additions §4.2): provide(LoadCache, createCache())
+      provide(LoadCache, cache)
+      a = createLoad(fn, { key: ['user', { id: 1, x: 2 }] })
+      b = createLoad(fn, { key: ['user', { x: 2, id: 1 }] }) // structurally equal
+    })
+    await flush()
+    expect(fn).toHaveBeenCalledTimes(1)
+    expect(b.data()).toEqual({ n: 1 })
+    a.mutate((d: any) => ({ n: d.n + 1 }))
+    expect(b.data()).toEqual({ n: 2 })
+    expect(cache.size).toBe(1)
+  })
+  it('stale-while-revalidate: fresh data is reused, older data shows while it refetches', async () => {
+    let n = 0
+    const fn = async () => ++n
+    const key = 'swr-' + Math.random()
+    let a: any
+    root(() => void (a = createLoad(fn, { key, stale: 1000 })))
+    await flush()
+    let b: any
+    root(() => void (b = createLoad(fn, { key, stale: 1000 })))
+    await flush()
+    expect([a.data(), b.data(), n]).toEqual([1, 1, 1]) // fresh: no second request
+    let c: any
+    root(() => void (c = createLoad(fn, { key, stale: 0 })))
+    expect([c.loading(), c.data()]).toEqual([false, 1]) // stale data at once, not loading
+    await flush()
+    expect([a.data(), c.data(), n]).toEqual([2, 2, 2])
+  })
+  it('a reactive key switches entries', async () => {
+    const id = signal(1)
+    let r: any
+    root(() => void (r = createLoad(async () => 'u' + id(), { key: () => ['u', id()] })))
+    await flush()
+    expect(r.data()).toBe('u1')
+    id.set(2)
+    expect(r.data()).toBe(undefined) // a new entry: nothing yet
+    await flush()
+    expect(r.data()).toBe('u2')
+  })
+  it('retry with backoff', async () => {
+    vi.useFakeTimers()
+    let calls = 0
+    let r: any
+    root(() => void (r = createLoad(async () => (++calls < 3 ? Promise.reject(new Error('x')) : 'ok'), { retry: 2 })))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(calls).toBe(1)
+    await vi.advanceTimersByTimeAsync(300)
+    expect(calls).toBe(2)
+    await vi.advanceTimersByTimeAsync(600)
+    expect([calls, r.data(), r.error()]).toEqual([3, 'ok', undefined])
+  })
+  it('mutate: optimistic, rolled back when the commit fails', async () => {
+    let r: any
+    root(() => void (r = createLoad(async () => [1])))
+    await flush()
+    const p = r.mutate((d: number[]) => [...d, 2], Promise.reject(new Error('server')))
+    expect(r.data()).toEqual([1, 2])
+    await expect(p).rejects.toThrow('server')
+    expect(r.data()).toEqual([1])
+    expect((r.error() as Error).message).toBe('server')
+    await r.mutate((d: number[]) => [...d, 3], async () => [9])
+    expect(r.data()).toEqual([9])
+  })
+  it('invalidate refetches live loads of the key; prefetch warms the cache', async () => {
+    const key = 'k-' + Math.random()
+    let n = 0
+    const fn = async () => ++n
+    expect(await prefetch(key, fn)).toBe(1)
+    let r: any
+    root(() => void (r = createLoad(fn, { key, stale: 10_000 })))
+    await flush()
+    expect([r.data(), n]).toEqual([1, 1]) // warm: no request
+    invalidate(key)
+    await flush()
+    expect([r.data(), n]).toEqual([2, 2])
+  })
+  it('keys compare structurally', () => {
+    expect(keyOf({ b: 1, a: [1, { d: 1, c: 2 }] })).toBe(keyOf({ a: [1, { c: 2, d: 1 }], b: 1 }))
+    expect(keyOf(['a', 1])).not.toBe(keyOf(['a', '1']))
+  })
+  it('the effect does not track its own result (no refetch loop)', async () => {
+    const fn = vi.fn(async () => 1)
+    let r: any
+    root(() => {
+      r = createLoad(fn)
+      effect(() => r.data())
+    })
+    await flush()
+    expect(fn).toHaveBeenCalledTimes(1)
+  })
+})
