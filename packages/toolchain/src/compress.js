@@ -24,7 +24,8 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   const outDir = resolve(root, out)
   const env = loadEnv(root, mode)
   const { compile, compileRoutes, checkEnv } = await import('@qat/compiler')
-  const { css: processCSS, finish: finishCSS } = await import('./css.js')
+  const { css: processCSS, finish: finish0, preprocessStyle: preprocess } = await import('./css.js')
+  const finishCSS = (text) => finish0(text, root)
   const { createPlugins } = await import('./plugins.js')
   const user = await createPlugins(root, { command: 'build', mode, env: env.client })
   const html = readFileSync(join(root, 'index.html'), 'utf8')
@@ -73,7 +74,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       if (!css) return null
       const name = `assets/${chunk.name}-${hash8(css)}.css`
       // (file names are not final yet here: keyed by the chunk's modules)
-      chunkCSS.set(chunkKey(chunk), { name, css })
+      chunkCSS.set(chunkKey(chunk), { name, css, entry: chunk.isEntry })
       if (chunk.isEntry) return null // inlined into index.html
       return `(function(h){if(!document.querySelector('link[href="'+h+'"]')){var l=document.createElement('link');l.rel='stylesheet';l.href=h;document.head.append(l)}})(${JSON.stringify('/' + name)});\n` + code
     },
@@ -82,14 +83,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   const chunkKey = (c) => c.moduleIds.join('\n')
   const cssOf = (c) => chunkCSS.get(chunkKey(c))
 
-  /** <style lang="scss|postcss"> and Tailwind @apply: preprocess before the compiler scopes it */
-  async function preprocessStyle(code, file) {
-    const m = /<style\b([^>]*)>([^]*?)<\/style>/.exec(code)
-    if (!m || (!/lang=/.test(m[1]) && !m[2].includes('@apply'))) return code
-    const lang = /lang=["']?(\w+)/.exec(m[1])?.[1]
-    const css = await processCSS(m[2], file, { root, lang, build: true, plugins: user })
-    return code.slice(0, m.index) + `<style${m[1].replace(/\s*lang=["']?\w+["']?/, '')}>${css}</style>` + code.slice(m.index + m[0].length)
-  }
+  const preprocessStyle = (code, file) => preprocess(code, file, { root, build: true, plugins: user })
 
   rmSync(outDir, { recursive: true, force: true })
   const { rolldown } = await import('rolldown')
@@ -119,7 +113,8 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   if (errors.length) throw new Error('qat compress: \n' + errors.join('\n'))
 
   const chunks = result.output.filter((o) => o.type === 'chunk')
-  for (const { name, css } of chunkCSS.values()) {
+  // (an entry chunk's CSS is inlined into index.html, not written)
+  for (const { name, css } of [...chunkCSS.values()].filter((c) => !c.entry)) {
     mkdirSync(dirname(join(outDir, name)), { recursive: true })
     writeFileSync(join(outDir, name), await finishCSS(css))
   }
@@ -127,7 +122,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   // index.html: hashed entry, modulepreload for what it imports, the entry route's CSS inlined, global sheets hashed
   let page = html
   const manifest = {}
-  for (const c of chunks) manifest[c.facadeModuleId ? relative(root, c.facadeModuleId) : c.fileName] = { file: 'assets/' + c.fileName, imports: c.imports.map((i) => 'assets/' + i), dynamicImports: c.dynamicImports.map((i) => 'assets/' + i), css: cssOf(c)?.name }
+  for (const c of chunks) manifest[c.facadeModuleId ? relative(root, c.facadeModuleId) : c.fileName] = { file: 'assets/' + c.fileName, imports: c.imports.map((i) => 'assets/' + i), dynamicImports: c.dynamicImports.map((i) => 'assets/' + i), css: cssOf(c)?.entry ? 'inline' : cssOf(c)?.name }
   for (const s of scripts) {
     const chunk = chunks.find((c) => c.isEntry && c.facadeModuleId === join(root, s.src))
     if (!chunk) continue
@@ -165,7 +160,7 @@ function sizes(outDir, chunks, cssOf, manifest, root) {
     entry: c.isEntry,
     route: c.facadeModuleId && !c.isEntry ? relative(root, c.facadeModuleId) : null,
     gzip: gz(c.fileName),
-    css: cssOf(c)?.name ?? null,
+    css: cssOf(c)?.entry ? 'inline' : (cssOf(c)?.name ?? null),
     packages: [...new Set(c.moduleIds.map((m) => /node_modules[\\/]((?:@[^\\/]+[\\/])?[^\\/]+)|packages[\\/]([^\\/]+)[\\/]/.exec(m)).filter(Boolean).map((m) => (m[1] ?? (m[2] === 'qat' ? 'qat' : '@qat/' + m[2])).replace('\\', '/')))],
     imports: c.imports,
   }))

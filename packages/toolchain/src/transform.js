@@ -42,6 +42,17 @@ export function createTransformer({ root, env, hmr = false, lint, plugins = null
   const self = { env }
   let compiler
   const load = async () => (compiler ??= await import('@qat/compiler'))
+  /** <style lang="scss|postcss"> / @apply → plain CSS before the compiler scopes it (additions §5.3) */
+  async function preprocess(code, file) {
+    if (!/<style\b[^>]*\blang=|@apply/.test(code)) return code
+    const { preprocessStyle, CSSError } = await import('./css.js')
+    try {
+      return await preprocessStyle(code, file, { root, plugins })
+    } catch (e) {
+      if (e instanceof CSSError || e?.span || e?.sassMessage) throw new TransformError(file, [{ code: 'QX-STYLE-PREPROCESS', message: String(e.message ?? e), line: e.span?.start?.line + 1 || 1, col: e.span?.start?.column + 1 || 1, severity: 'error' }])
+      throw e
+    }
+  }
 
   async function transform(file) {
     const mtime = statSync(file).mtimeMs
@@ -54,6 +65,7 @@ export function createTransformer({ root, env, hmr = false, lint, plugins = null
     const ext = extname(file)
     if (ext === '.qx' || ext === '.tsx' || ext === '.jsx' || /\.qx\.(ts|js)$/.test(file)) {
       const { compile } = await load()
+      code = await preprocess(code, file)
       const r = compile(code, { filename: file, dev: true, hmr, env: self.env.names, lint })
       const errors = r.diagnostics.filter((d) => d.severity === 'error')
       if (errors.length) throw new TransformError(file, errors)

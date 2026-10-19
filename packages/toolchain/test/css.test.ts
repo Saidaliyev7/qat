@@ -1,0 +1,127 @@
+// Stylesheets (additions §5.3): `<style lang="scss">` through sass-embedded (optional, with a clear
+// error when absent), `<style lang="postcss">` through the project's postcss.config, Tailwind v4
+// `@apply` without `@reference`, scoping after preprocessing (B6), Lightning CSS in compress — and
+// the same results in qat dev and qat compress.
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
+import { compile } from '@qat/compiler'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { compress } from '../src/compress.js'
+import { css, finish, preprocessStyle } from '../src/css.js'
+import { dev } from '../src/dev.js'
+
+const root = join(process.cwd(), 'packages/toolchain/test/.out/css-app')
+const write = (file: string, text: string, at = root) => (mkdirSync(dirname(join(at, file)), { recursive: true }), writeFileSync(join(at, file), text))
+/** a .qx file preprocessed and compiled as qat dev and compress do; its scoped CSS */
+async function scoped(source: string, file = join(root, 'src/c.qx')) {
+  const r = compile(await preprocessStyle(source, file, { root }), { filename: file, extractCss: true })
+  expect(r.diagnostics.filter((d) => d.severity === 'error')).toEqual([])
+  return { css: r.css!.replace(/q-\w+/g, 'q-x'), code: r.code }
+}
+const flat = (s: string) => s.replace(/\s+/g, ' ').trim()
+
+beforeAll(() => {
+  rmSync(root, { recursive: true, force: true })
+  write('package.json', JSON.stringify({ name: 'css-app', private: true, type: 'module', dependencies: { qat: '*' }, browserslist: ['safari 13'] }))
+  write('postcss.config.js', `// a project plugin: px → rem for font sizes\nexport default { plugins: [{ postcssPlugin: 'rem', Declaration: { 'font-size': (d) => { d.value = d.value.replace(/(\\d+)px/, (_, n) => n / 16 + 'rem') } } }] }\n`)
+  write('src/_mixins.scss', '@mixin card($pad) { padding: $pad; border-radius: 4px; }\n')
+})
+
+describe('<style lang="scss">', () => {
+  it('variables, nesting, mixins and partials compile; scoping runs after (B6)', async () => {
+    const { css } = await scoped(`export default function C() {\n  return <div class="card"><a class="link">x</a></div>\n}\n\n<style lang="scss">\n@use 'mixins' as m;\n$c: #336;\n.card {\n  @include m.card(8px);\n  .link { color: $c; &:hover { color: darken($c, 10%); } }\n}\n</style>\n`)
+    // (D22: the attribute goes on the last compound of each selector)
+    expect(flat(css)).toBe(flat(`.card[q-x] { padding: 8px; border-radius: 4px; } .card .link[q-x] { color: #336; } .card .link[q-x]:hover { color: #222244; }`))
+  })
+
+  it('lang="sass" (indented syntax) too', async () => {
+    const { css } = await scoped(`export default function C() {\n  return <p class="t">x</p>\n}\n\n<style lang="sass">\n.t\n  color: red\n</style>\n`)
+    expect(flat(css)).toBe('.t[q-x] { color: red; }')
+  })
+
+  it('without sass-embedded installed: an error naming the package', async () => {
+    const bare = join(tmpdir(), 'qat-css-no-sass')
+    rmSync(bare, { recursive: true, force: true })
+    write('package.json', '{"name":"bare","type":"module"}', bare)
+    await expect(preprocessStyle('export default function C() { return <p /> }\n<style lang="scss">.a { b: c }</style>', join(bare, 'c.qx'), { root: bare })).rejects.toThrow(
+      /<style lang="scss"> needs the optional dependency sass-embedded \(npm i -D sass-embedded\)/,
+    )
+    rmSync(bare, { recursive: true, force: true })
+  })
+
+  it('an unsupported lang is an error', async () => {
+    await expect(preprocessStyle('<style lang="less">.a{}</style>', join(root, 'c.qx'), { root })).rejects.toThrow(/lang="less"> is not supported/)
+  })
+})
+
+describe('<style lang="postcss">', () => {
+  it('runs the project’s postcss.config plugins, then scopes', async () => {
+    const { css } = await scoped(`export default function C() {\n  return <h1 class="big">x</h1>\n}\n\n<style lang="postcss">\n.big { font-size: 32px; }\n</style>\n`)
+    expect(flat(css)).toBe('.big[q-x] { font-size: 2rem; }')
+  })
+
+  it('without a postcss.config: an error saying so', async () => {
+    const bare = join(tmpdir(), 'qat-css-no-postcss')
+    write('package.json', '{"name":"bare","type":"module"}', bare)
+    await expect(css('.a{}', join(bare, 'c.qx'), { root: bare, lang: 'postcss' })).rejects.toThrow(/needs a postcss.config.js in the project/)
+    rmSync(bare, { recursive: true, force: true })
+  })
+})
+
+describe('@apply (Tailwind v4)', () => {
+  it('expands utilities inside <style> with no @reference, then scopes', async () => {
+    const { css } = await scoped(`export default function C() {\n  return <button class="btn">x</button>\n}\n\n<style>\n.btn { @apply px-4 font-bold; }\n.btn:hover { @apply underline; }\n</style>\n`)
+    expect(css).not.toContain('@apply')
+    expect(css).not.toContain('@reference')
+    // (reference mode: theme values are inlined as var() fallbacks; no theme or preflight is emitted)
+    expect(flat(css)).toContain('.btn[q-x] { padding-inline: calc(var(--spacing, 0.25rem) * 4); --tw-font-weight: var(--font-weight-bold, 700); font-weight: var(--font-weight-bold, 700); }')
+    expect(css).not.toContain('/*! tailwindcss')
+    expect(css).not.toContain('--color-red-500')
+    expect(flat(css)).toContain('.btn[q-x]:hover { text-decoration-line: underline; }')
+  })
+
+  it('with scss: preprocessed first, then @apply, then scoped', async () => {
+    const { css } = await scoped(`export default function C() {\n  return <nav class="nav"><a>x</a></nav>\n}\n\n<style lang="scss">\n.nav { a { @apply underline; } }\n</style>\n`)
+    expect(flat(css)).toBe('.nav a[q-x] { text-decoration-line: underline; }')
+  })
+})
+
+describe('Lightning CSS in compress', () => {
+  it('minifies and prefixes for the project’s browserslist', async () => {
+    const out = await finish('.a {\n  user-select: none;\n  color: red;\n}\n', root)
+    expect(out).toBe('.a{-webkit-user-select:none;user-select:none;color:red}')
+  })
+})
+
+describe('dev and compress agree', () => {
+  const component = `export default function C() {\n  return <div class="card"><a class="link">x</a></div>\n}\n\n<style lang="scss">\n.card { .link { color: blue; } }\n</style>\n`
+  let server: Awaited<ReturnType<typeof dev>>
+  beforeAll(async () => {
+    write('index.html', '<!doctype html><html><head></head><body><script type="module" src="/src/main.js"></script></body></html>')
+    write('src/main.js', "import { render } from 'qat'\nimport C from './c.qx'\nrender(C, document.body)\n")
+    write('src/c.qx', component)
+    server = await dev({ root, port: 0, log: null })
+  })
+  afterAll(() => server?.close())
+
+  it('qat dev serves the preprocessed, scoped CSS', async () => {
+    const code = await (await fetch(server.url + '/src/c.qx')).text()
+    expect(code).toMatch(/_hot\$css\.css\("q-\w+", "\.card \.link\[q-\w+\] \{\\n {2}color: blue;\\n\}"\)/)
+  })
+
+  it('qat compress extracts the same rule, minified', async () => {
+    await compress({ root, log: null })
+    const html = readFileSync(join(root, 'dist/index.html'), 'utf8')
+    expect(html).toMatch(/<style>\.card \.link\[q-\w+\]\{color:#00f\}<\/style>/)
+    expect(readdirSync(join(root, 'dist/assets')).some((f) => f.endsWith('.css'))).toBe(false) // the entry's CSS is inlined
+  })
+
+  it('a preprocessing error in dev is an overlay at the file', async () => {
+    write('src/bad.qx', 'export default function B() {\n  return <p />\n}\n\n<style lang="scss">\n.a { color: $nope; }\n</style>\n')
+    const code = await (await fetch(server.url + '/src/bad.qx')).text()
+    const shown = JSON.parse(/overlay\((.*)\)\n/.exec(code)![1])
+    expect(shown.diagnostics[0].code).toBe('QX-STYLE-PREPROCESS')
+    expect(shown.diagnostics[0].message).toMatch(/Undefined variable/)
+  })
+})

@@ -8,7 +8,13 @@ import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
-const fromProject = (root, id) => createRequire(join(root, 'package.json')).resolve(id)
+import { packageDir } from './modules.js'
+
+/** an optional dependency, from the project's own node_modules only (not NODE_PATH or global folders) */
+function fromProject(root, id) {
+  if (!packageDir(id.replace(/^((?:@[^/]+\/)?[^/]+).*$/, '$1'), root)) throw Object.assign(new Error(`Cannot find ${id} from ${root}`), { code: 'MODULE_NOT_FOUND' })
+  return createRequire(join(root, 'package.json')).resolve(id)
+}
 const importFrom = async (root, id) => import(pathToFileURL(fromProject(root, id)).href)
 
 export class CSSError extends Error {}
@@ -30,6 +36,20 @@ export async function css(text, file, { root, lang = /\.(scss|sass)$/.exec(file)
   return out
 }
 
+/**
+ * A component's `<style lang="scss|postcss">` (or one using `@apply`): preprocessed to plain CSS in
+ * place, before the compiler scopes it (B6), so nesting and mixins scope correctly. Line count is
+ * kept where the output allows it (source maps of the module's code are unaffected either way).
+ */
+export async function preprocessStyle(code, file, opts) {
+  const m = /<style\b([^>]*)>([^]*?)<\/style>/.exec(code)
+  if (!m || (!/\blang=/.test(m[1]) && !m[2].includes('@apply'))) return code
+  const lang = /\blang=["']?(\w+)/.exec(m[1])?.[1]
+  if (lang && !['scss', 'sass', 'postcss', 'css'].includes(lang)) throw new CSSError(`${file}: <style lang="${lang}"> is not supported (scss, sass, postcss)`)
+  const out = await css(m[2], file, { ...opts, lang })
+  return code.slice(0, m.index) + `<style${m[1].replace(/\s*\blang=["']?\w+["']?/, '')}>${out}</style>` + code.slice(m.index + m[0].length)
+}
+
 async function postcss(root, text, file) {
   const config = ['postcss.config.js', 'postcss.config.mjs', 'postcss.config.cjs'].map((f) => join(root, f)).find(existsSync)
   if (!config) throw new CSSError(`${file}: <style lang="postcss"> needs a postcss.config.js in the project`)
@@ -49,7 +69,7 @@ async function tailwindApply(root, text, file) {
   } catch {
     return text // no Tailwind: leave @apply to whatever processes the CSS later
   }
-  const req = createRequire(join(root, 'package.json'))
+  const req = { resolve: (id) => fromProject(root, id) }
   const compiler = await (tw.compile ?? tw.default.compile)('@reference "tailwindcss";\n' + text, {
     base: dirname(file),
     loadStylesheet: async (id, base) => {
@@ -57,20 +77,21 @@ async function tailwindApply(root, text, file) {
       return { path, base: dirname(path), content: readFileSync(path, 'utf8') }
     },
   })
-  return compiler.build([])
+  // (the license banner belongs to the stylesheet that imports Tailwind, not to every component)
+  return compiler.build([]).replace(/^\/\*! tailwindcss[^*]*\*\/\s*/, '')
 }
 
-let targets
-/** minify and prefix (Lightning CSS), for production */
-export async function finish(text) {
+const targetsOf = new Map()
+/** minify and prefix (Lightning CSS) for the project's browserslist (package.json or .browserslistrc; else its defaults) */
+export async function finish(text, root = process.cwd()) {
   const { transform, browserslistToTargets } = await import('lightningcss')
-  if (targets === undefined) {
+  if (!targetsOf.has(root)) {
+    let t = null
     try {
       const browserslist = (await import('browserslist')).default
-      targets = browserslistToTargets(browserslist(undefined, { path: process.cwd() }))
-    } catch {
-      targets = null
-    }
+      t = browserslistToTargets(browserslist(undefined, { path: root }))
+    } catch {}
+    targetsOf.set(root, t)
   }
-  return transform({ filename: 'out.css', code: Buffer.from(text), minify: true, targets: targets ?? undefined }).code.toString()
+  return transform({ filename: 'out.css', code: Buffer.from(text), minify: true, targets: targetsOf.get(root) ?? undefined }).code.toString()
 }
