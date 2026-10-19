@@ -72,10 +72,10 @@ function rules(css: string, attr: string, names: Set<string>, suffix: string): s
     i = blockEnd + 1
     const p = prelude.trim()
     const kf = KEYFRAMES.exec(p)
-    if (kf) out += prelude.replace(kf[2], kf[2] + '-' + suffix) + '{' + body + '}'
+    if (kf) out += prelude.replace(/(keyframes\s+)([^\s{]+)/i, `$1$2-${suffix}`) + '{' + body + '}'
     else if (RECURSE.test(p)) out += prelude + '{' + rules(body, attr, names, suffix) + '}'
     else if (p.startsWith('@')) out += prelude + '{' + body + '}'
-    else out += scopeSelectorList(prelude, attr) + '{' + declarations(body, names, suffix) + '}'
+    else out += scopeSelectorList(prelude, attr) + '{' + block(body, attr, names, suffix) + '}'
   }
   return out
 }
@@ -94,6 +94,58 @@ function matching(css: string, open: number): number {
     else if (c === '}' && --depth === 0) return i
   }
   return css.length
+}
+
+/**
+ * A rule's body: declarations and, with CSS nesting, nested rules and at-rules. A nested selector
+ * without `&` is an implicit descendant, so its last compound is scoped; one whose last compound
+ * contains `&` refers back to the (already scoped) parent and is left alone.
+ */
+function block(css: string, attr: string, names: Set<string>, suffix: string): string {
+  let out = ''
+  let i = 0
+  while (i < css.length) {
+    const start = i
+    let depth = 0
+    let quote = ''
+    while (i < css.length) {
+      const c = css[i]
+      if (quote) {
+        if (c === '\\') i++
+        else if (c === quote) quote = ''
+      } else if (c === '"' || c === "'") quote = c
+      else if (css.startsWith('/*', i)) i = (css.indexOf('*/', i + 2) + 1 || css.length) - 1
+      else if (c === '(' || c === '[') depth++
+      else if (c === ')' || c === ']') depth--
+      else if (depth === 0 && (c === '{' || c === ';')) break
+      i++
+    }
+    const chunk = css.slice(start, i)
+    if (css[i] !== '{') {
+      out += declarations(chunk + (css[i] ?? ''), names, suffix)
+      i++
+      continue
+    }
+    const end = matching(css, i)
+    const body = css.slice(i + 1, end)
+    const p = chunk.trim()
+    if (RECURSE.test(p)) out += chunk + '{' + block(body, attr, names, suffix) + '}'
+    else if (p.startsWith('@')) out += chunk + '{' + body + '}'
+    else out += scopeNested(chunk, attr) + '{' + block(body, attr, names, suffix) + '}'
+    i = end + 1
+  }
+  return out
+}
+
+function scopeNested(list: string, attr: string): string {
+  return splitTop(list, ',')
+    .map((sel) => {
+      const lead = /^\s*/.exec(sel)![0]
+      const trail = /\s*$/.exec(sel)![0]
+      const t = sel.trim()
+      return lead + (t.slice(lastCompoundStart(t)).includes('&') ? t : scopeSelector(t, attr)) + trail
+    })
+    .join(',')
 }
 
 /** rename animation references to scoped keyframes */

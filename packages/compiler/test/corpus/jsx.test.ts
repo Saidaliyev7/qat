@@ -130,6 +130,19 @@ describe('jsx: attributes and properties', () => {
   it('namespaced attributes pass through', () => {
     expect(qx(`export default function A() { return <svg><use xlink:href="#a"/></svg> }`).code).toContain('xlink:href="#a"')
   })
+  it('identifiers bound inside the reactive expression are plain values (no u())', () => {
+    const out = qx(`import { items } from './store'
+      export default function A() {
+        let total = derived(items.reduce((a, x) => a + x.price, 0))
+        return <ul on:click={(e) => { const t = e.target; let n = 0; for (const k of [1]) n += k; console.log(t, n) }}>
+          {items.map(({ name }, i) => <li>{i}:{name}</li>)}{total}
+        </ul>
+      }`).code
+    expect(out).toContain('u(items).reduce((a, x) => a + x.price, 0)')
+    expect(out).toContain('console.log(t, n)')
+    expect(out).toMatch(/u\(items\)\.map\(\(\{ name \}, i\) =>/)
+    expect(out).not.toMatch(/u\((a|x|e|t|n|k|i|name)\)/)
+  })
   it('imported values in attributes are read through u()', () => {
     const out = qx(`import { theme } from './store'
       export default function A() { return <p class={theme}>x</p> }`).code

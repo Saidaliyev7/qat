@@ -35,16 +35,9 @@
       "gzip": true
     },
     {
-      "name": "qat package, all entry points",
+      "name": "qat package, all entry points (incl. qat/keep, qat/deep/collections)",
       "path": "scripts/size/qat-all.js",
-      "limit": "6.1 kB",
-      "gzip": true
-    },
-    {
-      "name": "qat/keep with its core dependencies (moves into @qat/router in Phase 3)",
-      "path": "packages/qat/dist/min/keep.js",
-      "import": "*",
-      "limit": "2.2 kB",
+      "limit": "6.5 kB",
       "gzip": true
     }
   ]

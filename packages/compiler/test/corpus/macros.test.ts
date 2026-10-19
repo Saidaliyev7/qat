@@ -51,6 +51,55 @@ describe('state', () => {
   })
 })
 
+describe('state(null) is deep-capable (D13 revised)', () => {
+  it('assigning an object to state(null), then mutating a field, updates the UI', async () => {
+    const t = await app(`export default function A() {
+      let user = state(null)
+      return <div>
+        <button on:click={() => (user = { name: 'Ada', tags: [] })}>load</button>
+        <i on:click={() => { user.name = 'Grace'; user.tags.push('x') }}>edit</i>
+        <p>{user ? user.name + ' ' + user.tags.length : 'none'}</p>
+      </div>
+    }`)
+    expect(t.q('p').textContent).toBe('none')
+    t.q('button').click()
+    expect(t.q('p').textContent).toBe('Ada 0')
+    t.q('i').click()
+    expect(t.q('p').textContent).toBe('Grace 1')
+  })
+  it('state() and state(undefined) behave the same', async () => {
+    const t = await app(`export default function A() {
+      let a = state()
+      let b = state(undefined)
+      return <p on:click={() => { if (!a) { a = { n: 1 }; b = { n: 1 } } else { a.n++; b.n++ } }}>{a?.n}-{b?.n}</p>
+    }`)
+    t.q('p').click()
+    t.q('p').click()
+    expect(t.q('p').textContent).toBe('2-2')
+  })
+  it('a Map assigned to state(null) is deep and imports qat/deep/collections', async () => {
+    const src = `export default function A() {
+      let m = state(null)
+      return <p on:click={() => (m ? m.set('k', (m.get('k') ?? 0) + 1) : (m = new Map()))}>{m ? m.get('k') ?? 0 : '-'}</p>
+    }`
+    expect(qx(src).code).toContain("import 'qat/deep/collections'")
+    const t = await app(src)
+    t.q('p').click()
+    t.q('p').click()
+    expect(t.text()).toBe('1')
+  })
+  it('compiles to a plain signal with deep() on writes', () => {
+    const out = qx(`export default function A() { let u = state(null); return <p on:click={() => (u = { a: 1 })}>{u?.a}</p> }`).code
+    expect(out).toContain('const u = signal(null)')
+    expect(out).toContain('u.set(deep({ a: 1 }))')
+    expect(out).toContain("import { deep } from 'qat/deep'")
+  })
+  it('primitive initializers stay plain; shallow() opts out', () => {
+    expect(qx(`export default function A() { let n = state(0); return <p on:click={() => (n = 1)}>{n}</p> }`).code).not.toContain('deep')
+    expect(qx(`export default function A() { let u = shallow(null); return <p on:click={() => (u = { a: 1 })}>{u?.a}</p> }`).code).not.toContain('deep')
+  })
+})
+
 describe('derived', () => {
   it('basic: recomputes from state', async () => {
     const t = await app(`export default function A() {

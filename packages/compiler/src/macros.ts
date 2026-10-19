@@ -208,13 +208,16 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     if (name === 'state' || name === 'shallow') {
       if (args.length > 1) ctx.error('QX-MACRO-ARGS', call, { name, expected: 'one initial value' })
       const init = args[0]
-      const deep = name === 'state' && !!init && !isPrimitiveLiteral(init)
+      // D13 (revised): an empty initializer (none, null, undefined) is deep-capable — the signal
+      // starts plain and every write goes through deep(); other primitive literals are plain
+      const empty = !init || isEmptyLiteral(init)
+      const deep = name === 'state' && (empty || !isPrimitiveLiteral(init))
       b.role = { type: 'state', deep, collections: !!init && isCollection(init) }
       const signal = ctx.core('signal')
       p.replace(call, (pr) => {
         if (!init) return [gen(signal + '()', call.start)]
         const v = pr.print(init)
-        return deep ? [gen(`${signal}(${ctx.use(ENTRY.deep, 'deep')}(`, call.start), ...v, gen('))', call.end)] : [gen(signal + '(', call.start), ...v, gen(')', call.end)]
+        return deep && !empty ? [gen(`${signal}(${ctx.use(ENTRY.deep, 'deep')}(`, call.start), ...v, gen('))', call.end)] : [gen(signal + '(', call.start), ...v, gen(')', call.end)]
       })
       if (b.role.collections) ctx.sideEffectImports.add(ENTRY.collections)
     } else if (name === 'derived') {
@@ -393,7 +396,13 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     else if (n.type === 'CallExpression' && isMacro(n.callee) && n.arguments[0] && ['derived', 'effect', 'watch'].includes(n.callee.name))
       regions.push([n.arguments[0].start, n.arguments[0].end])
   })
-  const reactive = (id: Node) => regions.some(([a, b]) => id.start >= a && id.end <= b)
+  const regionOf = (id: Node) => regions.find(([a, b]) => id.start >= a && id.end <= b)
+  const reactive = (id: Node) => !!regionOf(id)
+  /** bound inside the same reactive expression (a callback parameter, a local, a loop binding): a plain value */
+  const localTo = (id: Node, b: Binding) => {
+    const r = regionOf(id)
+    return !!r && b.id.start >= r[0] && b.id.end <= r[1]
+  }
 
   // ---------------------------------------------------------------- references
   for (const [id, b] of info.refs) {
@@ -401,7 +410,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     const par = parent(id)
     if (par?.type === 'ExportSpecifier') continue
     if (b?.role) rewrite(id, b, par)
-    else if (b && reactive(id) && mayBeSignal(b) && !isCalleeOrTarget(id, par)) wrapU(id, par)
+    else if (b && reactive(id) && !localTo(id, b) && mayBeSignal(b) && !isCalleeOrTarget(id, par)) wrapU(id, par)
     // lints on call arguments
     // the closure rule only bites in plain setup code: reactive positions and closures re-read anyway
     if (par?.type === 'CallExpression' && par.arguments.includes(id) && b?.role && ['state', 'derived', 'load'].includes(b.role.type) && !reactive(id) && setupLevel(par))
@@ -560,7 +569,13 @@ function rootObject(m: Node): Node {
   return x
 }
 
-/** literals that make `state(v)` a plain (shallow) signal: B4 decides deepness by the initial value */
+/** `null` / `undefined`: `state()` of these is deep-capable (D13 revised) */
+export function isEmptyLiteral(n: Node): boolean {
+  if (n.type === 'TSAsExpression' || n.type === 'TSSatisfiesExpression') return isEmptyLiteral(n.expression)
+  return (n.type === 'Literal' && n.value === null && !n.regex) || (n.type === 'Identifier' && n.name === 'undefined')
+}
+
+/** primitive literals (and null/undefined): their `state(v)` does not proxy the initial value */
 export function isPrimitiveLiteral(n: Node): boolean {
   if (n.type === 'Literal') return !n.regex
   if (n.type === 'TemplateLiteral') return n.expressions.length === 0

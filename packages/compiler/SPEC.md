@@ -44,9 +44,9 @@ Declaration macros must initialize a `let` (or `const`) with a single identifier
 
 | Source | Output | Notes |
 |---|---|---|
-| `let x = state(v)` | `const x = signal(v)` when `v` is a primitive literal (number, string, boolean, bigint, `null`, `undefined`, template literal without expressions, `-1`); otherwise `const x = signal(deep(v))` (`qat/deep`) | Map/Set: when `v`, or any value written to `x`, is `new Map(…)`/`new Set(…)`, `qat/deep/collections` is imported too (D9) |
+| `let x = state(v)` | `const x = signal(v)` when `v` is a primitive literal (number, string, boolean, bigint, template literal without expressions, `-1`): a plain signal. `state()`, `state(null)`, `state(undefined)`: `const x = signal(v)` that is *deep-capable* — writes go through `deep()` (`qat/deep`). Any other `v`: `const x = signal(deep(v))` | Map/Set: when `v`, or any value written to `x`, is `new Map(…)`/`new Set(…)`, `qat/deep/collections` is imported too (D9) |
 | reads of `x` | `x()` | |
-| `x = v` | `x.set(v)` — deep states: `x.set(deep(v))` | |
+| `x = v` | `x.set(v)` — deep and deep-capable states: `x.set(deep(v))` | |
 | `x += v`, `x -= v`, … | `x.set(x() + v)` | all compound operators |
 | `x++`, `++x`, `x--`, `--x` (statement, or the body of an `on:` handler) | `x.set(x() + 1)` | in expression position: `(x.set(x() + 1), x())` for prefix, `(x.set(x() + 1), x() - 1)` for postfix |
 | `let x = shallow(v)` | `const x = signal(v)` | never deep (D4) |
@@ -76,7 +76,8 @@ bodies inside it), a `derived` expression, an `effect`/`watch` callback or `watc
 to `u(x)` (one property check at run time), unless the compiler can see it is not reactive: it is a
 function or class declaration, an import of a known non-reactive module (`qat` itself), a binding
 whose initializer is a literal, arrow or function, a loop variable of a `{for}` (handled by §5), the
-callee of a call, or a `typeof` operand.
+callee of a call, or a binding declared inside the same reactive expression (callback parameters,
+destructuring, locals, loop bindings — plain values).
 
 **The closure rule.** A reactive identifier inside a closure is read when the closure runs. Passed
 as a call argument it passes its value; `ref(x)` passes the signal. Lint `QX-REACTIVE-ARG`
@@ -179,8 +180,11 @@ of the file path, base36, 6 chars) and the attribute `q-h`:
 - Every element emitted by the file's templates carries `q-h` (child component roots do not).
 - Each complex selector gets `[q-h]` on its **last compound selector**, before any pseudo-element
   (`.a .b::before` → `.a .b[q-h]::before`) — Vue's strategy.
-- `:global(sel)` → `sel` unscoped; `:deep(sel)` → the attribute goes on the compound before it
-  (`.a :deep(.b)` → `.a[q-h] .b`).
+- `:global(sel)` → `sel` unscoped (only that part; a last compound outside it is still scoped);
+  `:deep(sel)` → the attribute goes on the compound before it (`.a :deep(.b)` → `.a[q-h] .b`).
+- CSS nesting: a nested selector without `&` is a descendant, so its last compound is scoped;
+  a last compound containing `&` refers to the scoped parent and is unchanged; nested at-rules
+  recurse.
 - `@keyframes n` → `@keyframes n-h`, and `animation`/`animation-name` values that name `n` are renamed.
 - `@media`, `@supports`, `@container`, `@layer` recurse; `@font-face`, `@import` pass through.
 - `<style scope="native">` wraps the CSS in `@scope ([q-h]) { … }` without rewriting selectors.

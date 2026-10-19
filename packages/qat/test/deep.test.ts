@@ -286,3 +286,17 @@ describe('u (B1)', () => {
     expect(SIG).toBe(Symbol.for('qat.sig'))
   })
 })
+
+describe('raw API: the deep-capable pattern (D13 revised)', () => {
+  it('signal(null), set(deep(obj)), then mutating a field notifies', () => {
+    const user = signal<{ name: string } | null>(null)
+    const seen: string[] = []
+    effect(() => {
+      seen.push(user()?.name ?? 'none')
+    })
+    user.set(deep({ name: 'Ada' }))
+    user()!.name = 'Grace'
+    expect(seen).toEqual(['none', 'Ada', 'Grace'])
+  })
+})
+

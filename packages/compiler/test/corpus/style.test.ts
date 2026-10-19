@@ -52,6 +52,24 @@ describe('at-rules and values', () => {
   })
 })
 
+describe('CSS nesting', () => {
+  it('nested selectors are implicit descendants: scoped', () => expect(s('.a { color: red; .b { x: 1 } }')).toBe('.a[q-abc123] { color: red; .b[q-abc123] { x: 1 } }'))
+  it('& compounds refer to the scoped parent: unchanged', () => expect(s('.a { &:hover { } &.on { } }')).toBe('.a[q-abc123] { &:hover { } &.on { } }'))
+  it('& followed by a descendant scopes the descendant', () => expect(s('.a { & .b { } & > .c { } }')).toBe('.a[q-abc123] { & .b[q-abc123] { } & > .c[q-abc123] { } }'))
+  it('a parent reference at the end', () => expect(s('.a { .theme & { } }')).toBe('.a[q-abc123] { .theme & { } }'))
+  it('relative selectors', () => expect(s('.a { > li { } + .b { } }')).toBe('.a[q-abc123] { > li[q-abc123] { } + .b[q-abc123] { } }'))
+  it('selector lists inside', () => expect(s('.a { .b, &:focus { } }')).toBe('.a[q-abc123] { .b[q-abc123], &:focus { } }'))
+  it('nested at-rules recurse', () => expect(s('.a { @media (min-width: 1px) { .b { } & { } } }')).toBe('.a[q-abc123] { @media (min-width: 1px) { .b[q-abc123] { } & { } } }'))
+  it('deep nesting', () => expect(s('.a { .b { .c { } } }')).toBe('.a[q-abc123] { .b[q-abc123] { .c[q-abc123] { } } }'))
+  it(':global and :deep inside nested rules', () => {
+    expect(s('.a { :global(.x) { } }')).toBe('.a[q-abc123] { .x { } }')
+    expect(s('.a { .b :deep(.c) { } }')).toBe('.a[q-abc123] { .b[q-abc123] .c { } }')
+  })
+  it('declarations after nested rules and animation renames still work', () => {
+    expect(s('@keyframes k { } .a { .b { } animation: k 1s; color: red }')).toBe('@keyframes k-abc123 { } .a[q-abc123] { .b[q-abc123] { } animation: k-abc123 1s; color: red }')
+  })
+})
+
 describe('integration', () => {
   it('the hash is stable per file path', () => {
     expect(hash('src/a.qx')).toBe(hash('src/a.qx'))

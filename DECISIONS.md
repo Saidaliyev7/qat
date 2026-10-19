@@ -246,7 +246,7 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   position-preserving `stripTypeScriptTypes` as a safety net. `enum`, `namespace` and constructor
   parameter properties are `QX-TS-UNSUPPORTED` (non-erasable; use a `.ts` module). The only
   dependency is oxc-parser.
-- **D13 — Deep or shallow is decided by the initializer (B4).** `state(v)` with a primitive literal,
+- **D13 — *(Revised by owner, see D13 revised below.)* Deep or shallow is decided by the initializer (B4).** `state(v)` with a primitive literal,
   `null`, `undefined` or a template literal compiles to a plain `signal(v)` and plain writes;
   anything else compiles to `signal(deep(v))` and writes `x.set(deep(v))` (deep() is value-based,
   so a non-literal initializer that turns out primitive stays primitive). `new Map`/`new Set` as the
@@ -290,7 +290,7 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   complex selector, after its last non-pseudo part; `:global(x)` unscopes only its own part (a last
   compound outside it is still scoped); `:deep(x)` scopes the compound before it; keyframes are
   renamed `name-hash` and `animation`/`animation-name` references follow; `@media`/`@supports`/
-  `@container`/`@layer` recurse. Native CSS nesting inside a rule is not rewritten. The hash is
+  `@container`/`@layer` recurse. CSS nesting is scoped too (see B6 complete, below). The hash is
   FNV-1a of the file path.
 - **D23 — `insert(parent, value, marker?)`.** Solid's signature: with a marker, content goes before
   it; without, a reactive value is the element's whole content (one text node for text, no markers),
@@ -318,4 +318,25 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   reach the renderer's `text()` unconverted, so the DOM bindings convert them instead of JS
   (`'' + v` filled V8's number-to-string cache: +65 KB in the run-memory row). Result: the `.qx`
   benchmark uses the same memory as the raw-API version (3.13 MB vs 3.14 MB).
+
+## 2026-10-19 · Owner review of Phase 2 (source: project owner)
+
+- **D13 revised — deep-ness is decided per assigned value.** `state(obj)` with a plain object, array,
+  Map or Set initializer is deep (unchanged). `state(null)`, `state(undefined)` and `state()` are
+  *deep-capable*: a plain signal whose writes go through `deep()`, so any plain object/array/Map/Set
+  assigned later is proxied and primitives pass through; files using this form import `qat/deep`
+  (and `qat/deep/collections` when a Map/Set is written). `state(primitive)` is a plain signal
+  (unchanged); `shallow(…)` is the explicit opt-out. Non-literal initializers stay value-based
+  (`signal(deep(init))`, writes through `deep()`).
+- **D14, D17, D18 approved** as recorded. The API is `render(App, root, { onError })`; the fix
+  prompt's `mount(App, root, …)` was a naming collision.
+- **B6 complete.** Attribute scoping now covers CSS nesting: nested selectors without `&` are scoped
+  as implicit descendants, `&`-compounds refer to the scoped parent and are left alone, nested
+  at-rules recurse (D22 updated). `u()` is never applied to identifiers bound inside the same
+  reactive expression (callback parameters, destructuring, locals, loop bindings).
+- **D29 — Budgets, frozen.** Whole `qat` package ≤ 6.5 kB gzip *including* `qat/keep` and
+  `qat/deep/collections` (supersedes the 6.1 kB figure of D11, which was never an approved budget);
+  core ≤ 4.1 kB with the D3 rule; `qat/props` accepted at 226 B. From now on a budget changes only by
+  a decision recorded here with the owner's approval. Typical app ≤ 11 kB and all first-party
+  packages ≤ 15 kB (D3) stand.
 
