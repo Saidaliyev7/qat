@@ -1,0 +1,103 @@
+// `qat init [dir] [--shell | --remote <name>]` (main spec §9): a new app with no config file —
+// package.json, index.html, src/main.js, src/routes.js and two pages. Naming follows D46: you
+// import `qat` and `@qat/*` packages; the compiler imports `qat/*` entry points for you.
+// `--shell` / `--remote <name>` add qat.federate.js (the boot is inlined by qat dev and qat
+// compress from it, so it always matches the installed @qat/federate).
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
+import { basename, dirname, join, resolve } from 'node:path'
+
+const VERSION = '^0.0.0'
+
+export function init(dir = '.', { shell = false, remote = null, log = console.log } = {}) {
+  dir = resolve(dir)
+  if (existsSync(dir) && readdirSync(dir).filter((f) => !f.startsWith('.')).length) throw new Error(`qat init: ${dir} is not empty`)
+  const name = basename(dir).toLowerCase().replace(/[^a-z0-9-]+/g, '-') || 'app'
+  const deps = { qat: VERSION, '@qat/router': VERSION, ...(shell || remote ? { '@qat/federate': VERSION } : {}) }
+  const files = {
+    'package.json': JSON.stringify({ name, private: true, type: 'module', scripts: { dev: 'qat dev', compress: 'qat compress', preview: 'qat preview', check: 'qat check' }, dependencies: deps, devDependencies: { '@qat/toolchain': VERSION } }, null, 2) + '\n',
+    '.gitignore': 'node_modules\ndist\nenv.d.ts\nsrc/routes.d.ts\n',
+    'index.html': `<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>${name}</title>
+    <link rel="stylesheet" href="/src/global.css" />
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
+`,
+    'src/global.css': ':root { font-family: system-ui, sans-serif; }\nbody { margin: 0; }\n',
+    'src/main.js': `import { render } from 'qat'
+import routes from './routes.js'
+
+render(routes, document.getElementById('app'))
+`,
+    'src/routes.js': `// The route table: each page file is a split point. \`to\` (typed links) is generated from it.
+import { page, router } from '@qat/router'
+
+export default router({
+  '/': page('./pages/home.qx'),
+  '*': page('./pages/404.qx'),
+})
+`,
+    'src/pages/home.qx': `export default function Home() {
+  let count = state(0)
+  return (
+    <main class="home">
+      <h1>${name}</h1>
+      <button on:click={() => count++}>Clicked {count} {count === 1 ? 'time' : 'times'}</button>
+    </main>
+  )
+}
+
+<style>
+.home { max-width: 40rem; margin: 4rem auto; padding: 0 1rem; }
+button { font: inherit; padding: 0.5rem 1rem; }
+</style>
+`,
+    'src/pages/404.qx': `export default function NotFound() {
+  return (
+    <main>
+      <h1>Not found</h1>
+      <a href="/">Home</a>
+    </main>
+  )
+}
+`,
+  }
+  if (shell)
+    files['qat.federate.js'] = `// A federation shell: its remotes (each one's qat.json). qat dev and qat compress put the boot
+// inline in index.html; mount a remote's routes with remote('name', './routes') in routes.js.
+export default {
+  name: ${JSON.stringify(name)},
+  remotes: {
+    // payments: 'https://pay.example/qat.json',
+  },
+}
+`
+  if (remote) {
+    files['qat.federate.js'] = `// A federation remote: what shells may import (qat federate writes dist/qat.json).
+export default {
+  name: ${JSON.stringify(remote)},
+  exposes: { './routes': './src/remote-routes.js' },
+}
+`
+    files['src/remote-routes.js'] = `// The routes a shell mounts with remote(${JSON.stringify(remote)}, './routes'): a table on its own.
+import { page } from '@qat/router'
+
+export default {
+  '/': page('./pages/home.qx'),
+}
+`
+  }
+  for (const [f, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, f)), { recursive: true })
+    writeFileSync(join(dir, f), text)
+  }
+  log?.(`qat init → ${dir}\n  npm install\n  npx qat dev`)
+  return Object.keys(files)
+}

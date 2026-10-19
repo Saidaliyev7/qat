@@ -1,0 +1,75 @@
+// `qat init && qat dev` with no config (Phase 4 DoD): the generated app is served, compiles, runs in
+// a browser and hot-swaps; `qat compress` builds it; --shell / --remote add qat.federate.js.
+import { execFileSync } from 'node:child_process'
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { chromium } from 'playwright-core'
+import { afterAll, describe, expect, it } from 'vitest'
+import { compress } from '../src/compress.js'
+import { dev } from '../src/dev.js'
+
+const bin = join(process.cwd(), 'packages/toolchain/bin/qat.js')
+const at = (name: string) => join(process.cwd(), 'packages/toolchain/test/.out', name)
+const qat = (...args: string[]) => execFileSync(process.execPath, [bin, ...args], { encoding: 'utf8' })
+
+describe('qat init', () => {
+  const dir = at('init-app')
+  rmSync(dir, { recursive: true, force: true })
+  qat('init', dir)
+  let server: Awaited<ReturnType<typeof dev>> | undefined
+  afterAll(() => server?.close())
+
+  it('writes an app with no config file', () => {
+    for (const f of ['package.json', 'index.html', 'src/main.js', 'src/routes.js', 'src/pages/home.qx', 'src/pages/404.qx', 'src/global.css', '.gitignore']) expect(existsSync(join(dir, f)), f).toBe(true)
+    for (const f of ['vite.config.js', 'qat.config.js', 'tsconfig.json', 'qat.federate.js']) expect(existsSync(join(dir, f)), f).toBe(false)
+    const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+    expect(Object.keys(pkg.dependencies)).toEqual(['qat', '@qat/router']) // D46: you import qat and @qat/*
+    expect(pkg.scripts).toEqual({ dev: 'qat dev', compress: 'qat compress', preview: 'qat preview', check: 'qat check' })
+  })
+
+  it('refuses a directory that is not empty', () => {
+    expect(() => qat('init', dir)).toThrow(/is not empty/)
+  })
+
+  it('qat dev serves it; it runs in a browser and hot-swaps a page edit', async () => {
+    server = await dev({ root: dir, port: 0, log: null })
+    const browser = await chromium.launch({ channel: 'chrome' })
+    try {
+      const page = await browser.newPage()
+      const errors: string[] = []
+      page.on('pageerror', (e) => errors.push(e.message))
+      await page.goto(server.url + '/')
+      await page.locator('button').click()
+      await page.locator('button').click()
+      expect(await page.locator('button').textContent()).toBe('Clicked 2 times')
+      await page.goto(server.url + '/nope')
+      expect(await page.locator('h1').textContent()).toBe('Not found')
+      await page.goto(server.url + '/')
+      await page.locator('button').click()
+      await page.waitForLoadState('networkidle')
+      const file = join(dir, 'src/pages/home.qx')
+      const t = Date.now()
+      writeFileSync(file, readFileSync(file, 'utf8').replace('Clicked {count}', 'Pressed {count}'))
+      await page.waitForFunction((t) => (globalThis as any).__qat_hmr?.sent >= t, t)
+      expect(await page.locator('button').textContent()).toBe('Pressed 1 time')
+      expect(errors).toEqual([])
+    } finally {
+      await browser.close()
+    }
+  }, 30_000)
+
+  it('qat compress builds it', async () => {
+    const r = await compress({ root: dir, log: null })
+    expect(r.chunks.some((c) => c.route === 'src/pages/home.qx')).toBe(true)
+    expect(r.initial).toBeLessThan(8000)
+  })
+
+  it('--shell and --remote add qat.federate.js (and @qat/federate)', () => {
+    for (const [name, flag] of [['init-shell', ['--shell']], ['init-remote', ['--remote', 'payments']]] as const) {
+      rmSync(at(name), { recursive: true, force: true })
+      qat('init', at(name), ...flag)
+      expect(readFileSync(join(at(name), 'qat.federate.js'), 'utf8')).toContain(flag[0] === '--shell' ? 'remotes: {' : "name: \"payments\",\n  exposes: { './routes': './src/remote-routes.js' }")
+      expect(JSON.parse(readFileSync(join(at(name), 'package.json'), 'utf8')).dependencies['@qat/federate']).toBe('^0.0.0')
+    }
+  })
+})

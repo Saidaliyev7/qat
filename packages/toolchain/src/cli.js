@@ -42,8 +42,8 @@ const USAGE = `usage: qat <command>
           the production build (Rolldown): route chunks, hashes, extracted CSS, a preload manifest
   preview [dir] [--port 4173]
           serve dist/ as it will be deployed
-  init [dir]
-          a new project (no config files)
+  init [dir] [--shell | --remote <name>]
+          a new app with no config file; --shell / --remote add qat.federate.js (federation)
   federate [dir] [--out dist] [--mode production]
           the federated build (qat.federate.js): exposes as entries, shared packages built once,
           and qat.json, the manifest other apps load
@@ -63,6 +63,11 @@ export async function main(args) {
     const { compress } = await import('./compress.js')
     const sm = rest.includes('--sourcemap') ? (opt('--sourcemap') === 'hidden' ? 'hidden' : true) : false
     await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze') })
+    return 0
+  }
+  if (cmd === 'init') {
+    const { init } = await import('./init.js')
+    init(dir, { shell: rest.includes('--shell'), remote: opt('--remote') ?? null })
     return 0
   }
   if (cmd === 'federate') {

@@ -742,3 +742,13 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
 - **Compiler fix (D56 note):** a `.tsx` component returning an array (`return [<h1 />, <p />]`, as
   docs/tsx.md shows) was not recognized as a component; `returnsJSX` now accepts arrays. Test:
   `packages/compiler/test/tsx/run.test.ts`.
+
+## 2026-10-19 · Phase 4 init (source: the owner's Phase 4 message; D46)
+
+- **D83 — `qat init [dir] [--shell | --remote <name>]`** writes package.json (`qat`, `@qat/router`;
+  `@qat/toolchain` as the dev dependency; scripts dev/compress/preview/check), index.html,
+  src/main.js, src/routes.js, src/pages/home.qx and 404.qx, src/global.css, .gitignore — and no
+  config file (no tsconfig either: `qat check` uses one only if the project has it). The
+  federation "inline bootstrap from qat init" is realized as: `--shell` writes `qat.federate.js`
+  and `qat dev` / `qat compress` inline the boot from it into index.html (D64), so the inlined
+  code always matches the installed `@qat/federate` instead of being a copy frozen at init time.
