@@ -740,6 +740,9 @@ export function returnsJSX(fn: Node): boolean {
         return isJSX(e.expression)
       case 'SequenceExpression':
         return e.expressions.some(isJSX)
+      // .tsx: several roots are an array (`return [<h1 />, <p />]`)
+      case 'ArrayExpression':
+        return e.elements.some(isJSX)
       case 'ConditionalExpression':
         return isJSX(e.consequent) || isJSX(e.alternate)
       case 'LogicalExpression':

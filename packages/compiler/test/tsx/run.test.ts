@@ -22,6 +22,18 @@ export default function C() {
     t.q('i').click()
     expect(t.text()).toBe('2040')
   })
+  it('several roots as an array (return [<h1 />, <p />]): still a component, its state still reactive', async () => {
+    const t = await tsx(`import { state } from 'qat'
+export default function C() {
+  const n = state(1)
+  return ([
+    <h1 on:click={() => n.set(n() + 1)}>{n()}</h1>,
+    <p>{n() * 2}</p>,
+  ])
+}`)
+    t.q('h1').click()
+    expect(t.text()).toBe('24')
+  })
   it('deep state: field writes and pushes update the DOM', async () => {
     const t = await tsx(`import { state, For } from 'qat'
 export default function C() {

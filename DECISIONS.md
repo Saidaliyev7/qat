@@ -692,3 +692,53 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   (`import.meta.env.DEV`); `@qat/federate` with all of this: 1,798 B of 2 kB.
 - **D75 — Other frameworks** keep their own tooling's HMR; the bridge re-passes props when an
   element is defined again (no cross-framework swap).
+
+## 2026-10-19 · Phase 4 migrate (sources: main spec §11, additions §3 and §5.3, the owner's Phase 4 message)
+
+- **D76 — `qat migrate` is a codemod on the oxc AST**, re-printing the source with rules applied
+  (nested rewrites compose; untouched code keeps its text and comments). It rewrites in place:
+  JSX files become `.tsx` (default) or `.qx` (`--to qx`), a file whose JSX is gone (`main.jsx`)
+  becomes `.js`, relative imports get the new names with extensions (the browser needs them),
+  index.html's entry is updated. `--dry` writes nothing; `--json` prints the report.
+- **D77 — Coverage** is counted per React construct met (an import, a hook call, a setter call,
+  an event or `className`, a conditional, a `.map`, a styled component and each of its
+  interpolations, a route, a provider…): converted automatically or left as `// TODO:qat` with the
+  original. examples/migrate/react-checkout (11 files: hooks, react-router, react-query, zustand,
+  styled-components, context, a reducer, a custom hook, forwardRef): **117/121 (97%) to .tsx,
+  100/104 (96%) to .qx**, every output compiling with no diagnostics. Left by hand: two `NavLink`
+  active classes, `forwardRef` (a Qat parent's ref gets what the child `expose()`s), and a styled
+  interpolation that reads the theme.
+- **D78 — Conversions that are not one-to-one in §11**, chosen to keep behavior:
+  `useReducer(r, init)` → `state(init)` + `dispatch = (a) => s.set(r(s(), a))`;
+  `useMutation({ mutationFn, onSuccess, onError })` → an object with `mutate()` and a
+  `<name>Pending` state; `useQuery` destructuring → reads of `load()` fields (`isLoading` →
+  `loading`, `refetch` → `reload`) with `queryKey` as a key *function* (it re-keys when its state
+  changes); `createContext(d)` → a token object `{ default: d }` and `inject(T) ?? T.default`;
+  `<Ctx.Provider value={{…}}>` → `provide(Ctx, { get k() { return … } })` (live getters);
+  `<Routes>` → a generated `routes.js` with that component as the root layout and its
+  `<qat-outlet />` in place (an optional `:param?` is two routes); zustand `create` → `store()`
+  (non-function fields are state, functions calling `set` are actions rewritten as writes, the
+  others derived), selectors → the store's own signal/computed/action. User names that collide with
+  Qat's (`state`, `ref`, …) are renamed (`stateValue`, `forwardedRef`).
+- **D79 — Custom hooks follow the closure rule**: a project function named `use…` is converted to
+  the runtime API (`signal`, `computed`, `effect`), its parameters become accessors (read as
+  calls), it returns its signal, and every call site passes `() => value`. Without this a
+  migrated `useDebounce(query, 200)` would capture the value once.
+- **D80 — styled-components / emotion**: the template becomes a class rule (in `<style>` for .qx,
+  in `<File>.css` imported `with { scope: 'component' }` for .tsx); each interpolation that is a
+  function of props becomes a custom property bound per element with that element's props
+  substituted, and props only the styles read are dropped from the element. The fix prompt's
+  `style:--var` is written as `style={{ '--x': … }}`: a JSX attribute name cannot start with `--`,
+  and the object form compiles to the same one binding per property (`setProperty`).
+- **D81 — `--audit` verdicts**: the §11 dictionary first (react, react-router, react-query/swr,
+  zustand/redux, styled/emotion, react-hook-form/formik, helmet, classnames/clsx, transition libs,
+  prop-types, vite/plugin-react → replaced by); known React frameworks and renderers (next, gatsby,
+  remix, react-native, expo, r3f) → no equivalent; otherwise the package's own metadata when
+  installed (a `react` dependency or peer → keep via bridge-react), else its name
+  (`@mui/*`, `react-*`, …) → keep via bridge-react; the rest → works as is.
+- **D82 — `navigate(to, { replace })` from `@qat/router`** (the app's router, the last one
+  created): what `useNavigate()` migrates to, and the way to navigate from code that does not hold
+  the router. +18 B (router 2,687 B of 2.7 kB). No semantic change to existing APIs.
+- **Compiler fix (D56 note):** a `.tsx` component returning an array (`return [<h1 />, <p />]`, as
+  docs/tsx.md shows) was not recognized as a component; `returnsJSX` now accepts arrays. Test:
+  `packages/compiler/test/tsx/run.test.ts`.

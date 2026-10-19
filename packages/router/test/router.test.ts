@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { effect, insert, onCleanup, render, signal, template } from 'qat'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { guard, layout, notFound, page, params, query, redirect, router } from '../src'
+import { guard, layout, navigate, notFound, page, params, query, redirect, router } from '../src'
 
 const wait = (ms = 0) => new Promise((r) => setTimeout(r, ms))
 /** navigations commit in a background task (transition): let them settle */
@@ -71,6 +71,16 @@ describe('router', () => {
     expect(app()).toBe('ann@acme')
     expect(log).toEqual(['layout start', 'page start']) // both started before either finished
     expect(Date.now() - t0).toBeLessThan(150)
+  })
+  it('navigate(): the app’s router, from anywhere (what useNavigate() migrates to)', async () => {
+    start(router({ '/': page(text('<p>home</p>')), '/done': page(text('<p>done</p>')) }))
+    await settle()
+    await navigate('/done')
+    await settle()
+    expect([app(), location.pathname]).toEqual(['done', '/done'])
+    await navigate('/', { replace: true })
+    await settle()
+    expect(app()).toBe('home')
   })
   it('lazy children: the table is loaded on the first visit under the prefix, behind the guard', async () => {
     let loads = 0

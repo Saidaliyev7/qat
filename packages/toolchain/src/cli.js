@@ -47,9 +47,10 @@ const USAGE = `usage: qat <command>
   federate [dir] [--out dist] [--mode production]
           the federated build (qat.federate.js): exposes as entries, shared packages built once,
           and qat.json, the manifest other apps load
-  migrate <dir> [--to tsx|qx]
-          React → Qat (Phase 4). The default target is standard .tsx (the smaller diff, additions §3);
-          --to qx goes all the way to .qx`
+  migrate <dir> [--to tsx|qx] [--dry] [--json] | migrate <dir> --audit [--json]
+          React → Qat in place, with the React → Qat dictionary; what it cannot convert is marked
+          // TODO:qat with the original. The default target is standard .tsx (the smaller diff);
+          --to qx goes all the way to .qx. --audit classifies each dependency instead`
 
 /** @returns the exit code */
 export async function main(args) {
@@ -103,7 +104,8 @@ export async function main(args) {
   if (cmd === 'migrate') {
     const { migrate } = await import('./migrate.js')
     const to = rest.includes('--to') ? rest[rest.indexOf('--to') + 1] : 'tsx'
-    return migrate(dir, { to })
+    if (to !== 'tsx' && to !== 'qx') return console.error(`qat migrate: --to tsx or --to qx (got ${to})`), 1
+    return migrate(dir, { to, audit: rest.includes('--audit'), json: rest.includes('--json'), dry: rest.includes('--dry') })
   }
   if (cmd === 'lsp') {
     if (!process.argv.some((a) => a.startsWith('--stdio') || a.startsWith('--node-ipc') || a.startsWith('--socket'))) process.argv.push('--stdio')

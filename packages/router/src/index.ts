@@ -85,6 +85,9 @@ export const redirect = (to: string) => ({ [TO]: to })
 export const notFound = () => NOT_FOUND
 
 let active: Signal<Route>
+let last: Router
+/** navigate with the app's router (the last one created): `navigate('/done')`, `{ replace: true }` */
+export const navigate = (to: string, options?: { replace?: boolean }) => last.navigate(to, options)
 /**
  * dev, with the `qat dev` HMR client on the page (`__qat_dev`): the router a re-executed routes.js
  * swaps its table into (additions §2.2). Stripped from builds.
@@ -331,6 +334,7 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
   view.route = route
   view.onNavigate = (fn) => (hooks.add(fn), () => void hooks.delete(fn))
   view.prefetch = prefetch
+  last = view
   if (import.meta.env?.DEV && (globalThis as any).__qat_dev) {
     // levels whose definition is unchanged (same path, depth and module) keep their Def, so their instances survive
     hot = (globalThis as any).__qat_dev_router = view

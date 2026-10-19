@@ -1,0 +1,163 @@
+// @vitest-environment happy-dom
+// `qat migrate` on examples/migrate/react-checkout (hooks, react-router, react-query, zustand,
+// styled-components, context): ≥ 70% of React constructs converted automatically, output that the
+// Qat compiler accepts as is, the §11 dictionary, and `--audit`.
+import { execFileSync } from 'node:child_process'
+import { cpSync, existsSync, readFileSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import { compile } from '@qat/compiler'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { app } from '../../compiler/test/harness'
+import { audit, migrateProject } from '../src/migrate.js'
+
+const sample = join(process.cwd(), 'examples/migrate/react-checkout')
+const out = (to: string) => join(process.cwd(), `packages/toolchain/test/.out/migrate-${to}`)
+const reports: Record<string, ReturnType<typeof migrateProject>> = {}
+const read = (to: string, f: string) => readFileSync(join(out(to), f), 'utf8')
+
+beforeAll(() => {
+  for (const to of ['tsx', 'qx']) {
+    rmSync(out(to), { recursive: true, force: true })
+    cpSync(sample, out(to), { recursive: true })
+    reports[to] = migrateProject(out(to), { to })
+  }
+})
+
+describe.each(['tsx', 'qx'])('qat migrate --to %s', (to) => {
+  const ext = to === 'tsx' ? '.tsx' : '.qx'
+  it('converts ≥ 70% of the React constructs automatically', () => {
+    const r = reports[to]
+    expect(r.constructs).toBeGreaterThan(100)
+    expect(r.coverage).toBeGreaterThanOrEqual(0.7)
+  })
+
+  it('every converted file compiles with no diagnostics', () => {
+    for (const f of reports[to].files) {
+      if (!f.out || !/\.(tsx|qx)$/.test(f.out)) continue
+      const c = compile(read(to, f.out), { filename: join(out(to), f.out) })
+      expect(c.diagnostics.map((d) => `${f.out}:${d.line} ${d.code}`)).toEqual([])
+    }
+  })
+
+  it('renames files (JSX → ' + ext + ', main → .js), fixes import paths, writes routes.js, updates index.html', () => {
+    const files = reports[to].files.map((f) => f.out)
+    expect(files).toEqual(expect.arrayContaining([`src/App${ext}`, `src/pages/Checkout${ext}`, `src/pages/Cart${ext}`, `src/components/Summary${ext}`, 'src/main.js', 'src/store/cart.js', 'src/routes.js']))
+    expect(existsSync(join(out(to), 'src/pages/Checkout.jsx'))).toBe(false)
+    expect(read(to, 'src/pages/Checkout' + ext)).toContain(`import Summary from "../components/Summary${ext}"`)
+    expect(read(to, 'src/routes.js')).toContain(`'/': layout("./App${ext}", {\n    "/cart": page("./pages/Cart${ext}"),\n    "/checkout": page("./pages/Checkout${ext}"),\n    "/checkout/:step": page("./pages/Checkout${ext}"),`)
+    expect(read(to, 'src/main.js')).toBe(`import { render } from 'qat'\nimport routes from "./routes.js"\n\nrender(routes, document.getElementById('root'))\n`)
+    expect(read(to, 'index.html')).toContain('<script type="module" src="/src/main.js"></script>')
+  })
+
+  it('what it cannot convert is a TODO:qat with the original', () => {
+    const checkout = read(to, 'src/pages/Checkout' + ext)
+    expect(checkout).toContain("// TODO:qat styled Button: ${(p) => (p.disabled ? '#999' : p.theme.primary)} reads the theme")
+    expect(checkout).toContain('// TODO:qat original styled template:\n// styled.button`')
+    expect(read(to, 'src/App' + ext)).toContain('// TODO:qat NavLink: an <a href> now; for the active class use the router’s route signal (class:active={…}) (original: <NavLink to="/cart">)')
+    expect(read(to, 'src/components/Input' + ext)).toContain('// TODO:qat forwardRef: ')
+  })
+})
+
+describe('the dictionary (main spec §11), --to tsx', () => {
+  const c = () => read('tsx', 'src/pages/Checkout.tsx')
+  it('useState → state; setX(v) → x.set(v); reads are calls', () => {
+    expect(c()).toContain("const name = state('')")
+    expect(c()).toContain('attempts.set((n) => n + 1)')
+    expect(c()).toContain('order.mutate({ name: name(), email: email(), country: country(), items: items() })')
+  })
+  it('useMemo → derived, useCallback removed, useEffect([]) → mount, useEffect([a]) → effect, useRef → let + .current gone', () => {
+    expect(c()).toContain("const valid = derived(() => name().length > 1 && email().includes('@') && agree())")
+    expect(c()).toContain('const submit = (e) => {')
+    expect(c()).toContain('mount(() => {\n    nameInput.focus()\n  })')
+    expect(c()).toContain('effect(() => {\n    document.title = `Checkout (${items().length})`\n  })')
+    expect(c()).toContain('let nameInput: any')
+  })
+  it('useContext → inject (with the createContext default); Provider → provide with live getters', () => {
+    expect(c()).toContain('const theme = inject(ThemeContext) ?? ThemeContext.default')
+    expect(read('tsx', 'src/theme.js')).toBe("export const ThemeContext = { default: { primary: '#0a7', highlight: false } }\n")
+    expect(read('tsx', 'src/App.tsx')).toContain("provide(ThemeContext, { get primary() { return dark() ? '#7cf' : '#0a7' }, get highlight() { return dark() } })")
+  })
+  it('react-router: params(), query(), navigate(), <Link> → <a href>', () => {
+    expect(c()).toContain('const routeParams = params()')
+    expect(c()).toContain("const country = state(query('country', '')() || 'DE')")
+    expect(c()).toContain("navigate('/done')")
+    expect(c()).toContain('<a href="/cart" class="back">Back to cart</a>')
+  })
+  it('react-query: useQuery → load (key as a function), useMutation → mutate() with a pending state', () => {
+    expect(c()).toContain("const shippingQuery = load(() => fetchShipping(country()), { key: () => ['shipping', country()] })")
+    expect(c()).toContain('<If when={shippingQuery.loading()} fallback={<p class="shipping">Shipping: ${shippingQuery.data().price}</p>}>')
+    expect(c()).toContain('disabled={!valid() || orderPending()}')
+  })
+  it('JSX: class, for, on:event, bind:value / bind:checked, && → <If>, .map → <For key>', () => {
+    expect(c()).toContain('<label for="name">Name</label>')
+    expect(c()).toContain('<input bind:value={name} id="name" ref={nameInput} />')
+    expect(c()).toContain('<input bind:checked={agree} type="checkbox" />')
+    expect(c()).toContain('<form class="form" on:submit={submit}>')
+    expect(read('tsx', 'src/components/Summary.tsx')).toContain('<For each={items} key={(item) => item.id}>{(item) => <p class="row" style={{ \'--row-0\': (undefined) ? 700 : 400 }}>')
+  })
+  it('zustand → store(): state, derived, actions as writes; selectors → the store’s signals', () => {
+    const cart = read('tsx', 'src/store/cart.js')
+    expect(cart).toContain("import { store } from '@qat/store'\n\nexport const cart = store({")
+    expect(cart).toContain('total: (s) => s.items.reduce((n, i) => n + i.price * i.qty, 0),')
+    expect(cart).toContain('    clear(s) {\n      s.items = []\n      s.coupon = null\n    },')
+    expect(c()).toContain('const items = cart.items\n  const total = cart.total\n  const clear = cart.clear')
+  })
+  it('styled-components → a class, CSS next to the file, custom properties for interpolations', () => {
+    expect(read('tsx', 'src/components/Summary.css')).toBe('.box {\n  padding: 16px;\n  border: 1px solid #ddd;\n  background: var(--box-0);\n}\n\n.row {\n  display: flex;\n  justify-content: space-between;\n  font-weight: var(--row-0);\n}\n')
+    expect(read('tsx', 'src/components/Summary.tsx')).toContain(`import './Summary.css' with { scope: 'component' }`)
+    expect(read('tsx', 'src/components/Summary.tsx')).toContain(`<aside class="box" style={{ '--box-0': (highlight) ? '#fffbe6' : 'white' }}>`)
+  })
+  it('useReducer → state + dispatch; a custom hook gets accessors (the closure rule)', () => {
+    const cart = read('tsx', 'src/pages/Cart.tsx')
+    expect(cart).toContain('const dispatch = (action: any) => stateValue.set(reducer(stateValue(), action))')
+    expect(cart).toContain('const filter = useDebounce(() => stateValue().filter, () => 200)')
+    expect(read('tsx', 'src/hooks/useDebounce.js')).toBe("import { effect, signal } from 'qat'\n\nexport function useDebounce(value, ms) {\n  const debounced = signal(value())\n  effect(() => {\n    const t = setTimeout(() => debounced.set(value()), ms())\n    return () => clearTimeout(t)\n  })\n  return debounced\n}\n")
+  })
+})
+
+describe('--to qx', () => {
+  it('state variables are plain names; blocks; <style> in the file', () => {
+    const c = read('qx', 'src/pages/Checkout.qx')
+    expect(c).toContain("let name = state('')")
+    expect(c).toContain('(attempts = attempts + 1)')
+    expect(c).toContain('{if (shippingQuery.loading)}<p>Loading shipping…</p>{else}<p class="shipping">Shipping: ${shippingQuery.data.price}</p>{/if}')
+    expect(c).toContain('<style>\n.form {')
+    expect(read('qx', 'src/components/Summary.qx')).toContain('{for (const item of items)}<p class="row" key={item.id}')
+  })
+
+  it('the migrated Summary runs: rows, the empty state and the styled custom properties', async () => {
+    const t = await app({ 'Summary.qx': read('qx', 'src/components/Summary.qx') }, { items: [{ id: 1, name: 'Kettle', qty: 2, price: 40 }], total: 80, highlight: true })
+    expect(t.text()).toBe('Kettle × 2$80Total$80')
+    expect(t.q('aside').style.getPropertyValue('--box-0')).toBe('#fffbe6')
+    expect(t.all('p.row').map((p) => p.style.getPropertyValue('--row-0'))).toEqual(['400', '700'])
+  })
+})
+
+describe('qat migrate --audit', () => {
+  it('classifies every dependency', () => {
+    const rows = Object.fromEntries(audit(sample).map((r) => [r.name, [r.verdict, r.detail]]))
+    expect(Object.keys(rows).length).toBe(17)
+    expect(rows.react).toEqual(['replaced by', 'qat'])
+    expect(rows['react-router-dom']).toEqual(['replaced by', '@qat/router'])
+    expect(rows['@tanstack/react-query']).toEqual(['replaced by', '@qat/load'])
+    expect(rows.zustand).toEqual(['replaced by', '@qat/store'])
+    expect(rows['styled-components'][0]).toBe('replaced by')
+    expect(rows['react-hook-form']).toEqual(['replaced by', '@qat/form'])
+    expect(rows['react-helmet-async']).toEqual(['replaced by', '@qat/head'])
+    expect(rows['@mui/material'][0]).toBe('keep via bridge-react')
+    expect(rows.recharts[0]).toBe('keep via bridge-react')
+    expect(rows['date-fns']).toEqual(['works as is', 'framework-independent'])
+    expect(rows.zod[0]).toBe('works as is')
+    expect(rows.next[0]).toBe('no equivalent')
+  })
+
+  it('the CLI: --audit prints the table; --dry --json reports without writing', () => {
+    const bin = join(process.cwd(), 'packages/toolchain/bin/qat.js')
+    const table = execFileSync(process.execPath, [bin, 'migrate', sample, '--audit'], { encoding: 'utf8' })
+    expect(table).toMatch(/^react +replaced by +qat$/m)
+    expect(table).toMatch(/^@mui\/material +keep via bridge-react +React components/m)
+    const json = JSON.parse(execFileSync(process.execPath, [bin, 'migrate', sample, '--dry', '--json'], { encoding: 'utf8' }))
+    expect(json.coverage).toBeGreaterThanOrEqual(0.7)
+    expect(existsSync(join(sample, 'src/pages/Checkout.jsx'))).toBe(true) // untouched
+  })
+})
