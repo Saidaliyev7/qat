@@ -72,6 +72,31 @@ describe('router', () => {
     expect(log).toEqual(['layout start', 'page start']) // both started before either finished
     expect(Date.now() - t0).toBeLessThan(150)
   })
+  it('lazy children: the table is loaded on the first visit under the prefix, behind the guard', async () => {
+    let loads = 0
+    let allowed = false
+    const table = async () => (loads++, { default: { '/': page(text('<b>admin home</b>')), '/:id': page(() => () => { const p = params(); const b = el('<b></b>'); insert(b, () => 'item ' + p.id); return b }) } })
+    const r = router({
+      '/': page(text('<p>home</p>')),
+      '/admin/**': guard(() => allowed, layout(() => () => el('<section>(<qat-outlet></qat-outlet>)</section>'), table), { redirect: '/' }),
+      '*': page(text('<p>404</p>')),
+    })
+    start(r)
+    await settle()
+    await r.navigate('/admin/3')
+    await settle()
+    expect([app(), location.pathname, loads]).toEqual(['home', '/', 0]) // the guard runs before anything is fetched
+    allowed = true
+    await r.navigate('/admin/3')
+    await settle()
+    expect([app(), loads]).toEqual(['(item 3)', 1])
+    await r.navigate('/admin')
+    await settle()
+    expect([app(), loads]).toEqual(['(admin home)', 1])
+    await r.navigate('/admin/x/y')
+    await settle()
+    expect(app()).toBe('404')
+  })
   it('a superseded navigation is aborted and never rendered', async () => {
     const aborted: string[] = []
     const rendered: string[] = []

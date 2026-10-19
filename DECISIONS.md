@@ -596,3 +596,14 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   cleanup, or page-level only. `@qat/load` with every carry-over option: 1,151 B of 1.5 kB
   (`retry: { count, delay }`, `refetch` paused while hidden, `refetchOnFocus`: +125 B; `pending()`:
   +68 B).
+
+## 2026-10-19 · Phase 4 federation budget (source: project owner, answering a stop-for-decision)
+
+- **D60 — `@qat/router` ≤ 2.7 kB** (was 2.6 kB, D44; 2,598 B before this change). `remote()` in
+  the route table needs the router to load a table lazily. Options offered, measured: generic
+  lazy child tables in the router, `layout(c, () => import('./admin/routes.js'))` under a
+  `'/admin/**'` key, with `remote()` in `@qat/federate` built on it (2,668 B, +70 B — chosen);
+  `remote()` exported by the router itself (2,701 B, +103 B); keep 2.6 kB by having `federate()`
+  fetch every remote's routes module at boot (0 B; boot then waits on every remote). The lazy table
+  loads after the route's guards run (a rejected visitor fetches nothing), replaces the route in
+  place under its prefix, and renders below the layout's outlet.

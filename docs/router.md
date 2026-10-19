@@ -41,6 +41,11 @@ render(routes, document.getElementById('app'))
 - **Layouts** render their child page into `<qat-outlet />`, and a layout instance survives
   navigations between its children (its state, its DOM). What a layout `provide`s, its pages can
   `inject`.
+- **Lazy child tables**: a layout's children can be a module whose default export is a table,
+  `layout('./layouts/admin.qx', () => import('./admin/routes.js'))` under a `'/admin/**'` key. It
+  loads on the first visit below the prefix (after the route's guard), and its routes then match
+  under `/admin`. Federation's `remote('payments', './routes')` is this, with the remote's module
+  (see [federation](federation.md)).
 - **Links are plain `<a href>`**: same-origin clicks are routed (no modifier key, no `target`,
   no `download`); `<a data-no-router>` opts out.
 

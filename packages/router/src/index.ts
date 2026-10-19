@@ -51,7 +51,7 @@ export interface Route {
 interface Def {
   _c: Loader
   _o: PageOptions
-  _k?: Table
+  _k?: Table | (() => Promise<{ default: Table }>)
   _g?: [() => unknown, string]
 }
 export type Table = Record<string, Def>
@@ -72,7 +72,8 @@ interface Level {
 }
 
 export const page = (c: Loader, o: PageOptions = {}): Def => ({ _c: c, _o: o })
-export const layout = (c: Loader, children: Table, o: PageOptions = {}): Def => ({ _c: c, _o: o, _k: children })
+/** children: a table, or a module whose default export is one (loaded on the first visit below this route's prefix, `'/admin/**'`) */
+export const layout = (c: Loader, children: Table | (() => Promise<{ default: Table }>), o: PageOptions = {}): Def => ({ _c: c, _o: o, _k: children })
 /** `check()` (sync or async) false → redirect */
 export const guard = (check: () => unknown, target: Def, o: { redirect?: string } = {}): Def => ({ ...target, _g: [check, o.redirect ?? '/'] })
 
@@ -122,7 +123,7 @@ function flatten(t: Table, prefix = '', chain: Def[] = [], out: Compiled[] = [])
     const d = t[p]
     const path = p == '*' ? p : (prefix + p).replace(/\/+/g, '/').replace(/(.)\/$/, '$1')
     const keys: string[] = []
-    if (d._k) flatten(d._k, path, [...chain, d], out)
+    if (typeof d._k == 'object') flatten(d._k, path, [...chain, d], out)
     else
       out.push({
         _path: path,
@@ -198,6 +199,9 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
     }
     try {
       for (const d of chain) if (d._g && !(await d._g[0]())) throw redirect(d._g[1])
+      // lazy children: the table goes in place of this route, under its prefix
+      const d = chain[last]
+      if (d?._k?.call) return routes.splice(routes.indexOf(r!), 1, ...flatten((d._k = (await (d._k as any)()).default as Table), r!._path.slice(0, -3), chain)), go(url, mode, missing)
       const mods = Promise.all(chain.map((d) => modOf(d._c)))
       const pre = early.get(url.href)
       early.delete(url.href)
