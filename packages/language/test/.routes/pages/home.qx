@@ -1,0 +1,11 @@
+import { to } from '../routes.js'
+export default function Home() {
+  return <nav>
+    <a href="/users/7">ok</a>
+    <a href={to.users.detail({ id: 7 })}>ok</a>
+    <a href="https://example.com">external</a>
+    <a href="#top">hash</a>
+    <a href="/userz/7">typo</a>
+    <a href={to.users.detail({})}>missing id</a>
+  </nav>
+}

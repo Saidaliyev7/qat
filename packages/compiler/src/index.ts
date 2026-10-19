@@ -24,6 +24,7 @@ export { DIAGNOSTICS, RESERVED, ENTRY, toJSON, hash }
 export { check, type CheckOptions } from './check'
 export { qx2tsx, QX_ENV, type Shadow, type CodeMapping } from './qx2tsx'
 export { isTsx, TSX_TARGETS } from './tsx'
+export { compileRoutes, type RouteInfo, type RoutesResult } from './routes'
 export type { CompileOptions, ComponentMeta, Diagnostic, SourceMap }
 
 export interface CompileResult {

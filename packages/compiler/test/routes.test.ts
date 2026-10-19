@@ -1,0 +1,45 @@
+// Typed routes (main spec §7): split points, the `to` helpers, routes.d.ts.
+import { describe, expect, it } from 'vitest'
+import { compileRoutes } from '../src/index'
+
+const src = `import { router, page, layout, guard } from '@qat/router'
+import { isAdmin } from './auth.js'
+export default router({
+  '/': page('./pages/home.qx'),
+  '/users': layout('./layouts/users.qx', {
+    '/': page('./pages/users/list.qx', { load: () => [] }),
+    '/:id': page('./pages/users/detail.qx', { keep: true, catch: './pages/error.qx' }),
+  }),
+  '/admin': guard(() => isAdmin(), page('./pages/admin.qx'), { redirect: '/' }),
+  '/files/**': page('./pages/file-browser.tsx'),
+  '*': page('./pages/404.qx'),
+})
+`
+
+describe('compileRoutes', () => {
+  const r = compileRoutes(src)
+  it('string specifiers become split points', () => {
+    expect(r.code).toContain("page(() => import('./pages/home.qx'))")
+    expect(r.code).toContain("layout(() => import('./layouts/users.qx'), {")
+    expect(r.code).toContain("catch: () => import('./pages/error.qx')")
+    expect(r.code).toContain("guard(() => isAdmin(), page(() => import('./pages/admin.qx')), { redirect: '/' })")
+  })
+  it('routes are named after their page files', () => {
+    expect(r.routes.map((x) => [x.path, x.name.join('.'), x.params])).toEqual([
+      ['/', 'home', []],
+      ['/users', 'users.list', []],
+      ['/users/:id', 'users.detail', ['id']],
+      ['/admin', 'admin', []],
+      ['/files/**', 'fileBrowser', []],
+    ])
+  })
+  it('the to helpers build paths', async () => {
+    const js = r.code.slice(r.code.indexOf('export const to'))
+    const mod = await import('data:text/javascript,' + encodeURIComponent(js))
+    expect([mod.to.home(), mod.to.users.list(), mod.to.users.detail({ id: 'a b' })]).toEqual(['/', '/users', '/users/a%20b'])
+  })
+  it('routes.d.ts types the helpers and the hrefs', () => {
+    expect(r.dts).toContain('"detail": (p: { id: string | number }) => `/users/${string}`')
+    expect(r.dts).toContain("href: `/` | `/users` | `/users/${string}` | `/admin` | `/files/${string}`")
+  })
+})

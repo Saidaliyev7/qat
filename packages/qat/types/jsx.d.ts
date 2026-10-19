@@ -147,7 +147,17 @@ export type ElementAttributes<E extends Element, Events = HTMLElementEventMap, N
     [transition: `transition:${string}`]: unknown
   }
 
-type HTMLTags = { [K in keyof HTMLElementTagNameMap]: ElementAttributes<HTMLElementTagNameMap[K]> }
+declare global {
+  /**
+   * The app's internal links, declared by the generated `routes.d.ts` (typed routes, main spec §7):
+   * `interface QatRoutes { href: '/' | `/users/${string}` }`. Without it any string is accepted.
+   */
+  interface QatRoutes {}
+}
+/** what `<a href>` takes: a route of the app, or an external, hash or query URL */
+export type QatHref = QatRoutes extends { href: infer H } ? H | `${string}:${string}` | `#${string}` | `?${string}` | `//${string}` : string
+
+type HTMLTags = { [K in keyof HTMLElementTagNameMap]: ElementAttributes<HTMLElementTagNameMap[K]> & (K extends 'a' ? { href?: QatHref | null } : {}) }
 type SVGTags = { [K in Exclude<keyof SVGElementTagNameMap, keyof HTMLElementTagNameMap>]: ElementAttributes<SVGElementTagNameMap[K], SVGElementEventMap, SVGAttributeName> }
 
 export namespace JSX {

@@ -1,3 +1,3 @@
 // `"jsxImportSource": "qat"` resolves JSX types here. Qat JSX is compiled by @qat/compiler; there is
 // no runtime `jsx()` function.
-export type { JSX, QatNode, QatEvents, Emit, EmitOptions, Expose, QatComponentResult, EventProps, BindProps, Events, Ref, Bound, ElementAttributes } from './jsx'
+export type { JSX, QatNode, QatEvents, Emit, EmitOptions, Expose, QatComponentResult, EventProps, BindProps, Events, Ref, Bound, ElementAttributes, QatHref } from './jsx'

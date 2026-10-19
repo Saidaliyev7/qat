@@ -4,7 +4,7 @@
  * `.qx` locations. Also emits `<name>.qx.d.ts`.
  */
 import { proxyCreateProgram } from '@volar/typescript'
-import { type Diagnostic, check as compilerCheck } from '@qat/compiler'
+import { type Diagnostic, check as compilerCheck, compileRoutes } from '@qat/compiler'
 import { readFileSync } from 'node:fs'
 import { dirname, relative } from 'node:path'
 import ts from 'typescript'
@@ -87,8 +87,23 @@ export function typeDiagnostics(project: Project, root: string): Diagnostic[] {
   return out
 }
 
+/** typed routes: write `routes.d.ts` next to every `routes.js` under `root`; returns the files written */
+export function generateRoutes(root: string): string[] {
+  const out: string[] = []
+  for (const f of ts.sys.readDirectory(root, ['.js'], ['**/node_modules/**', '**/dist/**'], undefined)) {
+    if (!/(^|\/)routes\.js$/.test(f)) continue
+    const { dts, routes } = compileRoutes(readFileSync(f, 'utf8'), { filename: f })
+    if (!routes.length) continue
+    const target = f.replace(/\.js$/, '.d.ts')
+    if (!ts.sys.fileExists(target) || ts.sys.readFile(target) !== dts) ts.sys.writeFile(target, dts)
+    out.push(target)
+  }
+  return out
+}
+
 /** `qat check`: compiler diagnostics (syntax, macros, lints, protocol) + TypeScript, deduplicated */
 export function checkAll(root: string, options: { lint?: Record<string, 'off' | 'warn' | 'error'>; files?: string[] } = {}): Diagnostic[] {
+  generateRoutes(root)
   const project = loadProject(root, options.files)
   const qx = project.rootNames.filter((f) => f.endsWith('.qx'))
   const sources = Object.fromEntries(qx.map((f) => [relative(root, f), readFileSync(f, 'utf8')]))

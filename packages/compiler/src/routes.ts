@@ -1,0 +1,117 @@
+/**
+ * Typed routes (main spec §7). A `routes.js`/`routes.ts` module holds the route table:
+ *
+ *   export default router({
+ *     '/': page('./pages/home.qx'),
+ *     '/users': layout('./layouts/users.qx', { '/:id': page('./pages/users/detail.qx', { … }) }),
+ *   })
+ *
+ * `compileRoutes` turns string specifiers (page, layout, `catch:`) into split points
+ * (`() => import('./pages/home.qx')`), appends the `to` helpers named after the page files
+ * (`to.users.detail({ id })` → '/users/7'), and returns `routes.d.ts`: the helpers' types and the
+ * app's hrefs, which narrow `<a href>` so `qat check` (and `tsc`) report a link to no route.
+ */
+import { parseSync } from 'oxc-parser'
+import type { Node } from './ast'
+
+export interface RouteInfo {
+  /** full pattern, e.g. '/users/:id' */
+  path: string
+  /** the page module specifier */
+  file: string
+  /** the helper's path under `to`, from the file name: ['users', 'detail'] */
+  name: string[]
+  params: string[]
+}
+
+export interface RoutesResult {
+  code: string
+  dts: string
+  routes: RouteInfo[]
+}
+
+const ROUTE_FNS = new Set(['page', 'layout', 'guard', 'remote'])
+
+export function compileRoutes(source: string, options: { filename?: string } = {}): RoutesResult {
+  const file = options.filename ?? 'routes.js'
+  const r = parseSync(file, source, { lang: /\.ts$/.test(file) ? 'ts' : 'js' })
+  const edits: [number, number, string][] = []
+  const routes: RouteInfo[] = []
+  const lazy = (n: Node | undefined) => {
+    if (n?.type === 'Literal' && typeof n.value === 'string') edits.push([n.start, n.end, `() => import(${source.slice(n.start, n.end)})`])
+  }
+  const join = (a: string, b: string) => (b === '*' ? b : (a + b).replace(/\/+/g, '/').replace(/(.)\/$/, '$1'))
+
+  const table = (obj: Node, prefix: string) => {
+    for (const prop of obj.properties as Node[]) {
+      if (prop.type !== 'Property') continue
+      const key = prop.key.type === 'Literal' ? String(prop.key.value) : prop.key.name
+      def(prop.value, join(prefix, key))
+    }
+  }
+  const def = (call: Node, path: string): void => {
+    if (call?.type !== 'CallExpression' || call.callee.type !== 'Identifier' || !ROUTE_FNS.has(call.callee.name)) return
+    const [first, second, third] = call.arguments as Node[]
+    const fn = call.callee.name
+    if (fn === 'guard') return def(second, path)
+    if (fn === 'remote') return
+    lazy(first)
+    const opts = fn === 'layout' ? third : second
+    if (opts?.type === 'ObjectExpression') for (const p of opts.properties) if (p.type === 'Property' && (p.key.name ?? p.key.value) === 'catch') lazy(p.value)
+    if (fn === 'layout' && second?.type === 'ObjectExpression') return table(second, path)
+    if (fn === 'page' && first?.type === 'Literal' && path !== '*') {
+      const spec = String(first.value)
+      const name = spec
+        .replace(/^.*?pages\//, '')
+        .replace(/\.(qx|[jt]sx?)$/, '')
+        .split('/')
+        .map((s) => s.replace(/[^\w$]+(\w)/g, (_, c) => c.toUpperCase()).replace(/^(\d)/, '_$1'))
+      routes.push({ path, file: spec, name, params: [...path.matchAll(/:(\w+)/g)].map((m) => m[1]) })
+    }
+  }
+
+  const walk = (n: any) => {
+    if (!n || typeof n !== 'object') return
+    if (Array.isArray(n)) return n.forEach(walk)
+    if (n.type === 'CallExpression' && n.callee.type === 'Identifier' && n.callee.name === 'router' && n.arguments[0]?.type === 'ObjectExpression') return table(n.arguments[0], '')
+    for (const k in n) if (k !== 'parent' && typeof n[k] === 'object') walk(n[k])
+  }
+  walk(r.program)
+
+  let code = source
+  for (const [s, e, t] of edits.sort((a, b) => b[0] - a[0])) code = code.slice(0, s) + t + code.slice(e)
+
+  // to.* helpers: a tree of functions building paths
+  const tree: any = {}
+  for (const rt of routes) {
+    let o = tree
+    rt.name.slice(0, -1).forEach((k) => (o = o[k] ??= {}))
+    o[rt.name[rt.name.length - 1]] = rt
+  }
+  const pathExpr = (rt: RouteInfo) =>
+    '`' + rt.path.replace(/\/\*\*$/, '').replace(/[`$\\]/g, '\\$&').replace(/:(\w+)/g, (_, k) => '${encodeURIComponent(p.' + k + ')}') + '`'
+  const js = (o: any, depth: number): string => {
+    const pad = '  '.repeat(depth)
+    return '{\n' + Object.entries(o).map(([k, v]: [string, any]) => `${pad}  ${JSON.stringify(k)}: ${'path' in v ? `(${v.params.length ? 'p' : ''}) => ${pathExpr(v)}` : js(v, depth + 1)},\n`).join('') + pad + '}'
+  }
+  const typeOf = (rt: RouteInfo) => '`' + rt.path.replace(/\/\*\*$/, '/${string}').replace(/:(\w+)/g, '${string}') + '`'
+  const ts = (o: any, depth: number): string => {
+    const pad = '  '.repeat(depth)
+    return '{\n' + Object.entries(o).map(([k, v]: [string, any]) => `${pad}  ${JSON.stringify(k)}: ${'path' in v ? `(${v.params.length ? `p: { ${v.params.map((x: string) => `${x}: string | number`).join('; ')} }` : ''}) => ${typeOf(v)}` : ts(v, depth + 1)}\n`).join('') + pad + '}'
+  }
+  code += `\n/** typed links, generated from the route table (\`to.users.detail({ id })\`) */\nexport const to = ${js(tree, 0)}\n`
+  const hrefs = [...new Set(routes.map(typeOf))].join(' | ') || 'never'
+  const dts = `// Generated by @qat/compiler from ${file.replace(/^.*\//, '')}: do not edit.
+declare const routes: import('@qat/router').Router
+export default routes
+/** typed links: \`to.users.detail({ id })\` */
+export declare const to: ${ts(tree, 0)}
+declare global {
+  /** the app's internal links: \`<a href>\` takes one of these (or an external / hash / query URL) */
+  interface QatRoutes {
+    href: ${hrefs}
+  }
+}
+`
+  return { code, dts, routes }
+}
