@@ -34,7 +34,7 @@ export function instrument(code) {
   return n ? `import { hot as __qat_hot } from '/@qat/hmr.js';` + out : code
 }
 
-export function createTransformer({ root, env, hmr = false, lint, plugins = null }) {
+export function createTransformer({ env, hmr = false, lint, plugins = null }) {
   const cache = new Map()
   const self = { env }
   let compiler

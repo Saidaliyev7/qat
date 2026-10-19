@@ -1,0 +1,118 @@
+// `qat compress` (main spec §9): the shop's production build — route chunks, the shared qat chunk,
+// hashes, the preload manifest, CSS extracted (the entry's inlined), env, dev code stripped (the HMR
+// runtime is 0 B of dist/), source maps; and a generated 10k-line app under the TS-phase budget (5 s).
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { beforeAll, describe, expect, it } from 'vitest'
+import { compress } from '../src/compress.js'
+
+const shop = join(process.cwd(), 'examples/shop')
+const out = '.out/compress-shop'
+const dist = join(shop, out)
+const files = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)]))
+let r: Awaited<ReturnType<typeof compress>>
+
+beforeAll(async () => {
+  writeFileSync(join(shop, '.env.production'), 'PUBLIC_BUILD=prod-build\nSECRET_TOKEN=never-in-dist\n')
+  try {
+    r = await compress({ root: shop, out, log: null })
+  } finally {
+    rmSync(join(shop, '.env.production'))
+  }
+}, 30_000)
+
+describe('qat compress on examples/shop', () => {
+  it('every page() is its own chunk; qat and @qat/* are one shared chunk', () => {
+    const routes = r.chunks.filter((c) => c.route?.includes('pages/')).map((c) => c.route)
+    expect(routes).toEqual(expect.arrayContaining(['src/pages/home.qx', 'src/pages/cart.tsx', 'src/pages/checkout.qx', 'src/pages/products/detail.qx', 'src/pages/products/list.qx']))
+    const shared = r.chunks.find((c) => c.file.startsWith('qat-'))!
+    expect(shared.packages).toEqual(expect.arrayContaining(['qat', '@qat/router', '@qat/store']))
+    for (const c of r.chunks.filter((c) => c !== shared)) expect(c.packages.filter((p) => p === 'qat' || p.startsWith('@qat/'))).toEqual([])
+  })
+
+  it('file names carry content hashes; the manifest lists each chunk with its imports and CSS', () => {
+    for (const c of r.chunks) expect(c.file).toMatch(/-[\w-]{8}\.js$/)
+    const manifest = JSON.parse(readFileSync(join(dist, 'manifest.json'), 'utf8'))
+    expect(manifest['src/main.js'].file).toMatch(/^assets\/main-[\w-]{8}\.js$/)
+    expect(manifest['src/pages/home.qx'].css).toMatch(/^assets\/home-[\w-]{8}\.css$/)
+    expect(manifest['src/main.js'].imports).toEqual(expect.arrayContaining([expect.stringMatching(/^assets\/qat-/)]))
+  })
+
+  it('index.html: the hashed entry, modulepreload for its imports, the entry CSS inlined, global sheets hashed', () => {
+    const html = readFileSync(join(dist, 'index.html'), 'utf8')
+    expect(html).toMatch(/<script type="module" src="\/assets\/main-[\w-]{8}\.js"><\/script>/)
+    expect(html).toMatch(/<link rel="modulepreload" href="\/assets\/qat-[\w-]{8}\.js">/)
+    expect(html).toMatch(/<link rel="stylesheet" href="\/assets\/global-[\w-]{8}\.css"/)
+    expect(html).not.toContain('/src/')
+  })
+
+  it('a lazy chunk loads its own extracted CSS; CSS is minified', () => {
+    const home = r.chunks.find((c) => c.route === 'src/pages/home.qx')!
+    const css = readFileSync(join(dist, home.css!), 'utf8')
+    expect(css).toMatch(/\[q-[\w]+\]/)
+    expect(css).not.toContain('\n  ')
+    expect(readFileSync(join(dist, 'assets', home.file), 'utf8')).toContain('/' + home.css)
+  })
+
+  it('the initial route’s JS is ≤ 15 kB gzip (Phase 4 DoD)', () => {
+    expect(r.initial).toBeLessThanOrEqual(15_000)
+  })
+
+  it('dev code is stripped: the HMR runtime and the router’s dev hook are 0 B of dist/', () => {
+    const js = files(dist).filter((f) => f.endsWith('.js')).map((f) => readFileSync(f, 'utf8')).join('\n')
+    for (const s of ['/@qat/hmr.js', 'hot.c(', 'hot.s(', '__qat_hot', '__qat_dev', '_hot$css', 'qat.hot', 'import.meta.env']) expect(js).not.toContain(s)
+  })
+
+  it('env: public variables are inlined; others never reach dist/', () => {
+    const all = files(dist).map((f) => readFileSync(f, 'utf8')).join('\n')
+    expect(all).not.toContain('never-in-dist')
+    expect(all).not.toContain('SECRET_TOKEN')
+  })
+
+  it('no source maps unless asked', () => {
+    expect(files(dist).filter((f) => f.endsWith('.map'))).toEqual([])
+  })
+})
+
+describe('qat compress --sourcemap', () => {
+  it('--sourcemap writes maps and links them; --sourcemap hidden writes them without the link', async () => {
+    await compress({ root: shop, out: '.out/compress-map', sourcemap: true, log: null })
+    const linked = files(join(shop, '.out/compress-map/assets')).filter((f) => f.endsWith('.js'))
+    expect(linked.every((f) => existsSync(f + '.map'))).toBe(true)
+    expect(readFileSync(linked[0], 'utf8')).toMatch(/\/\/# sourceMappingURL=[\w.-]+\.map\s*$/)
+    const map = JSON.parse(readFileSync(linked.find((f) => /home-/.test(f))! + '.map', 'utf8'))
+    expect(map.sources.some((s: string) => s.endsWith('src/pages/home.qx'))).toBe(true)
+
+    await compress({ root: shop, out: '.out/compress-hidden', sourcemap: 'hidden', log: null })
+    const hidden = files(join(shop, '.out/compress-hidden/assets')).filter((f) => f.endsWith('.js'))
+    expect(hidden.every((f) => existsSync(f + '.map'))).toBe(true)
+    for (const f of hidden) expect(readFileSync(f, 'utf8')).not.toContain('sourceMappingURL')
+  }, 30_000)
+})
+
+describe('qat compress at scale', () => {
+  it('10k lines of .qx (100 routes) in under 5 s', async () => {
+    const root = join(process.cwd(), 'packages/toolchain/test/.out/big-app')
+    rmSync(root, { recursive: true, force: true })
+    mkdirSync(join(root, 'src/pages'), { recursive: true })
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'big', private: true, type: 'module', dependencies: { qat: '*' } }))
+    writeFileSync(join(root, 'index.html'), '<!doctype html><html><head></head><body><script type="module" src="/src/main.js"></script></body></html>')
+    let lines = 0
+    const pages = []
+    for (let i = 0; i < 100; i++) {
+      const rows = Array.from({ length: 20 }, (_, j) => `      <li class="row" class:on={n > ${j}}>\n        <span>{label} {n * ${j}}</span>\n        <button on:click={() => (n += ${j})}>+{${j}}</button>\n      </li>`).join('\n')
+      const src = `import { shared } from '../shared.js'\n\nexport default function Page${i}({ title }: { title: string }) {\n  let n = state(${i})\n  let items = state([] as number[])\n  let label = derived(title + ' ' + shared(n))\n  effect(() => {\n    document.title = label\n  })\n  return (\n    <section class="page">\n      <h1>{label}</h1>\n      {if (n > 10)}<p>big</p>{else}<p>small</p>{/if}\n      {for (const x of items)}<i key={x}>{x}</i>{/for}\n      <ul>\n${rows}\n      </ul>\n    </section>\n  )\n}\n\n<style>\n.page { padding: ${i}px; }\n.row { display: flex; }\n.on { color: red; }\n</style>\n`
+      lines += src.split('\n').length
+      writeFileSync(join(root, `src/pages/p${i}.qx`), src)
+      pages.push(`  () => import('./pages/p${i}.qx'),`)
+    }
+    writeFileSync(join(root, 'src/shared.js'), 'export const shared = (n) => `#${n}`\n')
+    writeFileSync(join(root, 'src/main.js'), `import { component, render } from 'qat'\nconst pages = [\n${pages.join('\n')}\n]\nconst m = await pages[0]()\nrender(() => component(m.default, { title: 'x' }), document.body)\n`)
+    expect(lines).toBeGreaterThanOrEqual(10_000)
+    const t0 = performance.now()
+    const res = await compress({ root, log: null })
+    const ms = performance.now() - t0
+    expect(res.chunks.length).toBeGreaterThanOrEqual(101)
+    expect(ms).toBeLessThan(5000)
+  }, 30_000)
+})

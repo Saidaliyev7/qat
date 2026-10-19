@@ -19,3 +19,4 @@ examples/shop/dist
 examples/shop/test-results
 examples/shop/playwright-report
 examples/shop/src/routes.d.ts
+examples/shop/.out

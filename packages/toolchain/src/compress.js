@@ -74,12 +74,15 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       const css = chunk.moduleIds.map((m) => moduleCSS.get(m.split('?')[0])).filter(Boolean).join('\n')
       if (!css) return null
       const name = `assets/${chunk.name}-${hash8(css)}.css`
-      chunkCSS.set(chunk.fileName, { name, css })
+      // (file names are not final yet here: keyed by the chunk's modules)
+      chunkCSS.set(chunkKey(chunk), { name, css })
       if (chunk.isEntry) return null // inlined into index.html
       return `(function(h){if(!document.querySelector('link[href="'+h+'"]')){var l=document.createElement('link');l.rel='stylesheet';l.href=h;document.head.append(l)}})(${JSON.stringify('/' + name)});\n` + code
     },
   }
   const chunkCSS = new Map()
+  const chunkKey = (c) => c.moduleIds.join('\n')
+  const cssOf = (c) => chunkCSS.get(chunkKey(c))
 
   /** <style lang="scss|postcss"> and Tailwind @apply: preprocess before the compiler scopes it */
   async function preprocessStyle(code, file) {
@@ -126,12 +129,12 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   // index.html: hashed entry, modulepreload for what it imports, the entry route's CSS inlined, global sheets hashed
   let page = html
   const manifest = {}
-  for (const c of chunks) manifest[c.facadeModuleId ? relative(root, c.facadeModuleId) : c.fileName] = { file: 'assets/' + c.fileName, imports: c.imports.map((i) => 'assets/' + i), dynamicImports: c.dynamicImports.map((i) => 'assets/' + i), css: chunkCSS.get(c.fileName)?.name }
+  for (const c of chunks) manifest[c.facadeModuleId ? relative(root, c.facadeModuleId) : c.fileName] = { file: 'assets/' + c.fileName, imports: c.imports.map((i) => 'assets/' + i), dynamicImports: c.dynamicImports.map((i) => 'assets/' + i), css: cssOf(c)?.name }
   for (const s of scripts) {
     const chunk = chunks.find((c) => c.isEntry && c.facadeModuleId === join(root, s.src))
     if (!chunk) continue
     const preload = chunk.imports.map((i) => `<link rel="modulepreload" href="/assets/${i}">`).join('')
-    const inline = chunkCSS.get(chunk.fileName)
+    const inline = cssOf(chunk)
     page = page.replace(s.tag, `${inline ? `<style>${await finishCSS(inline.css)}</style>` : ''}${preload}<script type="module" src="/assets/${chunk.fileName}"></script>`)
   }
   for (const st of styles) {
@@ -149,7 +152,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   // public/ is copied as it is
   if (existsSync(join(root, 'public'))) copyDir(join(root, 'public'), outDir)
 
-  const report = sizes(outDir, chunks, chunkCSS, manifest, root)
+  const report = sizes(outDir, chunks, cssOf, manifest, root)
   const ms = performance.now() - t0
   log?.(`qat compress → ${relative(root, outDir) || '.'}/ in ${(ms / 1000).toFixed(2)} s: ${chunks.length} chunks, initial JS ${(report.initial / 1000).toFixed(2)} kB gzip`)
   if (analyze) log?.(analysis(report))
@@ -157,14 +160,14 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
 }
 
 /** gzip sizes per chunk, the initial route's JS, and which packages each chunk holds */
-function sizes(outDir, chunks, chunkCSS, manifest, root) {
+function sizes(outDir, chunks, cssOf, manifest, root) {
   const gz = (file) => gzipSync(readFileSync(join(outDir, 'assets', file))).length
   const rows = chunks.map((c) => ({
     file: c.fileName,
     entry: c.isEntry,
     route: c.facadeModuleId && !c.isEntry ? relative(root, c.facadeModuleId) : null,
     gzip: gz(c.fileName),
-    css: chunkCSS.get(c.fileName)?.name ?? null,
+    css: cssOf(c)?.name ?? null,
     packages: [...new Set(c.moduleIds.map((m) => /node_modules[\\/]((?:@[^\\/]+[\\/])?[^\\/]+)|packages[\\/]([^\\/]+)[\\/]/.exec(m)).filter(Boolean).map((m) => (m[1] ?? (m[2] === 'qat' ? 'qat' : '@qat/' + m[2])).replace('\\', '/')))],
     imports: c.imports,
   }))

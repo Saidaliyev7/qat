@@ -207,3 +207,10 @@ test('compound Tabs: keyboard selection, ARIA, controlled and uncontrolled', asy
   const panel = page.getByRole('tabpanel')
   await expect(panel).toHaveAttribute('aria-labelledby', await page.getByRole('tab', { name: 'Reviews' }).getAttribute('id'))
 })
+
+test('scoped component styles apply (the entry route’s inlined, a lazy route’s loaded with its chunk)', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('.likes .count')).toHaveCSS('font-weight', '600')
+  await page.locator('header a', { hasText: 'Products' }).click()
+  await expect(page.locator('.catalog')).toHaveCSS('display', 'grid')
+})
