@@ -27,6 +27,7 @@ export function createHMR({ root, tx, send: post, hmr, reloadEnv }) {
   const served = new Map() // module file → the code the page last got
   const sheets = new Set() // stylesheets the page uses
   const stamps = new Map() // stylesheet → mtime of the version sent
+  const deps = new Map() // file → stylesheets a plugin built from it (Tailwind scans sources: addWatchFile)
   const rel = (f) => f.slice(root.length).replaceAll('\\', '/')
   const target = (spec, from) => (spec.startsWith('/') ? join(root, spec) : resolve(dirname(from), spec)).split('?')[0]
   let queue = Promise.resolve()
@@ -84,6 +85,8 @@ export function createHMR({ root, tx, send: post, hmr, reloadEnv }) {
       if (/\.env/.test(file)) reloadEnv()
       return send({ kind: 'reload', file: rel(file) })
     }
+    // a stylesheet generated from this file (its classes) is rebuilt
+    for (const sheet of deps.get(file) ?? []) if (sheet !== file && sheets.has(sheet)) versions.set(sheet, t), send({ kind: 'css', file: rel(sheet), t })
     if (sheets.has(file)) {
       const m = statMs(file)
       if (stamps.get(file) === m) return
@@ -116,6 +119,12 @@ export function createHMR({ root, tx, send: post, hmr, reloadEnv }) {
     record,
     versioned,
     sheet: (file) => (sheets.add(file), follow(file)),
+    depend(dep, id) {
+      const sheet = id?.split('?')[0]
+      if (!sheet || !/\.(css|scss|sass)$/.test(sheet) || !existsSync(dep)) return
+      if (!deps.has(dep)) deps.set(dep, new Set())
+      deps.get(dep).add(sheet)
+    },
     change,
     close: () => watchers.forEach((w) => w.close()),
   }

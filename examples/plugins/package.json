@@ -1,0 +1,33 @@
+{
+  "name": "plugins-example",
+  "private": true,
+  "type": "module",
+  "description": "Vite plugins, unmodified, in qat dev and qat compress: Tailwind CSS v4 (@tailwindcss/vite) and icons (unplugin-icons). vite is installed only because @tailwindcss/vite imports it (a peer); qat does not run it.",
+  "scripts": {
+    "dev": "qat dev",
+    "compress": "qat compress"
+  },
+  "qat": {
+    "plugins": [
+      "@tailwindcss/vite",
+      [
+        "unplugin-icons/vite",
+        {
+          "compiler": "raw"
+        }
+      ]
+    ]
+  },
+  "dependencies": {
+    "qat": "workspace:*"
+  },
+  "devDependencies": {
+    "@qat/toolchain": "workspace:*",
+    "@tailwindcss/vite": "4.3.3",
+    "tailwindcss": "4.3.3",
+    "unplugin-icons": "24.0.0",
+    "@iconify-json/lucide": "1.2.146",
+    "@playwright/test": "1.64.1",
+    "vite": "8.3.4"
+  }
+}

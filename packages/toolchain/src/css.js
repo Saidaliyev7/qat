@@ -26,7 +26,7 @@ export async function css(text, file, { root, lang = /\.(scss|sass)$/.exec(file)
     out = (await (sass.compileStringAsync ?? sass.default.compileStringAsync)(out, { syntax: lang === 'sass' ? 'indented' : 'scss', loadPaths: [dirname(file)], url: pathToFileURL(file) })).css
   } else if (lang === 'postcss') out = await postcss(root, out, file)
   if (out.includes('@apply')) out = await tailwindApply(root, out, file)
-  if (plugins) out = (await plugins.transformCSS?.(out, file)) ?? out
+  if (plugins) out = await plugins.css(out, file)
   return out
 }
 

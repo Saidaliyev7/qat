@@ -26,7 +26,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   const { compile, compileRoutes, checkEnv } = await import('@qat/compiler')
   const { css: processCSS, finish: finishCSS } = await import('./css.js')
   const { createPlugins } = await import('./plugins.js')
-  const user = await createPlugins(root, { command: 'build', mode })
+  const user = await createPlugins(root, { command: 'build', mode, env: env.client })
   const html = readFileSync(join(root, 'index.html'), 'utf8')
   const { scripts, styles } = htmlEntries(html)
   const input = Object.fromEntries(scripts.map((s, i) => [basename(s.src).replace(/\.\w+$/, '') + (i ? i : ''), join(root, s.src)]))
@@ -46,7 +46,8 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
         const ref = this.emitFile({ type: 'asset', name: basename(file), source: readFileSync(file) })
         return `export default import.meta.ROLLUP_FILE_URL_${ref}`
       }
-      let code = (await user.load(file)) ?? (existsSync(file) ? readFileSync(file, 'utf8') : null)
+      // (user plugins' own resolveId/load/transform run in Rolldown; stylesheets go through css())
+      let code = existsSync(file) ? readFileSync(file, 'utf8') : null
       if (code === null) return null
       if (/\.(qx|tsx|jsx)$/.test(file) || /\.qx\.(ts|js)$/.test(file)) {
         code = await preprocessStyle(code, file)
@@ -65,9 +66,6 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
         if (file.endsWith('.ts')) return { code, moduleType: 'ts' }
       } else return null
       return { code, moduleType: 'js' }
-    },
-    async transform(code, id) {
-      return (await user.transform(code, id.split('?')[0])) ?? null
     },
     // per chunk: its modules' CSS as one hashed file; a lazy chunk loads its own
     renderChunk(code, chunk) {

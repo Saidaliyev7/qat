@@ -1,8 +1,11 @@
 // Per-file transforms for `qat dev` (main spec §9): `.qx`/`.tsx`/`.jsx` through @qat/compiler,
 // `routes.js` through compileRoutes, `.ts` through esbuild (types stripped), CSS and assets imported
 // from JS as small modules. Results are cached by file and mtime.
-import { readFileSync, statSync, writeFileSync } from 'node:fs'
-import { extname } from 'node:path'
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { extname, join } from 'node:path'
+
+/** import specifiers that are neither relative, absolute nor URLs */
+const BARE = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)(['"])((?![./]|[a-z]+:)[^'"\n]+)\2/g
 
 export class TransformError extends Error {
   constructor(file, diagnostics) {
@@ -34,7 +37,7 @@ export function instrument(code) {
   return n ? `import { hot as __qat_hot } from '/@qat/hmr.js';` + out : code
 }
 
-export function createTransformer({ env, hmr = false, lint, plugins = null }) {
+export function createTransformer({ root, env, hmr = false, lint, plugins = null }) {
   const cache = new Map()
   const self = { env }
   let compiler
@@ -47,6 +50,7 @@ export function createTransformer({ env, hmr = false, lint, plugins = null }) {
     let code = readFileSync(file, 'utf8')
     let result
     if (plugins) code = (await plugins.load(file)) ?? code
+    if (plugins) code = (await plugins.transform(code, file, 'pre')) ?? code
     const ext = extname(file)
     if (ext === '.qx' || ext === '.tsx' || ext === '.jsx' || /\.qx\.(ts|js)$/.test(file)) {
       const { compile } = await load()
@@ -74,13 +78,36 @@ export function createTransformer({ env, hmr = false, lint, plugins = null }) {
       result = { code: hmr && !file.includes('node_modules') ? instrument(code) : code }
     }
     if (plugins) result.code = (await plugins.transform(result.code, file)) ?? result.code
+    if (plugins) result.code = await resolveSpecs(result.code, file)
     result.code = envPrelude(rewriteImports(result.code), self.env.client)
     cache.set(file, { mtime, result })
     return result
   }
 
+  /** bare specifiers a plugin resolves (virtual modules: `~icons/…`) → served URLs */
+  async function resolveSpecs(code, file) {
+    if (!plugins.list.some((p) => p.resolveId)) return code
+    const found = new Map()
+    for (const [, , , spec] of code.matchAll(BARE)) if (!found.has(spec)) found.set(spec, await plugins.resolveId(spec, file))
+    return code.replace(BARE, (m, pre, q, spec) => {
+      const id = found.get(spec)
+      if (!id) return m
+      const url = id.startsWith(root + '/') && existsSync(id.split('?')[0]) ? id.slice(root.length) : '/@id/' + id.replace(/^\0/, '__x00__')
+      return `${pre}${q}${url}${q}`
+    })
+  }
+
+  /** a module only plugins can produce (`/@id/<id>`) */
+  async function virtual(id) {
+    const code = await plugins?.load(id)
+    if (code == null) return null
+    const out = (await plugins.transform(code, id)) ?? code
+    return envPrelude(rewriteImports(await resolveSpecs(out, join(root, 'index.html'))), self.env.client)
+  }
+
   return Object.assign(self, {
     transform,
+    virtual,
     cache,
     invalidate: (file) => cache.delete(file),
     /** after .env changed: new values, every module transformed again */

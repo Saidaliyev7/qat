@@ -31,25 +31,39 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
     } catch {}
   })()
   const { createPlugins } = await import('./plugins.js')
-  const plugins = await createPlugins(root, { command: 'serve', mode })
+  const plugins = await createPlugins(root, { command: 'serve', mode, env: env.client, onWatch: (dep, id) => hot?.depend(dep, id) })
+  const { css: processCSS } = await import('./css.js')
+  const stylesheet = (file) => processCSS(readFileSync(file, 'utf8'), file, { root, plugins })
   const tx = createTransformer({ root, env, hmr, lint, plugins })
   const clients = new Set()
+  let hot
   // file changes → HMR messages (or full reloads), see hmr.js
   const { createHMR } = await import('./hmr.js')
-  const hot = createHMR({ root, tx, send: (m) => send(m), hmr, reloadEnv: () => ((env = loadEnv(root, mode)), writeEnvTypes(root, env), tx.setEnv(env)) })
+  hot = createHMR({ root, tx, send: (m) => send(m), hmr, reloadEnv: () => ((env = loadEnv(root, mode)), writeEnvTypes(root, env), tx.setEnv(env)) })
   const send = (msg) => {
     const data = JSON.stringify(msg)
     for (const c of clients) c.send(data)
   }
 
   const routes = proxy.map((p) => (typeof p === 'string' ? p.split('=') : [p.path, p.target]))
+  const middlewares = []
   const server = createServer(async (req, res) => {
+    // Vite plugins' configureServer middlewares first
+    for (const [prefix, fn] of middlewares) {
+      if (!req.url.startsWith(prefix)) continue
+      const next = await new Promise((r) => (res.once('finish', () => r(false)), fn(req, res, (e) => r(e ?? true))))
+      if (next !== true) return next ? res.writeHead(500).end(String(next)) : undefined
+    }
     const url = new URL(req.url, 'http://x')
     const path = decodeURIComponent(url.pathname)
     const fwd = routes.find(([prefix]) => path.startsWith(prefix))
     if (fwd) return forward(req, res, fwd[1])
     try {
       if (path === '/@qat/hmr.js') return send200(res, '.js', readFileSync(CLIENT, 'utf8').replace('__QAT_HMR__', JSON.stringify(hmr && !url.searchParams.has('reload'))))
+      if (path.startsWith('/@id/')) {
+        const code = await tx.virtual(path.slice(5).replace(/^__x00__/, '\0') + url.search)
+        return code == null ? notFound(res) : send200(res, '.js', code)
+      }
       if (path.startsWith('/@deps/')) return send200(res, '.js', readFileSync(join(root, 'node_modules/.qat/deps', path.slice(7))))
       if (path.startsWith('/@modules/')) {
         const f = moduleFile(pkgs, path)
@@ -65,7 +79,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
         hot.record(file, code)
         return send200(res, '.js', hot.versioned(file, code), true)
       }
-      if (isFile && /\.(css|scss|sass)$/.test(file)) return hot.sheet(file), send200(res, '.css', await plugins.css(readFileSync(file, 'utf8'), file))
+      if (isFile && /\.(css|scss|sass)$/.test(file)) return hot.sheet(file), send200(res, '.css', await stylesheet(file))
       if (isFile && extname(file) !== '.html') return send200(res, extname(file), readFileSync(file))
       // pages: index.html for anything else (single-page fallback)
       const html = isFile ? file : join(root, 'index.html')
@@ -85,7 +99,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   async function importModule(file, path) {
     if (/\.(css|scss|sass)$/.test(file)) {
       hot.sheet(file)
-      const css = await plugins.css(readFileSync(file, 'utf8'), file)
+      const css = await stylesheet(file)
       return `const id = ${JSON.stringify(path)}\nlet s = document.querySelector(\`style[data-qat-css="\${id}"]\`)\nif (!s) (s = document.createElement('style')), s.setAttribute('data-qat-css', id), document.head.append(s)\ns.textContent = ${JSON.stringify(css)}\nexport default ${JSON.stringify(css)}\n`
     }
     if (file.endsWith('.json')) return `export default ${readFileSync(file, 'utf8')}\n`
@@ -95,6 +109,18 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   const watcher = watch(root, { recursive: true }, (_, name) => {
     if (!name || /(^|[\\/])(node_modules|\.git|dist)([\\/]|$)/.test(name) || /routes\.d\.ts$|env\.d\.ts$/.test(name)) return
     hot.change(join(root, name))
+  })
+
+  await plugins.configureServer({
+    config: plugins.config,
+    httpServer: server,
+    middlewares: { use: (a, b) => middlewares.push(typeof a === 'string' ? [a, b] : ['/', a]) },
+    watcher: { on() {}, add() {}, unwatch() {} },
+    ws: { send: (m) => m?.type === 'full-reload' && send({ kind: 'reload' }), on() {} },
+    hot: { send: (m) => m?.type === 'full-reload' && send({ kind: 'reload' }), on() {} },
+    moduleGraph: { getModulesByFile: () => undefined, getModuleById: () => undefined, invalidateModule() {}, idToModuleMap: new Map() },
+    environments: {},
+    restart() {},
   })
 
   // the page's channel (with --no-hmr it only carries reloads and errors)
