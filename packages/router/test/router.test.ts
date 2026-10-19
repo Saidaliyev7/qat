@@ -1,0 +1,237 @@
+// @vitest-environment happy-dom
+import { effect, insert, onCleanup, render, signal, template } from 'qat'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { guard, layout, notFound, page, params, query, redirect, router } from '../src'
+
+const wait = (ms = 0) => new Promise((r) => setTimeout(r, ms))
+/** navigations commit in a background task (transition): let them settle */
+const settle = async () => {
+  for (let i = 0; i < 6; i++) await wait(5)
+}
+const el = (html: string) => template(html)() as Element
+/** a loader for a component rendering `html` */
+const text = (html: string) => () => () => el(html)
+let dispose: (() => void) | undefined
+const start = (r: ReturnType<typeof router>) => (dispose = render(r, document.getElementById('app')!))
+const app = () => document.getElementById('app')!.textContent
+const click = (href: string) => (document.querySelector(`a[href="${href}"]`) as HTMLElement).click()
+
+beforeEach(() => {
+  document.body.innerHTML = '<div id="app"></div>'
+  history.replaceState(null, '', '/')
+})
+afterEach(() => dispose?.())
+
+describe('router', () => {
+  it('renders the matching page, follows links, and goes back on popstate', async () => {
+    start(router({ '/': page(text('<p>home <a href="/about">about</a></p>')), '/about': page(text('<p>about</p>')) }))
+    await settle()
+    expect(app()).toBe('home about')
+    click('/about')
+    await settle()
+    expect([app(), location.pathname]).toEqual(['about', '/about'])
+    history.back()
+    await wait(20)
+    dispatchEvent(new PopStateEvent('popstate'))
+    await settle()
+    expect(app()).toBe('home about')
+  })
+  it('a layout renders its child into <qat-outlet> and survives navigations between children', async () => {
+    let setups = 0
+    const Shell = () => (setups++, el('<main>[<qat-outlet></qat-outlet>]</main>'))
+    const r = router({ '/users': layout(() => Shell, { '/': page(text('<b>list</b>')), '/:id': page(() => () => { const p = params(); const b = el('<b></b>'); insert(b, () => 'user ' + p.id); return b }) }) })
+    history.replaceState(null, '', '/users')
+    start(r)
+    await settle()
+    expect(app()).toBe('[list]')
+    await r.navigate('/users/7')
+    await settle()
+    expect(app()).toBe('[user 7]')
+    expect(setups).toBe(1)
+  })
+  it('route loads: data as a prop, the chain in parallel, parent() for sequential', async () => {
+    const t0 = Date.now()
+    const log: string[] = []
+    const Page = (props: { data: { user: string; org: string } }) => el(`<p>${props.data.user}@${props.data.org}</p>`)
+    const r = router({
+      '/o': layout(() => () => el('<div><qat-outlet></qat-outlet></div>'), {
+        '/:id': page(() => Page, {
+          load: async ({ params: p, parent }) => {
+            log.push('page start')
+            await wait(30)
+            return { user: p.id, org: ((await parent()) as { org: string }).org }
+          },
+        }),
+      }, { load: async () => (log.push('layout start'), await wait(30), { org: 'acme' }) }),
+    })
+    history.replaceState(null, '', '/o/ann')
+    start(r)
+    await wait(80)
+    await settle()
+    expect(app()).toBe('ann@acme')
+    expect(log).toEqual(['layout start', 'page start']) // both started before either finished
+    expect(Date.now() - t0).toBeLessThan(150)
+  })
+  it('a superseded navigation is aborted and never rendered', async () => {
+    const aborted: string[] = []
+    const rendered: string[] = []
+    const slow = (name: string, ms: number) =>
+      page(() => () => (rendered.push(name), el(`<p>${name}</p>`)), {
+        load: ({ signal: s }) => new Promise((res) => (s.addEventListener('abort', () => aborted.push(name)), setTimeout(res, ms))),
+      })
+    const r = router({ '/': page(text('<p>home</p>')), '/a': slow('a', 40), '/b': slow('b', 5) })
+    start(r)
+    await settle()
+    r.navigate('/a')
+    await wait(5)
+    r.navigate('/b')
+    await wait(60)
+    await settle()
+    expect([app(), aborted, rendered]).toEqual(['b', ['a'], ['b']])
+  })
+  it('redirect() and notFound() from loads and guards', async () => {
+    const r = router({
+      '/': page(text('<p>home</p>')),
+      '/login': page(text('<p>login</p>')),
+      '/old': page(text('<p>x</p>'), { load: () => { throw redirect('/login') } }),
+      '/admin': guard(() => false, page(text('<p>admin</p>')), { redirect: '/login' }),
+      '/item/:id': page(text('<p>item</p>'), { load: () => { throw notFound() } }),
+      '*': page(text('<p>404</p>')),
+    })
+    start(r)
+    await settle()
+    await r.navigate('/old')
+    await settle()
+    expect([app(), location.pathname]).toEqual(['login', '/login'])
+    await r.navigate('/admin')
+    await settle()
+    expect(app()).toBe('login')
+    await r.navigate('/item/9')
+    await settle()
+    expect([app(), location.pathname]).toEqual(['404', '/item/9'])
+    await r.navigate('/nope')
+    await settle()
+    expect(app()).toBe('404')
+  })
+  it('catch: the route’s own, else the nearest layout’s, with { error, retry }', async () => {
+    let fail = true
+    const Err = (props: { error: Error; retry: () => void }) => {
+      const b = el(`<button>${props.error.message}</button>`)
+      b.addEventListener('click', props.retry)
+      return b
+    }
+    const r = router({
+      '/': layout(() => () => el('<div>L:<qat-outlet></qat-outlet></div>'), {
+        '/p': page(text('<p>ok</p>'), { load: async () => { if (fail) throw new Error('boom') }, catch: () => Err }),
+        '/q': page(text('<p>q</p>'), { load: async () => { throw new Error('layout catches') } }),
+      }, { catch: () => Err }),
+    })
+    start(r)
+    await settle()
+    await r.navigate('/p')
+    await settle()
+    expect(app()).toBe('L:boom')
+    fail = false
+    ;(document.querySelector('button') as HTMLElement).click()
+    await settle()
+    expect(app()).toBe('L:ok')
+    await r.navigate('/q')
+    await settle()
+    expect(app()).toBe('layout catches')
+  })
+  it('pending and pending.to while a navigation runs; onNavigate can cancel', async () => {
+    const r = router({ '/': page(text('<p>home</p>')), '/slow': page(text('<p>slow</p>'), { load: () => wait(20) }), '/no': page(text('<p>no</p>')) })
+    start(r)
+    await settle()
+    const seen: [boolean, string | undefined][] = []
+    effect(() => void seen.push([r.pending(), r.pending.to()?.path]))
+    const p = r.navigate('/slow')
+    await wait(5)
+    expect(r.pending()).toBe(true)
+    await p
+    await settle()
+    expect(r.pending()).toBe(false)
+    expect(seen).toContainEqual([true, '/slow'])
+    const off = r.onNavigate((_, to) => (to.path === '/no' ? false : undefined))
+    await r.navigate('/no')
+    await settle()
+    expect(app()).toBe('slow')
+    off()
+  })
+  it('query(): reactive, and writing it updates the URL', async () => {
+    let q: ReturnType<typeof query<number>> | undefined
+    const r = router({ '/list': page(() => () => { q = query('page', 1); const p = el('<p></p>'); insert(p, () => 'page ' + q!()); return p }) })
+    history.replaceState(null, '', '/list?page=3')
+    start(r)
+    await settle()
+    expect(app()).toBe('page 3')
+    q!.set(4)
+    expect([app(), location.search]).toEqual(['page 4', '?page=4'])
+    q!.set(1)
+    expect(location.search).toBe('')
+  })
+  it('keep: instances (and their state) survive; LRU eviction disposes with max', async () => {
+    const disposed: string[] = []
+    const Counter = () => {
+      const n = signal(0)
+      const id = params().id
+      onCleanup(() => disposed.push(id))
+      const b = el('<button></button>')
+      insert(b, () => id + ':' + n())
+      b.addEventListener('click', () => n.set(n() + 1))
+      return b
+    }
+    const r = router({ '/c/:id': page(() => Counter, { keep: { max: 2 } }) })
+    history.replaceState(null, '', '/c/a')
+    start(r)
+    await settle()
+    ;(document.querySelector('button') as HTMLElement).click()
+    expect(app()).toBe('a:1')
+    await r.navigate('/c/b')
+    await settle()
+    await r.navigate('/c/a')
+    await settle()
+    expect(app()).toBe('a:1') // state kept
+    await r.navigate('/c/c')
+    await settle()
+    expect(disposed).toEqual(['b']) // max 2: the least recently used goes
+  })
+  it('defer: renders at once with { loading }, then { value }', async () => {
+    const P = (props: { data: { loading?: boolean; value?: string } }) => {
+      const p = el('<p></p>')
+      insert(p, () => (props.data.loading ? 'loading' : props.data.value!))
+      return p
+    }
+    const r = router({ '/': page(text('<p>home</p>')), '/d': page(() => P, { defer: true, load: () => wait(150).then(() => 'done') }) })
+    start(r)
+    await settle()
+    await r.navigate('/d')
+    await settle()
+    expect(app()).toBe('loading')
+    await wait(160)
+    expect(app()).toBe('done')
+  })
+  it('<a data-no-router> and other origins are left to the browser', async () => {
+    start(router({ '/': page(text('<p><a href="/x" data-no-router>x</a><a href="https://example.com/">e</a></p>')), '/x': page(text('<p>x</p>')) }))
+    await settle()
+    const spy = vi.fn((e: Event) => e.preventDefault())
+    addEventListener('click', spy)
+    click('/x')
+    removeEventListener('click', spy)
+    await settle()
+    expect(app()).toBe('xe')
+    expect(spy.mock.calls[0][0].defaultPrevented).toBe(true) // only our spy prevented it
+  })
+  it('prefetch on hover: the load starts early and the navigation reuses it', async () => {
+    const load = vi.fn(async () => 'v')
+    const r = router({ '/': page(text('<p><a href="/p">go</a></p>')), '/p': page(() => (props: { data: string }) => el(`<p>${props.data}</p>`), { load }) })
+    start(r)
+    await settle()
+    document.querySelector('a')!.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+    await wait(5)
+    expect(load).toHaveBeenCalledTimes(1)
+    click('/p')
+    await settle()
+    expect([app(), load.mock.calls.length]).toEqual(['v', 1])
+  })
+})

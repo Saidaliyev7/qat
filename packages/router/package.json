@@ -1,0 +1,26 @@
+{
+  "name": "@qat/router",
+  "version": "0.0.0",
+  "description": "The Qat router: nested layouts, route load with abort and parallel chains, keep, typed routes, prefetch, view transitions.",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build.js router && tsc -p tsconfig.json --emitDeclarationOnly"
+  },
+  "peerDependencies": {
+    "qat": "workspace:*"
+  },
+  "devDependencies": {
+    "qat": "workspace:*"
+  }
+}

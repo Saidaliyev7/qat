@@ -1,0 +1,304 @@
+/**
+ * The router (main spec §7, fix prompt A10/A11). `router(table)` returns the app's root component:
+ * `render(routes, document.body)`.
+ *
+ *   router({
+ *     '/': page(() => import('./pages/home.qx')),
+ *     '/users': layout(() => import('./layouts/users.qx'), {
+ *       '/': page(() => import('./pages/users/list.qx'), { load: () => api.users() }),
+ *       '/:id': page(() => import('./pages/users/detail.qx'), { load: ({ params }) => api.user(params.id), keep: true }),
+ *     }),
+ *     '*': page(() => import('./pages/404.qx')),
+ *   })
+ *
+ * A navigation matches the URL, imports the chain's modules and runs its `load`s in parallel (a
+ * load may `await parent()`), aborts if superseded (the superseded page never renders), then
+ * commits inside `transition()` (and a view transition when available). Layouts render their
+ * child into `<qat-outlet>`; a layout instance survives navigations between its children.
+ */
+import { type Signal, component, computed, dynamic, insert, onCleanup, root, signal, untrack } from 'qat'
+import { transition } from 'qat/schedule'
+
+type Comp = (props: any) => unknown
+type Module = Comp | { default: Comp }
+type Loader = () => Module | Promise<Module>
+
+export interface LoadArgs {
+  params: Record<string, string>
+  query: URLSearchParams
+  /** aborted when this navigation is superseded */
+  signal: AbortSignal
+  /** the data of the enclosing layout (awaiting it makes this load sequential) */
+  parent: () => Promise<unknown>
+}
+export interface PageOptions {
+  load?: (args: LoadArgs) => unknown
+  /** rendered with `{ error, retry }` when this route's load fails */
+  catch?: Loader
+  /** keep instances alive when navigating away: true ≡ { max: 5 }; `key` picks the instance (default: path + query) */
+  keep?: boolean | { max?: number; key?: (params: Record<string, string>) => string }
+  /** prefetch on link hover and viewport entry (default true) */
+  prefetch?: boolean
+  /** render at once: `data` is `{ loading: true }`, then `{ value }` or `{ error }` */
+  defer?: boolean
+}
+export interface Route {
+  /** the matched pattern, e.g. '/users/:id' */
+  path: string
+  params: Record<string, string>
+  url: URL
+}
+interface Def {
+  _c: Loader
+  _o: PageOptions
+  _k?: Table
+  _g?: [() => unknown, string]
+}
+export type Table = Record<string, Def>
+interface Compiled {
+  _path: string
+  _re: RegExp
+  _keys: string[]
+  _chain: Def[]
+}
+/** a rendered level: stable across navigations for layouts */
+interface Level {
+  _d: Def
+  _c: Comp
+  _data: Signal<unknown>
+  _key: string
+  _err?: [unknown, () => void]
+}
+
+export const page = (c: Loader, o: PageOptions = {}): Def => ({ _c: c, _o: o })
+export const layout = (c: Loader, children: Table, o: PageOptions = {}): Def => ({ _c: c, _o: o, _k: children })
+/** `check()` (sync or async) false → redirect */
+export const guard = (check: () => unknown, target: Def, o: { redirect?: string } = {}): Def => ({ ...target, _g: [check, o.redirect ?? '/'] })
+
+const TO = Symbol()
+const NOT_FOUND = {}
+/** `throw redirect('/login')` from a load or guard */
+export const redirect = (to: string) => ({ [TO]: to })
+/** `throw notFound()`: render the '*' route */
+export const notFound = () => NOT_FOUND
+
+let active: Signal<Route>
+/** the current route's params, reactive */
+export const params = (): Record<string, string> => new Proxy({}, { get: (_, k: string) => active().params[k] })
+
+const at = (h: string | URL) => new URL(h, location.href)
+
+/** a URL search param as a signal: reading tracks navigations; writing updates the URL (replace) */
+export function query<T extends string | number>(name: string, fallback: T): Signal<T> {
+  const r = active
+  const s: any = computed(() => {
+    const v = r().url.searchParams.get(name)
+    return v == null ? fallback : typeof fallback == 'number' ? +v : v
+  })
+  s.set = (v: T) => {
+    const url = at(location.href)
+    v === fallback ? url.searchParams.delete(name) : url.searchParams.set(name, '' + v)
+    history.replaceState(history.state, '', url)
+    r.set({ ...r(), url })
+  }
+  return s
+}
+
+const modOf = async (l: Loader) => {
+  const m = await l()
+  return typeof m == 'function' ? m : m.default
+}
+
+function flatten(t: Table, prefix = '', chain: Def[] = [], out: Compiled[] = []) {
+  for (const p in t) {
+    const d = t[p]
+    const path = p == '*' ? p : (prefix + p).replace(/\/+/g, '/').replace(/(.)\/$/, '$1')
+    const keys: string[] = []
+    if (d._k) flatten(d._k, path, [...chain, d], out)
+    else
+      out.push({
+        _path: path,
+        _re: RegExp('^' + path.replace(/:(\w+)|\/\*\*$|^\*$/g, (_, k) => (keys.push(k ?? 'rest'), k ? '([^/]+)' : '(?:/(.*))?')) + '/?$'),
+        _keys: keys,
+        _chain: [...chain, d],
+      })
+  }
+  return out
+}
+
+export interface Router {
+  (): Node
+  navigate(to: string, options?: { replace?: boolean }): Promise<void>
+  /** a navigation is in progress (`.to`: where to) */
+  pending: Signal<boolean> & { to: Signal<Route | null> }
+  route: Signal<Route>
+  /** before each navigation; returning false cancels it */
+  onNavigate(fn: (from: Route, to: Route) => void | false): () => void
+  prefetch(href: string): void
+}
+
+const OUTLET = 'qat-outlet'
+
+export function router(table: Table, options: { catch?: Loader } = {}): Router {
+  const routes = flatten(table)
+  const star = routes.find((r) => r._path == '*')
+  const route = (active = signal<Route>({ path: '', params: {}, url: at(location.href) }))
+  const levels = signal<Level[]>([])
+  const toward = signal<Route | null>(null)
+  const pending: any = computed(() => !!toward())
+  pending.to = toward
+  const hooks: ((from: Route, to: Route) => void | false)[] = []
+  const kept = new Map<Def, Map<string, [Node[], () => void, number[]]>>()
+  const early = new Map<string, Promise<unknown>[]>()
+  let ctrl: AbortController | undefined
+
+  /** the loads of a chain: one promise per level, all started now */
+  const prepare = (chain: Def[], p: Record<string, string>, url: URL, signal: AbortSignal) => {
+    const data: Promise<unknown>[] = []
+    chain.forEach((d, i) => (data[i] = Promise.resolve().then(() => d._o.load?.({ params: p, query: url.searchParams, signal, parent: () => data[i - 1] }))))
+    return data
+  }
+  const match = (url: URL): [Compiled | undefined, Record<string, string>] => {
+    for (const r of routes) {
+      const m = r != star && r._re.exec(url.pathname)
+      if (m) return [r, Object.fromEntries(r._keys.map((k, i) => [k, decodeURIComponent(m[i + 1] ?? '')]))]
+    }
+    return [star, {}]
+  }
+
+  /** 0: pop, 1: push, 2: replace */
+  async function go(url: URL, mode: number, missing?: boolean): Promise<void> {
+    const [r, p] = missing ? [star, {}] : match(url)
+    const to: Route = { path: r?._path ?? '', params: p, url }
+    if (mode && hooks.some((h) => h(untrack(route), to) === false)) return
+    ctrl?.abort()
+    const c = (ctrl = new AbortController())
+    toward.set(to)
+    const chain = r?._chain ?? []
+    const prev = untrack(levels)
+    const last = chain.length - 1
+    let comps: Comp[] | undefined
+    /** a level, reusing the previous instance of the same layout (or the same keyed page) */
+    const lvl = (d: Def, i: number, v?: unknown, err?: [unknown, () => void]): Level => {
+      const keep: any = d._o.keep
+      const key = err ? '!' : i < last ? '' : keep?.key ? keep.key(p) : url.pathname + url.search
+      const old = prev[i]
+      if (old && old._d == d && old._key == key) return old._data.set(v), old
+      return { _d: d, _c: comps![i], _data: signal(v), _key: key, _err: err }
+    }
+    try {
+      for (const d of chain) if (d._g && !(await d._g[0]())) throw redirect(d._g[1])
+      const mods = Promise.all(chain.map((d) => modOf(d._c)))
+      const data = early.get(url.href) ?? prepare(chain, p, url, c.signal)
+      early.delete(url.href)
+      comps = await mods
+      // a deferred page renders at once: its data is { loading } until the load settles
+      const values = await Promise.all(data.map((x, i) => (chain[i]._o.defer ? { loading: true } : x)))
+      if (c.signal.aborted) return
+      const next = chain.map((d, i) => lvl(d, i, values[i]))
+      chain.forEach((d, i) => d._o.defer && data[i].then((value) => next[i]._data.set({ value }), (error) => next[i]._data.set({ error })))
+      commit(next, to, url, mode)
+    } catch (e: any) {
+      if (c.signal.aborted) return
+      if (e?.[TO]) return go(at(e[TO]), 2)
+      if (e == NOT_FOUND && star && r != star) return go(url, mode, true)
+      // the nearest catch: this route's, then the enclosing layouts', then the router's
+      let k = chain.length
+      while (k-- && !chain[k]._o.catch);
+      const loader = k < 0 ? options.catch : chain[k]._o.catch
+      if (!loader || (k > 0 && !comps)) throw e
+      k = Math.max(k, 0)
+      const comp = await modOf(loader)
+      comps = [...(comps ?? []).slice(0, k), comp]
+      commit([...chain.slice(0, k).map((d, i) => lvl(d, i)), lvl(chain[k] ?? page(loader), k, undefined, [e, () => go(at(location.href), 2)])], to, url, mode)
+    } finally {
+      if (c == ctrl) toward.set(null)
+    }
+  }
+
+  function commit(next: Level[], to: Route, url: URL, mode: number) {
+    if (mode) history.replaceState({ ...history.state, y: scrollY }, ''), history[mode == 1 ? 'pushState' : 'replaceState']({}, '', url)
+    const apply = () =>
+      transition(() => (route.set(to), levels.set(next))).then(() => {
+        mode ? (url.hash ? document.getElementById(url.hash.slice(1))?.scrollIntoView() : scrollTo(0, 0)) : scrollTo(0, history.state?.y ?? 0)
+        document.querySelectorAll('a[href]').forEach((a) => io?.observe(a))
+      })
+    const vt = (document as any).startViewTransition
+    vt ? vt.call(document, apply) : apply()
+  }
+
+  /** level i's content: a layout keeps its instance; a keep page comes back from its LRU cache */
+  const slot = (i: number) => {
+    const level = computed(() => levels()[i])
+    return () => {
+      const L = level()
+      return (
+        L &&
+        untrack(() => {
+          const props = { get data() { return L._data() }, error: L._err?.[0], retry: L._err?.[1] }
+          const keep: any = !L._err && L._d._o.keep
+          if (!keep) return mount(L, props, i)
+          let cache = kept.get(L._d)
+          kept.set(L._d, (cache ??= new Map()))
+          let hit = cache.get(L._key)
+          cache.delete(L._key)
+          hit ??= root((dispose) => [[mount(L, props, i)].flat(9) as Node[], dispose, []])
+          cache.set(L._key, hit)
+          for (const [k, v] of cache) if (cache.size > (keep.max || 5) && k != L._key) v[1](), cache.delete(k)
+          const [nodes, , tops] = hit
+          queueMicrotask(() => nodes.forEach((n: any, j) => (n.scrollTop = tops[j] ?? 0)))
+          onCleanup(() => nodes.forEach((n: any, j) => (tops[j] = n.scrollTop)))
+          return nodes
+        })
+      )
+    }
+  }
+
+  function mount(L: Level, props: object, i: number) {
+    const content = component(L._c, props)
+    if (L._d._k && !L._err)
+      for (const n of [content].flat(9) as Element[]) {
+        const out = n.localName == OUTLET ? n : n.querySelector?.(OUTLET)
+        if (out) return insert(out, slot(i + 1) as any), content
+      }
+    return content
+  }
+
+  /** modules and loads for `href`, reused by the navigation that follows (for 30 s) */
+  const prefetch = (href: string) => {
+    const url = at(href)
+    const [r, p] = match(url)
+    if (!r || early.has(url.href) || r._chain.some((d) => d._o.prefetch === false || d._g)) return
+    r._chain.forEach((d) => modOf(d._c))
+    early.set(url.href, prepare(r._chain, p, url, new AbortController().signal))
+    setTimeout(() => early.delete(url.href), 3e4)
+  }
+  const io = self.IntersectionObserver && new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && prefetch((e.target as HTMLAnchorElement).href)))
+
+  const link = (e: MouseEvent) => {
+    const a = (e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null
+    if (!a || a.origin != location.origin || a.matches('[data-no-router],[download],[target]:not([target=_self])')) return
+    if (e.type != 'click') return prefetch(a.href)
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    go(at(a.href), a.href == location.href ? 2 : 1)
+  }
+
+  const view = (() => {
+    const off = new AbortController()
+    const o = { signal: off.signal }
+    history.scrollRestoration = 'manual'
+    addEventListener('click', link, o)
+    addEventListener('mouseover', link, o)
+    addEventListener('popstate', () => go(at(location.href), 0), o)
+    onCleanup(() => (off.abort(), io?.disconnect(), kept.forEach((c) => c.forEach((v) => v[1]()))))
+    go(at(location.href), 0)
+    return dynamic(slot(0) as any)
+  }) as unknown as Router
+  view.navigate = (to, o = {}) => go(at(to), o.replace ? 2 : 1)
+  view.pending = pending
+  view.route = route
+  view.onNavigate = (fn) => (hooks.push(fn), () => void hooks.splice(hooks.indexOf(fn), 1))
+  view.prefetch = prefetch
+  return view
+}

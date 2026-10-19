@@ -689,3 +689,12 @@ describe('batch', () => {
     expect(codes(`import { batch } from 'qat'`)).toContain('QX-RESERVED')
   })
 })
+
+describe('u(): signal methods are calls on the signal (B1)', () => {
+  it('imported.set(v) and local.update(fn) are not unwrapped', () => {
+    const code = qx(`import { count } from './store'
+export default function A() { const page = query(); return <p on:click={() => { count.set(1); page.update((n) => n + 1) }}>{count}</p> }`).code
+    expect(code).toContain('count.set(1); page.update((n) => n + 1)')
+    expect(code).toContain('() => u(count)')
+  })
+})

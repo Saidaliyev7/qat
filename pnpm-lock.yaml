@@ -124,6 +124,12 @@ importers:
 
   packages/qat: {}
 
+  packages/router:
+    devDependencies:
+      qat:
+        specifier: workspace:*
+        version: link:../qat
+
   packages/store:
     devDependencies:
       qat:

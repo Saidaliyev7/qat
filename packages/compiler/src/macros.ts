@@ -477,6 +477,9 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       if (n && ((n.type === 'JSXIdentifier' && n.name === 'ref') || (n.type === 'JSXNamespacedName' && n.namespace.name === 'bind'))) return true
     }
     if ((par.type === 'CallExpression' || par.type === 'NewExpression') && par.callee === id) return true
+    // x.set(v), x.update(fn): a call on the signal itself, not a read of its value
+    if (par.type === 'MemberExpression' && par.object === id && !par.computed && (par.property.name === 'set' || par.property.name === 'update') && p.parentOf(par)?.type === 'CallExpression' && p.parentOf(par)!.callee === par)
+      return true
     if (par.type === 'TaggedTemplateExpression' && par.tag === id) return true
     if (par.type === 'AssignmentExpression' && par.left === id) return true
     if (par.type === 'UpdateExpression') return true
