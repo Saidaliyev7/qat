@@ -1,0 +1,49 @@
+# Styling
+
+## Scoped styles
+
+A `.qx` file may have one `<style>`: its rules apply to the file's own elements only (an attribute
+is added to them and to the rules' last selectors), `:global(…)` escapes the scoping, keyframes are
+renamed, and CSS nesting works.
+
+```jsx
+// badge.qx
+export default function Badge({ text, tone }) {
+  return <span class="badge" class:tone={tone}>{text}</span>
+}
+
+<style>
+.badge { padding: 0 4px; border-radius: 4px; }
+.tone-info { background: var(--info); }
+.tone-warn { background: var(--warn); }
+</style>
+```
+
+In `.tsx`, a sibling stylesheet imported with `import './badge.css' with { scope: 'component' }` is
+scoped the same way; a plain `import './x.css'` is global.
+
+## Directives
+
+- `class="a b"` and `class={expr}`; `class:name={on}` toggles one class.
+- **Variants**: `class:size={value}` with a string sets `size-<value>` (replacing the previous one);
+  `true` sets the bare `size`; `null`, `undefined`, `false` and `''` set none.
+- `style:color={c}` sets one property; `style={{ color, marginTop: 4 }}` and `style="…"` work too.
+
+## Checked at compile time
+
+`qat check` (and the editor) checks styles against what actually exists — the file's `<style>`,
+the project's global stylesheets (those `index.html` links or its entry module imports), and
+Tailwind's utilities when the project uses Tailwind:
+
+| diagnostic | when |
+|---|---|
+| `QX-CLASS-UNKNOWN` (error) | a static class (`class="…"`, `class:name`) no stylesheet defines — with the nearest existing name as a fix-it |
+| `QX-CSS-UNUSED` (warning) | a `<style>` rule no element of the file can match; production builds drop it (mark it `/* keep */`, or use `:global()`) |
+| `QX-TOKEN-UNKNOWN` (warning) | a `var(--token)` declared nowhere in the file or the project's CSS (Tailwind's theme included) |
+| `QX-VARIANT-UNSTYLED` (warning) | `class:size={value}` where `value` has a string-union type (`state<'s' \| 'l'>`, a typed prop) and a member has no `.size-<member>` rule |
+
+Dynamic `class={…}` expressions are not checked, except that the string literals they can produce
+count as used for `QX-CSS-UNUSED`.
+
+In the editor, class names complete inside `class="…"` and `class:`, tokens after `var(--` in
+`<style>`, and hovering a class shows the rules that define it.

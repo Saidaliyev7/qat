@@ -19,3 +19,19 @@ jobs:
       - run: pnpm lint # includes layer discipline (eslint.config.js)
       - run: pnpm test
       - run: pnpm size # fails when a bundle budget is exceeded
+  shop:
+    # examples/shop end to end (Phase 3 DoD): typed check, build, Playwright in Chrome, footprint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: browser-actions/setup-chrome@v1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: node packages/toolchain/bin/qat.js check examples/shop
+      - run: cd examples/shop && node build.js && npx playwright test
+      - run: cd examples/shop && node footprint.js

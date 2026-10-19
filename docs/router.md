@@ -1,0 +1,131 @@
+# Routing
+
+The route table is a module named `routes.js`; its default export is the app's root component:
+
+```js
+// routes.js
+import { router, page, layout, guard, redirect, notFound } from '@qat/router'
+import { api } from './api.js'
+import { session } from './session.js'
+
+export default router({
+  '/': page('./pages/home.qx'),
+  '/users': layout('./layouts/users.qx', {
+    '/': page('./pages/users/list.qx', { load: ({ signal }) => api.users(signal) }),
+    '/:id': page('./pages/users/detail.qx', {
+      load: async ({ params, signal }) => {
+        const user = await api.user(params.id, signal)
+        if (!user) throw notFound()
+        return user
+      },
+      keep: { max: 5 },
+      catch: './pages/users/error.qx',
+    }),
+  }, { load: ({ signal }) => api.teams(signal) }),
+  '/old': page('./pages/home.qx', { load: () => { throw redirect('/') } }),
+  '/admin/**': guard(() => session.admin(), page('./pages/admin.qx'), { redirect: '/' }),
+  '*': page('./pages/404.qx'),
+})
+```
+
+```js
+// main.js
+import { render } from 'qat'
+import routes from './routes.js'
+
+render(routes, document.getElementById('app'))
+```
+
+- **Patterns**: static segments, `:param`, a trailing `/**` (the rest), and `'*'` for everything
+  else. Each page file is a split point: its module loads when the route is first visited.
+- **Layouts** render their child page into `<qat-outlet />`, and a layout instance survives
+  navigations between its children (its state, its DOM). What a layout `provide`s, its pages can
+  `inject`.
+- **Links are plain `<a href>`**: same-origin clicks are routed (no modifier key, no `target`,
+  no `download`); `<a data-no-router>` opts out.
+
+## Route data
+
+A route's `load({ params, query, signal, parent })` runs when the navigation starts; the page
+receives the result as `props.data`:
+
+```jsx
+// pages/users/detail.qx
+export default function Detail({ data }) {
+  return <h1>{data.name}</h1>
+}
+```
+
+- The loads of the matched chain (layouts and page) **run in parallel**. A page's load can
+  `await parent()` for its layout's data — sequential where it needs it, parallel otherwise.
+- A navigation **superseded** by another is aborted through `signal`; its page never renders.
+- `throw redirect('/login')` and `throw notFound()` (from a load or a guard) are handled by the
+  router: a redirect replaces the URL, not-found renders the `'*'` route at the same URL.
+- **`catch`**: when a load fails, the route's own `catch` page renders with `{ error, retry }`;
+  without one, the nearest layout's; then the router's (`router(table, { catch })`).
+- **`defer: true`** renders the page at once with `data` = `{ loading: true }`, then `{ value }` or
+  `{ error }`.
+
+## Navigation state
+
+```jsx
+// shell.qx
+import routes from '../routes.js'
+
+export default function Shell() {
+  return (
+    <div>
+      {if (routes.pending())}<div class="progress" />{/if}
+      <qat-outlet />
+    </div>
+  )
+}
+```
+
+- `routes.pending()` is true while a navigation runs; `routes.pending.to()` is where it is going.
+- Navigations commit inside `transition()`: the new page is built, then swapped in one batch (and in
+  a view transition, where the browser supports them). Scroll is restored on back/forward and
+  reset (or moved to the `#hash`) otherwise.
+- `routes.navigate('/users/7', { replace })` navigates from code; `routes.onNavigate((from, to) =>
+  …)` runs before each navigation, and returning `false` cancels it (unsaved changes).
+- `routes.prefetch(href)` warms a route; links do it themselves: modules when a link enters the
+  viewport, modules and loads on hover. `page(…, { prefetch: false })` opts a route out.
+
+## `keep`
+
+`keep: true` (≡ `{ max: 5 }`) keeps instances of a page alive when you navigate away: state, form
+values and scroll positions come back. Instances are kept per `key(params)` (default: the path and
+query), least recently used first out; an evicted instance is disposed normally.
+
+## Params and the query string
+
+```jsx
+// pages/products.qx
+import { params, query } from '@qat/router'
+
+export default function Products() {
+  const p = params() // reactive: p.id
+  const q = query('q', '') // a signal bound to ?q=
+  const pageNo = query('page', 1) // numbers come back as numbers
+  return <input value={q} on:input={(e) => q.set(e.currentTarget.value)} />
+}
+```
+
+Writing a `query` signal updates the URL (replacing the history entry); navigating updates it.
+
+## Typed routes
+
+The compiler reads `routes.js` and generates `routes.d.ts` next to it (`qat check` and the build
+write it). Links are typed from the page files' names:
+
+```jsx
+// nav.qx
+import { to } from './routes.js'
+
+export default function Nav({ id }) {
+  return <a href={to.users.detail({ id })}>Profile</a>
+}
+```
+
+`to.users.detail({ id })` returns `/users/<id>`; a missing parameter is a type error, and so is a
+literal `<a href="/userz/7">` that matches no route (external, `#hash` and `?query` links are fine).

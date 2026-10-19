@@ -1,0 +1,74 @@
+# Loading data: `load`
+
+`load(fn, options?)` runs an async function for a component and gives you its state as values:
+
+```jsx
+// user.qx
+export default function User({ id }) {
+  let user = load(({ signal }) => fetch(`/api/users/${id}`, { signal }).then((r) => r.json()))
+  return (
+    <section>
+      {if (user.loading)}<p>Loading…</p>
+      {else if (user.error)}<p>Could not load: {String(user.error)}</p>
+      {else}<h1>{user.data.name}</h1>
+      {/if}
+    </section>
+  )
+}
+```
+
+- `user.loading`, `user.data`, `user.error` are reactive values; an error is a value, not a throw.
+- **It refetches** when anything `fn` read changes (here the `id` prop), and the superseded request
+  is aborted through `signal`. It is aborted too when the component goes away.
+- `user.reload()` fetches again now.
+
+## Shared data: `key`
+
+With a `key`, every `load` of an equal key (compared structurally: `['user', { id: 1 }]` equals
+`['user', { id: 1 }]`) shares one cache entry — one request, the same data everywhere:
+
+```jsx
+// review-count.qx
+export default function ReviewCount({ id }) {
+  let reviews = load(() => fetch(`/api/products/${id}/reviews`).then((r) => r.json()), { key: ['reviews', id] })
+  return <span>{reviews.data?.length ?? 0} reviews</span>
+}
+```
+
+| option | default | meaning |
+|---|---|---|
+| `key` | none | share a cache entry; a function `() => [...]` is read reactively |
+| `stale` | `0` | ms during which cached data is reused without a request; after that it is shown while it revalidates |
+| `dedupe` | `true` | loads of the same key share an in-flight request |
+| `retry` | `0` | retries after a failure, with 300 ms × 2ⁿ backoff |
+
+A shared request is aborted only when its last subscriber is gone.
+
+## Optimistic updates: `mutate`
+
+```jsx
+// reviews.qx
+export default function Reviews({ id }) {
+  let reviews = load(() => api.reviews(id), { key: ['reviews', id] })
+  const post = (text) => reviews.mutate((list) => [...(list ?? []), { text }], api.addReview(id, text))
+  return <button on:click={() => post('Great')}>Post a review ({reviews.data?.length ?? 0})</button>
+}
+```
+
+`mutate(fn)` shows `fn(data)` at once, to every load of the key. With a second argument (a promise
+or a function returning one), a rejection rolls back to the previous data and sets `error`; a
+resolved value other than `undefined` becomes the data.
+
+## From plain code
+
+```js
+import { invalidate, prefetch } from '@qat/load'
+
+await prefetch(['reviews', '3'], () => api.reviews('3')) // fill the cache ahead of use
+invalidate(['reviews', '3']) // mark stale and refetch for every live load of the key
+```
+
+## The cache is per root
+
+The cache is global by default. `provide(LoadCache, createCache())` (from `@qat/load`) gives a tree
+its own — the shape a server renderer needs, where one module serves every request.
