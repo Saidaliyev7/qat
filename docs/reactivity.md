@@ -89,7 +89,7 @@ Rules:
 ### `shallow`
 
 `let rows = shallow(bigList)` is a plain signal: it notifies only when you assign a new value, and
-its elements are never proxied. Use it for large lists (more than ~1,000 items) and for anything you
+its elements are never proxied. (In plain JS this is simply `signal(bigList)`.) Use it for large lists (more than ~1,000 items) and for anything you
 hand to third-party libraries.
 
 ## Ownership and cleanup

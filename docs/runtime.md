@@ -186,6 +186,11 @@ check(cleaned, true)
 `is(key)` is true for the one key equal to `src()`. Changing `src` re-runs only the observers of
 the old and the new key — O(1) "select one of N".
 
+**When you need it:** many rows (or cells, tabs, options) each compare themselves against one shared
+value — `row.id === selectedId`. Written as a plain comparison, every change of `selectedId` re-runs
+the comparison in every row; with `selector`, only two rows update. With a few dozen rows the plain
+comparison is fine; reach for `selector` in lists of hundreds or more.
+
 ```js
 import { effect, selector, signal } from 'qat'
 const selected = signal(1)
