@@ -1,0 +1,186 @@
+# Federation
+
+Several apps, built and deployed on their own, on one page: a **shell** boots with its **remotes**,
+mounts their routes and uses what they expose. There is no federation plugin and no bundler
+runtime: each app's `qat.json` says what it exposes and which shared packages it was built
+against, and the shell turns those into one [import map](https://developer.mozilla.org/docs/Web/HTML/Element/script/type/importmap)
+before any module runs. Every app on the page imports `qat` and gets the same runtime.
+
+## A remote
+
+```js
+// payments/qat.federate.js
+export default {
+  name: 'payments',
+  exposes: { './routes': './src/routes.js' },
+}
+```
+
+```js
+// payments/src/routes.js: a route table on its own (no router() call)
+import { page } from '@qat/router'
+
+export default {
+  '/': page('./pages/checkout.qx'),
+  '/:id': page('./pages/receipt.qx', { load: ({ params }) => api.receipt(params.id) }),
+}
+```
+
+```sh
+qat federate payments
+```
+
+writes `payments/dist/`: the exposes (each a chunk, with its pages split as usual), the shared
+packages built once into `assets/shared/`, and `qat.json`:
+
+```json
+{
+  "name": "payments",
+  "framework": "qat",
+  "exposes": { "./routes": "assets/routes-C5_aODp4.js" },
+  "shared": {
+    "qat": { "version": "1.4.2", "imports": { "qat": "assets/shared/qat-qhG62abv.js", "qat/deep": "…" } },
+    "@qat/router": { "version": "1.4.2", "imports": { "@qat/router": "assets/shared/qat-router-CrXpoibc.js" } }
+  }
+}
+```
+
+Serve `dist/` with CORS (`qat preview` does): the shell loads these files from its own origin.
+
+## A shell
+
+```js
+// shell/qat.federate.js
+export default {
+  name: 'shop',
+  remotes: { payments: 'https://pay.example/qat.json', widgets: 'https://widgets.example/qat.json' },
+}
+```
+
+```js
+// shell/src/routes.js
+import { layout, page, router } from '@qat/router'
+import { remote } from '@qat/federate'
+
+export default router({
+  '/': layout('./layouts/shell.qx', {
+    '/': page('./pages/home.qx'),
+    '/pay/**': remote('payments', './routes'),
+  }),
+})
+```
+
+`qat dev` and `qat compress` (or `qat federate`) put the boot inline in `index.html`, in place of
+the entry's module script: `federate()` fetches the remotes' manifests, injects the import map, and
+then imports the entry. A remote's table is fetched on the first visit below its prefix, after the
+route's guards (`guard(() => isAdmin(), remote('admin', './routes'), { redirect: '/' })` fetches
+nothing for a visitor the guard turns away); its routes then render in the layout's outlet. Any
+exposed module loads with `expose('payments', './receipt')`.
+
+A remote that is down does not stop the shell: its routes fail where they are used, through the
+router's `catch`.
+
+## Shared packages and versions (B7)
+
+- `qat` and every `@qat/*` package are **singletons**, always: all apps' versions must share a
+  major (below 1.0, the minor: semver's caret). The highest is loaded once, for everyone.
+- Different majors: `federate()` throws `QatFederationError` naming each app and its version, and
+  the shell does not start (the message is shown on the page):
+  `qat must have one major version, found shop qat@1.4.0, payments qat@2.0.0`.
+- Other packages listed in `shared: ['dayjs']` are shared per major: the shell's major for every app
+  on it; an app on another major keeps its own copy, through import-map `scopes`. A package marked
+  `singleton: true` in a manifest conflicts like `qat` does.
+
+The shell's state reaches a remote like any context: the shell `provide`s, the remote `inject`s,
+and since there is one runtime a shell signal is reactive inside the remote.
+
+```js
+// shell: provide(Symbol.for('shop.user'), user)   remote: const user = inject(Symbol.for('shop.user'))
+```
+
+## React remotes
+
+```js
+// widgets/qat.federate.js
+export default {
+  name: 'widgets',
+  framework: 'react',
+  exposes: { './Rating': { file: './src/Rating.jsx', props: ['value', 'max'], events: ['rate'] } },
+}
+```
+
+`qat federate widgets` builds each expose with the remote's own React, wrapped by
+`@qat/bridge-react/remote`; nothing is shared. In the shell (which depends on `@qat/bridge-react`),
+`federate()` defines each expose as a Custom Element named `<remote>-<expose>`:
+
+```jsx
+<widgets-rating value={stars} max={5} on:rate={(e) => (stars = e.detail)} />
+```
+
+Declared `props` are properties (any value) and kebab-case attributes; each event is a
+`CustomEvent` whose `detail` is the callback's first argument (`rate` is the `onRate` prop on the
+React side). The React remote keeps its own tooling for development; the bridge re-passes props
+when the element is defined again.
+
+## Developing a remote
+
+In dev every app is its own `qat dev`, and HMR crosses apps: the shell page's dev client listens to
+its own server and to every remote whose manifest is in dev form.
+
+```sh
+qat dev payments --port 5174
+qat dev shell --remote payments=http://localhost:5174
+```
+
+- **The dev manifest.** A remote's `qat dev` serves `qat.json` with its exposes pointing at its
+  per-file URLs (no bundle), `"dev": true`, `"hmr": "ws://localhost:5174/__qat/hmr"`, and its own
+  packages (its import map, minus the shared ones), which `federate()` scopes to its origin. It
+  sends CORS headers.
+- **Updates** follow the [HMR table](dev.md#hmr) unchanged, two hops (remote server → shell page,
+  well under 100 ms): a remote component re-renders in place with its state kept (B10 keys are
+  prefixed with the remote's name, so two remotes' `button.qx` never collide); a remote `routes.js`
+  replaces that table in the shell's router with the current page kept; a change to a remote's
+  `qat.federate.js` (an expose added, shared versions changed) is a full reload, with the overlay
+  saying why — the import map cannot change in place.
+- **Pointing a remote elsewhere, dev only:** `--remote payments=http://localhost:5174` (a base URL
+  gets `/qat.json`), or in `.env.development`:
+
+  ```sh
+  PUBLIC_QAT_REMOTE_PAYMENTS=http://localhost:5174/qat.json
+  ```
+
+  A floating panel (dev builds only) lists each remote and where it comes from.
+
+### Inside the real shell: `--shell`
+
+```sh
+qat dev payments --shell https://portal.example --token "$PORTAL_OVERRIDE_TOKEN"
+```
+
+opens the deployed shell with `payments` loaded from your dev server
+(`?__qat_override=<token>&__qat_remote=payments=http://localhost:5173/qat.json`). The shell has to
+opt in:
+
+```js
+// shell/qat.federate.js
+export default ({ env }) => ({
+  name: 'portal',
+  remotes: { payments: 'https://pay.example/qat.json' },
+  overrides: { token: env.PUBLIC_QAT_OVERRIDE_TOKEN },
+})
+```
+
+The override is accepted only when the token matches; it is then kept for that browser
+(localStorage) until `?__qat_override=off`, and it can only replace remotes the shell already has.
+A shell without `overrides` ignores override attempts entirely. The token is a switch, not a
+secret — it ships in the page — so set it in staging builds, not in builds that must never load
+code from elsewhere. `--token` defaults to `PUBLIC_QAT_OVERRIDE_TOKEN` from the remote's own env;
+`--no-open` prints the URL instead of opening it.
+
+### Demo
+
+`examples/federation`: a shell, two Qat remotes (`payments`, `account`) and a React remote
+(`widgets`). `pnpm e2e` there runs the built apps (`playwright.config.js`: singleton merge, major
+mismatch, React isolation, a shell signal inside a remote) and the dev setup
+(`playwright.dev.config.js`: remote component and route edits, a new expose, `--shell` with and
+without the token).

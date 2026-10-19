@@ -58,7 +58,7 @@ beforeAll(async () => {
   api = createServer((req, res) => res.end(`api:${req.method} ${req.url}`))
   await new Promise<void>((r) => api.listen(0, r))
   server = await dev({ root, port: 0, proxy: [`/api=http://localhost:${(api.address() as any).port}`], log: null })
-  ws = new WebSocket(server.url.replace('http', 'ws') + '/__qat')
+  ws = new WebSocket(server.url.replace('http', 'ws') + '/__qat/hmr')
   ws.on('message', (d) => messages.push(JSON.parse(String(d))))
   await new Promise((r) => ws.on('open', r))
   // the page's modules, as a browser would request them
@@ -144,7 +144,7 @@ describe('qat dev: serving', () => {
 
   it('the dev client is served with HMR on', async () => {
     const { text } = await get('/@qat/hmr.js')
-    expect(text).toContain('const HMR = true')
+    expect(text).toContain('primary.HMR : true')
     expect(text).toContain('export const hot')
   })
 })
@@ -235,11 +235,11 @@ describe('qat dev --no-hmr', () => {
   it('every change is a full reload, and the client only reloads', async () => {
     const s = await dev({ root, port: 0, hmr: false, log: null })
     const got: any[] = []
-    const c = new WebSocket(s.url.replace('http', 'ws') + '/__qat')
+    const c = new WebSocket(s.url.replace('http', 'ws') + '/__qat/hmr')
     c.on('message', (d) => got.push(JSON.parse(String(d))))
     await new Promise((r) => c.on('open', r))
     expect(await (await fetch(s.url + '/')).text()).toContain('/@qat/hmr.js?reload')
-    expect(await (await fetch(s.url + '/@qat/hmr.js?reload')).text()).toContain('const HMR = false')
+    expect(await (await fetch(s.url + '/@qat/hmr.js?reload')).text()).toContain('primary.HMR : false')
     expect(await (await fetch(s.url + '/src/widget.qx')).text()).not.toContain('hot.c(')
     write('src/widget.qx', read('src/widget.qx').replace('color', 'background'))
     for (let i = 0; i < 100 && !got.some((m) => m.kind === 'reload'); i++) await new Promise((r) => setTimeout(r, 10))

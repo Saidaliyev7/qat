@@ -18,10 +18,18 @@ const ROUTES = /(^|[\\/])routes\.js$/
 const SPEC = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)(['"])((?:\.{1,2}\/|\/(?!@))[^'"\n]+)\2/g
 /** the dev CSS registration of a .qx (index.ts: `_hot$css.css(attr, css)`) */
 const CSS = /_hot\$css\.css\(("[^"]+"), ("(?:[^"\\]|\\.)*")\)/
+/** why a change needs a full reload (shown in the overlay after it) */
+const reasonOf = (file, app) =>
+  (app ? `${app}: ` : '') +
+  (/qat\.federate\.js$/.test(file)
+    ? 'qat.federate.js changed — exposes and shared packages are part of the import map, which cannot change in place'
+    : /\.env/.test(file)
+      ? `${file.replace(/^.*[\\/]/, '')} changed — env values are inlined into every module`
+      : `${file.replace(/^.*[\\/]/, '')} changed`)
 const statMs = (f) => (existsSync(f) ? statSync(f).mtimeMs : 0)
 const MAP = /\n\/\/# sourceMappingURL=\S+\s*$/
 
-export function createHMR({ root, tx, send: post, hmr, reloadEnv }) {
+export function createHMR({ root, tx, send: post, hmr, reloadEnv, name = () => null }) {
   const versions = new Map() // file → time of its latest version
   const importers = new Map() // file → files that import it
   const served = new Map() // module file → the code the page last got
@@ -80,10 +88,11 @@ export function createHMR({ root, tx, send: post, hmr, reloadEnv }) {
   }
 
   async function update(file, t) {
-    const send = (m) => post({ t, ...m, server: Date.now() - t })
+    // (messages name the app they come from: a shell listens to its remotes' servers too)
+    const send = (m) => post({ t, remote: name(), ...m, server: Date.now() - t })
     if (RELOAD.test(file)) {
       if (/\.env/.test(file)) reloadEnv()
-      return send({ kind: 'reload', file: rel(file) })
+      return send({ kind: 'reload', file: rel(file), reason: reasonOf(file, name()) })
     }
     // a stylesheet generated from this file (its classes) is rebuilt
     for (const sheet of deps.get(file) ?? []) if (sheet !== file && sheets.has(sheet)) versions.set(sheet, t), send({ kind: 'css', file: rel(sheet), t })
@@ -109,7 +118,7 @@ export function createHMR({ root, tx, send: post, hmr, reloadEnv }) {
     const css = CSS.exec(code)
     if (css && strip(prev) === strip(code)) return send({ kind: 'style', file: rel(file), id: JSON.parse(css[1]), css: JSON.parse(css[2]), t })
     const p = plan(file)
-    if (!p) return send({ kind: 'reload', file: rel(file) })
+    if (!p) return send({ kind: 'reload', file: rel(file), reason: `nothing above ${rel(file)} (a component, a store, a route table) can take the change` })
     for (const f of p.chain) versions.set(f, t)
     const kind = p.boundaries.length === 1 && p.boundaries[0] === file && !ROUTES.test(file) ? (code.includes('__qat_hot.') ? 'module' : 'component') : p.boundaries.some((b) => ROUTES.test(b)) ? 'routes' : 'module'
     send({ kind, file: rel(file), files: p.boundaries.map(rel), affected: p.chain.map(rel), t })

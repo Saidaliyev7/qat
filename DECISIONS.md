@@ -607,3 +607,88 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   fetch every remote's routes module at boot (0 B; boot then waits on every remote). The lazy table
   loads after the route's guards run (a rejected visitor fetches nothing), replaces the route in
   place under its prefix, and renders below the layout's outlet.
+
+## 2026-10-19 · Phase 4 federation (sources: main spec §8, fix prompt B7, the owner's Phase 4 message)
+
+- **D61 — `qat.federate.js` is the convention** (the one file federation adds; no config file
+  otherwise): `{ name, exposes, remotes, shared, framework, overrides }`, or a function of
+  `{ env, mode }` returning that (so a shell can read `PUBLIC_QAT_OVERRIDE_TOKEN`). `name` is a
+  lowercase identifier: it becomes the import prefix (`payments/routes`).
+- **D62 — What is shared.** `qat` and every `@qat/*` dependency (a bridge included, since
+  `federate()` imports it by name) are always shared and singletons; `shared: [...]` adds others.
+  `@qat/federate` itself is not shared: its boot is inlined, `remote()`/`expose()` are bundled.
+  A federated build keeps shared packages out of the app's chunks and builds each entry point of
+  each once into `assets/shared/` (other shared specifiers stay imports), so `qat/deep` and `qat`
+  of one party are always one build.
+- **D63 — `qat.json`**: `{ name, framework, exposes: { './x': file | { file, props, events } },
+  shared: { pkg: { version, imports: { specifier: file } } } }`, files relative to the manifest.
+  Exposes are mapped as `<name>/<path>`.
+- **D64 — The boot.** `@qat/federate/boot` imports nothing; `qat dev` and `qat compress` inline it
+  (an IIFE) in index.html in place of the entry's module script, then import the entries in
+  document order. No modulepreload in a federated shell (its modules wait for the map). A
+  `QatFederationError` is printed on the page and nothing starts. A remote whose manifest fails is
+  reported and left out; its routes fail through the router's `catch`.
+- **D65 — Version rules** (B7 made concrete): the compatibility key is the major, or `0.minor`
+  below 1.0. Singletons: one key across all parties or the error; the highest version of it for
+  everyone. Non-singletons: the shell's key for every party on it (else the highest key);
+  other keys get `scopes` per remote directory. A shell copy already in an import map (`qat dev`)
+  is not remapped (a later map cannot), but versions are still checked.
+- **D66 — `remote(name, path)`** is `layout(outlet, () => expose(name, path))` on the router's lazy
+  child tables (D60); a remote's `routes.js` exports a bare table (compileRoutes now compiles
+  `export default { … }` tables too).
+- **D67 — `@qat/bridge-react`.** Remote side: `adapter(Component, { createElement, createRoot })`
+  (React passed in, so the bridge imports no React); `qat federate` generates it per expose for
+  `framework: 'react'` and builds with React's JSX, nothing shared. Shell side (719 B): a Custom
+  Element `<remote>-<expose>` per expose; declared `props` are properties and kebab-case
+  attributes, declared `events` arrive as `on<Event>` props and leave as `CustomEvent(detail)`;
+  React's root is kept across a move and unmounted on removal. Props must be declared in the
+  manifest (a Custom Element cannot intercept unknown properties).
+- **D68 — `@angular/elements` (evaluated, not built).** It already does the shell half of our
+  contract: `createCustomElement(Cmp, { injector })` maps inputs to properties/attributes and
+  outputs to `CustomEvent(detail)`, so a `bridge-angular` shell side is a few lines (or none — the
+  remote can define its elements itself, with our tag naming). The cost is the build: Angular needs
+  its AOT compiler (ngtsc), which Rolldown does not run. Estimate: **2 days** if Angular remotes are
+  built by the Angular CLI (an entry that bootstraps `createApplication()` and defines the
+  elements) and `qat federate` only writes `qat.json` from that output (`framework: 'angular'`) and
+  the e2e; **4–5 days** if `qat federate` must compile Angular itself through a Vite plugin
+  (`@analogjs/vite-plugin-angular`) on the adapter. Each Angular remote carries Angular itself,
+  zoneless, ≈ 45–60 kB gzip.
+- **D69 — Test harness.** The version tests rewrite the shell's document with Playwright's
+  `page.route`; a fulfilled document has no IP address space, so Chrome's Local Network Access
+  check blocks its fetches to localhost. `examples/federation/playwright.config.js` runs Chrome
+  with `--disable-features=LocalNetworkAccessChecks`; nothing in the product depends on it.
+
+## 2026-10-19 · Phase 4 addition: HMR across federation (source: project owner, "Scope addition to Phase 4 — HMR across federation")
+
+- **D70 — Dev manifest.** A remote's `qat dev` serves `/qat.json` in dev form: exposes at its
+  per-file URLs, `dev: true`, `hmr: "ws://host:port/__qat/hmr"` (the dev socket's path for every
+  app is now `/__qat/hmr`), and `imports`: its own packages (its import map minus the shared
+  ones), which `federate()` puts in `scopes` for that origin — so a remote's non-shared
+  dependencies resolve on a shell page that has never heard of them. CORS on every response.
+  Re-read on each request (a changed `qat.federate.js` is served at once).
+- **D71 — One client per page, many sockets.** A remote's modules import `/@qat/hmr.js` from its
+  own server; that instance hands `hot`/`overlay` to the first client on the page
+  (`globalThis.__qat_hmr_client`), so there is one registry and one swap mechanism over the one
+  runtime. The client connects to its own server and to each dev remote's `hmr`; messages carry
+  `{ remote, kind, file, files, affected }` and resolve against the socket's origin. B10 keys of a
+  remote's files are `<remote>:<path>#<name>`. In a production shell (`--shell`) the remote's own
+  client is the first, so the remote still hot-swaps.
+- **D72 — Update kinds across apps** follow additions §2.2 unchanged. A remote `routes.js` (a bare
+  table) re-executes and the router's dev hook (`__table`, stripped from builds) replaces that
+  table's routes in place, reusing each level whose path, depth and module are unchanged, then
+  re-matches: the current page instance is kept. A full reload states its reason in the overlay
+  after the reload (sessionStorage): `payments: qat.federate.js changed — exposes and shared
+  packages are part of the import map, which cannot change in place`.
+- **D73 — Remote URL overrides in dev.** `qat dev --remote payments=http://localhost:5174` (a base
+  URL gets `/qat.json`) and `PUBLIC_QAT_REMOTE_PAYMENTS` in `.env.development`; `--remote` becomes
+  that variable, and `federate()` reads it only when `import.meta.env.DEV` (stripped from builds).
+- **D74 — `--shell` and `overrides`.** `qat dev <remote> --shell <url>` opens the shell with
+  `?__qat_override=<token>&__qat_remote=<name>=<dev manifest>` (`--token`, else the remote's
+  `PUBLIC_QAT_OVERRIDE_TOKEN`; `--no-open` prints it). `federate({ overrides: { token } })`
+  accepts it only on a token match, keeps it in localStorage (`qat:override`) until
+  `?__qat_override=off`, and only for remotes the shell already has; without `overrides` nothing
+  is read. The token is a switch, not a secret (it is in the page): documented as a staging-build
+  setting. The floating panel (remotes, dev/built, host, override/env) is in dev builds only
+  (`import.meta.env.DEV`); `@qat/federate` with all of this: 1,798 B of 2 kB.
+- **D75 — Other frameworks** keep their own tooling's HMR; the bridge re-passes props when an
+  element is defined again (no cross-framework swap).

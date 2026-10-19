@@ -1,0 +1,65 @@
+// @vitest-environment happy-dom
+// federate() in a page: manifests fetched, the import map injected, and remote URL overrides —
+// accepted only with the shell's token, ignored without the `overrides` option.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { federate } from '../src/boot'
+
+const manifests: Record<string, object> = {
+  'https://pay.example/qat.json': { name: 'payments', exposes: { './routes': 'assets/routes.js' }, shared: {} },
+  'http://localhost:5174/qat.json': { name: 'payments', exposes: { './routes': 'src/routes.js' }, shared: {}, dev: true, hmr: 'ws://localhost:5174/__qat/hmr', imports: { dayjs: 'http://localhost:5174/@modules/dayjs/index.js' } },
+}
+const fetched: string[] = []
+beforeEach(() => {
+  fetched.length = 0
+  localStorage.clear()
+  document.head.innerHTML = ''
+  vi.stubGlobal('fetch', async (url: string) => (fetched.push(url), { ok: true, json: async () => manifests[url] }))
+})
+afterEach(() => vi.unstubAllGlobals())
+const at = (search: string) => history.replaceState(null, '', '/' + search)
+const local = '?__qat_override=t0k&__qat_remote=payments%3Dhttp%3A%2F%2Flocalhost%3A5174%2Fqat.json'
+
+describe('federate()', () => {
+  it('injects one import map with the exposes', async () => {
+    at('')
+    const { importMap } = await federate({ remotes: { payments: 'https://pay.example/qat.json' } })
+    expect(importMap.imports).toEqual({ 'payments/routes': 'https://pay.example/assets/routes.js' })
+    expect(JSON.parse(document.querySelector('script[type=importmap]')!.textContent!)).toEqual(importMap)
+  })
+
+  it('a dev remote: its own packages are scoped to its origin', async () => {
+    at('')
+    const { importMap, remotes } = await federate({ remotes: { payments: 'http://localhost:5174/qat.json' } })
+    expect(importMap.scopes).toEqual({ 'http://localhost:5174/': { dayjs: 'http://localhost:5174/@modules/dayjs/index.js' } })
+    expect(remotes.payments).toMatchObject({ dev: true, hmr: 'ws://localhost:5174/__qat/hmr' })
+  })
+
+  it('overrides: with the token, ?__qat_remote= replaces the URL (and is kept until ?__qat_override=off)', async () => {
+    at(local)
+    const r = await federate({ remotes: { payments: 'https://pay.example/qat.json' }, overrides: { token: 't0k' } })
+    expect(fetched).toEqual(['http://localhost:5174/qat.json'])
+    expect(r.remotes.payments.source).toBe('override')
+    at('')
+    await federate({ remotes: { payments: 'https://pay.example/qat.json' }, overrides: { token: 't0k' } })
+    expect(fetched.at(-1)).toBe('http://localhost:5174/qat.json')
+    at('?__qat_override=off')
+    await federate({ remotes: { payments: 'https://pay.example/qat.json' }, overrides: { token: 't0k' } })
+    expect(fetched.at(-1)).toBe('https://pay.example/qat.json')
+  })
+
+  it('overrides: a wrong token, or a remote the shell does not have, is ignored', async () => {
+    at(local.replace('t0k', 'guess') + '&__qat_remote=evil%3Dhttps%3A%2F%2Fevil.example%2Fqat.json')
+    await federate({ remotes: { payments: 'https://pay.example/qat.json' }, overrides: { token: 't0k' } })
+    expect(fetched).toEqual(['https://pay.example/qat.json'])
+    at(local + '&__qat_remote=evil%3Dhttps%3A%2F%2Fevil.example%2Fqat.json')
+    const r = await federate({ remotes: { payments: 'https://pay.example/qat.json' }, overrides: { token: 't0k' } })
+    expect(Object.keys(r.remotes)).toEqual(['payments'])
+  })
+
+  it('a shell without the `overrides` option ignores override attempts entirely', async () => {
+    at(local)
+    localStorage.setItem('qat:override', JSON.stringify({ token: 't0k', remotes: { payments: 'http://localhost:5174/qat.json' } }))
+    await federate({ remotes: { payments: 'https://pay.example/qat.json' } })
+    expect(fetched).toEqual(['https://pay.example/qat.json'])
+  })
+})

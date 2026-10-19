@@ -37,7 +37,21 @@ export interface Manifest {
   shared?: Record<string, Shared>
 }
 
+/** a remote served by `qat dev` (its manifest in dev form) */
+export interface DevManifest extends Manifest {
+  dev: true
+  /** its HMR socket: the shell's dev client connects to it */
+  hmr: string
+  /** its own packages (its dev server's import map, minus the shared ones), scoped to its origin */
+  imports?: Record<string, string>
+}
+
 export interface Remote extends Manifest {
+  dev?: boolean
+  hmr?: string
+  imports?: Record<string, string>
+  /** where the URL came from when it is not the configured one ('override': ?__qat_remote=, 'env': PUBLIC_QAT_REMOTE_*) */
+  source?: 'override' | 'env'
   /** the manifest's URL (exposes and shared files resolve against it) */
   url: string
   /** set when the manifest could not be loaded (its routes then fail like any failed import) */
@@ -59,6 +73,13 @@ export interface FederateOptions {
   shared?: string[] | Record<string, Shared>
   /** the shell's name in error messages (default 'shell') */
   name?: string
+  /**
+   * Accept remote URL overrides on this page (`qat dev --shell`): only when `token` matches the
+   * `?__qat_override=` parameter (then kept in localStorage; `?__qat_override=off` clears it), each
+   * `?__qat_remote=payments=http://localhost:5174/qat.json` replaces that remote's URL. The token
+   * is a switch, not a secret (it is in the page). Without this option overrides are ignored.
+   */
+  overrides?: { token?: string }
 }
 
 /** two parties need different majors of a singleton: lists each party and its version */
@@ -136,21 +157,55 @@ export function plan(shell: { name: string; shared: Record<string, Shared>; url?
       `qat federation: ${names.map((n) => `${n} must have one major version, found ${conflicts[n].map(([w, v]) => `${w} ${n}@${v}`).join(', ')}`).join('; ')}. The app was not started.`,
       conflicts,
     )
-  for (const [name, r] of Object.entries(remotes)) if (!r.error) for (const [key, e] of Object.entries(r.exposes)) imports[name + key.slice(1)] = new URL(exposeFile(e), r.url).href
+  for (const [name, r] of Object.entries(remotes)) {
+    if (r.error) continue
+    for (const [key, e] of Object.entries(r.exposes)) imports[name + key.slice(1)] = new URL(exposeFile(e), r.url).href
+    // a remote in dev: its own packages from its server, for its modules only
+    if (r.imports) Object.assign((scopes[new URL('/', r.url).href] ??= {}), r.imports)
+  }
   return { imports, scopes }
 }
 
 /** fetch the manifests, inject the import map, define framework remotes' elements */
+/** remote URL overrides: `PUBLIC_QAT_REMOTE_<NAME>` in dev, and `?__qat_override=` when the shell accepts it */
+function overridden(options: FederateOptions): [Record<string, string>, Record<string, Remote['source']>] {
+  const urls = { ...options.remotes }
+  const source: Record<string, Remote['source']> = {}
+  if (import.meta.env?.DEV)
+    for (const name in urls) {
+      const v = (import.meta.env as any)['PUBLIC_QAT_REMOTE_' + name.toUpperCase().replace(/-/g, '_')]
+      if (v) (urls[name] = v), (source[name] = 'env')
+    }
+  const token = options.overrides?.token
+  if (!token) return [urls, source]
+  const q = new URLSearchParams(location.search)
+  const KEY = 'qat:override'
+  let saved: { token?: string; remotes?: Record<string, string> } | null = null
+  try {
+    if (q.get('__qat_override') === 'off') localStorage.removeItem(KEY)
+    saved = JSON.parse(localStorage.getItem(KEY) || 'null')
+  } catch {}
+  const given = q.get('__qat_override')
+  if ((given ?? saved?.token) !== token) return [urls, source]
+  const list = { ...(given === saved?.token || !given ? saved?.remotes : {}), ...Object.fromEntries(q.getAll('__qat_remote').map((s) => s.split(/=(.*)/).slice(0, 2))) }
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ token, remotes: list }))
+  } catch {}
+  for (const name in list) if (name in urls) (urls[name] = list[name]), (source[name] = 'override')
+  return [urls, source]
+}
+
 export async function federate(options: FederateOptions): Promise<{ remotes: Record<string, Remote>; importMap: ImportMap }> {
   const shared = Array.isArray(options.shared) || !options.shared ? Object.fromEntries((options.shared ?? []).map((n) => [n, { version: '', imports: {} }])) : options.shared
   const remotes: Record<string, Remote> = {}
+  const [urls, source] = overridden(options)
   await Promise.all(
-    Object.entries(options.remotes).map(async ([name, href]) => {
+    Object.entries(urls).map(async ([name, href]) => {
       const url = new URL(href, location.href).href
       try {
         const r = await fetch(url)
         if (!r.ok) throw Error(`${url}: ${r.status}`)
-        remotes[name] = { ...(await r.json()), name, url }
+        remotes[name] = { ...(await r.json()), name, url, ...(source[name] ? { source: source[name] } : {}) }
       } catch (error) {
         // the shell boots; this remote's routes fail where they are used (the router's catch)
         console.error(`qat federation: remote ${name} is unavailable`, error)
@@ -171,5 +226,18 @@ export async function federate(options: FederateOptions): Promise<{ remotes: Rec
       })
       for (const r of Object.values(remotes)) if (r.framework === fw) bridge.define(r)
     }
+  if (import.meta.env?.DEV && Object.values(remotes).some((r) => r.source || r.dev)) panel(remotes)
   return { remotes, importMap }
+}
+
+/** dev builds only: a small floating panel naming each remote and where it is served from */
+function panel(remotes: Record<string, Remote>) {
+  const el = document.createElement('qat-remotes')
+  el.setAttribute('style', 'position:fixed;left:8px;bottom:8px;z-index:2147483646;background:#1e1e1e;color:#eee;font:12px/1.4 ui-monospace,monospace;padding:6px 8px;border-radius:4px;opacity:.85')
+  el.innerHTML =
+    Object.values(remotes)
+      .map((r) => `<div data-remote="${r.name}"><b>${r.name}</b> ${r.error ? 'unavailable' : r.dev ? 'dev' : 'built'} · ${new URL(r.url).host}${r.source ? ` (${r.source})` : ''}</div>`)
+      .join('') + (Object.values(remotes).some((r) => r.source === 'override') ? '<button>clear overrides</button>' : '')
+  el.querySelector('button')?.addEventListener('click', () => ((location.search = '?__qat_override=off'), undefined))
+  document.body ? document.body.append(el) : addEventListener('DOMContentLoaded', () => document.body.append(el))
 }

@@ -34,7 +34,10 @@ const USAGE = `usage: qat <command>
           write <name>.qx.d.ts for every .qx file (next to it, or every declaration into --out)
   lsp     the .qx language server, on stdio (for editors)
   dev [dir] [--port 5173] [--proxy /api=http://localhost:3000] [--mode development] [--no-hmr]
+      [--remote payments=http://localhost:5174] [--shell https://portal.example [--token t] [--no-open]]
           the dev server: per-file transforms, an import map over node_modules, HMR
+          --remote     a federation shell: load that remote from another URL (dev only)
+          --shell      a federation remote: open that (production) shell with this remote from here
   compress [dir] [--out dist] [--mode production] [--sourcemap | --sourcemap hidden] [--analyze]
           the production build (Rolldown): route chunks, hashes, extracted CSS, a preload manifest
   preview [dir] [--port 4173]
@@ -51,7 +54,7 @@ const USAGE = `usage: qat <command>
 /** @returns the exit code */
 export async function main(args) {
   const [cmd, ...rest] = args
-  const VALUE = new Set(['--out', '--to', '--port', '--proxy', '--mode', '--sourcemap'])
+  const VALUE = new Set(['--out', '--to', '--port', '--proxy', '--mode', '--sourcemap', '--remote', '--shell', '--token'])
   const dir = resolve(rest.find((a, i) => !a.startsWith('--') && !VALUE.has(rest[i - 1])) ?? '.')
   const opt = (name) => (rest.includes(name) ? rest[rest.indexOf(name) + 1] : undefined)
   const all = (name) => rest.flatMap((a, i) => (a === name ? [rest[i + 1]] : []))
@@ -80,7 +83,12 @@ export async function main(args) {
   }
   if (cmd === 'dev') {
     const { dev } = await import('./dev.js')
-    await dev({ root: dir, port: Number(opt('--port') ?? 5173), proxy: all('--proxy'), mode: opt('--mode') ?? 'development', hmr: !rest.includes('--no-hmr') })
+    const remotes = Object.fromEntries(all('--remote').map((r) => r.split(/=(.*)/).slice(0, 2)))
+    const s = await dev({ root: dir, port: Number(opt('--port') ?? 5173), proxy: all('--proxy'), mode: opt('--mode') ?? 'development', hmr: !rest.includes('--no-hmr'), remotes, shell: opt('--shell'), token: opt('--token') })
+    if (s.shellURL && !rest.includes('--no-open')) {
+      const { spawn } = await import('node:child_process')
+      spawn(process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open', [s.shellURL], { stdio: 'ignore', detached: true }).unref()
+    }
     return new Promise(() => {})
   }
   if (cmd === 'check') return checkCommand(dir, rest)

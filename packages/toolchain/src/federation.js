@@ -20,10 +20,12 @@ import { pathToFileURL } from 'node:url'
 import { entriesOf, packageDir } from './modules.js'
 
 /** qat.federate.js, or null (re-read on every call: dev reloads when it changes) */
-export async function readFederation(root) {
+export async function readFederation(root, env = { all: {}, client: {} }) {
   const file = join(root, 'qat.federate.js')
   if (!existsSync(file)) return null
-  const cfg = (await import(pathToFileURL(file).href + '?t=' + statSync(file).mtimeMs)).default
+  let cfg = (await import(pathToFileURL(file).href + '?t=' + statSync(file).mtimeMs)).default
+  // a function gets the env: `({ env }) => ({ …, overrides: { token: env.PUBLIC_QAT_OVERRIDE_TOKEN } })`
+  if (typeof cfg === 'function') cfg = await cfg({ env: { ...env.all, ...env.client }, mode: env.client.MODE })
   if (!cfg?.name || !/^[a-z][a-z0-9-]*$/.test(cfg.name)) throw new Error(`qat.federate.js: \`name\` must be a lowercase identifier (it becomes the import prefix: ${cfg?.name}/…)`)
   return { framework: 'qat', exposes: {}, remotes: {}, shared: [], ...cfg }
 }
@@ -87,11 +89,13 @@ export async function buildShared(root, packages, outDir, { minify = true } = {}
 }
 
 /** the boot code of @qat/federate as a classic script (it runs before any module) */
-export async function bootCode(root) {
+export async function bootCode(root, { env = null } = {}) {
   const dir = packageDir('@qat/federate', root) ?? packageDir('@qat/federate', join(import.meta.dirname, '..'))
   if (!dir) throw new Error('qat federation: a shell with `remotes` needs @qat/federate as a dependency')
   const { build } = await import('esbuild')
-  const r = await build({ entryPoints: [join(dir, 'dist/boot.js')], bundle: true, format: 'iife', globalName: '__qatFederate', minify: true, write: false, logLevel: 'error' })
+  // dev: import.meta.env is the page's (remote URL overrides, the override panel); builds: DEV is false
+  const define = env ? { 'import.meta.env': JSON.stringify(env) } : { 'import.meta.env.DEV': 'false', 'import.meta.env': '{}' }
+  const r = await build({ entryPoints: [join(dir, 'dist/boot.js')], bundle: true, format: 'iife', globalName: '__qatFederate', minify: true, write: false, define, logLevel: 'error' })
   return r.outputFiles[0].text.trim()
 }
 
@@ -102,17 +106,21 @@ export async function bootCode(root) {
  */
 export function bootHTML(html, { code, options, entries }) {
   const scripts = [...html.matchAll(/<script\b[^>]*type=["']module["'][^>]*src=["']([^"']+)["'][^>]*><\/script>\s*/gi)]
-  const imports = (entries ?? scripts.map((m) => m[1])).map((src) => `import(${JSON.stringify(src)})`).join(',')
-  const boot = `<script>${code}\n__qatFederate.federate(${JSON.stringify(options)}).then(function(){return Promise.all([${imports}])}).catch(function(e){console.error(e);document.body.insertAdjacentHTML('afterbegin','<pre data-qat-federation-error style="color:#b00;white-space:pre-wrap">'+String(e&&e.message||e).replace(/</g,'&lt;')+'</pre>')})</script>`
+  // in document order, one after the other (the dev client first: packages look for it)
+  const imports = (entries ?? scripts.map((m) => m[1])).reduce((chain, src) => `${chain}.then(function(){return import(${JSON.stringify(src)})})`, '')
+  const boot = `<script>${code}\n__qatFederate.federate(${JSON.stringify(options)})${imports}.catch(function(e){console.error(e);document.body.insertAdjacentHTML('afterbegin','<pre data-qat-federation-error style="color:#b00;white-space:pre-wrap">'+String(e&&e.message||e).replace(/</g,'&lt;')+'</pre>')})</script>`
   for (const m of scripts) html = html.replace(m[0], '')
   return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, boot + '\n</head>') : boot + html
 }
 
 /** qat.json in dev: exposes point at the sources; shared packages come from the shell's import map */
-export function devManifest(root, cfg) {
+export function devManifest(root, cfg, { origin, imports = {} }) {
   const exposes = Object.fromEntries(Object.entries(cfg.exposes).map(([k, e]) => [k, typeof e === 'string' ? e.replace(/^\.\//, '') : { ...e, file: e.file.replace(/^\.\//, '') }]))
-  const shared = Object.fromEntries(sharedPackages(root, cfg).map((p) => [p.name, { version: p.version, imports: {} }]))
-  return manifest(cfg, { exposes, shared })
+  const packages = sharedPackages(root, cfg)
+  const shared = Object.fromEntries(packages.map((p) => [p.name, { version: p.version, imports: {} }]))
+  // this remote's own packages, from its dev server (federate() scopes them to this origin)
+  const own = Object.fromEntries(Object.entries(imports).filter(([k]) => !isShared(packages, k.replace(/\/$/, ''))).map(([k, v]) => [k, origin + v]))
+  return { ...manifest(cfg, { exposes, shared }), dev: true, hmr: origin.replace(/^http/, 'ws') + '/__qat/hmr', imports: own }
 }
 
 /** qat.json */

@@ -1,8 +1,10 @@
 // The shell: the remotes it boots with (their qat.json). qat dev and qat compress inline the boot
 // (@qat/federate) into index.html; it maps the remotes' exposes and one shared qat for everyone.
-const at = (name, port) => process.env[`QAT_REMOTE_${name.toUpperCase()}`] ?? `http://localhost:${port}/qat.json`
-
-export default {
+// In dev, `qat dev --remote payments=http://localhost:5174` or PUBLIC_QAT_REMOTE_PAYMENTS in
+// .env.development points a remote elsewhere; `overrides` lets `qat dev --shell` (run in a remote)
+// do the same on a built shell, for whoever has the token.
+export default ({ env }) => ({
   name: 'shop',
-  remotes: { payments: at('payments', 4301), account: at('account', 4303), widgets: at('widgets', 4302) },
-}
+  remotes: { payments: 'http://localhost:4301/qat.json', account: 'http://localhost:4303/qat.json', widgets: 'http://localhost:4302/qat.json' },
+  overrides: { token: env.PUBLIC_QAT_OVERRIDE_TOKEN },
+})

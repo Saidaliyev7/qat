@@ -201,7 +201,11 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
       for (const d of chain) if (d._g && !(await d._g[0]())) throw redirect(d._g[1])
       // lazy children: the table goes in place of this route, under its prefix
       const d = chain[last]
-      if (d?._k?.call) return routes.splice(routes.indexOf(r!), 1, ...flatten((d._k = (await (d._k as any)()).default as Table), r!._path.slice(0, -3), chain)), go(url, mode, missing)
+      if (d?._k?.call) {
+        // (dev: where the table went, for a hot swap of it)
+        if (import.meta.env?.DEV) (d as any)._at = [r!._path.slice(0, -3), chain]
+        return routes.splice(routes.indexOf(r!), 1, ...flatten((d._k = (await (d._k as any)()).default as Table), r!._path.slice(0, -3), chain)), go(url, mode, missing)
+      }
       const mods = Promise.all(chain.map((d) => modOf(d._c)))
       const pre = early.get(url.href)
       early.delete(url.href)
@@ -329,15 +333,28 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
   view.prefetch = prefetch
   if (import.meta.env?.DEV && (globalThis as any).__qat_dev) {
     // levels whose definition is unchanged (same path, depth and module) keep their Def, so their instances survive
-    hot = view
+    hot = (globalThis as any).__qat_dev_router = view
+    const key = (r: Compiled, d: Def, i: number) => r._path + i + d._c
+    /** new routes in place of `prev`, keeping each level whose definition is unchanged */
+    const reuse = (prev: Compiled[], next: Compiled[]) => {
+      const old = new Map(prev.flatMap((r) => r._chain.map((d, i) => [key(r, d, i), d])))
+      for (const r of next) r._chain = r._chain.map((d, i) => Object.assign(old.get(key(r, d, i)) ?? d, d))
+      return next
+    }
     ;(view as any)._swap = (t: Table, o: typeof options) => {
-      const key = (r: Compiled, d: Def, i: number) => r._path + i + d._c
-      const old = new Map(routes.flatMap((r) => r._chain.map((d, i) => [key(r, d, i), d])))
-      routes = flatten(t)
-      for (const r of routes) r._chain = r._chain.map((d, i) => Object.assign(old.get(key(r, d, i)) ?? d, d))
+      routes = reuse(routes, flatten(t))
       star = routes.find((r) => r._path == '*')
       options = o
       return go(at(location.href), 2)
+    }
+    // a lazy child table (a federation remote's routes.js) re-executed: its routes are replaced in place
+    ;(view as any).__table = (prev: Table, next: Table) => {
+      const d = routes.flatMap((r) => r._chain).find((d) => d._k === prev) as any
+      if (!d?._at) return false
+      const mine = routes.filter((r) => r._chain.includes(d))
+      routes.splice(routes.indexOf(mine[0]), mine.length, ...reuse(mine, flatten((d._k = next), d._at[0], d._at[1])))
+      go(at(location.href), 2)
+      return true
     }
   }
   return view

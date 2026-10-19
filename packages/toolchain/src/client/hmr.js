@@ -1,14 +1,26 @@
 // The qat dev client (served at /@qat/hmr.js, never part of dist/): the error overlay and HMR
 // (additions §2, fix prompt B10/B11). The compiler's dev output calls `hot.*`; the server decides
 // the update kind and sends it over the WebSocket.
+//
+// Federation (Phase 4 addition): one client per page. A remote's modules import its own server's
+// /@qat/hmr.js; that instance hands everything to the first one loaded (the shell's), so there is
+// one registry and one swap mechanism over the one shared runtime. The client connects to its own
+// server and to every remote whose manifest is in dev form (`hmr`); keys of a remote's files are
+// prefixed with its name (B10), so two remotes' `button.qx` never collide.
 import { batch, component, computed, getOwner, onCleanup, root, runWithOwner, signal, untrack } from 'qat'
 
-const HMR = __QAT_HMR__
+const primary = globalThis.__qat_hmr_client
+const HMR = primary ? primary.HMR : __QAT_HMR__
 /** a host (the router's layouts) that post-processes each render, e.g. to fill `<qat-outlet>` */
 const AFTER = Symbol.for('qat.hot')
 // packages with dev-only hooks (the router's table swap) look for this
 globalThis.__qat_dev = true
-const base = (url) => new URL(url, location.href).pathname
+/** a file's key: `<remote>:` (a federation remote's file, by its origin) + its path */
+const base = (url) => {
+  const u = new URL(url, location.href)
+  const remote = Object.values(globalThis.__qat_federation ?? {}).find((r) => new URL(r.url).origin === u.origin && u.origin !== location.origin)
+  return (remote ? remote.name + ':' : '') + u.pathname
+}
 
 // ---------------------------------------------------------------- components
 
@@ -33,7 +45,7 @@ function run(inst, props) {
   }
 }
 
-export const hot = {
+const own = {
   /** a component behind a wrapper whose implementation can be swapped */
   c(url, name, impl, sig) {
     const key = base(url) + '#' + name
@@ -137,6 +149,8 @@ export const hot = {
     sheet.replaceSync(text)
   },
 }
+/** the page's one client (this instance, or the one loaded first) */
+export const hot = primary ? primary.hot : own
 const modules = new Map()
 const sheets = new Map()
 function keyed(key, tag, make) {
@@ -187,7 +201,8 @@ function rerender(instances) {
 let box
 let afterDismiss = null
 /** show diagnostics (or a runtime error) with their source location */
-export function overlay({ file, diagnostics, error }) {
+export const overlay = primary ? primary.overlay : show
+function show({ file, diagnostics, error }) {
   box?.remove()
   box = document.createElement('qat-overlay')
   const items = diagnostics ?? [{ code: 'runtime', message: String(error?.stack ?? error), line: '', col: '' }]
@@ -214,52 +229,89 @@ function toast(text) {
 
 // ---------------------------------------------------------------- updates
 
-/** re-execute `file` (the new version), then apply the swaps it queued */
-async function reimport(file, t) {
+/** the current table of each lazy route table module (a federation remote's routes.js) */
+const tables = new Map()
+
+/** re-execute `url` (the new version), then apply the swaps it queued */
+async function reimport(url, t, kind) {
   queued = []
-  await import(`${file}?t=${t}`)
+  const fresh = await import(`${url}${url.includes('?') ? '&' : '?'}t=${t}`)
   const swaps = queued
   queued = []
   swaps.forEach((f) => f())
+  // a route table on its own (not a router() call, which swaps itself): the router replaces it in place
+  if (kind === 'routes' && fresh.default && typeof fresh.default === 'object') {
+    const prev = tables.get(url) ?? (await import(url)).default
+    tables.set(url, fresh.default)
+    return globalThis.__qat_dev_router?.__table(prev, fresh.default) ? 1 : 0
+  }
   return swaps.length
 }
 
-async function apply(msg) {
+async function apply(msg, origin) {
+  const at = (f) => new URL(f, origin).href
   switch (msg.kind) {
     case 'style':
       return hot.css(msg.id, msg.css)
     case 'css': {
       // a stylesheet: <link> gets a new URL; an imported one re-runs its module (same <style>)
-      const link = [...document.querySelectorAll('link[rel=stylesheet]')].find((l) => new URL(l.href).pathname === msg.file)
-      if (link) return new Promise((done) => ((link.onload = done), (link.href = `${msg.file}?t=${msg.t}`)))
-      return import(`${msg.file}?import&t=${msg.t}`)
+      const link = [...document.querySelectorAll('link[rel=stylesheet]')].find((l) => l.href.split('?')[0] === at(msg.file))
+      if (link) return new Promise((done) => ((link.onload = done), (link.href = `${at(msg.file)}?t=${msg.t}`)))
+      return import(`${at(msg.file)}?import&t=${msg.t}`)
     }
     default: {
-      // component, module, routes: re-execute each boundary; a component module that swapped nothing reloads
+      // component, module, routes: re-execute each boundary; one that swapped nothing reloads
       let swapped = 0
-      for (const f of msg.files) swapped += await reimport(f, msg.t)
-      if (msg.kind === 'component' && !swapped) location.reload()
+      for (const f of msg.files) swapped += await reimport(at(f), msg.t, msg.kind)
+      if ((msg.kind === 'component' || (msg.kind === 'routes' && msg.remote)) && !swapped) reload(`${msg.remote ? msg.remote + ': ' : ''}${msg.file} could not be swapped in place`)
     }
   }
 }
 
-{
-  // the server this client came from (a federation remote in dev has its own)
-  const ws = new WebSocket(`ws://${new URL(import.meta.url).host}/__qat`)
+/** a full reload; the overlay says why once the page is back */
+function reload(reason) {
+  try {
+    if (reason) sessionStorage.setItem('qat:reload', reason)
+  } catch {}
+  location.reload()
+}
+
+/** listen to one dev server: this page's, or a federation remote's */
+const sockets = new Map()
+function connect(url) {
+  const origin = new URL(url.replace(/^ws/, 'http')).origin
+  if (sockets.has(origin)) return
+  const ws = new WebSocket(url)
+  sockets.set(origin, ws)
   ws.onmessage = async (e) => {
     const received = Date.now()
     const msg = JSON.parse(e.data)
-    if (msg.kind === 'connected') return
-    if (msg.kind === 'error') return overlay(msg)
-    if (!HMR || msg.kind === 'reload') return location.reload()
+    if (msg.kind === 'error') return show({ ...msg, file: (msg.remote && origin !== location.origin ? msg.remote + ':' : '') + msg.file })
+    if (!HMR || msg.kind === 'reload') return reload(msg.reason)
     try {
-      await apply(msg)
+      await apply(msg, origin)
       clearOverlay()
-      globalThis.__qat_hmr = { kind: msg.kind, file: msg.file, sent: msg.t, server: msg.server, received, applied: Date.now() }
+      globalThis.__qat_hmr = { remote: msg.remote ?? null, kind: msg.kind, file: msg.file, sent: msg.t, server: msg.server, received, applied: Date.now() }
     } catch (error) {
       // a runtime error during a swap: show it, then reload when dismissed
       afterDismiss = () => location.reload()
-      overlay({ file: msg.file, error })
+      show({ file: msg.file, error })
     }
+  }
+}
+
+if (!primary) {
+  globalThis.__qat_hmr_client = { hot, overlay, HMR, connect }
+  // this server, then every remote served by `qat dev` (federate() ran before the app's modules)
+  connect(`ws://${new URL(import.meta.url).host}/__qat/hmr`)
+  for (const r of Object.values(globalThis.__qat_federation ?? {})) if (r.dev && r.hmr) connect(r.hmr)
+  let why = null
+  try {
+    why = sessionStorage.getItem('qat:reload')
+    sessionStorage.removeItem('qat:reload')
+  } catch {}
+  if (why) {
+    const tell = () => show({ file: 'reloaded', diagnostics: [{ code: 'full reload', message: why, line: '', col: '' }] })
+    document.body ? tell() : addEventListener('DOMContentLoaded', tell)
   }
 }

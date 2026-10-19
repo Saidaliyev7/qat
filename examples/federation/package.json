@@ -5,7 +5,7 @@
   "description": "Federation demo: a Qat shell (shell/), Qat remotes exposing routes (payments/, account/), and a React remote through @qat/bridge-react (widgets/). Playwright tests in e2e/.",
   "scripts": {
     "build": "node build.js",
-    "e2e": "playwright test"
+    "e2e": "playwright test && playwright test -c playwright.dev.config.js"
   },
   "devDependencies": {
     "@qat/toolchain": "workspace:*",

@@ -30,7 +30,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   const { createPlugins } = await import('./plugins.js')
   const user = await createPlugins(root, { command: 'build', mode, env: env.client })
   // federation (qat.federate.js): exposes are entries too; shared packages stay imports (built apart)
-  const fed = await readFederation(root)
+  const fed = await readFederation(root, env)
   if (fed?.framework === 'react') return compressReact(root, fed, { outDir, log, t0 })
   const shared = fed ? sharedPackages(root, fed) : []
   const html = existsSync(join(root, 'index.html')) ? readFileSync(join(root, 'index.html'), 'utf8') : null
@@ -165,7 +165,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   }
   if (boot) {
     const own = Object.fromEntries(Object.entries(sharedFiles).map(([n, s]) => [n, { ...s, imports: Object.fromEntries(Object.entries(s.imports).map(([k, v]) => [k, '/' + v])) }]))
-    page = bootHTML(page, { code: await bootCode(root), options: { name: fed.name, remotes: fed.remotes, shared: own } })
+    page = bootHTML(page, { code: await bootCode(root), options: { name: fed.name, remotes: fed.remotes, shared: own, ...(fed.overrides ? { overrides: fed.overrides } : {}) } })
   }
   if (html) writeFileSync(join(outDir, 'index.html'), await user.html(page, '/'))
   writeFileSync(join(outDir, 'manifest.json'), JSON.stringify(manifest, null, 2))

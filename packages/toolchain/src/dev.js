@@ -19,10 +19,15 @@ export function injectHTML(html, map, { hmr }) {
   return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + '\n' + head) : head + html
 }
 
-export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr = true, mode = 'development', log = console.log } = {}) {
+/** `--remote payments=http://localhost:5174` (a base URL gets /qat.json) as the env variable federate() reads */
+const remoteVars = (remotes) => Object.fromEntries(Object.entries(remotes).map(([n, u]) => ['PUBLIC_QAT_REMOTE_' + n.toUpperCase().replace(/-/g, '_'), /\.json(\?|$)/.test(u) ? u : u.replace(/\/$/, '') + '/qat.json']))
+
+export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr = true, mode = 'development', remotes = {}, shell = null, token = null, log = console.log } = {}) {
   const t0 = performance.now()
   root = resolve(root)
-  let env = loadEnv(root, mode)
+  // (--remote overrides win over PUBLIC_QAT_REMOTE_* from the .env files)
+  const withRemotes = (e) => (Object.assign(e.client, remoteVars(remotes)), e.names.public.push(...Object.keys(remoteVars(remotes)).filter((k) => !e.names.public.includes(k))), e)
+  let env = withRemotes(loadEnv(root, mode))
   writeEnvTypes(root, env)
   const pkgs = scanPackages(root)
   const map = await importMap(root, pkgs)
@@ -40,14 +45,14 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   let hot
   // file changes → HMR messages (or full reloads), see hmr.js
   const { createHMR } = await import('./hmr.js')
-  hot = createHMR({ root, tx, send: (m) => send(m), hmr, reloadEnv: () => ((env = loadEnv(root, mode)), writeEnvTypes(root, env), tx.setEnv(env)) })
+  hot = createHMR({ root, tx, send: (m) => send(m), hmr, name: () => fed?.name ?? null, reloadEnv: () => ((env = withRemotes(loadEnv(root, mode))), writeEnvTypes(root, env), tx.setEnv(env)) })
   const send = (msg) => {
     const data = JSON.stringify(msg)
     for (const c of clients) c.send(data)
   }
 
   const routes = proxy.map((p) => (typeof p === 'string' ? p.split('=') : [p.path, p.target]))
-  const fed = await readFederation(root)
+  let fed = await readFederation(root, env)
   let boot
   const middlewares = []
   const server = createServer(async (req, res) => {
@@ -62,7 +67,11 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
     const fwd = routes.find(([prefix]) => path.startsWith(prefix))
     if (fwd) return forward(req, res, fwd[1])
     try {
-      if (path === '/qat.json' && fed) return send200(res, '.json', JSON.stringify(devManifest(root, fed)))
+      // a remote's dev manifest: per-file exposes, its socket, and its own (non-shared) packages
+      if (path === '/qat.json' && (fed = await readFederation(root, env))) {
+        const origin = `http://${req.headers.host}`
+        return send200(res, '.json', JSON.stringify(devManifest(root, fed, { origin, imports: map.imports })))
+      }
       if (path === '/@qat/hmr.js') return send200(res, '.js', readFileSync(CLIENT, 'utf8').replace('__QAT_HMR__', JSON.stringify(hmr && !url.searchParams.has('reload'))))
       if (path.startsWith('/@id/')) {
         const code = await tx.virtual(path.slice(5).replace(/^__x00__/, '\0') + url.search)
@@ -92,7 +101,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       // a federated shell: the boot runs before the app's modules (the shared packages are in the map above)
       if (fed && Object.keys(fed.remotes).length) {
         const shared = Object.fromEntries(sharedPackages(root, fed).map((p) => [p.name, { version: p.version, imports: {} }]))
-        page = bootHTML(page, { code: (boot ??= await bootCode(root)), options: { name: fed.name, remotes: fed.remotes, shared } })
+        page = bootHTML(page, { code: (boot ??= await bootCode(root, { env: env.client })), options: { name: fed.name, remotes: fed.remotes, shared, ...(fed.overrides ? { overrides: fed.overrides } : {}) } })
       }
       return send200(res, '.html', await plugins.html(page, path))
     } catch (e) {
@@ -135,7 +144,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
 
   // the page's channel (with --no-hmr it only carries reloads and errors)
   const { WebSocketServer } = await import('ws')
-  const wss = new WebSocketServer({ server, path: '/__qat' })
+  const wss = new WebSocketServer({ server, path: '/__qat/hmr' })
   wss.on('connection', (c, req) => {
     req.socket.setNoDelay(true)
     clients.add(c)
@@ -145,7 +154,20 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   const ready = performance.now() - t0
   const actual = server.address().port
   log?.(`qat dev on http://localhost:${actual} (${ready.toFixed(0)} ms)`)
+  // --shell: the real shell, with this remote pointed at this server (the shell must accept overrides)
+  let shellURL = null
+  if (shell) {
+    if (!fed) throw new Error('qat dev --shell: this app has no qat.federate.js (it is not a remote)')
+    const u = new URL(shell)
+    const t = token ?? env.client.PUBLIC_QAT_OVERRIDE_TOKEN
+    if (!t) throw new Error('qat dev --shell needs the shell’s override token: --token <token> or PUBLIC_QAT_OVERRIDE_TOKEN in .env.development')
+    u.searchParams.set('__qat_override', t)
+    u.searchParams.append('__qat_remote', `${fed.name}=http://localhost:${actual}/qat.json`)
+    shellURL = u.href
+    log?.(`shell with ${fed.name} from this server: ${shellURL}`)
+  }
   return {
+    shellURL,
     url: `http://localhost:${actual}`,
     port: actual,
     ready,

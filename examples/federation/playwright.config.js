@@ -7,6 +7,7 @@ const serve = (app, port) => ({ command: `${qat} preview ${app} --port ${port}`,
 
 export default defineConfig({
   testDir: 'e2e',
+  testIgnore: 'hmr.spec.js',
   timeout: 30_000,
   workers: 1,
   use: {
