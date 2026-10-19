@@ -63,7 +63,9 @@ todos = []                    // replaces the whole value; everything that read 
 Rules:
 
 1. Deep means **plain objects** (`{}` or `Object.create(null)`), **arrays**, and **`Map`/`Set`**
-   instances (not subclasses). Frozen objects are never proxied.
+   instances (not subclasses). Frozen objects are never proxied. (Map/Set support is a separate
+   entry point, `qat/deep/collections`; the compiler loads it when a `state` starts as a Map or Set.
+   In plain JS, `import 'qat/deep/collections'`.)
 2. Proxies are cached: the same object always yields the same proxy, nested values become proxies
    lazily when read, and `raw(p)` returns the object behind `p` (`raw(p) === raw(p2)` whenever they
    wrap the same object).

@@ -12,6 +12,7 @@ const src = (entry: string) => root + 'packages/qat/src/' + entry
 const ENTRIES: Record<string, string> = {
   qat: src('index.ts'),
   'qat/deep': src('deep.ts'),
+  'qat/deep/collections': src('deep-collections.ts'),
   'qat/boundary': src('boundary.ts'),
   'qat/transition': src('transitions.ts'),
   'qat/element': src('element.ts'),
@@ -36,7 +37,7 @@ describe('docs/runtime.md examples', () => {
   examples.forEach(({ title, code }, i) =>
     it(title, async () => {
       const file = `${tmp}example-${i}.ts`
-      writeFileSync(file, code.replace(/from '(qat[^']*)'/g, (_, m) => `from ${JSON.stringify(ENTRIES[m])}`))
+      writeFileSync(file, code.replace(/(from |import )'(qat[^']*)'/g, (_, kw, m) => `${kw}${JSON.stringify(ENTRIES[m])}`))
       await import(file)
     }),
   )

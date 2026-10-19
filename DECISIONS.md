@@ -195,4 +195,12 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
 - **D8 — Spec sources.** The main spec is `CLAUDE.md`; the fix prompt is kept verbatim as
   `SPEC-FIX.md`. Where they conflict, the fix prompt wins; where either conflicts with an owner
   decision (D-entries), the owner decision wins.
+- **D9 — `qat/deep/collections`.** Measured (gzip, incremental, all exports): `qat/deep` was +905 B
+  over core, of which Map/Set support was +387 B — above the ~250 B threshold — so it is split:
+  `qat/deep` (plain objects, arrays, `raw`) is **+559 B** over core and
+  `qat/deep/collections` (Map/Set) is **+378 B** over `qat/deep`. `collections` is a side-effect
+  module that installs the Map/Set handler into `deep()`; until it is loaded, Maps and Sets pass
+  through as plain values. The compiler imports it when a `state` initializer is a Map/Set literal
+  or `new Map`/`new Set` (D2's syntax rule); plain JS imports it explicitly. Once loaded it applies
+  app-wide. `package.json#sideEffects` lists it and the internal chunks.
 

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { SIG, computed, effect, signal, u } from '../src'
 import { deep, raw } from '../src/deep'
+import '../src/deep-collections'
 
 describe('deep', () => {
   it('tracks object properties individually', () => {

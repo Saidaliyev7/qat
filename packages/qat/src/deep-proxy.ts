@@ -1,8 +1,9 @@
 import { Sig, batch, notify, readNode, untrack, writeNode } from './reactive'
 
 /*
- * Deep reactivity (DECISIONS: B4). Plain objects, arrays, Maps and Sets are wrapped in a cached
- * Proxy that tracks reads per path segment and notifies per segment on write:
+ * Deep reactivity (DECISIONS: B4). Plain objects and arrays — and Maps/Sets once
+ * `qat/deep/collections` is loaded — are wrapped in a cached Proxy that tracks reads per path
+ * segment and notifies per segment on write:
  *  - only plain objects (proto Object.prototype or null), arrays, and exact Map/Set instances are
  *    proxied; class instances, Date, DOM nodes, functions and frozen objects pass through;
  *  - nested values are proxied lazily on read; the same raw object always yields the same proxy;
@@ -11,10 +12,16 @@ import { Sig, batch, notify, readNode, untrack, writeNode } from './reactive'
  *  - writes of an `Object.is`-equal value notify nothing; writes through `raw(x)` are not tracked.
  */
 
-const RAW = Symbol()
-const KEYS = Symbol()
+/** @internal */
+export const RAW = Symbol()
+/** @internal the key-set node of a target */
+export const KEYS = Symbol()
 const proxies = new WeakMap<object, object>()
 const nodes = new WeakMap<object, Map<unknown, Sig>>()
+/** @internal Map/Set handler, installed by `qat/deep/collections` */
+let collections: ProxyHandler<any> | undefined
+/** @internal */
+export const useCollections = (h: ProxyHandler<any>) => void (collections = h)
 const MUTATORS = /^(push|pop|shift|unshift|splice|sort|reverse|fill|copyWithin)$/
 const own = Object.hasOwn
 
@@ -27,13 +34,14 @@ function node(t: object, key: unknown, value?: unknown): Sig {
   return n
 }
 
-/** write `key`'s node if anyone ever read it; `force` notifies even for an equal value */
-const touch = (t: object, key: unknown, value?: unknown, force?: boolean) => {
+/** @internal write `key`'s node if anyone ever read it; `force` notifies even for an equal value */
+export const touch = (t: object, key: unknown, value?: unknown, force?: boolean) => {
   const n = nodes.get(t)?.get(key)
   n && (key === KEYS || force ? ((n._value = value), notify(n)) : writeNode(n, value))
 }
 
-const track = (t: object, key: unknown, value?: unknown) => readNode(node(t, key, value))
+/** @internal */
+export const track = (t: object, key: unknown, value?: unknown) => readNode(node(t, key, value))
 
 const objects: ProxyHandler<any> = {
   get(t, key, receiver) {
@@ -85,107 +93,19 @@ const objects: ProxyHandler<any> = {
   },
 }
 
-type Coll = Map<unknown, unknown> & Set<unknown>
-
-/** Map/Set methods, called with `this` = the proxy */
-const methods: Record<PropertyKey, (this: Coll, ...a: any[]) => unknown> = {
-  get(key) {
-    const t = raw(this)
-    const k = raw(key)
-    track(t, k, t.get(k))
-    return deep(t.get(k))
-  },
-  has(key) {
-    const t = raw(this)
-    const k = raw(key)
-    track(t, k, t.get?.(k))
-    return t.has(k)
-  },
-  set(key, value) {
-    const t = raw(this)
-    const k = raw(key)
-    const v = raw(value)
-    const had = t.has(k)
-    const old = t.get(k)
-    t.set(k, v)
-    // a Map's iteration reads its values too, so any change re-runs iterators
-    ;(!had || !Object.is(old, v)) && batch(() => (touch(t, k, v, !had), touch(t, KEYS)))
-    return this
-  },
-  add(value) {
-    const t = raw(this)
-    const v = raw(value)
-    t.has(v) || (t.add(v), batch(() => (touch(t, v, undefined, true), touch(t, KEYS))))
-    return this
-  },
-  delete(key) {
-    const t = raw(this)
-    const k = raw(key)
-    const had = t.delete(k)
-    had && batch(() => (touch(t, k, undefined, true), touch(t, KEYS)))
-    return had
-  },
-  clear() {
-    const t = raw(this)
-    const keys = [...t.keys()]
-    t.clear()
-    keys.length && batch(() => (keys.forEach((k) => touch(t, k, undefined, true)), touch(t, KEYS)))
-  },
-  forEach(fn, self) {
-    const t = raw(this)
-    track(t, KEYS)
-    t.forEach((v, k) => fn.call(self, deep(v), deep(k), this))
-  },
-  keys() {
-    return iterate(this, 'keys')
-  },
-  values() {
-    return iterate(this, 'values')
-  },
-  entries() {
-    return iterate(this, 'entries')
-  },
-  [Symbol.iterator]() {
-    return iterate(this, Symbol.iterator)
-  },
-}
-
-function iterate(p: Coll, kind: 'keys' | 'values' | 'entries' | typeof Symbol.iterator) {
-  const t = raw(p)
-  track(t, KEYS)
-  const it = t[kind]()
-  return {
-    next() {
-      const r = it.next()
-      if (!r.done) r.value = Array.isArray(r.value) ? r.value.map(deep) : deep(r.value)
-      return r
-    },
-    [Symbol.iterator]() {
-      return this
-    },
-  }
-}
-
-const collections: ProxyHandler<Coll> = {
-  get(t, key) {
-    if (key === RAW) return t
-    if (key === 'size') return track(t, KEYS), t.size
-    return own(methods, key) && key in t ? methods[key] : Reflect.get(t, key, t)
-  },
-}
-
 /**
- * Wrap a plain object, array, Map or Set in a deep-reactive proxy (identity for anything else).
+ * Wrap a plain object or array (or Map/Set, with `qat/deep/collections`) in a deep-reactive proxy
+ * (identity for anything else).
  * Compiled from `state(init)`; proxies are cached per raw object.
  * @example const todos = deep([{ done: false }]); effect(() => log(todos[0].done)); todos[0].done = true
  */
 export function deep<T>(value: T): T {
   if (!value || typeof value !== 'object' || Object.isFrozen(value) || (value as any)[RAW]) return value
   const p = Object.getPrototypeOf(value)
-  const coll = p === Map.prototype || p === Set.prototype
+  const coll = collections && (p === Map.prototype || p === Set.prototype)
   if (!coll && !Array.isArray(value) && p !== Object.prototype && p !== null) return value
   let x = proxies.get(value)
-  x || proxies.set(value, (x = new Proxy(value, coll ? (collections as ProxyHandler<any>) : objects)))
+  x || proxies.set(value, (x = new Proxy(value, coll ? collections! : objects)))
   return x as T
 }
 

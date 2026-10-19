@@ -3,7 +3,12 @@
   "version": "0.0.0",
   "description": "React, finished. Runtime core: signals, templates, blocks, custom elements.",
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/deep-collections.js",
+    "./dist/min/deep-collections.js",
+    "./dist/**/chunk-*.js",
+    "./src/deep-collections.ts"
+  ],
   "license": "MIT",
   "exports": {
     ".": {
@@ -21,6 +26,10 @@
     "./deep": {
       "types": "./dist/deep.d.ts",
       "default": "./dist/deep.js"
+    },
+    "./deep/collections": {
+      "types": "./dist/deep-collections.d.ts",
+      "default": "./dist/deep-collections.js"
     },
     "./boundary": {
       "types": "./dist/boundary.d.ts",

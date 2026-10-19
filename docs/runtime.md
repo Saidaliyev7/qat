@@ -342,14 +342,17 @@ check(document.body.textContent, 'Could not load: SyntaxError')
 
 ### `deep(value)` / `raw(value)`
 
-`deep` is compiled from `state(init)`: plain objects, arrays, `Map`s and `Set`s become deep-reactive
-proxies (cached per object); anything else is returned as is. `raw` returns the object behind a
+`deep` is compiled from `state(init)`: plain objects and arrays become deep-reactive proxies
+(cached per object); anything else is returned as is. Maps and Sets are deep once
+`qat/deep/collections` is loaded — the compiler imports it when a `state` initializer is a Map/Set,
+plain JS imports it explicitly. `raw` returns the object behind a
 proxy — pass it to `structuredClone`, `postMessage` and libraries that mutate. See
 [reactivity.md](./reactivity.md#deep-state) for the rules.
 
 ```js
 import { effect } from 'qat'
 import { deep, raw } from 'qat/deep'
+import 'qat/deep/collections' // Map/Set support; .qx files get it automatically
 const cart = deep({ items: [], tags: new Set() })
 let count = 0
 effect(() => (count = cart.items.length + cart.tags.size))
