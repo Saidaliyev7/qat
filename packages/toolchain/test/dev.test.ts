@@ -71,8 +71,10 @@ afterAll(async () => {
 })
 
 describe('qat dev: serving', () => {
-  it('starts in well under 100 ms on this app', () => {
-    expect(server.ready).toBeLessThan(100)
+  it('cold start on examples/shop is under 100 ms (Phase 4 DoD)', async () => {
+    const s = await dev({ root: join(process.cwd(), 'examples/shop'), port: 0, log: null })
+    await s.close()
+    expect(s.ready).toBeLessThan(100)
   })
 
   it('index.html gets the import map before any module, then the dev client', async () => {

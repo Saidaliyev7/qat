@@ -4,7 +4,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 const bin = process.cwd() + '/packages/toolchain/bin/qat.js'
-const dir = process.cwd() + '/packages/toolchain/test/.out/'
+const dir = process.cwd() + '/packages/toolchain/test/.out/check/'
 const run = (...args: string[]) => {
   try {
     return { code: 0, out: execFileSync(process.execPath, [bin, ...args], { encoding: 'utf8' }) }
