@@ -6,7 +6,7 @@
 import { proxyCreateProgram } from '@volar/typescript'
 import { type Diagnostic, check as compilerCheck } from '@qat/compiler'
 import { readFileSync } from 'node:fs'
-import { dirname, join, relative } from 'node:path'
+import { dirname, relative } from 'node:path'
 import ts from 'typescript'
 import { createQatLanguagePlugin } from './plugin'
 
@@ -100,15 +100,20 @@ export function checkAll(root: string, options: { lint?: Record<string, 'off' | 
   return [...own, ...types].sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.start - b.start))
 }
 
-/** write `<name>.qx.d.ts` next to every .qx file (or into `outDir`) */
+/**
+ * Declarations: `<name>.qx.d.ts` for every .qx file (TypeScript resolves `import './x.qx'` to
+ * `x.qx.d.ts` without any plugin). Next to the sources by default (only the `.qx` ones); with
+ * `outDir`, every declaration of the project. Returns the written paths, relative to `root`.
+ */
 export function emitDeclarations(root: string, outDir?: string): string[] {
   const project = loadProject(root)
   const written: string[] = []
-  const p = program(project, { noEmit: false, declaration: true, emitDeclarationOnly: true, outDir: outDir ?? root, rootDir: root, declarationDir: outDir ?? root })
+  const out = outDir ?? root
+  const p = program(project, { noEmit: false, declaration: true, emitDeclarationOnly: true, outDir: out, rootDir: root, declarationDir: out })
   p.emit(undefined, (fileName, text) => {
-    if (!/\.qx\.d\.ts$/.test(fileName)) return
+    if (!outDir && !/\.qx\.d\.ts$/.test(fileName)) return
     ts.sys.writeFile(fileName, text)
     written.push(fileName)
   })
-  return written.map((f) => relative(root, f) || join('.', f))
+  return written.map((f) => relative(root, f)).sort()
 }

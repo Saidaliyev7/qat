@@ -340,3 +340,41 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   a decision recorded here with the owner's approval. Typical app ≤ 11 kB and all first-party
   packages ≤ 15 kB (D3) stand.
 
+
+## 2026-10-19 · Phase 2b type system and editor support (sources: fix prompt B2/B3, owner review item 6)
+
+- **D30 — Volar, not a custom position mapper (evaluated as asked).** `@volar/language-core` 2.4
+  gives exactly the pieces B2 needs: a `LanguagePlugin` turns a `.qx` file into virtual code with
+  offset mappings, `@volar/typescript`'s `proxyCreateProgram` runs the real `ts.createProgram` over
+  it (for `qat check` and `.d.ts`), `@volar/language-server` + `volar-service-typescript` give the
+  LSP on the TS language service, and its `createLanguageServicePlugin` gives a tsserver plugin from
+  the same language plugin. One mapping table serves all four; diagnostics, completion, rename and
+  navigation are mapped back by Volar. A custom mapper would duplicate that and still need the LSP.
+  Cost: tooling-only dependencies (`@volar/*` 2.4.28, pinned), nothing in the runtime.
+- **D31 — Shadow TSX design (qx2tsx, in `@qat/compiler`).** The shadow is the source copied verbatim
+  and mapped 1:1, with macros as typed globals (`types/qx-env.d.ts`, referenced by each shadow), so
+  TS errors land on the user's own text. Blocks become statement IIFEs (`{if}` → `if`, `{for}` →
+  `for`, `{switch}`, `{try}/{catch (err, retry)}`) so narrowing is TypeScript's own (B3). Identifiers
+  the compiler reads through `u()` are wrapped in a typed `__qx_u` (B1). A component's returns are
+  wrapped as `__qx_ret(content, exposeHandle, emit)` so its type carries the handle and events;
+  `<style>` and `|modifiers` are dropped. Adjacent roots become an array (also when only a line
+  break separates them).
+- **D32 — JSX typings (`qat/jsx-runtime`, shared by `.qx` shadows and `.tsx`).**
+  `LibraryManagedAttributes` derives a component's `on:x` props (from `emits<…>()`), `bind:x` props
+  (from `update:x` events; the bound prop becomes optional) and `ref` (only with `expose()`; typed
+  as the handle; `Expose<typeof C>` names it). Elements take their writable DOM properties plus an
+  explicit list of HTML/SVG attribute names; there is deliberately **no** `[attr: string]`
+  catch-all: it disables contextual typing of `on:` handlers (verified) and hides attribute typos.
+  Names with `-` (`data-*`, `aria-*`, `stroke-width`) are always accepted by TypeScript; custom
+  elements (`x-y`) accept anything.
+- **D33 — Defaults without a tsconfig.** `qat check` uses the project's `tsconfig.json` when there
+  is one (with `.qx` as an extra extension). Without one: `strict` with `noImplicitAny: false`,
+  `jsx: preserve`, `jsxImportSource: qat`, bundler resolution, ES2022 target, ES2023 + DOM libs,
+  `allowJs`, `skipLibCheck`. A TS error inside the span of a compiler error is reported once (the
+  compiler's). Cross-file protocol errors are reported on the attribute (`on:x`, `bind:x`, `ref`).
+- **D34 — Packages and layers.** `@qat/language` (Volar plugin, `checkAll`, `emitDeclarations`,
+  the LSP server), `@qat/typescript-plugin` (CommonJS tsserver plugin, so `.ts`/`.tsx` files see
+  `.qx` imports in an editor's built-in TypeScript) and `qat-vscode` (client, `.qx` grammar,
+  `typescriptServerPlugins`) join layer 3 with the compiler and toolchain. The CLI gains
+  `qat check` with TypeScript (`--no-types` keeps the compiler-only check), `qat dts [--out]`
+  (`<name>.qx.d.ts`, which plain `tsc` resolves for `import './x.qx'`) and `qat lsp`.

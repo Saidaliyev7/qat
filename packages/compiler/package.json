@@ -8,7 +8,9 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./qx-env.d.ts": "./types/qx-env.d.ts",
+    "./package.json": "./package.json"
   },
   "files": [
     "dist",

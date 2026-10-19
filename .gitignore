@@ -7,3 +7,9 @@ benchmarks/js-framework-benchmark/results/*.json
 !benchmarks/js-framework-benchmark/results/phase-*.json
 scripts/test/.docs
 packages/compiler/test/.out
+packages/language/test/.corpus
+packages/language/test/.lsp
+packages/language/test/.dts
+packages/toolchain/test/.out
+packages/typescript-plugin/test/.out
+packages/vscode/test/e2e/.workspace

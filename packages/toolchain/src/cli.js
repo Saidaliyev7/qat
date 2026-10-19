@@ -1,4 +1,4 @@
-// The `qat` command. Phase 2 implements `check`; the other commands arrive in Phase 4.
+// The `qat` command. Phase 2b: `check` (compiler + TypeScript), `dts`, `lsp`; the rest arrive in Phase 4.
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { check, toJSON } from '@qat/compiler'
@@ -23,28 +23,58 @@ function lintConfig(dir) {
   }
 }
 
-const USAGE = `usage: qat check [dir] [--json]
+const USAGE = `usage: qat <command>
 
-  check   type-free diagnostics for every .qx file (syntax, macros, lints, component protocol)
-          --json   print [{ file, line, col, code, severity, message, fix? }]`
+  check [dir] [--json] [--no-types]
+          diagnostics for every .qx file: syntax, macros, lints, component protocol, and TypeScript
+          (on the tsconfig.json under dir, if any)
+          --json       print [{ file, line, col, code, severity, message, fix? }]
+          --no-types   skip TypeScript (no typescript install needed)
+  dts [dir] [--out dir]
+          write <name>.qx.d.ts for every .qx file (next to it, or every declaration into --out)
+  lsp     the .qx language server, on stdio (for editors)`
 
 /** @returns the exit code */
 export async function main(args) {
   const [cmd, ...rest] = args
-  if (cmd !== 'check') {
-    console.log(USAGE)
-    return cmd ? 1 : 0
+  const dir = resolve(rest.find((a, i) => !a.startsWith('--') && rest[i - 1] !== '--out') ?? '.')
+  if (cmd === 'check') return checkCommand(dir, rest)
+  if (cmd === 'dts') {
+    const { emitDeclarations } = await import('@qat/language')
+    const out = rest.includes('--out') ? resolve(rest[rest.indexOf('--out') + 1]) : undefined
+    const written = emitDeclarations(dir, out)
+    for (const f of written) console.log(f)
+    console.log(`${written.length} declaration files`)
+    return 0
   }
+  if (cmd === 'lsp') {
+    if (!process.argv.some((a) => a.startsWith('--stdio') || a.startsWith('--node-ipc') || a.startsWith('--socket'))) process.argv.push('--stdio')
+    await import('@qat/language/server')
+    return new Promise(() => {}) // runs until the editor disconnects
+  }
+  console.log(USAGE)
+  return cmd ? 1 : 0
+}
+
+async function checkCommand(dir, rest) {
   const json = rest.includes('--json')
-  const dir = resolve(rest.find((a) => !a.startsWith('--')) ?? '.')
-  const sources = {}
-  for (const f of files(dir)) sources[relative(dir, f)] = readFileSync(f, 'utf8')
-  const diagnostics = check(sources, { lint: lintConfig(dir) })
+  let diagnostics
+  let count
+  if (rest.includes('--no-types')) {
+    const sources = {}
+    for (const f of files(dir)) sources[relative(dir, f)] = readFileSync(f, 'utf8')
+    diagnostics = check(sources, { lint: lintConfig(dir) })
+    count = Object.keys(sources).length
+  } else {
+    const { checkAll } = await import('@qat/language')
+    diagnostics = checkAll(dir, { lint: lintConfig(dir) })
+    count = files(dir).length
+  }
   if (json) console.log(JSON.stringify(diagnostics.map(toJSON), null, 2))
   else {
     for (const d of diagnostics) console.log(`${d.file}:${d.line}:${d.col} ${d.severity} ${d.code} ${d.message}${d.fix ? `\n  fix: ${d.fix.message}` : ''}`)
     const errors = diagnostics.filter((d) => d.severity === 'error').length
-    console.log(`${Object.keys(sources).length} files, ${errors} errors, ${diagnostics.length - errors} warnings`)
+    console.log(`${count} files, ${errors} errors, ${diagnostics.length - errors} warnings`)
   }
   return diagnostics.some((d) => d.severity === 'error') ? 1 : 0
 }

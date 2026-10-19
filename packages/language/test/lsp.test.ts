@@ -1,0 +1,125 @@
+// The language server over its real protocol (stdio, JSON-RPC): what VS Code sees.
+import { type ChildProcess, spawn } from 'node:child_process'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+const pkg = process.cwd() + '/packages/language/'
+const dir = pkg + 'test/.lsp/'
+const uri = (f: string) => pathToFileURL(dir + f).href
+
+const files: Record<string, string> = {
+  'card.qx': `export default function Card({ title }: { title: string }) {\n  return <h2>{title}</h2>\n}\n`,
+  'app.qx': [
+    `import Card from './card.qx'`,
+    `export default function App() {`,
+    `  let count = state(0)`,
+    `  let label: string = count`,
+    `  return <div className="box" on:click={() => count++}><Card title="x" />{cou}</div>`,
+    `}`,
+    ``,
+  ].join('\n'),
+  'tsconfig.json': JSON.stringify({ compilerOptions: { strict: true, jsx: 'preserve', jsxImportSource: 'qat', module: 'esnext', moduleResolution: 'bundler', noEmit: true, skipLibCheck: true } }),
+}
+
+/** a minimal LSP client */
+class Client {
+  private buf = Buffer.alloc(0)
+  private id = 0
+  private pending = new Map<number, (r: any) => void>()
+  constructor(private proc: ChildProcess) {
+    proc.stdout!.on('data', (chunk: Buffer) => {
+      this.buf = Buffer.concat([this.buf, chunk])
+      for (;;) {
+        const head = this.buf.indexOf('\r\n\r\n')
+        if (head < 0) return
+        const len = Number(/Content-Length: (\d+)/i.exec(this.buf.subarray(0, head).toString())![1])
+        if (this.buf.length < head + 4 + len) return
+        const msg = JSON.parse(this.buf.subarray(head + 4, head + 4 + len).toString())
+        this.buf = this.buf.subarray(head + 4 + len)
+        if (msg.id !== undefined && msg.method) this.send({ jsonrpc: '2.0', id: msg.id, result: msg.method === 'workspace/configuration' ? msg.params.items.map(() => null) : null })
+        else if (msg.id !== undefined) this.pending.get(msg.id)?.(msg.error ? Promise.reject(new Error(msg.error.message)) : msg.result)
+      }
+    })
+  }
+  private send(msg: object) {
+    const body = JSON.stringify(msg)
+    this.proc.stdin!.write(`Content-Length: ${Buffer.byteLength(body)}\r\n\r\n${body}`)
+  }
+  request<T = any>(method: string, params: object): Promise<T> {
+    const id = ++this.id
+    return new Promise((resolve) => {
+      this.pending.set(id, resolve)
+      this.send({ jsonrpc: '2.0', id, method, params })
+    })
+  }
+  notify(method: string, params: object) {
+    this.send({ jsonrpc: '2.0', method, params })
+  }
+}
+
+let proc: ChildProcess
+let client: Client
+const at = (file: string, needle: string, offset = 0) => {
+  const text = files[file]
+  const i = text.indexOf(needle) + offset
+  const before = text.slice(0, i)
+  return { line: before.split('\n').length - 1, character: i - before.lastIndexOf('\n') - 1 }
+}
+
+beforeAll(async () => {
+  rmSync(dir, { recursive: true, force: true })
+  mkdirSync(dir, { recursive: true })
+  for (const [f, src] of Object.entries(files)) writeFileSync(dir + f, src)
+  proc = spawn(process.execPath, [pkg + 'dist/server.js', '--stdio'], { cwd: dir, stdio: ['pipe', 'pipe', 'inherit'] })
+  client = new Client(proc)
+  proc.on('exit', (code) => console.error('server exited', code))
+  await client.request('initialize', {
+    processId: process.pid,
+    rootUri: pathToFileURL(dir).href,
+    workspaceFolders: [{ uri: pathToFileURL(dir).href, name: 'lsp' }],
+    capabilities: { textDocument: { diagnostic: {}, completion: { completionItem: { snippetSupport: true } }, definition: { linkSupport: false } } },
+  })
+  client.notify('initialized', {})
+  for (const f of ['app.qx', 'card.qx']) client.notify('textDocument/didOpen', { textDocument: { uri: uri(f), languageId: 'qat', version: 1, text: files[f] } })
+}, 60_000)
+
+afterAll(() => proc?.kill())
+
+describe('qat lsp', () => {
+  const pos = (p: { line: number; character: number }) => `${p.line + 1}:${p.character + 1}`
+  let diagnostics: any[]
+  it('diagnostics: TypeScript errors and the compiler\'s own, on the .qx source', async () => {
+    diagnostics = (await client.request('textDocument/diagnostic', { textDocument: { uri: uri('app.qx') } })).items
+    const ds = diagnostics.map((d: any) => `${pos(d.range.start)} ${d.code}`)
+    expect(ds).toContain(`${pos(at('app.qx', 'label'))} 2322`) // let label: string = count
+    expect(ds).toContain(`${pos(at('app.qx', 'cou}'))} 2304`) // cannot find name 'cou'
+    expect(ds).toContain(`${pos(at('app.qx', 'className'))} QX-REACT-ATTR`)
+  }, 60_000)
+
+  it('code actions: the compiler\'s fix-its', async () => {
+    const d = diagnostics.find((x) => x.code === 'QX-REACT-ATTR')
+    const r = await client.request('textDocument/codeAction', { textDocument: { uri: uri('app.qx') }, range: d.range, context: { diagnostics: [d] } })
+    const edits = r.flatMap((a: any) => a.edit?.changes?.[uri('app.qx')] ?? [])
+    expect(edits.map((e: any) => e.newText)).toContain('class')
+  }, 60_000)
+
+  it('completion: state variables and macros', async () => {
+    const r = await client.request('textDocument/completion', { textDocument: { uri: uri('app.qx') }, position: at('app.qx', '{cou}', 4) })
+    const labels = (Array.isArray(r) ? r : r.items).map((i: any) => i.label)
+    expect(labels).toContain('count')
+    expect(labels).toContain('derived')
+  }, 60_000)
+
+  it('go to definition: a component tag lands in its .qx file', async () => {
+    const r = await client.request('textDocument/definition', { textDocument: { uri: uri('app.qx') }, position: at('app.qx', '<Card', 2) })
+    const locs = (Array.isArray(r) ? r : [r]).map((l: any) => l.uri ?? l.targetUri)
+    expect(locs.some((u: string) => u.endsWith('/card.qx'))).toBe(true)
+  }, 60_000)
+
+  it('go to definition: a state variable within the file', async () => {
+    const r = await client.request('textDocument/definition', { textDocument: { uri: uri('app.qx') }, position: at('app.qx', 'count++', 1) })
+    const locs = (Array.isArray(r) ? r : [r]).map((l: any) => [l.uri ?? l.targetUri, (l.range ?? l.targetSelectionRange).start.line])
+    expect(locs).toContainEqual([uri('app.qx'), 2])
+  }, 60_000)
+})

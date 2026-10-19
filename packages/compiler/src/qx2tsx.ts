@@ -14,6 +14,7 @@
  * Copied text is mapped 1:1 (Volar code mappings), so diagnostics, completion and navigation land
  * on the `.qx` source.
  */
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { type Node, parse, walk } from './ast'
 import { Ctx } from './context'
@@ -40,7 +41,10 @@ export interface Shadow {
 }
 
 /** path of the environment declarations every shadow references */
-export const QX_ENV = fileURLToPath(new URL('../types/qx-env.d.ts', import.meta.url))
+// (string paths, not `new URL`: DOM test environments replace the global URL class)
+export const QX_ENV = import.meta.url.startsWith('file:')
+  ? join(dirname(fileURLToPath(import.meta.url)), '../types/qx-env.d.ts')
+  : '@qat/compiler/qx-env.d.ts' // bundled or in a browser: callers pass `env`
 
 const FULL = { verification: true, completion: true, semantic: true, navigation: true, structure: true, format: false }
 
@@ -154,7 +158,7 @@ export function qx2tsx(source: string, options: { filename?: string; env?: strin
         // adjacent roots: an array (the scanner turned one whitespace char between roots into ',')
         insert(n.start, '[', -(n.end - n.start))
         insert(n.end, ']', n.end - n.start)
-        for (let k = n.start; k < n.end; k++) if (scanned.code[k] === ',' && source[k] !== ',') replace(k, k + 1, [','])
+        for (let k = n.start; k < n.end; k++) if (scanned.code[k] === ',' && source[k] !== ',') replace(k, k + 1, [source[k] === '\n' ? ',\n' : ','])
       }
     })
   }

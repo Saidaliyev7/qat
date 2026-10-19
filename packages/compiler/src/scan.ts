@@ -200,14 +200,11 @@ export function scan(src: string, file = 'input.qx'): ScanResult {
       }
       out[i] = src[i] === '\n' ? '\n' : ','
       if (out[i] === '\n') {
-        // keep the newline: put the comma on the first non-newline whitespace, or before the newline
+        // keep the newline: put the comma on the first other whitespace character
         let w = i
         while (w < k && (src[w] === '\n' || src[w] === '\r')) w++
-        if (w < k) out[w] = ','
-        else {
-          error('QX-ADJACENT-ROOTS', k, k + 1)
-          return
-        }
+        // only line breaks: the first one becomes the comma (offsets stay the same)
+        out[w < k ? w : i] = ','
       }
       i = k
       jsxElement()

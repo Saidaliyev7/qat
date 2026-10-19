@@ -7,7 +7,7 @@ const LAYERS = [
   ['qat'],
   ['router', 'store', 'load', 'form'],
   ['federate'],
-  ['compiler', 'toolchain'],
+  ['compiler', 'language', 'toolchain', 'typescript-plugin', 'vscode'],
   ['bridge-react', 'ui'],
 ]
 const spec = (pkg) => (pkg === 'qat' ? 'qat' : `@qat/${pkg}`)
@@ -31,7 +31,7 @@ const layerRules = LAYERS.flatMap((layer, level) =>
 )
 
 export default [
-  { ignores: ['**/dist/**', '**/node_modules/**', 'benchmarks/**/build/**', '**/test/.out/**', '**/test/__samples__/**'] },
+  { ignores: ['**/dist/**', '**/node_modules/**', 'benchmarks/**/build/**', '**/test/.*/**', '**/test/e2e/.workspace/**', '**/test/__samples__/**'] },
   ...tseslint.configs.recommended,
   {
     rules: {
@@ -44,5 +44,7 @@ export default [
   },
   // type declarations use `{}` deliberately ("no extra props", ElementChildrenAttribute)
   { files: ['packages/*/types/**/*.d.ts'], rules: { '@typescript-eslint/no-empty-object-type': 'off' } },
+  // CommonJS entry points loaded by editors (extension tests)
+  { files: ['**/*.cjs'], rules: { '@typescript-eslint/no-require-imports': 'off' } },
   ...layerRules,
 ]

@@ -1,0 +1,4 @@
+import type { QatNode } from 'qat/jsx-runtime'
+export default function Card({ title, count = 0, children }: { title: string; count?: number; children?: () => QatNode }) {
+  return <section><h2>{title} ({count})</h2>{children}</section>
+}

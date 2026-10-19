@@ -38,12 +38,16 @@ export function check(files: Record<string, string>, options: CheckOptions = {})
       const child = results.get(target)!.meta.components.find((c) => c.exported === exported)
       if (!child) continue
       const src = files[file]
-      const at = (code: string, args: Record<string, string>) => out.push(diag(code, src, file, use.start, use.end, { component: use.name, file: target, ...args }))
+      // reported on the attribute
+      const at = (code: string, key: string, args: Record<string, string>) => {
+        const a = use.attrs.find((x) => x.key === key) ?? use
+        out.push(diag(code, src, file, a.start, a.end, { component: use.name, file: target, ...args }))
+      }
       for (const ev of use.events)
-        if (!child.hasEmits || (child.emits && !child.emits.has(ev))) at('QX-EVENT-UNDECLARED', { name: ev })
+        if (!child.hasEmits || (child.emits && !child.emits.has(ev))) at('QX-EVENT-UNDECLARED', 'on:' + ev, { name: ev })
       for (const b of use.binds)
-        if (!child.hasEmits || (child.emits && !child.emits.has('update:' + b))) at('QX-BIND-UNDECLARED', { name: b })
-      if (use.ref && !child.hasExpose) at('QX-REF-NO-EXPOSE', {})
+        if (!child.hasEmits || (child.emits && !child.emits.has('update:' + b))) at('QX-BIND-UNDECLARED', 'bind:' + b, { name: b })
+      if (use.ref && !child.hasExpose) at('QX-REF-NO-EXPOSE', 'ref', {})
     }
   }
   return out.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.start - b.start))

@@ -1,0 +1,113 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Qat",
+  "scopeName": "source.qat",
+  "comment": "TSX plus Qat's blocks ({if \u2026}\u2026{/if}, {for \u2026}, {switch \u2026}, {try}), |event modifiers and a <style> block.",
+  "patterns": [
+    {
+      "include": "#style"
+    },
+    {
+      "include": "source.tsx"
+    }
+  ],
+  "injections": {
+    "L:meta.tag.tsx -comment -string": {
+      "patterns": [
+        {
+          "include": "#modifiers"
+        }
+      ]
+    },
+    "L:meta.jsx.children.tsx -comment -string": {
+      "patterns": [
+        {
+          "include": "#block"
+        }
+      ]
+    }
+  },
+  "repository": {
+    "style": {
+      "begin": "^\\s*(<)(style)\\b([^>]*)(>)",
+      "beginCaptures": {
+        "1": {
+          "name": "punctuation.definition.tag.begin.tsx"
+        },
+        "2": {
+          "name": "entity.name.tag.tsx"
+        },
+        "3": {
+          "name": "meta.tag.attributes.tsx"
+        },
+        "4": {
+          "name": "punctuation.definition.tag.end.tsx"
+        }
+      },
+      "end": "(</)(style)(>)",
+      "endCaptures": {
+        "1": {
+          "name": "punctuation.definition.tag.begin.tsx"
+        },
+        "2": {
+          "name": "entity.name.tag.tsx"
+        },
+        "3": {
+          "name": "punctuation.definition.tag.end.tsx"
+        }
+      },
+      "contentName": "source.css",
+      "patterns": [
+        {
+          "include": "source.css"
+        }
+      ]
+    },
+    "block": {
+      "patterns": [
+        {
+          "comment": "{/if} {/for} {/switch} {/try} {else} {catch} {default}",
+          "match": "(\\{)\\s*(/(?:if|for|switch|try)|else|catch|default)\\s*(\\})",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.embedded.begin.tsx"
+            },
+            "2": {
+              "name": "keyword.control.flow.qat"
+            },
+            "3": {
+              "name": "punctuation.section.embedded.end.tsx"
+            }
+          }
+        },
+        {
+          "comment": "{if (\u2026)} {else if (\u2026)} {for (\u2026)} {switch (\u2026)} {case \u2026} {catch (err, retry)}",
+          "begin": "(\\{)\\s*(if|else\\s+if|for|switch|case|catch|try)\\b",
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.section.embedded.begin.tsx"
+            },
+            "2": {
+              "name": "keyword.control.flow.qat"
+            }
+          },
+          "end": "\\}",
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.section.embedded.end.tsx"
+            }
+          },
+          "patterns": [
+            {
+              "include": "source.tsx#expression"
+            }
+          ]
+        }
+      ]
+    },
+    "modifiers": {
+      "match": "(?<=on:[\\w-]+)((?:\\|(?:prevent|stop|self|once|capture|passive))+)",
+      "name": "storage.modifier.qat"
+    }
+  }
+}

@@ -34,7 +34,7 @@ export interface CompileResult {
     /** import specifiers of the file, and the local names imported from each */
     imports: { source: string; specifiers: { local: string; imported: string }[]; start: number; end: number }[]
     /** components used in JSX: local name → occurrences with attributes, for cross-file checks */
-    usages: { name: string; start: number; end: number; events: string[]; binds: string[]; ref: boolean }[]
+    usages: { name: string; start: number; end: number; events: string[]; binds: string[]; ref: boolean; attrs: { key: string; start: number; end: number }[] }[]
   }
 }
 
@@ -171,6 +171,7 @@ function usagesOf(ctx: Ctx): CompileResult['meta']['usages'] {
           events: ns('on'),
           binds: ns('bind'),
           ref: attrs.some((a: any) => a.name.type === 'JSXIdentifier' && a.name.name === 'ref'),
+          attrs: attrs.map((a: any) => ({ key: a.name.type === 'JSXNamespacedName' ? `${a.name.namespace.name}:${a.name.name.name}` : a.name.name, start: a.start, end: a.end })),
         })
       }
     }

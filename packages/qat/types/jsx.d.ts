@@ -42,6 +42,14 @@ type Children<P> = 'children' extends keyof P
   ? Omit<P, 'children'> & { children?: P['children'] extends ((...a: infer A) => any) | undefined ? (A extends [] ? QatNode : P['children']) : P['children'] }
   : P
 
+/** names `x` with an `update:x` event: `bind:x` supplies them, so the plain prop becomes optional */
+type BoundKeys<E> = {
+  [K in keyof E & string]: K extends `update:${infer N}` ? N : never
+}[keyof E & string]
+type Bindable<P, R> = R extends QatComponentResult<any, infer E>
+  ? [BoundKeys<E> & keyof P] extends [never] ? P : Omit<P, BoundKeys<E>> & Partial<Pick<P, BoundKeys<E> & keyof P>>
+  : P
+
 type Protocol<R> = R extends QatComponentResult<infer H, infer E> ? EventProps<E> & BindProps<E> & ([H] extends [never] ? {} : { ref?: H | ((handle: H) => void) | null }) : {}
 
 /** Event handler with `currentTarget` typed as the element (also for delegated events). */
@@ -55,9 +63,61 @@ type Writable<E> = {
   [K in keyof E]-?: E[K] extends (...a: any[]) => any ? never : Equal<{ [Q in K]: E[K] }, { -readonly [Q in K]: E[K] }> extends true ? K : never
 }[keyof E]
 
-/** Attributes of an element `E`: its writable properties, HTML attributes, and Qat's directives. */
-export type ElementAttributes<E extends Element, Events = HTMLElementEventMap> = {
-  [K in Exclude<Writable<E>, 'children'> & string]?: E[K] | null
+/** HTML attribute names that are not (spelled as) DOM properties, e.g. `colspan`, `tabindex`, `readonly` */
+type HTMLAttributeName =
+  | 'accept' | 'action' | 'allow' | 'alt' | 'async' | 'autocapitalize' | 'autocomplete'
+  | 'autofocus' | 'autoplay' | 'capture' | 'charset' | 'checked' | 'cite' | 'cols' | 'colspan'
+  | 'content' | 'contenteditable' | 'controls' | 'controlslist' | 'coords' | 'crossorigin' | 'data'
+  | 'datetime' | 'decoding' | 'default' | 'defer' | 'dir' | 'dirname' | 'disabled'
+  | 'disablepictureinpicture' | 'disableremoteplayback' | 'download' | 'draggable' | 'enctype'
+  | 'enterkeyhint' | 'fetchpriority' | 'form' | 'formaction' | 'formenctype' | 'formmethod'
+  | 'formnovalidate' | 'formtarget' | 'headers' | 'height' | 'hidden' | 'high' | 'href'
+  | 'hreflang' | 'id' | 'inert' | 'inputmode' | 'integrity' | 'is' | 'itemid' | 'itemprop'
+  | 'itemref' | 'itemscope' | 'itemtype' | 'kind' | 'label' | 'lang' | 'list' | 'loading' | 'loop'
+  | 'low' | 'max' | 'maxlength' | 'media' | 'method' | 'min' | 'minlength' | 'multiple' | 'muted'
+  | 'name' | 'nomodule' | 'nonce' | 'novalidate' | 'open' | 'optimum' | 'part' | 'pattern' | 'ping'
+  | 'placeholder' | 'playsinline' | 'popover' | 'popovertarget' | 'popovertargetaction' | 'poster'
+  | 'preload' | 'readonly' | 'referrerpolicy' | 'rel' | 'required' | 'reversed' | 'role' | 'rows'
+  | 'rowspan' | 'sandbox' | 'scope' | 'selected' | 'shadowrootmode' | 'shape' | 'size' | 'sizes'
+  | 'span' | 'spellcheck' | 'src' | 'srcdoc' | 'srclang' | 'srcset' | 'start' | 'step' | 'summary'
+  | 'tabindex' | 'target' | 'title' | 'translate' | 'type' | 'usemap' | 'value' | 'width' | 'wrap'
+
+/** SVG attribute names (SVG DOM properties are read-only `SVGAnimated*` objects) */
+type SVGAttributeName =
+  | 'accumulate' | 'additive' | 'attributeName' | 'azimuth' | 'baseFrequency' | 'begin' | 'by'
+  | 'calcMode' | 'clipPathUnits' | 'color' | 'cursor' | 'cx' | 'cy' | 'd' | 'diffuseConstant'
+  | 'direction' | 'display' | 'divisor' | 'dur' | 'dx' | 'dy' | 'edgeMode' | 'elevation' | 'end'
+  | 'exponent' | 'fill' | 'filter' | 'filterUnits' | 'focusable' | 'fr' | 'from' | 'fx' | 'fy'
+  | 'gradientTransform' | 'gradientUnits' | 'height' | 'href' | 'id' | 'in' | 'in2' | 'intercept'
+  | 'k' | 'k1' | 'k2' | 'k3' | 'k4' | 'kernelMatrix' | 'kernelUnitLength' | 'keyPoints'
+  | 'keySplines' | 'keyTimes' | 'lang' | 'lengthAdjust' | 'limitingConeAngle' | 'markerHeight'
+  | 'markerUnits' | 'markerWidth' | 'mask' | 'maskContentUnits' | 'maskUnits' | 'method' | 'mode'
+  | 'numOctaves' | 'offset' | 'opacity' | 'operator' | 'order' | 'orient' | 'overflow' | 'path'
+  | 'pathLength' | 'patternContentUnits' | 'patternTransform' | 'patternUnits' | 'points'
+  | 'pointsAtX' | 'pointsAtY' | 'pointsAtZ' | 'preserveAlpha' | 'preserveAspectRatio'
+  | 'primitiveUnits' | 'r' | 'radius' | 'refX' | 'refY' | 'repeatCount' | 'repeatDur' | 'restart'
+  | 'result' | 'role' | 'rotate' | 'rx' | 'ry' | 'scale' | 'seed' | 'spacing' | 'specularConstant'
+  | 'specularExponent' | 'spreadMethod' | 'startOffset' | 'stdDeviation' | 'stitchTiles' | 'stroke'
+  | 'surfaceScale' | 'systemLanguage' | 'tabindex' | 'tableValues' | 'target' | 'targetX'
+  | 'targetY' | 'textLength' | 'to' | 'transform' | 'type' | 'values' | 'version' | 'viewBox'
+  | 'visibility' | 'width' | 'x' | 'x1' | 'x2' | 'xChannelSelector' | 'xmlns' | 'y' | 'y1' | 'y2'
+  | 'yChannelSelector' | 'z' | 'zoomAndPan'
+
+type AttributeValue = string | number | boolean | null | undefined
+
+/** keys Qat types itself */
+type Own = 'children' | 'class' | 'for' | 'style' | 'ref' | 'key' | 'slot'
+
+/**
+ * Attributes of an element `E`: its writable properties, its HTML/SVG attributes, and Qat's
+ * directives. There is deliberately no `[attr: string]` catch-all: it would turn off contextual
+ * typing of `on:` handlers, and an unknown attribute is usually a typo. Names with a `-` (`data-*`,
+ * `aria-*`, `stroke-width`) are always accepted.
+ */
+export type ElementAttributes<E extends Element, Events = HTMLElementEventMap, Names extends string = HTMLAttributeName> = {
+  [K in Exclude<Writable<E>, Own> & string]?: E[K] | null
+} & {
+  [K in Exclude<Names, Writable<E> | Own>]?: AttributeValue
 } & EventAttrs<E, Events> & {
     children?: QatNode
     class?: string | null
@@ -73,13 +133,10 @@ export type ElementAttributes<E extends Element, Events = HTMLElementEventMap> =
     [className: `class:${string}`]: unknown
     [styleProp: `style:${string}`]: string | number | null | undefined
     [transition: `transition:${string}`]: unknown
-    [dataOrAria: `${'data' | 'aria'}-${string}`]: unknown
-    /** any other HTML attribute */
-    [attr: string]: unknown
   }
 
 type HTMLTags = { [K in keyof HTMLElementTagNameMap]: ElementAttributes<HTMLElementTagNameMap[K]> }
-type SVGTags = { [K in Exclude<keyof SVGElementTagNameMap, keyof HTMLElementTagNameMap>]: ElementAttributes<SVGElementTagNameMap[K], SVGElementEventMap> }
+type SVGTags = { [K in Exclude<keyof SVGElementTagNameMap, keyof HTMLElementTagNameMap>]: ElementAttributes<SVGElementTagNameMap[K], SVGElementEventMap, SVGAttributeName> }
 
 export namespace JSX {
   type Element = QatNode
@@ -91,7 +148,7 @@ export namespace JSX {
     key?: unknown
     slot?: string
   }
-  type LibraryManagedAttributes<C, P> = C extends (props: any) => infer R ? Children<P> & Protocol<R> : P
+  type LibraryManagedAttributes<C, P> = C extends (props: any) => infer R ? Children<Bindable<P, R>> & Protocol<R> : P
   interface IntrinsicElements extends HTMLTags, SVGTags {
     /** custom elements */
     [tag: `${string}-${string}`]: ElementAttributes<HTMLElement> & Record<string, unknown>
