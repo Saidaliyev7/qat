@@ -74,6 +74,13 @@ M3 Pro, macOS 27.0.1, Node 22.22.0, 15 runs.
 That run predates the `SIG` tag (fix prompt B1). An 11-run check after B1: 01 1.022, 03 1.041,
 07 1.032, 22 1.073.
 
+## Reference run (Phase 2)
+
+`results/phase-2.json` / `results/phase-2.txt` — same machine and Chrome, 15 runs, three
+implementations: `qat` (raw runtime API), `qat-qx` (the same app written in `.qx`, compiled by
+`@qat/compiler`) and `solid`. Every row of both Qat builds is within budget; the `.qx` build is
+within ±2% of the raw-API build on every row (run memory 3.131 MB vs 3.138 MB).
+
 ## Commands
 
 ```sh

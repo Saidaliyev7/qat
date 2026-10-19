@@ -1,40 +1,40 @@
-01_run1k                   qat 17.14ms ±0.45 (1000 rows)   qat-qx 17.04ms ±0.51 (1000 rows)   solid 16.46ms ±0.63 (1000 rows)
-02_replace1k               qat 17.71ms ±0.58 (1000 rows)   qat-qx 17.44ms ±0.91 (1000 rows)   solid 17.67ms ±0.96 (1000 rows)
-03_update10th1k            qat 8.04ms ±1.06 (1000 rows)   qat-qx 7.63ms ±0.34 (1000 rows)   solid 7.43ms ±0.56 (1000 rows)
-04_select1k                qat 0.52ms ±0.20 (1000 rows)   qat-qx 0.52ms ±0.15 (1000 rows)   solid 0.69ms ±0.18 (1000 rows)
-05_swap1k                  qat 7.18ms ±0.64 (1000 rows)   qat-qx 7.24ms ±0.63 (1000 rows)   solid 7.62ms ±0.51 (1000 rows)
-06_remove-one-1k           qat 7.26ms ±0.39 (994 rows)   qat-qx 7.19ms ±0.43 (994 rows)   solid 7.67ms ±0.39 (994 rows)
-07_create10k               qat 178.95ms ±3.97 (10000 rows)   qat-qx 179.42ms ±3.22 (10000 rows)   solid 173.13ms ±2.16 (10000 rows)
-08_create1k-after1k_x2     qat 17.12ms ±0.25 (2000 rows)   qat-qx 17.19ms ±0.44 (2000 rows)   solid 16.54ms ±0.32 (2000 rows)
-09_clear1k_x8              qat 9.76ms ±0.52 (0 rows)   qat-qx 9.62ms ±0.59 (0 rows)   solid 9.74ms ±0.54 (0 rows)
+01_run1k                   qat 17.29ms ±3.75 (1000 rows)   qat-qx 17.23ms ±0.71 (1000 rows)   solid 17.01ms ±0.68 (1000 rows)
+02_replace1k               qat 17.19ms ±0.47 (1000 rows)   qat-qx 17.01ms ±0.50 (1000 rows)   solid 17.49ms ±0.51 (1000 rows)
+03_update10th1k            qat 7.58ms ±1.55 (1000 rows)   qat-qx 7.34ms ±0.73 (1000 rows)   solid 7.69ms ±0.66 (1000 rows)
+04_select1k                qat 0.60ms ±0.27 (1000 rows)   qat-qx 0.61ms ±0.23 (1000 rows)   solid 0.89ms ±0.21 (1000 rows)
+05_swap1k                  qat 7.50ms ±0.48 (1000 rows)   qat-qx 7.36ms ±0.67 (1000 rows)   solid 7.98ms ±0.61 (1000 rows)
+06_remove-one-1k           qat 7.62ms ±0.35 (994 rows)   qat-qx 7.63ms ±0.32 (994 rows)   solid 7.67ms ±0.65 (994 rows)
+07_create10k               qat 176.91ms ±3.79 (10000 rows)   qat-qx 177.49ms ±8.97 (10000 rows)   solid 170.59ms ±4.71 (10000 rows)
+08_create1k-after1k_x2     qat 17.12ms ±0.52 (2000 rows)   qat-qx 17.12ms ±0.31 (2000 rows)   solid 16.51ms ±0.42 (2000 rows)
+09_clear1k_x8              qat 9.60ms ±0.29 (0 rows)   qat-qx 9.51ms ±0.56 (0 rows)   solid 9.78ms ±0.50 (0 rows)
 21_ready-memory            qat 1.861MB   qat-qx 1.882MB   solid 1.868MB
-22_run-memory              qat 3.137MB   qat-qx 3.216MB   solid 2.921MB
-25_run-clear-memory        qat 2.007MB   qat-qx 2.097MB   solid 2.042MB
+22_run-memory              qat 3.138MB   qat-qx 3.131MB   solid 2.920MB
+25_run-clear-memory        qat 2.007MB   qat-qx 2.036MB   solid 2.042MB
 
 qat / solid (median; < 1.05 is within budget for time, < 1.10 for memory)
-01_run1k                   1.041 ok
-02_replace1k               1.002 ok
-03_update10th1k            1.083 OVER
-04_select1k                0.748 ok
-05_swap1k                  0.942 ok
-06_remove-one-1k           0.948 ok
-07_create10k               1.034 ok
-08_create1k-after1k_x2     1.034 ok
-09_clear1k_x8              1.002 ok
+01_run1k                   1.016 ok
+02_replace1k               0.983 ok
+03_update10th1k            0.986 ok
+04_select1k                0.672 ok
+05_swap1k                  0.941 ok
+06_remove-one-1k           0.993 ok
+07_create10k               1.037 ok
+08_create1k-after1k_x2     1.037 ok
+09_clear1k_x8              0.981 ok
 21_ready-memory            0.996 ok
 22_run-memory              1.074 ok
 25_run-clear-memory        0.983 ok
 
 qat-qx / solid (median; < 1.05 is within budget for time, < 1.10 for memory)
-01_run1k                   1.035 ok
-02_replace1k               0.988 ok
-03_update10th1k            1.026 ok
-04_select1k                0.748 ok
-05_swap1k                  0.949 ok
-06_remove-one-1k           0.938 ok
-07_create10k               1.036 ok
-08_create1k-after1k_x2     1.039 ok
-09_clear1k_x8              0.988 ok
+01_run1k                   1.013 ok
+02_replace1k               0.973 ok
+03_update10th1k            0.955 ok
+04_select1k                0.684 ok
+05_swap1k                  0.924 ok
+06_remove-one-1k           0.995 ok
+07_create10k               1.040 ok
+08_create1k-after1k_x2     1.037 ok
+09_clear1k_x8              0.971 ok
 21_ready-memory            1.007 ok
-22_run-memory              1.101 OVER
-25_run-clear-memory        1.027 ok
+22_run-memory              1.072 ok
+25_run-clear-memory        0.997 ok
