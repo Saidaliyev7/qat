@@ -39,52 +39,41 @@ const NONE: unknown = {}
 
 // Each binder is one render effect holding the last value; the DOM is written only on change.
 
+/** `fn` is a getter (one render effect holding the last value) or a value that cannot change (set once, no effect) */
+function bindValue(fn: unknown, set: (v: unknown, prev: unknown) => unknown): void {
+  typeof fn == 'function' ? renderEffect((prev) => set(fn(), prev), NONE) : set(fn, NONE)
+}
+
 /**
  * Set an attribute reactively. `null`/`undefined`/`false` remove it, `true` sets it empty.
  * @example attr(a, 'href', () => url())
  */
-export function attr(el: Element, name: string, fn: () => unknown): void {
-  renderEffect((prev) => {
-    const v = fn()
-    v !== prev && R.setAttribute(el, name, str(v))
-    return v
-  }, NONE)
+export function attr(el: Element, name: string, fn: unknown): void {
+  bindValue(fn, (v, prev) => (v !== prev && R.setAttribute(el, name, str(v)), v))
 }
 
 /**
  * Set a DOM property reactively.
  * @example prop(input, 'value', () => name())
  */
-export function prop(el: Element, name: string, fn: () => unknown): void {
-  renderEffect((prev) => {
-    const v = fn()
-    v !== prev && R.setProperty(el, name, v)
-    return v
-  }, NONE)
+export function prop(el: Element, name: string, fn: unknown): void {
+  bindValue(fn, (v, prev) => (v !== prev && R.setProperty(el, name, v), v))
 }
 
 /**
  * Toggle one class reactively. Compiled from `class:name={on}`.
  * @example toggleClass(li, 'done', () => todo.done)
  */
-export function toggleClass(el: Element, name: string, fn: () => unknown): void {
-  renderEffect((prev) => {
-    const v = !!fn()
-    v !== prev && R.setClass(el, name, v)
-    return v
-  }, NONE)
+export function toggleClass(el: Element, name: string, fn: unknown): void {
+  bindValue(fn, (v, prev) => ((v = !!v) !== prev && R.setClass(el, name, v as boolean), v))
 }
 
 /**
  * Set one style property reactively. Compiled from `style:color={c}`.
  * @example style(div, 'color', () => color())
  */
-export function style(el: Element, name: string, fn: () => unknown): void {
-  renderEffect((prev) => {
-    const v = fn()
-    v !== prev && R.setStyle(el, name, str(v))
-    return v
-  }, NONE)
+export function style(el: Element, name: string, fn: unknown): void {
+  bindValue(fn, (v, prev) => (v !== prev && R.setStyle(el, name, str(v)), v))
 }
 
 const DELEGATED = /^(beforeinput|(dbl)?click|contextmenu|focus(in|out)|input|key(down|up)|(mouse|pointer)(down|move|out|over|up)|touch(end|move|start))$/

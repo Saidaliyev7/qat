@@ -105,7 +105,8 @@ for (const op of OPS.filter((o) => !ONLY_OPS || ONLY_OPS.some((p) => o.id.starts
       { runs, median: median(samples[f]), mean: mean(samples[f]), sd: sd(samples[f]), spread: [0, 0.25, 0.5, 0.75, 1].map((p) => q(samples[f], p)), rows: rowCounts[f], samples: samples[f] },
     ]),
   )
-  if (runs !== RUNS)
+  // the spread for rows run more often, and always for select (sub-millisecond, noisy: owner, 2026-10-19)
+  if (runs !== RUNS || op.id.startsWith('04'))
     for (const f of FRAMEWORKS) console.log(`   ${op.id} ${f}: ${runs} runs, min/p25/median/p75/max = ${results[op.id][f].spread.map((x) => x.toFixed(2)).join(' / ')} ms`)
   console.log(
     op.id.padEnd(26),

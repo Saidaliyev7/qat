@@ -19,6 +19,8 @@ jobs:
         id: chrome
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      # the .qx benchmark app stays typed: qat check (compiler + TypeScript) must pass
+      - run: node packages/toolchain/bin/qat.js check benchmarks/js-framework-benchmark/src/qat-qx
       - run: pnpm --filter js-framework-benchmark bench -- --runs 15 --strict
         env:
           CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}

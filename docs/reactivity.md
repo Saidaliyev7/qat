@@ -86,6 +86,36 @@ Rules:
 10. `JSON.stringify(x)` works on proxies. `structuredClone`, `postMessage` and libraries that
     mutate or compare identities need `raw(x)`.
 
+### State that starts empty
+
+Whether a value is proxied is decided by what can be stored in it, and the compiler decides that
+at compile time from the initializer and the type argument:
+
+```jsx
+let n = state<number | null>(null)   // 1. only primitives fit: a plain signal, no proxy code at all
+let user = state<User | null>(null)  // 2. an object type: writes go through deep()
+let picked = state(null)             // 3. untyped: also deep-capable, to be safe
+```
+
+1. A type argument made only of primitive and literal types (`number | null`, `'a' | 'b'`,
+   `string`) compiles to a plain signal; writes are stored as they are and the file does not load
+   `qat/deep`.
+2. An object (or array, Map, Set) type is *deep-capable*: the signal starts plain and every object
+   written into it is proxied, so `user = { name: 'x' }; user.name = 'y'` updates the UI.
+3. Without a type argument the compiler cannot know what will be stored, so it is deep-capable too.
+   That is correct but not free: in the benchmark app, `let selected = state(null)` holding a row
+   id made "select row" 1.2–1.5× slower than Solid and the bundle 1.4 kB larger; typed as
+   `state<number | null>(null)` it was 0.8× Solid again. Type the empty state when it holds
+   primitives.
+
+An empty array needs a type under `strict` TypeScript (`[]` alone is `never[]`), and a large list
+is usually `shallow`:
+
+```jsx
+let rows = shallow<Row[]>([])        // the idiom for a list you replace rather than mutate
+let tags = state<string[]>([])       // a deep list you push into
+```
+
 ### `shallow`
 
 `let rows = shallow(bigList)` is a plain signal: it notifies only when you assign a new value, and

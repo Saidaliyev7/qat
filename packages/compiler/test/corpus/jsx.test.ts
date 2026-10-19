@@ -56,6 +56,24 @@ export default function A() {
     const t = await app(src)
     expect(t.html()).toBe('<p class="box on" data-size="3" title="size 6" style="width: 3px;">size 6!</p>')
   })
+  it('values that cannot change but are not compile-time constants go to binders as values (D35)', async () => {
+    const src = `function cb() {}
+export default function A() {
+  let rows = state([{ id: 1, on: true }, { id: 2, on: false }])
+  return <ul>{for (const { id, on } of rows)}<li id={'r' + id} class:on={on} style:order={id} title={cb} /><my-el fn={cb} cfg={id} />{/for}</ul>
+}`
+    const code = qx(src).code
+    expect(code).toContain(`attr(_li$1, 'id', 'r' + id)`)
+    expect(code).toContain(`toggleClass(_li$1, 'on', on)`)
+    expect(code).toContain(`style(_li$1, 'order', id)`)
+    // functions, and custom-element props of unknown type, stay getters
+    expect(code).toContain(`attr(_li$1, 'title', () => cb)`)
+    expect(code).toContain(`prop(_myel$1, 'fn', () => cb)`)
+    expect(code).toContain(`prop(_myel$1, 'cfg', () => id)`)
+    const t = await app(src)
+    const li = t.q('li') as HTMLElement
+    expect([li.id, li.className, li.style.order, li.title]).toEqual(['r1', 'on', '1', 'function cb() {}'])
+  })
   it('what is not a compile-time constant keeps its binder', () => {
     const code = qx(`import { X } from './x'
 export default function A({ id }: { id: string }) {

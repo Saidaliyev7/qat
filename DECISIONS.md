@@ -396,3 +396,22 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   properties accept numbers in the JSX types (`textContent={id}`); the DOM converts them (D28).
   `qat check` on the benchmark app found 6 real type errors (`shallow([])` is `never[]` under
   strict, untyped props); the app is now typed and checks clean.
+
+## 2026-10-19 · Owner review of Phase 2b (source: project owner)
+
+- **D36 approved.** A primitive-only type argument compiles to a plain signal; object types and
+  untyped `state(null)` stay deep-capable. The three cases, the benchmark finding behind them, and
+  `shallow<Item[]>([])` as the idiom for empty arrays under `strict` are on `docs/reactivity.md`.
+- **D3 clarified; D35 completed.** The core's 4.1 kB is a hard limit; "paid for by an equal
+  removal" applies only to an addition that would cross it. Binders (`attr`, `prop`, `toggleClass`,
+  `style`) now take a plain value as well as a getter: a value that cannot change but is not a
+  compile-time constant (an unkeyed `{for}` item, a `const` of unknown value) is written once and
+  creates no effect. Values that are or may be functions, and custom-element props of unknown type,
+  stay getters (a binder treats a function as one). Core 4,066 → 4,090 B.
+- **Row 03 closed as noise** (30-run spreads of all three builds overlap; table in
+  `benchmarks/js-framework-benchmark/README.md`). **Row 04 stays open** as "sub-millisecond, noisy";
+  the harness always prints its spread and reports quote min / median / max.
+- **The benchmark app stays typed;** the bench CI job runs `qat check` on it.
+- **Additions prompt** (`qat-additions-prompt.md`) is in the repo and wins over the main and fix
+  prompts where they conflict. §3 is implemented in Phase 2b; §4, §5.1–5.2 in Phase 3; §2, §5.3 in
+  Phase 4. Its §1.4 budgets (6 kB package) are superseded by D29 (6.5 kB, owner, 2026-10-19).

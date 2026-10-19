@@ -401,6 +401,24 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     return [gen('() => ', at), ...p.print(expr)]
   }
 
+  /**
+   * A binder's argument (D35): a value that cannot change is passed as it is (set once, no effect);
+   * anything else as a getter. A value that is or may be a function stays a getter, since binders
+   * treat a function as one; `known` (props of custom elements) passes only values that are
+   * certainly not functions.
+   */
+  function binderArg(expr: Node, at: number, known = false): Code {
+    const e = unparen(expr)
+    if (!ctx.staticExpr(expr) || isFunction(e)) return thunk(expr, at)
+    if (e.type === 'Identifier') {
+      const b = ctx.binding(e)!
+      const fn = b.kind === 'function' || b.kind === 'class' || (b.kind === 'const' && b.init && /Function|Class/.test(b.init.type))
+      if (fn || (known && b.kind !== 'const')) return thunk(expr, at)
+    }
+    if (known && /Logical|Conditional/.test(e.type)) return thunk(expr, at)
+    return p.print(expr)
+  }
+
   /** the value inserted for a dynamic child */
   function childValue(it: Item): Code {
     if (it.kind === 'component') return componentCall(it.node)
@@ -481,14 +499,15 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         op((el) => styleAttr(el, expr))
         return ''
       }
-      const bind = (kind: string, prop: string) => op((el) => [gen(`${ctx.core(kind)}(${el}, ${quote(prop)}, `, a.start), ...thunk(expr, a.start), gen(')', a.end)])
+      const bind = (kind: string, prop: string, known = false) => op((el) => [gen(`${ctx.core(kind)}(${el}, ${quote(prop)}, `, a.start), ...binderArg(expr, a.start, known), gen(')', a.end)])
       // textContent with a value that cannot change on an empty element: insert it once (no effect)
       if (name === 'textContent' && ctx.staticExpr(expr) && !items(ctx, (p.parentOf(p.parentOf(a)!) as Node).children).length) {
         op((el) => [gen(`${ctx.core('insert')}(${el}, `, a.start), ...p.print(expr), gen(')', a.end)])
         return ''
       }
       if (name === 'class') bind(svg ? 'attr' : 'prop', svg ? 'class' : 'className')
-      else bind(PROPS.has(name) || (custom && !/^(aria-|data-)/.test(name)) ? 'prop' : 'attr', name)
+      else if (PROPS.has(name) || (custom && !/^(aria-|data-)/.test(name))) bind('prop', name, custom && !PROPS.has(name))
+      else bind('attr', name)
       return ''
     }
     // namespaced
@@ -506,14 +525,14 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         if (!expr) return ' class="' + escAttr(name) + '"'
         const known = constant(ctx, expr)
         if (known) known.v && op((el) => [gen(`${el}.classList.add(${quote(name)})`, a.start)])
-        else op((el) => [gen(`${ctx.core('toggleClass')}(${el}, ${quote(name)}, `, a.start), ...thunk(expr, a.start), gen(')', a.end)])
+        else op((el) => [gen(`${ctx.core('toggleClass')}(${el}, ${quote(name)}, `, a.start), ...binderArg(expr, a.start), gen(')', a.end)])
         return ''
       }
       case 'style': {
         if (!expr) return ''
         const lit = staticText(expr, ctx)
         if (lit !== null) op((el) => [gen(`${el}.style.setProperty(${quote(kebab(name))}, ${quote(lit)})`, a.start)])
-        else op((el) => [gen(`${ctx.core('style')}(${el}, ${quote(kebab(name))}, `, a.start), ...thunk(expr, a.start), gen(')', a.end)])
+        else op((el) => [gen(`${ctx.core('style')}(${el}, ${quote(kebab(name))}, `, a.start), ...binderArg(expr, a.start), gen(')', a.end)])
         return ''
       }
       case 'bind':
@@ -542,7 +561,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     const full = `${ns}:${name}`
     if (!value) return ' ' + full
     if (value.type === 'Literal') return ` ${full}="${escAttr(String(value.value))}"`
-    if (expr) op((el) => [gen(`${ctx.core('attr')}(${el}, ${quote(full)}, `, a.start), ...thunk(expr, a.start), gen(')', a.end)])
+    if (expr) op((el) => [gen(`${ctx.core('attr')}(${el}, ${quote(full)}, `, a.start), ...binderArg(expr, a.start), gen(')', a.end)])
     return ''
   }
 

@@ -7,6 +7,7 @@ import {
   computed,
   dynamic,
   effect,
+  getOwner,
   inject,
   insert,
   list,
@@ -17,6 +18,7 @@ import {
   prop,
   provide,
   render,
+  root,
   signal,
   style,
   template,
@@ -87,6 +89,20 @@ describe('binders', () => {
     expect(el.style.color).toBe('red')
     c.set(null)
     expect(el.style.color).toBe('')
+  })
+  it('a plain value is written once and creates no effect (D35)', () => {
+    const el = template('<div class="a"></div>')() as HTMLElement
+    root(() => {
+      attr(el, 'title', 0)
+      attr(el, 'hidden', false)
+      prop(el, 'id', 'x')
+      toggleClass(el, 'b', 1)
+      style(el, 'color', 'red')
+      expect((getOwner() as any)._owned ?? null).toBe(null)
+    })
+    expect(el.getAttribute('title')).toBe('0')
+    expect(el.hasAttribute('hidden')).toBe(false)
+    expect([el.id, el.className, el.style.color]).toEqual(['x', 'a b', 'red'])
   })
   it('binders only write when the value changes', () => {
     const el = div() as Element
