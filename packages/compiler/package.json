@@ -11,12 +11,14 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "types"
   ],
   "scripts": {
     "build": "node build.mjs && tsc -p tsconfig.json --emitDeclarationOnly"
   },
   "dependencies": {
-    "oxc-parser": "^0.154.0"
+    "oxc-parser": "^0.154.0",
+    "qat": "workspace:*"
   }
 }

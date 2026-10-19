@@ -42,5 +42,7 @@ export default [
       'no-sequences': 'off',
     },
   },
+  // type declarations use `{}` deliberately ("no extra props", ElementChildrenAttribute)
+  { files: ['packages/*/types/**/*.d.ts'], rules: { '@typescript-eslint/no-empty-object-type': 'off' } },
   ...layerRules,
 ]

@@ -8,7 +8,9 @@ import { fileURLToPath } from 'node:url'
 const name = process.argv[2]
 const dir = fileURLToPath(new URL(`../packages/${name}/`, import.meta.url))
 const pkg = JSON.parse(readFileSync(dir + 'package.json', 'utf8'))
-const entries = Object.values(pkg.exports).map((e) => dir + 'src/' + e.default.replace('./dist/', '').replace(/\.js$/, '.ts'))
+const entries = Object.values(pkg.exports)
+  .filter((e) => e.default.startsWith('./dist/')) // types-only entries (jsx-runtime) are not built
+  .map((e) => dir + 'src/' + e.default.replace('./dist/', '').replace(/\.js$/, '.ts'))
 const common = {
   entryPoints: entries,
   bundle: true,

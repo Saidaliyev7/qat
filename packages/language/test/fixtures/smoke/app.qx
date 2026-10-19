@@ -1,0 +1,13 @@
+import Card from './card.qx'
+export default function App() {
+  let count = state(0)
+  let user = load(() => Promise.resolve({ name: 'Ada' }))
+  count = 'many'
+  return (
+    <div>
+      {if (user.data)}<p>{user.data.name}</p>{/if}
+      <Card title={count} on:close={() => (count = 0)} />
+      <button on:click={(e) => e.clientX.toFixed()}>x</button>
+    </div>
+  )
+}

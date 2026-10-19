@@ -1,0 +1,188 @@
+/**
+ * qx2tsx (fix prompt B2): a `.qx` file as an in-memory `.tsx` "shadow" for type checking, editor
+ * features and `.d.ts` output. Nothing from it ships to the browser.
+ *
+ * The shadow is the source copied verbatim, except:
+ *   - macros are typed globals (`types/qx-env.d.ts`), so `let x = state(0)` is a `number` and
+ *     `x = 'a'` is an ordinary TS error;
+ *   - blocks become real statements, so narrowing works:
+ *       `{if (u.data)}…{/if}` → `{(() => { if (u.data) { <>…</>; } return __qx_block })()}`;
+ *   - identifiers the compiler reads through `u()` are wrapped in `__qx_u()` (typed unwrap, B1);
+ *   - a component's returns carry its `expose()` handle and `emits()` events (`__qx_ret`), which
+ *     the `JSX` namespace turns into `ref`, `on:x` and `bind:x` prop types (A2, A3, A7);
+ *   - `<style>` and `|modifiers` are removed; adjacent roots become an array.
+ * Copied text is mapped 1:1 (Volar code mappings), so diagnostics, completion and navigation land
+ * on the `.qx` source.
+ */
+import { fileURLToPath } from 'node:url'
+import { type Node, parse, walk } from './ast'
+import { Ctx } from './context'
+import type { Diagnostic } from './diagnostics'
+import { assignBlockRoles } from './jsx'
+import { transformScript } from './macros'
+import { Printer } from './printer'
+import { type BlockTag, scan } from './scan'
+import { analyze } from './scope'
+
+/** Volar's mapping shape */
+export interface CodeMapping {
+  sourceOffsets: number[]
+  generatedOffsets: number[]
+  lengths: number[]
+  data: { verification: boolean; completion: boolean; semantic: boolean; navigation: boolean; structure: boolean; format: boolean }
+}
+
+export interface Shadow {
+  code: string
+  mappings: CodeMapping[]
+  /** the compiler's own diagnostics for the file */
+  diagnostics: Diagnostic[]
+}
+
+/** path of the environment declarations every shadow references */
+export const QX_ENV = fileURLToPath(new URL('../types/qx-env.d.ts', import.meta.url))
+
+const FULL = { verification: true, completion: true, semantic: true, navigation: true, structure: true, format: false }
+
+type Part = string | { from: number; to: number }
+interface Edit {
+  start: number
+  end: number
+  parts: Part[]
+  /** wrapping edits at the same offset: outer (longer) first */
+  order: number
+}
+
+export function qx2tsx(source: string, options: { filename?: string; env?: string } = {}): Shadow {
+  const file = options.filename ?? 'input.qx'
+  const scanned = scan(source, file)
+  const parsed = parse(source, scanned, file)
+  const edits: Edit[] = []
+  const replace = (start: number, end: number, parts: Part[], order = 0) => edits.push({ start, end, parts, order })
+  const insert = (at: number, text: string, order: number) => edits.push({ start: at, end: at, parts: [text], order })
+
+  // removed: <style>, |modifiers
+  for (const st of scanned.styles) replace(st.start, st.end, [])
+  for (const m of scanned.modifiers.values()) replace(m.modsStart, m.modsStart + 1 + m.mods.join('|').length, [])
+
+  let diagnostics: Diagnostic[] = [...scanned.diagnostics, ...parsed.diagnostics]
+  if (!parsed.diagnostics.length) {
+    const program = parsed.program
+    const info = analyze(program)
+    const ctx = new Ctx(source, file, program, info, new Printer(source, program), {}, scanned)
+    assignBlockRoles(ctx)
+    const components = transformScript(ctx)
+    diagnostics = [...diagnostics, ...ctx.diagnostics]
+    const parentOf = (n: Node) => ctx.printer.parentOf(n)
+
+    // u(): mirror the compiler's typed unwrap
+    for (const id of ctx.wrapped) {
+      const par = parentOf(id)
+      if (par?.type === 'Property' && par.shorthand) insert(id.start, `${id.name}: __qx_u(`, -id.start)
+      else insert(id.start, '__qx_u(', -1e9)
+      insert(id.end, ')', 1e9)
+    }
+
+    // components: returns carry the handle and the events
+    for (const c of components.values()) {
+      const fn = c.fn
+      let emit = 'undefined'
+      let hasExpose = false
+      walk(fn.body, (n) => {
+        if (n !== fn.body && /Function/.test(n.type)) return false
+        if (n.type === 'VariableDeclarator' && n.init?.type === 'CallExpression' && n.init.callee.type === 'Identifier' && n.init.callee.name === 'emits' && n.id.type === 'Identifier')
+          emit = n.id.name
+        if (n.type === 'ExpressionStatement' && n.expression.type === 'CallExpression' && n.expression.callee.type === 'Identifier' && n.expression.callee.name === 'expose' && !hasExpose) {
+          hasExpose = true
+          insert(n.start, 'const __qx_h = ', -1e9)
+        }
+      })
+      const wrap = (arg: Node) => {
+        const len = arg.end - arg.start
+        insert(arg.start, '__qx_ret(', -len)
+        insert(arg.end, `, ${hasExpose ? '__qx_h' : 'undefined as never'}, ${emit})`, len)
+      }
+      if (fn.body.type !== 'BlockStatement') wrap(fn.body)
+      else
+        walk(fn.body, (n) => {
+          if (n !== fn.body && /Function/.test(n.type)) return false
+          if (n.type === 'ReturnStatement' && n.argument) wrap(n.argument)
+        })
+    }
+
+    // blocks as statements
+    const tag = (n: { start: number }) => scanned.blocks.get(n.start) as BlockTag
+    const head = (t: BlockTag): Part => ({ from: t.headStart, to: t.headEnd })
+    const close = (t: BlockTag | undefined, text: string) => t && replace(t.start, t.end, [text])
+    walk(program, (n) => {
+      if (n.type === 'QxIf') {
+        n.branches.forEach((b: Node, i: number) => {
+          const t = tag(b)
+          if (i === 0) replace(t.start, t.end, ['{(() => { if (', head(t), ') { <>'])
+          else if (b.test) replace(t.start, t.end, ['</>; } else if (', head(t), ') { <>'])
+          else replace(t.start, t.end, ['</>; } else { <>'])
+        })
+        close(closingTag(scanned.blocks, n), '</>; } return __qx_block })()}')
+      } else if (n.type === 'QxFor') {
+        const t = scanned.blocks.get(n.start)!
+        replace(t.start, t.end, ['{(() => { for (', head(t), ') { <>'])
+        close(closingTag(scanned.blocks, n), '</>; } return __qx_block })()}')
+      } else if (n.type === 'QxSwitch') {
+        const t = scanned.blocks.get(n.start)!
+        replace(t.start, t.end, ['{(() => { switch (', head(t), ') {'])
+        n.cases.forEach((c: Node, i: number) => {
+          const ct = tag(c)
+          const prev = i ? '</>; break } ' : ''
+          replace(ct.start, ct.end, c.test ? [prev + 'case ', head(ct), ': { <>'] : [prev + 'default: { <>'])
+        })
+        close(closingTag(scanned.blocks, n), (n.cases.length ? '</>; break } ' : '') + '} return __qx_block })()}')
+      } else if (n.type === 'QxTry') {
+        const t = scanned.blocks.get(n.start)!
+        replace(t.start, t.end, ['{(() => { try { <>'])
+        const ct = scanned.blocks.get(n.catchStart)
+        if (ct?.kind === 'catch') {
+          const [err, retry] = n.params as Node[]
+          const parts: Part[] = ['</>; } catch ']
+          if (err) parts.push('(', { from: err.start, to: err.end }, ': any) { ')
+          else parts.push('{ ')
+          if (retry) parts.push('const ', { from: retry.start, to: retry.end }, ' = __qx_retry; ')
+          parts.push('<>')
+          replace(ct.start, ct.end, parts)
+          close(closingTag(scanned.blocks, n), '</>; } return __qx_block })()}')
+        } else close(closingTag(scanned.blocks, n), '</>; } catch {} return __qx_block })()}')
+      } else if (n.type === 'SequenceExpression' && n.expressions.every((e: Node) => e.type === 'JSXElement')) {
+        // adjacent roots: an array (the scanner turned one whitespace char between roots into ',')
+        insert(n.start, '[', -(n.end - n.start))
+        insert(n.end, ']', n.end - n.start)
+        for (let k = n.start; k < n.end; k++) if (scanned.code[k] === ',' && source[k] !== ',') replace(k, k + 1, [','])
+      }
+    })
+  }
+
+  // assemble
+  const header = `/// <reference path=${JSON.stringify(options.env ?? QX_ENV)} />\n/** @jsxImportSource qat */\n`
+  let code = header
+  const mappings: CodeMapping[] = []
+  const copy = (from: number, to: number) => {
+    if (to <= from) return
+    const last = mappings[mappings.length - 1]
+    if (last && last.sourceOffsets[0] + last.lengths[0] === from && last.generatedOffsets[0] + last.lengths[0] === code.length) last.lengths[0] += to - from
+    else mappings.push({ sourceOffsets: [from], generatedOffsets: [code.length], lengths: [to - from], data: FULL })
+    code += source.slice(from, to)
+  }
+  edits.sort((a, b) => a.start - b.start || (a.start === a.end && b.start === b.end ? a.order - b.order : a.end - a.start - (b.end - b.start)))
+  let at = 0
+  for (const e of edits) {
+    if (e.start < at) continue // overlapping (malformed input): keep the first
+    copy(at, e.start)
+    for (const p of e.parts) typeof p === 'string' ? (code += p) : copy(p.from, p.to)
+    at = e.end
+  }
+  copy(at, source.length)
+  return { code, mappings, diagnostics }
+}
+
+/** the closing tag of a block node: the block tag that ends at the node's end */
+function closingTag(blocks: Map<number, BlockTag>, n: Node): BlockTag | undefined {
+  for (const t of blocks.values()) if (t.end === n.end && t.kind.startsWith('/')) return t
+}

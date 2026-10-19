@@ -1,0 +1,38 @@
+{
+  "name": "@qat/language",
+  "version": "0.0.0",
+  "description": "Type checking and editor support for .qx: shadow TSX on Volar, `qat check` and `qat lsp`.",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./server": {
+      "default": "./dist/server.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node build.mjs && tsc -p tsconfig.json --emitDeclarationOnly"
+  },
+  "dependencies": {
+    "@qat/compiler": "workspace:*",
+    "@volar/language-core": "2.4.28",
+    "@volar/language-server": "2.4.28",
+    "@volar/typescript": "2.4.28",
+    "volar-service-typescript": "0.0.71",
+    "vscode-uri": "^3.2.0"
+  },
+  "peerDependencies": {
+    "typescript": ">=5.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "qat": "workspace:*",
+    "typescript": "^6.0.3"
+  }
+}

@@ -1,0 +1,63 @@
+/**
+ * The environment of `.qx` shadow files (fix prompt B2): macros as typed globals, plus helpers only
+ * generated code uses (`__qx_*`). Referenced from every shadow file; not for application code.
+ */
+import type { Signal } from 'qat'
+import type { Emit, EmitOptions, QatComponentResult, QatEvents, QatNode } from 'qat/jsx-runtime'
+
+/** the value `load()` gives a component: each field reads its current state */
+export interface Load<T> {
+  readonly loading: boolean
+  readonly data: T | undefined
+  readonly error: unknown
+  reload(): void
+  mutate(fn: (data: T | undefined) => T): void
+}
+export interface LoadOptions {
+  key?: unknown
+  stale?: number
+  retry?: number
+  dedupe?: boolean
+}
+
+type Unwrap<T> = T extends { readonly [K in typeof import('qat').SIG]: unknown } & (() => infer V) ? V : T
+
+declare global {
+  /** reactive state: deep for objects, arrays, Maps and Sets */
+  function state<T>(initial: T): T
+  function state<T = undefined>(): T | undefined
+  /** state that only notifies on replacement */
+  function shallow<T>(initial: T): T
+  /** a value derived from state; recomputed when it changes */
+  function derived<T>(value: T): T
+  /** async data: `x.loading`, `x.data`, `x.error`, `x.reload()`, `x.mutate(fn)` */
+  function load<T>(fn: (ctx: { signal: AbortSignal; params?: Record<string, string> }) => T | Promise<T>, options?: LoadOptions): Load<Awaited<T>>
+  function effect(fn: () => unknown): void
+  function watch<T>(source: T, fn: (now: T, before: T) => void): void
+  function mount(fn: () => unknown): void
+  function unmount(fn: () => void): void
+  function idle(fn: () => void): void
+  function provide<T>(token: unknown, value: T): T
+  function inject<T = unknown>(token: unknown, fallback?: T): T
+  function raw<T>(value: T): T
+  /** the signal behind a state/derived variable */
+  function ref<T>(value: T): Signal<T>
+  function untrack<T>(fn: () => T): T
+  function batch(fn: () => void): void
+  /** declare the component's events; returns `emit` */
+  function emits<E extends QatEvents>(): Emit<E>
+  /** make `handle` the value a parent's `ref` receives */
+  function expose<H>(handle: H): H
+  /** `{for (const [i, item] of entries(list))}` */
+  function entries<T>(list: Iterable<T>): Iterable<[number, T]>
+  function define(tag: string, component: (props: any) => unknown, options?: { shadow?: boolean; props?: string[] }): CustomElementConstructor
+  const Portal: (props: { to?: string | Node; children?: () => QatNode }) => QatNode
+  const Dynamic: (props: { component?: ((props: any) => unknown) | string | null; tag?: string; children?: () => QatNode; [prop: string]: unknown }) => QatNode
+
+  // ---- generated code only
+  function __qx_u<T>(value: T): Unwrap<T>
+  function __qx_ret<H, E extends QatEvents = never>(content: unknown, handle: H, emit: Emit<E> | undefined): QatComponentResult<H, E>
+  const __qx_block: QatNode
+  const __qx_retry: () => void
+  type __qx_EmitOptions = EmitOptions
+}

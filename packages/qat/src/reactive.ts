@@ -9,8 +9,10 @@ export type Signal<T> = (() => T) & {
   set(value: T): void
   /** Replace the value with `fn(current)`. */
   update(fn: (value: T) => T): void
+  /** the tag `u()` looks for (types only: lets `u()` tell a signal from any zero-argument function) */
+  readonly [SIG]: unknown
 }
-export type Computed<T> = () => T
+export type Computed<T> = (() => T) & { readonly [SIG]: unknown }
 export type Accessor<T> = () => T
 
 const CLEAN = 0
@@ -299,7 +301,7 @@ export function u<T>(x: T | (() => T)): T {
  */
 export function computed<T>(fn: (prev: T | undefined) => T): Computed<T> {
   const node = new Computation(fn, COMPUTED)
-  const c = () => readNode(node as unknown as Sig)
+  const c = (() => readNode(node as unknown as Sig)) as Computed<T>
   ;(c as any)[SIG] = node
   return c
 }

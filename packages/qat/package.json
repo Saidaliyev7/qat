@@ -54,11 +54,20 @@
     "./keep": {
       "types": "./dist/keep.d.ts",
       "default": "./dist/keep.js"
+    },
+    "./jsx-runtime": {
+      "types": "./types/jsx-runtime.d.ts",
+      "default": "./types/jsx-runtime.js"
+    },
+    "./jsx-dev-runtime": {
+      "types": "./types/jsx-dev-runtime.d.ts",
+      "default": "./types/jsx-dev-runtime.js"
     }
   },
   "files": [
+    "DESIGN.md",
     "dist",
-    "DESIGN.md"
+    "types"
   ],
   "scripts": {
     "build": "node ../../scripts/build.js qat && tsc -p tsconfig.json --emitDeclarationOnly"

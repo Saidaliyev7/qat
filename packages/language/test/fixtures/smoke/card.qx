@@ -1,0 +1,4 @@
+export default function Card({ title }: { title: string }) {
+  let emit = emits<{ close: void }>()
+  return <h1 on:click={() => emit('close', undefined)}>{title}</h1>
+}

@@ -19,6 +19,7 @@ import { analyze } from './scope'
 
 export { DIAGNOSTICS, RESERVED, ENTRY, toJSON, hash }
 export { check, type CheckOptions } from './check'
+export { qx2tsx, QX_ENV, type Shadow, type CodeMapping } from './qx2tsx'
 export type { CompileOptions, ComponentMeta, Diagnostic, SourceMap }
 
 export interface CompileResult {

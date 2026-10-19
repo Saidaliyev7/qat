@@ -58,6 +58,8 @@ export class Ctx {
   readonly sideEffectImports = new Set<string>()
   readonly hoisted: string[] = []
   readonly components = new Map<Node, ComponentMeta>()
+  /** identifiers (or shorthand properties) read through `u()` — the shadow TSX mirrors them */
+  readonly wrapped = new Set<Node>()
   /** binding names treated as plain values while printing a sub-tree (e.g. the item in a key fn) */
   readonly plain = new Set<Binding>()
   /** file has a <style>: the scope attribute to put on every element */

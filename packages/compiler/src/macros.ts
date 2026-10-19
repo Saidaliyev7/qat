@@ -448,6 +448,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
   }
 
   function wrapU(id: Node, par: Node | null) {
+    ctx.wrapped.add(id)
     const u = ctx.core('u')
     if (par?.type === 'Property' && par.shorthand && p.parentOf(par)?.type === 'ObjectExpression') p.replace(par, `${id.name}: ${u}(${id.name})`)
     else p.replace(id, `${u}(${id.name})`)
