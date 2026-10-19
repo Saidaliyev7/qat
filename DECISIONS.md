@@ -466,3 +466,81 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   `defer` 35; `params()` 32; view transitions 29; `guard` 24. Options offered: raise to 2.6 kB
   (chosen), split into opt-in entries, or drop features. The typical app footprint stays ≈ 9.1 kB
   (≤ 11 kB) and all first-party packages ≈ 12.8 kB (≤ 15 kB).
+
+## 2026-10-19 · Phase 3 (sources: main spec §6/§7, fix prompt A8/A10/A11/B8, additions §4/§5.1–5.2, owner message of 2026-10-19)
+
+- **Additions §4.1 — `store()` is a convention over signals.** Fields are signals (deep-capable:
+  objects written later are proxied), `derived` entries computeds — the one place `derived` is a
+  function of an argument, it receives the state — and actions functions run in `batch`, receiving
+  the state as a view with getters and setters. The store object is itself a tagged signal whose
+  value is that view, so `.qx` reads it through `u()` like any imported signal (`cart.total` is the
+  value, `cart.count = 5` writes, `cart.add(x)` calls) at zero core bytes; in `.ts`, `cart.total()`,
+  and `const { items } = cart` yields the signal. `persist` keys are `qat:<name>`; `devtools` logs
+  to `window.__QAT_DEVTOOLS__`. The docs' state page opens with the store-vs-signal rule.
+- **Additions §4.2 — per-root.** `store.scoped(def)` creates an instance owned by the calling
+  component (its effects go with it); `provide(Token, store.scoped(def))` gives one per tree and
+  `inject(Token)` reads it (≤ 100 B over the global form: it is the same function). The `load`
+  cache is looked up with one `inject(LoadCache)`, global by default; `provide(LoadCache,
+  createCache())` already works. Phase 7 rule, recorded now: in server/static render mode, a global
+  `store()` or module-scope `signal` that a route reads is a `qat check` error pointing at
+  `store.scoped`/`provide`.
+- **Additions §4.3 — non-goals:** no store middleware, no undo/redo, no transactions beyond
+  `load`'s `mutate`.
+- **Additions §5.1 — class and token checks.** `QX-CLASS-UNKNOWN` (error, nearest-name fix-it) and
+  `QX-TOKEN-UNKNOWN` (warning) need the project's styles, so they run in `qat check` (and the
+  editor) when the project has an `index.html`: its linked stylesheets and the plain `.css`
+  imports of its entry module (following `@import`) are the global stylesheets. Tailwind is
+  detected from the project's dependencies or an `@import "tailwindcss"`; its utilities are
+  resolved with Tailwind's own compiler over the class candidates in the sources, and its theme
+  variables are tokens. `QX-CSS-UNUSED` (warning) runs on every compile: a rule whose last compound
+  (what scoping targets) needs a class or tag no element of the file has; `:global()` and
+  `/* keep */` are exempt, and a dynamic `class={…}` not made of string literals turns the class
+  part off. The editor completes classes and tokens and shows a class's rules on hover.
+- **Additions §5.2 — variants.** `class:size={value}`: a non-empty string sets `size-<value>`
+  (replacing the previous), `true` the bare class, `null`/`undefined`/`false`/`''` none; constants
+  fold at compile time. `QX-VARIANT-UNSTYLED` reads the union from a `state<…>` type argument, a
+  typed prop or a variable annotation (`.tsx` call expressions like `size()` are not resolved yet).
+- **D45 — Variants in the core, paid for (D3).** `toggleClass` gained variant support (+31 B) and the
+  core would have crossed 4.1 kB, so it was paid for: the runtime "async setup" message shortened
+  (the compiler's `QX-ASYNC-SETUP` keeps the full fix), the signal tag `Symbol.for('qat')`, and
+  `contextmenu`/`beforeinput` left the delegated set (they attach directly). Core 4,097 B.
+- **D46 — Package names.** Router, store, load, form and head are the `@qat/router`, `@qat/store`,
+  `@qat/load`, `@qat/form`, `@qat/head` packages (layer 1); the prompts' `qat/router`-style names
+  mean these. The whole-`qat` budget (D29) covers the runtime's own entries; scheduling is the
+  `qat/schedule` entry (`defer`/`transition` are compiler globals, `chunked` a built-in global,
+  auto-imported; `.tsx` imports them from `qat` as compile targets).
+- **D47 — Scheduling (B8).** `defer`/`transition` collect writes by swapping the core's writer
+  (+2 B core); `defer` applies them in ≤ 8 ms slices (a slice's effects run at its end),
+  `transition` in one batch with `transition.pending` true meanwhile. A deep proxy's in-place
+  mutation changes the object at once; only its notifications wait. `chunked(list, n)` grows per
+  array identity. Router navigations commit inside `transition()`.
+- **D48 — Router.** The table lives in `routes.js` (convention); `compileRoutes` turns string page,
+  layout and `catch` specifiers into split points, names `to.*` helpers after the page files (first
+  route wins on a shared file) and writes `routes.d.ts`, whose `QatRoutes.href` narrows `<a href>`.
+  Layout instances persist across child navigations and fill their outlet inside their own owner
+  (pages inject what layouts provide); a page instance is per URL unless kept (`keep` key default:
+  path + query). Guards run before the loads; loads of the chain start together; hover prefetches
+  modules and loads, and the navigation that adopts them takes over their abort; a link entering
+  the viewport preloads modules only (a list of links must not fetch every page's data). `defer`
+  data is `{ loading: true }`, then `{ value }` or `{ error }`; `pending` is derived from
+  `pending.to`.
+- **D49 — `load`.** A key's entry holds the signals, so all its loads share data, `mutate` and one
+  deduplicated request (aborted when the last subscriber goes); fresh data within `stale` is
+  reused and older data shown while it revalidates; keys compare structurally (sorted JSON).
+- **D50 — `<Head>`.** The mounted heads in mount order (the page's own keyed elements first); for
+  each key the last element whose `<Head>` anchor is in the document wins, refreshed in a
+  microtask after each mount/unmount — so a hidden `keep` page's head drops out (found by the shop
+  e2e: the product's description leaked into the cart). 393 B.
+- **D51 — `form`.** Native constraint validation through a `ref` per field (schema → attributes,
+  two-way value sync, `validity` → message; custom rules via `setCustomValidity`); errors show after
+  blur or a submit attempt.
+- **D52 — Chunked frames (B8 benchmark).** `frames.js` traces creating 10k rows: with
+  `chunked(rows, 500)` the longest task's script is ~6 ms (plain `{for}`: ~31 ms); whole frames are
+  bound by the benchmark page's table CSS (style/layout of the growing table, `:nth-of-type`
+  striping restyles every row): ~72 ms, ~22 ms with block rows and no striping. The CI assertion is
+  the script part (< 16 ms per task); whole-frame < 16 ms on a 10k-row table is open (page CSS).
+- **D53 — `<VirtualList>`** is a `.qx` component in `@qat/ui` (fixed row height, overscan).
+- **D54 — Compiler.** `<title>`/`<textarea>` children compile to one `textContent` binding (their
+  content is RCDATA: `<!>` markers would be text). `x.set(…)`/`x.update(…)` on an imported or local
+  signal are calls on the signal, never unwrapped by `u()`.
+- **Note:** the repository's main spec (CLAUDE.md §6) has no "TanStack note"; nothing to apply.
