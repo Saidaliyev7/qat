@@ -7,6 +7,8 @@ export interface Renderer {
   /** Parse `html` once; return a function that clones it (single root → that node, else a fragment). SVG templates have one root. */
   template(html: string, svg?: boolean): () => Node
   text(value: string): Node
+  /** An empty comment, used as a range marker. */
+  comment(): Node
   fragment(): Node
   insert(parent: Node, node: Node, before: Node | null): void
   remove(node: Node): void
@@ -43,6 +45,7 @@ export const dom: Renderer = {
     return () => node.cloneNode(true)
   },
   text: (v) => document.createTextNode(v),
+  comment: () => document.createComment(''),
   fragment: () => document.createDocumentFragment(),
   insert: (p, n, b) => p.insertBefore(n, b),
   remove: (n) => (n as ChildNode).remove(),

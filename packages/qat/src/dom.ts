@@ -158,8 +158,10 @@ export function removeNodes(nodes: Node[]) {
 /** @internal a fresh range inside its own fragment */
 export function range(): [start: Node, end: Node, frag: Node] {
   const f = R.fragment()
-  const s = R.text('')
-  const e = R.text('')
+  // comments, not empty text: empty text nodes inside table sections cost Chrome style/layout work
+  // on every update (DECISIONS: D10)
+  const s = R.comment()
+  const e = R.comment()
   R.insert(f, s, null)
   R.insert(f, e, null)
   return [s, e, f]
@@ -311,7 +313,7 @@ export function list<T>(
       else {
         // multi-node row: a marker start, all nodes in a fragment so they are siblings
         const frag = R.fragment()
-        R.insert(frag, (row.a = R.text('')), null)
+        R.insert(frag, (row.a = R.comment()), null)
         for (const x of toNodes(r)) R.insert(frag, x, null)
         row.b = frag.lastChild!
       }

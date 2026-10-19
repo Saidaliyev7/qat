@@ -203,4 +203,19 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   through as plain values. The compiler imports it when a `state` initializer is a Map/Set literal
   or `new Map`/`new Set` (D2's syntax rule); plain JS imports it explicitly. Once loaded it applies
   app-wide. `package.json#sideEffects` lists it and the internal chunks.
+- **D10 — Thin-row profiling (D5 time box; done).** Rows: partial update, create 10k, append.
+  Findings:
+  1. Framework JS is a small share of these rows (≈ 0.6 ms of a 10 ms partial update at 4×
+     throttling, for both frameworks); the gap was in Chrome style/layout.
+  2. **Empty text nodes used as range markers inside `<tbody>` cost style/layout on every update.**
+     A/B, 15 runs: partial update 1.077× with text markers vs 0.996× with comment markers. Fix:
+     range and multi-node-row markers are comments (`Renderer.comment()` is back in the renderer
+     interface).
+  3. Qat's create paths spent more time in GC (7.7 ms vs 4.7 ms on create 10k). One cause: owner and
+     observer arrays that grow from one to two entries are reallocated by V8 to 17 slots. Fix: arrays
+     shorter than 4 are copied on append instead of pushed.
+  Result (21 runs): partial update 0.976×, create 10k 1.014×, append 0.993×, create 1k 1.023×, run
+  memory 1.074×. Cost: core 4.05 → 4.07 kB. Remaining memory gap: per-row closures (signal
+  `set`/`update`, two event handlers, the `selector` cleanup); a shared-prototype signal was tried in
+  Phase 1 and rejected (it slowed partial update to 1.068×).
 

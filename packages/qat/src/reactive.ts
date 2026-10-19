@@ -28,8 +28,11 @@ export class Sig<T = any> {
   }
 }
 
-/** push onto a lazily created array (a literal, so V8 does not over-allocate) */
-const add = <T>(a: T[] | null | undefined, x: T): T[] => (a ? (a.push(x), a) : [x])
+/**
+ * Append to a lazily created array. Short arrays are copied instead of pushed: V8 grows a pushed
+ * small array to 17 slots, and most owner/observer lists hold one to three entries (DECISIONS: D10).
+ */
+const add = <T>(a: T[] | null | undefined, x: T): T[] => (a ? (a.length < 4 ? [...a, x] : (a.push(x), a)) : [x])
 
 /** @internal An ownership node: roots, component instances, list rows, and (subclassed) computations. */
 export class Owner {
