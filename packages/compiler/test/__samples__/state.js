@@ -10,7 +10,7 @@ export default function Counter() {
       const _mark$1 = _button$1.firstChild;
       const _mark$2 = _mark$1.nextSibling.nextSibling;
       on(_button$1, 'click', () => count.set(count() + 1));
-      insert(_button$1, () => count(), _mark$1);
+      insert(_button$1, count, _mark$1);
       insert(_button$1, () => todos().length, _mark$2);
       return _button$1;
     })()

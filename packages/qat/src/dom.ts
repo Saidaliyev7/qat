@@ -113,7 +113,7 @@ export function on(el: Element, name: string, fn: (e: any) => void, options?: Ad
 export function toNodes(v: Content, out: Node[] = []): Node[] {
   if (typeof v === 'function') out.push(dynamic(v))
   else if (Array.isArray(v)) for (const x of v) toNodes(x, out)
-  else if (v != null && typeof v !== 'boolean') out.push(typeof v === 'object' ? v : R.text('' + v))
+  else if (v != null && typeof v !== 'boolean') out.push(typeof v === 'object' ? v : R.text(v as string)) // numbers convert in the renderer (DOM bindings), not in JS
   return out
 }
 

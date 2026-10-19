@@ -310,4 +310,12 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   run memory was 1.133× Solid before, see `results/`). Core +30 B for this, paid for by removing
   the `text(node, fn)` binder (−30 B): the compiler never emits it, and `insert(el, fn)` (whole
   content, one text node) or `prop(textNode, 'data', fn)` do the same. Core stays 4.07 kB.
+- **D28 — Benchmark parity for `.qx` (Phase 2 DoD).** Three fixes found by heap snapshots of the
+  `.qx` build against the raw-API build: (1) binder thunks that only call a function are passed as
+  that function (`() => n()` → `n` for a state/derived/keyed item, `() => f()` → `f` for a binding
+  that is never reassigned): one closure less per binding; (2) content that is provably constant
+  (`{id}`, `textContent={id}` on an empty element) is inserted once with no effect; (3) numbers
+  reach the renderer's `text()` unconverted, so the DOM bindings convert them instead of JS
+  (`'' + v` filled V8's number-to-string cache: +65 KB in the run-memory row). Result: the `.qx`
+  benchmark uses the same memory as the raw-API version (3.13 MB vs 3.14 MB).
 

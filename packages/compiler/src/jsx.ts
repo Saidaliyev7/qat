@@ -315,6 +315,27 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     return html + `</${tag}>`
   }
 
+  /**
+   * `() => expr` for a binder — or just the function when the thunk would only call it: a state,
+   * derived or keyed item (`() => n()` ≡ `n`), or `() => f()` where `f` can never be reassigned.
+   * Saves a closure per binding.
+   */
+  function thunk(expr: Node, at: number): Code {
+    const e = unparen(expr)
+    const fixed = (id: Node) => {
+      const b = ctx.binding(id)
+      if (!b) return false
+      if (b.role) return b.role.type === 'state' || b.role.type === 'derived' || b.role.type === 'accessor'
+      return ['const', 'function', 'import', 'for-item', 'for-index'].includes(b.kind)
+    }
+    if (e.type === 'Identifier') {
+      const b = ctx.binding(e)
+      if (b?.role && fixed(e) && !ctx.plain.has(b)) return [gen(e.name, e.start)]
+    } else if (e.type === 'CallExpression' && !e.arguments.length && !e.optional && e.callee.type === 'Identifier' && fixed(e.callee) && !ctx.binding(e.callee)?.role)
+      return [gen(e.callee.name, e.start)]
+    return [gen('() => ', at), ...p.print(expr)]
+  }
+
   /** the value inserted for a dynamic child */
   function childValue(it: Item): Code {
     if (it.kind === 'component') return componentCall(it.node)
@@ -323,7 +344,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       const e = unparen(it.expr)
       // functions are reactive content already; values that cannot change are inserted once
       if (isFunction(e) || e.type === 'JSXElement' || ctx.staticExpr(it.expr)) return p.print(it.expr)
-      return [gen('() => ', it.expr.start), ...p.print(it.expr)]
+      return thunk(it.expr, it.expr.start)
     }
     if (it.kind === 'element') return element(it.node)
     return [gen(quote(it.text), it.node.start)]
@@ -394,7 +415,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         op((el) => styleAttr(el, expr))
         return ''
       }
-      const bind = (kind: string, prop: string) => op((el) => [gen(`${ctx.core(kind)}(${el}, ${quote(prop)}, () => `, a.start), ...p.print(expr), gen(')', a.end)])
+      const bind = (kind: string, prop: string) => op((el) => [gen(`${ctx.core(kind)}(${el}, ${quote(prop)}, `, a.start), ...thunk(expr, a.start), gen(')', a.end)])
       // textContent with a value that cannot change on an empty element: insert it once (no effect)
       if (name === 'textContent' && ctx.staticExpr(expr) && !items(ctx, (p.parentOf(p.parentOf(a)!) as Node).children).length) {
         op((el) => [gen(`${ctx.core('insert')}(${el}, `, a.start), ...p.print(expr), gen(')', a.end)])
@@ -417,11 +438,11 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       }
       case 'class':
         if (!expr) return ' class="' + escAttr(name) + '"'
-        op((el) => [gen(`${ctx.core('toggleClass')}(${el}, ${quote(name)}, () => `, a.start), ...p.print(expr), gen(')', a.end)])
+        op((el) => [gen(`${ctx.core('toggleClass')}(${el}, ${quote(name)}, `, a.start), ...thunk(expr, a.start), gen(')', a.end)])
         return ''
       case 'style':
         if (!expr) return ''
-        op((el) => [gen(`${ctx.core('style')}(${el}, ${quote(kebab(name))}, () => `, a.start), ...p.print(expr), gen(')', a.end)])
+        op((el) => [gen(`${ctx.core('style')}(${el}, ${quote(kebab(name))}, `, a.start), ...thunk(expr, a.start), gen(')', a.end)])
         return ''
       case 'bind':
         if (!expr) {
@@ -449,7 +470,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     const full = `${ns}:${name}`
     if (!value) return ' ' + full
     if (value.type === 'Literal') return ` ${full}="${escAttr(String(value.value))}"`
-    if (expr) op((el) => [gen(`${ctx.core('attr')}(${el}, ${quote(full)}, () => `, a.start), ...p.print(expr), gen(')', a.end)])
+    if (expr) op((el) => [gen(`${ctx.core('attr')}(${el}, ${quote(full)}, `, a.start), ...thunk(expr, a.start), gen(')', a.end)])
     return ''
   }
 

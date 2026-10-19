@@ -63,7 +63,7 @@ describe('jsx: static structure', () => {
   it('a single dynamic child becomes the whole content (no markers)', () => {
     const out = qx(`export default function A() { let n = state(0); return <p>{n}</p> }`).code
     expect(out).toContain(`template('<p></p>')`)
-    expect(out).toMatch(/insert\(_p\$1, \(\) => n\(\)\)/)
+    expect(out).toMatch(/insert\(_p\$1, n\)/)
   })
   it('custom elements: unknown attributes are properties, data-/aria- stay attributes', () => {
     const out = qx(`export default function A() { const v = { a: 1 }; return <my-el config={v} data-x={v.a} aria-label={v.a}/> }`).code
