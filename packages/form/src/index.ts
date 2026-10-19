@@ -1,0 +1,159 @@
+/**
+ * `form(schema)` (main spec §12 Phase 3): forms on the browser's own constraint validation.
+ *
+ *   let f = form({ email: { type: 'email', required: true }, age: { type: 'number', min: 18 } })
+ *   <form on:submit={f.submit(save)}>
+ *     <input ref={f.field('email')} />
+ *     {if (f.errors.email)}<p class="error">{f.errors.email}</p>{/if}
+ *   </form>
+ *
+ * `field(name)` is a `ref` that sets the schema's attributes on the element (`required`,
+ * `minlength`, `pattern`, …), keeps it and `values[name]` in sync both ways, and reads its native
+ * validity into `errors[name]` (the browser's localized message unless the schema gives one).
+ * A field's error shows once it was touched (blurred) or a submit was attempted. `validate`
+ * functions add custom rules through `setCustomValidity`, so `:invalid` CSS works for them too.
+ */
+import { effect, onCleanup, signal } from 'qat'
+import { deep, raw } from 'qat/deep'
+
+type Messages = string | Partial<Record<Exclude<keyof ValidityState, 'valid'>, string>>
+
+export interface FieldRule<T = unknown> {
+  /** the input type (when the element has none) */
+  type?: 'text' | 'email' | 'number' | 'url' | 'tel' | 'password' | 'date' | 'checkbox' | 'search'
+  /** initial value */
+  value?: T
+  required?: boolean
+  min?: number | string
+  max?: number | string
+  step?: number | string
+  minLength?: number
+  maxLength?: number
+  pattern?: string | RegExp
+  /** custom message(s) instead of the browser's: one for any failure, or per validity flag */
+  message?: Messages
+  /** a custom rule: return a message (or false) when invalid */
+  validate?: (value: T, values: Record<string, unknown>) => string | boolean | null | undefined | void
+}
+export type Schema = Record<string, FieldRule<any>>
+type Value<R> = R extends FieldRule<infer T> ? (unknown extends T ? (R extends { type: 'number' } ? number : R extends { type: 'checkbox' } ? boolean : string) : T) : never
+export type Values<S extends Schema> = { [K in keyof S]: Value<S[K]> }
+
+export interface Form<S extends Schema> {
+  /** current values (deep state) */
+  readonly values: Values<S>
+  /** the message of each invalid field once shown ('' when valid or not yet shown) */
+  readonly errors: { [K in keyof S]: string }
+  readonly touched: { [K in keyof S]: boolean }
+  /** every field is valid */
+  readonly valid: boolean
+  /** a submit handler is running */
+  readonly submitting: boolean
+  /** a `ref` for the field's input, select or textarea */
+  field(name: keyof S & string): (el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) => void
+  /** an `on:submit` handler: validates, then runs `handler` with the plain values (unless invalid) */
+  submit(handler: (values: Values<S>) => unknown): (event?: Event) => Promise<void>
+  /** set a field's error (e.g. from the server); '' clears it */
+  setError(name: keyof S & string, message: string): void
+  /** back to the initial values, nothing touched */
+  reset(): void
+}
+
+type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+const ATTRS = ['required', 'min', 'max', 'step', 'minLength', 'maxLength', 'pattern'] as const
+const FLAGS = ['valueMissing', 'typeMismatch', 'patternMismatch', 'tooLong', 'tooShort', 'rangeUnderflow', 'rangeOverflow', 'stepMismatch', 'badInput', 'customError'] as const
+
+export function form<S extends Schema>(schema: S, options: { initial?: Partial<Values<S>> } = {}): Form<S> {
+  const names = Object.keys(schema)
+  const initial = () => Object.fromEntries(names.map((k) => [k, options.initial?.[k] ?? schema[k].value ?? (schema[k].type === 'checkbox' ? false : schema[k].type === 'number' ? undefined : '')]))
+  const values = deep(initial()) as any
+  const messages = deep(Object.fromEntries(names.map((k) => [k, '']))) as any
+  const forced = deep({} as Record<string, string>) as any
+  const touched = deep(Object.fromEntries(names.map((k) => [k, false]))) as any
+  const attempted = signal(false)
+  const submitting = signal(false)
+  const els = new Map<string, Control>()
+
+  /** read the element's validity into messages[name] */
+  const check = (name: string) => {
+    const el = els.get(name)
+    const rule = schema[name]
+    if (!el) return
+    const custom = rule.validate?.(values[name], values)
+    el.setCustomValidity(typeof custom === 'string' ? custom : custom === false ? 'invalid' : '')
+    let msg = ''
+    if (!el.validity.valid) {
+      const m = rule.message
+      const flag = FLAGS.find((f) => el.validity[f]) ?? ''
+      msg = typeof custom === 'string' && el.validity.customError ? custom : typeof m === 'string' ? m : m?.[flag as keyof typeof m] || el.validationMessage || 'invalid'
+    }
+    messages[name] = msg
+    el.setAttribute('aria-invalid', String(!!msg))
+  }
+
+  const self: Form<S> = {
+    values,
+    errors: new Proxy(messages, { get: (m, k: string) => forced[k] || (touched[k] || attempted() ? m[k] : '') }),
+    touched,
+    get valid() {
+      return names.every((k) => !messages[k] && !forced[k])
+    },
+    get submitting() {
+      return submitting()
+    },
+    field: (name) => (el) => {
+      const rule = schema[name]
+      els.set(name, el)
+      const box = el.type === 'checkbox'
+      if (rule.type && el instanceof HTMLInputElement && !el.getAttribute('type')) el.type = rule.type
+      el.name ||= name
+      for (const a of ATTRS) {
+        const v = rule[a]
+        if (v !== undefined && v !== false) el.setAttribute(a.toLowerCase(), v instanceof RegExp ? v.source : v === true ? '' : String(v))
+      }
+      const read = () => ((el as HTMLInputElement).type === 'checkbox' ? (el as HTMLInputElement).checked : (el as HTMLInputElement).type === 'number' ? (el as HTMLInputElement).valueAsNumber : el.value)
+      const onInput = () => {
+        const v = read()
+        values[name] = typeof v === 'number' && isNaN(v) ? undefined : v
+        forced[name] = ''
+      }
+      const onBlur = () => (touched[name] = true)
+      el.addEventListener(box || el.tagName === 'SELECT' ? 'change' : 'input', onInput)
+      el.addEventListener('blur', onBlur)
+      // values → element, and validity whenever any value changes (rules may compare fields)
+      effect(() => {
+        const v = values[name]
+        if (box) (el as HTMLInputElement).checked = !!v
+        else if (read() !== v) el.value = v ?? ''
+        for (const k of names) void values[k]
+        check(name)
+      })
+      onCleanup(() => {
+        el.removeEventListener('input', onInput)
+        el.removeEventListener('change', onInput)
+        el.removeEventListener('blur', onBlur)
+        els.delete(name)
+      })
+    },
+    submit: (handler) => async (event) => {
+      event?.preventDefault()
+      attempted.set(true)
+      names.forEach(check)
+      const bad = names.find((k) => messages[k] || forced[k])
+      if (bad) return els.get(bad)?.focus()
+      submitting.set(true)
+      try {
+        await handler(JSON.parse(JSON.stringify(raw(values))))
+      } finally {
+        submitting.set(false)
+      }
+    },
+    setError: (name, message) => void (forced[name] = message),
+    reset() {
+      Object.assign(values, initial())
+      for (const k of names) (touched[k] = false), (forced[k] = '')
+      attempted.set(false)
+    },
+  }
+  return self
+}

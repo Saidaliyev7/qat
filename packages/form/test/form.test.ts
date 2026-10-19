@@ -1,0 +1,89 @@
+// @vitest-environment happy-dom
+import { root } from 'qat'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { form } from '../src'
+
+afterEach(() => (document.body.innerHTML = ''))
+const input = (attrs = '') => {
+  document.body.insertAdjacentHTML('beforeend', `<input ${attrs}>`)
+  return document.body.lastElementChild as HTMLInputElement
+}
+const type = (el: HTMLInputElement, v: string) => {
+  el.value = v
+  el.dispatchEvent(new Event('input'))
+}
+
+describe('form()', () => {
+  it('sets the schema as native attributes', () => {
+    const f = form({ email: { type: 'email', required: true, maxLength: 40 }, code: { pattern: /[A-Z]{3}/ } })
+    const a = input()
+    const b = input()
+    root(() => (f.field('email')(a), f.field('code')(b)))
+    expect([a.type, a.name, a.required, a.maxLength]).toEqual(['email', 'email', true, 40])
+    expect(b.getAttribute('pattern')).toBe('[A-Z]{3}')
+  })
+  it('values and the element stay in sync both ways', () => {
+    const f = form({ name: { value: 'ann' }, age: { type: 'number' }, ok: { type: 'checkbox' } })
+    const n = input()
+    const a = input()
+    const c = input('type="checkbox"')
+    root(() => (f.field('name')(n), f.field('age')(a), f.field('ok')(c)))
+    expect(n.value).toBe('ann')
+    type(n, 'bob')
+    type(a, '42')
+    c.checked = true
+    c.dispatchEvent(new Event('change'))
+    expect({ ...f.values }).toEqual({ name: 'bob', age: 42, ok: true })
+    f.values.name = 'cy'
+    expect(n.value).toBe('cy')
+  })
+  it('errors show once touched or after a submit attempt; messages from the schema', async () => {
+    const f = form({ email: { type: 'email', required: true, message: { valueMissing: 'Email is required', typeMismatch: 'Not an email' } } })
+    const el = input()
+    root(() => f.field('email')(el))
+    expect([f.valid, f.errors.email]).toEqual([false, '']) // invalid, but not shown yet
+    const save = vi.fn()
+    await f.submit(save)()
+    expect(save).not.toHaveBeenCalled()
+    expect(f.errors.email).toBe('Email is required')
+    expect(document.activeElement).toBe(el)
+    type(el, 'nope')
+    expect(f.errors.email).toBe('Not an email')
+    expect(el.getAttribute('aria-invalid')).toBe('true')
+    type(el, 'a@b.co')
+    expect([f.valid, f.errors.email, el.getAttribute('aria-invalid')]).toEqual([true, '', 'false'])
+  })
+  it('custom rules across fields, through setCustomValidity', () => {
+    const f = form({ pw: { minLength: 4 }, again: { validate: (v: string, all) => v === all.pw || 'Passwords differ' } })
+    const a = input()
+    const b = input()
+    root(() => (f.field('pw')(a), f.field('again')(b)))
+    type(a, 'secret')
+    type(b, 'secrex')
+    b.dispatchEvent(new Event('blur'))
+    expect(f.errors.again).toBe('Passwords differ')
+    expect(b.validity.customError).toBe(true)
+    type(a, 'secrex') // changing the other field re-checks this one
+    expect(f.errors.again).toBe('')
+  })
+  it('submit: plain values, submitting state, server errors, reset', async () => {
+    const f = form({ email: { type: 'email', required: true } })
+    const el = input()
+    root(() => f.field('email')(el))
+    type(el, 'a@b.co')
+    let during = false
+    let got: unknown
+    const e = new Event('submit', { cancelable: true })
+    await f.submit(async (v) => {
+      during = f.submitting
+      got = v
+    })(e)
+    expect([e.defaultPrevented, during, f.submitting, got]).toEqual([true, true, false, { email: 'a@b.co' }])
+    f.setError('email', 'Taken')
+    expect([f.errors.email, f.valid]).toEqual(['Taken', false])
+    type(el, 'c@d.co') // editing clears a server error
+    expect(f.errors.email).toBe('')
+    f.reset()
+    expect([el.value, f.touched.email]).toEqual(['', false])
+  })
+})

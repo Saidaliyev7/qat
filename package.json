@@ -65,6 +65,27 @@
         "qat/schedule",
         "@qat/load"
       ]
+    },
+    {
+      "name": "@qat/head",
+      "path": "packages/head/dist/min/index.js",
+      "import": "*",
+      "limit": "400 B",
+      "gzip": true,
+      "ignore": [
+        "qat"
+      ]
+    },
+    {
+      "name": "@qat/form",
+      "path": "packages/form/dist/min/index.js",
+      "import": "*",
+      "limit": "3 kB",
+      "gzip": true,
+      "ignore": [
+        "qat",
+        "qat/deep"
+      ]
     }
   ]
 }

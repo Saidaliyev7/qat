@@ -73,6 +73,18 @@ importers:
         specifier: workspace:*
         version: link:../qat
 
+  packages/form:
+    devDependencies:
+      qat:
+        specifier: workspace:*
+        version: link:../qat
+
+  packages/head:
+    devDependencies:
+      qat:
+        specifier: workspace:*
+        version: link:../qat
+
   packages/language:
     dependencies:
       '@qat/compiler':

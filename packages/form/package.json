@@ -1,0 +1,26 @@
+{
+  "name": "@qat/form",
+  "version": "0.0.0",
+  "description": "form(schema) for Qat: native constraint validation, reactive values and errors, submit state.",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build.js form && tsc -p tsconfig.json --emitDeclarationOnly"
+  },
+  "peerDependencies": {
+    "qat": "workspace:*"
+  },
+  "devDependencies": {
+    "qat": "workspace:*"
+  }
+}
