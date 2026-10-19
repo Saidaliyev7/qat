@@ -28,7 +28,7 @@ const qx = {
     })
   },
 }
-const frameworks = { qat: 'src/qat/main.js', 'qat-qx': 'src/qat-qx/main.js', 'qat-tsx': 'src/qat-tsx/main.js', solid: 'src/solid/main.jsx' }
+const frameworks = { qat: 'src/qat/main.js', 'qat-qx': 'src/qat-qx/main.js', 'qat-tsx': 'src/qat-tsx/main.js', 'qat-chunked': 'src/qat-chunked/main.js', solid: 'src/solid/main.jsx' }
 mkdirSync('build', { recursive: true })
 copyFileSync('src/shared/style.css', 'build/style.css')
 for (const [name, entry] of Object.entries(frameworks)) {

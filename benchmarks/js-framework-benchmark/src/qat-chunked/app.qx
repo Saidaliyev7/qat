@@ -1,0 +1,76 @@
+// The .qx app with {for} over chunked(data, 500) (fix prompt B8: frames stay under 16 ms).
+import { selector, signal, type Signal } from 'qat'
+import { buildData } from '../shared/data.js'
+import Button from './button.qx'
+
+type Row = { id: number; label: Signal<string> }
+const make = (n: number): Row[] => buildData(n, signal)
+
+export default function App() {
+  let data = shallow<Row[]>([])
+  let selected = state<number | null>(null)
+  const isSelected = selector(() => selected)
+
+  const run = () => (data = make(1000))
+  const runLots = () => (data = make(10000))
+  const add = () => (data = [...data, ...make(1000)])
+  const clear = () => (data = [])
+  const update = () =>
+    batch(() => {
+      for (let i = 0; i < data.length; i += 10) data[i].label.update((l) => l + ' !!!')
+    })
+  const swapRows = () => {
+    const d = data.slice()
+    if (d.length > 998) {
+      const t = d[1]
+      d[1] = d[998]
+      d[998] = t
+      data = d
+    }
+  }
+  const remove = (id) => {
+    const i = data.findIndex((r) => r.id === id)
+    data = [...data.slice(0, i), ...data.slice(i + 1)]
+  }
+
+  return (
+    <div class="container">
+      <div class="jumbotron">
+        <div class="row">
+          <div class="col-md-6">
+            <h1>Qat Keyed (.qx, chunked)</h1>
+          </div>
+          <div class="col-md-6">
+            <div class="row">
+              <Button id="run" text="Create 1,000 rows" fn={run} />
+              <Button id="runlots" text="Create 10,000 rows" fn={runLots} />
+              <Button id="add" text="Append 1,000 rows" fn={add} />
+              <Button id="update" text="Update every 10th row" fn={update} />
+              <Button id="clear" text="Clear" fn={clear} />
+              <Button id="swaprows" text="Swap Rows" fn={swapRows} />
+            </div>
+          </div>
+        </div>
+      </div>
+      <table class="table table-hover table-striped test-data">
+        <tbody>
+          {for (const { id, label } of chunked(data, 500))}
+            <tr class={isSelected(id) ? 'danger' : ''}>
+              <td class="col-md-1" textContent={id} />
+              <td class="col-md-4">
+                <a on:click={() => (selected = id)} textContent={label()} />
+              </td>
+              <td class="col-md-1">
+                <a on:click={() => remove(id)}>
+                  <span class="glyphicon glyphicon-remove" aria-hidden="true" />
+                </a>
+              </td>
+              <td class="col-md-6" />
+            </tr>
+          {/for}
+        </tbody>
+      </table>
+      <span class="preloadicon glyphicon glyphicon-remove" aria-hidden="true" />
+    </div>
+  )
+}
