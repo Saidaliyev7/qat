@@ -36,7 +36,8 @@ function dispatch(e: Event) {
     const h = node['$$' + e.type]
     if (h && !node.disabled) {
       try {
-        h.call(node, e)
+        // an async handler's rejection goes to onError too (never an unhandled rejection)
+        h.call(node, e)?.catch?.((x: unknown) => handleError(x, null))
       } catch (x) {
         handleError(x, null)
       }

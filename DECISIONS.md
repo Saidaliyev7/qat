@@ -589,3 +589,10 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   costs the core nothing: with options the compiler imports `watch` from `qat/schedule` (a wrapper
   over the core's), and plain `.ts` imports it from there. D57's rule (core changes net ≤ 0 B,
   delta reported) applies from 4,140 B on.
+- **D59 — `pending()` ≤ 70 B** (target was 60 B; owner, answering a stop-for-decision). Measured
+  68 B with what the semantics need: a load counts for the nearest `pending()` through an effect
+  whose cleanup gives the count back (so a load disposed mid-flight stops counting), and a nested
+  `pending()` counts for the outer one like a load. Options offered: accept (chosen), drop the
+  cleanup, or page-level only. `@qat/load` with every carry-over option: 1,151 B of 1.5 kB
+  (`retry: { count, delay }`, `refetch` paused while hidden, `refetchOnFocus`: +125 B; `pending()`:
+  +68 B).

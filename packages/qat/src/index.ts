@@ -11,6 +11,7 @@ export {
   getOwner,
   inject,
   onError,
+  handleError as report,
   onCleanup,
   onMount,
   provide,

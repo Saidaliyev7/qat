@@ -103,7 +103,20 @@ export function on(el: Element, name: string, fn: (e: any) => void, options?: Ad
   if (DELEGATED.test(name) && !options) {
     ;(el as any)['$$' + name] = fn
     R.delegate(name)
-  } else R.listen(el, name, fn, options)
+  } else
+    R.listen(
+      el,
+      name,
+      // a throw or an async handler's rejection goes to onError, as for delegated events
+      function (this: any, e: Event) {
+        try {
+          ;(fn.call(this, e) as any)?.catch?.((x: unknown) => handleError(x, null))
+        } catch (x) {
+          handleError(x, null)
+        }
+      },
+      options,
+    )
 }
 
 // ---------------------------------------------------------------- ranges

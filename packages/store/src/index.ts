@@ -8,7 +8,7 @@
  * through `u()` like any imported signal, so `cart.total` is the value and `cart.count = 5` writes;
  * in `.ts`, `cart.total()` reads the computed and `const { items } = cart` yields the signal.
  */
-import { type Computed, type Signal, SIG, batch, computed, effect, signal } from 'qat'
+import { type Computed, type Signal, SIG, batch, computed, effect, report, signal } from 'qat'
 import { deep } from 'qat/deep'
 
 /** where `persist` keeps the state: `localStorage`, `sessionStorage`, or anything Storage-shaped */
@@ -64,6 +64,8 @@ export function store<S extends object, D = object, A = object>(def: StoreDef<S,
       let r: unknown
       batch(() => (r = (def.actions as any)[k](view, ...args)))
       tools?.log.push({ store: name, action: k, args, state: snapshot() })
+      // an async action's rejection goes to onError (the caller can still await and catch it)
+      ;(r as any)?.catch?.(report)
       return r
     }
     fields[k] = view[k] = act

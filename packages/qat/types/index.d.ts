@@ -38,8 +38,10 @@ export interface Load<T> {
 export interface LoadOptions {
   key?: unknown
   stale?: number
-  retry?: number
+  retry?: number | { count: number; delay?: number }
   dedupe?: boolean
+  refetch?: number
+  refetchOnFocus?: boolean
 }
 /** Async data owned by the component: aborted on unmount, refetched when what `fn` reads changes. */
 export declare function load<T>(fn: (ctx: { signal: AbortSignal }) => T | Promise<T>, options?: LoadOptions): Load<Awaited<T>>
@@ -52,6 +54,10 @@ export declare function unmount(fn: () => void): void
 export declare function idle(fn: () => void): void
 /** The plain object behind a deep-state proxy. */
 export declare function raw<T>(value: T): T
+
+/** runs `fn(now, before)` when `src()` changes (not initially); with `debounce`/`throttle` (ms) it is the
+ * `qat/schedule` wrapper (the compiler picks it when options are given) */
+export declare function watch<T>(src: () => T, fn: (now: T, before: T) => void, options?: { debounce?: number; throttle?: number }): () => void
 
 // ---------------------------------------------------------------- scheduling (B8; compile targets → qat/schedule)
 

@@ -167,3 +167,60 @@ A `{for}` creates every row in one go. For lists in the thousands:
   each append.
 - **`<VirtualList>`** (`@qat/ui`, copied into your app) keeps only the visible rows in the DOM at
   all: the answer for very large or endless data.
+
+## `watch` with debounce or throttle
+
+```jsx
+// search.qx
+export default function Search() {
+  let query = state('')
+  let results = state<string[]>([])
+  // runs 300 ms after the typing stops; `throttle: 300` would run at most every 300 ms instead
+  watch(query, async (q) => (results = await api.search(q)), { debounce: 300 })
+  return <input bind:value={query} />
+}
+```
+
+`effect` takes no options: it re-runs whenever what it read changes. (In plain `.ts`, `watch` with
+options comes from `qat/schedule`; in `.qx`/`.tsx` the compiler picks it.)
+
+## Async errors
+
+An error thrown by an event handler, or a rejected promise returned by an async one, goes to the
+nearest `onError` handler (`render(App, root, { onError })` or `onError(fn)`), then `console.error`
+— never to an unhandled rejection. The same holds for async store actions (the caller can still
+`await` and `catch`). Code that catches an error itself can pass it on with `report(error)` from
+`qat`.
+
+## Streams
+
+A WebSocket or an `EventSource` is a pattern, not an API: write each message into state, and close
+the connection when the component goes away.
+
+```jsx
+// ticker.qx
+export default function Ticker({ url }) {
+  let price = state<number | null>(null)
+  mount(() => {
+    const source = new EventSource(url)
+    source.onmessage = (e) => (price = JSON.parse(e.data).price)
+    return () => source.close() // runs on unmount
+  })
+  return <p>{price ?? '…'}</p>
+}
+```
+
+```jsx
+// chat.qx
+export default function Chat() {
+  let messages = state<string[]>([])
+  mount(() => {
+    const ws = new WebSocket('wss://chat.example/room')
+    ws.onmessage = (e) => messages.push(e.data)
+    return () => ws.close()
+  })
+  return <ul>{for (const m of messages)}<li>{m}</li>{/for}</ul>
+}
+```
+
+For a stream shared by many components, keep the signal in a module and open the connection once.

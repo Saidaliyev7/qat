@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-import { effect, provide, root, signal } from 'qat'
+import { branch, component, effect, provide, render, root, signal, template } from 'qat'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createCache, createLoad, invalidate, keyOf, LoadCache, prefetch } from '../src'
+import { createCache, createLoad, invalidate, keyOf, LoadCache, pending, prefetch } from '../src'
 
 const tick = () => new Promise((r) => setTimeout(r, 0))
 const flush = async () => {
@@ -150,5 +150,64 @@ describe('createLoad', () => {
     })
     await flush()
     expect(fn).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('load options (carry-over)', () => {
+  it('retry: { count, delay } backs off exponentially from delay', async () => {
+    vi.useFakeTimers()
+    const at: number[] = []
+    const t0 = Date.now()
+    root(() => void createLoad(async () => (at.push(Date.now() - t0), Promise.reject(new Error('x'))), { retry: { count: 2, delay: 100 } }))
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(at).toEqual([0, 100, 300]) // then 100, then 200 more
+  })
+  it('refetch: every ms while the document is visible', async () => {
+    vi.useFakeTimers()
+    let n = 0
+    root(() => void createLoad(async () => ++n, { refetch: 1000 }))
+    await vi.advanceTimersByTimeAsync(0)
+    await vi.advanceTimersByTimeAsync(2000)
+    expect(n).toBe(3)
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => true })
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(n).toBe(3) // paused while hidden
+    delete (document as any).hidden
+  })
+  it('refetchOnFocus (off by default)', async () => {
+    let a = 0
+    let b = 0
+    root(() => {
+      createLoad(async () => ++a, { refetchOnFocus: true })
+      createLoad(async () => ++b)
+    })
+    await flush()
+    dispatchEvent(new Event('focus'))
+    await flush()
+    expect([a, b]).toEqual([2, 1])
+  })
+})
+
+describe('pending(): one spinner per page', () => {
+  it('true while any load below is loading, nested scopes included; disposed loads stop counting', async () => {
+    const slow = () => new Promise((r) => setTimeout(r, 30))
+    const show = signal(true)
+    let page: any
+    let inner: any
+    const Child = () => (createLoad(slow), template('<i></i>')())
+    const Section = () => ((inner = pending()), createLoad(() => new Promise(() => {})), template('<b></b>')())
+    const Page = () => {
+      page = pending()
+      createLoad(slow)
+      return [component(Child, {}), branch(() => (show() ? 0 : -1), [() => component(Section, {})])]
+    }
+    const dispose = render(() => component(Page, {}) as any, document.body)
+    await flush()
+    expect([page(), inner()]).toEqual([true, true])
+    await new Promise((r) => setTimeout(r, 50))
+    expect([page(), inner()]).toEqual([true, true]) // the section's load never settles
+    show.set(false) // the section (and its never-settling load) goes away
+    expect(page()).toBe(false)
+    dispose()
   })
 })

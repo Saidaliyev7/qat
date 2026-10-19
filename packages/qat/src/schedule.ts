@@ -7,7 +7,7 @@
  * between slices; `transition` applies them in one batch, so the DOM they produce is committed at
  * once, and `transition.pending` is true until it has.
  */
-import { type Sig, batch, setWriter, signal, untrack, writeNode } from './reactive'
+import { type Sig, batch, onCleanup, setWriter, signal, untrack, watch as coreWatch, writeNode } from './reactive'
 
 const task = (f: () => void) => {
   const s = (globalThis as any).scheduler
@@ -70,4 +70,17 @@ export function chunked<T>(list: readonly T[], size: number): readonly T[] {
     task(grow)
   }
   return n() < list.length ? list.slice(0, n()) : list
+}
+
+/** `watch(src, fn, { debounce, throttle })`: the compiler imports this one when options are given */
+export function watch<T>(src: () => T, fn: (now: T, before: T) => void, o: { debounce?: number; throttle?: number }) {
+  let t: any
+  let last = 0
+  onCleanup(() => clearTimeout(t))
+  return coreWatch(src, (now, before) => {
+    const go = () => ((last = Date.now()), fn(now, before))
+    clearTimeout(t)
+    const wait = o.debounce ?? o.throttle! - (Date.now() - last)
+    wait > 0 ? (t = setTimeout(go, wait)) : go()
+  })
 }

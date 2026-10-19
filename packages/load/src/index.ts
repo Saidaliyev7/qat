@@ -8,15 +8,19 @@
  * while it revalidates, and `mutate` updates every subscriber. The cache is per root via
  * `provide(LoadCache, createCache())` (one `inject` per load), global by default.
  */
-import { type Signal, batch, effect, inject, onCleanup, signal, untrack } from 'qat'
+import { type Signal, batch, effect, inject, onCleanup, provide, signal, untrack } from 'qat'
 
 export interface LoadOptions {
   /** cache key; a function is read reactively (the load refetches when it changes) */
   key?: unknown
   /** ms during which cached data is fresh (no request); default 0 */
   stale?: number
-  /** retries after a failure (backoff 300 ms × 2ⁿ); default 0 */
-  retry?: number
+  /** retries after a failure, with exponential backoff: a count (delay 300 ms), or `{ count, delay }` (delay × 2ⁿ) */
+  retry?: number | { count: number; delay?: number }
+  /** refetch every `ms` while the document is visible */
+  refetch?: number
+  /** refetch when the window regains focus; default false */
+  refetchOnFocus?: boolean
   /** share an in-flight request between loads of the same key; default true */
   dedupe?: boolean
 }
@@ -66,7 +70,7 @@ export const keyOf = (key: unknown): string =>
   JSON.stringify(key, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v))
 
 /** start a request into `e` (aborting the previous one) */
-function run(e: Entry, fn: (ctx: LoadContext) => unknown, retry: number, attempt = 0) {
+function run(e: Entry, fn: (ctx: LoadContext) => unknown, retry: LoadOptions['retry'], attempt = 0) {
   e._ctrl?.abort()
   const ctrl = (e._ctrl = new AbortController())
   // (only `fn` is tracked: the load refetches when what it reads changes)
@@ -87,7 +91,8 @@ function run(e: Entry, fn: (ctx: LoadContext) => unknown, retry: number, attempt
     (x) => {
       if (ctrl.signal.aborted) return
       e._pending = null
-      if (attempt < retry) setTimeout(() => run(e, fn, retry, attempt + 1), 300 * 2 ** attempt)
+      const r: any = retry
+      if (attempt < (r?.count ?? r ?? 0)) setTimeout(() => run(e, fn, retry, attempt + 1), (r?.delay ?? 300) * 2 ** attempt)
       else batch(() => (e._error.set(x), e._loading.set(false)))
     },
   )
@@ -95,7 +100,7 @@ function run(e: Entry, fn: (ctx: LoadContext) => unknown, retry: number, attempt
 
 export function createLoad<T>(fn: (ctx: LoadContext) => T | Promise<T>, options: LoadOptions = {}): Load<Awaited<T>> {
   const cache = inject<LoadCache>(LoadCache, globalCache)
-  const { stale = 0, retry = 0, dedupe = true } = options
+  const { stale = 0, retry, dedupe = true, refetch, refetchOnFocus } = options
   const current = signal<Entry>(entry())
   let sub: (() => void) | null = null
   let held: Entry | null = null
@@ -121,8 +126,17 @@ export function createLoad<T>(fn: (ctx: LoadContext) => T | Promise<T>, options:
     run(e, fn, retry)
   })
   onCleanup(release)
+  const again = () => run(untrack(current), fn, retry)
+  if (refetch) {
+    const t = setInterval(() => document.hidden || again(), refetch)
+    onCleanup(() => clearInterval(t))
+  }
+  if (refetchOnFocus) addEventListener('focus', again), onCleanup(() => removeEventListener('focus', again))
+  const loading = () => current()._loading()
+  // pending(): the nearest one counts this load while it is loading
+  inject<Register>(pending)?.(loading)
   return {
-    loading: () => current()._loading(),
+    loading,
     data: () => current()._data(),
     error: () => current()._error(),
     reload: () => run(current(), fn, retry),
@@ -142,6 +156,22 @@ export function createLoad<T>(fn: (ctx: LoadContext) => T | Promise<T>, options:
   }
 }
 
+type Register = (loading: () => boolean) => void
+
+/**
+ * True while any `load` in the calling component's subtree is loading: one spinner per page.
+ * Call it in setup, before the loads below it are created.
+ */
+export function pending(): Signal<boolean> {
+  const busy = signal(false)
+  let count = 0
+  // (the function itself is the context token) a nested pending() counts for this one like a load
+  inject<Register>(pending)?.(busy)
+  // a registered load counts while it is loading; the effect's cleanup gives it back (also on dispose)
+  provide<Register>(pending, (l) => effect(() => l() && (busy.set(!!++count), () => busy.set(!!--count))))
+  return busy
+}
+
 /** mark `key`'s cached data stale and refetch it for every live load of it (all keys: no argument) */
 export function invalidate(key?: unknown, cache: LoadCache = globalCache) {
   for (const [id, e] of cache)
@@ -157,7 +187,7 @@ export function prefetch<T>(key: unknown, fn: (ctx: LoadContext) => T | Promise<
   const id = keyOf(key)
   let e = cache.get(id)
   if (!e) cache.set(id, (e = entry()))
-  if (!(e._time && Date.now() - e._time < (options.stale ?? 0)) && !e._pending) run(e, fn, 0)
+  if (!(e._time && Date.now() - e._time < (options.stale ?? 0)) && !e._pending) run(e, fn, undefined)
   const ent = e
   return Promise.resolve(ent._pending).then(() => (ent._error() !== undefined ? Promise.reject(ent._error()) : ent._data()))
 }

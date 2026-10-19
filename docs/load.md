@@ -40,7 +40,9 @@ export default function ReviewCount({ id }) {
 | `key` | none | share a cache entry; a function `() => [...]` is read reactively |
 | `stale` | `0` | ms during which cached data is reused without a request; after that it is shown while it revalidates |
 | `dedupe` | `true` | loads of the same key share an in-flight request |
-| `retry` | `0` | retries after a failure, with 300 ms × 2ⁿ backoff |
+| `retry` | `0` | retries after a failure: a count (300 ms × 2ⁿ backoff), or `{ count, delay }` (delay × 2ⁿ) |
+| `refetch` | none | refetch every `ms`, paused while the document is hidden |
+| `refetchOnFocus` | `false` | refetch when the window regains focus |
 
 A shared request is aborted only when its last subscriber is gone.
 
@@ -58,6 +60,23 @@ export default function Reviews({ id }) {
 `mutate(fn)` shows `fn(data)` at once, to every load of the key. With a second argument (a promise
 or a function returning one), a rejection rolls back to the previous data and sets `error`; a
 resolved value other than `undefined` becomes the data.
+
+## One spinner per page: `pending()`
+
+```jsx
+// dashboard.qx
+import { pending } from '@qat/load'
+
+export default function Dashboard() {
+  const busy = pending() // before the loads below it
+  let stats = load(() => api.stats())
+  let feed = load(() => api.feed())
+  return <main>{if (busy)}<div class="spinner" />{/if}<p>{stats.data?.users} users</p></main>
+}
+```
+
+`pending()` is true while any `load` in the component's subtree — this component and everything it
+renders, nested `pending()` scopes included — is loading. A load that goes away stops counting.
 
 ## From plain code
 

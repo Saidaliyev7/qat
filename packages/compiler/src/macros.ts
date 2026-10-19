@@ -336,14 +336,21 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
         if (name === 'effect') {
           if (args.length !== 1) return ctx.error('QX-MACRO-ARGS', n, { name, expected: 'one function: effect(() => …)' })
           callTo(ctx.core('effect'))
-        } else if (tsx) {
-          // .tsx: the explicit API, watch(() => source, fn)
-          if (args.length !== 2) return ctx.error('QX-MACRO-ARGS', n, { name, expected: 'a getter and a callback: watch(() => x(), (now, before) => …)' })
-          callTo(ctx.core('watch'))
         } else {
-          if (args.length !== 2) return ctx.error('QX-MACRO-ARGS', n, { name, expected: 'a source and a callback: watch(x, (now, before) => …)' })
-          const w = ctx.core('watch')
-          p.replace(n, (pr) => [gen(w + '(() => ', n.start), ...pr.print(args[0]), gen(', ', args[0].end), ...pr.print(args[1]), gen(')', n.end)])
+          // with options ({ debounce, throttle }) the wrapper in qat/schedule; the core's otherwise
+          if (args.length !== 2 && args.length !== 3)
+            return ctx.error('QX-MACRO-ARGS', n, { name, expected: tsx ? 'a getter and a callback: watch(() => x(), (now, before) => …)' : 'a source and a callback: watch(x, (now, before) => …)' })
+          const w = args.length === 3 ? ctx.use(ENTRY.schedule, 'watch') : ctx.core('watch')
+          if (tsx) callTo(w)
+          else
+            p.replace(n, (pr) => [
+              gen(w + '(() => ', n.start),
+              ...pr.print(args[0]),
+              gen(', ', args[0].end),
+              ...pr.print(args[1]),
+              ...(args[2] ? [gen(', ', args[1].end), ...pr.print(args[2])] : []),
+              gen(')', n.end),
+            ])
         }
         return
       case 'mount':

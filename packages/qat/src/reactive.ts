@@ -226,8 +226,12 @@ function lookup(token: unknown, o: Owner | null): unknown {
 }
 
 /** @internal route an error to the nearest boundary, or rethrow */
-export function handleError(e: unknown, owner: Owner | null): void {
-  const h = lookup(ERROR, owner) as ((e: unknown) => void) | undefined
+/**
+ * Route an error: the nearest `{try}` boundary of `owner`, else the root `onError` handler, then
+ * `console.error`. Exported as `report(error)` for code that catches errors itself (store actions).
+ */
+export function handleError(e: unknown, owner?: Owner | null): void {
+  const h = lookup(ERROR, owner as Owner | null) as ((e: unknown) => void) | undefined // (undefined: no owner, like null)
   if (h) return h(e)
   RootHandler?.(e)
   console.error(e)

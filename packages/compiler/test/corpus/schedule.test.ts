@@ -49,6 +49,18 @@ describe('scheduling in .qx', () => {
   })
 })
 
+describe('watch options', () => {
+  it('with options, .qx imports watch from qat/schedule; without, from qat', () => {
+    expect(qx(`export default function A() { let n = state(0); watch(n, (v) => v, { debounce: 200 }); return <p>{n}</p> }`).code).toContain("import { watch } from 'qat/schedule'")
+    expect(qx(`export default function A() { let n = state(0); watch(n, (v) => v); return <p>{n}</p> }`).code).toMatch(/import \{[^}]*watch[^}]*\} from 'qat'/)
+  })
+  it('.tsx too', () => {
+    const r = qx(`import { state, watch } from 'qat'\nexport default function A() { const n = state(0); watch(() => n(), (v) => v, { throttle: 50 }); return <p>{n()}</p> }`, { filename: 'a.tsx' })
+    expect(r.code).toContain("import { watch } from 'qat/schedule'")
+    expect(r.code).toContain('watch(() => n(), (v) => v, { throttle: 50 })')
+  })
+})
+
 describe('scheduling in .tsx', () => {
   it('compile targets from qat', async () => {
     fakeScheduler()

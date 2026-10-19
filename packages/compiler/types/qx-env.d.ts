@@ -17,8 +17,10 @@ export interface Load<T> {
 export interface LoadOptions {
   key?: unknown
   stale?: number
-  retry?: number
+  retry?: number | { count: number; delay?: number }
   dedupe?: boolean
+  refetch?: number
+  refetchOnFocus?: boolean
 }
 
 type Unwrap<T> = T extends { readonly [K in typeof import('qat').SIG]: unknown } & (() => infer V) ? V : T
@@ -34,7 +36,8 @@ declare global {
   /** async data: `x.loading`, `x.data`, `x.error`, `x.reload()`, `x.mutate(fn)` */
   function load<T>(fn: (ctx: { signal: AbortSignal; params?: Record<string, string> }) => T | Promise<T>, options?: LoadOptions): Load<Awaited<T>>
   function effect(fn: () => unknown): void
-  function watch<T>(source: T, fn: (now: T, before: T) => void): void
+  /** runs when `source` changes (not initially); `debounce`/`throttle` in ms */
+  function watch<T>(source: T, fn: (now: T, before: T) => void, options?: { debounce?: number; throttle?: number }): void
   function mount(fn: () => unknown): void
   function unmount(fn: () => void): void
   function idle(fn: () => void): void

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { effect, inject, provide, root, u } from 'qat'
+import { effect, inject, onError, provide, root, u } from 'qat'
 import 'qat/deep/collections'
 import { afterEach, describe, expect, it } from 'vitest'
 import { store } from '../src'
@@ -111,5 +111,16 @@ describe('store()', () => {
     trees[0].dispose()
     trees[0].cart.add('y') // its persist effect is gone with the tree
     expect(JSON.parse(sessionStorage.getItem('qat:cart')!).items).toEqual([{ sku: 'x', qty: 1 }]) // no 'y'
+  })
+})
+
+describe('async actions', () => {
+  it('a rejected async action goes to onError; the caller can still catch it', async () => {
+    const seen: unknown[] = []
+    onError((e) => seen.push((e as Error).message))
+    const s = store({ state: { n: 0 }, actions: { async save() { await 0; throw new Error('save failed') } } })
+    await expect(s.save()).rejects.toThrow('save failed')
+    expect(seen).toEqual(['save failed'])
+    onError(undefined as any)
   })
 })
