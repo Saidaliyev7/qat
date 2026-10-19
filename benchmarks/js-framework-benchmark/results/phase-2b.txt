@@ -1,0 +1,70 @@
+# Phase 2b pass (2026-10-19): --runs 15 --only qat,qat-qx,solid --op-runs 03:30
+# Full pass, run before the D36 fix (state<number | null>), so qat-qx select still paid for deep():
+01_run1k                   qat 16.94ms ±0.55 (1000 rows)   qat-qx 16.95ms ±0.48 (1000 rows)   solid 16.42ms ±0.25 (1000 rows)
+02_replace1k               qat 17.24ms ±0.26 (1000 rows)   qat-qx 17.49ms ±0.30 (1000 rows)   solid 17.60ms ±0.31 (1000 rows)
+   03_update10th1k qat: 30 runs, min/p25/median/p75/max = 6.58 / 7.14 / 7.65 / 8.06 / 9.84 ms
+   03_update10th1k qat-qx: 30 runs, min/p25/median/p75/max = 6.40 / 7.07 / 7.31 / 7.75 / 8.97 ms
+   03_update10th1k solid: 30 runs, min/p25/median/p75/max = 6.44 / 7.13 / 7.83 / 8.18 / 9.44 ms
+03_update10th1k            qat 7.57ms ±0.73 (1000 rows)   qat-qx 7.30ms ±0.59 (1000 rows)   solid 7.81ms ±0.71 (1000 rows)
+04_select1k                qat 0.50ms ±0.18 (1000 rows)   qat-qx 0.58ms ±0.31 (1000 rows)   solid 0.50ms ±0.24 (1000 rows)
+05_swap1k                  qat 8.14ms ±0.84 (1000 rows)   qat-qx 7.62ms ±0.60 (1000 rows)   solid 8.22ms ±0.69 (1000 rows)
+06_remove-one-1k           qat 7.58ms ±0.58 (994 rows)   qat-qx 7.67ms ±1.59 (994 rows)   solid 7.55ms ±0.47 (994 rows)
+07_create10k               qat 177.38ms ±12.07 (10000 rows)   qat-qx 178.07ms ±5.96 (10000 rows)   solid 171.19ms ±5.06 (10000 rows)
+08_create1k-after1k_x2     qat 17.53ms ±0.68 (2000 rows)   qat-qx 17.55ms ±0.77 (2000 rows)   solid 16.68ms ±0.79 (2000 rows)
+09_clear1k_x8              qat 9.95ms ±0.64 (0 rows)   qat-qx 9.65ms ±0.50 (0 rows)   solid 9.77ms ±0.50 (0 rows)
+21_ready-memory            qat 1.861MB   qat-qx 1.886MB   solid 1.868MB
+22_run-memory              qat 3.138MB   qat-qx 3.135MB   solid 2.920MB
+25_run-clear-memory        qat 2.007MB   qat-qx 2.039MB   solid 2.042MB
+
+qat / solid (median; < 1.05 is within budget for time, < 1.10 for memory)
+01_run1k                   1.032 ok
+02_replace1k               0.980 ok
+03_update10th1k            0.970 ok
+04_select1k                1.000 ok
+05_swap1k                  0.990 ok
+06_remove-one-1k           1.005 ok
+07_create10k               1.036 ok
+08_create1k-after1k_x2     1.051 OVER
+09_clear1k_x8              1.019 ok
+21_ready-memory            0.996 ok
+22_run-memory              1.074 ok
+25_run-clear-memory        0.983 ok
+
+qat-qx / solid (median; < 1.05 is within budget for time, < 1.10 for memory)
+01_run1k                   1.032 ok
+02_replace1k               0.994 ok
+03_update10th1k            0.935 ok
+04_select1k                1.170 OVER
+05_swap1k                  0.927 ok
+06_remove-one-1k           1.017 ok
+07_create10k               1.040 ok
+08_create1k-after1k_x2     1.052 OVER
+09_clear1k_x8              0.988 ok
+21_ready-memory            1.009 ok
+22_run-memory              1.073 ok
+25_run-clear-memory        0.999 ok
+exit 0
+
+# Rows 04 and 08 again at --runs 30, before D36:
+04_select1k                qat 0.57ms ±0.25 (1000 rows)   qat-qx 0.79ms ±0.22 (1000 rows)   solid 0.54ms ±0.27 (1000 rows)
+08_create1k-after1k_x2     qat 17.45ms ±0.73 (2000 rows)   qat-qx 17.67ms ±0.72 (2000 rows)   solid 17.00ms ±0.51 (2000 rows)
+
+qat / solid (median; < 1.05 is within budget for time, < 1.10 for memory)
+04_select1k                1.065 OVER
+08_create1k-after1k_x2     1.026 ok
+
+qat-qx / solid (median; < 1.05 is within budget for time, < 1.10 for memory)
+04_select1k                1.472 OVER
+08_create1k-after1k_x2     1.039 ok
+
+# Rows 04 and 08 at --runs 30 after D36 (qat-qx bundle 12128 -> 10686 bytes):
+04_select1k                qat 0.62ms ±0.29 (1000 rows)   qat-qx 0.74ms ±0.28 (1000 rows)   solid 0.91ms ±0.39 (1000 rows)
+08_create1k-after1k_x2     qat 17.70ms ±2.67 (2000 rows)   qat-qx 17.76ms ±0.71 (2000 rows)   solid 17.27ms ±1.18 (2000 rows)
+
+qat / solid (median; < 1.05 is within budget for time, < 1.10 for memory)
+04_select1k                0.682 ok
+08_create1k-after1k_x2     1.025 ok
+
+qat-qx / solid (median; < 1.05 is within budget for time, < 1.10 for memory)
+04_select1k                0.811 ok
+08_create1k-after1k_x2     1.029 ok

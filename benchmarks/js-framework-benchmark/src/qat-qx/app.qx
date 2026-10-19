@@ -1,13 +1,14 @@
 // Qat keyed implementation in .qx (Phase 2 DoD: no regression against the raw-API version).
-import { selector, signal } from 'qat'
+import { selector, signal, type Signal } from 'qat'
 import { buildData } from '../shared/data.js'
 import Button from './button.qx'
 
-const make = (n) => buildData(n, signal)
+type Row = { id: number; label: Signal<string> }
+const make = (n: number): Row[] => buildData(n, signal)
 
 export default function App() {
-  let data = shallow([])
-  let selected = state(null)
+  let data = shallow<Row[]>([])
+  let selected = state<number | null>(null)
   const isSelected = selector(() => selected)
 
   const run = () => (data = make(1000))

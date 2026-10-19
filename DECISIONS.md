@@ -387,3 +387,12 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   D27 releases right after its first run (an allocation, no retained memory). The fix is binders
   that accept a plain value (measured +24 B core: 4.066 → 4.090 kB); under D3 that needs an equal
   removal, so it waits for the owner's call rather than a budget trade.
+- **D36 — `state<T>(…)` with a primitive-only `T` is a plain signal (refines D13 revised).** A type
+  argument made only of primitive and literal types (`state<number | null>(null)`,
+  `state<'a' | 'b'>()`) needs no proxy, so writes skip `deep()` and the file does not import
+  `qat/deep`. Found by the Phase 2b benchmark pass: the `.qx` app's `let selected = state(null)` had
+  become deep-capable under D13 revised (select row 1.17–1.47× Solid, bundle +1.4 kB); typed as
+  `state<number | null>(null)` its output is Phase 2's again (select 0.81×). Also: string DOM
+  properties accept numbers in the JSX types (`textContent={id}`); the DOM converts them (D28).
+  `qat check` on the benchmark app found 6 real type errors (`shallow([])` is `never[]` under
+  strict, untyped props); the app is now typed and checks clean.

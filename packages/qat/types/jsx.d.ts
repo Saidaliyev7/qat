@@ -110,12 +110,12 @@ type Own = 'children' | 'class' | 'for' | 'style' | 'ref' | 'key' | 'slot'
 
 /**
  * Attributes of an element `E`: its writable properties, its HTML/SVG attributes, and Qat's
- * directives. There is deliberately no `[attr: string]` catch-all: it would turn off contextual
+ * directives (string properties also take numbers: the DOM converts them). There is deliberately no `[attr: string]` catch-all: it would turn off contextual
  * typing of `on:` handlers, and an unknown attribute is usually a typo. Names with a `-` (`data-*`,
  * `aria-*`, `stroke-width`) are always accepted.
  */
 export type ElementAttributes<E extends Element, Events = HTMLElementEventMap, Names extends string = HTMLAttributeName> = {
-  [K in Exclude<Writable<E>, Own> & string]?: E[K] | null
+  [K in Exclude<Writable<E>, Own> & string]?: (string extends E[K] ? E[K] | number : E[K]) | null
 } & {
   [K in Exclude<Names, Writable<E> | Own>]?: AttributeValue
 } & EventAttrs<E, Events> & {

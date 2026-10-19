@@ -94,6 +94,12 @@ describe('state(null) is deep-capable (D13 revised)', () => {
     expect(out).toContain('u.set(deep({ a: 1 }))')
     expect(out).toContain("import { deep } from 'qat/deep'")
   })
+  it('a primitive-only type argument is a plain signal: state<number | null>(null)', () => {
+    for (const t of ['number | null', "'a' | 'b' | undefined", 'string', '(boolean | null)'])
+      expect(qx(`export default function A() { let v = state<${t}>(null); return <p on:click={() => (v = null)}>{String(v)}</p> }`).code).not.toContain('deep')
+    const obj = qx(`type U = { a: number }\nexport default function A() { let u = state<U | null>(null); return <p on:click={() => (u = { a: 1 })}>{u?.a}</p> }`).code
+    expect(obj).toContain('u.set(deep({ a: 1 }))')
+  })
   it('primitive initializers stay plain; shallow() opts out', () => {
     expect(qx(`export default function A() { let n = state(0); return <p on:click={() => (n = 1)}>{n}</p> }`).code).not.toContain('deep')
     expect(qx(`export default function A() { let u = shallow(null); return <p on:click={() => (u = { a: 1 })}>{u?.a}</p> }`).code).not.toContain('deep')

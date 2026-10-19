@@ -210,8 +210,10 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       const init = args[0]
       // D13 (revised): an empty initializer (none, null, undefined) is deep-capable — the signal
       // starts plain and every write goes through deep(); other primitive literals are plain
+      // A type argument made only of primitives (`state<number | null>(null)`) needs no proxy at all
       const empty = !init || isEmptyLiteral(init)
-      const deep = name === 'state' && (empty || !isPrimitiveLiteral(init))
+      const primitive = !!call.typeArguments?.params?.length && call.typeArguments.params.every(isPrimitiveType)
+      const deep = name === 'state' && !primitive && (empty || !isPrimitiveLiteral(init))
       b.role = { type: 'state', deep, collections: !!init && isCollection(init) }
       const signal = ctx.core('signal')
       p.replace(call, (pr) => {
@@ -568,6 +570,15 @@ function rootObject(m: Node): Node {
   let x = m
   while (x.type === 'MemberExpression') x = x.object
   return x
+}
+
+const PRIMITIVE_TYPES = new Set(['TSNumberKeyword', 'TSStringKeyword', 'TSBooleanKeyword', 'TSNullKeyword', 'TSUndefinedKeyword', 'TSBigIntKeyword', 'TSSymbolKeyword', 'TSVoidKeyword', 'TSNeverKeyword', 'TSLiteralType', 'TSTemplateLiteralType'])
+
+/** a type that can only hold primitives: `number`, `'a' | 'b'`, `string | null`, … */
+export function isPrimitiveType(t: Node): boolean {
+  if (t.type === 'TSUnionType') return t.types.every(isPrimitiveType)
+  if (t.type === 'TSParenthesizedType') return isPrimitiveType(t.typeAnnotation)
+  return PRIMITIVE_TYPES.has(t.type)
 }
 
 /** `null` / `undefined`: `state()` of these is deep-capable (D13 revised) */
