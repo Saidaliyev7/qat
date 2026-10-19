@@ -86,6 +86,19 @@
         "qat",
         "qat/deep"
       ]
+    },
+    {
+      "name": "@qat/router",
+      "path": "packages/router/dist/min/index.js",
+      "import": "*",
+      "limit": "2.6 kB",
+      "gzip": true,
+      "ignore": [
+        "qat",
+        "qat/schedule",
+        "qat/deep",
+        "@qat/load"
+      ]
     }
   ]
 }

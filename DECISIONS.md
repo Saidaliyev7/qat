@@ -454,3 +454,15 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   attributes, modifiers and `<style>` (verified in VS Code by captured token scopes). `qat migrate`
   exists as a hook (`--to tsx` default, `--to qx`); the command is Phase 4. Packaging the extension
   as a `.vsix` is Phase 6 (open).
+
+## 2026-10-19 · Phase 3 budget (source: project owner, answering a stop-for-decision)
+
+- **D44 — `@qat/router` ≤ 2.6 kB gzip** (was 2 kB, fix prompt "Update size-limit budgets"). With
+  every item §7 and A10/A11 require it measured 2,582 B; golfing recovered ~15 B. Cost per item
+  (measured by removal): core navigation (matching, parallel chain loads with `parent()`, abort of
+  superseded navigations, `redirect`/`notFound`, `pending`/`pending.to`, `onNavigate`, layouts and
+  `<qat-outlet>`, commit in `transition()`) ≈ 1,770 B; `keep` LRU 164; link interception 147;
+  prefetch (hover + viewport) 129; route `catch` 114; `query()` 106; scroll restoration 48;
+  `defer` 35; `params()` 32; view transitions 29; `guard` 24. Options offered: raise to 2.6 kB
+  (chosen), split into opt-in entries, or drop features. The typical app footprint stays ≈ 9.1 kB
+  (≤ 11 kB) and all first-party packages ≈ 12.8 kB (≤ 15 kB).
