@@ -52,6 +52,10 @@ export interface CompileOptions {
   dev?: boolean
   /** lint settings from package.json#qat.lint, e.g. { 'reactive-arg': 'off' } */
   lint?: Record<string, 'off' | 'warn' | 'error'>
+  /** the .env variables: enables QX-ENV-UNKNOWN and QX-ENV-PRIVATE */
+  env?: import('./env').EnvNames
+  /** dev server: emit hot-reload metadata (calls into /@qat/hmr.js) */
+  hmr?: boolean
   /** the project's global styles and Tailwind (from `check`): enables QX-CLASS-UNKNOWN and QX-TOKEN-UNKNOWN */
   styles?: import('./styles').ProjectStyles
   /** reads a file imported by the module (`.css` with `{ scope: 'component' }`); default: node:fs */

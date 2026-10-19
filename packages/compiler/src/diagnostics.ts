@@ -89,6 +89,9 @@ export const DIAGNOSTICS: Record<string, [Severity, string]> = {
   'QX-CSS-UNUSED': ['warning', '`{selector}` matches no element of this file and will be dropped; mark it /* keep */ or use :global() to keep it'],
   'QX-TOKEN-UNKNOWN': ['warning', '`{name}` is not declared in this file or the project\'s stylesheets'],
   'QX-VARIANT-UNSTYLED': ['warning', 'class:{name} has values no rule styles: add {missing}'],
+  // env (Phase 4)
+  'QX-ENV-UNKNOWN': ['error', '`import.meta.env.{name}` is not defined by any .env file'],
+  'QX-ENV-PRIVATE': ['error', '`{name}` is not a PUBLIC_ variable: it cannot reach the browser (rename it PUBLIC_{name} to expose it)'],
   // the .tsx surface (additions §3)
   'QX-CONTROL-PROPS': ['error', '{message}'],
   'QX-CONTROL-COMPONENT': ['warning', '<{name}> is the .tsx form; in .qx write the block ({if}, {for}, {switch}, {try})'],

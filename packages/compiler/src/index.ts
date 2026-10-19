@@ -20,6 +20,7 @@ import { type ScanResult, scan } from './scan'
 import { analyze } from './scope'
 import { isTsx, lowerControlFlow, tsxTargets } from './tsx'
 import { checkStyles, indexCSS } from './styles'
+import { envDiagnostics } from './env'
 
 export { DIAGNOSTICS, RESERVED, ENTRY, toJSON, hash }
 export { check, type CheckOptions } from './check'
@@ -27,6 +28,7 @@ export { qx2tsx, QX_ENV, type Shadow, type CodeMapping } from './qx2tsx'
 export { isTsx, TSX_TARGETS } from './tsx'
 export { compileRoutes, type RouteInfo, type RoutesResult } from './routes'
 export { indexCSS, type CssIndex, type ProjectStyles } from './styles'
+export { checkEnv, envUses, type EnvNames } from './env'
 export type { CompileOptions, ComponentMeta, Diagnostic, SourceMap }
 
 export interface CompileResult {
@@ -104,6 +106,7 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
   const components = transformScript(ctx)
   transformJSX(ctx, components)
   checkStyles(ctx, local && indexCSS(local.text), local?.at ?? (() => ({ start: 0, end: 0 })), options.styles)
+  if (options.env) ctx.diagnostics.push(...envDiagnostics(program, source, file, options.env))
   // the whole file, not just the program's range (which starts at the first token)
   const body = printer.slice(0, source.length, program)
 

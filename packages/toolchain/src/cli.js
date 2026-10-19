@@ -33,6 +33,16 @@ const USAGE = `usage: qat <command>
   dts [dir] [--out dir]
           write <name>.qx.d.ts for every .qx file (next to it, or every declaration into --out)
   lsp     the .qx language server, on stdio (for editors)
+  dev [dir] [--port 5173] [--proxy /api=http://localhost:3000] [--mode development] [--no-hmr]
+          the dev server: per-file transforms, an import map over node_modules, HMR
+  compress [dir] [--out dist] [--mode production] [--sourcemap | --sourcemap hidden] [--analyze]
+          the production build (Rolldown): route chunks, hashes, extracted CSS, a preload manifest
+  preview [dir] [--port 4173]
+          serve dist/ as it will be deployed
+  init [dir]
+          a new project (no config files)
+  federate [dir]
+          write qat.json, the federation manifest of this app's exposes
   migrate <dir> [--to tsx|qx]
           React → Qat (Phase 4). The default target is standard .tsx (the smaller diff, additions §3);
           --to qx goes all the way to .qx`
@@ -40,7 +50,15 @@ const USAGE = `usage: qat <command>
 /** @returns the exit code */
 export async function main(args) {
   const [cmd, ...rest] = args
-  const dir = resolve(rest.find((a, i) => !a.startsWith('--') && rest[i - 1] !== '--out' && rest[i - 1] !== '--to') ?? '.')
+  const VALUE = new Set(['--out', '--to', '--port', '--proxy', '--mode', '--sourcemap'])
+  const dir = resolve(rest.find((a, i) => !a.startsWith('--') && !VALUE.has(rest[i - 1])) ?? '.')
+  const opt = (name) => (rest.includes(name) ? rest[rest.indexOf(name) + 1] : undefined)
+  const all = (name) => rest.flatMap((a, i) => (a === name ? [rest[i + 1]] : []))
+  if (cmd === 'dev') {
+    const { dev } = await import('./dev.js')
+    await dev({ root: dir, port: Number(opt('--port') ?? 5173), proxy: all('--proxy'), mode: opt('--mode') ?? 'development', hmr: !rest.includes('--no-hmr') })
+    return new Promise(() => {})
+  }
   if (cmd === 'check') return checkCommand(dir, rest)
   if (cmd === 'dts') {
     const { emitDeclarations } = await import('@qat/language')

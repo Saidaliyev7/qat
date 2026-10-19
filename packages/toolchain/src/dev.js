@@ -1,0 +1,131 @@
+// `qat dev` (main spec §9): a static server with per-file transforms on request, an import map over
+// node_modules, `--proxy`, an error overlay with source locations, and HMR (additions §2) over a
+// WebSocket. No bundling, no config.
+import { existsSync, readFileSync, statSync, watch } from 'node:fs'
+import { createServer, request } from 'node:http'
+import { extname, join, normalize, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { loadEnv, writeEnvTypes } from './env.js'
+import { importMap, moduleFile, scanPackages } from './modules.js'
+import { TransformError, createTransformer, envPrelude, isModule } from './transform.js'
+
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ico': 'image/x-icon', '.txt': 'text/plain', '.map': 'application/json' }
+const CLIENT = fileURLToPath(new URL('./client/hmr.js', import.meta.url))
+
+/** the HTML a page gets: the import map before any module, then the dev client */
+export function injectHTML(html, map, { hmr }) {
+  const head = `<script type="importmap">${JSON.stringify(map)}</script>${hmr ? '\n<script type="module" src="/@qat/hmr.js"></script>' : '\n<script type="module" src="/@qat/hmr.js?reload"></script>'}`
+  return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + '\n' + head) : head + html
+}
+
+export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr = true, mode = 'development', log = console.log } = {}) {
+  const t0 = performance.now()
+  root = resolve(root)
+  let env = loadEnv(root, mode)
+  writeEnvTypes(root, env)
+  const pkgs = scanPackages(root)
+  const map = await importMap(root, pkgs)
+  const lint = (() => {
+    try {
+      return JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).qat?.lint
+    } catch {}
+  })()
+  const { createPlugins } = await import('./plugins.js')
+  const plugins = await createPlugins(root, { command: 'serve', mode })
+  const tx = createTransformer({ root, env, hmr, lint, plugins })
+  const clients = new Set()
+  const send = (msg) => {
+    const data = JSON.stringify(msg)
+    for (const c of clients) c.send(data)
+  }
+
+  const routes = proxy.map((p) => (typeof p === 'string' ? p.split('=') : [p.path, p.target]))
+  const server = createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://x')
+    const path = decodeURIComponent(url.pathname)
+    const fwd = routes.find(([prefix]) => path.startsWith(prefix))
+    if (fwd) return forward(req, res, fwd[1])
+    try {
+      if (path === '/@qat/hmr.js') return send200(res, '.js', readFileSync(CLIENT, 'utf8').replace('__QAT_HMR__', JSON.stringify(hmr && !url.searchParams.has('reload'))))
+      if (path.startsWith('/@deps/')) return send200(res, '.js', readFileSync(join(root, 'node_modules/.qat/deps', path.slice(7))))
+      if (path.startsWith('/@modules/')) {
+        const f = moduleFile(pkgs, path)
+        if (!f || !existsSync(f)) return notFound(res)
+        return send200(res, extname(f), extname(f) === '.js' || extname(f) === '.mjs' ? envPrelude(readFileSync(f, 'utf8'), env.client) : readFileSync(f))
+      }
+      const file = normalize(join(root, path))
+      if (!file.startsWith(root)) return notFound(res)
+      const isFile = existsSync(file) && statSync(file).isFile()
+      if (url.searchParams.has('import') && isFile) return send200(res, '.js', await importModule(file, path))
+      if (isFile && isModule(file)) return send200(res, '.js', (await tx.transform(file)).code, true)
+      if (isFile && extname(file) !== '.html') return send200(res, extname(file), readFileSync(file))
+      // pages: index.html for anything else (single-page fallback)
+      const html = isFile ? file : join(root, 'index.html')
+      if (!existsSync(html)) return notFound(res)
+      return send200(res, '.html', await plugins.html(injectHTML(readFileSync(html, 'utf8'), map, { hmr }), path))
+    } catch (e) {
+      if (e instanceof TransformError) {
+        send({ kind: 'error', file: e.file.slice(root.length), diagnostics: e.diagnostics })
+        // the module reports the error to the overlay and fails, so the previous version stays running
+        return send200(res, '.js', `import { overlay } from '/@qat/hmr.js'\noverlay(${JSON.stringify({ file: e.file.slice(root.length), diagnostics: e.diagnostics })})\nthrow new Error(${JSON.stringify(e.message)})\n`)
+      }
+      res.writeHead(500, { 'content-type': 'text/plain' }).end(String(e?.stack ?? e))
+    }
+  })
+
+  /** CSS and assets imported from JS */
+  async function importModule(file, path) {
+    if (/\.(css|scss|sass)$/.test(file)) {
+      const css = await plugins.css(readFileSync(file, 'utf8'), file)
+      return `const id = ${JSON.stringify(path)}\nlet s = document.querySelector(\`style[data-qat-css="\${id}"]\`)\nif (!s) (s = document.createElement('style')), s.setAttribute('data-qat-css', id), document.head.append(s)\ns.textContent = ${JSON.stringify(css)}\nexport default ${JSON.stringify(css)}\n`
+    }
+    if (file.endsWith('.json')) return `export default ${readFileSync(file, 'utf8')}\n`
+    return `export default ${JSON.stringify(path)}\n`
+  }
+
+  // file changes → HMR messages (or full reloads), see hmr.js
+  const { createHMR } = await import('./hmr.js')
+  const hot = createHMR({ root, tx, send, hmr, reloadEnv: () => ((env = loadEnv(root, mode)), writeEnvTypes(root, env), (tx.env = env)) })
+  const watcher = watch(root, { recursive: true }, (_, name) => {
+    if (!name || /(^|[\\/])(node_modules|\.git|dist)([\\/]|$)/.test(name) || /routes\.d\.ts$|env\.d\.ts$/.test(name)) return
+    hot.change(join(root, name))
+  })
+
+  if (hmr) {
+    const { WebSocketServer } = await import('ws')
+    const wss = new WebSocketServer({ server, path: '/__qat' })
+    wss.on('connection', (c) => {
+      clients.add(c)
+      c.on('close', () => clients.delete(c))
+    })
+  }
+  await new Promise((r) => server.listen(port, r))
+  const ready = performance.now() - t0
+  const actual = server.address().port
+  log?.(`qat dev on http://localhost:${actual} (${ready.toFixed(0)} ms)`)
+  return {
+    url: `http://localhost:${actual}`,
+    port: actual,
+    ready,
+    server,
+    send,
+    close: () => (watcher.close(), [...clients].forEach((c) => c.close()), new Promise((r) => server.close(r))),
+  }
+}
+
+function send200(res, ext, body, noCache) {
+  res.writeHead(200, { 'content-type': TYPES[ext] ?? 'application/octet-stream', 'cache-control': noCache || ext === '.js' ? 'no-cache' : 'max-age=0' })
+  res.end(body)
+}
+const notFound = (res) => res.writeHead(404, { 'content-type': 'text/plain' }).end('not found')
+
+/** --proxy /api=http://localhost:3000 */
+function forward(req, res, target) {
+  const t = new URL(target)
+  const p = request({ hostname: t.hostname, port: t.port, path: req.url, method: req.method, headers: { ...req.headers, host: t.host } }, (r) => {
+    res.writeHead(r.statusCode ?? 502, r.headers)
+    r.pipe(res)
+  })
+  p.on('error', (e) => res.writeHead(502, { 'content-type': 'text/plain' }).end('proxy: ' + e.message))
+  req.pipe(p)
+}

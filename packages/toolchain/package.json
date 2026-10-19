@@ -13,7 +13,9 @@
   ],
   "dependencies": {
     "@qat/compiler": "workspace:*",
-    "@qat/language": "workspace:*"
+    "@qat/language": "workspace:*",
+    "esbuild": "^0.28.2",
+    "ws": "8.22.0"
   },
   "peerDependencies": {
     "typescript": ">=5.4"
