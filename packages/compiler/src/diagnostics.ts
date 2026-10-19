@@ -84,6 +84,11 @@ export const DIAGNOSTICS: Record<string, [Severity, string]> = {
   'QX-TRANSITION': ['error', 'unknown transition `{name}`; use fade, slide or a transition function in scope'],
   'QX-FOR-HEAD': ['error', '{for} needs `const item of list` or `const [i, item] of entries(list)`'],
   'QX-CHILDREN-TWICE': ['warning', '`children` is inserted more than once; children can be inserted once — use a render prop to repeat'],
+  // styling (additions §5.1–5.2)
+  'QX-CLASS-UNKNOWN': ['error', 'unknown class `{name}`: no rule in this file, the global stylesheets or Tailwind defines it'],
+  'QX-CSS-UNUSED': ['warning', '`{selector}` matches no element of this file and will be dropped; mark it /* keep */ or use :global() to keep it'],
+  'QX-TOKEN-UNKNOWN': ['warning', '`{name}` is not declared in this file or the project\'s stylesheets'],
+  'QX-VARIANT-UNSTYLED': ['warning', 'class:{name} has values no rule styles: add {missing}'],
   // the .tsx surface (additions §3)
   'QX-CONTROL-PROPS': ['error', '{message}'],
   'QX-CONTROL-COMPONENT': ['warning', '<{name}> is the .tsx form; in .qx write the block ({if}, {for}, {switch}, {try})'],

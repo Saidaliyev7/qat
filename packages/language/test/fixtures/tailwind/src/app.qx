@@ -1,0 +1,8 @@
+export default function App() {
+  return <main class="page flex p-4 text-red-500 hover:underline brand not-global flexx">
+    <p class="mt-2">hi</p>
+  </main>
+}
+<style>
+p { margin: var(--gap); color: var(--color-blue-600); border: var(--nope) }
+</style>

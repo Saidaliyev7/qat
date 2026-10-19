@@ -130,15 +130,15 @@
     },
     "directive": {
       "comment": "on:click, bind:value, class:active, style:color, transition:fade",
-      "match": "(?<![\\w-])(on|bind|class|style|transition)(:)([\\w-]+)",
+      "match": "(?<![\\w-])(\\s*)(on|bind|class|style|transition)(:)([\\w-]+)",
       "captures": {
-        "1": {
+        "2": {
           "name": "keyword.other.directive.qat"
         },
-        "2": {
+        "3": {
           "name": "punctuation.separator.namespace.qat"
         },
-        "3": {
+        "4": {
           "name": "entity.other.attribute-name.qat"
         }
       }

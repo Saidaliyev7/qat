@@ -34,6 +34,7 @@
     "@qat/router": "workspace:*",
     "@types/node": "^22.20.5",
     "qat": "workspace:*",
+    "tailwindcss": "4.3.3",
     "typescript": "^6.0.3"
   }
 }

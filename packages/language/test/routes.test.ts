@@ -29,8 +29,8 @@ export default function Home() {
 }
 for (const [f, s] of Object.entries(files)) writeFileSync(dir + f, s)
 
+const ds = (await checkAll(dir)).filter((d) => d.severity === 'error')
 describe('typed routes in qat check', () => {
-  const ds = checkAll(dir).filter((d) => d.severity === 'error')
   it('writes routes.d.ts next to routes.js', () => {
     expect(readFileSync(dir + 'routes.d.ts', 'utf8')).toContain('href: `/` | `/users/${string}`')
   })

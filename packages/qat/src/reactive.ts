@@ -273,7 +273,7 @@ export function inject<T>(token: unknown, fallback?: T): T {
  * Tag carried by every signal and computed accessor (its value is the graph node). `Symbol.for`, so
  * the tag survives duplicate copies of the runtime.
  */
-export const SIG: unique symbol = Symbol.for('qat.sig') as any
+export const SIG: unique symbol = Symbol.for('qat') as any
 
 /**
  * A writable reactive value.
@@ -510,7 +510,7 @@ export function component<P, R>(Comp: (props: P) => R, props: P): R {
     const hooks: (() => void)[] = (Hooks = [])
     try {
       const r: any = runWithOwner(new Owner(), () => Comp(props || ({} as P)))
-      if (r?.then) throw Error('async setup: use load()')
+      if (r?.then) throw Error('async setup') // (compiled code reports QX-ASYNC-SETUP with the fix)
       Mounts!.push(...hooks)
       return r
     } finally {

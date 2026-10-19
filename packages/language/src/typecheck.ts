@@ -5,8 +5,9 @@
  */
 import { proxyCreateProgram } from '@volar/typescript'
 import { type Diagnostic, check as compilerCheck, compileRoutes } from '@qat/compiler'
-import { readFileSync } from 'node:fs'
-import { dirname, relative } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join, relative } from 'node:path'
+import { projectStyles } from './styles'
 import ts from 'typescript'
 import { createQatLanguagePlugin } from './plugin'
 
@@ -101,13 +102,18 @@ export function generateRoutes(root: string): string[] {
   return out
 }
 
-/** `qat check`: compiler diagnostics (syntax, macros, lints, protocol) + TypeScript, deduplicated */
-export function checkAll(root: string, options: { lint?: Record<string, 'off' | 'warn' | 'error'>; files?: string[] } = {}): Diagnostic[] {
+/**
+ * `qat check`: compiler diagnostics (syntax, macros, lints, protocol, styles) + TypeScript,
+ * deduplicated. The class and token checks run when the project has an `index.html` (its global
+ * stylesheets are found from it).
+ */
+export async function checkAll(root: string, options: { lint?: Record<string, 'off' | 'warn' | 'error'>; files?: string[] } = {}): Promise<Diagnostic[]> {
   generateRoutes(root)
   const project = loadProject(root, options.files)
-  const qx = project.rootNames.filter((f) => f.endsWith('.qx'))
+  const qx = project.rootNames.filter((f) => /\.qx$|\.[jt]sx$/.test(f) && !/\.d\.ts$/.test(f))
   const sources = Object.fromEntries(qx.map((f) => [relative(root, f), readFileSync(f, 'utf8')]))
-  const own = compilerCheck(sources, { lint: options.lint })
+  const styles = existsSync(join(root, 'index.html')) ? await projectStyles(root, sources) : undefined
+  const own = compilerCheck(sources, { lint: options.lint, styles, readFile: (p) => readFileSync(join(root, relative(process.cwd(), p)), 'utf8') }) // (check compiles with root-relative names)
   const errorsAt = own.filter((d) => d.severity === 'error')
   // a TS error inside the span of a compiler error is the same problem seen twice
   const types = typeDiagnostics(project, root).filter((t) => !errorsAt.some((e) => e.file === t.file && t.start >= e.start && t.start <= e.end))

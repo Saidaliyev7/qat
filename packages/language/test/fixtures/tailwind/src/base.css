@@ -1,0 +1,2 @@
+:root { --gap: 4px; }
+.page { padding: var(--gap); }

@@ -21,7 +21,7 @@ for (const [name, src] of Object.entries(ERRORS)) {
 }
 for (const [name, src] of Object.entries(PASSES)) writeFileSync(root + 'p-' + slug(name) + '.qx', src)
 
-const all = checkAll(root)
+const all = await checkAll(root)
 const byFile = new Map<string, typeof all>()
 for (const d of all) byFile.set(d.file, [...(byFile.get(d.file) ?? []), d])
 const show = (ds: typeof all) => ds.map((d) => `${d.line}:${d.col} ${d.code} ${d.message.split('\n')[0]}`)

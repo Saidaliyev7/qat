@@ -283,7 +283,7 @@ describe('u (B1)', () => {
   it('signals and computeds carry the SIG tag', () => {
     expect((signal(0) as any)[SIG]).toBeTruthy()
     expect((computed(() => 0) as any)[SIG]).toBeTruthy()
-    expect(SIG).toBe(Symbol.for('qat.sig'))
+    expect(SIG).toBe(Symbol.for('qat'))
   })
 })
 

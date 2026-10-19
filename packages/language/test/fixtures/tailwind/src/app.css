@@ -1,0 +1,2 @@
+@import "tailwindcss";
+.brand { color: var(--color-red-500); }

@@ -19,12 +19,14 @@ import { type Code, Printer, type SourceMap, gen, sourceMap } from './printer'
 import { type ScanResult, scan } from './scan'
 import { analyze } from './scope'
 import { isTsx, lowerControlFlow, tsxTargets } from './tsx'
+import { checkStyles, indexCSS } from './styles'
 
 export { DIAGNOSTICS, RESERVED, ENTRY, toJSON, hash }
 export { check, type CheckOptions } from './check'
 export { qx2tsx, QX_ENV, type Shadow, type CodeMapping } from './qx2tsx'
 export { isTsx, TSX_TARGETS } from './tsx'
 export { compileRoutes, type RouteInfo, type RoutesResult } from './routes'
+export { indexCSS, type CssIndex, type ProjectStyles } from './styles'
 export type { CompileOptions, ComponentMeta, Diagnostic, SourceMap }
 
 export interface CompileResult {
@@ -64,6 +66,8 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
   const ctx = new Ctx(source, file, program, info, printer, options, scanned, tsx ? tsxTargets(program, info) : null)
   let css: string | null = null
   let cssAt = 0
+  /** the file's own stylesheet, for the class/token checks, and where its offsets are reported */
+  let local: { text: string; at: (o: number, n: number) => { start: number; end: number } } | null = null
   // the scope attribute depends on the component's path, not its extension: card.qx and card.tsx agree
   const scopeAttr = () => 'q-' + hash(file.replace(/\.(qx|[jt]sx)$/, ''))
   if (scanned.styles.length) {
@@ -71,6 +75,7 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
     ctx.scopeAttr = scopeAttr()
     css = scopeCSS(source.slice(st.contentStart, st.contentEnd), ctx.scopeAttr, st.attrs.scope === 'native')
     cssAt = st.start
+    local = { text: source.slice(st.contentStart, st.contentEnd), at: (o, n) => ({ start: st.contentStart + o, end: st.contentStart + o + n }) }
   }
   // .tsx: import './card.css' with { scope: 'component' } is the file's scoped stylesheet
   if (tsx)
@@ -90,6 +95,7 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
       ctx.scopeAttr = scopeAttr()
       css = scopeCSS(text, ctx.scopeAttr, false)
       cssAt = s.start
+      local = { text, at: () => ({ start: s.source.start, end: s.source.end }) }
       printer.replace(s, '')
       break
     }
@@ -97,6 +103,7 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
   assignBlockRoles(ctx)
   const components = transformScript(ctx)
   transformJSX(ctx, components)
+  checkStyles(ctx, local && indexCSS(local.text), local?.at ?? (() => ({ start: 0, end: 0 })), options.styles)
   // the whole file, not just the program's range (which starts at the first token)
   const body = printer.slice(0, source.length, program)
 

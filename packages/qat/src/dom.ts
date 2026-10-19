@@ -61,11 +61,17 @@ export function prop(el: Element, name: string, fn: unknown): void {
 }
 
 /**
- * Toggle one class reactively. Compiled from `class:name={on}`.
- * @example toggleClass(li, 'done', () => todo.done)
+ * Toggle one class reactively. Compiled from `class:name={value}` (additions §5.2): a boolean
+ * toggles `name`; a string sets the variant class `name-value` (replacing the previous one);
+ * `null`/`undefined`/`false` set none.
+ * @example toggleClass(li, 'done', () => todo.done); toggleClass(b, 'size', () => size)
  */
 export function toggleClass(el: Element, name: string, fn: unknown): void {
-  bindValue(fn, (v, prev) => ((v = !!v) !== prev && R.setClass(el, name, v as boolean), v))
+  bindValue(fn, (v, prev: any) => {
+    v = typeof v == 'string' ? name + '-' + v : v ? name : ''
+    v !== prev && (prev.trim && prev && R.setClass(el, prev, false), v && R.setClass(el, v as string, true))
+    return v
+  })
 }
 
 /**
@@ -76,7 +82,8 @@ export function style(el: Element, name: string, fn: unknown): void {
   bindValue(fn, (v, prev) => (v !== prev && R.setStyle(el, name, str(v)), v))
 }
 
-const DELEGATED = /^(beforeinput|(dbl)?click|contextmenu|focus(in|out)|input|key(down|up)|(mouse|pointer)(down|move|out|over|up)|touch(end|move|start))$/
+// (contextmenu and beforeinput attach directly: D45)
+const DELEGATED = /^((dbl)?click|focus(in|out)|input|key(down|up)|(mouse|pointer)(down|move|out|over|up)|touch(end|move|start))$/
 
 /**
  * Attach an event handler. Delegatable events (click, input, keydown, …) use one document listener

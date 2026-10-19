@@ -77,6 +77,21 @@ exports.run = async function run() {
       classNamespace: scopeOf('class'),
       cssProperty: scopeOf('color'),
     }
+
+    // styles (additions §5.1): class and token completion, hover with the rules
+    const st = vscode.Uri.joinPath(root, 'styled.qx')
+    const sdoc = await vscode.workspace.openTextDocument(st)
+    await vscode.window.showTextDocument(sdoc)
+    const spos = (needle, offset) => sdoc.positionAt(sdoc.getText().indexOf(needle) + offset)
+    let classItems = []
+    for (let k = 0; k < 50 && !classItems.includes('btn-primary'); k++) {
+      await sleep(200)
+      classItems = (await vscode.commands.executeCommand('vscode.executeCompletionItemProvider', st, spos('btn ', 4))).items.map(label)
+    }
+    out.classCompletion = classItems.filter((l) => ['btn', 'btn-primary', 'note'].includes(l)).sort()
+    out.tokenCompletion = (await vscode.commands.executeCommand('vscode.executeCompletionItemProvider', st, spos('var(--b', 7))).items.map(label).filter((l) => l.startsWith('--'))
+    const shover = await vscode.commands.executeCommand('vscode.executeHoverProvider', st, spos('btn ', 1))
+    out.classHover = shover.flatMap((h) => h.contents.map((c) => (typeof c === 'string' ? c : c.value))).join('\n').includes('.btn { padding: 4px; }')
   } catch (e) {
     out.error = String(e && e.stack)
   }

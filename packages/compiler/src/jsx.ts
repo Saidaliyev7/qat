@@ -541,7 +541,9 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       case 'class': {
         if (!expr) return ' class="' + escAttr(name) + '"'
         const known = constant(ctx, expr)
-        if (known) known.v && op((el) => [gen(`${el}.classList.add(${quote(name)})`, a.start)])
+        // a string is a variant (class:size={'lg'} → size-lg), true the bare class (additions §5.2)
+        const cls = known && (typeof known.v === 'string' ? `${name}-${known.v}` : known.v ? name : '')
+        if (known) cls && op((el) => [gen(`${el}.classList.add(${quote(cls)})`, a.start)])
         else op((el) => [gen(`${ctx.core('toggleClass')}(${el}, ${quote(name)}, `, a.start), ...binderArg(expr, a.start), gen(')', a.end)])
         return ''
       }

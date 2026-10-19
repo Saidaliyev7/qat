@@ -9,6 +9,10 @@ import { type CompileResult, compile } from './index'
 export interface CheckOptions {
   /** package.json#qat.lint */
   lint?: CompileOptions['lint']
+  /** the project's global styles and Tailwind: enables the class and token checks */
+  styles?: CompileOptions['styles']
+  /** reads files the sources import (component stylesheets of .tsx files) */
+  readFile?: CompileOptions['readFile']
 }
 
 const dirname = (f: string) => (f.includes('/') ? f.slice(0, f.lastIndexOf('/')) : '.')
@@ -25,7 +29,7 @@ function resolve(from: string, spec: string): string {
 /** check a set of files (path → source); returns all diagnostics, sorted by file and position */
 export function check(files: Record<string, string>, options: CheckOptions = {}): Diagnostic[] {
   const results = new Map<string, CompileResult>()
-  for (const [file, src] of Object.entries(files)) results.set(file, compile(src, { filename: file, lint: options.lint }))
+  for (const [file, src] of Object.entries(files)) results.set(file, compile(src, { filename: file, lint: options.lint, styles: options.styles, readFile: options.readFile }))
   const out: Diagnostic[] = []
   for (const [file, r] of results) {
     out.push(...r.diagnostics)

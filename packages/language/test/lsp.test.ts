@@ -19,6 +19,9 @@ const files: Record<string, string> = {
     `}`,
     ``,
   ].join('\n'),
+  'index.html': `<link rel="stylesheet" href="/global.css"><script type="module" src="/main.js"></script>`,
+  'global.css': `:root { --brand: red; }\n.btn { padding: 4px; }\n.btn-primary { color: var(--brand); }\n`,
+  'styled.qx': `export default function S() {\n  return <p class="btn ">x</p>\n}\n<style>\n.note { color: var(--b) }\n</style>\n`,
   'tsconfig.json': JSON.stringify({ compilerOptions: { strict: true, jsx: 'preserve', jsxImportSource: 'qat', module: 'esnext', moduleResolution: 'bundler', noEmit: true, skipLibCheck: true } }),
 }
 
@@ -85,6 +88,23 @@ beforeAll(async () => {
 }, 60_000)
 
 afterAll(() => proc?.kill())
+
+describe('qat lsp: styles (additions §5.1)', () => {
+  it('completes class names in class="…" (this file and the global stylesheets)', async () => {
+    client.notify('textDocument/didOpen', { textDocument: { uri: uri('styled.qx'), languageId: 'qat', version: 1, text: files['styled.qx'] } })
+    const r = await client.request('textDocument/completion', { textDocument: { uri: uri('styled.qx') }, position: at('styled.qx', 'btn ', 4) })
+    const labels = (Array.isArray(r) ? r : r.items).map((i: any) => i.label)
+    expect(labels).toEqual(expect.arrayContaining(['btn', 'btn-primary', 'note']))
+  }, 60_000)
+  it('completes tokens after var(-- in <style>', async () => {
+    const r = await client.request('textDocument/completion', { textDocument: { uri: uri('styled.qx') }, position: at('styled.qx', 'var(--b', 7) })
+    expect((Array.isArray(r) ? r : r.items).map((i: any) => i.label)).toContain('--brand')
+  }, 60_000)
+  it('hover over a class shows its rules', async () => {
+    const r = await client.request('textDocument/hover', { textDocument: { uri: uri('styled.qx') }, position: at('styled.qx', 'btn ', 1) })
+    expect(JSON.stringify(r.contents)).toContain('.btn { padding: 4px; }')
+  }, 60_000)
+})
 
 describe('qat lsp', () => {
   const pos = (p: { line: number; character: number }) => `${p.line + 1}:${p.character + 1}`

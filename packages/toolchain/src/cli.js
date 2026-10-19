@@ -75,7 +75,7 @@ async function checkCommand(dir, rest) {
     count = Object.keys(sources).length
   } else {
     const { checkAll } = await import('@qat/language')
-    diagnostics = checkAll(dir, { lint: lintConfig(dir) })
+    diagnostics = await checkAll(dir, { lint: lintConfig(dir) })
     count = files(dir).length
   }
   if (json) console.log(JSON.stringify(diagnostics.map(toJSON), null, 2))
