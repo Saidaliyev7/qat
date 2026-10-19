@@ -57,8 +57,8 @@ Inside a closure, a `state` variable is read **live**. Passed to a function, it 
 |---|---|
 | Runtime core (`qat`) — signals, templates, blocks, keyed lists, events, custom elements | Phase 1 ✓ |
 | `.qx` compiler (`@qat/compiler`) and `qat check` | Phase 2 ✓ |
-| Router, store, load, form | Phase 3 |
-| Toolchain (`qat dev`, `qat compress`, `qat check`), federation, React bridge, migrate | Phase 4 |
+| Router, store, load, form, head | Phase 3 ✓ |
+| Toolchain (`qat init`, `qat dev` with HMR, `qat compress`, `qat preview`), federation, React bridge, migrate | Phase 4 ✓ |
 
 The language: [`packages/compiler/SPEC.md`](../packages/compiler/SPEC.md). The runtime is also
 usable directly from JavaScript: [runtime.md](./runtime.md).
@@ -70,12 +70,17 @@ usable directly from JavaScript: [runtime.md](./runtime.md).
   `qat/style`, `qat/keep`, `qat/schedule`. In `.qx` and `.tsx` you never import them: the compiler
   does, from the syntax you use. Plain `.ts`/`.js` files import them explicitly.
 - **`@qat/*`** are separate packages you import yourself: `@qat/router`, `@qat/store`,
-  `@qat/load`, `@qat/form`, `@qat/head`, `@qat/ui` (copy-in components such as `<VirtualList>`),
-  and the tooling (`@qat/compiler`, `@qat/toolchain`, `@qat/language`).
+  `@qat/load`, `@qat/form`, `@qat/head`, `@qat/federate`, `@qat/bridge-react`, `@qat/ui`
+  (copy-in components such as `<VirtualList>`), and the tooling (`@qat/compiler`,
+  `@qat/toolchain`, `@qat/language`).
 
 ## More
 
 - [reactivity.md](./reactivity.md) — signals, deep state, the closure rule, lifecycle guarantees
 - [runtime.md](./runtime.md) — every runtime function with an example
+- [dev.md](./dev.md) — `qat init`, `qat dev`, HMR, env, plugins, stylesheets
+- [compress.md](./compress.md) — `qat compress`, `qat preview`
+- [federation.md](./federation.md) — shells, remotes, React remotes, developing a remote
+- [migrate.md](./migrate.md) — `qat migrate` and `--audit`
 - [`packages/qat/DESIGN.md`](../packages/qat/DESIGN.md) — how the reactive graph works
 - [`DECISIONS.md`](../DECISIONS.md) — every open spec point and how it was resolved

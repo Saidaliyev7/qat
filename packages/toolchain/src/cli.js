@@ -91,7 +91,7 @@ export async function main(args) {
     const { dev } = await import('./dev.js')
     const remotes = Object.fromEntries(all('--remote').map((r) => r.split(/=(.*)/).slice(0, 2)))
     const s = await dev({ root: dir, port: Number(opt('--port') ?? 5173), proxy: all('--proxy'), mode: opt('--mode') ?? 'development', hmr: !rest.includes('--no-hmr'), remotes, shell: opt('--shell'), token: opt('--token') })
-    if (s.shellURL && !rest.includes('--no-open')) {
+    if (s.shellURL && !rest.includes('--no-open') && !process.env.QAT_NO_OPEN) {
       const { spawn } = await import('node:child_process')
       spawn(process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open', [s.shellURL], { stdio: 'ignore', detached: true }).unref()
     }

@@ -145,7 +145,7 @@ qat dev shell --remote payments=http://localhost:5174
 - **Pointing a remote elsewhere, dev only:** `--remote payments=http://localhost:5174` (a base URL
   gets `/qat.json`), or in `.env.development`:
 
-  ```sh
+  ```ini
   PUBLIC_QAT_REMOTE_PAYMENTS=http://localhost:5174/qat.json
   ```
 

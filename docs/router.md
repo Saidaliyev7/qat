@@ -88,6 +88,17 @@ export default function Shell() {
 ```
 
 - `routes.pending()` is true while a navigation runs; `routes.pending.to()` is where it is going.
+- To navigate from code, `navigate(to, { replace? })` from `@qat/router` uses the app's router, so
+  a page does not import `routes.js`:
+
+  ```jsx
+  import { navigate } from '@qat/router'
+
+  export default function Done() {
+    mount(() => setTimeout(() => navigate('/'), 3000))
+    return <p>Thanks! Back to the shop in a moment.</p>
+  }
+  ```
 - Navigations commit inside `transition()`: the new page is built, then swapped in one batch (and in
   a view transition, where the browser supports them). Scroll is restored on back/forward and
   reset (or moved to the `#hash`) otherwise.
