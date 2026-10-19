@@ -1,0 +1,68 @@
+// The import map federate() computes (main spec §8, fix prompt B7).
+import { describe, expect, it } from 'vitest'
+import { type Remote, QatFederationError, plan } from '../src/boot'
+
+const qat = (version: string, dir: string) => ({ version, imports: { qat: `${dir}/qat.js`, 'qat/deep': `${dir}/deep.js` } })
+const remote = (name: string, origin: string, shared: Remote['shared'] = {}, more: Partial<Remote> = {}): Remote => ({ name, url: `${origin}/qat.json`, exposes: { './routes': 'assets/routes-1.js' }, shared, ...more })
+
+describe('plan', () => {
+  it('exposes are mapped as <remote>/<path>, resolved against the manifest', () => {
+    const map = plan({ name: 'shell', shared: {}, url: 'https://shop.example/' }, { pay: remote('pay', 'https://pay.example/v2') })
+    expect(map.imports).toEqual({ 'pay/routes': 'https://pay.example/v2/assets/routes-1.js' })
+  })
+
+  it('qat is a singleton: same major → the highest version, loaded once for everyone', () => {
+    const map = plan({ name: 'shell', shared: { qat: qat('1.3.0', '/s') }, url: 'https://shop.example/' }, {
+      a: remote('a', 'https://a.example', { qat: qat('1.2.0', 'shared') }),
+      b: remote('b', 'https://b.example', { qat: qat('1.5.0', 'shared') }),
+    })
+    expect(map.imports.qat).toBe('https://b.example/shared/qat.js')
+    expect(map.imports['qat/deep']).toBe('https://b.example/shared/deep.js')
+    expect(map.scopes).toEqual({})
+  })
+
+  it('different majors of qat → QatFederationError naming each party and version', () => {
+    const run = () => plan({ name: 'shop', shared: { qat: qat('1.5.0', '/s') } }, { pay: remote('pay', 'https://pay.example', { qat: qat('2.0.1', 'x') }), crm: remote('crm', 'https://crm.example', { qat: qat('1.2.0', 'x') }) })
+    expect(run).toThrow(QatFederationError)
+    expect(run).toThrow('qat must have one major version, found shop qat@1.5.0, pay qat@2.0.1, crm qat@1.2.0. The app was not started.')
+    try {
+      run()
+    } catch (e: any) {
+      expect(e.conflicts.qat).toEqual([['shop', '1.5.0'], ['pay', '2.0.1'], ['crm', '1.2.0']])
+    }
+  })
+
+  it('every @qat/* package is a singleton too; below 1.0 the minor is the major (semver caret)', () => {
+    expect(() => plan({ name: 'shell', shared: { '@qat/router': { version: '0.3.1', imports: {} } } }, { a: remote('a', 'https://a.example', { '@qat/router': { version: '0.4.0', imports: {} } }) })).toThrow(/@qat\/router must have one major version, found shell @qat\/router@0.3.1, a @qat\/router@0.4.0/)
+  })
+
+  it('non-singletons: the shell’s major for everyone on it; another major is scoped to its remote', () => {
+    const map = plan({ name: 'shell', shared: { dayjs: { version: '2.1.0', imports: { dayjs: '/s/dayjs.js' } } }, url: 'https://shop.example/' }, {
+      a: remote('a', 'https://a.example/app', { dayjs: { version: '2.4.0', imports: { dayjs: 'shared/dayjs.js' } } }),
+      b: remote('b', 'https://b.example', { dayjs: { version: '1.11.0', imports: { dayjs: 'shared/dayjs.js' } } }),
+    })
+    expect(map.imports.dayjs).toBe('https://a.example/app/shared/dayjs.js')
+    expect(map.scopes).toEqual({ 'https://b.example/': { dayjs: 'https://b.example/shared/dayjs.js' } })
+  })
+
+  it('a non-qat package that declares singleton: true conflicts like qat does', () => {
+    expect(() => plan({ name: 'shell', shared: { store: { version: '1.0.0', imports: {}, singleton: true } } }, { a: remote('a', 'https://a.example', { store: { version: '2.0.0', imports: {} } }) })).toThrow(QatFederationError)
+  })
+
+  it('the shell’s copies already in an import map (qat dev) stay; versions are still checked', () => {
+    const map = plan({ name: 'shell', shared: { qat: { version: '1.0.0', imports: {} } } }, { a: remote('a', 'https://a.example', { qat: qat('1.4.0', 'shared') }) })
+    expect(map.imports.qat).toBeUndefined()
+    expect(() => plan({ name: 'shell', shared: { qat: { version: '1.0.0', imports: {} } } }, { a: remote('a', 'https://a.example', { qat: qat('2.0.0', 'x') }) })).toThrow(QatFederationError)
+  })
+
+  it('a framework remote shares nothing: its manifest’s shared packages are ignored', () => {
+    const map = plan({ name: 'shell', shared: { qat: qat('1.0.0', '/s') }, url: 'https://shop.example/' }, {
+      w: remote('w', 'https://w.example', { qat: qat('2.0.0', 'x'), react: { version: '19.0.0', imports: { react: 'r.js' } } }, { framework: 'react', exposes: { './Rating': { file: 'assets/rating.js', props: ['value'], events: ['rate'] } } }),
+    })
+    expect(map.imports).toEqual({ qat: 'https://shop.example/s/qat.js', 'qat/deep': 'https://shop.example/s/deep.js', 'w/Rating': 'https://w.example/assets/rating.js' })
+  })
+
+  it('an unavailable remote is left out', () => {
+    expect(plan({ name: 'shell', shared: {} }, { a: remote('a', 'https://a.example', {}, { error: new Error('down') }) }).imports).toEqual({})
+  })
+})

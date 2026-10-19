@@ -99,6 +99,23 @@
         "qat/deep",
         "@qat/load"
       ]
+    },
+    {
+      "name": "@qat/federate",
+      "path": "packages/federate/dist/min/index.js",
+      "import": "*",
+      "limit": "2 kB",
+      "gzip": true,
+      "ignore": [
+        "qat",
+        "@qat/router"
+      ]
+    },
+    {
+      "name": "all first-party runtime packages (D3)",
+      "path": "scripts/size/first-party.js",
+      "limit": "15 kB",
+      "gzip": true
     }
   ]
 }

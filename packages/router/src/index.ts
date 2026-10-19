@@ -48,7 +48,7 @@ export interface Route {
   params: Record<string, string>
   url: URL
 }
-interface Def {
+export interface Def {
   _c: Loader
   _o: PageOptions
   _k?: Table | (() => Promise<{ default: Table }>)

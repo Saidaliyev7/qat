@@ -1,0 +1,37 @@
+{
+  "name": "@qat/federate",
+  "version": "0.0.0",
+  "description": "Qat federation without a build step: remote manifests → one import map (qat is a singleton), remote() route tables, framework remotes through bridges.",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./boot": {
+      "types": "./dist/boot.d.ts",
+      "default": "./dist/boot.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build.js federate && tsc -p tsconfig.json --emitDeclarationOnly"
+  },
+  "peerDependencies": {
+    "qat": "workspace:*",
+    "@qat/router": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@qat/router": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "qat": "workspace:*",
+    "@qat/router": "workspace:*"
+  }
+}
