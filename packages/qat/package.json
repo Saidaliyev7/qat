@@ -34,6 +34,26 @@
     "./boundary": {
       "types": "./dist/boundary.d.ts",
       "default": "./dist/boundary.js"
+    },
+    "./props": {
+      "types": "./dist/props.d.ts",
+      "default": "./dist/props.js"
+    },
+    "./portal": {
+      "types": "./dist/portal.d.ts",
+      "default": "./dist/portal.js"
+    },
+    "./dynamic": {
+      "types": "./dist/dynamic.d.ts",
+      "default": "./dist/dynamic.js"
+    },
+    "./style": {
+      "types": "./dist/style.d.ts",
+      "default": "./dist/style.js"
+    },
+    "./keep": {
+      "types": "./dist/keep.d.ts",
+      "default": "./dist/keep.js"
     }
   },
   "files": [

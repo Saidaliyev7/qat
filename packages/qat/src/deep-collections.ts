@@ -1,9 +1,8 @@
 // `qat/deep/collections`: deep Map and Set. Importing it installs the handler; the compiler imports
 // it when a `state` initializer is a Map/Set literal or constructor (DECISIONS: D9).
-import { KEYS, RAW, deep, raw, touch, track, useCollections } from './deep-proxy'
+import { KEYS, RAW, deep, own, raw, touch, track, useCollections } from './deep-proxy'
 import { batch } from './reactive'
 
-const own = Object.hasOwn
 
 type Coll = Map<unknown, unknown> & Set<unknown>
 
@@ -56,34 +55,18 @@ const methods: Record<PropertyKey, (this: Coll, ...a: any[]) => unknown> = {
     track(t, KEYS)
     t.forEach((v, k) => fn.call(self, deep(v), deep(k), this))
   },
-  keys() {
-    return iterate(this, 'keys')
-  },
-  values() {
-    return iterate(this, 'values')
-  },
-  entries() {
-    return iterate(this, 'entries')
-  },
-  [Symbol.iterator]() {
-    return iterate(this, Symbol.iterator)
-  },
 }
 
-function iterate(p: Coll, kind: 'keys' | 'values' | 'entries' | typeof Symbol.iterator) {
+// iteration: keys/values/entries/[Symbol.iterator] track the key set and yield deep values
+for (const kind of ['keys', 'values', 'entries', Symbol.iterator] as const)
+  methods[kind] = function () {
+    return iterate(this, kind)
+  }
+
+function* iterate(p: Coll, kind: 'keys' | 'values' | 'entries' | typeof Symbol.iterator) {
   const t = raw(p)
   track(t, KEYS)
-  const it = t[kind]()
-  return {
-    next() {
-      const r = it.next()
-      if (!r.done) r.value = Array.isArray(r.value) ? r.value.map(deep) : deep(r.value)
-      return r
-    },
-    [Symbol.iterator]() {
-      return this
-    },
-  }
+  for (const v of t[kind]()) yield Array.isArray(v) ? v.map(deep) : deep(v)
 }
 
 useCollections({

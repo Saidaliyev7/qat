@@ -4,7 +4,10 @@ The `qat` package is what compiled `.qx` code calls. You can also use it directl
 JavaScript. Every example below is executed by `scripts/test/docs.test.ts`; `check(a, b)` there
 throws if `a !== b`.
 
-Entry points: `qat` (core, ≤ 4 kB gzip), `qat/deep`, `qat/boundary`, `qat/transition`, `qat/element`.
+Entry points: `qat` (core, ≤ 4.1 kB gzip) and, for code that needs them, `qat/deep`,
+`qat/deep/collections`, `qat/boundary`, `qat/transition`, `qat/element`, `qat/props`,
+`qat/portal`, `qat/dynamic`, `qat/style` and `qat/keep`. In `.qx` files you never import these:
+the compiler adds the imports for the syntax you use (whole package ≤ 6.1 kB).
 
 ## Reactivity
 
@@ -163,6 +166,27 @@ render(() => component(App, {}), document.body)
 check(seen, 'dark')
 ```
 
+### `onError(handler)`
+
+Errors that no `{try}` boundary catches — including errors thrown by event handlers — reach the
+handler, then `console.error`. `render(fn, root, { onError })` installs a handler for one app.
+
+```js
+import { effect, onError, signal } from 'qat'
+const seen = []
+onError((e) => seen.push(e.message))
+const log = console.error
+console.error = () => {}
+const n = signal(0)
+effect(() => {
+  if (n() === 1) throw new Error('bad state')
+})
+n.set(1)
+console.error = log
+onError(() => {})
+check(seen.join(), 'bad state')
+```
+
 ### `getOwner()` / `runWithOwner(owner, fn)`
 
 Resume ownership after an `await`, so effects and cleanups created later still belong to the
@@ -284,27 +308,29 @@ button.click()
 check(clicks, 1)
 ```
 
-### `insert(anchor, fn)` · `dynamic(fn)`
+### `insert(parent, value, marker?)` · `dynamic(fn)`
 
-Reactive content: text updates in place; nodes and arrays replace the previous content. `insert`
-places it before a template placeholder; `dynamic` returns it as a fragment for positions without a
-parent element (component roots).
+Content: a function is reactive (text updates in place; nodes and arrays replace the previous
+content), anything else is inserted once. Without `marker`, a reactive value is the parent's whole
+content; with it, the content goes before the marker (a template placeholder). `dynamic` returns
+reactive content as a fragment, for positions without a parent element (component roots).
 
 ```js
-import { dynamic, render, signal } from 'qat'
+import { dynamic, insert, render, signal, template } from 'qat'
 const who = signal('world')
-render(() => ['Hello, ', dynamic(who), '!'], document.body)
+const h1 = template('<h1></h1>')()
+insert(h1, () => 'Hello, ' + who())
+render(() => [h1, dynamic(() => who().length)], document.body)
 who.set('Qat')
-check(document.body.textContent, 'Hello, Qat!')
+check(document.body.textContent, 'Hello, Qat3')
 ```
 
 ## Blocks
 
-### `branch(select, branches, { keep? })`
+### `branch(select, branches)`
 
 Compiled from `{if}`/`{else if}`/`{else}` and `{switch}`. `select()` returns the branch index (or
--1). A branch is rebuilt only when the index changes; with `keep: true` switched-away branches stay
-alive and come back with their state, form values and scroll.
+-1). A branch is rebuilt only when the index changes.
 
 ```js
 import { branch, render, signal } from 'qat'
@@ -328,10 +354,30 @@ todos.set([{ id: 2, text: 'eggs' }, { id: 1, text: 'oat milk' }])
 check(document.body.textContent, '1. eggs 2. oat milk ')
 ```
 
+### `keepBranch(select, branches)` — `qat/keep`
+
+Like `branch`, but switched-away branches stay alive and come back with their state, form values
+and scroll position. Used by the router's `keep` and by tabs (it moves into `@qat/router` in Phase 3).
+
+```js
+import { component, render, signal, template } from 'qat'
+import { keepBranch } from 'qat/keep'
+const tab = signal(0)
+const tpl = template('<input>')
+let input
+render(() => keepBranch(tab, [() => (input = tpl()), () => 'settings']), document.body)
+input.value = 'draft'
+tab.set(1)
+tab.set(0)
+check(document.querySelector('input').value, 'draft')
+```
+
 ### `tryCatch(tryFn, catchFn)` — `qat/boundary`
 
-Compiled from `{try}…{catch (err)}…{/try}`. Errors thrown while building `tryFn`, or later by its
-effects, replace it with `catchFn(err)`; `err` is an accessor.
+Compiled from `{try}…{catch (err, retry)}…{/try}`. Errors thrown while building `tryFn`, or later by
+its effects, watches, mount hooks and derived values, replace it with `catchFn(err, retry)`; `err`
+is an accessor, `retry()` rebuilds the content. Event-handler errors are not caught here (they go
+to `onError`); an error thrown by the catch content goes to the next boundary out.
 
 ```js
 import { render } from 'qat'
@@ -392,8 +438,11 @@ check(document.body.textContent, 'saved')
 
 ### `define(tag, Comp, { shadow?, props? })`
 
-Registers a component as a Custom Element. Props ↔ properties and kebab-case attributes; calling
-an `onX` prop dispatches `CustomEvent('x')`. Light DOM unless `shadow: true`.
+Registers a component as a Custom Element. Props ↔ properties and kebab-case attributes (from
+`Comp.props`, which the compiler sets, or `props`). The component's events (`emit` in `.qx`, the
+`props['on:name']` call in plain JS) dispatch a composed `CustomEvent('name')`, bubbling only when
+emitted with `{ bubbles: true }`; `expose({…})` members become element methods and getters; initial
+light-DOM children become `children` and `slots` (projected once). Light DOM unless `shadow: true`.
 
 ```js
 import { on, template, text } from 'qat'
@@ -402,7 +451,8 @@ const tpl = template('<button> </button>')
 function LikeButton(props) {
   const b = tpl()
   text(b.firstChild, () => '♥ ' + props.label)
-  on(b, 'click', () => props.onLike({ label: props.label }))
+  // what `emit('like', { label }, { bubbles: true })` compiles to
+  on(b, 'click', () => props['on:like']?.apply({ bubbles: true }, [{ label: props.label }]))
   return b
 }
 define('like-button', LikeButton, { props: ['label'] })
@@ -430,3 +480,65 @@ label.set('sent')
 setRenderer(dom)
 check(writes.join(), 'draft,sent')
 ```
+
+## Props — `qat/props`
+
+### `mergeProps(...sources)` · `splitProps(props, keys)`
+
+Lazy props objects: getters are forwarded, not evaluated, so reactivity survives. `mergeProps` is
+compiled from `<C {...a} b={1} />` (later sources win); `splitProps` from a `...rest` in a props
+pattern, and is handy in wrapper components.
+
+```js
+import { signal } from 'qat'
+import { mergeProps, splitProps } from 'qat/props'
+const title = signal('a')
+const merged = mergeProps({ id: 1, title: 'x' }, { get title() { return title() } })
+title.set('b')
+const [own, rest] = splitProps(merged, ['id'])
+check(merged.title + own.id + Object.keys(rest).join(), 'b1title')
+```
+
+## Built-in components — `qat/portal`, `qat/dynamic`
+
+### `Portal`
+
+Compiled from `<Portal to={target}>`. Renders its children into `to` (selector or element, default
+`document.body`) while keeping the owner tree (`inject`, `{try}`, disposal). DOM events bubble
+through the DOM tree only.
+
+```js
+import { component, render, template } from 'qat'
+import { Portal } from 'qat/portal'
+const box = template('<div id="modals"></div>')()
+document.body.append(box)
+render(() => component(Portal, { to: '#modals', children: () => 'hello' }), document.body)
+check(box.textContent, 'hello')
+```
+
+### `Dynamic`
+
+Compiled from `<Dynamic component={X} />` or `<Dynamic tag="h2">`. Renders a component or tag that
+may change; the previous instance is disposed.
+
+```js
+import { component, render, signal } from 'qat'
+import { Dynamic } from 'qat/dynamic'
+const tag = signal('h2')
+render(() => component(Dynamic, { get tag() { return tag() }, children: () => 'Title' }), document.body)
+tag.set('h3')
+check(document.body.innerHTML.replace(/<!---->/g, ''), '<h3>Title</h3>')
+```
+
+## Styles — `qat/style`
+
+### `css(id, text)`
+
+Compiled from a `.qx` file's `<style>`: adds the scoped CSS once as a constructed stylesheet.
+
+```js
+import { css } from 'qat/style'
+css('q-demo01', '.title[q-demo01] { color: red }')
+check(document.adoptedStyleSheets.length > 0, true)
+```
+

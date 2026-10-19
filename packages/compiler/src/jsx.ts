@@ -1,0 +1,816 @@
+/**
+ * JSX → DOM code (SPEC §4–§6). Static structure becomes one hoisted `template()` per root element;
+ * dynamic attributes, events, bindings and children become runtime binder calls on nodes reached
+ * with `firstChild`/`nextSibling`. Components become `component()` calls; blocks become `branch`,
+ * `list` and `tryCatch`.
+ */
+import { type Node, walk } from './ast'
+import { type Ctx, ENTRY } from './context'
+import type { ComponentInfo } from './macros'
+import { type Code, gen } from './printer'
+import { patternIds } from './scope'
+
+const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'])
+const PROPS = new Set(['value', 'checked', 'selected', 'muted', 'indeterminate', 'textContent', 'innerHTML', 'innerText', 'defaultValue', 'defaultChecked'])
+const SVG_ONLY = new Set([
+  'circle', 'rect', 'path', 'g', 'line', 'polyline', 'polygon', 'ellipse', 'defs', 'use', 'symbol', 'linearGradient', 'radialGradient', 'stop', 'clipPath', 'mask', 'pattern', 'tspan', 'foreignObject', 'marker', 'filter',
+])
+const MODIFIERS = new Set(['prevent', 'stop', 'self', 'once', 'capture', 'passive'])
+const BLOCKS = new Set(['QxIf', 'QxFor', 'QxSwitch', 'QxTry'])
+
+const escText = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+const escAttr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;')
+const quote = (s: string) => "'" + s.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n') + "'"
+const kebab = (s: string) => (s.startsWith('--') ? s : s.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase()))
+
+/** React's JSX whitespace rules */
+export function cleanText(raw: string): string {
+  const lines = raw.split(/\r\n|\n|\r/)
+  let out = ''
+  lines.forEach((line, i) => {
+    let l = line.replace(/\t/g, ' ')
+    if (i > 0) l = l.replace(/^[ ]+/, '')
+    if (i < lines.length - 1) l = l.replace(/[ ]+$/, '')
+    if (!l) return
+    out += (out ? ' ' : '') + l
+  })
+  return out
+}
+
+const isComponentName = (n: Node) =>
+  n.type === 'JSXMemberExpression' || (n.type === 'JSXIdentifier' && /^[A-Z_$]/.test(n.name) && !n.name.includes('-'))
+const tagOf = (el: Node) => el.openingElement.name
+
+type Item =
+  | { kind: 'text'; text: string; node: Node }
+  | { kind: 'element'; node: Node }
+  | { kind: 'component'; node: Node }
+  | { kind: 'block'; node: Node }
+  | { kind: 'expr'; node: Node; expr: Node }
+
+/** normalized children */
+function items(ctx: Ctx, children: Node[]): Item[] {
+  const out: Item[] = []
+  for (const c of children) {
+    if (c.type === 'JSXText') {
+      const t = cleanText(c.value)
+      if (t) out.push({ kind: 'text', text: t, node: c })
+    } else if (c.type === 'JSXExpressionContainer') {
+      const e = c.expression
+      if (e.type === 'JSXEmptyExpression') continue
+      const lit = staticText(e)
+      if (lit !== null) out.push({ kind: 'text', text: lit, node: c })
+      else out.push({ kind: 'expr', node: c, expr: e })
+    } else if (c.type === 'JSXElement') out.push({ kind: isComponentName(tagOf(c)) ? 'component' : 'element', node: c })
+    else if (BLOCKS.has(c.type)) out.push({ kind: 'block', node: c })
+    else if (c.type === 'JSXFragment') ctx.error('QX-FRAGMENT', c)
+    else if (c.type === 'JSXSpreadChild') ctx.error('QX-SPREAD-ELEMENT', c)
+  }
+  // merge adjacent text
+  const merged: Item[] = []
+  for (const it of out) {
+    const last = merged[merged.length - 1]
+    if (it.kind === 'text' && last?.kind === 'text') last.text += it.text
+    else merged.push(it.kind === 'text' ? { ...it } : it)
+  }
+  return merged
+}
+
+function staticText(e: Node): string | null {
+  if (e.type === 'Literal' && (typeof e.value === 'string' || typeof e.value === 'number')) return String(e.value)
+  if (e.type === 'TemplateLiteral' && !e.expressions.length) return e.quasis[0].value.cooked
+  return null
+}
+
+const isFunction = (e: Node) => e.type === 'ArrowFunctionExpression' || e.type === 'FunctionExpression'
+const unparen = (e: Node): Node => (e.type === 'ParenthesizedExpression' ? unparen(e.expression) : e)
+
+// ------------------------------------------------------------------ entry
+
+/** roles for `{for}` items/indices and `{catch}` params, before references are rewritten */
+export function assignBlockRoles(ctx: Ctx) {
+  walk(ctx.program, (n) => {
+    if (n.type === 'QxFor') {
+      const key = forKey(n)
+      ;(n as any).key = key
+      const ids = patternIds(n.item)
+      if (key) {
+        if (n.item.type === 'Identifier') {
+          const b = ctx.info.decls.get(n.item)
+          if (b) b.role = { type: 'accessor' }
+        } else {
+          const param = ctx.uid('item')
+          ;(n as any).param = param
+          // destructured keyed item: each binding reads through the accessor
+          const visit = (pat: Node, path: { key: string; fallback: Node | null }[]) => {
+            if (pat.type === 'ObjectPattern')
+              for (const prop of pat.properties) {
+                if (prop.type === 'RestElement') continue
+                const k = prop.key.type === 'Identifier' ? prop.key.name : String(prop.key.value)
+                let v = prop.value
+                let fb: Node | null = null
+                if (v.type === 'AssignmentPattern') (fb = v.right), (v = v.left)
+                if (v.type === 'Identifier') {
+                  const b = ctx.info.decls.get(v)
+                  if (b) {
+                    b.role = { type: 'prop', path: [], fallback: fb, props: param + '()' }
+                    ;(b as any).segments = [...path, { key: k, fallback: fb }]
+                  }
+                } else visit(v, [...path, { key: k, fallback: fb }])
+              }
+            else if (pat.type === 'ArrayPattern')
+              pat.elements.forEach((el: Node | null, i: number) => {
+                if (!el) return
+                if (el.type === 'Identifier') {
+                  const b = ctx.info.decls.get(el)
+                  if (b) {
+                    b.role = { type: 'prop', path: [], fallback: null, props: param + '()' }
+                    ;(b as any).segments = [...path, { key: String(i), fallback: null }]
+                  }
+                } else visit(el, [...path, { key: String(i), fallback: null }])
+              })
+          }
+          visit(n.item, [])
+          void ids
+        }
+      }
+      if (n.index) for (const id of patternIds(n.index)) {
+        const b = ctx.info.decls.get(id)
+        if (b) b.role = { type: 'accessor' }
+      }
+    } else if (n.type === 'QxTry' && n.params[0]) {
+      const b = ctx.info.decls.get(n.params[0])
+      if (b) b.role = { type: 'accessor' }
+    }
+  })
+}
+
+/** the `key={…}` attribute of the single direct child of a `{for}`, if any */
+function forKey(n: Node): Node | null {
+  const kids = n.children.filter((c: Node) => !(c.type === 'JSXText' && !cleanText(c.value)) && !(c.type === 'JSXExpressionContainer' && c.expression.type === 'JSXEmptyExpression'))
+  if (kids.length !== 1 || kids[0].type !== 'JSXElement') return null
+  return kids[0].openingElement.attributes.find((a: Node) => a.type === 'JSXAttribute' && a.name.type === 'JSXIdentifier' && a.name.name === 'key') ?? null
+}
+
+export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
+  const p = ctx.printer
+  const isRoot = (n: Node) => {
+    const par = p.parentOf(n)
+    if (!par) return true
+    if (par.type === 'JSXElement' || par.type === 'JSXFragment' || BLOCKS.has(par.type) || par.type === 'QxBranch') return false
+    if (par.type === 'SequenceExpression' && multiRoot(par)) return false
+    return true
+  }
+  const multiRoot = (s: Node) => s.expressions.every((e: Node) => e.type === 'JSXElement' || e.type === 'JSXFragment')
+  walk(ctx.program, (n) => {
+    if (n.type === 'SequenceExpression' && multiRoot(n) && isRoot(n)) {
+      p.replace(n, () => {
+        const out: Code = [gen('[', n.start)]
+        n.expressions.forEach((e: Node, i: number) => {
+          if (i) out.push(gen(', ', e.start))
+          out.push(...root(e))
+        })
+        out.push(gen(']', n.end))
+        return out
+      })
+    } else if ((n.type === 'JSXElement' || n.type === 'JSXFragment') && isRoot(n)) p.replace(n, () => root(n))
+  })
+
+  function root(n: Node): Code {
+    if (n.type === 'JSXFragment') {
+      ctx.error('QX-FRAGMENT', { start: n.start, end: n.start + 2 })
+      return [gen('null', n.start)]
+    }
+    return isComponentName(tagOf(n)) ? componentCall(n) : element(n, indentAt(n.start))
+  }
+
+  // ---------------------------------------------------------------- elements
+
+  interface TNode {
+    /** index among its parent's DOM children */
+    index: number
+    tag?: string
+    el?: Node
+    children: TNode[]
+    /** needs a variable */
+    ref: boolean
+    varName?: string
+    marker?: boolean
+  }
+
+  /** `ind`: indentation of generated lines (roots take it from their source line; nested elements are re-indented by their parent) */
+  function element(rootEl: Node, ind = ''): Code {
+    const ops: Code[] = []
+    const queue: Queue = []
+    const rootTag = (tagOf(rootEl) as Node).name as string
+    const svg = SVG_ONLY.has(rootTag)
+    const rootT: TNode = { index: 0, children: [], ref: false, tag: rootTag, el: rootEl }
+    const html = build(rootEl, rootT, rootTag === 'svg' || svg, queue)
+    const tplName = ctx.uid('tpl')
+    ctx.hoist(`const ${tplName} = ${ctx.core('template')}(${quote(html)}${svg ? ', true' : ''})`)
+    // fill in ops (needs var names) — build() queued closures
+    const names = new Map<TNode, string>()
+    const decls: string[] = []
+    const rootVar = ctx.uid(rootTag)
+    names.set(rootT, rootVar)
+    decls.push(`const ${rootVar} = ${tplName}()`)
+    const declare = (t: TNode, parentVar: string) => {
+      let prevVar = ''
+      let prevIndex = -1
+      for (const c of t.children) {
+        if (!c.ref && !needsAny(c)) continue
+        const v = ctx.uid(c.marker ? 'mark' : (c.tag ?? 'node'))
+        const expr = prevVar ? prevVar + '.nextSibling'.repeat(c.index - prevIndex) : parentVar + '.firstChild' + '.nextSibling'.repeat(c.index)
+        decls.push(`const ${v} = ${expr}`)
+        names.set(c, v)
+        prevVar = v
+        prevIndex = c.index
+        if (needsAny(c, true)) declare(c, v)
+      }
+    }
+    const needsAny = (t: TNode, childrenOnly = false): boolean => (!childrenOnly && t.ref) || t.children.some((c) => needsAny(c))
+    declare(rootT, rootVar)
+    for (const q of queue) ops.push(q(names))
+    if (!ops.length && decls.length === 1) return [gen(tplName + '()', rootEl.start)]
+    // statements end with `;`: generated lines may start with `(`
+    const out: Code = [gen('(() => {\n' + decls.map((d) => ind + '  ' + d + ';\n').join(''), rootEl.start)]
+    for (const op of ops) out.push(gen(ind + '  ', rootEl.start), ...indent(op, ind + '  '), gen(';\n', rootEl.start))
+    out.push(gen(`${ind}  return ${rootVar};\n${ind}})()`, rootEl.end))
+    return out
+  }
+
+  function indentAt(at: number): string {
+    const lineStart = ctx.src.lastIndexOf('\n', at - 1) + 1
+    return /^[ \t]*/.exec(ctx.src.slice(lineStart, at))![0]
+  }
+
+  /** re-indent the generated (not copied) lines of `code`; copied user code keeps its own layout */
+  function indent(code: Code, ind: string): Code {
+    let bol = false
+    return code.map((x) => {
+      let t = x.text
+      if ('at' in x) {
+        if (bol && t) t = ind + t
+        t = t.replace(/\n(?=.)/g, '\n' + ind)
+      }
+      if (t) bol = t.endsWith('\n')
+      return { ...x, text: t }
+    })
+  }
+
+  /** deferred op builders (they need the variable names chosen after build()) */
+  type Queue = ((names: Map<TNode, string>) => Code)[]
+
+  /** build the template HTML of `el` into `t`, queueing dynamic ops */
+  function build(el: Node, t: TNode, svg: boolean, queue: Queue): string {
+    const name = tagOf(el)
+    const tag = name.type === 'JSXNamespacedName' ? `${name.namespace.name}:${name.name.name}` : (name.name as string)
+    const custom = tag.includes('-')
+    let attrs = ''
+    for (const a of el.openingElement.attributes as Node[]) attrs += attribute(a, t, tag, custom, svg, queue)
+    if (ctx.scopeAttr) attrs += ' ' + ctx.scopeAttr
+    let html = `<${tag}${attrs}>`
+    if (VOID.has(tag)) return html
+    const kids = items(ctx, el.children)
+    const inSvg = svg || tag === 'svg'
+    if (kids.length === 1 && kids[0].kind !== 'text' && kids[0].kind !== 'element') {
+      // the only child is dynamic: it becomes the element's whole content
+      t.ref = true
+      const it = kids[0]
+      queue.push((names) => [gen(`${ctx.core('insert')}(${names.get(t)}, `, it.node.start), ...childValue(it), gen(')', it.node.end)])
+      return html + `</${tag}>`
+    }
+    let index = 0
+    for (const it of kids) {
+      if (it.kind === 'text') {
+        html += escText(it.text)
+        t.children.push({ index: index++, children: [], ref: false })
+      } else if (it.kind === 'element') {
+        const child: TNode = { index: index++, children: [], ref: false, tag: (tagOf(it.node) as Node).name, el: it.node }
+        t.children.push(child)
+        html += build(it.node, child, inSvg, queue)
+      } else {
+        const m: TNode = { index: index++, children: [], ref: true, marker: true }
+        t.children.push(m)
+        t.ref = true
+        html += '<!>'
+        queue.push((names) => [gen(`${ctx.core('insert')}(${names.get(t)}, `, it.node.start), ...childValue(it), gen(`, ${names.get(m)})`, it.node.end)])
+      }
+    }
+    return html + `</${tag}>`
+  }
+
+  /** the value inserted for a dynamic child */
+  function childValue(it: Item): Code {
+    if (it.kind === 'component') return componentCall(it.node)
+    if (it.kind === 'block') return block(it.node)
+    if (it.kind === 'expr') {
+      const e = unparen(it.expr)
+      if (isFunction(e) || e.type === 'JSXElement') return p.print(it.expr)
+      return [gen('() => ', it.expr.start), ...p.print(it.expr)]
+    }
+    if (it.kind === 'element') return element(it.node)
+    return [gen(quote(it.text), it.node.start)]
+  }
+
+  /** one attribute: returns static HTML, or queues an op and marks the node */
+  function attribute(a: Node, t: TNode, tag: string, custom: boolean, svg: boolean, queue: Queue): string {
+    if (a.type === 'JSXSpreadAttribute') {
+      ctx.error('QX-SPREAD-ELEMENT', a)
+      return ''
+    }
+    const n = a.name
+    const ns = n.type === 'JSXNamespacedName' ? n.namespace.name : null
+    const name = ns ? n.name.name : n.name
+    const value = a.value as Node | null
+    const expr = value?.type === 'JSXExpressionContainer' ? (value.expression.type === 'JSXEmptyExpression' ? null : value.expression) : null
+    const mods = ctx.scanned.modifiers.get(n.start)?.mods ?? []
+    const op = (f: (el: string) => Code) => {
+      t.ref = true
+      queue.push((names) => f(names.get(t)!))
+    }
+    if (!ns) {
+      if (name === 'key') {
+        if (!isForKey(a)) ctx.error('QX-KEY-OUTSIDE-FOR', a)
+        return ''
+      }
+      if (name === 'className' || name === 'htmlFor') {
+        const repl = name === 'className' ? 'class' : 'for'
+        ctx.error('QX-REACT-ATTR', n, { name, replacement: repl }, [{ message: `use ${repl}`, edits: [{ start: n.start, end: n.end, text: repl }] }])
+        return ''
+      }
+      if (/^on[A-Z]/.test(name)) {
+        const ev = 'on:' + name.slice(2).toLowerCase()
+        ctx.error('QX-REACT-ATTR', n, { name, replacement: ev }, [{ message: `use ${ev}`, edits: [{ start: n.start, end: n.end, text: ev }] }])
+        return ''
+      }
+      if (name === 'ref') {
+        if (!expr) return ''
+        op((el) => [...refAssign(expr, el), gen('', a.end)])
+        return ''
+      }
+      // static
+      if (!value) return ' ' + name
+      if (value.type === 'Literal') return ` ${name}="${escAttr(String(value.value))}"`
+      if (!expr) return ''
+      const lit = staticText(expr)
+      if (lit !== null && name !== 'value') return ` ${name}="${escAttr(lit)}"`
+      if (expr.type === 'Literal' && typeof expr.value === 'boolean') return expr.value ? ' ' + name : ''
+      if (name === 'style' && unparen(expr).type === 'ObjectExpression') {
+        for (const prop of unparen(expr).properties as Node[]) {
+          if (prop.type !== 'Property' || prop.computed) {
+            op((el) => styleAttr(el, expr))
+            return ''
+          }
+        }
+        for (const prop of unparen(expr).properties as Node[]) {
+          const k = prop.key.type === 'Identifier' ? prop.key.name : String(prop.key.value)
+          const lit2 = staticText(prop.value)
+          if (lit2 !== null) {
+            op((el) => [gen(`${el}.style.setProperty(${quote(kebab(k))}, ${quote(lit2)})`, prop.start)])
+            continue
+          }
+          op((el) => [gen(`${ctx.core('style')}(${el}, ${quote(kebab(k))}, () => `, prop.start), ...p.print(prop.value), gen(')', prop.end)])
+        }
+        return ''
+      }
+      if (name === 'style') {
+        op((el) => styleAttr(el, expr))
+        return ''
+      }
+      const bind = (kind: string, prop: string) => op((el) => [gen(`${ctx.core(kind)}(${el}, ${quote(prop)}, () => `, a.start), ...p.print(expr), gen(')', a.end)])
+      if (name === 'class') bind(svg ? 'attr' : 'prop', svg ? 'class' : 'className')
+      else bind(PROPS.has(name) || (custom && !/^(aria-|data-)/.test(name)) ? 'prop' : 'attr', name)
+      return ''
+    }
+    // namespaced
+    switch (ns) {
+      case 'on': {
+        if (!expr) {
+          ctx.error('QX-ON-HANDLER', a, { event: name })
+          return ''
+        }
+        for (const m of mods) if (!MODIFIERS.has(m)) ctx.error('QX-MODIFIER', a, { mod: m })
+        op((el) => eventOp(el, name, expr, mods, a))
+        return ''
+      }
+      case 'class':
+        if (!expr) return ' class="' + escAttr(name) + '"'
+        op((el) => [gen(`${ctx.core('toggleClass')}(${el}, ${quote(name)}, () => `, a.start), ...p.print(expr), gen(')', a.end)])
+        return ''
+      case 'style':
+        if (!expr) return ''
+        op((el) => [gen(`${ctx.core('style')}(${el}, ${quote(kebab(name))}, () => `, a.start), ...p.print(expr), gen(')', a.end)])
+        return ''
+      case 'bind':
+        if (!expr) {
+          ctx.error('QX-BIND-TARGET', a, { what: name })
+          return ''
+        }
+        if (!assignable(expr)) {
+          ctx.error('QX-BIND-TARGET', expr, { what: name })
+          return ''
+        }
+        op((el) => bindOp(el, name, expr, tag, a))
+        return ''
+      case 'transition': {
+        const fnName = ctx.binding(n.name) ? name : ['fade', 'slide'].includes(name) ? ctx.use(ENTRY.transition, name) : null
+        if (!fnName) {
+          ctx.error('QX-TRANSITION', a, { name })
+          return ''
+        }
+        const tr = ctx.use(ENTRY.transition, 'transition')
+        op((el) => (expr ? [gen(`${tr}(${el}, ${fnName}, `, a.start), ...p.print(expr), gen(')', a.end)] : [gen(`${tr}(${el}, ${fnName})`, a.start)]))
+        return ''
+      }
+    }
+    // other namespaced attributes (xlink:href, …) are plain attributes
+    const full = `${ns}:${name}`
+    if (!value) return ' ' + full
+    if (value.type === 'Literal') return ` ${full}="${escAttr(String(value.value))}"`
+    if (expr) op((el) => [gen(`${ctx.core('attr')}(${el}, ${quote(full)}, () => `, a.start), ...p.print(expr), gen(')', a.end)])
+    return ''
+  }
+
+  function styleAttr(el: string, expr: Node): Code {
+    const v = ctx.uid('v')
+    return [
+      gen(`${ctx.core('attr')}(${el}, 'style', () => {\n    const ${v} = `, expr.start),
+      ...p.print(expr),
+      gen(`\n    return ${v} && typeof ${v} === 'object' ? Object.entries(${v}).map(([k, x]) => (k.startsWith('--') ? k : k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())) + ': ' + x).join('; ') : ${v}\n  })`, expr.end),
+    ]
+  }
+
+  function eventOp(el: string, event: string, handler: Node, mods: string[], a: Node): Code {
+    const on = ctx.core('on')
+    const options = mods.filter((m) => m === 'capture' || m === 'passive')
+    const opts = options.length ? `, { ${options.map((m) => m + ': true').join(', ')} }` : ''
+    const wrap = mods.filter((m) => m === 'prevent' || m === 'stop' || m === 'self' || m === 'once')
+    if (!wrap.length) return [gen(`${on}(${el}, ${quote(event)}, `, a.start), ...p.print(handler), gen(opts + ')', a.end)]
+    const lines: string[] = []
+    let once = ''
+    if (wrap.includes('self')) lines.push('if (e.target !== e.currentTarget) return;')
+    if (wrap.includes('once')) {
+      once = ctx.uid('once')
+      lines.push(`if (${once}) return;`, `${once} = true;`)
+    }
+    if (wrap.includes('prevent')) lines.push('e.preventDefault();')
+    if (wrap.includes('stop')) lines.push('e.stopPropagation();')
+    const h = unparen(handler)
+    const call: Code = isFunction(h) ? [gen('(', handler.start), ...p.print(handler), gen(')(e);', handler.end)] : [...p.print(handler), gen('(e);', handler.end)]
+    return [
+      gen((once ? `let ${once} = false;\n` : '') + `${on}(${el}, ${quote(event)}, (e) => {\n  ${lines.join('\n  ')}\n  `, a.start),
+      ...call,
+      gen(`\n}${opts})`, a.end),
+    ]
+  }
+
+  function assignable(e: Node): boolean {
+    const x = unparen(e)
+    if (x.type === 'Identifier') {
+      const b = ctx.binding(x)
+      return !!b && (b.role?.type === 'state' || (!b.role && (b.kind === 'let' || b.kind === 'var')))
+    }
+    return x.type === 'MemberExpression'
+  }
+
+  /** `target = <value>` with the usual state rewriting */
+  function assignTo(target: Node, value: string, at: number): Code {
+    const x = unparen(target)
+    if (x.type === 'Identifier') {
+      const b = ctx.binding(x)
+      if (b?.role?.type === 'state') {
+        const deep = (b.role as any).deep
+        return [gen(`${x.name}.set(${deep ? ctx.use(ENTRY.deep, 'deep') + '(' + value + ')' : value})`, at)]
+      }
+      return [gen(`${x.name} = ${value}`, at)]
+    }
+    return [...p.print(target), gen(` = ${value}`, at)]
+  }
+
+  function refAssign(expr: Node, el: string): Code {
+    const x = unparen(expr)
+    if (x.type === 'Identifier' || x.type === 'MemberExpression') {
+      const b = x.type === 'Identifier' ? ctx.binding(x) : null
+      if (x.type === 'Identifier' && (!b || (b.role && b.role.type !== 'state'))) return [...p.print(expr), gen(`(${el})`, expr.end)]
+      return assignTo(expr, el, expr.start)
+    }
+    return [gen('(', expr.start), ...p.print(expr), gen(`)(${el})`, expr.end)]
+  }
+
+  function bindOp(el: string, what: string, target: Node, tag: string, a: Node): Code {
+    const prop = ctx.core('prop')
+    const on = ctx.core('on')
+    const typeAttr = attrValue(p.parentOf(a)!, 'type')
+    const read = (): Code => p.print(target)
+    if (what === 'value') {
+      const numeric = typeAttr === 'number' || typeAttr === 'range'
+      const event = tag === 'select' ? 'change' : 'input'
+      return [
+        gen(`${prop}(${el}, 'value', () => `, a.start),
+        ...read(),
+        gen(`)\n  ${on}(${el}, '${event}', (e) => `, a.start),
+        ...assignTo(target, numeric ? 'e.target.valueAsNumber' : 'e.target.value', a.start),
+        gen(')', a.end),
+      ]
+    }
+    if (what === 'checked')
+      return [gen(`${prop}(${el}, 'checked', () => `, a.start), ...read(), gen(`)\n  ${on}(${el}, 'change', (e) => `, a.start), ...assignTo(target, 'e.target.checked', a.start), gen(')', a.end)]
+    if (what === 'files') return [gen(`${on}(${el}, 'change', (e) => `, a.start), ...assignTo(target, 'e.target.files', a.start), gen(')', a.end)]
+    if (what === 'group') {
+      if (typeAttr === 'checkbox') {
+        const v = ctx.uid('v')
+        return [
+          gen(`${prop}(${el}, 'checked', () => `, a.start),
+          ...read(),
+          gen(`.includes(${el}.value))\n  ${on}(${el}, 'change', (e) => {\n    const ${v} = `, a.start),
+          ...read(),
+          gen(`\n    `, a.start),
+          ...assignTo(target, `e.target.checked ? [...${v}, ${el}.value] : ${v}.filter((x) => x !== ${el}.value)`, a.start),
+          gen('\n  })', a.end),
+        ]
+      }
+      return [gen(`${prop}(${el}, 'checked', () => `, a.start), ...read(), gen(` === ${el}.value)\n  ${on}(${el}, 'change', () => `, a.start), ...assignTo(target, `${el}.value`, a.start), gen(')', a.end)]
+    }
+    ctx.error('QX-BIND-UNKNOWN', a, { what })
+    return []
+  }
+
+  function attrValue(opening: Node, name: string): string | null {
+    const a = opening.attributes?.find((x: Node) => x.type === 'JSXAttribute' && x.name.type === 'JSXIdentifier' && x.name.name === name)
+    return a?.value?.type === 'Literal' ? String(a.value.value) : null
+  }
+
+  function isForKey(a: Node): boolean {
+    const opening = p.parentOf(a)
+    const el = opening && p.parentOf(opening)
+    const par = el && p.parentOf(el)
+    return par?.type === 'QxFor' && (par as any).key === a
+  }
+
+  // ---------------------------------------------------------------- components
+
+  function componentCall(el: Node): Code {
+    const name = tagOf(el)
+    let callee: Code
+    if (name.type === 'JSXIdentifier' && (name.name === 'Portal' || name.name === 'Dynamic') && !ctx.binding(name))
+      callee = [gen(ctx.use(name.name === 'Portal' ? ENTRY.portal : ENTRY.dynamic, name.name), name.start)]
+    else {
+      const b = name.type === 'JSXIdentifier' ? ctx.binding(name) : null
+      callee = b?.role ? [gen(ctx.read(b), name.start)] : [{ text: ctx.src.slice(name.start, name.end), orig: name.start }]
+    }
+    const groups: Code[] = []
+    let current: Code[] = []
+    const flush = () => {
+      if (current.length) groups.push(joinProps(current, el.start))
+      current = []
+    }
+    for (const a of el.openingElement.attributes as Node[]) {
+      if (a.type === 'JSXSpreadAttribute') {
+        flush()
+        groups.push(p.print(a.argument))
+        continue
+      }
+      const prop = componentProp(a)
+      if (prop) current.push(...prop)
+    }
+    const kids = items(ctx, el.children)
+    if (kids.length) current.push(...childrenProps(kids, el))
+    flush()
+    const cc = ctx.core('component')
+    let props: Code
+    if (!groups.length) props = [gen('{}', el.start)]
+    else if (groups.length === 1 && !el.openingElement.attributes.some((a: Node) => a.type === 'JSXSpreadAttribute')) props = groups[0]
+    else {
+      const merge = ctx.use(ENTRY.props, 'mergeProps')
+      props = [gen(merge + '(', el.start)]
+      groups.forEach((g, i) => {
+        if (i) props.push(gen(', ', el.start))
+        props.push(...g)
+      })
+      props.push(gen(')', el.end))
+    }
+    return [gen(cc + '(', el.start), ...callee, gen(', ', el.start), ...props, gen(')', el.end)]
+  }
+
+  function joinProps(entries: Code[], at: number): Code {
+    const out: Code = [gen('{ ', at)]
+    entries.forEach((e, i) => {
+      if (i) out.push(gen(', ', at))
+      out.push(...e)
+    })
+    out.push(gen(' }', at))
+    return out
+  }
+
+  const keyText = (k: string) => (/^[A-Za-z_$][\w$]*$/.test(k) ? k : quote(k))
+
+  function componentProp(a: Node): Code[] | null {
+    const n = a.name
+    const ns = n.type === 'JSXNamespacedName' ? n.namespace.name : null
+    const name = ns ? n.name.name : n.name
+    const value = a.value as Node | null
+    const expr = value?.type === 'JSXExpressionContainer' ? (value.expression.type === 'JSXEmptyExpression' ? null : value.expression) : null
+    if (!ns) {
+      if (name === 'key') {
+        if (!isForKey(a)) ctx.error('QX-KEY-OUTSIDE-FOR', a)
+        return null
+      }
+      if (name === 'ref') {
+        if (!expr) return null
+        const v = ctx.uid('v')
+        return [[gen(`ref: (${v}) => `, a.start), ...refValue(expr, v)]]
+      }
+      if (!value) return [[gen(`${keyText(name)}: true`, a.start)]]
+      if (value.type === 'Literal') return [[gen(`${keyText(name)}: ${quote(String(value.value))}`, a.start)]]
+      if (value.type === 'JSXElement') return [[gen(`get ${keyText(name)}() { return `, a.start), ...p.print(value), gen(' }', a.end)]]
+      if (!expr) return null
+      const e = unparen(expr)
+      if (e.type === 'Literal' || isFunction(e) || (e.type === 'TemplateLiteral' && !e.expressions.length))
+        return [[gen(`${keyText(name)}: `, a.start), ...p.print(expr)]]
+      return [[gen(`get ${keyText(name)}() { return `, a.start), ...p.print(expr), gen(' }', a.end)]]
+    }
+    if (ns === 'on') {
+      if (!expr) {
+        ctx.error('QX-ON-HANDLER', a, { event: name })
+        return null
+      }
+      const mods = ctx.scanned.modifiers.get(n.start)?.mods
+      if (mods?.length) ctx.error('QX-MODIFIER', a, { mod: mods[0] })
+      return [[gen(`${quote('on:' + name)}: `, a.start), ...p.print(expr)]]
+    }
+    if (ns === 'bind') {
+      if (!expr || !assignable(expr)) {
+        ctx.error('QX-BIND-TARGET', expr ?? a, { what: name })
+        return null
+      }
+      const v = ctx.uid('v')
+      return [
+        [gen(`get ${keyText(name)}() { return `, a.start), ...p.print(expr), gen(' }', a.end)],
+        [gen(`${quote('on:update:' + name)}: (${v}) => `, a.start), ...assignTo(expr, v, a.start)],
+      ]
+    }
+    ctx.error('QX-MACRO-ARGS', a, { name: `${ns}:${name}`, expected: 'an element (directives do not apply to components)' })
+    return null
+  }
+
+  function refValue(expr: Node, v: string): Code {
+    const x = unparen(expr)
+    if (x.type === 'Identifier') {
+      const b = ctx.binding(x)
+      if (b && (!b.role || b.role.type === 'state')) return assignTo(expr, v, expr.start)
+    } else if (x.type === 'MemberExpression') return assignTo(expr, v, expr.start)
+    return [gen('(', expr.start), ...p.print(expr), gen(`)(${v})`, expr.end)]
+  }
+
+  function childrenProps(kids: Item[], el: Node): Code[] {
+    // render prop: a single function child
+    if (kids.length === 1 && kids[0].kind === 'expr' && isFunction(unparen(kids[0].expr))) return [[gen('children: ', kids[0].node.start), ...p.print(kids[0].expr)]]
+    const slots = new Map<string, Item[]>()
+    const rest: Item[] = []
+    for (const it of kids) {
+      const slot = it.kind === 'element' || it.kind === 'component' ? slotOf(it.node) : null
+      if (slot) {
+        if (!slots.has(slot)) slots.set(slot, [])
+        slots.get(slot)!.push(it)
+      } else rest.push(it)
+    }
+    const out: Code[] = []
+    if (rest.length) out.push([gen('children: ', rest[0].node.start), ...lazy(content(rest, el), el)])
+    if (slots.size) {
+      const s: Code = [gen('slots: { ', el.start)]
+      let first = true
+      for (const [name, its] of slots) {
+        if (!first) s.push(gen(', ', el.start))
+        first = false
+        s.push(gen(`${keyText(name)}: `, its[0].node.start), ...lazy(content(its, el), el))
+      }
+      s.push(gen(' }', el.start))
+      out.push(s)
+    }
+    return out
+  }
+
+  /** a children getter; in dev it throws when evaluated twice */
+  function lazy(code: Code, el: Node): Code {
+    if (!ctx.options.dev) return [gen('() => ', el.start), ...code]
+    const n = ctx.uid('n')
+    return [
+      gen(`((${n}) => () => {\n    if (${n}++) throw new Error('children can be inserted once; use a render prop to repeat them')\n    return `, el.start),
+      ...code,
+      gen('\n  })(0)', el.end),
+    ]
+  }
+
+  function slotOf(el: Node): string | null {
+    const attrs = el.openingElement.attributes as Node[]
+    const i = attrs.findIndex((a) => a.type === 'JSXAttribute' && a.name.type === 'JSXIdentifier' && a.name.name === 'slot' && a.value?.type === 'Literal')
+    if (i < 0) return null
+    const name = String(attrs[i].value.value)
+    // strip the attribute: the element is printed without it
+    attrs.splice(i, 1)
+    return name
+  }
+
+  // ---------------------------------------------------------------- content (branches, rows, children)
+
+  function content(its: Item[], at: Node): Code {
+    if (!its.length) return [gen('null', at.start)]
+    const codes = its.map((it) => childValue(it))
+    if (codes.length === 1) return codes[0]
+    const out: Code = [gen('[', its[0].node.start)]
+    codes.forEach((c, i) => {
+      if (i) out.push(gen(', ', its[i].node.start))
+      out.push(...c)
+    })
+    out.push(gen(']', its[its.length - 1].node.end))
+    return out
+  }
+
+  // ---------------------------------------------------------------- blocks
+
+  function block(n: Node): Code {
+    switch (n.type) {
+      case 'QxIf':
+        return ifBlock(n)
+      case 'QxSwitch':
+        return switchBlock(n)
+      case 'QxFor':
+        return forBlock(n)
+      case 'QxTry':
+        return tryBlock(n)
+    }
+    return []
+  }
+
+  function branchArray(branches: Node[]): Code {
+    const out: Code = [gen('[', branches[0]?.start ?? 0)]
+    branches.forEach((b, i) => {
+      if (i) out.push(gen(', ', b.start))
+      out.push(gen('() => ', b.start), ...content(items(ctx, b.children), b))
+    })
+    out.push(gen(']', branches[branches.length - 1]?.end ?? 0))
+    return out
+  }
+
+  function ifBlock(n: Node): Code {
+    const sel: Code = [gen(`${ctx.core('branch')}(() => (`, n.start)]
+    let hasElse = false
+    n.branches.forEach((b: Node, i: number) => {
+      if (b.test) sel.push(gen('', b.start), ...p.print(b.test), gen(` ? ${i} : `, b.test.end))
+      else {
+        hasElse = true
+        sel.push(gen(String(i), b.start))
+      }
+    })
+    if (!hasElse) sel.push(gen('-1', n.end))
+    sel.push(gen('), ', n.start))
+    return [...sel, ...branchArray(n.branches), gen(')', n.end)]
+  }
+
+  function switchBlock(n: Node): Code {
+    const out: Code = [gen(`${ctx.core('branch')}(() => {\n    switch (`, n.start), ...p.print(n.discriminant), gen(') {\n', n.discriminant.end)]
+    n.cases.forEach((c: Node, i: number) => {
+      if (c.test) out.push(gen('      case ', c.start), ...p.print(c.test), gen(`: return ${i}\n`, c.test.end))
+      else out.push(gen(`      default: return ${i}\n`, c.start))
+    })
+    out.push(gen('    }\n    return -1\n  }, ', n.start), ...branchArray(n.cases), gen(')', n.end))
+    return out
+  }
+
+  function forBlock(n: Node): Code {
+    const list = ctx.core('list')
+    const key = (n as any).key as Node | null
+    const param = (n as any).param as string | undefined
+    const itemText = param ?? (n.item.type === 'Identifier' ? n.item.name : null)
+    const itemCode: Code = itemText ? [gen(itemText, n.item.start)] : p.print(n.item)
+    const indexCode: Code = n.index ? [gen(', ', n.index.start), ...p.print(n.index)] : []
+    const out: Code = [gen(`${list}(() => `, n.start), ...p.print(n.iterable), gen(', (', n.start), ...itemCode, ...indexCode, gen(') => ', n.start)]
+    out.push(...content(items(ctx, n.children), n))
+    if (key) {
+      const keyExpr = key.value?.type === 'JSXExpressionContainer' ? key.value.expression : key.value
+      // inside the key function the item is a plain value
+      const bindings = patternIds(n.item).map((id) => ctx.info.decls.get(id)!).filter(Boolean)
+      for (const b of bindings) ctx.plain.add(b)
+      const keyCode = p.print(keyExpr)
+      for (const b of bindings) ctx.plain.delete(b)
+      out.push(gen(', (', key.start), ...(n.item.type === 'Identifier' ? [gen(n.item.name, n.item.start)] : [{ text: ctx.src.slice(n.item.start, n.item.end), orig: n.item.start }]), gen(') => ', key.start), ...keyCode)
+    }
+    out.push(gen(')', n.end))
+    return out
+  }
+
+  function tryBlock(n: Node): Code {
+    const tc = ctx.use(ENTRY.boundary, 'tryCatch')
+    const params = n.params.map((x: Node) => x.name).join(', ')
+    return [
+      gen(`${tc}(() => `, n.start),
+      ...content(items(ctx, n.children), n),
+      gen(`, (${params}) => `, n.catchStart),
+      ...content(items(ctx, n.handler), n),
+      gen(')', n.end),
+    ]
+  }
+
+  void components
+}

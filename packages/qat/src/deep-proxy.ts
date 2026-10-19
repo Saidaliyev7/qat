@@ -23,7 +23,8 @@ let collections: ProxyHandler<any> | undefined
 /** @internal */
 export const useCollections = (h: ProxyHandler<any>) => void (collections = h)
 const MUTATORS = /^(push|pop|shift|unshift|splice|sort|reverse|fill|copyWithin)$/
-const own = Object.hasOwn
+/** @internal */
+export const own = Object.hasOwn
 
 /** the node for `key` of `target`; `value` seeds it when created */
 function node(t: object, key: unknown, value?: unknown): Sig {

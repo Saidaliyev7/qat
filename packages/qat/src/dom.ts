@@ -4,7 +4,9 @@ import {
   Owner,
   computed,
   dispose,
+  catchErrors,
   getOwner,
+  handleError,
   mountScope,
   onCleanup,
   renderEffect,
@@ -139,7 +141,7 @@ function span(a: Node, b: Node | null, out: Node[] = []) {
 }
 
 /** @internal the nodes strictly between `start` and `end` */
-const between = (start: Node, end: Node) => (start.nextSibling === end ? [] : span(start.nextSibling!, end.previousSibling))
+export const between = (start: Node, end: Node) => (start.nextSibling === end ? [] : span(start.nextSibling!, end.previousSibling))
 
 /** @internal remove the nodes strictly between `start` and `end` */
 export function clear(start: Node, end: Node) {
@@ -181,12 +183,24 @@ function bind(start: Node, end: Node, fn: () => Content) {
 }
 
 /**
- * Insert reactive content before `anchor` (a placeholder node in the parent's template).
- * Text updates in place; anything else replaces the previous nodes (no diffing).
- * @example insert(placeholder, () => props.children)
+ * Insert content into `parent`: before `marker` (a placeholder from the template), or — without a
+ * marker — as the parent's whole content. A function is reactive content: text updates in place,
+ * anything else replaces the previous nodes (no diffing). Compiled from `{expr}` children.
+ * @example insert(h1, () => title()); insert(p, () => name(), placeholder)
  */
-export function insert(anchor: Node, fn: () => Content): void {
-  R.insert(anchor.parentNode!, dynamic(fn), anchor)
+export function insert(parent: Node, value: Content, marker?: Node | null): void {
+  if (marker) return fill(marker, value)
+  if (typeof value !== 'function') return void toNodes(value).forEach((n) => R.insert(parent, n, null))
+  renderEffect(() =>
+    mountScope(() => {
+      const v = value()
+      const t = parent.firstChild!
+      if ((typeof v === 'string' || typeof v === 'number') && t && !t.nextSibling && t.nodeType === 3)
+        return (t as Text).data !== '' + v && R.setText(t, '' + v)
+      t && removeNodes(span(t, null))
+      for (const n of toNodes(v)) R.insert(parent, n, null)
+    }),
+  )
 }
 
 /**
@@ -202,56 +216,24 @@ export function dynamic(fn: () => Content): Node {
 
 // ---------------------------------------------------------------- blocks
 
-export interface BranchOptions {
-  /** Keep switched-away branches alive (state, DOM, form values, scroll) and re-attach them. */
-  keep?: boolean
-}
-
 /**
  * Conditional content: `select()` returns the index of the branch to show (or -1 for none).
  * The branch is rebuilt only when the index changes. Compiled from `{if}`/`{else if}`/`{else}` and
- * `{switch}`/`{case}`/`{default}`.
+ * `{switch}`/`{case}`/`{default}`. (`keepBranch` in `qat/keep` keeps switched-away branches alive.)
  * @example branch(() => (user() ? 0 : 1), [() => profile(), () => login()])
  */
-export function branch(select: () => number, branches: (() => Content)[], opts?: BranchOptions): Node {
+export function branch(select: () => number, branches: (() => Content)[]): Node {
   const [s, e, f] = range()
   const index = computed(select)
-  const keep = opts?.keep
-  const cache: [Owner, Node, [any, number][]][] = []
-  let current: Owner | null = null
-  let shown = -1
-  keep &&
-    onCleanup(() => {
-      cache.forEach((k) => dispose(k[0]))
-      current && dispose(current)
-    })
   renderEffect(() => {
-    const i = index()
-    i !== shown &&
-      untrack(() =>
-        mountScope(() => {
-          if (current) {
-            // keep: detach the branch with its scroll positions
-            const nodes = between(s, e)
-            const frag = R.fragment()
-            cache[shown] = [current, frag, nodes.map((n: any) => [n, n.scrollTop])]
-            for (const n of nodes) R.insert(frag, n, null)
-          } else clear(s, e)
-          shown = i
-          current = null
-          const k = cache[i]
-          const fn = branches[i]
-          if (k) {
-            delete cache[i]
-            current = k[0]
-            fill(e, k[1])
-            for (const [n, top] of k[2]) n.scrollTop = top
-          } else if (fn)
-            keep
-              ? root(() => ((current = getOwner()), fill(e, fn())))
-              : runWithOwner(new Owner(), () => fill(e, fn())) // owned by this effect: disposed on switch
-        }),
-      )
+    const fn = branches[index()]
+    untrack(() =>
+      mountScope(() => {
+        clear(s, e)
+        // owned by this effect: disposed when the index changes
+        fn && runWithOwner(new Owner(), () => fill(e, fn()))
+      }),
+    )
   })
   return f
 }
@@ -438,13 +420,19 @@ function lis(a: Int32Array): number[] {
  * Mount `fn`'s content into `container` (appended). Mount hooks run synchronously after insertion.
  * @example const unmount = render(() => component(App, {}), document.body)
  */
-export function render(fn: () => Content, container: Node): Dispose {
+export function render(fn: () => Content, container: Node, options?: { onError?: (e: unknown) => void }): Dispose {
   return root((d) => {
     const [s, e, f] = range()
-    mountScope(() => {
-      fill(e, fn())
-      R.insert(container, f, null)
-    })
+    const o = getOwner()!
+    options?.onError && catchErrors(o, options.onError)
+    try {
+      mountScope(() => {
+        fill(e, fn())
+        R.insert(container, f, null)
+      })
+    } catch (x) {
+      handleError(x, o)
+    }
     return () => {
       d()
       removeNodes(span(s, e))

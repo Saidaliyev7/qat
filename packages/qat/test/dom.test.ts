@@ -4,6 +4,9 @@ import {
   attr,
   branch,
   component,
+  computed,
+  onError,
+  onMount,
   dynamic,
   effect,
   inject,
@@ -169,19 +172,42 @@ describe('events', () => {
 })
 
 describe('insert / dynamic', () => {
-  it('inserts text, updating in place', () => {
+  it('whole content (no marker): text updates in place in a single text node', () => {
     const s = signal<unknown>('a')
-    const el = template('<p><!></p>')() as Element
-    insert(el.firstChild!, s as () => string)
+    const el = template('<p></p>')() as Element
+    insert(el, s as () => string)
     const t = el.firstChild
+    expect(el.childNodes.length).toBe(1)
     s.set('b')
-    expect(el.textContent).toBe('b')
+    s.set(3)
+    expect(el.textContent).toBe('3')
     expect(el.firstChild).toBe(t)
+    expect(el.childNodes.length).toBe(1)
   })
-  it('replaces nodes and arrays, removes on null', () => {
+  it('whole content: switches between text and nodes', () => {
+    const s = signal<unknown>('a')
+    const el = template('<p></p>')() as Element
+    insert(el, s as () => string)
+    const b = document.createElement('b')
+    s.set(b)
+    expect(el.innerHTML).toBe('<b></b>')
+    s.set(['x', document.createElement('i')])
+    expect(el.innerHTML).toBe('x<i></i>')
+    s.set(null)
+    expect(el.innerHTML).toBe('')
+    s.set('back')
+    expect(el.innerHTML).toBe('back')
+  })
+  it('static (non-function) values are inserted once', () => {
+    const el = template('<p>a<!>c</p>')() as Element
+    insert(el, 'b', el.childNodes[1])
+    insert(el, document.createElement('i'))
+    expect(el.innerHTML.replace(/<!---->/g, '')).toBe('abc<i></i>')
+  })
+  it('before a marker: replaces nodes and arrays, removes on null', () => {
     const s = signal<unknown>(null)
     const el = template('<p>x<!>y</p>')() as Element
-    insert(el.childNodes[1], s as () => Node)
+    insert(el, s as () => Node, el.childNodes[1])
     expect(el.textContent).toBe('xy')
     const b = document.createElement('b')
     s.set(b)
@@ -557,12 +583,121 @@ describe('tryCatch', () => {
     )
     expect(html()).toBe('caught')
   })
-  it('uncaught errors propagate', () => {
-    expect(() =>
-      render(() => {
+  it('uncaught setup errors go to render(…, { onError }), else onError, then console.error', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const local: unknown[] = []
+    render(
+      () => {
         throw new Error('raw')
-      }, document.body),
-    ).toThrow('raw')
+      },
+      document.body,
+      { onError: (e) => local.push((e as Error).message) },
+    )
+    expect(local).toEqual(['raw'])
+    expect(log).not.toHaveBeenCalled()
+    const global: unknown[] = []
+    onError((e) => global.push((e as Error).message))
+    render(() => {
+      throw new Error('raw2')
+    }, document.body)
+    expect(global).toEqual(['raw2'])
+    expect(log).toHaveBeenCalledTimes(1)
+    onError(() => {})
+    log.mockRestore()
+  })
+  it('event-handler errors are not caught by {try}; they go to onError', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const seen: unknown[] = []
+    onError((e) => seen.push((e as Error).message))
+    let btn!: HTMLElement
+    render(
+      () =>
+        tryCatch(
+          () => {
+            btn = div() as HTMLElement
+            on(btn, 'click', () => {
+              throw new Error('click')
+            })
+            return btn
+          },
+          () => 'caught',
+        ),
+      document.body,
+    )
+    btn.click()
+    expect(seen).toEqual(['click'])
+    expect(html()).toBe('<div> </div>')
+    onError(() => {})
+    log.mockRestore()
+  })
+  it('mount errors are caught by the nearest {try}', () => {
+    function Bad() {
+      onMount(() => {
+        throw new Error('mount')
+      })
+      return div()
+    }
+    render(() => tryCatch(() => component(Bad, {}), (err) => dynamic(() => 'E:' + err().message)), document.body)
+    expect(html()).toBe('E:mount')
+  })
+  it('derived errors are caught via the effect that reads them', () => {
+    const s = signal(0)
+    const c = computed(() => {
+      if (s() === 1) throw new Error('derived')
+      return s()
+    })
+    render(
+      () =>
+        tryCatch(
+          () => {
+            const el = div()
+            text(el.firstChild!, c)
+            return el
+          },
+          (err) => dynamic(() => 'E:' + err().message),
+        ),
+      document.body,
+    )
+    s.set(1)
+    expect(html()).toBe('E:derived')
+  })
+  it('retry() rebuilds the content', () => {
+    const s = signal(1)
+    let retry!: () => void
+    render(
+      () =>
+        tryCatch(
+          () => {
+            if (s() === 1) throw new Error('first')
+            return 'ok'
+          },
+          (_, r) => ((retry = r), 'failed'),
+        ),
+      document.body,
+    )
+    expect(html()).toBe('failed')
+    s.set(2)
+    retry()
+    expect(html()).toBe('ok')
+  })
+  it('an error thrown by the catch content goes to the next boundary out', () => {
+    render(
+      () =>
+        tryCatch(
+          () =>
+            tryCatch(
+              () => {
+                throw new Error('inner')
+              },
+              (err) => {
+                throw err()
+              },
+            ),
+          (err) => dynamic(() => 'outer caught ' + err().message),
+        ),
+      document.body,
+    )
+    expect(html()).toBe('outer caught inner')
   })
   it('nested boundaries catch innermost first', () => {
     render(

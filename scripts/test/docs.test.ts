@@ -16,6 +16,11 @@ const ENTRIES: Record<string, string> = {
   'qat/boundary': src('boundary.ts'),
   'qat/transition': src('transitions.ts'),
   'qat/element': src('element.ts'),
+  'qat/props': src('props.ts'),
+  'qat/portal': src('portal.ts'),
+  'qat/dynamic': src('dynamic.ts'),
+  'qat/style': src('style.ts'),
+  'qat/keep': src('keep.ts'),
 }
 
 ;(globalThis as any).check = (actual: unknown, expected: unknown) => {

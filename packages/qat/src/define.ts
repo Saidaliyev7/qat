@@ -1,5 +1,5 @@
-import { type Signal, component, signal } from './reactive'
 import { type Content, render } from './dom'
+import { type Signal, component, signal } from './reactive'
 
 export interface DefineOptions {
   /** Render into an open shadow root instead of light DOM. */
@@ -11,10 +11,14 @@ export interface DefineOptions {
 const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())
 
 /**
- * Register a component as a Custom Element. Props map to properties and attributes; calling a
- * prop named `onX(detail)` dispatches a bubbling, composed `CustomEvent('x', { detail })`.
- * In light DOM the element's initial children are passed as `props.children`.
- * @example define('user-card', UserCard, { props: ['name'] })  // <user-card name="Ada">
+ * Register a component as a Custom Element.
+ * - Props ↔ properties and kebab-case attributes (`Comp.props`, set by the compiler, or `opts.props`).
+ * - Events (fix prompt A2): `emit('name', …)` dispatches `CustomEvent('name', { detail, composed: true })`,
+ *   non-bubbling unless emitted with `{ bubbles: true }`.
+ * - `expose({…})` (A7): exposed members become methods/getters of the element.
+ * - Light DOM (A1): the element's initial children become `children`, those with `slot="x"` become
+ *   `slots.x` (projected once, not reactive). With `shadow: true`, use native `<slot>`.
+ * @example define('user-card', UserCard)  // <user-card name="Ada">
  */
 export function define(tag: string, Comp: ((props: any) => unknown) & { props?: string[] }, opts: DefineOptions = {}) {
   const names = opts.props || Comp.props || []
@@ -25,8 +29,9 @@ export function define(tag: string, Comp: ((props: any) => unknown) & { props?: 
     _d: (() => void) | null = null
     constructor() {
       super()
+      // properties set before the element was upgraded
       for (const n of names)
-        if (Object.prototype.hasOwnProperty.call(this, n)) {
+        if (Object.hasOwn(this, n)) {
           const v = (this as any)[n]
           delete (this as any)[n]
           ;(this as any)[n] = v
@@ -38,17 +43,33 @@ export function define(tag: string, Comp: ((props: any) => unknown) & { props?: 
     connectedCallback() {
       if (this._d) return
       const host = opts.shadow ? this.shadowRoot || this.attachShadow({ mode: 'open' }) : this
-      const children = opts.shadow ? undefined : [...this.childNodes]
-      if (children) this.replaceChildren()
+      const el = this
+      // light DOM: project the initial children once — by `slot`, default children under ''
+      const parts: Record<string, Node[]> = {}
+      if (!opts.shadow) {
+        for (const c of [...el.childNodes]) {
+          const s = (c as Element).getAttribute?.('slot') || ''
+          s && (c as Element).removeAttribute('slot')
+          ;(parts[s] ||= []).push(c)
+        }
+        el.replaceChildren()
+      }
       const props = new Proxy({} as Record<string, unknown>, {
-        get: (_, k) => {
-          if (typeof k !== 'string') return
-          if (k === 'children') return children
-          if (/^on[A-Z]/.test(k) && !(k in this._s))
-            return (detail: unknown) =>
-              this.dispatchEvent(new CustomEvent(k[2].toLowerCase() + k.slice(3), { detail, bubbles: true, composed: true }))
-          return this._sig(k)()
-        },
+        get: (_, k) =>
+          typeof k !== 'string'
+            ? undefined
+            : k === 'children'
+              ? parts[''] && (() => parts[''])
+              : k === 'slots'
+                ? new Proxy(parts, { get: (p, s: string) => p[s] && (() => p[s]) })
+                : // expose({…}): its members (methods, getters) become the element's
+                  k === 'ref'
+                  ? (exposed: object) => Object.defineProperties(el, Object.getOwnPropertyDescriptors(exposed))
+                  : k.startsWith('on:')
+                    ? function (this: { bubbles?: boolean } | undefined, ...args: unknown[]) {
+                        el.dispatchEvent(new CustomEvent(k.slice(3), { detail: args.length > 1 ? args : args[0], bubbles: !!this?.bubbles, composed: true }))
+                      }
+                    : this._sig(k)(),
       })
       this._d = render(() => component(Comp, props) as Content, host)
     }

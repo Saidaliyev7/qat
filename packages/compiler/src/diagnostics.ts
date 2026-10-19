@@ -1,0 +1,145 @@
+/** Diagnostics: one registry of codes, messages and severities (SPEC §10). */
+
+export type Severity = 'error' | 'warning'
+
+export interface Edit {
+  line: number
+  col: number
+  endLine: number
+  endCol: number
+  text: string
+  /** 0-based offsets, for tools that prefer them */
+  start: number
+  end: number
+}
+
+export interface Fix {
+  message: string
+  edits: Edit[]
+}
+
+export interface Diagnostic {
+  file: string
+  line: number
+  col: number
+  endLine: number
+  endCol: number
+  code: string
+  severity: Severity
+  message: string
+  fix?: Fix
+  /** further fix-its after the first */
+  fixes?: Fix[]
+  /** 0-based offsets */
+  start: number
+  end: number
+}
+
+/** code → [severity, message template with {placeholders}] */
+export const DIAGNOSTICS: Record<string, [Severity, string]> = {
+  // structure (scanner)
+  'QX-BLOCK-UNCLOSED': ['error', '{{kind}} is never closed; add {close}'],
+  'QX-BLOCK-MISMATCH': ['error', '{close} closes {open} opened at {line}:{col}; expected {expected}'],
+  'QX-BLOCK-STRAY': ['error', '{tag} must be inside {block}'],
+  'QX-BLOCK-SYNTAX': ['error', 'malformed {tag}: expected {expected}'],
+  'QX-BLOCK-ATTR': ['error', 'blocks are only allowed in JSX children, not in attribute position'],
+  'QX-STYLE-UNCLOSED': ['error', '<style> is never closed; add </style>'],
+  'QX-STYLE-DUPLICATE': ['error', 'only one top-level <style> is allowed per file'],
+  'QX-PARSE': ['error', '{message}'],
+  // TypeScript
+  'QX-TS-UNSUPPORTED': ['error', '{what} is not supported in .qx files; move it to a .ts module'],
+  // macros
+  'QX-RESERVED': ['error', '`{name}` is a reserved Qat name and cannot be {how} in .qx files'],
+  'QX-NOT-AVAILABLE': ['error', '`{name}` is not available yet'],
+  'QX-MACRO-DECL': ['error', '`{name}(…)` must initialize a variable: `let x = {name}(…)`'],
+  'QX-MACRO-PLACEMENT': ['error', '`{name}` is only allowed {where}'],
+  'QX-MACRO-ARGS': ['error', '`{name}` expects {expected}'],
+  'QX-DERIVED-ASSIGN': ['error', '`{name}` is derived and cannot be assigned; change the state it derives from'],
+  'QX-DERIVED-IMPURE': ['error', 'derived values must not have side effects ({what}); use effect() for side effects'],
+  'QX-PROP-ASSIGN': ['error', 'props are read-only; `{name}` is a prop. Copy it into state: `let x = state({name})`'],
+  'QX-ASYNC-SETUP': ['error', 'component setup cannot be async; load data with `let x = load(() => …)`'],
+  'QX-REF-TARGET': ['error', '`ref({name})` needs a state or derived variable'],
+  'QX-EMIT-UNDECLARED': ['error', 'event `{name}` is not declared in emits<…>()'],
+  'QX-EMIT-NO-EMITS': ['error', '`emit` is only available after `let emit = emits<…>()`'],
+  // lints
+  'QX-REACTIVE-ARG': [
+    'warning',
+    '`{name}` is passed by value (its current value, read once). To let `{callee}` read it later, pass `ref({name})` or `() => {name}`',
+  ],
+  'QX-PROXY-ESCAPE': [
+    'warning',
+    '`{name}` is deep state (a proxy) passed to `{callee}` from `{source}`; pass `raw({name})` or declare it with shallow()',
+  ],
+  // JSX
+  'QX-REACT-ATTR': ['error', '`{name}` is React syntax; in Qat write `{replacement}`'],
+  'QX-FRAGMENT': ['error', 'fragments are not needed in Qat: return several elements directly'],
+  'QX-ADJACENT-ROOTS': ['error', 'separate adjacent root elements with a space or line break'],
+  'QX-SPREAD-ELEMENT': ['error', 'spreading attributes onto an element is not supported; set them one by one'],
+  'QX-KEY-OUTSIDE-FOR': ['warning', '`key` only has an effect on the direct child of {for}'],
+  'QX-BIND-TARGET': ['error', 'bind:{what} needs an assignable target (a state variable or a property of one)'],
+  'QX-BIND-UNKNOWN': ['error', 'unknown binding `bind:{what}`; use bind:value, bind:checked, bind:group or bind:files'],
+  'QX-ON-HANDLER': ['error', 'on:{event} needs a handler: on:{event}={() => …}'],
+  'QX-MODIFIER': ['error', 'unknown event modifier `|{mod}`; use |prevent |stop |self |once |capture |passive'],
+  'QX-TRANSITION': ['error', 'unknown transition `{name}`; use fade, slide or a transition function in scope'],
+  'QX-FOR-HEAD': ['error', '{for} needs `const item of list` or `const [i, item] of entries(list)`'],
+  'QX-CHILDREN-TWICE': ['warning', '`children` is inserted more than once; children can be inserted once — use a render prop to repeat'],
+  // cross-file (check)
+  'QX-EVENT-UNDECLARED': ['error', '<{component}> does not declare the event `{name}` (in {file}); add it to emits<…>()'],
+  'QX-BIND-UNDECLARED': ['error', 'bind:{name} on <{component}> needs `update:{name}` in its emits<…>() (in {file})'],
+  'QX-REF-NO-EXPOSE': ['error', 'ref on <{component}> needs the component to call expose({…}) (in {file})'],
+}
+
+function lineCol(src: string, at: number): [number, number] {
+  let line = 1
+  let last = -1
+  for (let k = 0; k < at && k < src.length; k++)
+    if (src.charCodeAt(k) === 10) {
+      line++
+      last = k
+    }
+  return [line, at - last]
+}
+
+export function format(code: string, args: Record<string, string>): string {
+  const t = DIAGNOSTICS[code]
+  if (!t) throw new Error('unknown diagnostic ' + code)
+  return t[1].replace(/\{(\w+)\}/g, (_, k) => (k in args ? args[k] : '{' + k + '}'))
+}
+
+export interface FixSpec {
+  message: string
+  edits: { start: number; end: number; text: string }[]
+}
+
+export function diag(
+  code: string,
+  src: string,
+  file: string,
+  start: number,
+  end: number,
+  args: Record<string, string> = {},
+  fixes: FixSpec[] = [],
+): Diagnostic {
+  const [line, col] = lineCol(src, start)
+  const [endLine, endCol] = lineCol(src, end)
+  const toFix = (f: FixSpec): Fix => ({
+    message: f.message,
+    edits: f.edits.map((e) => {
+      const [l, c] = lineCol(src, e.start)
+      const [el, ec] = lineCol(src, e.end)
+      return { line: l, col: c, endLine: el, endCol: ec, text: e.text, start: e.start, end: e.end }
+    }),
+  })
+  const d: Diagnostic = { file, line, col, endLine, endCol, code, severity: DIAGNOSTICS[code][0], message: format(code, args), start, end }
+  if (fixes.length) {
+    d.fix = toFix(fixes[0])
+    if (fixes.length > 1) d.fixes = fixes.slice(1).map(toFix)
+  }
+  return d
+}
+
+/** the JSON shape printed by `qat check --json` */
+export function toJSON(d: Diagnostic) {
+  const { file, line, col, code, message, severity, fix } = d
+  return fix ? { file, line, col, code, severity, message, fix } : { file, line, col, code, severity, message }
+}

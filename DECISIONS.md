@@ -219,3 +219,17 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   `set`/`update`, two event handlers, the `selector` cleanup); a shared-prototype signal was tried in
   Phase 1 and rejected (it slowed partial update to 1.068×).
 
+## 2026-10-19 · Phase 2 runtime additions (source: project owner, after a size report)
+
+- **D11 — `keep` leaves the core; package budget 6.1 kB.** The Phase 2 runtime additions
+  (`insert(parent, value, marker?)`, `onError`, mount/event error routing; `qat/props`,
+  `qat/portal`, `qat/dynamic`, `qat/style`; the custom-element protocol A1/A2/A7; `retry`) put the
+  core at 4.23 kB and the package at 6.26 kB. Resolution: `branch(…, { keep })` became
+  `keepBranch()` in `qat/keep` (core back to 4.06 kB), which moves into `@qat/router` in Phase 3
+  (A11 keep belongs to the router; tabs in `@qat/ui` can import the router) and is excluded from
+  the `qat` package budget meanwhile. After every safe trim the package was 6.04 kB; the owner set
+  the **package budget to 6.1 kB** with the D3 rule (no headroom: additions are paid for by equal
+  removals, and the PR shows the size diff). Measured increments over core (gzip): element +648 B,
+  deep +562 B, collections +333 B over deep, props +227 B (A6 target ≤ 200 B — open), transition
+  +220 B, keep +201 B, boundary +162 B, dynamic +85 B, portal +84 B, style +78 B.
+

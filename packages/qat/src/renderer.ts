@@ -23,6 +23,8 @@ export interface Renderer {
   delegate(name: string): void
 }
 
+import { handleError } from './reactive'
+
 const delegated = new Set<string>()
 
 /** The one document listener per delegated event type: walks the composed path calling `$$type` handlers. */
@@ -31,7 +33,14 @@ function dispatch(e: Event) {
   Object.defineProperty(e, 'currentTarget', { configurable: true, get: () => node })
   for (node of e.composedPath()) {
     const h = node['$$' + e.type]
-    if (h && !node.disabled && (h.call(node, e), e.cancelBubble)) break
+    if (h && !node.disabled) {
+      try {
+        h.call(node, e)
+      } catch (x) {
+        handleError(x, null)
+      }
+      if (e.cancelBubble) break
+    }
   }
 }
 

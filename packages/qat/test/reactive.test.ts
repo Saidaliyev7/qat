@@ -6,6 +6,7 @@ import {
   getOwner,
   inject,
   onCleanup,
+  onError,
   provide,
   root,
   runWithOwner,
@@ -199,7 +200,10 @@ describe('effect', () => {
     a.set(2)
     expect(b()).toBe(20)
   })
-  it('continues the flush when one effect throws, then rethrows', () => {
+  it('an effect error does not stop the flush; it reaches onError, then console.error (A9)', () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const seen: string[] = []
+    onError((e) => seen.push('onError:' + (e as Error).message))
     const s = signal(0)
     const ok = vi.fn()
     effect(() => {
@@ -209,8 +213,12 @@ describe('effect', () => {
       s()
       ok()
     })
-    expect(() => s.set(1)).toThrow('boom')
+    s.set(1)
     expect(ok).toHaveBeenCalledTimes(2)
+    expect(seen).toEqual(['onError:boom'])
+    expect(log).toHaveBeenCalledWith(expect.objectContaining({ message: 'boom' }))
+    onError(() => {})
+    log.mockRestore()
   })
 })
 

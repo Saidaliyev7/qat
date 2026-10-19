@@ -16,6 +16,7 @@ import {
   watch,
 } from '../src'
 import { fade, slide, transition } from '../src/transitions'
+import { keepBranch } from '../src/keep'
 
 const div = template('<div> </div>')
 afterEach(() => {
@@ -295,7 +296,11 @@ describe('§5.8 no async setup', () => {
     async function Bad() {
       return div()
     }
-    expect(() => render(() => component(Bad, {}) as unknown as Node, document.body)).toThrow(/async/)
+    expect(() => component(Bad, {})).toThrow(/async/)
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    render(() => component(Bad, {}) as unknown as Node, document.body)
+    expect(log).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringMatching(/async/) }))
+    log.mockRestore()
   })
 })
 
@@ -316,7 +321,7 @@ describe('§5.9 keep preserves the instance', () => {
       text(scroller.firstChild!, count)
       return el
     }
-    render(() => branch(tab, [() => component(Form, {}), () => div()], { keep: true }), document.body)
+    render(() => keepBranch(tab, [() => component(Form, {}), () => div()]), document.body)
     count.set(3)
     inp.value = 'typed'
     scroller.scrollTop = 40
@@ -346,7 +351,7 @@ describe('§5.9 keep preserves the instance', () => {
       return el
     }
     render(
-      () => branch(() => (show() ? 0 : -1), [() => branch(tab, [() => component(A, {}), () => div()], { keep: true })]),
+      () => branch(() => (show() ? 0 : -1), [() => keepBranch(tab, [() => component(A, {}), () => div()])]),
       document.body,
     )
     tab.set(1)

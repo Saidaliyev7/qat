@@ -1,0 +1,22 @@
+{
+  "name": "@qat/compiler",
+  "version": "0.0.0",
+  "description": "The .qx compiler: extended JSX, blocks, macros and scoped styles to readable ESM.",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node build.mjs && tsc -p tsconfig.json --emitDeclarationOnly"
+  },
+  "dependencies": {
+    "oxc-parser": "^0.154.0"
+  }
+}

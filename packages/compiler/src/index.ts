@@ -1,0 +1,138 @@
+/**
+ * @qat/compiler — compiles `.qx` (SPEC.md) to readable ESM with a source map.
+ *
+ * Pipeline: scan (same-length placeholders for .qx syntax) → oxc parse → block restructuring →
+ * scope analysis → script transforms (macros, references, lints, TS erasure) → JSX codegen → print
+ * (edit-based, so untouched code is copied verbatim) → source map.
+ */
+import { stripTypeScriptTypes } from 'node:module'
+import { parseSync } from 'oxc-parser'
+import { parse } from './ast'
+import { type ComponentMeta, type CompileOptions, Ctx, ENTRY, RESERVED } from './context'
+import { hash, scopeCSS } from './css'
+import { type Diagnostic, DIAGNOSTICS, diag, toJSON } from './diagnostics'
+import { assignBlockRoles, transformJSX } from './jsx'
+import { transformScript } from './macros'
+import { type Code, Printer, type SourceMap, gen, sourceMap } from './printer'
+import { scan } from './scan'
+import { analyze } from './scope'
+
+export { DIAGNOSTICS, RESERVED, ENTRY, toJSON, hash }
+export type { CompileOptions, ComponentMeta, Diagnostic, SourceMap }
+
+export interface CompileResult {
+  /** the compiled module ('' when there are errors) */
+  code: string
+  map: SourceMap | null
+  diagnostics: Diagnostic[]
+  /** scoped CSS of the file's <style>, if any */
+  css: string | null
+  meta: {
+    components: ComponentMeta[]
+    /** import specifiers of the file, and the local names imported from each */
+    imports: { source: string; names: string[]; start: number; end: number }[]
+    /** components used in JSX: local name → occurrences with attributes, for cross-file checks */
+    usages: { name: string; start: number; end: number; events: string[]; binds: string[]; ref: boolean }[]
+  }
+}
+
+export function compile(source: string, options: CompileOptions = {}): CompileResult {
+  const file = options.filename ?? 'input.qx'
+  const scanned = scan(source, file)
+  const parsed = parse(source, scanned, file)
+  const early = [...scanned.diagnostics, ...parsed.diagnostics]
+  const empty: CompileResult['meta'] = { components: [], imports: [], usages: [] }
+  if (early.some((d) => d.severity === 'error')) return { code: '', map: null, diagnostics: early, css: null, meta: empty }
+
+  const program = parsed.program
+  const info = analyze(program)
+  // the printer copies from the source with <style> blanked (block tags and modifiers only occur
+  // inside JSX, which codegen replaces)
+  let printSrc = source
+  for (const st of scanned.styles) printSrc = printSrc.slice(0, st.start) + source.slice(st.start, st.end).replace(/[^\n]/g, ' ') + printSrc.slice(st.end)
+  const printer = new Printer(printSrc, program)
+  const ctx = new Ctx(source, file, program, info, printer, options, scanned)
+  let css: string | null = null
+  if (scanned.styles.length) {
+    const st = scanned.styles[0]
+    ctx.scopeAttr = 'q-' + hash(file)
+    css = scopeCSS(source.slice(st.contentStart, st.contentEnd), ctx.scopeAttr, st.attrs.scope === 'native')
+  }
+
+  assignBlockRoles(ctx)
+  const components = transformScript(ctx)
+  transformJSX(ctx, components)
+  const body = printer.print(program)
+
+  // header: auto-imports (D2), hoisted templates, styles
+  const header: Code = []
+  for (const [entry, names] of ctx.imports) header.push(gen(`import { ${[...names].sort().join(', ')} } from '${entry}'\n`, 0))
+  for (const entry of ctx.sideEffectImports) header.push(gen(`import '${entry}'\n`, 0))
+  if (css !== null) header.push(gen(`import { css as _css$ } from '${ENTRY.style}'\n`, 0))
+  for (const h of ctx.hoisted) header.push(gen(h + '\n', 0))
+  if (css !== null) header.push(gen(`_css$(${JSON.stringify(ctx.scopeAttr)}, ${JSON.stringify(css)})\n`, scanned.styles[0].start))
+  const code: Code = [...header, ...body]
+  let text = code.map((p) => p.text).join('')
+  const diagnostics = [...early, ...ctx.diagnostics]
+
+  // safety net: erase any TypeScript the printer did not (class modifiers, …), keeping positions
+  if (parseSync('out.js', text, { lang: 'js' }).errors.length) {
+    try {
+      text = quiet(() => stripTypeScriptTypes(text, { mode: 'strip' }))
+    } catch (e) {
+      diagnostics.push(diag('QX-TS-UNSUPPORTED', source, file, 0, 0, { what: String((e as Error).message).split('\n')[0] }))
+    }
+  }
+
+  const meta: CompileResult['meta'] = { components: [...ctx.components.values()], imports: importsOf(program), usages: usagesOf(ctx) }
+  const failed = diagnostics.some((d) => d.severity === 'error')
+  return {
+    code: failed && !(options as any).keepOnError ? '' : text,
+    map: failed ? null : sourceMap(code, source, file, file + '.js'),
+    diagnostics,
+    css,
+    meta,
+  }
+}
+
+function quiet<T>(fn: () => T): T {
+  const emit = process.emitWarning
+  process.emitWarning = () => {}
+  try {
+    return fn()
+  } finally {
+    process.emitWarning = emit
+  }
+}
+
+function importsOf(program: any): CompileResult['meta']['imports'] {
+  return program.body
+    .filter((s: any) => s.type === 'ImportDeclaration')
+    .map((s: any) => ({ source: String(s.source.value), names: s.specifiers.map((x: any) => x.local.name), start: s.start, end: s.end }))
+}
+
+function usagesOf(ctx: Ctx): CompileResult['meta']['usages'] {
+  const out: CompileResult['meta']['usages'] = []
+  const visit = (n: any) => {
+    if (!n || typeof n !== 'object') return
+    if (Array.isArray(n)) return n.forEach(visit)
+    if (n.type === 'JSXElement') {
+      const name = n.openingElement.name
+      if (name.type === 'JSXIdentifier' && /^[A-Z]/.test(name.name)) {
+        const attrs = n.openingElement.attributes.filter((a: any) => a.type === 'JSXAttribute')
+        const ns = (k: string) => attrs.filter((a: any) => a.name.type === 'JSXNamespacedName' && a.name.namespace.name === k).map((a: any) => a.name.name.name)
+        out.push({
+          name: name.name,
+          start: name.start,
+          end: name.end,
+          events: ns('on'),
+          binds: ns('bind'),
+          ref: attrs.some((a: any) => a.name.type === 'JSXIdentifier' && a.name.name === 'ref'),
+        })
+      }
+    }
+    for (const k in n) if (k !== 'parent' && typeof n[k] === 'object') visit(n[k])
+  }
+  visit(ctx.program)
+  return out
+}

@@ -8,11 +8,13 @@ afterEach(() => {
 })
 const card = template('<div class="card"><b> </b><button></button></div>')
 
-function UserCard(props: { name: string; userId: string; onSelect: (d: unknown) => void; children?: Node[] }) {
+function UserCard(props: any) {
+  // compiled form of: let emit = emits<{ select: { id: string } }>(); … emit('select', { id: userId })
+  const emit = (type: string, args: unknown[], options?: object) => props['on:' + type]?.apply(options, args)
   const el = card() as Element
   text(el.firstChild!.firstChild!, () => props.name)
-  on(el.lastChild as Element, 'click', () => props.onSelect({ id: props.userId }))
-  if (props.children) el.append(...props.children)
+  on(el.lastChild as Element, 'click', () => emit('select', [{ id: props.userId }]))
+  if (props.children) el.append(...props.children())
   return el
 }
 
@@ -41,14 +43,63 @@ describe('define', () => {
     expect(el.querySelector('b').textContent).toBe('late')
     expect(el.name).toBe('late')
   })
-  it('dispatches CustomEvents for onX props', () => {
+  it('emit dispatches a composed, non-bubbling CustomEvent (A2)', () => {
     const t = tag()
     define(t, UserCard, { props: ['name', 'userId'] })
     document.body.innerHTML = `<div><${t} user-id="42"></${t}></div>`
-    const fn = vi.fn()
-    document.body.firstElementChild!.addEventListener('select', (e) => fn((e as CustomEvent).detail))
+    const onEl = vi.fn()
+    const onParent = vi.fn()
+    const el = document.querySelector(t)!
+    el.addEventListener('select', (e) => onEl((e as CustomEvent).detail, e.bubbles, e.composed))
+    document.body.firstElementChild!.addEventListener('select', onParent)
     ;(document.querySelector(`${t} button`) as HTMLElement).click()
-    expect(fn).toHaveBeenCalledWith({ id: '42' })
+    expect(onEl).toHaveBeenCalledWith({ id: '42' }, false, true)
+    expect(onParent).not.toHaveBeenCalled()
+  })
+  it('emit with { bubbles: true } bubbles; tuple payloads arrive as an array', () => {
+    const t = tag()
+    define(t, (props: any) => {
+      const emit = (type: string, args: unknown[], options?: object) => props['on:' + type]?.apply(options, args)
+      const b = template('<button></button>')() as Element
+      on(b, 'click', () => {
+        emit('pick', [{ n: 1 }], { bubbles: true })
+        emit('pair', ['a', 2])
+      })
+      return b
+    })
+    document.body.innerHTML = `<div><${t}></${t}></div>`
+    const seen: unknown[] = []
+    document.body.firstElementChild!.addEventListener('pick', (e) => seen.push((e as CustomEvent).detail))
+    document.querySelector(t)!.addEventListener('pair', (e) => seen.push((e as CustomEvent).detail))
+    ;(document.querySelector(`${t} button`) as HTMLElement).click()
+    expect(seen).toEqual([{ n: 1 }, ['a', 2]])
+  })
+  it('exposed members become element methods and getters (A7)', () => {
+    const t = tag()
+    define(t, (props: any) => {
+      let n = 1
+      props.ref?.({ bump: () => n++, get count() { return n } })
+      return template('<p></p>')()
+    })
+    const el = document.createElement(t) as any
+    document.body.append(el)
+    expect(el.count).toBe(1)
+    el.bump()
+    expect(el.count).toBe(2)
+  })
+  it('projects slot="x" children into props.slots (A1)', () => {
+    const t = tag()
+    define(t, (props: any) => {
+      const el = template('<section><header></header><main></main></section>')() as Element
+      ;(el.firstChild as Element).append(...(props.slots.header?.() ?? []))
+      ;(el.lastChild as Element).append(...(props.children?.() ?? []))
+      return el
+    })
+    const el = document.createElement(t)
+    el.innerHTML = '<h1 slot="header">Title</h1><p>body</p>'
+    document.body.append(el)
+    expect(el.querySelector('header')!.innerHTML).toBe('<h1>Title</h1>')
+    expect(el.querySelector('main')!.innerHTML).toBe('<p>body</p>')
   })
   it('passes initial light-DOM children as props.children', () => {
     const t = tag()

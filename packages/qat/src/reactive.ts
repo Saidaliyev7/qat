@@ -139,9 +139,14 @@ export function readNode(s: Sig) {
 
 function update(n: Computation) {
   if (n._state === CHECK)
-    for (const s of n._src!) {
-      if ((s as unknown as Computation)._state) update(s as unknown as Computation)
-      if ((n._state as number) === DIRTY) break
+    try {
+      for (const s of n._src!) {
+        if ((s as unknown as Computation)._state) update(s as unknown as Computation)
+        if ((n._state as number) === DIRTY) break
+      }
+    } catch {
+      // a source threw while being checked: run `n`, so the error surfaces in its own run (boundaries)
+      n._state = DIRTY
     }
   if (n._state === DIRTY) run(n)
   else if (n._state === CHECK) n._state = CLEAN
@@ -215,12 +220,24 @@ function lookup(token: unknown, o: Owner | null): unknown {
 /** @internal route an error to the nearest boundary, or rethrow */
 export function handleError(e: unknown, owner: Owner | null): void {
   const h = lookup(ERROR, owner) as ((e: unknown) => void) | undefined
-  if (!h) throw e
-  h(e)
+  if (h) return h(e)
+  RootHandler?.(e)
+  console.error(e)
 }
 
-/** @internal install an error handler on an owner */
-export function onError(owner: Owner, fn: (e: unknown) => void) {
+let RootHandler: ((e: unknown) => void) | undefined
+
+/**
+ * Handle errors no `{try}` boundary caught (including event-handler errors). They reach `fn`, then
+ * `console.error`.
+ * @example onError((e) => report(e))
+ */
+export function onError(fn: (e: unknown) => void): void {
+  RootHandler = fn
+}
+
+/** @internal install an error handler on an owner (a boundary) */
+export function catchErrors(owner: Owner, fn: (e: unknown) => void) {
   runWithOwner(owner, () => provide(ERROR, fn))
 }
 
@@ -438,8 +455,12 @@ export function onMount(fn: () => unknown): void {
   const o = CurrentOwner
   const hook = () =>
     runWithOwner(o, () => {
-      const c = fn()
-      typeof c === 'function' && onCleanup(c as () => void)
+      try {
+        const c = fn()
+        typeof c === 'function' && onCleanup(c as () => void)
+      } catch (e) {
+        handleError(e, o)
+      }
     })
   ;(Hooks || Mounts)?.push(hook) ?? hook()
 }

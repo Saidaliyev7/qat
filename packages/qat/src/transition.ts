@@ -19,13 +19,8 @@ export function transition<P>(el: Element, fn: TransitionFn<P>, params?: P): voi
   const run = (reverse: boolean, done?: () => void) => {
     if (!el.animate) return done && done()
     const c = fn(el, params || ({} as P))
-    const a = el.animate(c.keyframes, {
-      duration: c.duration ?? 200,
-      easing: c.easing,
-      delay: c.delay,
-      direction: reverse ? 'reverse' : 'normal',
-      fill: reverse ? 'forwards' : 'none',
-    })
+    // the config doubles as the options object (animate() ignores its `keyframes` key)
+    const a = el.animate(c.keyframes, { duration: 200, ...c, direction: reverse ? 'reverse' : 'normal', fill: reverse ? 'forwards' : 'none' })
     if (done) a.onfinish = a.oncancel = done
   }
   onMount(() => run(false))
@@ -42,16 +37,13 @@ export const fade: TransitionFn<{ duration?: number; delay?: number; easing?: st
 })
 
 /**
- * Slide height (and vertical padding) from 0.
+ * Slide height from 0 (content is clipped while it runs).
  * @example transition(el, slide, { duration: 300 })
  */
-export const slide: TransitionFn<{ duration?: number; delay?: number; easing?: string }> = (el, p) => {
-  const s = getComputedStyle(el)
-  return {
-    keyframes: [
-      { height: 0, paddingTop: 0, paddingBottom: 0, overflow: 'hidden' },
-      { height: (el as HTMLElement).offsetHeight + 'px', paddingTop: s.paddingTop, paddingBottom: s.paddingBottom, overflow: 'hidden' },
-    ],
-    ...p,
-  }
-}
+export const slide: TransitionFn<{ duration?: number; delay?: number; easing?: string }> = (el, p) => ({
+  keyframes: [
+    { height: 0, overflow: 'hidden' },
+    { height: (el as HTMLElement).offsetHeight + 'px', overflow: 'hidden' },
+  ],
+  ...p,
+})

@@ -1,0 +1,687 @@
+/**
+ * Script transforms (SPEC §2, §3): components and props, macros, reference rewriting (reads,
+ * writes, `u()`), lints, and TypeScript erasure of the common constructs.
+ */
+import { type Node, walk } from './ast'
+import { type ComponentMeta, Ctx, ENTRY, NOT_AVAILABLE, RESERVED_SET } from './context'
+import type { FixSpec } from './diagnostics'
+import { type Code, type Printer, gen } from './printer'
+import { type Binding, patternIds } from './scope'
+
+const FN = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression'])
+const DECL_MACROS = new Set(['state', 'shallow', 'derived', 'load', 'emits'])
+const KNOWN_PURE_CALLEES = new Set(['String', 'Number', 'Boolean', 'structuredClone', 'encodeURIComponent', 'decodeURIComponent', 'parseInt', 'parseFloat', 'isNaN', 'isFinite'])
+const KNOWN_PURE_OBJECTS = new Set(['console', 'JSON', 'Math', 'Array', 'Object', 'Number', 'String', 'Date', 'Intl'])
+const IMPURE_CALLEES = new Set(['fetch', 'alert', 'confirm', 'prompt', 'setTimeout', 'setInterval', 'requestAnimationFrame', 'queueMicrotask'])
+const IMPURE_OBJECTS = new Set(['console', 'localStorage', 'sessionStorage', 'document', 'window', 'navigator', 'history', 'location'])
+
+export interface ComponentInfo {
+  fn: Node
+  meta: ComponentMeta
+  /** name of the props parameter in the output (created on demand) */
+  props: string | null
+  /** statements to insert at the start of the body */
+  prelude: string[]
+}
+
+export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
+  const { printer: p, info } = ctx
+  const parent = (n: Node) => p.parentOf(n)
+  const isMacro = (id: Node, name?: string) =>
+    id?.type === 'Identifier' && RESERVED_SET.has(id.name) && info.refs.get(id) === null && (!name || id.name === name)
+
+  // ---------------------------------------------------------------- reserved names (B5)
+  for (const b of info.bindings) {
+    if (!RESERVED_SET.has(b.name)) continue
+    if (b.name === 'emit' && b.init?.type === 'CallExpression' && isMacro(b.init.callee, 'emits')) continue
+    const how = b.kind === 'import' ? 'imported' : b.kind === 'param' || b.kind === 'catch' || b.kind === 'catch-param' ? 'used as a parameter name' : 'declared'
+    const fixes: FixSpec[] = []
+    if (b.kind === 'import') {
+      const spec = b.decl.specifiers.find((s: Node) => s.local === b.id)
+      const source = String(b.decl.source.value)
+      const alias = b.name + source.replace(/^.*\//, '').replace(/(^|[^a-zA-Z0-9]+)([a-zA-Z0-9])/g, (_: string, __: string, c: string) => c.toUpperCase())
+      if (spec?.type === 'ImportSpecifier' && spec.imported.start === spec.local.start)
+        fixes.push({ message: `import it as \`${alias}\``, edits: [{ start: spec.local.start, end: spec.local.end, text: `${b.name} as ${alias}` }] })
+    } else {
+      const alias = 'my' + b.name[0].toUpperCase() + b.name.slice(1)
+      fixes.push({ message: `rename to \`${alias}\``, edits: [b.id, ...b.references].map((r) => ({ start: r.start, end: r.end, text: alias })) })
+    }
+    ctx.error('QX-RESERVED', b.id, { name: b.name, how }, fixes)
+  }
+
+  // ---------------------------------------------------------------- components
+  const components = new Map<Node, ComponentInfo>()
+  const exportsOf = exportedNames(ctx)
+  walk(ctx.program, (n, par) => {
+    if (!FN.has(n.type)) return
+    const name = componentName(n, par)
+    if (!name || !(name === 'default' ? returnsJSX(n) : /^[A-Z]/.test(name) && returnsJSX(n))) return
+    const binding = n.id ? info.decls.get(n.id) : par?.type === 'VariableDeclarator' ? info.decls.get(par.id) : null
+    const exported = par?.type === 'ExportDefaultDeclaration' ? 'default' : binding ? (exportsOf.get(binding) ?? null) : null
+    const meta: ComponentMeta = { name, exported, props: [], emits: null, hasEmits: false, hasExpose: false }
+    components.set(n, { fn: n, meta, props: null, prelude: [] })
+    ctx.components.set(n, meta)
+    if (n.async) ctx.error('QX-ASYNC-SETUP', { start: n.start, end: n.start + 5 })
+  })
+
+  const enclosingFn = (n: Node): Node | null => {
+    for (let x = parent(n); x; x = parent(x)) if (FN.has(x.type)) return x
+    return null
+  }
+  const componentOf = (n: Node): ComponentInfo | null => {
+    const f = enclosingFn(n)
+    return f ? (components.get(f) ?? null) : null
+  }
+  const propsName = (c: ComponentInfo): string => {
+    if (c.props) return c.props
+    c.props = ctx.local('props')
+    const fn = c.fn
+    // add the parameter
+    const open = ctx.src.indexOf('(', fn.type === 'ArrowFunctionExpression' ? fn.start : (fn.id?.end ?? fn.start))
+    if (fn.type === 'ArrowFunctionExpression' && ctx.src[fn.start] !== '(' && !fn.params.length) {
+      // `async x =>` is impossible here; plain arrows always have parens when they have no params
+    }
+    const name = c.props
+    p.replace(fn, (pr) => {
+      const out: Code = pr.slice(fn.start, open + 1, fn)
+      out.push(gen(name, open))
+      out.push(...pr.slice(open + 1, fn.end, fn))
+      return out
+    })
+    return name
+  }
+
+  // ---------------------------------------------------------------- props (SPEC §2)
+  for (const c of components.values()) {
+    const param = c.fn.params[0] as Node | undefined
+    if (!param) continue
+    if (param.type === 'Identifier') {
+      c.props = param.name
+      const b = info.decls.get(param)
+      if (b) b.role = undefined
+      for (const r of b?.references ?? []) checkPropMutation(r)
+      continue
+    }
+    const pattern = param.type === 'AssignmentPattern' ? param.left : param
+    if (pattern.type !== 'ObjectPattern') {
+      ctx.error('QX-MACRO-ARGS', param, { name: c.meta.name, expected: 'a props object (destructure it with { … })' })
+      continue
+    }
+    const name = (c.props = ctx.local('props'))
+    p.replace(param, name)
+    const top: string[] = []
+    const visitPattern = (pat: Node, path: { key: string; fallback: Node | null }[]) => {
+      for (const prop of pat.properties) {
+        if (prop.type === 'RestElement') {
+          if (path.length) {
+            ctx.error('QX-MACRO-ARGS', prop, { name: '...rest', expected: 'only at the top level of the props pattern' })
+            continue
+          }
+          const restId = prop.argument
+          const keys = pat.properties.filter((x: Node) => x.type === 'Property').map((x: Node) => JSON.stringify(keyName(x)))
+          c.prelude.push(`const ${restId.name} = ${ctx.use(ENTRY.props, 'splitProps')}(${name}, [${keys.join(', ')}])[1]`)
+          continue
+        }
+        if (prop.computed) {
+          ctx.error('QX-MACRO-ARGS', prop.key, { name: 'props', expected: 'plain property names in the destructuring pattern' })
+          continue
+        }
+        const key = keyName(prop)
+        if (!path.length) top.push(key)
+        let value = prop.value as Node
+        let fallback: Node | null = null
+        if (value.type === 'AssignmentPattern') {
+          fallback = value.right
+          value = value.left
+        }
+        const seg = [...path, { key, fallback }]
+        if (value.type === 'Identifier') {
+          const b = info.decls.get(value)
+          if (b) {
+            b.role = { type: 'prop', path: seg.map((s) => s.key), fallback, props: name }
+            ;(b as any).segments = seg
+          }
+        } else if (value.type === 'ObjectPattern') visitPattern(value, seg)
+        else ctx.error('QX-MACRO-ARGS', value, { name: 'props', expected: 'object destructuring (array patterns are not supported)' })
+      }
+    }
+    visitPattern(pattern, [])
+    c.meta.props = top
+  }
+
+  function checkPropMutation(r: Node) {
+    const par = parent(r)
+    if (par?.type === 'MemberExpression' && par.object === r) {
+      const gp = parent(par)
+      if ((gp?.type === 'AssignmentExpression' && gp.left === par) || (gp?.type === 'UpdateExpression' && gp.argument === par))
+        ctx.error('QX-PROP-ASSIGN', par, { name: ctx.src.slice(par.start, par.end) })
+    }
+  }
+
+  // ---------------------------------------------------------------- declaration macros
+  const statementOf = (n: Node): Node => {
+    let x = n
+    while (parent(x) && !/Statement$|Declaration$/.test(x.type)) x = parent(x)!
+    return x
+  }
+  /** "top" placement: a direct statement of the program (possibly exported) or of a component body */
+  const placement = (n: Node): 'module' | 'component' | 'nested' => {
+    const stmt = statementOf(n)
+    let holder = parent(stmt)
+    if (holder?.type === 'ExportNamedDeclaration') holder = parent(holder)
+    if (holder?.type === 'Program') return 'module'
+    if (holder?.type === 'BlockStatement' && components.has(parent(holder)!)) return 'component'
+    return 'nested'
+  }
+  const insideComponent = (n: Node): ComponentInfo | null => componentOf(n)
+
+  walk(ctx.program, (n) => {
+    if (n.type !== 'VariableDeclaration') return
+    const macroDecls = n.declarations.filter((d: Node) => d.init?.type === 'CallExpression' && isMacro(d.init.callee) && DECL_MACROS.has(d.init.callee.name))
+    if (!macroDecls.length) return
+    for (const d of macroDecls) declarationMacro(d)
+    if (macroDecls.length === n.declarations.length && n.kind !== 'const') {
+      const kindLen = n.kind.length
+      p.replace(n, (pr) => [gen('const', n.start), ...pr.slice(n.start + kindLen, n.end, n)])
+    }
+  })
+
+  function declarationMacro(d: Node) {
+    const call = d.init as Node
+    const name = call.callee.name as string
+    if (d.id.type !== 'Identifier') return ctx.error('QX-MACRO-DECL', d.id, { name })
+    const where = placement(d)
+    const comp = insideComponent(d)
+    if (name === 'emits' ? where !== 'component' : where === 'nested')
+      return ctx.error('QX-MACRO-PLACEMENT', call.callee, { name, where: name === 'emits' ? 'directly in a component body' : 'at module top level or directly in a component body' })
+    const b = info.decls.get(d.id)!
+    const args = call.arguments as Node[]
+    stripTypeArgs(call)
+    if (name === 'state' || name === 'shallow') {
+      if (args.length > 1) ctx.error('QX-MACRO-ARGS', call, { name, expected: 'one initial value' })
+      const init = args[0]
+      const deep = name === 'state' && !!init && !isPrimitiveLiteral(init)
+      b.role = { type: 'state', deep, collections: !!init && isCollection(init) }
+      const signal = ctx.core('signal')
+      p.replace(call, (pr) => {
+        if (!init) return [gen(signal + '()', call.start)]
+        const v = pr.print(init)
+        return deep ? [gen(`${signal}(${ctx.use(ENTRY.deep, 'deep')}(`, call.start), ...v, gen('))', call.end)] : [gen(signal + '(', call.start), ...v, gen(')', call.end)]
+      })
+      if (b.role.collections) ctx.sideEffectImports.add(ENTRY.collections)
+    } else if (name === 'derived') {
+      if (args.length !== 1) ctx.error('QX-MACRO-ARGS', call, { name, expected: 'one expression: derived(a + b)' })
+      b.role = { type: 'derived' }
+      const computed = ctx.core('computed')
+      if (args[0]) {
+        checkPure(args[0])
+        p.replace(call, (pr) => [gen(computed + '(() => ', call.start), ...pr.print(args[0]), gen(')', call.end)])
+      }
+    } else if (name === 'load') {
+      b.role = { type: 'load' }
+      const createLoad = ctx.use(ENTRY.load, 'createLoad')
+      p.replace(call.callee, createLoad)
+    } else if (name === 'emits') {
+      const events = emitsType(call)
+      b.role = { type: 'emit', events }
+      if (comp) {
+        comp.meta.hasEmits = true
+        comp.meta.emits = events
+        const props = propsName(comp)
+        p.replace(call, `(type, args, options) => ${props}['on:' + type]?.apply(options, args)`)
+      }
+    }
+  }
+
+  function emitsType(call: Node): Map<string, boolean> | null {
+    const t = call.typeArguments?.params?.[0]
+    if (!t || t.type !== 'TSTypeLiteral') return null
+    const m = new Map<string, boolean>()
+    for (const member of t.members) {
+      if (member.type !== 'TSPropertySignature') return null
+      const k = member.key.type === 'Identifier' ? member.key.name : String(member.key.value)
+      m.set(k, member.typeAnnotation?.typeAnnotation?.type === 'TSTupleType')
+    }
+    return m
+  }
+
+  function checkPure(e: Node) {
+    walk(e, (n) => {
+      let what = ''
+      if (n.type === 'AssignmentExpression') what = 'an assignment'
+      else if (n.type === 'UpdateExpression') what = `\`${n.operator}\``
+      else if (n.type === 'UnaryExpression' && n.operator === 'delete') what = '`delete`'
+      else if (n.type === 'CallExpression') {
+        const c = n.callee
+        if (c.type === 'Identifier' && IMPURE_CALLEES.has(c.name) && info.refs.get(c) === null) what = `a call to ${c.name}()`
+        else if (c.type === 'MemberExpression' && c.object.type === 'Identifier' && IMPURE_OBJECTS.has(c.object.name) && info.refs.get(c.object) === null)
+          what = `a call to ${ctx.src.slice(c.start, c.end)}()`
+        else if (c.type === 'MemberExpression' && !c.computed && c.property.name === 'set' && c.object.type === 'Identifier') what = 'a state write'
+      }
+      if (what) ctx.error('QX-DERIVED-IMPURE', n, { what })
+    })
+  }
+
+  // ---------------------------------------------------------------- statement macros
+  walk(ctx.program, (n) => {
+    if (n.type !== 'CallExpression') return
+    const callee = n.callee as Node
+    // emit('x', …) calls
+    if (callee.type === 'Identifier') {
+      const b = info.refs.get(callee)
+      if (b?.role?.type === 'emit') return void emitCall(n, b)
+    }
+    if (!isMacro(callee)) return
+    const name = callee.name as string
+    const par = parent(n)
+    if (DECL_MACROS.has(name)) {
+      if (!(par?.type === 'VariableDeclarator' && par.init === n)) ctx.error('QX-MACRO-DECL', n, { name })
+      return
+    }
+    if (NOT_AVAILABLE.has(name) || name === 'transition') return ctx.error('QX-NOT-AVAILABLE', callee, { name: name + '()' })
+    const args = n.arguments as Node[]
+    const comp = insideComponent(n)
+    const nestedFn = enclosingFn(n) && !comp
+    const needComponent = (what: string) => {
+      if (!comp) ctx.error('QX-MACRO-PLACEMENT', callee, { name, where: what })
+      return !!comp
+    }
+    switch (name) {
+      case 'effect':
+      case 'watch':
+        if (nestedFn) return ctx.error('QX-MACRO-PLACEMENT', callee, { name, where: 'in a component body or at module top level' })
+        if (name === 'effect') {
+          if (args.length !== 1) return ctx.error('QX-MACRO-ARGS', n, { name, expected: 'one function: effect(() => …)' })
+          ctx.core('effect')
+        } else {
+          if (args.length !== 2) return ctx.error('QX-MACRO-ARGS', n, { name, expected: 'a source and a callback: watch(x, (now, before) => …)' })
+          const w = ctx.core('watch')
+          p.replace(n, (pr) => [gen(w + '(() => ', n.start), ...pr.print(args[0]), gen(', ', args[0].end), ...pr.print(args[1]), gen(')', n.end)])
+        }
+        return
+      case 'mount':
+      case 'unmount':
+      case 'idle': {
+        if (!needComponent('in a component body')) return
+        if (args.length !== 1) return ctx.error('QX-MACRO-ARGS', n, { name, expected: `one function: ${name}(() => …)` })
+        if (name === 'idle') {
+          const onMount = ctx.core('onMount')
+          p.replace(n, (pr) => [gen(onMount + '(() => requestIdleCallback(', n.start), ...pr.print(args[0]), gen('))', n.end)])
+        } else p.replace(callee, ctx.core(name === 'mount' ? 'onMount' : 'onCleanup'))
+        return
+      }
+      case 'provide':
+        if (!needComponent('in a component body')) return
+        ctx.core('provide')
+        return
+      case 'inject':
+      case 'untrack':
+      case 'batch':
+        ctx.core(name)
+        return
+      case 'raw':
+        ctx.use(ENTRY.deep, 'raw')
+        return
+      case 'ref': {
+        const a = args[0]
+        const b = a?.type === 'Identifier' ? info.refs.get(a) : null
+        if (args.length !== 1 || !b || !b.role || !['state', 'derived', 'load'].includes(b.role.type)) return ctx.error('QX-REF-TARGET', n, { name: a ? ctx.src.slice(a.start, a.end) : '' })
+        p.replace(n, a.name)
+        return
+      }
+      case 'expose': {
+        if (!needComponent('in a component body')) return
+        if (args.length !== 1) return ctx.error('QX-MACRO-ARGS', n, { name, expected: 'one object: expose({ focus })' })
+        comp!.meta.hasExpose = true
+        const props = propsName(comp!)
+        p.replace(n, (pr) => [gen(props + '.ref?.(', n.start), ...pr.print(args[0]), gen(')', n.end)])
+        return
+      }
+      case 'emit':
+        return ctx.error('QX-EMIT-NO-EMITS', callee)
+      case 'emits':
+        return
+    }
+  })
+
+  function emitCall(n: Node, b: Binding) {
+    const role = b.role as { type: 'emit'; events: Map<string, boolean> | null }
+    const args = n.arguments as Node[]
+    const ev = args[0]
+    const evName = ev?.type === 'Literal' && typeof ev.value === 'string' ? ev.value : null
+    if (role.events && evName !== null && !role.events.has(evName)) ctx.error('QX-EMIT-UNDECLARED', ev, { name: evName })
+    const tuple = evName !== null && role.events ? role.events.get(evName) : undefined
+    // payload args: tuple events take all; single-payload events take one, then an optional options object
+    const payload = tuple === false ? args.slice(1, 2) : args.slice(1)
+    const options = tuple === false ? args[2] : undefined
+    p.replace(n, (pr) => {
+      const out: Code = [gen(b.name + '(', n.start)]
+      if (ev) out.push(...pr.print(ev))
+      out.push(gen(', [', ev ? ev.end : n.start))
+      payload.forEach((a, i) => {
+        if (i) out.push(gen(', ', a.start))
+        out.push(...pr.print(a))
+      })
+      out.push(gen(']', n.end))
+      if (options) out.push(gen(', ', options.start), ...pr.print(options))
+      out.push(gen(')', n.end))
+      return out
+    })
+  }
+
+  // ---------------------------------------------------------------- await in setup (§5.8)
+  walk(ctx.program, (n) => {
+    if (n.type === 'AwaitExpression' && components.has(enclosingFn(n)!)) ctx.error('QX-ASYNC-SETUP', n)
+  })
+
+  // ---------------------------------------------------------------- reactive regions (B1)
+  const regions: [number, number][] = []
+  walk(ctx.program, (n) => {
+    if (n.type === 'JSXExpressionContainer' && n.expression.type !== 'JSXEmptyExpression') regions.push([n.expression.start, n.expression.end])
+    else if (n.type === 'JSXSpreadAttribute' || n.type === 'JSXSpreadChild') regions.push([n.start, n.end])
+    else if (n.type === 'QxBranch' && n.test) regions.push([n.test.start, n.test.end])
+    else if (n.type === 'QxFor') regions.push([n.iterable.start, n.iterable.end])
+    else if (n.type === 'QxSwitch') regions.push([n.discriminant.start, n.discriminant.end])
+    else if (n.type === 'CallExpression' && isMacro(n.callee) && n.arguments[0] && ['derived', 'effect', 'watch'].includes(n.callee.name))
+      regions.push([n.arguments[0].start, n.arguments[0].end])
+  })
+  const reactive = (id: Node) => regions.some(([a, b]) => id.start >= a && id.end <= b)
+
+  // ---------------------------------------------------------------- references
+  for (const [id, b] of info.refs) {
+    if (id.type !== 'Identifier') continue
+    const par = parent(id)
+    if (par?.type === 'ExportSpecifier') continue
+    if (b?.role) rewrite(id, b, par)
+    else if (b && reactive(id) && mayBeSignal(b) && !isCalleeOrTarget(id, par)) wrapU(id, par)
+    // lints on call arguments
+    // the closure rule only bites in plain setup code: reactive positions and closures re-read anyway
+    if (par?.type === 'CallExpression' && par.arguments.includes(id) && b?.role && ['state', 'derived', 'load'].includes(b.role.type) && !reactive(id) && setupLevel(par))
+      lintArg(id, b, par)
+  }
+
+  /** is `n` evaluated directly by setup (component body or module top), not inside a nested closure? */
+  function setupLevel(n: Node) {
+    const f = enclosingFn(n)
+    return !f || components.has(f)
+  }
+
+  function isCalleeOrTarget(id: Node, par: Node | null) {
+    if (!par) return false
+    if ((par.type === 'CallExpression' || par.type === 'NewExpression') && par.callee === id) return true
+    if (par.type === 'TaggedTemplateExpression' && par.tag === id) return true
+    if (par.type === 'AssignmentExpression' && par.left === id) return true
+    if (par.type === 'UpdateExpression') return true
+    if (par.type === 'UnaryExpression' && par.operator === 'delete') return true
+    return false
+  }
+
+  function mayBeSignal(b: Binding): boolean {
+    if (b.kind === 'function' || b.kind === 'class') return false
+    if (b.kind === 'import') {
+      const src = String(b.decl.source?.value ?? '')
+      return !(src === 'qat' || src.startsWith('qat/') || src.startsWith('@qat/'))
+    }
+    if (b.kind === 'const' && b.init) {
+      const t = b.init.type
+      if (/Literal$/.test(t) || ['ArrowFunctionExpression', 'FunctionExpression', 'ClassExpression', 'ObjectExpression', 'ArrayExpression', 'JSXElement', 'NewExpression'].includes(t)) return false
+    }
+    if (b.kind === 'param' && components.has(b.decl)) return false
+    // {for} items/indices and {catch} errors compile by role (accessors) or are plain values (SPEC §3)
+    if (b.kind === 'for-item' || b.kind === 'for-index' || b.kind === 'catch-param') return false
+    return true
+  }
+
+  function wrapU(id: Node, par: Node | null) {
+    const u = ctx.core('u')
+    if (par?.type === 'Property' && par.shorthand && p.parentOf(par)?.type === 'ObjectExpression') p.replace(par, `${id.name}: ${u}(${id.name})`)
+    else p.replace(id, `${u}(${id.name})`)
+  }
+
+  function lintArg(id: Node, b: Binding, call: Node) {
+    const callee = call.callee as Node
+    const calleeText = ctx.src.slice(callee.start, callee.end)
+    const root = callee.type === 'MemberExpression' ? rootObject(callee) : callee
+    if (root.type === 'Identifier' && (isMacro(root) || (info.refs.get(root) === null && (KNOWN_PURE_CALLEES.has(root.name) || KNOWN_PURE_OBJECTS.has(root.name))))) return
+    if (suppressed(id.start, 'reactive-arg')) return
+    const rb = root.type === 'Identifier' ? info.refs.get(root) : null
+    if (b.role?.type === 'state' && b.role.deep && rb?.kind === 'import') {
+      const src = String(rb.decl.source.value)
+      if (!src.startsWith('.') && !src.startsWith('/') && !(src === 'qat' || src.startsWith('qat/') || src.startsWith('@qat/'))) {
+        if (!suppressed(id.start, 'proxy-escape'))
+          ctx.error('QX-PROXY-ESCAPE', id, { name: id.name, callee: calleeText, source: src }, [{ message: `pass raw(${id.name})`, edits: [{ start: id.start, end: id.end, text: `raw(${id.name})` }] }])
+        return
+      }
+    }
+    ctx.error('QX-REACTIVE-ARG', id, { name: id.name, callee: calleeText }, [
+      { message: `pass the signal: ref(${id.name})`, edits: [{ start: id.start, end: id.end, text: `ref(${id.name})` }] },
+      { message: `pass a getter: () => ${id.name}`, edits: [{ start: id.start, end: id.end, text: `() => ${id.name}` }] },
+    ])
+  }
+
+  function suppressed(at: number, rule: string): boolean {
+    const lineStart = ctx.src.lastIndexOf('\n', at - 1) + 1
+    const prevStart = ctx.src.lastIndexOf('\n', lineStart - 2) + 1
+    const lineEnd = ctx.src.indexOf('\n', at)
+    const text = ctx.src.slice(prevStart, lineEnd < 0 ? undefined : lineEnd)
+    return text.includes('qat-ignore ' + rule)
+  }
+
+  function rewrite(id: Node, b: Binding, par: Node | null) {
+    const role = b.role!
+    const isWrite = (par?.type === 'AssignmentExpression' && par.left === id) || par?.type === 'UpdateExpression'
+    if (par && (par.type === 'ArrayPattern' || par.type === 'ObjectPattern' || (par.type === 'Property' && p.parentOf(par)?.type === 'ObjectPattern') || par.type === 'AssignmentPattern' && par.left === id)) {
+      if (role.type !== 'prop') ctx.error('QX-MACRO-ARGS', id, { name: id.name, expected: 'direct assignment: destructuring assignment to state is not supported' })
+      return
+    }
+    if (isWrite) {
+      if (role.type === 'state') return writeState(id, b, par!)
+      if (role.type === 'prop') return ctx.error('QX-PROP-ASSIGN', par!, { name: id.name })
+      return ctx.error('QX-DERIVED-ASSIGN', par!, { name: id.name })
+    }
+    if (role.type === 'emit') return
+    if (role.type === 'load') {
+      if (par?.type === 'MemberExpression' && par.object === id && !par.computed && ['loading', 'data', 'error'].includes(par.property.name))
+        p.replace(par, `${id.name}.${par.property.name}()`)
+      return
+    }
+    const read = () => ctx.read(b)
+    if (par?.type === 'Property' && par.shorthand && p.parentOf(par)?.type === 'ObjectExpression') p.replace(par, () => [gen(`${id.name}: ${read()}`, par.start)])
+    else p.replace(id, () => [gen(read(), id.start)])
+  }
+
+  function writeState(id: Node, b: Binding, par: Node) {
+    const role = b.role as { type: 'state'; deep: boolean }
+    const x = id.name
+    const wrap = (v: Code): Code => (role.deep ? [gen(ctx.use(ENTRY.deep, 'deep') + '(', par.start), ...v, gen(')', par.end)] : v)
+    if (par.type === 'UpdateExpression') {
+      const op = par.operator === '++' ? '+' : '-'
+      const statement = p.parentOf(par)?.type === 'ExpressionStatement'
+      const set = `${x}.set(${x}() ${op} 1)`
+      p.replace(par, statement ? set : par.prefix ? `(${set}, ${x}())` : `(${set}, ${x}() ${op === '+' ? '-' : '+'} 1)`)
+      return
+    }
+    const right = par.right as Node
+    if (role.deep === false && isCollection(right)) {
+      /* shallow: nothing */
+    } else if (isCollection(right)) ctx.sideEffectImports.add(ENTRY.collections)
+    const op = par.operator as string
+    p.replace(par, (pr) => {
+      const v = pr.print(right)
+      if (op === '=') return [gen(`${x}.set(`, par.start), ...wrap(v), gen(')', par.end)]
+      if (op === '||=' || op === '&&=' || op === '??=') return [gen(`${x}() ${op.slice(0, -1)} ${x}.set(`, par.start), ...wrap(v), gen(')', par.end)]
+      return [gen(`${x}.set(${x}() ${op.slice(0, -1)} (`, par.start), ...v, gen('))', par.end)]
+    })
+  }
+
+  // ---------------------------------------------------------------- props: preludes, Comp.props
+  for (const c of components.values()) {
+    const body = c.fn.body as Node
+    if (c.prelude.length) {
+      const lines = c.prelude.join('\n')
+      if (body.type === 'BlockStatement')
+        p.replace(body, (pr) => [gen('{\n' + lines, body.start), ...pr.slice(body.start + 1, body.end, body)])
+      else p.replace(body, (pr) => [gen(`{\n${lines}\nreturn `, body.start), ...pr.print(body), gen('\n}', body.end)])
+    }
+    if (c.meta.props.length && c.meta.name !== 'default') {
+      const stmt = statementOf(c.fn)
+      const list = `${c.meta.name}.props = ${JSON.stringify(c.meta.props)}`
+      const prev = p.hasReplacement(stmt)
+      if (!prev) p.replace(stmt, (pr) => [...pr.slice(stmt.start, stmt.end, stmt), gen('\n' + list, stmt.end)])
+    }
+  }
+
+  stripTypes(ctx, p)
+  return components
+
+  // ---------------------------------------------------------------- helpers
+  function stripTypeArgs(call: Node) {
+    if (call.typeArguments) p.replace(call.typeArguments, '')
+  }
+}
+
+function keyName(prop: Node): string {
+  return prop.key.type === 'Identifier' ? prop.key.name : String(prop.key.value)
+}
+
+function rootObject(m: Node): Node {
+  let x = m
+  while (x.type === 'MemberExpression') x = x.object
+  return x
+}
+
+export function isPrimitiveLiteral(n: Node): boolean {
+  if (n.type === 'Literal') return n.value !== null && typeof n.value !== 'object'
+  if (n.type === 'TemplateLiteral') return n.expressions.length === 0
+  if (n.type === 'UnaryExpression' && (n.operator === '-' || n.operator === '+')) return n.argument.type === 'Literal' && typeof n.argument.value === 'number'
+  if (n.type === 'Identifier') return n.name === 'undefined'
+  if (n.type === 'TSAsExpression' || n.type === 'TSSatisfiesExpression') return isPrimitiveLiteral(n.expression)
+  return false
+}
+
+function isCollection(n: Node): boolean {
+  if (n.type === 'TSAsExpression' || n.type === 'TSSatisfiesExpression') return isCollection(n.expression)
+  return n.type === 'NewExpression' && n.callee.type === 'Identifier' && (n.callee.name === 'Map' || n.callee.name === 'Set')
+}
+
+function componentName(fn: Node, par: Node | null): string | null {
+  if (fn.id) return fn.id.name
+  if (par?.type === 'VariableDeclarator' && par.id.type === 'Identifier') return par.id.name
+  if (par?.type === 'ExportDefaultDeclaration') return 'default'
+  return null
+}
+
+/** does the function (not nested functions) return JSX or null? */
+export function returnsJSX(fn: Node): boolean {
+  const isJSX = (e: Node | null): boolean => {
+    if (!e) return false
+    switch (e.type) {
+      case 'JSXElement':
+      case 'JSXFragment':
+        return true
+      case 'ParenthesizedExpression':
+        return isJSX(e.expression)
+      case 'SequenceExpression':
+        return e.expressions.some(isJSX)
+      case 'ConditionalExpression':
+        return isJSX(e.consequent) || isJSX(e.alternate)
+      case 'LogicalExpression':
+        return isJSX(e.right) || isJSX(e.left)
+      case 'Literal':
+        return e.value === null
+    }
+    return false
+  }
+  if (fn.body.type !== 'BlockStatement') return isJSX(fn.body) && fn.body.type !== 'Literal'
+  let found = false
+  let any = false
+  walk(fn.body, (n) => {
+    if (n !== fn.body && FN.has(n.type)) return false
+    if (n.type === 'ReturnStatement' && n.argument) {
+      if (isJSX(n.argument)) {
+        if (n.argument.type !== 'Literal') any = true
+        found = true
+      }
+    }
+  })
+  return found && any
+}
+
+function exportedNames(ctx: Ctx): Map<Binding, string> {
+  const m = new Map<Binding, string>()
+  for (const s of ctx.program.body as Node[]) {
+    if (s.type === 'ExportNamedDeclaration') {
+      if (s.declaration) {
+        const d = s.declaration
+        const ids: Node[] = d.type === 'VariableDeclaration' ? d.declarations.flatMap((x: Node) => patternIds(x.id)) : d.id ? [d.id] : []
+        for (const id of ids) {
+          const b = ctx.info.decls.get(id)
+          if (b) m.set(b, id.name)
+        }
+      } else if (!s.source)
+        for (const sp of s.specifiers) {
+          const b = ctx.info.refs.get(sp.local)
+          if (b) m.set(b, sp.exported.name ?? sp.exported.value)
+        }
+    } else if (s.type === 'ExportDefaultDeclaration' && s.declaration.type === 'Identifier') {
+      const b = ctx.info.refs.get(s.declaration)
+      if (b) m.set(b, 'default')
+    }
+  }
+  return m
+}
+
+// ------------------------------------------------------------------ TypeScript erasure
+
+const TS_EXPR = new Set(['TSAsExpression', 'TSSatisfiesExpression', 'TSNonNullExpression', 'TSTypeAssertion', 'TSInstantiationExpression'])
+const TS_DECL = new Set(['TSInterfaceDeclaration', 'TSTypeAliasDeclaration', 'TSDeclareFunction'])
+
+function stripTypes(ctx: Ctx, p: Printer) {
+  walk(ctx.program, (n, par) => {
+    if (TS_EXPR.has(n.type)) {
+      if (!p.hasReplacement(n)) p.replace(n, (pr) => pr.print(n.expression))
+      return
+    }
+    if (TS_DECL.has(n.type) || (n.type === 'VariableDeclaration' && n.declare) || (n.type === 'ClassDeclaration' && n.declare) || (n.type === 'TSModuleDeclaration' && n.declare)) {
+      p.replace(par?.type === 'ExportNamedDeclaration' ? par : n, '')
+      return false
+    }
+    if (n.type === 'TSEnumDeclaration') return void ctx.error('QX-TS-UNSUPPORTED', n, { what: '`enum`' })
+    if (n.type === 'TSModuleDeclaration') return void ctx.error('QX-TS-UNSUPPORTED', n, { what: '`namespace`' })
+    if (n.type === 'TSParameterProperty') return void ctx.error('QX-TS-UNSUPPORTED', n, { what: 'a constructor parameter property' })
+    if (n.type === 'ImportDeclaration') {
+      if (n.importKind === 'type') return void p.replace(n, '')
+      const kept = n.specifiers.filter((s: Node) => s.importKind !== 'type')
+      if (kept.length !== n.specifiers.length) {
+        if (!kept.length) return void p.replace(n, '')
+        p.replace(n, () => [gen(importText(ctx, n, kept), n.start)])
+      }
+      return false
+    }
+    if (n.type === 'ExportNamedDeclaration' && !n.declaration) {
+      if (n.exportKind === 'type') return void p.replace(n, '')
+      const kept = n.specifiers.filter((s: Node) => s.exportKind !== 'type')
+      if (kept.length !== n.specifiers.length)
+        p.replace(n, kept.length ? `export { ${kept.map((s: Node) => ctx.src.slice(s.start, s.end)).join(', ')} }${n.source ? ' from ' + ctx.src.slice(n.source.start, n.source.end) : ''}` : '')
+      return false
+    }
+    if (n.type === 'ExportAllDeclaration' && n.exportKind === 'type') return void p.replace(n, '')
+    if (n.type === 'Identifier' && (n.typeAnnotation || n.optional) && par && !(par.type === 'MemberExpression' || par.type === 'Property' && par.key === n)) {
+      if (!p.hasReplacement(n) && ctx.info.decls.has(n)) p.replace(n, n.name)
+      else if (n.typeAnnotation && !p.hasReplacement(n)) p.replace(n.typeAnnotation, '')
+      return false
+    }
+    for (const k of ['typeAnnotation', 'returnType', 'typeParameters', 'typeArguments', 'superTypeArguments']) {
+      const t = n[k]
+      if (t && typeof t === 'object' && t.type && !p.hasReplacement(t)) p.replace(t, '')
+    }
+  })
+}
+
+function importText(ctx: Ctx, n: Node, kept: Node[]): string {
+  const def = kept.find((s) => s.type === 'ImportDefaultSpecifier')
+  const ns = kept.find((s) => s.type === 'ImportNamespaceSpecifier')
+  const named = kept.filter((s) => s.type === 'ImportSpecifier').map((s) => ctx.src.slice(s.start, s.end).replace(/^type\s+/, ''))
+  const parts = [def && def.local.name, ns && ctx.src.slice(ns.start, ns.end), named.length && `{ ${named.join(', ')} }`].filter(Boolean)
+  return `import ${parts.join(', ')} from ${ctx.src.slice(n.source.start, n.source.end)}`
+}

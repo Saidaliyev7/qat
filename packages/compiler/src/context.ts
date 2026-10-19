@@ -1,0 +1,159 @@
+/** Shared compile state: printer, scopes, auto-imports, hoisted templates, diagnostics. */
+import type { Node } from './ast'
+import type { Diagnostic, FixSpec } from './diagnostics'
+import { diag } from './diagnostics'
+import { type Code, Printer, gen } from './printer'
+import type { ScanResult } from './scan'
+import type { Binding, ScopeInfo } from './scope'
+
+/** Reserved compiler globals in .qx/.qx.ts files (fix prompt B5). */
+export const RESERVED = [
+  'state', 'derived', 'load', 'effect', 'watch', 'mount', 'unmount', 'idle', 'visible', 'resize', 'lazy', 'emits', 'emit', 'expose',
+  'provide', 'inject', 'raw', 'shallow', 'ref', 'untrack', 'batch', 'defer', 'transition',
+] as const
+export const RESERVED_SET = new Set<string>(RESERVED)
+/** reserved for later phases */
+export const NOT_AVAILABLE = new Set(['visible', 'resize', 'lazy', 'defer'])
+
+/** runtime entry points (DECISIONS D1/D2) */
+export const ENTRY = {
+  core: 'qat',
+  deep: 'qat/deep',
+  collections: 'qat/deep/collections',
+  boundary: 'qat/boundary',
+  transition: 'qat/transition',
+  element: 'qat/element',
+  props: 'qat/props',
+  portal: 'qat/portal',
+  dynamic: 'qat/dynamic',
+  style: 'qat/style',
+  load: '@qat/load',
+} as const
+
+export interface ComponentMeta {
+  name: string
+  /** export name ('default' for a default export), or null */
+  exported: string | null
+  /** destructured top-level prop names */
+  props: string[]
+  /** declared events (name → is tuple), null when emits<…>() has a non-literal type */
+  emits: Map<string, boolean> | null
+  hasEmits: boolean
+  hasExpose: boolean
+}
+
+export interface CompileOptions {
+  /** used in diagnostics, the source map and the style hash */
+  filename?: string
+  /** dev build: extra runtime checks (children inserted once) */
+  dev?: boolean
+  /** lint settings from package.json#qat.lint, e.g. { 'reactive-arg': 'off' } */
+  lint?: Record<string, 'off' | 'warn' | 'error'>
+}
+
+export class Ctx {
+  readonly diagnostics: Diagnostic[] = []
+  readonly imports = new Map<string, Set<string>>()
+  readonly sideEffectImports = new Set<string>()
+  readonly hoisted: string[] = []
+  readonly components = new Map<Node, ComponentMeta>()
+  /** binding names treated as plain values while printing a sub-tree (e.g. the item in a key fn) */
+  readonly plain = new Set<Binding>()
+  /** file has a <style>: the scope attribute to put on every element */
+  scopeAttr: string | null = null
+  private counters = new Map<string, number>()
+  private usedNames: Set<string>
+
+  constructor(
+    readonly src: string,
+    readonly file: string,
+    readonly program: Node,
+    readonly info: ScopeInfo,
+    readonly printer: Printer,
+    readonly options: CompileOptions,
+    readonly scanned: ScanResult,
+  ) {
+    this.usedNames = new Set(info.bindings.map((b) => b.name))
+  }
+
+  error(code: string, n: { start: number; end: number }, args: Record<string, string> = {}, fixes: FixSpec[] = []) {
+    const level = this.lintLevel(code)
+    if (level === 'off') return
+    const d = diag(code, this.src, this.file, n.start, n.end, args, fixes)
+    if (level === 'error') d.severity = 'error'
+    this.diagnostics.push(d)
+  }
+
+  private lintLevel(code: string): 'off' | 'warn' | 'error' | undefined {
+    const name = code.replace(/^QX-/, '').toLowerCase()
+    return this.options.lint?.[name]
+  }
+
+  /** request a runtime import; returns the local name */
+  use(entry: string, name: string): string {
+    let s = this.imports.get(entry)
+    if (!s) this.imports.set(entry, (s = new Set()))
+    s.add(name)
+    return name
+  }
+
+  core(name: string) {
+    return this.use(ENTRY.core, name)
+  }
+
+  /** a fresh generated identifier like `_div$1` */
+  uid(base: string): string {
+    const b = '_' + base.replace(/[^\w$]/g, '') + '$'
+    for (;;) {
+      const k = (this.counters.get(b) ?? 0) + 1
+      this.counters.set(b, k)
+      const name = b + k
+      if (!this.usedNames.has(name)) {
+        this.usedNames.add(name)
+        return name
+      }
+    }
+  }
+
+  /** a readable local name that does not clash with user bindings */
+  local(name: string): string {
+    if (!this.usedNames.has(name)) {
+      this.usedNames.add(name)
+      return name
+    }
+    return this.uid(name)
+  }
+
+  hoist(code: string) {
+    this.hoisted.push(code)
+  }
+
+  print(n: Node): Code {
+    return this.printer.print(n)
+  }
+
+  gen(text: string, at: number) {
+    return gen(text, at)
+  }
+
+  binding(id: Node): Binding | null {
+    return this.info.refs.get(id) ?? this.info.decls.get(id) ?? null
+  }
+
+  /** how a read of binding `b` compiles (by role) */
+  read(b: Binding): string {
+    const role = b.role
+    if (!role || this.plain.has(b)) return b.name
+    if (role.type === 'prop') {
+      const segs = (b as any).segments as { key: string; fallback: Node | null }[]
+      let expr = role.props
+      for (const s of segs) {
+        const access = expr + (/^[A-Za-z_$][\w$]*$/.test(s.key) ? '.' + s.key : `[${JSON.stringify(s.key)}]`)
+        expr = s.fallback ? `(${access} !== undefined ? ${access} : ${this.print(s.fallback).map((x) => x.text).join('')})` : access
+      }
+      return expr
+    }
+    if (role.type === 'state' || role.type === 'derived' || role.type === 'accessor') return b.name + '()'
+    return b.name
+  }
+}

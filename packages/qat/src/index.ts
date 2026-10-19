@@ -10,6 +10,7 @@ export {
   effect,
   getOwner,
   inject,
+  onError,
   onCleanup,
   onMount,
   provide,
@@ -23,7 +24,6 @@ export {
   watch,
 } from './reactive'
 export {
-  type BranchOptions,
   type Content,
   attr,
   branch,
