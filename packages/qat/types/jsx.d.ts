@@ -65,7 +65,9 @@ type Bindable<P, R> = R extends QatComponentResult<any, infer E>
 type Protocol<R> = R extends QatComponentResult<infer H, infer E> ? EventProps<E> & BindProps<E> & ([H] extends [never] ? {} : { ref?: H | ((handle: H) => void) | null }) : {}
 
 /** Event handler with `currentTarget` typed as the element (also for delegated events). */
-type Handler<E extends Element, Ev> = (event: Ev & { currentTarget: E }) => void
+// (a method's parameter is bivariant, as React's EventHandler: a handler typed for its own event — a
+// narrower `target`, from migrated code — is accepted, as it is in React)
+type Handler<E extends Element, Ev> = { bivarianceHack(event: Ev & { currentTarget: E }): void }['bivarianceHack']
 
 type EventAttrs<E extends Element, Map> = { [K in keyof Map & string as `on:${K}`]?: Handler<E, Map[K]> }
 

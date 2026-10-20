@@ -9,7 +9,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { Worker } from 'node:worker_threads'
-import { projectStyles } from './styles'
+import { externalStylesheets, projectStyles } from './styles'
 import ts from './ts'
 import type * as TS from 'typescript'
 import { createQatLanguagePlugin } from './plugin'
@@ -155,7 +155,8 @@ export async function checkAll(root: string, options: { lint?: Record<string, 'o
   const project = loadProject(root, options.files)
   const qx = project.rootNames.filter((f) => /\.qx$|\.[jt]sx$/.test(f) && !/\.d\.ts$/.test(f) && !/\.react\.[jt]sx$/.test(f)) // (React islands: TypeScript checks them, the compiler does not)
   const sources = Object.fromEntries(qx.map((f) => [relativePosix(root, f), readFileSync(f, 'utf8')]))
-  const styles = existsSync(join(root, 'index.html')) ? await projectStyles(root, sources) : undefined
+  // (a stylesheet from elsewhere — a CDN — defines classes no file here shows: no class/token checks then)
+  const styles = existsSync(join(root, 'index.html')) && !externalStylesheets(root).length ? await projectStyles(root, sources) : undefined
   // TypeScript 7 (native) when the project has it, else the API in worker threads; either starts while the compiler checks
   const typesPending = (typescriptMajor(root) ?? 0) >= 7 ? nativeTypeDiagnostics(project, root) : typeDiagnosticsParallel(project, root)
   const own = compilerCheck(sources, { lint: options.lint, styles, readFile: (p) => readFileSync(join(root, relative(process.cwd(), p)), 'utf8') }) // (check compiles with root-relative names)

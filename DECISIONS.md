@@ -1392,3 +1392,25 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **Exclusions:** React islands (`*.react.*`) are left out.
   - **Results:** the shop, the federation apps and the migrated Conduit report nothing; a
     fixture with each kind reports each.
+- **D141 — What finishing Conduit taught migrate and the checker.**
+  - **`tsconfig.json`:** migrate sets `jsx: preserve`, `jsxImportSource: qat`, `module: esnext`,
+    `moduleResolution: bundler`, `allowImportingTsExtensions` and `noEmit`. An old `target`
+    becomes `es2022`, and `useUnknownInCatchVariables: false` is set for a project written for
+    TypeScript before 4.4, where a catch variable was `any`. Islands keep React's JSX through
+    their pragma. On Conduit this took the migrated source from 164 type errors to 0.
+  - **`--write-package`:** raises `typescript` below 5 to `^6.0.3` (`raised` in the report).
+  - **Types:**
+    - `JSX.Element` (the global) maps to `QatNode`.
+    - `React.ChangeEvent<T>` maps to `InputEvent & { target: T; currentTarget: T }`.
+    - Qat's `Handler` type is bivariant, as React's EventHandler is (types only), so a handler
+      typed for its own event is accepted by `on:input` and `on:change`.
+    - The mount in TypeScript gets `getElementById(…)!`.
+  - **External stylesheets:** when index.html links a stylesheet from elsewhere (`https:`, `//`),
+    `qat check` skips QX-CLASS-UNKNOWN and QX-TOKEN-UNKNOWN. Their classes cannot be read, and
+    the error had failed every check of such an app (152 errors on Conduit).
+  - **`--ai` details:** on a project already converted, it goes straight to the TODOs (test files
+    may still import React). Each file's TODOs are read again after every answer, because one
+    answer can resolve several. Migrate never converts a `*.react.*` island original.
+  - **Conduit, all the way:** 296/302 converted (98%), 1 bridged, 2 proposals applied through
+    `qat mcp` sampling. The proposals were written by Claude as the connected agent, through a
+    relay MCP client in this session. Afterwards no TODO and no island remain, and the app runs.

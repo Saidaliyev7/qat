@@ -668,12 +668,15 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
     if (n.type === 'ExpressionStatement' && mainRender?.node === n) {
       count('createRoot().render', true, n.start)
       qatImports.add('render')
-      return project.routes ? `render(routes, ${mainRender.el})` : `render(${mainRender.app}, ${mainRender.el})`
+      // (in TypeScript, getElementById may be null: React's createRoot took it, Qat's render wants a node)
+      const el = lang === 'tsx' && /^document\.(getElementById|querySelector)\(/.test(mainRender.el) && !mainRender.el.endsWith('!') ? mainRender.el + '!' : mainRender.el
+      return project.routes ? `render(routes, ${el})` : `render(${mainRender.app}, ${el})`
     }
     // React's types → the DOM's and Qat's
     if (n.type === 'TSTypeReference') {
       const tn = n.typeName
-      const name = tn.type === 'TSQualifiedName' && tn.left.name === 'React' ? tn.right.name : tn.type === 'Identifier' && reactNames.has(tn.name) ? tn.name : null
+      // (React.X, an X imported from react, and the global JSX.Element)
+      const name = tn.type === 'TSQualifiedName' && tn.left.name === 'React' ? tn.right.name : tn.type === 'TSQualifiedName' && tn.left.name === 'JSX' && tn.right.name === 'Element' ? 'JSX.Element' : tn.type === 'Identifier' && reactNames.has(tn.name) ? tn.name : null
       const args = n.typeArguments?.params ?? []
       const mapped = name && reactType(name, args.map((/** @type {any} */ a) => emit(a)))
       if (mapped) {
@@ -1208,8 +1211,9 @@ export function paramKinds(/** @type {any} */ fn) {
 function reactType(/** @type {any} */ name, /** @type {any} */ [a, b]) {
   /** @type {Record<string, string | null>} */
   const events = { FormEvent: 'Event', SyntheticEvent: 'Event', ChangeEvent: null, MouseEvent: 'MouseEvent', KeyboardEvent: 'KeyboardEvent', FocusEvent: 'FocusEvent', DragEvent: 'DragEvent', ClipboardEvent: 'ClipboardEvent', PointerEvent: 'PointerEvent', TouchEvent: 'TouchEvent', WheelEvent: 'WheelEvent', UIEvent: 'UIEvent', AnimationEvent: 'AnimationEvent', TransitionEvent: 'TransitionEvent', CompositionEvent: 'CompositionEvent' }
-  // (a handler sees the element as currentTarget; React's ChangeEvent types target as well)
-  if (name === 'ChangeEvent') return a ? `Event & { target: ${a}; currentTarget: ${a} }` : 'Event'
+  // (a handler sees the element as currentTarget; React's ChangeEvent types target as well. An
+  // InputEvent, so that `on:input` — which gets one — and `on:change` both accept the handler)
+  if (name === 'ChangeEvent') return a ? `InputEvent & { target: ${a}; currentTarget: ${a} }` : 'Event'
   if (name in events) return a ? `${events[name]} & { currentTarget: ${a} }` : events[name]
   if (/^(ReactNode|ReactElement|ReactChild|ReactFragment|ReactPortal|JSX\.Element)$/.test(name)) return 'QatNode'
   if (name === 'FC' || name === 'FunctionComponent' || name === 'VFC') return `(props: ${a ?? '{}'}) => QatNode`
@@ -1290,7 +1294,8 @@ function sources(/** @type {string} */ dir, /** @type {any} */ out = []) {
     if (name === 'node_modules' || name === 'dist' || name.startsWith('.')) continue
     const p = join(dir, name)
     if (statSync(p).isDirectory()) sources(p, out)
-    else if (SOURCE.test(name) && !name.endsWith('.d.ts')) out.push(p)
+    // (an island's React original, from --keep-unconverted, stays React: a later run leaves it)
+    else if (SOURCE.test(name) && !name.endsWith('.d.ts') && !/\.react\.[jt]sx?$/.test(name)) out.push(p)
   }
   return out
 }
@@ -1527,6 +1532,32 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
       if (r.css) writeFileSync(r.out.replace(/\.\w+$/, '.css'), r.css + '\n')
     }
   if (write && newPage && newPage !== page) writeFileSync(html, newPage)
+  // tsconfig.json: JSX is Qat's now (React's islands keep theirs: their files say so), and imports
+  // carry extensions; the rest of the project's settings stay
+  const tsconfig = join(dir, 'tsconfig.json')
+  /** @type {string[]} */ const tsChanged = []
+  if (existsSync(tsconfig) && results.some((/** @type {any} */ r) => /\.(tsx|qx)$/.test(r.out ?? ''))) {
+    try {
+      const text = readFileSync(tsconfig, 'utf8')
+      const cfg = JSON.parse(text.replace(/\/\*[\s\S]*?\*\/|(^|[^:"])\/\/[^\n]*/g, '$1').replace(/,(\s*[}\]])/g, '$1'))
+      const o = (cfg.compilerOptions ??= {})
+      /** @type {Record<string, unknown>} */
+      const want = { jsx: 'preserve', jsxImportSource: 'qat', module: 'esnext', moduleResolution: 'bundler', allowImportingTsExtensions: true, noEmit: true }
+      if (/^es(3|5|2015|2016|2017|2018|2019)$/i.test(o.target ?? '')) want.target = 'es2022'
+      // written for TypeScript before 4.4, where a catch variable is `any`: keep it so under 5.4+
+      const tsRange = (() => {
+        try {
+          const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+          return pkg.devDependencies?.typescript ?? pkg.dependencies?.typescript ?? ''
+        } catch {
+          return ''
+        }
+      })()
+      if (/^[\^~]?(1|2|3)\.|^[\^~]?4\.[0-3]\b/.test(tsRange) && o.strict && o.useUnknownInCatchVariables === undefined) want.useUnknownInCatchVariables = false
+      for (const [k, v] of Object.entries(want)) if (o[k] !== v) (o[k] = v), tsChanged.push(k)
+      if (tsChanged.length && write) writeFileSync(tsconfig, JSON.stringify(cfg, null, 2) + '\n')
+    } catch {}
+  }
   const all = results.flatMap((/** @type {any} */ r) => r.constructs)
   const auto = all.filter((/** @type {any} */ c) => c.auto).length
   /** @type {Record<string, any>} */
@@ -1538,6 +1569,7 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
     bridged: bridged.map((b) => ({ file: relative(dir, b.file), react: relative(dir, b.react), constructs: b.constructs })),
     bridgedConstructs: all.filter((/** @type {any} */ c) => c.bridged).length,
     islandPackages: [...islandPackages].sort(),
+    tsconfig: tsChanged,
     tests: tests.map((/** @type {any} */ f) => relative(dir, f)),
     unresolved: Object.entries(unresolved).sort((a, b) => b[1] - a[1]),
     files: results.map((/** @type {any} */ r) => ({ file: relative(dir, r.file), out: r.out && relative(dir, r.out), constructs: r.constructs.length, auto: r.constructs.filter((/** @type {any} */ c) => c.auto).length, todos: r.todos, errors: r.errors ?? [], error: r.error, code: r.code })),
@@ -1635,8 +1667,8 @@ export function writePackage(/** @type {string} */ dir, { version = '^0.0.0', wr
   const file = join(dir, 'package.json')
   const pkg = JSON.parse(readFileSync(file, 'utf8'))
   const rows = audit(dir)
-  /** @type {{ removed: string[], added: string[], kept: string[], scripts: Record<string, string> }} */
-  const changes = { removed: [], added: [], kept: [], scripts: {} }
+  /** @type {{ removed: string[], added: string[], kept: string[], raised: string[], scripts: Record<string, string> }} */
+  const changes = { removed: [], added: [], kept: [], raised: [], scripts: {} }
   const deps = { ...pkg.dependencies }
   const dev = { ...pkg.devDependencies }
   const add = (/** @type {any} */ name, to = deps, range = version) => {
@@ -1668,6 +1700,8 @@ export function writePackage(/** @type {string} */ dir, { version = '^0.0.0', wr
   }
   add('qat')
   add('@qat/toolchain', dev)
+  // (Qat's language tools need TypeScript 5.4 or later)
+  for (const t of [deps, dev]) if (t.typescript && /^[\^~]?[1-4]\./.test(t.typescript)) changes.raised.push(`typescript ${t.typescript} → ^6.0.3`), (t.typescript = '^6.0.3')
   const scripts = { ...pkg.scripts }
   for (const [k, v] of Object.entries(scripts)) {
     const next = v
@@ -1700,19 +1734,28 @@ export async function migrate(dir, { to = 'tsx', audit: onlyAudit = false, json 
     }
     return 0
   }
-  const report = migrateProject(dir, { to, write: !dry, keepUnconverted })
-  if (json) log(JSON.stringify({ ...report, files: report.files.map(({ code, ...f }) => (void code, f)) }, null, 2))
+  // --ai on a project migrate already converted goes straight to what is left (its islands'
+  // wrappers import React on purpose: converting again would undo them)
+  // (tests are left as they are: they may import React's testing tools)
+  const converted = ai && !sources(existsSync(join(resolve(dir), 'src')) ? join(resolve(dir), 'src') : resolve(dir)).filter((/** @type {string} */ f) => !isTest(f)).some((/** @type {string} */ f) => {
+    const t = readFileSync(f, 'utf8')
+    return /\bfrom\s+['"](react|react-dom|react-router-dom)(\/[^'"]*)?['"]/.test(t) && !t.includes('@qat/bridge-react/island')
+  })
+  const report = converted ? { to, bridged: [], bridgedConstructs: 0, islandPackages: [], tests: [], unresolved: [], files: [], constructs: 0, auto: 0, coverage: 1 } : migrateProject(dir, { to, write: !dry, keepUnconverted })
+  if (converted) log('already migrated: the TODO:qat left go to the agent')
+  else if (json) log(JSON.stringify({ ...report, files: report.files.map(({ code, ...f }) => (void code, f)) }, null, 2))
   else {
     for (const f of report.files) if (f.constructs || f.error) log(`${f.file} → ${f.out ?? f.file}: ${f.error ? 'error: ' + f.error : `${f.auto}/${f.constructs} automatic${f.todos.length ? `, ${f.todos.length} TODO:qat` : ''}`}`)
     log(`${report.auto} of ${report.constructs} React constructs converted automatically (${Math.round(report.coverage * 100)}%), target ${to}${dry ? ' (dry run: nothing written)' : ''}`)
     if (report.tests.length) log(`${report.tests.length} test files left as they are (React testing tools): ${report.tests.slice(0, 3).join(', ')}${report.tests.length > 3 ? ', …' : ''}`)
+    if (report.tsconfig?.length) log(`tsconfig.json: ${report.tsconfig.join(', ')} set for Qat`)
     if (report.bridged.length) log(`kept as React islands (--keep-unconverted): ${report.bridged.map((b) => `${b.file} → ${b.react}`).join(', ')} — ${report.bridgedConstructs} construct${report.bridgedConstructs === 1 ? '' : 's'} running as React`)
     if (report.unresolved.length) log('left by hand, by kind:\n' + report.unresolved.slice(0, 10).map(([k, n]) => `  ${String(n).padStart(4)}  ${k}`).join('\n'))
   }
   if (pkgToo) {
     const { changes } = writePackage(dir, { write: !dry, keepReact: report.bridged.length > 0, keep: report.islandPackages })
     if (json) log(JSON.stringify({ package: changes }, null, 2))
-    else log(`package.json${dry ? ' (dry run)' : ''}: removed ${changes.removed.join(', ') || 'nothing'}; added ${changes.added.join(', ') || 'nothing'}${Object.keys(changes.scripts).length ? `; scripts ${Object.entries(changes.scripts).map(([k, v]) => `${k}: ${v}`).join(', ')}` : ''}`)
+    else log(`package.json${dry ? ' (dry run)' : ''}: removed ${changes.removed.join(', ') || 'nothing'}; added ${changes.added.join(', ') || 'nothing'}${changes.raised.length ? `; raised ${changes.raised.join(', ')}` : ''}${Object.keys(changes.scripts).length ? `; scripts ${Object.entries(changes.scripts).map(([k, v]) => `${k}: ${v}`).join(', ')}` : ''}`)
   }
   // --ai: what is left goes to the agent connected to `qat mcp` (mcp.js), one TODO at a time
   if (ai && !dry) {

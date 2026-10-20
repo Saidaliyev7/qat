@@ -133,6 +133,8 @@ export interface MigrateReport {
   bridgedConstructs: number
   /** the packages the islands import (kept by --write-package) */
   islandPackages: string[]
+  /** the tsconfig.json compiler options migrate set for Qat */
+  tsconfig?: string[]
   /** --ai: proposals the agent made, and those applied */
   proposed?: number
   applied?: number

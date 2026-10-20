@@ -92,9 +92,20 @@ export async function proposeAll(dir, { yes = false, log = console.log, ask = (q
   let proposed = 0
   let applied = 0
   try {
-    for (const t of todos(dir)) {
+    // file by file; after each answer the file's TODOs are read again (an answer can resolve
+    // several, and moves the lines of the rest); each is asked about once
+    const files = [...new Set(todos(dir).map((t) => t.file))]
+    /** @type {{ file: string, line: number, text: string }[]} */ const queue = []
+    const asked = new Set()
+    const next = (/** @type {string} */ f) => todos(dir).find((t) => t.file === f && !asked.has(f + '\0' + t.text + '\0' + t.line))
+    for (const f of files) for (let t = next(f); t; t = next(f)) queue.push(t), asked.add(f + '\0' + t.text + '\0' + t.line), await handle(t)
+    void queue
+  } finally {
+    rl?.close()
+  }
+  async function handle(/** @type {{ file: string, line: number, text: string }} */ t) {
+    {
       const current = readFileSync(t.file, 'utf8')
-      if (!current.split('\n')[t.line - 1]?.includes('TODO:qat')) continue // (resolved by an earlier answer)
       const rel = relativeURL(dir, t.file)
       const react = /island\(/.test(current) && /from "(\.[^"]+\.react\.[jt]sx)"/.exec(current)?.[1]
       const original = react && existsSync(resolve(dirname(t.file), react)) ? `\n\nThe React original it mounts (${react}):\n\`\`\`tsx\n${readFileSync(resolve(dirname(t.file), react), 'utf8')}\n\`\`\`` : ''
@@ -104,17 +115,15 @@ export async function proposeAll(dir, { yes = false, log = console.log, ask = (q
         answer = codeOf(await ask({ system, prompt }))
       } catch (e) {
         log(String(/** @type {Error} */ (e).message))
-        break
+        return
       }
-      if (!answer.trim() || answer.trim() === current.trim()) continue
+      if (!answer.trim() || answer.trim() === current.trim()) return
       proposed++
-      const next = answer.endsWith('\n') ? answer : answer + '\n'
+      const text = answer.endsWith('\n') ? answer : answer + '\n'
       log(`\n${rel}:${t.line} — ${t.text}`)
-      if (await confirmIt(diff(current, next, rel))) writeFileSync(t.file, next), applied++, log('applied')
+      if (await confirmIt(diff(current, text, rel))) writeFileSync(t.file, text), applied++, log('applied')
       else log('skipped')
     }
-  } finally {
-    rl?.close()
   }
   // the result, checked
   const { checkAll } = await import('@qat/language')

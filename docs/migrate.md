@@ -39,7 +39,7 @@ The ten construct types left after the first run, and what changed:
 |---|---|---|
 | `React.FormEvent` type | 7 | DOM `Event` |
 | `<Route>` (react-router 5) | 6 | `routes.js`, pages by their named exports; `exact`-less paths get `/**` |
-| `React.ChangeEvent` type | 5 | `Event & { target: T; currentTarget: T }` |
+| `React.ChangeEvent` type | 5 | `InputEvent & { target: T; currentTarget: T }` (accepted by `on:input` and `on:change`) |
 | `<Redirect>` | 3 | a `redirect()` route |
 | compile error: `<If>` as a component's result | 3 | allowed — a block can be the result (the compiler, D100) |
 | `.map(…)` that is not one element | 3 | statements before the return, conditional rows, nested maps, destructured items |
@@ -70,7 +70,15 @@ Since Phase 6 two more dictionary entries are mechanical:
 - **`HashRouter`**: the wrapper goes, `/#/x` links become `/x`, and the entry sends old `/#/…` URLs
   and bookmarks to their path (`history.replaceState`) before the first render.
 
-Left on this app: those five guards' value (one TODO each) and one `NavLink`; in `.qx` also one
+All the way, on the same app (Phase 6):
+
+| Step | Result |
+|---|---|
+| `qat migrate --keep-unconverted` | 296 of 302 constructs converted (98%), **1 file bridged** (the header, a React 17 island), `tsconfig.json` set for Qat: the app runs at once (checked in Chrome with its API stubbed) |
+| `qat migrate --ai`, through `qat mcp` | the 6 TODOs left (5 guard values, 1 `NavLink`) put to the agent: **2 proposals** (one answer wrote all five guards from the Redux store), both applied; no TODO and no island left; the guards redirect as before |
+| `qat check` afterwards | 0 type errors in the migrated source (with `useUnknownInCatchVariables: false`, which migrate sets for a project written for TypeScript 4.3); the 18 test files are still React's and report theirs |
+
+Left on this app after the first step: those five guards' value (one TODO each) and one `NavLink`; in `.qx` also one
 component whose several roots have text between them (`.qx` roots are elements; `.tsx` handles it).
 
 ```sh

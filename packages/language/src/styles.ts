@@ -35,6 +35,16 @@ export function globalStylesheets(root: string): Map<string, string> {
   return sheets
 }
 
+/**
+ * stylesheets index.html links from elsewhere (`https:…`, `//cdn…`): their classes cannot be read,
+ * so "no rule defines this class" cannot be said (`qat check` then skips QX-CLASS-UNKNOWN and
+ * QX-TOKEN-UNKNOWN, D141)
+ */
+export function externalStylesheets(root: string): string[] {
+  const html = read(join(root, 'index.html')) ?? ''
+  return [...html.matchAll(/<link\b[^>]*rel=["']?stylesheet[^>]*>/gi)].map((m) => /href=["']([^"']+)["']/.exec(m[0])?.[1] ?? '').filter((h) => /^(\w+:|\/\/)/.test(h))
+}
+
 /** the classes and custom properties of the global stylesheets, plus Tailwind's utilities */
 export async function projectStyles(root: string, sources: Record<string, string> = {}): Promise<ProjectStyles> {
   const sheets = globalStylesheets(root)
