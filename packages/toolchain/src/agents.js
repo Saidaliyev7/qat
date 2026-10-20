@@ -51,7 +51,8 @@ ${dictionary()}
   page gets its result as the prop \`data\`. Nested pages: \`layout('./layouts/shell.qx', { … })\`,
   whose markup has a \`<qat-outlet />\` where the child page goes. Guards: \`guard(() => cond, page(…), { redirect: '/' })\`.
   Links are plain \`<a href="/users/2">\` (the router handles them); in code: \`import { navigate, params, query } from '@qat/router'\` —
-  \`navigate('/x')\`, \`params().id\`, \`let page = query('page', 1)\` (a signal bound to \`?page=\`).
+  \`navigate('/x')\`, \`params().id\`, \`const page = query('page', 1)\` (a signal bound to \`?page=\`:
+  \`{page}\` in markup, \`page()\` in code — also inside \`load(() => …)\` — and \`page.set(2)\`).
 - **Data in a component:** \`let users = load(() => fetch('/api/users').then((r) => r.json()))\` gives
   \`users.loading\`, \`users.data\`, \`users.error\`, \`users.reload()\`, \`users.mutate((d) => …)\`; it re-runs
   when a value it reads changes.
