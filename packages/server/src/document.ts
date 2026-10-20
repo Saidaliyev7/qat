@@ -40,8 +40,7 @@ export function page(template: string, p: PageParts): [string, string] {
   const scripts: string[] = []
   html = html.replace(/<script\b(?=[^>]*\btype=["']?module["']?)(?=[^>]*\bsrc=)[^>]*><\/script>/gi, (s) => (scripts.push(s.replace(/<script\b/i, '<script async')), ''))
   const links = p.css.map((h) => `<link rel="stylesheet" href="${escAttr(h)}">`).join('') + p.preload.map((h) => `<link rel="modulepreload" href="${escAttr(h)}">`).join('')
-  html = html.replace(/<head([^>]*)>/i, (h) => `${h}<script>${BOOT}</script>`)
-  html = html.replace(/<\/head>/i, `${p.head}${links}${p.extra ?? ''}</head>`)
+  html = html.replace(/<\/head>/i, `<script>${BOOT}</script>${p.head}${links}${p.extra ?? ''}</head>`)
   const re = new RegExp(`(<([\\w-]+)[^>]*\\bid=["']?${p.root}["']?[^>]*>)\\s*(</\\2>)`, 'i')
   if (!re.test(html)) html = html.replace(/<body([^>]*)>/i, (b) => `${b}<div id="${p.root}"></div>`)
   html = html.replace(re, (_, open, _tag, close) => open + p.app + close)

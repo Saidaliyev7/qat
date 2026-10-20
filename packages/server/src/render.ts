@@ -27,7 +27,7 @@ resumeLoads((fn, o) => {
   if (!ctx) return
   const id = ctx.n++
   const r: LoadRecord = (ctx.loads[id] ??= { options: o })
-  if (o.cache === 'user') return (r.user = true), [2]
+  if (o.cache === 'user' && ctx.mode === 'static') return (r.user = true), [2]
   if (r.done) return [0, r.done[0], r.done[1]]
   const life = lifetime(o.cache)
   const key = life === null ? '' : cacheKey(ctx, o, id)
@@ -199,11 +199,11 @@ export function stateOf(ctx: Context, modules: [number, string][], res: Resoluti
   })
   const d: Record<number, unknown> = {}
   const late: number[] = []
-  res?.chain.forEach((def, i) => {
-    const n = (def._c as any).qn
+  res?.info.forEach((def, i) => {
+    const n = def.n
     const r = res.settled[i]
-    if (n === undefined || !def._o.load) return
-    if (def._o.defer || !r) late.push(n)
+    if (n === undefined || !def.load) return
+    if (def.defer || !r) late.push(n)
     else d[n] = r.length > 1 ? [null, errorOf(r[1])] : [r[0]]
   })
   return { l, p, d, dp: late, m: modules }

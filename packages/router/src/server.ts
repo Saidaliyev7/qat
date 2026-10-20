@@ -46,6 +46,8 @@ export interface Resolution {
   levels: Level[]
   /** the matched chain */
   chain: Def[]
+  /** per level of the chain: its module's loader number, whether it has a load, whether it defers */
+  info: { n?: number; load: boolean; defer: boolean }[]
   /** the route data of the chain, per level: a promise */
   data: (Promise<unknown> | undefined)[]
   /** what each level's load settled to: [value] or [undefined, error] (undefined: still pending) */
@@ -157,11 +159,12 @@ export async function resolve(routes: Router, url: URL, signal: AbortSignal = ne
   const to: Route = { path: m?._path ?? '', params: p, url }
   const chain = m?._chain ?? []
   const last = chain.length - 1
-  const status = m && m == star ? 404 : 200
+  const status = missing || (m && m == star) ? 404 : 200
   let comps: Comp[] | undefined
   const data: Promise<unknown>[] = []
   const settled: Resolution['settled'] = []
   const num = (l: unknown) => (l as any)?.qn as number | undefined
+  const info = chain.map((d) => ({ n: num(d._c), load: !!d._o.load, defer: !!d._o.defer }))
   try {
     for (const d of chain) if (d._g && !(await d._g[0]())) throw redirect(d._g[1])
     const d = chain[last]
@@ -176,9 +179,9 @@ export async function resolve(routes: Router, url: URL, signal: AbortSignal = ne
     data.forEach((x, i) => x.then((v) => (settled[i] = [v]), (e) => (settled[i] = [undefined, e])))
     comps = await mods
     const values = await Promise.all(data.map((x, i) => (chain[i]._o.defer ? { loading: true } : x)))
-    return { status, route: to, chain, levels: chain.map((d, i) => ({ def: d, comp: comps![i], data: values[i], n: num(d._c) })), data, settled }
+    return { status, route: to, chain, info, levels: chain.map((d, i) => ({ def: d, comp: comps![i], data: values[i], n: num(d._c) })), data, settled }
   } catch (e: any) {
-    if (e?.[TO]) return { status: 302, location: new URL(e[TO], url).href, route: to, chain, levels: [], data, settled }
+    if (e?.[TO]) return { status: 302, location: new URL(e[TO], url).href, route: to, chain, info, levels: [], data, settled }
     if (star && m != star && e == NOT_FOUND) return resolve(routes, url, signal, true)
     let k = chain.length
     while (k-- && !chain[k]._o.catch);
@@ -188,8 +191,15 @@ export async function resolve(routes: Router, url: URL, signal: AbortSignal = ne
     const comp = await modOf(loader as Loader)
     const levels: Level[] = chain.slice(0, k).map((d, i) => ({ def: d, comp: comps![i], data: undefined, n: num(d._c) }))
     levels.push({ def: chain[k] ?? page(loader as Loader), comp, data: undefined, err: { error: e, retry: () => {} }, n: num(loader) })
-    return { status: 500, route: to, chain, levels, data, settled }
+    return { status: 500, route: to, chain, info, levels, data, settled }
   }
+}
+
+/** the options of the page `url` matches, without running anything (its mode decides whether to) */
+export function peek(routes: Router, url: URL): PageOptions | undefined {
+  const [m] = match(routes as ServerRouter, url)
+  const d = m?._chain[m._chain.length - 1]
+  return d && !d._k ? d._o : undefined
 }
 
 /** Render `fn` with `res` as the current route (the view shows its levels). */

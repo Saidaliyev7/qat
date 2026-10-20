@@ -671,6 +671,12 @@ importers:
       '@qat/language':
         specifier: workspace:*
         version: link:../language
+      '@qat/resume':
+        specifier: workspace:*
+        version: link:../resume
+      '@qat/server':
+        specifier: workspace:*
+        version: link:../server
       browserslist:
         specifier: ^4.29.3
         version: 4.29.3

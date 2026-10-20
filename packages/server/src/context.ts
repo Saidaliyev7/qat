@@ -37,6 +37,8 @@ export interface Context {
   url: URL
   request?: Request
   route: Resolution | null
+  /** the route's mode ('static': no user, so `cache: 'user'` loads are left to the browser) */
+  mode?: string
   /** load counter of the current pass */
   n: number
   loads: LoadRecord[]

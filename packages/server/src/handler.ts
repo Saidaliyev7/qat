@@ -5,7 +5,7 @@
  * `'client'` route, or the page rendered and streamed. Node, edge and static adapters wrap it.
  */
 import { component } from 'qat'
-import { type Router, pageOf, resolve } from '@qat/router/server'
+import { type Router, pageOf, peek, resolve } from '@qat/router/server'
 import { context } from './context'
 import { type PageParts, dataChunk, page } from './document'
 import { headHTML, winners } from './head'
@@ -25,7 +25,7 @@ export interface HandlerOptions {
   /** a route's mode when its `page()` sets none (default 'client'; `QAT_MODE` in tests) */
   mode?: Mode
   /** loader number → the module's URL, and its stylesheets (from `qat compress`) */
-  modules?: Record<number, { file: string; css?: string[] }>
+  modules?: Record<number, { file: string; imports?: string[]; css?: string[] }>
   /** static files (the client build): served before routes */
   assets?: (request: Request) => Promise<Response | null>
   /** 'static' load values written at build (dist/server/cache.json) */
@@ -47,6 +47,8 @@ export function createHandler(o: HandlerOptions): Handler {
     const asset = await o.assets?.(request)
     if (asset) return asset
     const url = new URL(request.url)
+    // a 'client' route: the shell, and nothing of it runs here
+    if (isRouter(o.app) && (peek(o.app, url)?.mode ?? o.mode ?? 'client') === 'client') return html(o.template)
     const res = isRouter(o.app) ? await resolve(o.app, url, request.signal) : null
     if (res?.location) return new Response(null, { status: 302, headers: { location: res.location } })
     const opts = res ? pageOf(res) : undefined
@@ -65,6 +67,7 @@ export function createHandler(o: HandlerOptions): Handler {
 export async function renderPage(o: HandlerOptions, request: Request | undefined, url: URL, res: Awaited<ReturnType<typeof resolve>> | null, mode: Mode, root = 'app') {
   const ctx = context(url, request)
   ctx.route = res
+  ctx.mode = mode
   const app = o.app
   const view = isRouter(app) ? (app as unknown as () => any) : () => component(app as any, {})
   let el = await renderApp(ctx, view)
@@ -81,15 +84,21 @@ export async function renderPage(o: HandlerOptions, request: Request | undefined
   if (opts?.resume?.length || mode === 'island') markRanges(ctx, el, { resume: opts?.resume, island: mode === 'island' })
   const modules: [number, string][] = []
   const css: string[] = []
-  for (const L of res?.levels ?? [])
-    if (L.n !== undefined && o.modules?.[L.n]) modules.push([L.n, o.modules[L.n].file]), css.push(...(o.modules[L.n].css ?? []))
+  const preload = new Set<string>()
+  for (const L of res?.levels ?? []) {
+    const m = L.n !== undefined && o.modules?.[L.n]
+    if (!m) continue
+    modules.push([L.n!, m.file])
+    css.push(...(m.css ?? []))
+    for (const f of [m.file, ...(m.imports ?? [])]) preload.add(f)
+  }
   const state = stateOf(ctx, modules, res)
   const parts: PageParts = {
     app: appHTML(el),
     root,
     head: headHTML(winners(ctx.head)),
     css,
-    preload: modules.map((m) => m[1]),
+    preload: [...preload],
     state: json({ r: root, ...state }),
     extra: [...ctx.css].map(([id, t]) => `<style data-qat-css="${id}">${t}</style>`).join(''),
   }
@@ -97,7 +106,7 @@ export async function renderPage(o: HandlerOptions, request: Request | undefined
   const [first, last] = page(o.template, parts)
   const enc = new TextEncoder()
   const late = ctx.loads.map((r, id) => [r, id] as const).filter(([r]) => r.late)
-  const deferred = (res?.chain ?? []).map((d, i) => [d, i] as const).filter(([d, i]) => (d._c as any).qn !== undefined && d._o.load && (d._o.defer || !res!.settled[i]))
+  const deferred = (res?.info ?? []).map((d, i) => [d, i] as const).filter(([d, i]) => d.n !== undefined && d.load && (d.defer || !res!.settled[i]))
   const stream = new ReadableStream<Uint8Array>({
     start(c) {
       c.enqueue(enc.encode(first))
@@ -119,7 +128,7 @@ export async function renderPage(o: HandlerOptions, request: Request | undefined
         res!.data[i]!.then(
           (v) => [v],
           (x) => [null, { name: x?.name ?? 'Error', message: x?.message ?? String(x) }],
-        ).then((v) => closed || (c.enqueue(enc.encode(dataChunk('r' + (d._c as any).qn, json(v)))), sent()))
+        ).then((v) => closed || (c.enqueue(enc.encode(dataChunk('r' + d.n, json(v)))), sent()))
     },
   })
   return { stream, status: res?.status ?? 200, ctx }

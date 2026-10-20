@@ -25,8 +25,10 @@ test('route load with a parallel chain: the page joins the layout’s data with 
   await expect(page.locator('.detail .category')).toHaveText('Home')
   // layout 150 ms and page 150 ms in parallel, not 300 ms in sequence (plus page load)
   expect(Date.now() - t0).toBeLessThan(2000)
-  const calls = await page.evaluate(() => globalThis.__api.calls)
-  expect(calls.slice(0, 2).sort()).toEqual(['categories', 'product 3'])
+  const calls = await page.evaluate(() => globalThis.__api?.calls ?? [])
+  // server-rendered (QAT_MODE): the chain ran on the server, and the browser resumed it without loading again
+  if (process.env.QAT_MODE) expect(calls).toEqual([])
+  else expect(calls.slice(0, 2).sort()).toEqual(['categories', 'product 3'])
 })
 
 test('navigation abort: a superseded navigation is aborted and never rendered', async ({ page }) => {

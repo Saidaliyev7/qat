@@ -54,6 +54,9 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   /** @type {{ file: string, routes: any[] }[]} */ const routeTables = [] // (route budgets, D133)
   /** @type {any} */ const errors = []
   const fail = (/** @type {string} */ file, /** @type {any} */ ds) => errors.push(...ds.map((/** @type {any} */ d) => `${relative(root, file)}:${d.line}:${d.col} ${d.code} ${d.message}`))
+  // a route rendered on the server (Phase 7): the client build resumes it, and dist/server/ is built
+  const serverBuild = html && !fed && (await import('./server-build.js'))
+  const resumable = !!serverBuild && (await serverBuild.needsServer(root))
 
   const qat = {
     name: 'qat',
@@ -78,7 +81,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       if (REACT_ISLAND.test(file)) return { code: await reactJSX(code, file, false), moduleType: 'js' }
       if (/\.(qx|tsx|jsx)$/.test(file) || /\.qx\.(ts|js)$/.test(file)) {
         code = await preprocessStyle(code, file)
-        const r = compile(code, { filename: file, env: env.names, extractCss: true })
+        const r = compile(code, { filename: file, env: env.names, extractCss: true, resume: resumable })
         const bad = r.diagnostics.filter((d) => d.severity === 'error')
         if (bad.length) return fail(file, bad), 'export {}'
         if (r.css) moduleCSS.set(file, r.css)
@@ -86,15 +89,21 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       } else if (/(^|[\\/])routes\.js$/.test(file)) {
         const bad = checkEnv(code, file, env.names)
         if (bad.length) return fail(file, bad), 'export {}'
-        const compiled = compileRoutes(code, { filename: file })
-        routeTables.push({ file, routes: compiled.routes })
+        const compiled = compileRoutes(code, { filename: file, resume: resumable })
+        routeTables.push({ file, routes: compiled.routes, loaders: compiled.loaders })
         code = compiled.code
       } else if (/\.(m?js|ts)$/.test(file) && !file.includes('node_modules')) {
         const bad = checkEnv(code, file, env.names)
         if (bad.length) return fail(file, bad), 'export {}'
+        // (a resumable page's entry loads @qat/resume before the app's modules)
+        if (resumable && pageEntries.has(toURLPath(file))) code = `import ${JSON.stringify(serverBuild.resumePath())}\n` + code
         if (file.endsWith('.ts')) return { code, moduleType: 'ts' }
       } else return null
       return { code, moduleType: 'js' }
+    },
+    // (@qat/resume comes with the toolchain: an app need not depend on it)
+    resolveId(/** @type {string} */ id) {
+      return resumable && id === '@qat/resume' ? serverBuild.resumePath() : null
     },
     // per chunk: its modules' CSS as one hashed file; a lazy chunk loads its own
     renderChunk(/** @type {string} */ code, /** @type {any} */ chunk) {
@@ -141,7 +150,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     chunkFileNames: '[name]-[hash].js',
     assetFileNames: '[name]-[hash][extname]',
     // (an opt-in entry stays with the routes that import it: @qat/form/offline is not every route's)
-    codeSplitting: { groups: [{ name: 'qat', test: /^(?!.*[\\/]form[\\/]dist[\\/]offline\.js$).*(?:[\\/]node_modules[\\/](qat|@qat)[\\/]|[\\/]packages[\\/](qat|router|store|load|form|head)[\\/])/ }] },
+    codeSplitting: { groups: [{ name: 'qat', test: /^(?!.*[\\/]form[\\/]dist[\\/]offline\.js$).*(?:[\\/]node_modules[\\/](qat|@qat)[\\/]|[\\/]packages[\\/](qat|router|store|load|form|head|resume)[\\/])/ }] },
   })
   await bundle.close()
   if (errors.length) throw new Error('qat compress: \n' + errors.join('\n'))
@@ -214,6 +223,26 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   // public/ is copied as it is
   if (existsSync(join(root, 'public'))) copyDir(join(root, 'public'), outDir)
 
+  if (resumable) {
+    // the server's own transform: the same compile, CSS and assets left to the client build
+    const transform = async (/** @type {string} */ id) => {
+      const file = id.split('?')[0]
+      if (/\.(css|scss|sass)$/.test(file) || ASSET.test(file)) return { code: 'export default undefined', moduleType: 'js' }
+      if (!existsSync(file) || !resolve(file).startsWith(root) || file.includes('node_modules')) return null
+      let code = readFileSync(file, 'utf8')
+      if (/\.(qx|tsx|jsx)$/.test(file) || /\.qx\.(ts|js)$/.test(file)) code = compile(await preprocessStyle(code, file), { filename: file, env: env.names, extractCss: true, resume: true }).code
+      else if (/(^|[\\/])routes\.js$/.test(file)) code = compileRoutes(code, { filename: file, resume: true }).code
+      else if (file.endsWith('.ts')) return { code, moduleType: 'ts' }
+      else if (!/\.(m?js)$/.test(file)) return null
+      return { code, moduleType: 'js' }
+    }
+    await serverBuild.buildServer({ root, outDir, tables: routeTables, chunks, cssOf, transform, define, log })
+    // the server's pages run the inline event queue: the policy allows it
+    const csp = JSON.parse(readFileSync(join(outDir, 'csp.json'), 'utf8'))
+    const { BOOT } = await import('@qat/server')
+    const withBoot = cspOf(readFileSync(join(outDir, 'index.html'), 'utf8') + `<script>${BOOT}</script>`, { remotes: [] })
+    writeFileSync(join(outDir, 'csp.json'), JSON.stringify({ ...csp, policy: withBoot.policy, directives: withBoot.directives, inline: withBoot.inline }, null, 2) + '\n')
+  }
   const report = sizes(outDir, chunks, cssOf, manifest, root)
   const routeSizes = budgets(report, chunks, routeTables, root)
   // --pwa: the service worker (route-aware precache), app.webmanifest, offline.html

@@ -39,7 +39,8 @@ let doomed: N[] = []
 let trash: N[] = []
 let ov: [N, string][] = []
 const later: Later[] = []
-const mods: Record<number, unknown> = {}
+/** the route modules the first navigation is importing: the first pass waits for them */
+const waiting: Promise<unknown>[] = []
 const got = new Map<string, unknown>()
 const waits = new Map<string, (v: unknown) => void>()
 const used = new Set<number>()
@@ -59,8 +60,16 @@ const shape = (n: N, k: string, to: N) => {
 /** the next node to claim (exhausted runs and frames are left behind), or null */
 function peek(): N {
   for (;;) {
-    const f = F[F.length - 1]
-    if (!f) return null
+    let f = F[F.length - 1]
+    // nothing open: content created after an await (the router's first commit) claims what its
+    // block removed while it was empty — the first run of server nodes still doomed
+    if (!f) {
+      const d = doomed.find((n) => !mine.has(n) && n.isConnected)
+      if (!d) return null
+      let e = d
+      while (e && doomed.includes(e)) e = e.nextSibling
+      F.push((f = { r: [{ n: d, e }], i: 0, o: 0 }))
+    }
     const r = f.r[f.i]
     if (!r) {
       F.pop()
@@ -113,18 +122,27 @@ function match(ref: N, srv: N, runs: Run[]): boolean {
   return !s
 }
 
-/** a fragment while claiming: it records what is put in it (claimed nodes stay where they are) */
-const frag = (): N => ({ nodeType: 11, k: [] as N[], lastChild: null })
+/**
+ * A fragment while claiming: it records what is put in it — claimed nodes stay where they are,
+ * fresh ones go into it as usual — and inserting it places each where it belongs.
+ */
+const frag = (k: N[] = []): N => {
+  const f: N = dom.fragment()
+  f.k = k
+  Object.defineProperty(f, 'lastChild', { get: () => k[k.length - 1] ?? null })
+  return f
+}
 
 function put(p: N, n: N, b: N) {
-  if (mine.has(n)) return placed.add(n), close(n)
+  // (placed: in a real parent; a claimed node put in a claiming fragment is still new content)
+  if (mine.has(n)) return p.k ? p.k.push(n) : placed.add(n), close(n)
   if (n.k) {
     close(n)
     if (p.k) return n.k.forEach((x: N) => put(p, x, null))
     // a fresh node goes before the next claimed one, else before `b`
     return n.k.forEach((x: N, i: number) => put(p, x, n.k.slice(i + 1).find((y: N) => mine.has(y)) ?? b))
   }
-  if (p.k) return p.k.push(n), (p.lastChild = n)
+  if (p.k) p.k.push(n)
   dom.insert(p, n, b)
 }
 
@@ -274,13 +292,19 @@ function replay() {
 const sched = Object.getOwnPropertyDescriptor(W, 'scheduler')
 const task = (f: () => void) => (W.scheduler?.postTask ? W.scheduler.postTask(f, { priority: 'background' }) : (W.requestIdleCallback ?? setTimeout)(f))
 
-/** the first pass is over: leftovers go, events replay, the later components resume in idle slices (≤ 8 ms, B8) */
+/**
+ * The first pass ends once the router has committed — the task after the chain's modules arrive —
+ * then leftovers go, events replay, and the later components resume in idle slices (≤ 8 ms, B8).
+ */
+const settle = (n = waiting.length): Promise<unknown> =>
+  Promise.allSettled(waiting).then(() => new Promise((r) => setTimeout(r))).then(() => waiting.length > n && settle())
 const endMain = () =>
-  setTimeout(() => {
+  settle().then(() => {
     finish()
     sched ? Object.defineProperty(W, 'scheduler', sched) : delete W.scheduler
     delete (D as N).startViewTransition
     W.__qatr = busy
+    ended()
     replay()
     const slice = () => {
       for (const t = performance.now() + 8; later.length && performance.now() < t; replay()) {
@@ -297,7 +321,10 @@ const endMain = () =>
   })
 
 /** a data chunk: `[data]` or `[null, error]` (undefined: the page ended without it) */
-const chunk = (id: string) => new Promise<any>((r) => (got.has(id) ? r(got.get(id)) : waits.set(id, r)))
+/** (data chunks are applied once the first pass is over: no block switches while it claims) */
+let ended: () => void
+const over = new Promise<void>((r) => (ended = r))
+const chunk = (id: string) => over.then(() => new Promise<any>((r) => (got.has(id) ? r(got.get(id)) : waits.set(id, r))))
 const value = (v: any, fallback: () => unknown) => (v ? (v[1] ? Promise.reject(err(v[1])) : v[0]) : fallback())
 function scan() {
   for (const s of D.querySelectorAll('script[type="qat/data"]') as any)
@@ -311,8 +338,8 @@ function scan() {
 }
 
 if (S) {
-  // the chain's modules, before the app runs (the router then finds them at once)
-  await Promise.all(S.m.map(([n, u]: [number, string]) => import(/* @vite-ignore */ u).then((m) => (mods[n] = m))))
+  // (the chain's modules start loading now; the router asks for them too)
+  for (const [, u] of S.m) import(/* @vite-ignore */ u).catch(() => {})
   new MutationObserver(scan).observe(D.body, { childList: true })
   D.addEventListener('DOMContentLoaded', scan)
   scan()
@@ -320,9 +347,10 @@ if (S) {
     if (!claiming) return
     const id = ln++
     const l = S.l[id]
-    if (o.cache == 'user') return [2]
     if (l) return o.then ? [3, l[0]] : [0, l[0], l[1] && err(l[1])]
     if (S.p.includes(id)) return [1, (c) => chunk('' + id).then((v) => value(v, () => fn(c)))]
+    // (a 'user' load the server left out: a static page)
+    if (o.cache == 'user') return [2]
   })
   // <Head> takes the server's head elements over
   for (const h of D.head.querySelectorAll('[data-qat-head]')) h.remove()
@@ -370,15 +398,17 @@ export function component<P, R>(Comp: (props: P) => R, props: P): R {
   if (!s) later.push({ c: Comp, p: props, o: getOwner(), k, a: +a })
   for (const x of k) mine.add(x)
   if (k.length == 1) return k[0]
-  const f = frag()
-  f.k = k
-  return f
+  return frag(k)
 }
 
-/** a route's module loader: the module itself when the server's chain preloaded it */
+/** a route's module loader (numbered for the server); the first pass waits for what it loads */
 export const route =
-  <T extends () => unknown>(n: number, loader: T): T =>
-  (() => mods[n] ?? loader()) as T
+  <T extends () => unknown>(_n: number, loader: T): T =>
+  (() => {
+    const m = loader()
+    claiming && waiting.push(m as Promise<unknown>)
+    return m
+  }) as T
 
 /** a route's load: the server's data on the first navigation, a streamed chunk for a deferred one */
 export const routeLoad =

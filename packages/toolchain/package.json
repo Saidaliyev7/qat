@@ -29,7 +29,9 @@
     "lightningcss": "1.33.0",
     "rolldown": "1.2.14",
     "ws": "8.22.0",
-    "oxc-parser": "0.154.0"
+    "oxc-parser": "0.154.0",
+    "@qat/server": "workspace:*",
+    "@qat/resume": "workspace:*"
   },
   "peerDependencies": {
     "typescript": ">=5.4",

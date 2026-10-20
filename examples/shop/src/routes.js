@@ -33,7 +33,8 @@ export default router(
       '/cart': page('./pages/cart.tsx'),
       '/checkout': guard(() => cart.count() > 0, page('./pages/checkout.qx'), { redirect: '/cart' }),
       '/done': page('./pages/done.qx'),
-      '/contact': page('./pages/contact.qx'),
+      // (an offline form is the browser's: IndexedDB, the online event — this route stays client-rendered)
+      '/contact': page('./pages/contact.qx', { mode: 'client' }),
     }, { catch: './pages/error.qx' }),
     '*': page('./pages/404.qx'),
   },

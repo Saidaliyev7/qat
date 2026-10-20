@@ -28,7 +28,7 @@ export function serveStatic(dir: string, exclude: (path: string) => boolean = (p
     }
     if (exclude(path)) return null
     const file = normalize(join(dir, path))
-    if (!file.startsWith(normalize(dir) + sep)) return null
+    if (!file.startsWith(normalize(dir + sep).replace(/[\\/]+$/, '') + sep)) return null
     const s = await stat(file).catch(() => null)
     if (!s?.isFile()) return null
     const headers: Record<string, string> = { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': /-[\w-]{8}\.\w+$/.test(file) ? 'public, max-age=31536000, immutable' : 'no-cache', vary: 'accept-encoding', 'access-control-allow-origin': '*' }

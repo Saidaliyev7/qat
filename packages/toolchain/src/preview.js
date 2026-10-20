@@ -15,6 +15,15 @@ const COMPRESSIBLE = /\.(html|js|css|json|svg|map|wasm|txt|xml|webmanifest)$/
 /** @param {import('./types').PreviewOptions} [options] */
 export async function preview({ root = process.cwd(), out = 'dist', port = 4173, log = console.log } = {}) {
   const dir = resolve(root, out)
+  // a build with server-rendered routes (Phase 7): its own server, over the same dist/
+  if (existsSync(join(dir, 'server', 'entry.mjs'))) {
+    const { pathToFileURL } = await import('node:url')
+    const { handler } = await import(pathToFileURL(join(dir, 'server', 'entry.mjs')).href)
+    const { listen } = await import('@qat/server/node')
+    const s = await listen(handler, port)
+    log?.(`qat preview ${out}/ (server-rendered routes) on ${s.url}`)
+    return s
+  }
   if (!existsSync(join(dir, 'index.html')) && !existsSync(join(dir, 'qat.json'))) throw new Error(`qat preview: no ${out}/index.html — run qat compress first`)
   /** gzip once per file version */
   const zipped = new Map()

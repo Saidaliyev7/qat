@@ -46,7 +46,9 @@ export function store<S extends object, D = object, A = object>(def: StoreDef<S,
     fields[k] = f
     Object.defineProperty(view, k, { get: f, set, enumerable: true })
   }
-  const storage = def.persist === 'local' ? localStorage : def.persist === 'session' ? sessionStorage : def.persist
+  // (a server render has no storage: the store starts from its state, the browser restores it on resume)
+  const g: any = globalThis
+  const storage = def.persist === 'local' ? g.localStorage : def.persist === 'session' ? g.sessionStorage : def.persist
   const key = 'qat:' + name
   const saved = storage && JSON.parse(storage.getItem(key) || 'null')
   for (const k in def.state) {
