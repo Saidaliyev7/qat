@@ -32,7 +32,7 @@ export default function Play() {
       m.firstCompile ??= performance.now() - m.firstEdit
       Object.assign(m, { loaded: engine.info.loaded, ms: took, compiles: (m.compiles ?? 0) + 1, diagnostics: result.diagnostics.map((d) => d.code) })
     } catch (e) {
-      error = String(e?.message ?? e)
+      error = e instanceof Error ? e.message : String(e)
       status = 'failed'
     }
   })
@@ -82,7 +82,7 @@ export default function Play() {
             <li class={'diagnostic ' + d.severity}>
               <button class="loc" type="button" title={d.severity} on:click={() => editor.select(d.start, d.end)}>{d.line}:{d.col}</button>
               <code class="code">{d.code}</code>
-              <span class="message">{d.message}</span>
+              <span>{d.message}</span>
               {for (const f of [d.fix, ...(d.fixes ?? [])].filter(Boolean))}
                 <button class="fix" type="button" on:click={() => fix(f)}>{fmt(t.play.fix, { fix: f.message })}</button>
               {/for}

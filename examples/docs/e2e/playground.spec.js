@@ -86,7 +86,7 @@ test('migrate playground: paste React, see .tsx, .qx and the audit of its import
   await ready(page)
   // the sample's results come with the page
   await expect(page.locator('pre[data-out="tsx"]')).toContainText("from 'qat'")
-  await expect(page.locator('table.audit tbody tr')).toHaveCount(4)
+  await expect(page.locator('table[aria-labelledby=audit] tbody tr')).toHaveCount(4)
   const react = `import { useState } from 'react'
 import { motion } from 'framer-motion'
 import clsx from 'clsx'
@@ -103,7 +103,7 @@ export function Counter() {
   await expect(page.locator('pre[data-out="qx"]')).toContainText('state(0)')
   await expect(page.locator('pre[data-out="qx"]')).toContainText('let n = state(0)')
   await expect(page.locator('.coverage')).toContainText('React constructs converted automatically')
-  const rows = await page.locator('table.audit tbody tr').evaluateAll((trs) => trs.map((tr) => [...tr.children].slice(0, 2).map((c) => c.textContent.trim())))
+  const rows = await page.locator('table[aria-labelledby=audit] tbody tr').evaluateAll((trs) => trs.map((tr) => [...tr.children].slice(0, 2).map((c) => c.textContent.trim())))
   expect(rows).toEqual([
     ['react', 'replaced by'],
     ['framer-motion', 'replaced by'],

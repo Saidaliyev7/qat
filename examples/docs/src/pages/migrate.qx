@@ -42,7 +42,7 @@ export default function Migrate() {
       m.firstCompile ??= performance.now() - m.firstEdit
       Object.assign(m, { loaded: engine.info.loaded, ms, compiles: (m.compiles ?? 0) + 1 })
     } catch (e) {
-      error = String(e?.message ?? e)
+      error = e instanceof Error ? e.message : String(e)
       status = 'failed'
     }
   })
@@ -92,10 +92,10 @@ export default function Migrate() {
           <pre class="output" tabindex="0" aria-labelledby="out-qx" data-out="qx"><code>{qx?.code ?? ''}</code></pre>
         </div>
       </div>
-      <h2 lang={t.lang}>{t.migratePlay.audit}</h2>
+      <h2 id="audit" lang={t.lang}>{t.migratePlay.audit}</h2>
       {if (audit.length)}
         <div class="table" tabindex="0">
-          <table class="audit">
+          <table aria-labelledby="audit">
             <thead lang={t.lang}><tr><th scope="col">{t.migratePlay.package}</th><th scope="col">{t.migratePlay.verdict}</th><th scope="col">{t.migratePlay.detail}</th></tr></thead>
             <tbody>
               {for (const r of audit)}

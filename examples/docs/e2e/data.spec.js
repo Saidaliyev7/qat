@@ -30,7 +30,7 @@ test('agents: "results pending" until data/agents.json has a model', async ({ pa
   await page.goto('/agents')
   await ready(page)
   await expect(page.locator('main')).toContainText('benchmarks/agent-benchmark/METHOD.md')
-  if (has) await expect(page.locator('table.board')).toBeVisible()
+  if (has) await expect(page.locator('table[aria-labelledby=leaderboard]')).toBeVisible()
   else {
     await expect(page.locator('.pending h2')).toHaveText('Results pending')
     await expect(page.locator('table')).toHaveCount(0)
@@ -49,16 +49,16 @@ test('agents: with a report (fixture), the leaderboard, failure breakdown, categ
     await page.goto(server.url + '/agents')
     await ready(page)
     await expect(page.locator('.pending')).toHaveCount(0)
-    const board = await page.locator('table.board tbody tr').evaluateAll((trs) => trs.map((tr) => [...tr.children].map((c) => c.textContent.trim())))
+    const board = await page.locator('table[aria-labelledby=leaderboard] tbody tr').evaluateAll((trs) => trs.map((tr) => [...tr.children].map((c) => c.textContent.trim())))
     expect(board).toEqual([
       ['1', 'Fixture model Afixture-agent 1.0.0', '75.0%', '50.0%', '+25.0'],
       ['2', 'Fixture model Bfixture-agent 1.0.0', '—', '100.0%', '—'],
     ])
-    await expect(page.locator('table.failures thead th')).toHaveText(['Model', 'Framework', 'Passed', 'not-done', 'build', 'runtime', 'behaviour', 'contaminated'])
-    await expect(page.locator('table.failures tbody tr').first()).toHaveText(/Fixture model A\s*Qat\s*3\/4\s*0\s*0\s*1\s*0\s*0/)
-    await expect(page.locator('table.per-category tbody tr')).toHaveCount(2)
-    await expect(page.locator('table.per-category tbody tr').first()).toHaveText(/crud2 tasks\s*2\/2\s*1\/2\s*—\s*2\/2/)
-    await expect(page.locator('table.ablation tbody tr')).toHaveText(['Fixture model A100.0%50.0%+50.0'])
+    await expect(page.locator('table[aria-labelledby=failures] thead th')).toHaveText(['Model', 'Framework', 'Passed', 'not-done', 'build', 'runtime', 'behaviour', 'contaminated'])
+    await expect(page.locator('table[aria-labelledby=failures] tbody tr').first()).toHaveText(/Fixture model A\s*Qat\s*3\/4\s*0\s*0\s*1\s*0\s*0/)
+    await expect(page.locator('table[aria-labelledby=categories] tbody tr')).toHaveCount(2)
+    await expect(page.locator('table[aria-labelledby=categories] tbody tr').first()).toHaveText(/crud2 tasks\s*2\/2\s*1\/2\s*—\s*2\/2/)
+    await expect(page.locator('table[aria-labelledby=ablation] tbody tr')).toHaveText(['Fixture model A100.0%50.0%+50.0'])
     await expect(page.locator('#ablation + p')).toContainText('on 2 tasks')
   } finally {
     await server.close()
