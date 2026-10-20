@@ -1,0 +1,45 @@
+type Line = { id: number; name: string; price: number; qty: number }
+
+const money = (n: number) => n.toFixed(2)
+
+export default function Home() {
+  let lines = state<Line[]>([])
+  let nextId = state(1)
+  let name = state('')
+  let price = state('')
+  let total = derived(lines.reduce((s, x) => s + x.price * x.qty, 0))
+  let count = derived(lines.reduce((s, x) => s + x.qty, 0))
+  function add() {
+    const n = name.trim()
+    const p = Number(price)
+    if (!n || price === '' || !(p >= 0)) return
+    lines.push({ id: nextId++, name: n, price: p, qty: 1 })
+    name = ''
+    price = ''
+  }
+  function dec(line: Line) {
+    if (line.qty > 1) line.qty--
+    else lines = lines.filter((x) => x.id !== line.id)
+  }
+  return (
+    <main>
+      <form data-testid="add-form" on:submit|prevent={add}>
+        <input data-testid="name" aria-label="Item" bind:value={name} />
+        <input data-testid="price" aria-label="Price" type="number" step="0.01" value={price} on:input={(e) => (price = e.currentTarget.value)} />
+        <button type="submit">Add</button>
+      </form>
+      <ul data-testid="lines">
+        {for (const x of lines)}
+          <li key={x.id} data-testid={`line-${x.id}`}>
+            {x.name} × <span data-testid={`qty-${x.id}`}>{x.qty}</span> = <span data-testid={`line-total-${x.id}`}>{money(x.price * x.qty)}</span>
+            <button data-testid={`inc-${x.id}`} aria-label={`More ${x.name}`} on:click={() => x.qty++}>+</button>
+            <button data-testid={`dec-${x.id}`} aria-label={`Less ${x.name}`} on:click={() => dec(x)}>−</button>
+          </li>
+        {/for}
+      </ul>
+      <p>
+        <span data-testid="count">{count}</span> items, total <span data-testid="total">{money(total)}</span>
+      </p>
+    </main>
+  )
+}

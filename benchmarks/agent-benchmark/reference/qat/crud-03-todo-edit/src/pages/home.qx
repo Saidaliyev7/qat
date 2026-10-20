@@ -1,0 +1,58 @@
+type Todo = { id: number; title: string }
+
+function Editor({ id, title }: { id: number; title: string }) {
+  let emit = emits<{ save: string; cancel: [] }>()
+  let text = state(title)
+  let input: HTMLInputElement | undefined
+  mount(() => input?.focus())
+  function keydown(e: KeyboardEvent) {
+    if (e.key === 'Enter') emit('save', text)
+    if (e.key === 'Escape') emit('cancel')
+  }
+  return <input ref={input} data-testid={`edit-input-${id}`} aria-label="Edit title" bind:value={text} on:keydown={keydown} />
+}
+
+export default function Home() {
+  let todos = state<Todo[]>([
+    { id: 1, title: 'Buy milk' },
+    { id: 2, title: 'Walk the dog' },
+    { id: 3, title: 'Write tests' },
+  ])
+  let nextId = state(4)
+  let title = state('')
+  let editing = state<number | null>(null)
+  function add() {
+    const text = title.trim()
+    if (!text) return
+    todos.push({ id: nextId++, title: text })
+    title = ''
+  }
+  const remove = (id: number) => (todos = todos.filter((t) => t.id !== id))
+  function save(todo: Todo, text: string) {
+    const trimmed = text.trim()
+    if (trimmed) todo.title = trimmed
+    else remove(todo.id)
+    editing = null
+  }
+  return (
+    <main>
+      <ul data-testid="todos">
+        {for (const t of todos)}
+          <li key={t.id} data-testid={`todo-${t.id}`}>
+            {if (editing === t.id)}
+              <Editor id={t.id} title={t.title} on:save={(text) => save(t, text)} on:cancel={() => (editing = null)} />
+            {else}
+              <span data-testid={`title-${t.id}`}>{t.title}</span>
+            {/if}
+            <button data-testid={`edit-${t.id}`} on:click={() => (editing = t.id)}>Edit</button>
+            <button data-testid={`delete-${t.id}`} on:click={() => remove(t.id)}>Delete</button>
+          </li>
+        {/for}
+      </ul>
+      <form data-testid="add-form" on:submit|prevent={add}>
+        <input data-testid="new-todo" aria-label="New todo" bind:value={title} />
+        <button type="submit">Add</button>
+      </form>
+    </main>
+  )
+}

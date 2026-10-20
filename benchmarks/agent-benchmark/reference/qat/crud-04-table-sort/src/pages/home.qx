@@ -1,0 +1,52 @@
+type Person = { name: string; age: number; city: string }
+type Column = keyof Person
+
+const PEOPLE: Person[] = [
+  { name: 'Dan', age: 52, city: 'Berlin' },
+  { name: 'Ada', age: 36, city: 'London' },
+  { name: 'Eve', age: 28, city: 'Amsterdam' },
+  { name: 'Bob', age: 7, city: 'Paris' },
+  { name: 'Cleo', age: 101, city: 'Cairo' },
+]
+const COLUMNS: Column[] = ['name', 'age', 'city']
+
+export default function Home() {
+  let sortBy = state<Column | null>(null)
+  let dir = state(1)
+  let rows = derived(sortBy === null ? PEOPLE : sorted(sortBy, dir))
+  function click(col: Column) {
+    if (sortBy === col) {
+      dir = -dir
+    } else {
+      sortBy = col
+      dir = 1
+    }
+  }
+  return (
+    <table data-testid="people">
+      <thead>
+        <tr>
+          {for (const col of COLUMNS)}
+            <th aria-sort={sortBy === col ? (dir === 1 ? 'ascending' : 'descending') : undefined}>
+              <button data-testid={`sort-${col}`} on:click={() => click(col)}>{col}</button>
+            </th>
+          {/for}
+        </tr>
+      </thead>
+      <tbody>
+        {for (const p of rows)}
+          <tr key={p.name}>
+            <td>{p.name}</td>
+            <td>{p.age}</td>
+            <td>{p.city}</td>
+          </tr>
+        {/for}
+      </tbody>
+    </table>
+  )
+}
+
+function sorted(col: Column, dir: number) {
+  const compare = (a: string | number, b: string | number) => (typeof a === 'number' && typeof b === 'number' ? a - b : String(a).localeCompare(String(b)))
+  return [...PEOPLE].sort((a, b) => dir * compare(a[col], b[col]))
+}

@@ -1,0 +1,46 @@
+import { expect, test } from './fixture.mjs'
+
+test('cards move between the columns, in order, with counts', async ({ page }) => {
+  await page.goto('/')
+  const todo = page.getByTestId('column-todo')
+  const done = page.getByTestId('column-done')
+  const cards = (col) => col.locator('[data-testid^="card-"]')
+  const titles = async (col) => (await cards(col).allTextContents()).map((t) => t.match(/Design|Build|Plan|Test|Ship/)?.[0])
+  await expect(cards(todo)).toHaveCount(2)
+  await expect(cards(done)).toHaveCount(1)
+  await expect(page.getByTestId('count-todo')).toHaveText('2')
+  await expect(page.getByTestId('count-done')).toHaveText('1')
+  await expect(done.getByTestId('card-3')).toContainText('Plan')
+
+  await page.getByTestId('move-1').click()
+  await expect(done.getByTestId('card-1')).toBeVisible()
+  await expect(todo.getByTestId('card-1')).toHaveCount(0)
+  expect(await titles(done)).toEqual(['Plan', 'Design'])
+  await expect(page.getByTestId('count-todo')).toHaveText('1')
+  await expect(page.getByTestId('count-done')).toHaveText('2')
+
+  await page.getByTestId('new-card').fill(' Test ')
+  await page.getByTestId('new-card').press('Enter')
+  await expect(todo.getByTestId('card-4')).toContainText('Test')
+  await expect(page.getByTestId('new-card')).toHaveValue('')
+  await page.getByTestId('new-card').press('Enter')
+  await expect(cards(todo)).toHaveCount(2)
+
+  await page.getByTestId('move-3').click()
+  await expect(todo.getByTestId('card-3')).toBeVisible()
+  expect(await titles(todo)).toEqual(['Build', 'Test', 'Plan'])
+  expect(await titles(done)).toEqual(['Design'])
+
+  await page.getByTestId('move-1').click()
+  await expect(todo.getByTestId('card-1')).toBeVisible()
+  expect(await titles(todo)).toEqual(['Build', 'Test', 'Plan', 'Design'])
+  await expect(page.getByTestId('count-done')).toHaveText('0')
+  await expect(cards(done)).toHaveCount(0)
+
+  await page.getByTestId('remove-2').click()
+  await expect(page.getByTestId('card-2')).toHaveCount(0)
+  await expect(page.getByTestId('count-todo')).toHaveText('3')
+  await page.getByTestId('move-4').click()
+  await expect(done.getByTestId('card-4')).toContainText('Test')
+  await expect(page.getByTestId('count-done')).toHaveText('1')
+})
