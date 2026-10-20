@@ -183,4 +183,24 @@ DATABASE_URL    ••••••                .env  (not public: never reach
 `)
     expect(execFileSync(process.execPath, [bin, 'env', root, '--show'], { encoding: 'utf8' })).toContain('postgres://secret@db')
   })
+
+  it('--mode staging (qat dev): its files, DEV true, the precedence line for the mode', () => {
+    write('.env.staging', 'PUBLIC_TITLE=Staging title\n')
+    try {
+      const out = execFileSync(process.execPath, [bin, 'env', root, '--mode', 'staging'], { encoding: 'utf8', env: Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith('QAT_PUBLIC_'))) })
+      expect(out).toMatchInlineSnapshot(`
+        "qat env — mode staging (qat dev); precedence: .env.staging.local > .env.staging > .env.local > .env > process env (QAT_PUBLIC_*)
+        MODE            staging        qat dev --mode staging
+        DEV             true           qat dev --mode staging
+        PROD            false          qat dev --mode staging
+        PUBLIC_TITLE    Staging title  .env.staging
+        PUBLIC_LEVEL    env.local      .env.local
+        PUBLIC_API_URL  runtime        .env  (supplied at deploy time (#qat-env))
+        DATABASE_URL    ••••••         .env  (not public: never reaches the browser)
+        "
+      `)
+    } finally {
+      rmSync(join(root, '.env.staging'))
+    }
+  })
 })

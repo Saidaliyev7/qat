@@ -31,6 +31,8 @@ const USAGE = `usage: qat <command>
           (on the tsconfig.json under dir, if any)
           --json       print [{ file, line, col, code, severity, message, fix? }]
           --no-types   skip TypeScript (no typescript install needed)
+          --unused     dead code across the app instead: unreachable components, unread stores
+                       and signals, unheard events, unimported exposes, unmatched global CSS
   dts [dir] [--out dir]
           write <name>.qx.d.ts for every .qx file (next to it, or every declaration into --out)
   lsp     the .qx language server, on stdio (for editors)
@@ -69,7 +71,7 @@ const USAGE = `usage: qat <command>
  * flag's value: `qat init --shell my-app` and `qat init my-app --shell` are the same.
  */
 const COMMANDS = {
-  check: { values: [], flags: ['--json', '--no-types'] },
+  check: { values: [], flags: ['--json', '--no-types', '--unused'] },
   dts: { values: ['--out'], flags: [] },
   lsp: { values: [], flags: ['--stdio', '--node-ipc', '--socket'] },
   dev: { values: ['--port', '--proxy', '--mode', '--remote', '--shell', '--token'], flags: ['--no-hmr', '--no-open', '--https', '--force'] },
@@ -222,6 +224,13 @@ export async function main(args) {
 
 async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest) {
   const json = rest.includes('--json')
+  // --unused: dead code across the app, reported (D140)
+  if (rest.includes('--unused')) {
+    const { findUnused, formatUnused } = await import('./unused.js')
+    const r = findUnused(dir)
+    console.log(json ? JSON.stringify(r, null, 2) : formatUnused(r))
+    return 0
+  }
   let diagnostics
   let count
   // import.meta.env is typed from the .env files as they are now (env.d.ts, as qat dev writes it)

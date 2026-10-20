@@ -1375,3 +1375,20 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     worker threads, esbuild, rolldown and HMR. There is no raw transfer and no TypeScript stripper
     (TypeScript the compiler does not erase itself gets QX-TS-UNSUPPORTED). Its recursive
     `fs.watch` on macOS names the top directory only.
+- **D140 — `qat check --unused`: dead code at the app level, never deleted.**
+  - **Reachability:** from index.html's module scripts, the route tables' pages, layouts and
+    `catch:` targets (split points), and a remote's exposes, over static and literal dynamic
+    imports.
+  - **What it reports:**
+    - **components:** unreachable or imported nowhere (`certain`); imported but never rendered as
+      a tag (`likely`: a value passed to `<Dynamic>` or lazy)
+    - **plain-module `store()`/`signal()`/`computed()` exports:** imported nowhere, or imported
+      and never read (`certain`)
+    - **`emits` events:** no use listens with `on:x` (or `bind:` for `update:x`)
+    - **exposes:** the nearest workspace's shells for this remote import none of `remote()`,
+      `expose()` or `'name/x'` (`certain`); no shell in the workspace (`likely`)
+    - **global CSS rules:** none of a rule's classes appear in any markup (`likely` when a
+      `class={…}` builds names)
+  - **Exclusions:** React islands (`*.react.*`) are left out.
+  - **Results:** the shop, the federation apps and the migrated Conduit report nothing; a
+    fixture with each kind reports each.

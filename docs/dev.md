@@ -232,6 +232,22 @@ TypeScript is whichever the project installs:
 
 The diagnostics are the same under both: the type-check corpus reports identically under 6 and 7.
 
+```sh
+qat check --unused
+```
+
+lists dead code across the app, and deletes nothing:
+
+- components no entry, route or expose reaches, or that nothing imports
+- module stores and signals nothing imports or reads
+- declared events no parent listens to
+- a remote's exposes no shell in the workspace imports
+- rules in global stylesheets no markup matches
+
+Each entry is grouped by package and is `certain` (static reachability says so) or `likely`
+(a component only passed on as a value, as to `<Dynamic>`; class names built at runtime; no
+shell in the workspace). `--json` gives the same as data.
+
 In the editor, each `state`, `derived` and `load` shows what updates with it, as an inlay hint
 (`1 derived · 3 nodes · 2 components`, or "nothing updates with it"). Hovering its name lists
 each reader and its line. The hints come from the compiler's reactive graph, as in `qat explain`.
