@@ -69,6 +69,8 @@ export async function serverRender(entry: string, url = 'http://localhost/', o: 
  * @qat/resume) and its default export rendered with `render()` from `qat`, as main.js would.
  */
 export async function resume(html: string, entry: string, before?: () => void) {
+  // (resume sets __qatr when its first pass ends; a test may trap it)
+  if (!Object.getOwnPropertyDescriptor(globalThis, '__qatr')?.set) delete (globalThis as any).__qatr
   const body = /<body[^>]*>([\s\S]*)<\/body>/i.exec(html)![1].replace(/<script[^>]*type="module"[^>]*><\/script>/g, '')
   const headHTML = /<head[^>]*>([\s\S]*)<\/head>/i.exec(html)![1].replace(/<script>[\s\S]*?<\/script>/, '')
   document.head.innerHTML = headHTML
@@ -81,8 +83,9 @@ export async function resume(html: string, entry: string, before?: () => void) {
   const mod = await import(/* @vite-ignore */ entry)
   const root = document.getElementById('app')!
   const dispose = qat.render(mod.default.navigate ? mod.default : () => qat.component(mod.default, {}), root)
-  // (the first pass ends in a task)
+  // (the first pass ends in a task, after the router's modules arrive)
   await new Promise((r) => setTimeout(r, 5))
+  for (let i = 0; i < 300 && !(globalThis as any).__qatr && document.getElementById('qat-state'); i++) await new Promise((r) => setTimeout(r, 10))
   return { root, dispose, qat, mod }
 }
 
