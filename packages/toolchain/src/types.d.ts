@@ -36,6 +36,8 @@ export interface CompressOptions {
   mode?: string
   sourcemap?: boolean | 'hidden'
   analyze?: boolean
+  /** a service worker (route-aware precache, offline page), app.webmanifest, offline.html */
+  pwa?: boolean
   log?: Log
 }
 export interface ChunkRow {
@@ -54,6 +56,8 @@ export interface CompressResult {
   outDir: string
   /** each route's initial JavaScript (gzip) and its budget (D133) */
   routes?: { path: string; gzip: number; budget: number | null; files: string[] }[]
+  /** --pwa: what sw.js precaches, how many routes it knows, its size */
+  pwa?: { precache: string[]; routes: number; bytes: number; gzip: number }
 }
 
 export interface PreviewOptions {
