@@ -1,0 +1,34 @@
+{
+ "to": "qx",
+ "constructs": 304,
+ "auto": 291,
+ "coverage": 0.9572368421052632,
+ "left": 13,
+ "unresolved": [
+  [
+   "route guard wrapper",
+   5
+  ],
+  [
+   "<HashRouter>",
+   2
+  ],
+  [
+   "<Route> (React component, undefined after migrate)",
+   2
+  ],
+  [
+   "<Redirect> (React component, undefined after migrate)",
+   2
+  ],
+  [
+   "NavLink",
+   1
+  ],
+  [
+   "compile error QX-PARSE",
+   1
+  ]
+ ],
+ "tests": 18
+}

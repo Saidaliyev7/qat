@@ -15,6 +15,63 @@ prints the report as data.
 What it cannot convert stays visible: a `// TODO:qat` line saying what to do, with the original
 code in the comment. Every React construct it meets is counted, so you know how much was automatic.
 
+## On an app we did not write
+
+`qat migrate` was run on [ts-redux-react-realworld-example-app](https://github.com/angelguzmaning/ts-redux-react-realworld-example-app)
+(the RealWorld "Conduit" app in React 17 + Redux Toolkit + react-router 5; MIT; commit `cb39756`):
+44 source files, 2,423 lines, plus 18 test files (2,352 lines) that migrate leaves as they are.
+Coverage counts every React construct, including what migrate does not know: a scan of its output
+counts any React left (imports, `React.*` types, unconverted hooks, `className`/`onX` on elements,
+undefined React components) and every compile error as left by hand.
+
+| | to `.tsx` | to `.qx` |
+|---|---|---|
+| first run | 245 of 281 converted (87%), **36** left | — |
+| after the fixes below | 291 of 303 (**96%**), **12** left | 291 of 304 (96%), 13 left |
+
+(The totals grew because the fixed version recognizes constructs the first one did not count; the
+number left by hand is the comparable figure.)
+
+The ten construct types left after the first run, and what changed:
+
+| Left after the first run | Count | Now |
+|---|---|---|
+| `React.FormEvent` type | 7 | DOM `Event` |
+| `<Route>` (react-router 5) | 6 | `routes.js`, pages by their named exports; `exact`-less paths get `/**` |
+| `React.ChangeEvent` type | 5 | `Event & { target: T; currentTarget: T }` |
+| `<Redirect>` | 3 | a `redirect()` route |
+| compile error: `<If>` as a component's result | 3 | allowed — a block can be the result (the compiler, D100) |
+| `.map(…)` that is not one element | 3 | statements before the return, conditional rows, nested maps, destructured items |
+| compile error: `{...{ a, b }}` on an element | 3 | expanded into attributes |
+| `.map()` inside `&&` | 2 | `<If>` around `<For>` |
+| `React.KeyboardEvent` type | 1 | DOM `KeyboardEvent` |
+| `NavLink` | 1 | still by hand (the active class) |
+
+Also fixed on the way: a custom hook's parameters are accessors only where they are values (one
+typed or called as a function is passed as is); destructuring a hook's result reads its signal
+(`const { user } = useStore(…)` → `storeState().user`); a render that returns a computed
+expression (`return article.match({ some: (a) => <X /> })`) or returns early becomes a function
+result that re-runs with what it reads; `useLocation()`; names that collide with Qat's (`load`).
+The owner's three required gaps: **render props** and **children as a function** are recognized
+and counted, and a component that returns `children(value)` re-renders when the value changes
+(tested in `examples/migrate/react-checkout`, `Orders.jsx`); **`--write-package`** rewrites
+package.json from the audit.
+
+Left on this app: five route guard wrappers (`<GuestOnlyRoute>`: write them as `guard()`), its
+two `<HashRouter>`s (its links are `/#/…`; Qat's routes are paths), the guard wrappers' own
+`<Route>`/`<Redirect>` (2 + 2), one `NavLink`; in `.qx` also one component whose several roots
+have text between them (`.qx` roots are elements; `.tsx` handles it).
+
+```sh
+qat migrate react-checkout --write-package --dry
+```
+
+On the RealWorld app, `--write-package` removes `react`, `react-dom`, `react-redux`,
+`react-router-dom`, `react-scripts`, `@types/react*` and `@testing-library/react`, adds `qat`,
+`@qat/router`, `@qat/store`, `@qat/toolchain` and `@testing-library/dom`, keeps Redux Toolkit,
+axios, ramda, date-fns and the rest, and moves `start`/`build` to `qat dev`/`qat compress`
+(`react-scripts test` has no qat equivalent: it says so).
+
 ## The audit
 
 `--audit` classifies every dependency before you start. On `examples/migrate/react-checkout`:
@@ -39,6 +96,10 @@ vite                   replaced by            qat dev / qat compress
 typescript             works as is            framework-independent
 ```
 
+(`@reduxjs/toolkit` and `redux` are framework-independent: works as is, with `@qat/store` as the
+Qat-native alternative; `@testing-library/react` is replaced by `@testing-library/dom`; `@types/x`
+follows `x`.)
+
 **Works as is**: no React in it. **Replaced by**: the dictionary's answer. **Keep via
 bridge-react**: React components you keep for now, each in an island with its own React
 ([federation](federation.md#react-remotes)). **No equivalent**: the app moves off it.
@@ -47,18 +108,21 @@ bridge-react**: React components you keep for now, each in an island with its ow
 
 ```
 src/App.jsx → src/App.tsx: 13/15 automatic, 2 TODO:qat
+src/components/Countdown.jsx → src/components/Countdown.tsx: 5/5 automatic
 src/components/Input.jsx → src/components/Input.tsx: 3/4 automatic, 1 TODO:qat
+src/components/OrderList.jsx → src/components/OrderList.tsx: 5/5 automatic
 src/components/Summary.jsx → src/components/Summary.tsx: 10/10 automatic
 src/hooks/useDebounce.js → src/hooks/useDebounce.js: 5/5 automatic
 src/main.jsx → src/main.js: 3/3 automatic
 src/pages/Cart.jsx → src/pages/Cart.tsx: 10/10 automatic
-src/pages/Checkout.jsx → src/pages/Checkout.tsx: 64/65 automatic, 1 TODO:qat
+src/pages/Checkout.jsx → src/pages/Checkout.tsx: 47/48 automatic, 1 TODO:qat
+src/pages/Orders.jsx → src/pages/Orders.tsx: 8/8 automatic
 src/store/cart.js → src/store/cart.js: 7/7 automatic
 src/theme.js → src/theme.js: 2/2 automatic
-117 of 121 React constructs converted automatically (97%), target tsx
+118 of 122 React constructs converted automatically (97%), target tsx
 ```
 
-(`--to qx`: 100 of 104, 96%.) Every converted file compiles with no diagnostics. What it does:
+(`--to qx`: 118 of 122, 97%.) Every converted file compiles with no diagnostics. What it does:
 
 | React | becomes |
 |---|---|

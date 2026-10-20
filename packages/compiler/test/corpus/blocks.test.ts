@@ -280,3 +280,19 @@ describe('a block as the result (React early returns, Phase 5)', () => {
     expect(codes(`export default function A() { const v = {if (1)}x{/if}; return <p /> }`).length).toBeGreaterThan(0)
   })
 })
+
+describe('a function as the result (reactive content)', () => {
+  it('re-runs when what it reads changes; the component is still set up once', async () => {
+    const t = await app(`export default function A() {
+  let n = state(1)
+  globalThis.__setups = (globalThis.__setups ?? 0) + 1
+  return () => (n > 1 ? <p on:click={() => n--}>{n} big</p> : <b on:click={() => n++}>small</b>)
+}`)
+    expect(t.text()).toBe('small')
+    t.q('b').click()
+    expect(t.text()).toBe('2 big')
+    t.q('p').click()
+    expect(t.text()).toBe('small')
+    expect((globalThis as any).__setups).toBe(1)
+  })
+})

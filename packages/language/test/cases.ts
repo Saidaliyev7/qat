@@ -113,6 +113,7 @@ export const PASSES: Record<string, string> = {
   'if / else if narrows': c(`let u = state<User | null>(null)`, `<p>{if (u && u.email)}{u.email.length}{else if (u)}{u.name}{/if}</p>`),
   'switch narrows a discriminated union (B3)': c(`let s = state<Shape>({ kind: 'circle', r: 1 })`, `<p>{switch (s.kind)}{case 'circle'}{s.r}{case 'square'}{s.side}{/switch}</p>`),
   'a block as the result narrows (an early return)': c(`let u = state<User | null>(null)`, `{if (u)}<p>{u.name}</p>{else}<p>none</p>{/if}`),
+  'a function as the result (reactive content)': c(`let n = state(1)`, `() => (n > 1 ? <p>{n}</p> : <b>small</b>)`),
   'for over T[] gives T (B3)': c(`let rows = state<Row[]>([])`, `<ul>{for (const r of rows)}<li key={r.id}>{r.name}</li>{/for}</ul>`),
   'for with entries and destructuring': c(`let rows = state<Row[]>([])`, `<ul>{for (const [i, { id, name }] of entries(rows))}<li key={id}>{i + 1}. {name}</li>{/for}</ul>`),
   'nested blocks keep narrowing': c(`let rows = state<(Row | null)[]>([])`, `<ul>{for (const r of rows)}{if (r)}<li>{r.name}</li>{/if}{/for}</ul>`),

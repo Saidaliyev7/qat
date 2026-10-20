@@ -741,6 +741,13 @@ export function returnsJSX(fn: Node): boolean {
       case 'QxSwitch':
       case 'QxTry':
         return true
+      // a function that produces JSX: reactive content, re-run when what it reads changes
+      // (`return () => (user ? <Profile /> : <Login />)`; what migrate makes of a React render
+      // that returns a computed expression)
+      // (no parameters: content, not a component factory — a HOC returns `(props) => …`)
+      case 'ArrowFunctionExpression':
+      case 'FunctionExpression':
+        return e.params.length === 0
       case 'ParenthesizedExpression':
         return isJSX(e.expression)
       case 'SequenceExpression':

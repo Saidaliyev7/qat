@@ -47,10 +47,11 @@ const USAGE = `usage: qat <command>
   federate [dir] [--out dist] [--mode production]
           the federated build (qat.federate.js): exposes as entries, shared packages built once,
           and qat.json, the manifest other apps load
-  migrate <dir> [--to tsx|qx] [--dry] [--json] | migrate <dir> --audit [--json]
+  migrate <dir> [--to tsx|qx] [--dry] [--json] [--write-package] | migrate <dir> --audit [--json]
           React → Qat in place, with the React → Qat dictionary; what it cannot convert is marked
           // TODO:qat with the original. The default target is standard .tsx (the smaller diff);
-          --to qx goes all the way to .qx. --audit classifies each dependency instead`
+          --to qx goes all the way to .qx. --audit classifies each dependency instead;
+          --write-package rewrites package.json from it (replaced packages out, Qat's in)`
 
 /** @returns the exit code */
 export async function main(args) {
@@ -110,7 +111,7 @@ export async function main(args) {
     const { migrate } = await import('./migrate.js')
     const to = rest.includes('--to') ? rest[rest.indexOf('--to') + 1] : 'tsx'
     if (to !== 'tsx' && to !== 'qx') return console.error(`qat migrate: --to tsx or --to qx (got ${to})`), 1
-    return migrate(dir, { to, audit: rest.includes('--audit'), json: rest.includes('--json'), dry: rest.includes('--dry') })
+    return migrate(dir, { to, audit: rest.includes('--audit'), json: rest.includes('--json'), dry: rest.includes('--dry'), writePackage: rest.includes('--write-package') })
   }
   if (cmd === 'lsp') {
     if (!process.argv.some((a) => a.startsWith('--stdio') || a.startsWith('--node-ipc') || a.startsWith('--socket'))) process.argv.push('--stdio')

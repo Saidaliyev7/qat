@@ -133,10 +133,26 @@ describe('--to qx', () => {
   })
 })
 
+describe.each(['tsx', 'qx'])('render props, children as a function, early returns (--to %s), running', (to) => {
+  it('the migrated Orders page: the list appears when an order is added; the countdown is the parent’s markup', async () => {
+    const ext = to === 'tsx' ? '.tsx' : '.qx'
+    const flat = (f: string) => read(to, f).replace(/"\.\.\/components\/(\w+)\.(?:tsx|qx|js)"/g, "'./$1" + ext + "'")
+    const t = await app({ ['Orders' + ext]: flat('src/pages/Orders' + ext), ['Countdown' + ext]: flat('src/components/Countdown' + ext), ['OrderList' + ext]: flat('src/components/OrderList' + ext) })
+    expect(t.q('.countdown').textContent).toBe('Offer ends in 30s')
+    expect(t.q('.empty').textContent).toBe('No orders yet')
+    t.q('button').click()
+    t.q('button').click()
+    expect(t.all('.order').map((o) => o.textContent)).toEqual(['#1: $10', '#2: $10'])
+    expect(t.q('.total').textContent).toBe('Total 20')
+    expect(t.q('.empty')).toBe(null)
+  })
+})
+
 describe('qat migrate --audit', () => {
   it('classifies every dependency', () => {
     const rows = Object.fromEntries(audit(sample).map((r) => [r.name, [r.verdict, r.detail]]))
     expect(Object.keys(rows).length).toBe(17)
+    expect(rows['@testing-library/react']).toBeUndefined()
     expect(rows.react).toEqual(['replaced by', 'qat'])
     expect(rows['react-router-dom']).toEqual(['replaced by', '@qat/router'])
     expect(rows['@tanstack/react-query']).toEqual(['replaced by', '@qat/load'])

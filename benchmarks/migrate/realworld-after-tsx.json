@@ -1,0 +1,30 @@
+{
+ "to": "tsx",
+ "constructs": 303,
+ "auto": 291,
+ "coverage": 0.9603960396039604,
+ "left": 12,
+ "unresolved": [
+  [
+   "route guard wrapper",
+   5
+  ],
+  [
+   "<HashRouter>",
+   2
+  ],
+  [
+   "<Route> (React component, undefined after migrate)",
+   2
+  ],
+  [
+   "<Redirect> (React component, undefined after migrate)",
+   2
+  ],
+  [
+   "NavLink",
+   1
+  ]
+ ],
+ "tests": 18
+}

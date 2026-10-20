@@ -886,3 +886,41 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   when the head is followed by the tag's `}` (a function body `{ if (x) … }` is not a block). The
   shadow types the block the same way (narrowing works). Anywhere else outside JSX children a
   control component is still `QX-CONTROL-ROOT`. No runtime change.
+
+## 2026-10-20 · Phase 5 external migrate validation (source: the owner's Phase 5 message, item 3)
+
+- **D101 — Honest coverage and the external app.** Coverage now also counts what migrate does
+  not know: a scan of each converted file counts React still present (imports of React packages,
+  `React.*` types, unconverted `use*` hooks, `className`/`htmlFor`/`onX` on elements, React
+  components left undefined, `.map` in JSX, class components) and every compile error of the
+  output, all as left by hand; each construct is counted once. Test files (`*.test.*`, `*.spec.*`,
+  `setupTests`, `__tests__`) are left as they are and listed. On
+  angelguzmaning/ts-redux-react-realworld-example-app (RealWorld/Conduit, React 17 + Redux
+  Toolkit + react-router 5, MIT, commit cb39756; 44 files / 2,423 lines + 18 tests / 2,352
+  lines): **first run 245/281 (87%), 36 left; after 291/303 (96.0%) to .tsx, 12 left; 291/304
+  (95.7%) to .qx, 13 left.** These numbers, not the sample's, are the launch figures. Saved in
+  `benchmarks/migrate/realworld-*.json`.
+- **D102 — What changed in migrate for it** (each tested on the sample or the app): React types →
+  DOM/Qat types; react-router 5 (`<Switch>`, `<Route>` with a child/`component`/`render`, route
+  wrappers kept as routes with a guard TODO, `<Redirect>` → a `redirect()` route, `exact`-less
+  paths get `/**`, named-export pages and layouts loaded as `import(…).then((m) => m.X)`);
+  `.map` rows with statements before the return, conditional rows, nested maps, destructured
+  items, `&&`-guarded lists; object-literal spreads on elements expanded; `useLocation()` →
+  `window.location` (a page is created per navigation); a project hook's parameters are accessors
+  only where they are values (a parameter typed as a function or called in the body is passed as
+  is — decided per hook in a project pre-pass); destructuring a hook's result reads its accessor;
+  React's early return and a render that returns a computed expression become a function result
+  (`return () => { … }`), statements before the first early return staying setup; render props
+  and children as a function are recognized, and a component returning `children(value)`
+  re-renders when the value changes; names colliding with Qat's include function declarations;
+  `HashRouter` is counted as left by hand (hash links). Compiler support this needed: D100 (a
+  block as the result) and a zero-parameter function as a component's result (reactive content;
+  a function with parameters — a HOC's — is not).
+- **D103 — `--write-package`** rewrites package.json from the audit: "replaced by" packages go,
+  their Qat packages come (`qat`, `@qat/router`, `@qat/store`, `@qat/load`, `@qat/form`,
+  `@qat/head`, `@qat/toolchain`; `@testing-library/dom` for `@testing-library/react`), "keep via
+  bridge-react" adds `@qat/bridge-react`, everything else stays; `start`/`dev`/`build`/`preview`
+  scripts move to `qat dev`/`qat compress`/`qat preview`; `react-scripts test`/`eject` are
+  reported as having no equivalent. Audit verdicts revised: `redux`/`@reduxjs/toolkit` work as is
+  (framework-independent; `@qat/store` noted), `@testing-library/react` → `@testing-library/dom`,
+  `@types/x` follows `x`.
