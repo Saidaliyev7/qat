@@ -134,6 +134,23 @@ export default function Checkout() {
   on it; an app on another major keeps its own copy, through import-map `scopes`. A package marked
   `singleton: true` in a manifest conflicts like `qat` does.
 
+### Core trimming
+
+`qat compress` keeps only the runtime units an app uses ([compress](compress.md#the-core-trimmed-to-the-app)).
+A shell's `qat` serves every remote, so `qat federate` writes what each party uses into its
+`qat.json` (`"uses": ["branch", "events.delegated:click", "list", "list.key"]`), and a shell's
+build reads every remote's `qat.json` at its URL and keeps the union. A remote's own shared copy
+is the full core. If a remote's manifest cannot be read at build time, the shell keeps the full
+core and says so (`--analyze`, `dist/core.json`).
+
+The shell's shared `qat` then lists what it left out (`"trimmed": ["list.index", "transition", …]`,
+`"events": ["click", "input"]`). A remote redeployed later with a unit the shell's core does not
+have stops the boot with `QatFederationError` naming the remote and the unit —
+`qat federation: remote payments uses transition, which the shell's core leaves out` — the boot
+calls `checkUnits(options.shared, await federate(options))` before any module runs. Rebuild the
+shell to take it in. When the boot picks another party's copy of `qat` (a newer version), the
+shell's trim does not apply.
+
 The shell's state reaches a remote like any context: the shell `provide`s, the remote `inject`s,
 and since there is one runtime a shell signal is reactive inside the remote.
 
