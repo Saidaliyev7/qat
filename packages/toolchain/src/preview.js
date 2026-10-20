@@ -1,27 +1,41 @@
 // `qat preview` (Phase 4): serves dist/ as it will be deployed — hashed assets cached forever,
-// index.html for any path that is not a file (the router takes it from there).
+// a directory's own index.html (a prerendered page: dist/guide/index.html for /guide), index.html
+// for any other path that is not a file (the router takes it from there), and gzip for text and
+// .wasm when the browser accepts it, as a static host does.
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, resolve } from 'node:path'
+import { gzipSync } from 'node:zlib'
 import { fileOfURL } from './paths.js'
 
 /** @type {Record<string, string>} */
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2', '.map': 'application/json', '.ico': 'image/x-icon' }
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2', '.map': 'application/json', '.ico': 'image/x-icon', '.wasm': 'application/wasm', '.txt': 'text/plain', '.xml': 'application/xml' }
+const COMPRESSIBLE = /\.(html|js|css|json|svg|map|wasm|txt|xml)$/
 
 /** @param {import('./types').PreviewOptions} [options] */
 export async function preview({ root = process.cwd(), out = 'dist', port = 4173, log = console.log } = {}) {
   const dir = resolve(root, out)
   if (!existsSync(join(dir, 'index.html')) && !existsSync(join(dir, 'qat.json'))) throw new Error(`qat preview: no ${out}/index.html — run qat compress first`)
+  /** gzip once per file version */
+  const zipped = new Map()
   const server = createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)
     let file = fileOfURL(dir, path)
+    if (file && existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html')
     if (!file || !existsSync(file) || statSync(file).isDirectory()) file = join(dir, 'index.html')
     // (a federation remote's files are loaded from other origins)
     const cors = { 'access-control-allow-origin': '*' }
     if (!existsSync(file)) return res.writeHead(404, cors).end('not found')
     const hashed = /-[\w-]{8}\.\w+$/.test(file)
-    res.writeHead(200, { ...cors, 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': hashed ? 'public, max-age=31536000, immutable' : 'no-cache' })
-    res.end(readFileSync(file))
+    const headers = { ...cors, 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': hashed ? 'public, max-age=31536000, immutable' : 'no-cache', vary: 'accept-encoding' }
+    let body = readFileSync(file)
+    if (COMPRESSIBLE.test(file) && /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''))) {
+      const key = file + '\0' + statSync(file).mtimeMs
+      body = zipped.get(key) ?? zipped.set(key, gzipSync(body)).get(key)
+      Object.assign(headers, { 'content-encoding': 'gzip' })
+    }
+    res.writeHead(200, headers)
+    res.end(body)
   })
   await new Promise((r) => server.listen(port, () => r(undefined)))
   const url = `http://localhost:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}`

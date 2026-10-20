@@ -1,0 +1,97 @@
+// The .qx playground: source → compiled output and diagnostics, compiled in the browser by
+// @qat/compiler/browser in a Web Worker (play/engine.js). The sample's output comes with the page
+// (compiled at build time); the compiler and its parser .wasm load on the first focus or edit.
+// A docs example opens here with its source in the URL: /play#src=<base64url>.
+import { Head } from '@qat/head'
+import samples from '~docs/samples'
+import Editor from '../components/editor.qx'
+import { fmt, t } from '../i18n/index.js'
+import { applyFix, createEngine, latest, metrics, sourceFromHash } from '../play/engine.js'
+
+export default function Play() {
+  const sample = samples.qx
+  const linked = sourceFromHash()
+  let source = state(linked ?? sample.source)
+  let code = state(linked ? '' : sample.code)
+  let diagnostics = state(linked ? [] : sample.diagnostics)
+  let status = state(linked ? 'loading' : 'ready') // ready | loading | compiled | failed
+  let ms = state(0)
+  let error = state('')
+  let editor
+  const engine = createEngine('compiler')
+
+  const compile = latest(async (src) => {
+    const m = metrics()
+    if (!engine.info.loaded) status = 'loading'
+    try {
+      const { result, ms: took } = await engine.call('compile', [src, { filename: 'playground.qx' }], ['code', 'diagnostics'])
+      code = result.code
+      diagnostics = result.diagnostics
+      ms = took
+      status = 'compiled'
+      m.firstCompile ??= performance.now() - m.firstEdit
+      Object.assign(m, { loaded: engine.info.loaded, ms: took, compiles: (m.compiles ?? 0) + 1, diagnostics: result.diagnostics.map((d) => d.code) })
+    } catch (e) {
+      error = String(e?.message ?? e)
+      status = 'failed'
+    }
+  })
+  watch(source, (now) => {
+    metrics().firstEdit ??= performance.now()
+    compile(now)
+  })
+  mount(() => {
+    if (linked) (metrics().firstEdit = performance.now()), compile(linked)
+  })
+  const fix = (f) => (source = applyFix(source, f))
+
+  return (
+    <Head>
+      <title>Playground · Qat</title>
+      <meta name="description" content="Write a .qx component and see the compiled output and the diagnostics, compiled in your browser." />
+    </Head>
+    <section class="play" aria-labelledby="play-title">
+      <h1 id="play-title" lang={t.lang}>{t.play.title}</h1>
+      <p class="lead" lang={t.lang}>{t.play.intro}</p>
+      <div class="play-grid">
+        <div class="pane">
+          <div class="pane-bar">
+            <label for="play-source" lang={t.lang}>{t.play.source}</label>
+            <button class="link-button" type="button" lang={t.lang} on:click={() => (source = sample.source)}>{t.play.reset}</button>
+          </div>
+          <Editor id="play-source" label={t.play.source} bind:value={source} ref={editor} on:focus={() => engine.start()} />
+        </div>
+        <div class="pane">
+          <div class="pane-bar">
+            <h2 id="play-output" lang={t.lang}>{t.play.output}</h2>
+            <span class="status" role="status" lang={t.lang} data-status={status}>
+              {if (status === 'loading')}{t.play.loading}
+              {else if (status === 'compiled')}{fmt(t.play.compiled, { ms: ms.toFixed(1) })}
+              {else if (status === 'failed')}{fmt(t.play.failed, { error })}
+              {else}{t.play.ready}
+              {/if}
+            </span>
+          </div>
+          <pre class="output" tabindex="0" aria-labelledby="play-output"><code>{code || t.play.noOutput}</code></pre>
+        </div>
+      </div>
+      <h2 lang={t.lang}>{t.play.diagnostics}</h2>
+      {if (diagnostics.length)}
+        <ul class="diagnostics">
+          {for (const d of diagnostics)}
+            <li class={'diagnostic ' + d.severity}>
+              <button class="loc" type="button" title={d.severity} on:click={() => editor.select(d.start, d.end)}>{d.line}:{d.col}</button>
+              <code class="code">{d.code}</code>
+              <span class="message">{d.message}</span>
+              {for (const f of [d.fix, ...(d.fixes ?? [])].filter(Boolean))}
+                <button class="fix" type="button" on:click={() => fix(f)}>{fmt(t.play.fix, { fix: f.message })}</button>
+              {/for}
+            </li>
+          {/for}
+        </ul>
+      {else}
+        <p class="muted" lang={t.lang}>{t.play.noDiagnostics}</p>
+      {/if}
+    </section>
+  )
+}

@@ -1,0 +1,13 @@
+// One docs page: docs/<slug>.md, rendered to HTML at build time (plugins/markdown.js). The HTML is
+// the repository's own Markdown, so innerHTML is the right tool here (QX-HTML: content we wrote).
+import { Head } from '@qat/head'
+
+export default function Doc({ data }) {
+  return (
+    <Head>
+      <title>{data.slug === 'README' ? 'Qat — React, finished' : data.title + ' · Qat'}</title>
+      <meta name="description" content={data.description} />
+    </Head>
+    <article class="prose" innerHTML={data.html} />
+  )
+}

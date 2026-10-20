@@ -1,0 +1,53 @@
+{
+  "sample": true,
+  "title": "js-framework-benchmark, keyed",
+  "source": "SAMPLE DATA — placeholder values; replace this file with the official run's table",
+  "date": "2026-10-20",
+  "machine": "placeholder",
+  "browser": "placeholder",
+  "frameworks": [
+    { "id": "vanillajs", "name": "vanillajs", "version": "1.0.0" },
+    { "id": "solid", "name": "Solid", "version": "1.9.0" },
+    { "id": "qat", "name": "Qat", "version": "0.9.0" },
+    { "id": "svelte", "name": "Svelte", "version": "5.0.0" },
+    { "id": "vue", "name": "Vue", "version": "3.5.0" },
+    { "id": "react", "name": "React", "version": "19.0.0" }
+  ],
+  "groups": [
+    {
+      "id": "cpu",
+      "title": "Duration",
+      "unit": "ms",
+      "rows": [
+        { "id": "01_run1k", "name": "create rows", "description": "creating 1,000 rows", "results": { "vanillajs": { "mean": 40, "ci": 1 }, "solid": { "mean": 42, "ci": 1 }, "qat": { "mean": 42, "ci": 1 }, "svelte": { "mean": 44, "ci": 1 }, "vue": { "mean": 48, "ci": 1 }, "react": { "mean": 56, "ci": 2 } } },
+        { "id": "02_replace1k", "name": "replace all rows", "description": "updating all 1,000 rows", "results": { "vanillajs": { "mean": 44, "ci": 1 }, "solid": { "mean": 47, "ci": 1 }, "qat": { "mean": 47, "ci": 1 }, "svelte": { "mean": 50, "ci": 1 }, "vue": { "mean": 54, "ci": 1 }, "react": { "mean": 64, "ci": 2 } } },
+        { "id": "03_update10th1k_x16", "name": "partial update", "description": "updating every 10th row for 1,000 rows", "results": { "vanillajs": { "mean": 20, "ci": 1 }, "solid": { "mean": 21, "ci": 1 }, "qat": { "mean": 21, "ci": 1 }, "svelte": { "mean": 22, "ci": 1 }, "vue": { "mean": 24, "ci": 1 }, "react": { "mean": 28, "ci": 1 } } },
+        { "id": "04_select1k", "name": "select row", "description": "highlighting a selected row", "results": { "vanillajs": { "mean": 4, "ci": 0.5 }, "solid": { "mean": 4, "ci": 0.5 }, "qat": { "mean": 4, "ci": 0.5 }, "svelte": { "mean": 5, "ci": 0.5 }, "vue": { "mean": 6, "ci": 0.5 }, "react": { "mean": 8, "ci": 0.5 } } },
+        { "id": "05_swap1k", "name": "swap rows", "description": "swap 2 rows for a table with 1,000 rows", "results": { "vanillajs": { "mean": 24, "ci": 1 }, "solid": { "mean": 25, "ci": 1 }, "qat": { "mean": 25, "ci": 1 }, "svelte": { "mean": 26, "ci": 1 }, "vue": { "mean": 27, "ci": 1 }, "react": { "mean": 160, "ci": 4 } } },
+        { "id": "06_remove-one-1k", "name": "remove row", "description": "removing one row", "results": { "vanillajs": { "mean": 18, "ci": 1 }, "solid": { "mean": 19, "ci": 1 }, "qat": { "mean": 19, "ci": 1 }, "svelte": { "mean": 20, "ci": 1 }, "vue": { "mean": 21, "ci": 1 }, "react": { "mean": 22, "ci": 1 } } },
+        { "id": "07_create10k", "name": "create many rows", "description": "creating 10,000 rows", "results": { "vanillajs": { "mean": 400, "ci": 6 }, "solid": { "mean": 420, "ci": 6 }, "qat": { "mean": 420, "ci": 6 }, "svelte": { "mean": 440, "ci": 6 }, "vue": { "mean": 480, "ci": 8 }, "react": { "mean": 600, "ci": 10 } } },
+        { "id": "08_create1k-after1k_x2", "name": "append rows to large table", "description": "appending 1,000 to a table of 1,000 rows", "results": { "vanillajs": { "mean": 46, "ci": 1 }, "solid": { "mean": 48, "ci": 1 }, "qat": { "mean": 48, "ci": 1 }, "svelte": { "mean": 50, "ci": 1 }, "vue": { "mean": 54, "ci": 1 }, "react": { "mean": 64, "ci": 2 } } },
+        { "id": "09_clear1k_x8", "name": "clear rows", "description": "clearing a table with 1,000 rows", "results": { "vanillajs": { "mean": 16, "ci": 1 }, "solid": { "mean": 17, "ci": 1 }, "qat": { "mean": 17, "ci": 1 }, "svelte": { "mean": 18, "ci": 1 }, "vue": { "mean": 19, "ci": 1 }, "react": { "mean": 24, "ci": 1 } } }
+      ]
+    },
+    {
+      "id": "memory",
+      "title": "Memory",
+      "unit": "MB",
+      "rows": [
+        { "id": "21_ready-memory", "name": "ready memory", "description": "memory usage after page load", "results": { "vanillajs": { "mean": 0.5 }, "solid": { "mean": 0.6 }, "qat": { "mean": 0.6 }, "svelte": { "mean": 0.6 }, "vue": { "mean": 0.8 }, "react": { "mean": 1.2 } } },
+        { "id": "22_run-memory", "name": "run memory", "description": "memory usage after adding 1,000 rows", "results": { "vanillajs": { "mean": 2.0 }, "solid": { "mean": 2.4 }, "qat": { "mean": 2.4 }, "svelte": { "mean": 2.6 }, "vue": { "mean": 3.2 }, "react": { "mean": 4.4 } } },
+        { "id": "25_run-clear-memory", "name": "creating/clearing 1k rows (5 cycles)", "description": "memory usage after clearing 1,000 rows 5 times", "results": { "vanillajs": { "mean": 0.6 }, "solid": { "mean": 0.7 }, "qat": { "mean": 0.7 }, "svelte": { "mean": 0.7 }, "vue": { "mean": 0.9 }, "react": { "mean": 1.6 } } }
+      ]
+    },
+    {
+      "id": "size",
+      "title": "Startup and size",
+      "unit": "kB",
+      "rows": [
+        { "id": "41_size-uncompressed", "name": "uncompressed size", "description": "uncompressed size of all the implementation's JavaScript", "results": { "vanillajs": { "mean": 10 }, "solid": { "mean": 12 }, "qat": { "mean": 12 }, "svelte": { "mean": 16 }, "vue": { "mean": 60 }, "react": { "mean": 190 } } },
+        { "id": "42_size-compressed", "name": "compressed size", "description": "gzip size of all the implementation's JavaScript", "results": { "vanillajs": { "mean": 2 }, "solid": { "mean": 4 }, "qat": { "mean": 4 }, "svelte": { "mean": 6 }, "vue": { "mean": 22 }, "react": { "mean": 50 } } }
+      ]
+    }
+  ]
+}

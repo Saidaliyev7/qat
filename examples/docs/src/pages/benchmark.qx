@@ -1,0 +1,62 @@
+// The js-framework-benchmark table, from data/benchmark.json (shape: data/README.md). Each cell:
+// the mean (± the confidence interval) and the factor against the row's best.
+import { Head } from '@qat/head'
+import data from '~docs/data/benchmark'
+import { benchmarkView, num } from '../data/views.js'
+import { t } from '../i18n/index.js'
+
+export default function Benchmark() {
+  const view = benchmarkView(data)
+  return (
+    <Head>
+      <title>Benchmark · Qat</title>
+      <meta name="description" content="The js-framework-benchmark table for Qat and other frameworks: duration, memory, startup and size." />
+    </Head>
+    <section class="data-page" aria-labelledby="bench-title">
+      <h1 id="bench-title" lang={t.lang}>{t.bench.title}</h1>
+      <p class="lead" lang={t.lang}>{t.bench.intro}</p>
+      {if (view.sample)}
+        <p class="sample" role="note" lang={t.lang}><strong>{t.sample.label}</strong> {t.sample.text}</p>
+      {/if}
+      <dl class="meta">
+        <dt lang={t.lang}>{t.bench.source}</dt><dd>{view.source}</dd>
+        <dt lang={t.lang}>{t.bench.date}</dt><dd>{view.date}</dd>
+        <dt lang={t.lang}>{t.bench.machine}</dt><dd>{view.machine}{view.browser ? ', ' + view.browser : ''}</dd>
+      </dl>
+      {for (const g of view.groups)}
+        <h2 id={'bench-' + g.id}>{g.title} ({g.unit})</h2>
+        <div class="table" tabindex="0">
+          <table class="bench">
+            <thead>
+              <tr>
+                <th scope="col" lang={t.lang}>{t.bench.test}</th>
+                {for (const f of view.frameworks)}
+                  <th scope="col" class:own={f.id === 'qat'}>{f.name}<span class="version">{f.version}</span></th>
+                {/for}
+              </tr>
+            </thead>
+            <tbody>
+              {for (const r of g.rows)}
+                <tr key={r.id}>
+                  <th scope="row">{r.name}<span class="description">{r.description}</span></th>
+                  {for (const c of r.cells)}
+                    <td class={'band-' + c.band} class:own={c.fw === 'qat'}>
+                      {num(c.mean)}{if (c.ci != null)}<span class="ci">{' ±' + num(c.ci)}</span>{/if}
+                      {if (c.factor != null)}<span class="factor">{'(' + c.factor.toFixed(2) + ')'}</span>{/if}
+                    </td>
+                  {/for}
+                </tr>
+              {/for}
+              <tr class="geomean">
+                <th scope="row" lang={t.lang}>{t.bench.geomean}</th>
+                {for (const [i, gm] of g.geomean.entries())}
+                  <td class:own={view.frameworks[i].id === 'qat'}>{gm == null ? '—' : gm.toFixed(2)}</td>
+                {/for}
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      {/for}
+    </section>
+  )
+}

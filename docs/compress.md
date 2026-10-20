@@ -93,9 +93,10 @@ route                          initial JS   budget
 /products/:id                    13.88 kB   30.00 kB ok
 ```
 
-`qat preview` serves `dist/` as it would be deployed: hashed files cached forever, `index.html` for
-any other path (the router takes it from there), CORS headers (a federation remote's files load
-from other origins).
+`qat preview` serves `dist/` as it would be deployed: hashed files cached forever, a directory's
+own `index.html` (a prerendered page: `dist/guide/index.html` for `/guide`), `index.html` for any
+other path (the router takes it from there), gzip for text and `.wasm` when the browser accepts it,
+and CORS headers (a federation remote's files load from other origins).
 
 `qat federate` is `qat compress` for an app with `qat.federate.js`: exposes as entries, the shared
 packages built once, and `qat.json` — see [federation](federation.md).

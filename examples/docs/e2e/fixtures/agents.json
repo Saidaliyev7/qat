@@ -1,0 +1,36 @@
+{
+  "generated": "2026-10-20T12:00:00.000Z",
+  "harness": "benchmarks/agent-benchmark",
+  "method": "benchmarks/agent-benchmark/METHOD.md",
+  "tasks": 4,
+  "categories": { "crud": 2, "form": 2 },
+  "failureCategories": ["not-done", "build", "runtime", "behaviour", "contaminated"],
+  "models": [
+    {
+      "model": "fixture-a",
+      "label": "Fixture model A",
+      "agent": "fixture-agent",
+      "agentVersion": "1.0.0",
+      "react": { "pass": 2, "total": 4, "rate": 50.0, "failures": { "build": 1, "behaviour": 1 }, "byCategory": { "crud": { "pass": 1, "total": 2 }, "form": { "pass": 1, "total": 2 } }, "cost": 1.25 },
+      "qat": { "pass": 3, "total": 4, "rate": 75.0, "failures": { "runtime": 1 }, "byCategory": { "crud": { "pass": 2, "total": 2 }, "form": { "pass": 1, "total": 2 } }, "cost": 1.1 }
+    },
+    {
+      "model": "fixture-b",
+      "label": "Fixture model B",
+      "agent": "fixture-agent",
+      "agentVersion": "1.0.0",
+      "react": { "pass": 4, "total": 4, "rate": 100.0, "failures": {}, "byCategory": { "crud": { "pass": 2, "total": 2 }, "form": { "pass": 2, "total": 2 } }, "cost": 2 },
+      "qat": { "pass": 0, "total": 0, "rate": null, "failures": {}, "byCategory": {}, "cost": null }
+    }
+  ],
+  "ablation": {
+    "tasks": ["crud-01", "form-01"],
+    "results": [{ "model": "fixture-a", "withAgentsMd": { "pass": 2, "total": 2, "rate": 100.0, "failures": {}, "byCategory": {} }, "withoutAgentsMd": { "pass": 1, "total": 2, "rate": 50.0, "failures": { "build": 1 }, "byCategory": {} } }]
+  },
+  "perTask": [
+    { "task": "crud-01", "category": "crud", "runs": { "fixture-a/react": "pass", "fixture-a/qat": "pass", "fixture-b/react": "pass", "fixture-b/qat": null } },
+    { "task": "crud-02", "category": "crud", "runs": { "fixture-a/react": "build", "fixture-a/qat": "pass", "fixture-b/react": "pass", "fixture-b/qat": null } },
+    { "task": "form-01", "category": "form", "runs": { "fixture-a/react": "pass", "fixture-a/qat": "pass", "fixture-b/react": "pass", "fixture-b/qat": null } },
+    { "task": "form-02", "category": "form", "runs": { "fixture-a/react": "behaviour", "fixture-a/qat": "runtime", "fixture-b/react": "pass", "fixture-b/qat": null } }
+  ]
+}

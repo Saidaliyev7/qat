@@ -1623,15 +1623,33 @@ const ADDS = { qat: 'qat', 'qat (render)': 'qat', '@qat/router': '@qat/router', 
 const NONE = { next: 'a React framework (routing, SSR, server components): the app moves, not the package', gatsby: 'a React framework', remix: 'a React framework', '@remix-run/react': 'a React framework', 'react-native': 'native rendering', expo: 'native rendering', '@react-three/fiber': 'a React renderer (keep the scene in a bridge-react island)' }
 
 /**
- * @param {string} dir
- * @returns {import('./types').AuditRow[]}
+ * The package an import specifier names: `react-dom/client` → `react-dom`, `@mui/material/Button`
+ * → `@mui/material`; null for a relative, absolute, `#imports` or URL (`node:`, `https:`) specifier.
  */
-export function audit(dir) {
-  dir = resolve(dir)
-  const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+export function packageOf(/** @type {string} */ spec) {
+  if (/^(?:[./#]|[a-z][\w+.-]*:)/i.test(spec)) return null
+  return /^(@[^/]+\/[^/]+|[^/@][^/]*)/.exec(spec)?.[1] ?? null
+}
+
+/**
+ * What each package becomes in Qat, from import specifiers or package names (each reduced to its
+ * package, once, in first-seen order): the §11 dictionary (REPLACED, WORKS_NOTE, NONE), then the
+ * package's own metadata — React among its dependencies or peers means: keep it in a bridge-react
+ * island. Pure: `metadata(name)` may return the installed package.json (audit() reads node_modules);
+ * without one, the name decides (`@mui/*`, `react-*`, `*-react`, …). The migrate playground runs it
+ * on the imports of pasted code.
+ * @param {Iterable<string>} specifiers
+ * @param {{ metadata?: (name: string) => any }} [options]
+ * @returns {{ name: string, verdict: import('./types').AuditRow['verdict'], detail: string }[]}
+ */
+export function auditImports(specifiers, { metadata = () => null } = {}) {
   const rows = []
-  for (const [name, range] of Object.entries({ ...pkg.dependencies, ...pkg.devDependencies })) {
-    let verdict
+  const seen = new Set()
+  for (const spec of specifiers) {
+    const name = packageOf(spec)
+    if (!name || seen.has(name)) continue
+    seen.add(name)
+    /** @type {import('./types').AuditRow['verdict']} */ let verdict
     let detail
     // @types/x follows x (Qat ships its own types)
     const typesOf = /^@types\/(.+)$/.exec(name)?.[1]?.replace(/^(.+)__(.+)$/, '@$1/$2')
@@ -1640,23 +1658,51 @@ export function audit(dir) {
     else if (WORKS_NOTE[name]) (verdict = 'works as is'), (detail = WORKS_NOTE[name])
     else if (NONE[name]) (verdict = 'no equivalent'), (detail = NONE[name])
     else {
-      // the package's own metadata, when installed: does it need React?
-      let meta = null
-      for (let d = dir; ; d = dirname(d)) {
-        const f = join(d, 'node_modules', name, 'package.json')
-        if (existsSync(f)) {
-          meta = JSON.parse(readFileSync(f, 'utf8'))
-          break
-        }
-        if (dirname(d) === d) break
-      }
+      // the package's own metadata, when known: does it need React?
+      const meta = metadata(name)
       const needsReact = meta ? 'react' in { ...meta.peerDependencies, ...meta.dependencies } : /^(@mui\/|@chakra-ui\/|@radix-ui\/|@headlessui\/react|antd$|react-|recharts$|@react-)/.test(name) || name.endsWith('-react')
       if (needsReact) (verdict = 'keep via bridge-react'), (detail = 'React components: mount them in a bridge-react island (its own React copy)')
       else (verdict = 'works as is'), (detail = 'framework-independent')
     }
-    rows.push(/** @type {import('./types').AuditRow} */ ({ name, range, verdict, detail }))
+    rows.push({ name, verdict, detail })
   }
   return rows
+}
+
+/**
+ * @param {string} dir
+ * @returns {import('./types').AuditRow[]}
+ */
+export function audit(dir) {
+  dir = resolve(dir)
+  const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+  /** @type {Record<string, string>} */
+  const deps = { ...pkg.dependencies, ...pkg.devDependencies }
+  // the installed package.json, from the nearest node_modules up
+  const metadata = (/** @type {string} */ name) => {
+    for (let d = dir; ; d = dirname(d)) {
+      const f = join(d, 'node_modules', name, 'package.json')
+      if (existsSync(f)) return JSON.parse(readFileSync(f, 'utf8'))
+      if (dirname(d) === d) return null
+    }
+  }
+  return auditImports(Object.keys(deps), { metadata }).map(({ name, verdict, detail }) => ({ name, range: deps[name], verdict, detail }))
+}
+
+/**
+ * Every package a source file imports (static and dynamic imports, re-exports, `require('x')`), in
+ * order of appearance: what the migrate playground audits.
+ */
+export function importsOf(/** @type {string} */ source, /** @type {string} */ file = 'App.tsx') {
+  const lang = /\.(tsx|ts)$/.test(file) ? 'tsx' : 'jsx'
+  const { program } = /** @type {any} */ (parseSync(file.replace(/\.(js|ts)$/, lang === 'tsx' ? '.tsx' : '.jsx'), source, { lang }))
+  /** @type {string[]} */ const out = []
+  walk(program, (/** @type {any} */ n) => {
+    if ((n.type === 'ImportDeclaration' || n.type === 'ExportAllDeclaration' || n.type === 'ExportNamedDeclaration') && n.source) out.push(n.source.value)
+    else if (n.type === 'ImportExpression' && n.source.type === 'Literal' && typeof n.source.value === 'string') out.push(n.source.value)
+    else if (n.type === 'CallExpression' && n.callee.type === 'Identifier' && n.callee.name === 'require' && n.arguments[0]?.type === 'Literal' && typeof n.arguments[0].value === 'string') out.push(n.arguments[0].value)
+  })
+  return out
 }
 
 /**

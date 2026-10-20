@@ -150,6 +150,11 @@ follows `x`.)
 bridge-react**: React components you keep for now, each in an island with its own React
 ([federation](federation.md#react-remotes)). **No equivalent**: the app moves off it.
 
+The same tables classify import specifiers: `auditImports(['react-dom/client', '@mui/material/Button'])`
+from `@qat/toolchain/src/migrate.js` is a pure function (no `node_modules` lookup unless you pass
+`metadata`). The migrate playground on the docs site runs it, with `convert()`, in the browser
+(`packages/toolchain/dist/browser/qat-migrate.js`, built by `build-browser.mjs`).
+
 ## The migration
 
 ```

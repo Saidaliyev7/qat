@@ -6,7 +6,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { compress } from '../src/compress.js'
-import { NONCE } from '../src/secure.js'
+import { NONCE, addIntegrity } from '../src/secure.js'
 
 const root = join(process.cwd(), 'packages/toolchain/test/.out/secure-app')
 const write = (f: string, text: string) => (mkdirSync(dirname(join(root, f)), { recursive: true }), writeFileSync(join(root, f), text))
@@ -72,5 +72,25 @@ describe('qat compress: security outputs and budgets', () => {
     const names = audit.packages.map((p: any) => p.name)
     expect(names).toEqual(expect.arrayContaining(['qat', '@qat/router']))
     for (const p of audit.packages) expect(p).toMatchObject({ version: expect.any(String), license: 'MIT', chunks: expect.any(Array) })
+  })
+})
+
+describe('addIntegrity', () => {
+  it('a self-closed <link … /> keeps its slash at the end, after integrity', () => {
+    const dir = join(root, 'sri-only')
+    mkdirSync(join(dir, 'assets'), { recursive: true })
+    writeFileSync(join(dir, 'assets/a-12345678.css'), 'p{}')
+    const html = addIntegrity('<link rel="stylesheet" href="/assets/a-12345678.css" /><link rel="stylesheet" href="/assets/a-12345678.css">', dir, { importMap: false })
+    const sri = 'sha384-' + createHash('sha384').update('p{}').digest('base64')
+    expect(html).toBe(`<link rel="stylesheet" href="/assets/a-12345678.css" integrity="${sri}" /><link rel="stylesheet" href="/assets/a-12345678.css" integrity="${sri}">`)
+  })
+
+  it('the integrity map goes after <meta charset> (which must stay within the first 1024 bytes)', () => {
+    const dir = join(root, 'sri-map')
+    mkdirSync(join(dir, 'assets'), { recursive: true })
+    writeFileSync(join(dir, 'assets/lazy-12345678.js'), 'export {}')
+    const html = addIntegrity('<html><head>\n  <meta charset="utf-8" />\n<title>x</title></head></html>', dir)
+    expect(html).toMatch(/^<html><head>\n {2}<meta charset="utf-8" \/><script type="importmap">\{"integrity":\{"\/assets\/lazy-12345678\.js":"sha384-/)
+    expect(addIntegrity('<html><head><title>x</title></head></html>', dir)).toMatch(/^<html><head><script type="importmap">/)
   })
 })

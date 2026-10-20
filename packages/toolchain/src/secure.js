@@ -30,7 +30,9 @@ export function addIntegrity(html, outDir, { importMap = true } = {}) {
   html = html.replace(/<(script|link)\b([^>]*?)\s(src|href)="([^"]+)"([^>]*)>/g, (m, tag, a, attr, url, b) => {
     if (/\bintegrity=/.test(m) || (tag === 'link' && !/\brel="(stylesheet|modulepreload)"/.test(m))) return m
     const h = sri(url)
-    return h ? `<${tag}${a} ${attr}="${url}"${b} integrity="${h}">` : m
+    // (a void element written `<link … />` keeps its slash last)
+    const [, rest, slash] = /^([\s\S]*?)(\s*\/)?$/.exec(b) ?? [b, b, '']
+    return h ? `<${tag}${a} ${attr}="${url}"${rest} integrity="${h}"${slash ?? ''}>` : m
   })
   if (!importMap) return html
   /** @type {Record<string, string>} */
@@ -48,8 +50,11 @@ export function addIntegrity(html, outDir, { importMap = true } = {}) {
   }
   if (existsSync(assets)) walk(assets)
   if (!Object.keys(integrity).length) return html
-  // (before any module script: an import map after one would be ignored)
+  // (before any module script: an import map after one would be ignored; after <meta charset>,
+  // which must come within the first 1024 bytes)
   const map = `<script type="importmap">${JSON.stringify({ integrity })}</script>`
+  const charset = /<head[^>]*>\s*<meta\s+charset=["']?[\w-]+["']?\s*\/?>/i
+  if (charset.test(html)) return html.replace(charset, (h) => h + map)
   return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (h) => h + map) : map + html
 }
 

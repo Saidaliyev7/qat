@@ -1,0 +1,41 @@
+// A plain code editor: a textarea with a line-number gutter (no editor library: the playground
+// pages stay light before the first edit). `bind:value` two-way; `ref` gives `select(start, end)`
+// (a diagnostic's range) and `focus()`.
+export default function Editor({ value, label, id, readonly = false, rows = 18 }) {
+  let emit = emits()
+  let area
+  let gutter
+  let lines = derived(Math.max(1, value.split('\n').length))
+  let numbers = derived(Array.from({ length: lines }, (_, i) => i + 1).join('\n'))
+
+  expose({
+    select(start, end) {
+      area.focus()
+      area.setSelectionRange(start, end)
+      // the selection's line, roughly in the middle
+      const line = value.slice(0, start).split('\n').length
+      area.scrollTop = Math.max(0, (line - 4) * parseFloat(getComputedStyle(area).lineHeight || '20'))
+    },
+    focus: () => area.focus(),
+  })
+
+  return (
+    <div class="editor" class:readonly={readonly}>
+      <pre class="gutter" aria-hidden="true" ref={gutter}>{numbers}</pre>
+      <textarea
+        ref={area}
+        id={id}
+        aria-label={label}
+        rows={rows}
+        spellcheck="false"
+        autocomplete="off"
+        autocapitalize="off"
+        readonly={readonly}
+        value={value}
+        on:input={(e) => emit('update:value', e.currentTarget.value)}
+        on:focus={() => emit('focus')}
+        on:scroll={(e) => (gutter.scrollTop = e.currentTarget.scrollTop)}
+      />
+    </div>
+  )
+}
