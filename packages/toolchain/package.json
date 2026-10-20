@@ -12,10 +12,12 @@
   },
   "files": [
     "bin",
+    "dist",
     "docs",
     "src"
   ],
   "scripts": {
+    "build": "node build-browser.mjs",
     "prepack": "node -e \"require('fs').cpSync('../../docs','docs',{recursive:true})\""
   },
   "dependencies": {
