@@ -1688,3 +1688,14 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     (D143) and is `QX-NOT-AVAILABLE`. Each has a corpus case.
   - **Open:** `watch(ref(x), fn)` watches the signal object (also never fires); not an arrow,
     so outside this rule.
+- **D163 — The VS Code extension is packaged on every CI run, never published.**
+  - **The manifest:** `packages/vscode` declares `engines.vscode` `^1.95.0`, `publisher` "qat",
+    `repository`, `license` and a `LICENSE` file, plus a `package` script (`vsix` stays an alias).
+  - **How it is packaged:** `package.mjs` runs `vsce package` in a staging folder whose manifest
+    lists only what the extension ships, so no warnings are left. It starts vsce through node, not
+    the `.bin` shim, which is a `.cmd` on Windows. Running `vsce package` by hand fails on purpose:
+    in the root it reads the workspace manifest, and in the package it would walk the pnpm
+    symlinks and drop the native binding. The README says so.
+  - **CI:** the `vsix` job in `ci.yml` (Linux, macOS) uploads the `.vsix` as the run's artifact.
+    `vsix:test` installs the package in a clean VS Code and passes.
+  - **Open:** Windows packaging is untested here.
