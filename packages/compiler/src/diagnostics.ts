@@ -111,6 +111,36 @@ export const DIAGNOSTICS: Record<string, [Severity, string]> = {
   'QX-EVENT-UNDECLARED': ['error', '<{component}> does not declare the event `{name}` (in {file}); add it to emits<…>()'],
   'QX-BIND-UNDECLARED': ['error', 'bind:{name} on <{component}> needs `update:{name}` in its emits<…>() (in {file})'],
   'QX-REF-NO-EXPOSE': ['error', 'ref on <{component}> needs the component to call expose({…}) (in {file})'],
+  // render modes (additions §6.2.0, §4.2): the server/client boundary
+  'QX-ROUTE-MODE': ['error', "unknown render mode '{mode}': use 'client', 'server', 'static' or 'island'"],
+  'QX-SERVER-DOM': ['error', '`{name}` is a browser API, and {where} runs on the server on the {mode} route `{route}`: move it into mount(), effect() or an event handler'],
+  'QX-SERVER-INTERACTIVE': [
+    'error',
+    "<{component}> is interactive ({what}, {file}:{line}) and is rendered by the {mode} route `{route}`, which sends it no code: make the route an island, mode: 'island'",
+  ],
+  'QX-SERVER-GLOBAL': [
+    'error',
+    '`{name}` is a module-scope {kind} read on the {mode} route `{route}` (in {reader}): a server shares one module between all requests, so its state would leak between users. Create it per request: {remedy}',
+  ],
+  'QX-CACHE-LEAK': [
+    'error',
+    "`{target}` is cached as '{policy}' (one copy for everyone), and it reads `{source}`, which comes from `{user}`, a cache: 'user' load: one user's data would be served to all ({mode} route `{route}`). Cache `{target}` per user, or stop reading it",
+  ],
+}
+
+/**
+ * Is `code` suppressed at offset `at` of `src`? A `qat-ignore` comment on that line or the line
+ * above, naming the code (`QX-A11Y-NAME`) or its lint name (`a11y-name`); several may follow one another.
+ */
+export function ignoredAt(src: string, at: number, code: string): boolean {
+  const lineStart = src.lastIndexOf('\n', at - 1) + 1
+  const prevStart = lineStart ? src.lastIndexOf('\n', lineStart - 2) + 1 : 0
+  const lineEnd = src.indexOf('\n', at)
+  const text = src.slice(prevStart, lineEnd < 0 ? undefined : lineEnd)
+  const name = code.replace(/^QX-/i, '').toLowerCase()
+  for (const m of text.matchAll(/qat-ignore((?:[\s,]+[\w-]+)+)/g))
+    if (m[1].split(/[\s,]+/).some((c) => c.replace(/^QX-/i, '').toLowerCase() === name)) return true
+  return false
 }
 
 function lineCol(src: string, at: number): [number, number] {

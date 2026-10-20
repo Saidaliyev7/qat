@@ -9,11 +9,15 @@ import type { Node } from './ast'
 import type { Ctx } from './context'
 import type { Binding } from './scope'
 
-export type ReaderKind = 'text' | 'attribute' | 'block' | 'derived' | 'effect' | 'watch' | 'prop' | 'handler' | 'setup'
+export type ReaderKind = 'text' | 'attribute' | 'block' | 'derived' | 'load' | 'effect' | 'watch' | 'prop' | 'handler' | 'setup'
 
 export interface Reader {
   kind: ReaderKind
-  /** text/attribute/block: the element (`<p>`) or block (`{if}`); derived: its name; prop: the component; effect/watch: '' */
+  /**
+   * text/attribute/block: the element (`<p>`) or block (`{if}`); derived: its name; load: the
+   * load's name (its function or key reads the value: it refetches when it changes); prop: the
+   * component; effect/watch: ''
+   */
   target: string
   /** attribute or prop name, when there is one */
   name?: string
@@ -67,6 +71,22 @@ export function reactiveGraph(ctx: Ctx): ComponentGraph[] {
   }
   const attrName = (a: Node) => (a.name.type === 'JSXNamespacedName' ? `${a.name.namespace.name}:${a.name.name.name}` : a.name.name)
   const calleeName = (c: Node) => (c.callee?.type === 'Identifier' ? c.callee.name : null)
+  const declared = (call: Node) => {
+    const decl = parent(call)
+    return decl?.type === 'VariableDeclarator' && decl.id.type === 'Identifier' ? decl.id.name : '?'
+  }
+  /** `load(fn, { key })`: the load whose function (`n`) or options object (`n`) this is */
+  const loadOf = (n: Node): Node | null => {
+    const p = parent(n)
+    if (p?.type === 'CallExpression' && calleeName(p) === 'load' && (p.arguments[0] === n || p.arguments[1] === n)) return p
+    // a function key: `{ key: () => … }`
+    if (p?.type === 'Property' && p.value === n) {
+      const o = parent(p)
+      const call = o && parent(o)
+      if (call?.type === 'CallExpression' && calleeName(call) === 'load' && call.arguments[1] === o) return call
+    }
+    return null
+  }
 
   /** what a reference of a reactive value is read by, from its nearest meaningful ancestor */
   function classify(ref: Node, home: Node): Reader | null {
@@ -77,8 +97,12 @@ export function reactiveGraph(ctx: Ctx): ComponentGraph[] {
       // is a derived/effect/watch body or a reactive JSX function
       if (FUNCTION.has(n.type)) {
         const p = parent(n)
+        const load = loadOf(n)
+        if (load) return { kind: 'load', target: declared(load), ...where }
         if (p?.type === 'CallExpression' && p.arguments.includes(n)) {
           const fn = calleeName(p)
+          // (.tsx: `derived(() => …)`, the getter form)
+          if (fn === 'derived' && p.arguments[0] === n) return { kind: 'derived', target: declared(p), ...where }
           if (fn === 'effect') return { kind: 'effect', target: '', ...where }
           if (fn === 'watch') return { kind: 'watch', target: '', ...where }
           if (fn === 'mount' || fn === 'unmount' || fn === 'idle') return null
@@ -89,10 +113,9 @@ export function reactiveGraph(ctx: Ctx): ComponentGraph[] {
         }
         if (p?.type !== 'JSXExpressionContainer') return { kind: 'handler', target: '', ...where }
       }
-      if (n.type === 'CallExpression' && calleeName(n) === 'derived' && n.arguments.includes(child)) {
-        const decl = parent(n)
-        return { kind: 'derived', target: decl?.type === 'VariableDeclarator' && decl.id.type === 'Identifier' ? decl.id.name : '?', ...where }
-      }
+      if (n.type === 'CallExpression' && calleeName(n) === 'derived' && n.arguments.includes(child)) return { kind: 'derived', target: declared(n), ...where }
+      // the key of `load(fn, { key: [...] })` (reactive, D161)
+      if (n.type === 'ObjectExpression' && loadOf(n)) return { kind: 'load', target: declared(loadOf(n)!), ...where }
       if (n.type === 'CallExpression' && calleeName(n) === 'watch' && n.arguments[0] === child) return { kind: 'watch', target: '', ...where }
       if (n.type === 'JSXAttribute') {
         const el = parent(parent(n)!)!

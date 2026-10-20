@@ -7,7 +7,7 @@ import { resolve } from 'node:path'
 import { compile, graphSummary } from '@qat/compiler'
 import { relativeURL } from './paths.js'
 
-const LABEL = /** @type {Record<string, string>} */ ({ text: 'text in', attribute: 'attribute', block: 'block', derived: 'derived', effect: 'effect', watch: 'watch', prop: 'prop of', handler: 'handler', setup: 'read once at setup' })
+const LABEL = /** @type {Record<string, string>} */ ({ text: 'text in', attribute: 'attribute', block: 'block', derived: 'derived', load: 'load', effect: 'effect', watch: 'watch', prop: 'prop of', handler: 'handler', setup: 'read once at setup' })
 
 /**
  * @param {string} file
