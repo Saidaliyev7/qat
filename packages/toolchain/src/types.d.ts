@@ -73,6 +73,8 @@ export interface CssOptions {
 export interface InitOptions {
   shell?: boolean
   remote?: string | null
+  /** only AGENTS.md and CLAUDE.md, into an existing project */
+  agents?: boolean
   log?: Log
 }
 

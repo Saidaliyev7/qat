@@ -24,7 +24,10 @@ qat dev
 ```
 
 `qat init` writes `package.json`, `index.html`, `src/main.js`, `src/routes.js`, two pages and a
-stylesheet — no config file. (`npm install` first if you are outside this repository.)
+stylesheet — no config file — and `AGENTS.md` (with a `CLAUDE.md` that includes it). That file
+gives coding agents the React → Qat dictionary, the reserved names, the rules (one way per
+concept, the closure rule, the two surfaces) and `qat check --json`. `qat init --agents` writes
+both again in an existing project. (`npm install` first if you are outside this repository.)
 `qat init my-shell --shell` and `qat init payments --remote payments` add `qat.federate.js` for
 [federation](federation.md).
 

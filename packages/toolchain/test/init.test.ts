@@ -27,6 +27,20 @@ describe('qat init', () => {
     expect(pkg.scripts).toEqual({ dev: 'qat dev', compress: 'qat compress', preview: 'qat preview', check: 'qat check' })
   })
 
+  it('writes AGENTS.md (the dictionary, the reserved names, the rules, qat check --json) and a CLAUDE.md that includes it', async () => {
+    const { RESERVED } = await import('@qat/compiler')
+    const agents = readFileSync(join(dir, 'AGENTS.md'), 'utf8')
+    expect(agents).toContain('| `useState` | `state` (`setX(v)` → `x = v`) |')
+    expect(agents).toContain('`' + RESERVED.join(' ') + '`')
+    expect(agents).toContain('qat check --json')
+    expect(agents).toContain('The closure rule')
+    expect(readFileSync(join(dir, 'CLAUDE.md'), 'utf8')).toBe('# CLAUDE.md\n\n@AGENTS.md\n')
+    // --agents: the two files again, in a project that is not empty
+    rmSync(join(dir, 'AGENTS.md'))
+    qat('init', dir, '--agents')
+    expect(readFileSync(join(dir, 'AGENTS.md'), 'utf8')).toBe(agents)
+  })
+
   it('refuses a directory that is not empty', () => {
     expect(() => qat('init', dir)).toThrow(/is not empty/)
   })

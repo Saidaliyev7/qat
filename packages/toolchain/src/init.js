@@ -1,10 +1,12 @@
 // `qat init [dir] [--shell | --remote <name>]` (main spec §9): a new app with no config file —
-// package.json, index.html, src/main.js, src/routes.js and two pages. Naming follows D46: you
+// package.json, index.html, src/main.js, src/routes.js, two pages, and AGENTS.md + CLAUDE.md for
+// agents (D136). Naming follows D46: you
 // import `qat` and `@qat/*` packages; the compiler imports `qat/*` entry points for you.
 // `--shell` / `--remote <name>` add qat.federate.js (the boot is inlined by qat dev and qat
 // compress from it, so it always matches the installed @qat/federate).
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
+import { agentsMarkdown, claudeMarkdown } from './agents.js'
 
 const VERSION = '^0.0.0'
 
@@ -12,8 +14,16 @@ const VERSION = '^0.0.0'
  * @param {string} [dir]
  * @param {import('./types').InitOptions} [options]
  */
-export function init(dir = '.', { shell = false, remote = null, log = console.log } = {}) {
+export function init(dir = '.', { shell = false, remote = null, agents = false, log = console.log } = {}) {
   dir = resolve(dir)
+  // `qat init --agents`: AGENTS.md and CLAUDE.md (again) in an existing project
+  if (agents) {
+    mkdirSync(dir, { recursive: true })
+    writeFileSync(join(dir, 'AGENTS.md'), agentsMarkdown())
+    writeFileSync(join(dir, 'CLAUDE.md'), claudeMarkdown())
+    log?.(`qat init --agents → ${dir}: AGENTS.md, CLAUDE.md`)
+    return ['AGENTS.md', 'CLAUDE.md']
+  }
   if (existsSync(dir) && readdirSync(dir).filter((f) => !f.startsWith('.')).length) throw new Error(`qat init: ${dir} is not empty`)
   const name = basename(dir).toLowerCase().replace(/[^a-z0-9-]+/g, '-') || 'app'
   const deps = { qat: VERSION, '@qat/router': VERSION, ...(shell || remote ? { '@qat/federate': VERSION } : {}) }
@@ -35,6 +45,8 @@ export function init(dir = '.', { shell = false, remote = null, log = console.lo
   </body>
 </html>
 `,
+    'AGENTS.md': agentsMarkdown(),
+    'CLAUDE.md': claudeMarkdown(),
     'src/global.css': ':root { font-family: system-ui, sans-serif; }\nbody { margin: 0; }\n',
     'src/main.js': `import { render } from 'qat'
 import routes from './routes.js'

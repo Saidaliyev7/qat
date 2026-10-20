@@ -1304,3 +1304,11 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     It is now `(globalThis.requestIdleCallback ?? setTimeout)`.
   - **Docs:** `docs/security.md`, and `docs/browsers.md` (the support matrix: what each feature is
     used for, its minimum versions, and what happens without it).
+- **D136 — `qat init` writes `AGENTS.md` and a `CLAUDE.md` that includes it (`@AGENTS.md`).**
+  - **Contents:** the dictionary (the table from docs/README.md), the reserved names (the
+    compiler's `RESERVED`), one way per concept, writing state directly, the closure rule, the
+    JSX differences, blocks for control flow, `load` for async, no config files, the two surfaces,
+    and `qat check --json` / `qat explain` / `qat mcp`.
+  - **Generated, not copied:** it is built from the docs and the compiler, so it cannot drift.
+  - **Rewriting:** `qat init --agents` rewrites both files in an existing project, as `qat upgrade`
+    will (Phase 11).

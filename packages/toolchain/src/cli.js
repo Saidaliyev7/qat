@@ -47,8 +47,9 @@ const USAGE = `usage: qat <command>
   mcp     an MCP server on stdio for agents: check, compile, explain, migrate --audit, docs search
   env [dir] [--mode development] [--build] [--show] [--json]
           every variable, its value (secrets masked unless --show) and the file it came from
-  init [dir] [--shell | --remote <name>]
-          a new app with no config file; --shell / --remote add qat.federate.js (federation)
+  init [dir] [--shell | --remote <name>] | init [dir] --agents
+          a new app with no config file; --shell / --remote add qat.federate.js (federation);
+          --agents writes AGENTS.md and CLAUDE.md (again) into an existing project
   federate [dir] [--out dist] [--mode production]
           the federated build (qat.federate.js): exposes as entries, shared packages built once,
           and qat.json, the manifest other apps load
@@ -74,7 +75,7 @@ const COMMANDS = {
   compress: { values: ['--out', '--mode'], flags: ['--analyze', '--sourcemap'] },
   federate: { values: ['--out', '--mode'], flags: ['--analyze'] },
   preview: { values: ['--out', '--port'], flags: [] },
-  init: { values: ['--remote'], flags: ['--shell'] },
+  init: { values: ['--remote'], flags: ['--shell', '--agents'] },
   migrate: { values: ['--to'], flags: ['--audit', '--json', '--dry', '--write-package', '--keep-unconverted', '--ai', '--yes'] },
   env: { values: ['--mode'], flags: ['--show', '--json', '--build'] },
   explain: { values: [], flags: ['--json'] },
@@ -164,7 +165,7 @@ export async function main(args) {
   }
   if (cmd === 'init') {
     const { init } = await import('./init.js')
-    init(dir, { shell: rest.includes('--shell'), remote: opt('--remote') ?? null })
+    init(dir, { shell: rest.includes('--shell'), remote: opt('--remote') ?? null, agents: rest.includes('--agents') })
     return 0
   }
   if (cmd === 'federate') {
