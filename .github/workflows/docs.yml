@@ -1,0 +1,63 @@
+# Docs site. A TEMPLATE (D116): the site (examples/docs, a later Phase 6 item) does not exist yet
+# and the host is unset. Pre-launch the site is built to examples/docs/dist/, served with
+# `qat preview` and measured with Lighthouse locally; nothing is deployed.
+#
+# To finish it:
+#   1. examples/docs exists and `qat compress examples/docs` builds it (drop the hashFiles guard)
+#   2. pick the host: set the repository variable DOCS_HOST and fill the deploy step (its
+#      secret, the environment URL)
+#   3. turn on the push trigger
+name: docs
+on:
+  workflow_dispatch:
+  # push:
+  #   branches: [main]
+  #   paths: ['docs/**', 'examples/docs/**', 'packages/**']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      # (until examples/docs exists, the job stops here, green)
+      - if: hashFiles('examples/docs/package.json') != ''
+        run: node packages/toolchain/bin/qat.js check examples/docs
+      - if: hashFiles('examples/docs/package.json') != ''
+        run: node packages/toolchain/bin/qat.js compress examples/docs
+      - if: hashFiles('examples/docs/package.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: docs-site
+          path: examples/docs/dist
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    # (skipped while the repository variable DOCS_HOST is unset: the host is not chosen, D116)
+    if: vars.DOCS_HOST != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: docs
+      # url: https://<docs host>
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: docs-site
+          path: site
+      # - name: deploy
+      #   run: <the host's CLI> deploy site      # e.g. a static host's deploy command
+      #   env:
+      #     DEPLOY_TOKEN: ${{ secrets.DOCS_DEPLOY_TOKEN }}
+      - run: echo "the deploy to $DOCS_HOST is not written yet (D116)" && exit 1
+        env:
+          DOCS_HOST: ${{ vars.DOCS_HOST }}
