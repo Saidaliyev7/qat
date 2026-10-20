@@ -32,9 +32,12 @@ let lastOp: N = 0
 let start: N = null
 let lastFrag: N = null
 const mine = new WeakSet<N>()
-const placed = new WeakSet<N>()
-/** unclaimed server nodes something removed: gone at the end of the pass unless claimed meanwhile */
-let doomed: N[] = []
+/**
+ * What a block removed while claiming: gone at the end of the pass, unless inserted again (a block
+ * clears its range, then puts its new content in: the same claimed nodes) or, for a server node
+ * nobody claimed yet, claimed meanwhile
+ */
+let doomed = new Set<N>()
 /** protocol comments to drop at the end of the pass */
 let trash: N[] = []
 let ov: [N, string][] = []
@@ -64,10 +67,11 @@ function peek(): N {
     // nothing open: content created after an await (the router's first commit) claims what its
     // block removed while it was empty — the first run of server nodes still doomed
     if (!f) {
-      const d = doomed.find((n) => !mine.has(n) && n.isConnected)
+      let d: N
+      for (const n of doomed) if (!mine.has(n) && n.isConnected) (d ??= n)
       if (!d) return null
       let e = d
-      while (e && doomed.includes(e)) e = e.nextSibling
+      while (e && doomed.has(e)) e = e.nextSibling
       F.push((f = { r: [{ n: d, e }], i: 0, o: 0 }))
     }
     const r = f.r[f.i]
@@ -134,10 +138,13 @@ const frag = (k: N[] = []): N => {
 }
 
 function put(p: N, n: N, b: N) {
-  // (placed: in a real parent; a claimed node put in a claiming fragment is still new content)
-  if (mine.has(n)) return p.k ? p.k.push(n) : placed.add(n), close(n)
+  if (mine.has(n)) return doomed.delete(n), close(n), p.k?.push(n)
   if (n.k) {
     close(n)
+    // a claimed range comes back whole: what lies between its markers too
+    const a = n.k[0]
+    const z = n.k[n.k.length - 1]
+    if (mine.has(a) && mine.has(z)) for (let x = a; x && x != z; x = x.nextSibling) mine.has(x) && doomed.delete(x)
     if (p.k) return n.k.forEach((x: N) => put(p, x, null))
     // a fresh node goes before the next claimed one, else before `b`
     return n.k.forEach((x: N, i: number) => put(p, x, n.k.slice(i + 1).find((y: N) => mine.has(y)) ?? b))
@@ -213,10 +220,7 @@ const claim: Renderer = {
   },
   remove(n: N) {
     flush()
-    // claimed and not placed yet: the new content, about to be inserted; an unclaimed server node
-    // stays until the end of the pass (it may still be claimed)
-    if (!claiming || placed.has(n)) dom.remove(n)
-    else if (!mine.has(n) && n.isConnected) doomed.push(n)
+    claiming && n.isConnected ? doomed.add(n) : dom.remove(n)
   },
   setText(n: N, v) {
     flush()
@@ -232,7 +236,7 @@ const claim: Renderer = {
       // the element's server content is what it shows: its run is done
       if (k == 'textContent' || k == 'innerHTML') for (const f of F) for (const r of f.r) if (r.n?.parentNode == e && r.e == null) r.n = null
       // a list clearing its parent: the server's rows stay until they are claimed (or the pass ends)
-      if (k == 'textContent' && v === '') return void [...e.childNodes].forEach((c: N) => mine.has(c) || doomed.push(c))
+      if (k == 'textContent' && v === '') return void e.childNodes.forEach((c: N) => doomed.add(c))
       // a field the user already changed keeps their value
       if ((k == 'value' && e.value != e.defaultValue) || (k == 'checked' && e.checked != e.defaultChecked)) return
     }
@@ -247,9 +251,9 @@ const claim: Renderer = {
 /** what a pass leaves behind: removed server leftovers, closed frames */
 function finish() {
   flush()
-  for (const n of doomed) mine.has(n) || n.remove()
+  for (const n of doomed) n.remove()
   for (const n of trash) n?.remove()
-  doomed = []
+  doomed = new Set()
   trash = []
   F = []
   claiming = false
@@ -262,7 +266,7 @@ function pass(nodes: N[], a: number, fn: () => unknown) {
   F = [{ r: [{ n: nodes[0], e: nodes[nodes.length - 1]?.nextSibling ?? null }], i: 0, o: 0 }]
   claiming = true
   ln = a
-  doomed = []
+  doomed = new Set()
   trash = []
   try {
     fn()

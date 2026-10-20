@@ -43,7 +43,13 @@ export function createHandler(o: HandlerOptions): Handler {
   if (o.cache) restore(o.cache)
   const root = o.root ?? 'app'
   const done = new Map<string, string>(Object.entries(o.pages ?? {}))
-  return async (request) => {
+  return (request) =>
+    serve(request).catch((e) => {
+      // (what no {try} and no route catch page handled)
+      console.error(e)
+      return html('<!doctype html><title>500</title><h1>Internal Server Error</h1>', 500)
+    })
+  async function serve(request: Request): Promise<Response> {
     const asset = await o.assets?.(request)
     if (asset) return asset
     const url = new URL(request.url)
