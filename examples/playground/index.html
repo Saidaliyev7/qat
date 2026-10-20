@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Qat playground engine</title>
+    <style>
+      :root { color-scheme: light dark; font: 14px/1.4 system-ui, sans-serif; }
+      body { margin: 0; display: grid; grid-template-rows: auto 1fr auto; height: 100vh; }
+      header { padding: 8px 12px; display: flex; gap: 12px; align-items: baseline; border-bottom: 1px solid #8884; }
+      main { display: grid; grid-template-columns: 1fr 1fr; min-height: 0; }
+      textarea, pre { margin: 0; padding: 12px; font: 13px/1.5 ui-monospace, monospace; overflow: auto; border: 0; }
+      textarea { resize: none; border-right: 1px solid #8884; background: transparent; color: inherit; }
+      #diagnostics { padding: 8px 12px; border-top: 1px solid #8884; max-height: 30vh; overflow: auto; }
+      #diagnostics li { font-family: ui-monospace, monospace; }
+      .error { color: #d33; } .warning { color: #b80; }
+      @media (max-width: 700px) { main { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <header><strong>Qat playground engine</strong> <span id="status">loading the compiler…</span></header>
+    <main>
+      <textarea id="source" spellcheck="false" aria-label=".qx source"></textarea>
+      <pre id="output" aria-label="compiled output"></pre>
+    </main>
+    <ul id="diagnostics" aria-label="diagnostics"></ul>
+    <script type="module">
+      // the compiler in the page: no server round trip (the Phase 6 playground builds on this)
+      const t0 = performance.now()
+      const { compile } = await import('./qat-compiler.js')
+      const loaded = performance.now() - t0
+      const source = document.getElementById('source')
+      const output = document.getElementById('output')
+      const list = document.getElementById('diagnostics')
+      const status = document.getElementById('status')
+      source.value = `export default function Counter() {
+  let count = state(0)
+  let double = derived(count * 2)
+  return (
+    <button on:click={() => count++}>
+      {count} × 2 = {double}
+    </button>
+  )
+}
+
+<style>
+button { font: inherit; }
+</style>
+`
+      function run() {
+        const t = performance.now()
+        const r = compile(source.value, { filename: 'playground.qx' })
+        const ms = performance.now() - t
+        output.textContent = r.code || '(no output: fix the errors below)'
+        list.replaceChildren(...r.diagnostics.map((d) => Object.assign(document.createElement('li'), { className: d.severity, textContent: `${d.line}:${d.col} ${d.code} ${d.message}` })))
+        status.textContent = `compiler loaded in ${loaded.toFixed(0)} ms · compiled in ${ms.toFixed(1)} ms`
+        globalThis.__playground = { loaded, ms, diagnostics: r.diagnostics.map((d) => d.code) }
+      }
+      source.addEventListener('input', run)
+      run()
+    </script>
+  </body>
+</html>

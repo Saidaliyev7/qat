@@ -14,8 +14,6 @@
  * Copied text is mapped 1:1 (Volar code mappings), so diagnostics, completion and navigation land
  * on the `.qx` source.
  */
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { type Node, parse, walk } from './ast'
 import { Ctx } from './context'
 import type { Diagnostic } from './diagnostics'
@@ -42,9 +40,8 @@ export interface Shadow {
 
 /** path of the environment declarations every shadow references */
 // (string paths, not `new URL`: DOM test environments replace the global URL class)
-export const QX_ENV = import.meta.url.startsWith('file:')
-  ? join(dirname(fileURLToPath(import.meta.url)), '../types/qx-env.d.ts')
-  : '@qat/compiler/qx-env.d.ts' // bundled or in a browser: callers pass `env`
+import { QX_ENV } from './platform'
+export { QX_ENV }
 
 const FULL = { verification: true, completion: true, semantic: true, navigation: true, structure: true, format: false }
 

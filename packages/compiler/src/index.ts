@@ -5,10 +5,8 @@
  * scope analysis → script transforms (macros, references, lints, TS erasure) → JSX codegen → print
  * (edit-based, so untouched code is copied verbatim) → source map.
  */
-import { readFileSync } from 'node:fs'
-import { stripTypeScriptTypes } from 'node:module'
-import { dirname, resolve } from 'node:path'
 import { parseSync } from 'oxc-parser'
+import { dirname, readFile, resolve, stripTypes } from './platform'
 import { parse } from './ast'
 import { type ComponentMeta, type CompileOptions, Ctx, ENTRY, RESERVED } from './context'
 import { hash, scopeCSS } from './css'
@@ -86,7 +84,7 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
       const path = resolve(dirname(file), String(s.source.value))
       let text: string | undefined
       try {
-        text = options.readFile ? options.readFile(path) : readFileSync(path, 'utf8')
+        text = options.readFile ? options.readFile(path) : readFile(path)
       } catch {
         text = undefined
       }
@@ -136,7 +134,7 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
   // (with errors the output is discarded: no point reporting what they broke)
   if (!diagnostics.some((d) => d.severity === 'error') && parseSync('out.js', text, { lang: 'js' }).errors.length) {
     try {
-      text = quiet(() => stripTypeScriptTypes(text, { mode: 'strip' }))
+      text = stripTypes(text)
     } catch (e) {
       diagnostics.push(diag('QX-TS-UNSUPPORTED', source, file, 0, 0, { what: String((e as Error).message).split('\n')[0] }))
     }
@@ -175,16 +173,6 @@ function withoutStyle(body: Code, styles: { start: number; end: number }[]): Cod
     if (piece.text) out.push(piece)
   }
   return out
-}
-
-function quiet<T>(fn: () => T): T {
-  const emit = process.emitWarning
-  process.emitWarning = () => {}
-  try {
-    return fn()
-  } finally {
-    process.emitWarning = emit
-  }
 }
 
 function importsOf(program: any): CompileResult['meta']['imports'] {

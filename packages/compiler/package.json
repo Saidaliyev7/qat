@@ -10,17 +10,23 @@
       "default": "./dist/index.js"
     },
     "./qx-env.d.ts": "./types/qx-env.d.ts",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./browser": {
+      "default": "./dist/browser/qat-compiler.js"
+    }
   },
   "files": [
     "dist",
     "types"
   ],
   "scripts": {
-    "build": "node build.mjs && tsc -p tsconfig.json --emitDeclarationOnly"
+    "build": "node build.mjs && node build-browser.mjs && tsc -p tsconfig.json --emitDeclarationOnly"
   },
   "dependencies": {
     "oxc-parser": "^0.154.0",
     "qat": "workspace:*"
+  },
+  "devDependencies": {
+    "@oxc-parser/binding-wasm32-wasip1": "0.154.0"
   }
 }

@@ -855,3 +855,20 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   program rooted at its shard of files plus the project's `.d.ts`; the diagnostics equal a serial
   check (test in packages/language/test/corpus.test.ts; TypeScript may print a large type's
   members in another order).
+
+## 2026-10-20 · Phase 5 playground compiler (source: the owner's Phase 5 message, item 2; D94)
+
+- **D99 — `@qat/compiler/browser`** (`dist/browser/qat-compiler.js`, built by
+  `packages/compiler/build-browser.mjs` as part of the package build): the same TypeScript
+  compiler — `compile`, `check` (the compiler's diagnostics, no TypeScript language service),
+  `compileRoutes`, `qx2tsx` — in one ESM file with no imports. What the compiler took from Node
+  now sits behind `src/platform.ts`, with `platform.browser.ts` swapped in for the browser (POSIX
+  paths, no file reads — `options.readFile` — and no TypeScript stripper: its safety net reports
+  `QX-TS-UNSUPPORTED` instead). The parser is oxc's own WASM build
+  (`@oxc-parser/binding-wasm32-wasip1`; preview1, no threads, so no cross-origin isolation),
+  inlined as base64 so the file needs nothing beside it. This is a dependency of the parser, not a
+  WASM port of the compiler (D94). **Size: 2.33 MB, 774 kB gzip, of which the WASM is 1.47 MB
+  raw.** In Chrome: loaded in ~95 ms, a 12-line component compiled in ~11 ms. Output and
+  diagnostics equal the Node build's (test). `examples/playground` is the page (editor, output,
+  diagnostics as you type; Playwright). pnpm installs the wasm32 binding through
+  `supportedArchitectures` in pnpm-workspace.yaml.

@@ -6,3 +6,6 @@ packages:
 allowBuilds:
   esbuild: true
   '@parcel/watcher': false
+supportedArchitectures:
+  os: [current]
+  cpu: [current, wasm32]
