@@ -1446,3 +1446,8 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **Built, and within §6.1:** route budgets (`page(p, { budget })` with `--analyze`) are §6.1's.
     `qat budget`, which joins them with field data, is §6.3's and is not built.
   - **Still to come:** the §6.1 Agent Benchmark leaderboard page is part of 6b (item 11).
+- **D144 — The classic TypeScript is resolved on first use (`src/ts.ts`, a lazy proxy).** The
+  `.vsix`'s bundled language server gets TypeScript from the editor (`tsdk`) and ships no
+  `typescript` package. D121's `ts.ts` resolved it at import, so the installed extension's server
+  crashed on start: no diagnostics, while completion through the TS plugin still worked.
+  `vsix:test`, run again after the Phase 6a merges, caught it, and it passes now.
