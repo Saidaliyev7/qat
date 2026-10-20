@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // `qat/boundary`: error boundaries (imported by compiled `{try}…{catch (err, retry)}…{/try}`).
 import { type Content, clear, fill, range, toNodes } from './dom'
 import { type Owner, catchErrors, dispose, getOwner, handleError, mountScope, onCleanup, root, runWithOwner, signal, untrack } from './reactive'

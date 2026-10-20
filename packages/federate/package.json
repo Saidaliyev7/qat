@@ -1,6 +1,6 @@
 {
   "name": "@qat/federate",
-  "version": "0.0.0",
+  "version": "0.9.0-next.0",
   "description": "Qat federation without a build step: remote manifests → one import map (qat is a singleton), remote() route tables, framework remotes through bridges.",
   "type": "module",
   "license": "MIT",
@@ -19,7 +19,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "LICENSE"
   ],
   "scripts": {
     "build": "node ../../scripts/build.js federate && tsc -p tsconfig.json --emitDeclarationOnly"

@@ -1,6 +1,10 @@
 // Federation (main spec §8, fix prompt B7), on the built apps: a Qat shell, two Qat remotes that
 // expose route tables, and a React remote through @qat/bridge-react.
+import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
+
+// (the account remote declares the workspace's qat, whatever version it is at)
+const workspaceQat = JSON.parse(readFileSync(new URL('../../../packages/qat/package.json', import.meta.url), 'utf8')).version
 
 /** serve a remote's qat.json with its shared qat declared at another version */
 async function qatVersion(page, remote, port, version) {
@@ -43,7 +47,7 @@ test('major mismatch: a remote on qat@2 → QatFederationError naming each app a
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   await page.goto('/')
   const message = page.locator('[data-qat-federation-error]')
-  await expect(message).toHaveText('qat federation: qat must have one major version, found shop qat@1.4.0, payments qat@2.0.0, account qat@0.0.0. The app was not started.')
+  await expect(message).toHaveText(`qat federation: qat must have one major version, found shop qat@1.4.0, payments qat@2.0.0, account qat@${workspaceQat}. The app was not started.`)
   await expect(page.locator('#app')).toBeEmpty()
   expect(await qatLoads(page)).toEqual([])
   expect(errors.join('\n')).toContain('QatFederationError')

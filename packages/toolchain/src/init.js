@@ -7,8 +7,7 @@
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { agentsMarkdown, claudeMarkdown } from './agents.js'
-
-const VERSION = '^0.0.0'
+import { RANGE as VERSION } from './version.js'
 
 /**
  * @param {string} [dir]

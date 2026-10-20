@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * A React component inside a Qat app, as a Qat component (`qat migrate --keep-unconverted`, D122):
  * it renders into its own element with the app's React (React 18+: `createRoot`; 17: `render`),

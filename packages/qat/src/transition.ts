@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import { onMount } from './reactive'
 
 export interface TransitionConfig {

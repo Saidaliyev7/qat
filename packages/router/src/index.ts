@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * The router (main spec §7, fix prompt A10/A11). `router(table)` returns the app's root component:
  * `render(routes, document.body)`.

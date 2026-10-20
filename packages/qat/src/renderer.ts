@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Every DOM mutation the runtime performs goes through the active renderer, so a string/SSR
  * renderer can be swapped in without changing compiled output. Nodes must be DOM-shaped:

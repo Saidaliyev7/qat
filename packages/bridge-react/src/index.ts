@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * The shell side of `@qat/bridge-react` (main spec §8). `federate()` imports this module for a
  * remote with `framework: 'react'` and calls `define(remote)`: every expose becomes a Custom Element

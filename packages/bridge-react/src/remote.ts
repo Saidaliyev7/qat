@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * The remote side of `@qat/bridge-react`: what an exposed module of a `framework: 'react'` remote
  * exports. `qat federate` generates it for each expose; written by hand it is:

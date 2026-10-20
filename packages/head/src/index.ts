@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * `<Head>` (fix prompt A8): `<Head><title>…</title><meta name="description" content={…} /></Head>`.
  * Its elements move into `document.head`, reactive as anywhere else. Deduplicated by key — `title`

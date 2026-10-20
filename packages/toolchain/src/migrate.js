@@ -8,6 +8,7 @@ import { basename, dirname, extname, join, relative, resolve } from 'node:path'
 import { compile, qx2tsx } from '@qat/compiler'
 import { parseSync } from 'oxc-parser'
 import { relativeURL, specifier } from './paths.js'
+import { RANGE } from './version.js'
 
 const HTML_ATTRS = new Set(['disabled', 'type', 'name', 'value', 'id', 'title', 'href', 'checked', 'placeholder', 'required', 'hidden', 'role', 'tabIndex', 'form'])
 const DOM_EVENTS_ON_CHANGE_INPUT = (/** @type {string} */ tag, /** @type {any} */ attrs) => (tag === 'input' && !/^(checkbox|radio|file)$/.test(attrs.type ?? '')) || tag === 'textarea'
@@ -1662,7 +1663,7 @@ export function audit(dir) {
  * package.json from the audit (--write-package): what is replaced goes and its Qat package comes,
  * React islands get @qat/bridge-react, the rest stays; scripts move to qat dev/compress/preview.
  */
-export function writePackage(/** @type {string} */ dir, { version = '^0.0.0', write = true, keepReact = false, keep = /** @type {string[]} */ ([]) } = {}) {
+export function writePackage(/** @type {string} */ dir, { version = RANGE, write = true, keepReact = false, keep = /** @type {string[]} */ ([]) } = {}) {
   dir = resolve(dir)
   const file = join(dir, 'package.json')
   const pkg = JSON.parse(readFileSync(file, 'utf8'))

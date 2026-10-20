@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // `qat/keep`: branches that survive being switched away (router `keep`, tabs).
 import { type Content, between, clear, fill, range } from './dom'
 import { type Owner, computed, dispose, getOwner, mountScope, onCleanup, renderEffect, root, untrack } from './reactive'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Reactive core: signals, lazy computeds, effects, ownership.
  * Algorithm: see ../DESIGN.md. Internal properties start with `_` and are mangled in the build.

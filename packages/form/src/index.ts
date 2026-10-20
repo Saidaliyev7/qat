@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * `form(schema)` (main spec §12 Phase 3): forms on the browser's own constraint validation.
  *
