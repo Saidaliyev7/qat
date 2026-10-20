@@ -32,12 +32,15 @@ export interface LoadContext {
 }
 
 export interface Load<T> {
-  /** true while there is no data yet and a request is in flight */
+  /** true while there is no data yet and a request is in flight, and for the whole of a `reload()` */
   loading(): boolean
   data(): T | undefined
   error(): unknown
-  /** fetch again now */
-  reload(): void
+  /**
+   * Fetch again now. `loading` is true until it settles (`pending()` counts it); the previous data
+   * stays visible meanwhile, unless `{ clear: true }` clears it at the start.
+   */
+  reload(options?: { clear?: boolean }): void
   /**
    * Optimistic update: `fn(data)` shows at once. With `commit`, a rejection rolls back to the
    * previous data (and sets `error`); a resolved value other than `undefined` becomes the data.
@@ -74,12 +77,12 @@ const entry = (): Entry => ({ _data: signal(undefined), _error: signal(undefined
 export const keyOf = (key: unknown): string =>
   JSON.stringify(key, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v))
 
-/** start a request into `e` (aborting the previous one) */
-function run(e: Entry, fn: (ctx: LoadContext) => unknown, retry: LoadOptions['retry'], attempt = 0) {
+/** start a request into `e` (aborting the previous one); `force`: loading even with data (reload) */
+function run(e: Entry, fn: (ctx: LoadContext) => unknown, retry: LoadOptions['retry'], attempt = 0, force?: boolean) {
   e._ctrl?.abort()
   const ctrl = (e._ctrl = new AbortController())
   // (only `fn` is tracked: the load refetches when what it reads changes)
-  e._loading.set(untrack(e._data) === undefined)
+  e._loading.set(!!force || untrack(e._data) === undefined)
   let p: Promise<unknown>
   try {
     p = Promise.resolve(fn({ signal: ctrl.signal }))
@@ -97,7 +100,7 @@ function run(e: Entry, fn: (ctx: LoadContext) => unknown, retry: LoadOptions['re
       if (ctrl.signal.aborted) return
       e._pending = null
       const r: any = retry
-      if (attempt < (r?.count ?? r ?? 0)) setTimeout(() => run(e, fn, retry, attempt + 1), (r?.delay ?? 300) * 2 ** attempt)
+      if (attempt < (r?.count ?? r ?? 0)) setTimeout(() => run(e, fn, retry, attempt + 1, force), (r?.delay ?? 300) * 2 ** attempt)
       else batch(() => (e._error.set(x), e._loading.set(false)))
     },
   )
@@ -144,7 +147,13 @@ export function createLoad<T>(fn: (ctx: LoadContext) => T | Promise<T>, options:
     loading,
     data: () => current()._data(),
     error: () => current()._error(),
-    reload: () => run(current(), fn, retry),
+    // (batched: a cleared load shows loading and no data together)
+    reload: (o) =>
+      batch(() => {
+        const e = current()
+        if (o?.clear) e._data.set(undefined)
+        run(e, fn, retry, 0, true)
+      }),
     mutate(update, commit) {
       const e = current()
       const before = e._data()

@@ -45,6 +45,62 @@ describe('createLoad', () => {
     expect(aborted).toEqual([1])
     expect(r.data()).toBe(20)
   })
+  it('reload(): loading for its whole duration, pending() counts it, the previous data stays visible', async () => {
+    let n = 0
+    let finish!: () => void
+    let r: any, busy: any
+    const seen: [boolean, unknown][] = []
+    const dispose = root((d) => {
+      busy = pending()
+      r = createLoad(() => (++n === 1 ? Promise.resolve('v1') : new Promise((res) => (finish = () => res('v' + n)))))
+      effect(() => void seen.push([r.loading(), r.data()]))
+      return d
+    })
+    await flush()
+    expect([r.loading(), r.data(), busy()]).toEqual([false, 'v1', false])
+    seen.length = 0
+    r.reload()
+    expect([r.loading(), r.data(), busy()]).toEqual([true, 'v1', true])
+    await flush()
+    expect([r.loading(), r.data(), busy()]).toEqual([true, 'v1', true]) // still in flight
+    finish()
+    await flush()
+    expect([r.loading(), r.data(), busy()]).toEqual([false, 'v2', false])
+    expect(seen).toEqual([[true, 'v1'], [false, 'v2']])
+    dispose()
+  })
+  it('reload(): loading stays true through retries; a failure ends it with the data kept', async () => {
+    vi.useFakeTimers()
+    let calls = 0
+    let r: any
+    root(() => void (r = createLoad(async () => (++calls === 1 ? 'ok' : Promise.reject(new Error('x'))), { retry: 1 })))
+    await vi.advanceTimersByTimeAsync(0)
+    r.reload()
+    await vi.advanceTimersByTimeAsync(0)
+    expect([calls, r.loading(), r.data()]).toEqual([2, true, 'ok'])
+    await vi.advanceTimersByTimeAsync(300) // the retry, which fails too
+    expect([calls, r.loading(), r.data(), (r.error() as Error).message]).toEqual([3, false, 'ok', 'x'])
+  })
+  it('reload({ clear: true }) clears data at the start, in the same update as loading', async () => {
+    let n = 0
+    let finish!: () => void
+    let r: any
+    const seen: [boolean, unknown][] = []
+    const dispose = root((d) => {
+      r = createLoad(() => (++n === 1 ? Promise.resolve('v1') : new Promise((res) => (finish = () => res('v' + n)))))
+      effect(() => void seen.push([r.loading(), r.data()]))
+      return d
+    })
+    await flush()
+    seen.length = 0
+    r.reload({ clear: true })
+    expect([r.loading(), r.data()]).toEqual([true, undefined])
+    finish()
+    await flush()
+    expect([r.loading(), r.data()]).toEqual([false, 'v2'])
+    expect(seen).toEqual([[true, undefined], [false, 'v2']]) // never [false, undefined] in between
+    dispose()
+  })
   it('is aborted on dispose', async () => {
     let aborted = false
     const dispose = root((d) => {

@@ -20,7 +20,32 @@ export default function User({ id }) {
 - `user.loading`, `user.data`, `user.error` are reactive values; an error is a value, not a throw.
 - **It refetches** when anything `fn` read changes (here the `id` prop), and the superseded request
   is aborted through `signal`. It is aborted too when the component goes away.
-- `user.reload()` fetches again now.
+- Inside `fn`, signals read as values, exactly as in `derived` and `effect`: `state`, props, and
+  imported signals such as `const page = query('page', 1)` (`${page}` is the number). Reads after
+  an `await` are not tracked.
+- `user.reload()` fetches again now (see below).
+
+## Reloading: `reload()`
+
+```jsx
+// orders.qx
+export default function Orders() {
+  let orders = load(() => fetch('/api/orders').then((r) => r.json()))
+  return (
+    <section>
+      <button on:click={() => orders.reload()} disabled={orders.loading}>Refresh</button>
+      <button on:click={() => orders.reload({ clear: true })}>Start over</button>
+      {if (orders.loading)}<p>Refreshing…</p>{/if}
+      <p>{orders.data?.length ?? 0} orders</p>
+    </section>
+  )
+}
+```
+
+`loading` is true for the whole of a `reload()` (retries included), and `pending()` counts it.
+The previous `data` stays visible until the new result arrives; `reload({ clear: true })` clears
+it at the start instead. A refetch because something `fn` read changed sets `loading` only while
+there is no data yet.
 
 ## Shared data: `key`
 
