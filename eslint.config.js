@@ -7,10 +7,10 @@ const LAYERS = [
   ['qat'],
   ['router', 'store', 'load', 'form'],
   ['federate'],
-  ['compiler', 'language', 'toolchain', 'typescript-plugin', 'vscode', 'eslint-plugin'],
+  ['compiler', 'language', 'toolchain', 'typescript-plugin', 'vscode', 'eslint-plugin', 'create-qat'],
   ['bridge-react', 'bridge-angular', 'ui'],
 ]
-const spec = (pkg) => (pkg === 'qat' ? 'qat' : `@qat/${pkg}`)
+const spec = (pkg) => (pkg === 'qat' || pkg === 'create-qat' ? pkg : `@qat/${pkg}`)
 const RUNTIME = new Set(LAYERS.slice(0, 3).flat())
 
 const layerRules = LAYERS.flatMap((layer, level) =>

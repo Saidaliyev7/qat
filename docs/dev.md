@@ -7,6 +7,17 @@ are the configuration.
 ## A new app
 
 ```sh
+npm create qat my-app
+```
+
+`npm create qat` (or `pnpm create qat`, `yarn create qat`) needs no global install. npm fetches
+`create-qat`, which runs `qat init` from its own `@qat/toolchain` and prints the next steps:
+`cd my-app`, `npm install`, `npm run dev`. With npm, flags go after `--`:
+`npm create qat my-shell -- --shell`, `npm create qat payments -- --remote payments`.
+
+Inside a project that already has `@qat/toolchain`, `qat init` does the same:
+
+```sh
 qat init my-app
 cd my-app
 qat dev

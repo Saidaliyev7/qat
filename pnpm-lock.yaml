@@ -318,6 +318,12 @@ importers:
         specifier: 0.154.0
         version: 0.154.0
 
+  packages/create-qat:
+    dependencies:
+      '@qat/toolchain':
+        specifier: workspace:*
+        version: link:../toolchain
+
   packages/eslint-plugin:
     dependencies:
       '@qat/compiler':
