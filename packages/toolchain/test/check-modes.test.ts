@@ -38,15 +38,19 @@ export default router({
 `,
   'src/layouts/shell.qx': `export default function Shell({ children }) {\n  return <main>{children}</main>\n}\n`,
   'src/components/likes.qx': `export default function Likes() {\n  let n = state(0)\n  return <button on:click={() => n++}>{n}</button>\n}\n`,
+  // pure: resumed for nothing on a server route ('island' would not run it)
+  'src/components/badge.qx': `export default function Badge({ label }) {\n  return <span>{label}</span>\n}\n`,
   'src/stores/cart.js': `import { store } from '@qat/store'\nexport const cart = store({ state: { count: 0 } })\n`,
-  // server: a browser API in setup, a private variable in a load, a global store, an interactive child
+  // server: a browser API in setup, a private variable in a load, a global store, an interactive
+  // child (fine: a server route resumes it) and a pure one (island mode would not run it)
   'src/pages/home.qx': `import Likes from '../components/likes.qx'
 import { cart } from '../stores/cart.js'
 export default function Home() {
   document.title = 'Home'
   let r = load(() => fetch(import.meta.env.API_SECRET).then((x) => x.json()))
-  return <section><p>{cart.count} {r.data}</p><Likes /></section>
+  return <section><p>{cart.count} {r.data}</p><Likes /><Badge label="new" /></section>
 }
+import Badge from '../components/badge.qx'
 `,
   // static: a user load flows into a static one
   'src/pages/deals.qx': `export default function Deals() {
@@ -81,7 +85,7 @@ const EXPECTED = [
   'src/pages/deals.qx:3:91 QX-CACHE-LEAK error',
   'src/pages/home.qx:4:3 QX-SERVER-DOM error',
   'src/pages/home.qx:5:44 QX-ENV-PRIVATE error',
-  'src/routes.js:4:42 QX-SERVER-INTERACTIVE error',
+  'src/routes.js:4:42 QX-SERVER-INTERACTIVE warning',
   "src/routes.js:8:44 QX-ROUTE-MODE error",
   "src/secret.js:1:39 QX-ENV-PRIVATE error",
   'src/stores/cart.js:2:21 QX-SERVER-GLOBAL error',
@@ -96,7 +100,7 @@ describe('qat check --json: render modes', () => {
     expect(ds.map(line)).toEqual(EXPECTED)
     const by = (code: string) => ds.find((d: any) => d.code === code)
     expect(by('QX-SERVER-DOM').fix.edits[0].text).toBe("mount(() => {\n  document.title = 'Home'\n})")
-    expect(by('QX-SERVER-INTERACTIVE').message).toContain('<Likes> is interactive (on:click, src/components/likes.qx:3)')
+    expect(by('QX-SERVER-INTERACTIVE').message).toBe("the server route `/` resumes 1 component in the browser that do nothing there (<Badge>): as mode: 'island' it would not run them")
     expect(by('QX-SERVER-INTERACTIVE').fix.edits[0].text).toBe("'island'")
     expect(by('QX-CACHE-LEAK').fix.edits[0].text).toBe("'user'")
     expect(by('QX-SERVER-GLOBAL').message).toContain('store.scoped')
@@ -116,7 +120,7 @@ describe('qat check --json: render modes', () => {
     expect(ds.map(line)).toEqual([
       'src/pages/deals.qx:3:91 QX-CACHE-LEAK warning',
       'src/pages/home.qx:5:44 QX-ENV-PRIVATE error',
-      'src/routes.js:4:42 QX-SERVER-INTERACTIVE error',
+      'src/routes.js:4:42 QX-SERVER-INTERACTIVE warning',
       "src/routes.js:8:44 QX-ROUTE-MODE error",
       "src/secret.js:1:39 QX-ENV-PRIVATE error",
     ])

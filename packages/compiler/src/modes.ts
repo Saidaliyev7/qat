@@ -6,8 +6,10 @@
  *
  * - QX-ROUTE-MODE: a `mode` that is not client, server, static or island;
  * - QX-SERVER-DOM: a browser API in code that runs on the server (boundary.ts says what does);
- * - QX-SERVER-INTERACTIVE: a component with `on:`, `bind:` or `mount` on a server/static route
- *   (not an island), reported at the route's mode with `'island'` as the fix-it;
+ * - QX-SERVER-INTERACTIVE (a warning): a server/static route resumes every component in the browser;
+ *   when it reaches pure ones (no state, handlers, effects, loads, context or children), `'island'`
+ *   would not run them — reported at the route's mode, with `'island'` as the fix-it. A route whose
+ *   components are all interactive gets nothing;
  * - QX-SERVER-GLOBAL: a module-scope `store()`/`signal`/`state` read by code a server-rendered
  *   route runs on the server (a read in a handler or `mount` happens in one user's browser);
  * - QX-CACHE-LEAK: a `cache: 'user'` load whose data flows (reactive graph: derived values, loads,
@@ -121,7 +123,6 @@ export function renderModeDiagnostics(input: ModesInput): Diagnostic[] {
     }
     return seen
   }
-  const lineOf = (file: string, at: number) => sources[file].slice(0, at).split('\n').length
   const quote = (file: string, at: { start: number }) => (sources[file][at.start] === '"' ? '"' : sources[file][at.start] === '`' ? '`' : "'")
 
   const servers = tables.flatMap((t) => t.sites.filter((s) => s.mode !== null && SERVER_MODES.has(s.mode)).map((site) => ({ table: t.file, site, files: reach(t.file, site) })))
@@ -130,6 +131,7 @@ export function renderModeDiagnostics(input: ModesInput): Diagnostic[] {
 
   for (const { table, site, files } of servers) {
     const mode = site.mode!
+    const pure = new Set<string>()
     const runStarts = new Set(site.runs.map((r) => ('start' in r ? r.start : facts(table)?.functions[r.name])).filter((x) => x !== undefined))
     for (const file of files) {
       const f = facts(file)
@@ -142,15 +144,11 @@ export function renderModeDiagnostics(input: ModesInput): Diagnostic[] {
         const fixes = d.fix ? [{ message: 'run it after mount, in the browser', edits: [{ start: d.fix.start, end: d.fix.end, text: d.fix.text }] }] : []
         report('QX-SERVER-DOM', file, d.start, d.end, { name: d.name, where: PLACE[d.place](d.component), mode, route: site.path }, fixes)
       }
-      // ---- 2. interactive components on a route that sends them no code
-      if (mode !== 'island')
-        for (const i of f.interactive) {
-          if (!once(`interactive ${table} ${site.path} ${file} ${i.component}`)) continue
-          const q = quote(table, site.modeAt!)
-          report('QX-SERVER-INTERACTIVE', table, site.modeAt!.start, site.modeAt!.end, { component: i.component, what: i.what, file, line: String(lineOf(file, i.start)), mode, route: site.path }, [
-            { message: `render ${site.path} as an island`, edits: [{ start: site.modeAt!.start, end: site.modeAt!.end, text: `${q}island${q}` }] },
-          ])
-        }
+      // ---- 2. (after the files) pure components a server/static route resumes for nothing
+      // (a route's own page, layouts and catch pages always run: the router renders them)
+      const levels = new Set([site.file, ...site.layouts, ...site.catches].map((s) => resolve(table, s)))
+      const own = levels.has(file) ? new Set(compiled.get(file)?.components.filter((c) => c.exported === 'default').map((c) => componentName(file, c.name))) : null
+      if (mode !== 'island') for (const c of f.pure ?? []) own?.has(c) || pure.add(`<${c}>`)
       // ---- 4. module-scope state a server-rendered route reads
       for (const g of f.globals) {
         let reader: string | null = g.read ? file : null
@@ -166,6 +164,14 @@ export function renderModeDiagnostics(input: ModesInput): Diagnostic[] {
         const remedy = g.kind === 'store' ? '`store.scoped(…)` and provide()/inject()' : 'state inside the component, or a `store.scoped(…)` with provide()/inject()'
         report('QX-SERVER-GLOBAL', file, g.start, g.end, { name: g.name, kind: g.kind === 'store' ? 'store()' : g.kind === 'signal' ? 'signal()' : 'state()', mode, route: site.path, reader, remedy })
       }
+    }
+
+    if (pure.size && once(`pure ${table} ${site.path}`)) {
+      const q = quote(table, site.modeAt!)
+      const names = [...pure].sort()
+      report('QX-SERVER-INTERACTIVE', table, site.modeAt!.start, site.modeAt!.end, { mode, route: site.path, count: names.length === 1 ? '1 component' : `${names.length} components`, components: names.join(', ') }, [
+        { message: `render ${site.path} as an island`, edits: [{ start: site.modeAt!.start, end: site.modeAt!.end, text: `${q}island${q}` }] },
+      ])
     }
 
     // ---- 5. user data in a fragment cached for everyone (reactive graph: load → derived → load, props)

@@ -108,6 +108,8 @@ export interface BoundaryFacts {
   edges: ModuleEdge[]
   dom: DomUse[]
   interactive: Interactive[]
+  /** the pure components (compiled files): island mode never runs them in the browser */
+  pure?: string[]
   globals: GlobalState[]
   loads: LoadPolicy[]
   /** imported names the module reads in code that runs on the server */

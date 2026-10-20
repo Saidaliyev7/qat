@@ -688,14 +688,18 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     }
     const after: string[] = []
     if (c.meta.props.length && c.meta.name !== 'default') after.push(`${c.meta.name}.props = ${JSON.stringify(c.meta.props)}`)
-    // a resumable build (Phase 7): `qp` marks a pure component — no state, handlers, effects,
-    // loads, context or children, and no reactive reads but its props — which island mode never resumes
-    if (ctx.options.resume === 'later' && c.meta.name !== 'default') {
+    // a pure component (Phase 7) — no state, handlers, effects, loads, context or children, and no
+    // reactive reads but its props: island mode never runs it in the browser (a resumable build
+    // marks it `qp`; `qat check` tells a server route what 'island' would save)
+    if (c.meta.name !== 'default') {
       const text = ctx.src.slice(c.fn.start, c.fn.end)
       const impure =
         /\b(state|derived|load|effect|watch|mount|unmount|idle|provide|inject|emit|expose|static|query|params)\s*[(<]|\b(on|bind|class|style|transition):|\bref=|\bchildren\b|\bslots\b/.test(text) ||
         [...ctx.wrapped].some((id) => id.start >= c.fn.start && id.end <= c.fn.end && !/^[A-Z]/.test(id.name))
-      if (!impure) after.push(`${c.meta.name}.qp = 1`)
+      if (!impure) {
+        ctx.pure.add(c.fn)
+        if (ctx.options.resume === 'later') after.push(`${c.meta.name}.qp = 1`)
+      }
     }
     // dev (HMR, additions §2): the component behind a hot wrapper that swaps its implementation
     const decl = parent(c.fn)

@@ -25,12 +25,14 @@ function app(mode: string | null, files: Record<string, string>, modules: Record
 const prefix = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k.startsWith('src/') ? k : 'src/' + k, v]))
 const codes = (ds: Diagnostic[]) => ds.map((d) => d.code)
 const errors = (ds: Diagnostic[], code: string) => ds.filter((d) => d.code === code && d.severity === 'error')
+const warnings = (ds: Diagnostic[], code: string) => ds.filter((d) => d.code === code && d.severity === 'warning')
 
 // ---------------------------------------------------------------- the matrix
 interface Rule {
   code: string
-  /** the modes where the forbidden place is an error */
+  /** the modes where the forbidden place is reported (an error, or a warning with `warning`) */
   errorIn: Mode[]
+  warning?: boolean
   forbidden: () => [Record<string, string>, Record<string, string>?]
   allowed: () => [Record<string, string>, Record<string, string>?]
 }
@@ -47,19 +49,21 @@ const RULES: Record<string, Rule> = {
       },
     ],
   },
-  '2. interactive components on non-island server routes': {
+  // 'server'/'static' resume every component; 'island' would not run the pure ones (a warning)
+  '2. pure components a server route resumes for nothing': {
     code: 'QX-SERVER-INTERACTIVE',
     errorIn: ['server', 'static'],
+    warning: true,
     forbidden: () => [
       {
-        'pages/home.qx': `import Likes from '../components/likes.qx'\nexport default function Home() { return <Likes /> }`,
-        'components/likes.qx': `export default function Likes() {\n  let n = state(0)\n  return <button on:click={() => n++}>{n}</button>\n}`,
+        'pages/home.qx': `import Badge from '../components/badge.qx'\nexport default function Home() { return <Badge label="new" /> }`,
+        'components/badge.qx': `export default function Badge({ label }) { return <span class="badge">{label}</span> }`,
       },
     ],
     allowed: () => [
       {
-        'pages/home.qx': `import Badge from '../components/badge.qx'\nexport default function Home() { return <Badge label="new" /> }`,
-        'components/badge.qx': `export default function Badge({ label }) { return <span class="badge">{label}</span> }`,
+        'pages/home.qx': `import Likes from '../components/likes.qx'\nexport default function Home() { return <Likes /> }`,
+        'components/likes.qx': `export default function Likes() {\n  let n = state(0)\n  return <button on:click={() => n++}>{n}</button>\n}`,
       },
     ],
   },
@@ -103,18 +107,20 @@ const RULES: Record<string, Rule> = {
 describe('the compile-error matrix: each rule × {client, server, static, island} × {allowed, forbidden}', () => {
   for (const [name, rule] of Object.entries(RULES))
     describe(name, () => {
+      const reported = (ds: Diagnostic[]) => (rule.warning ? warnings : errors)(ds, rule.code)
       for (const mode of MODES) {
-        it(`${mode}: the forbidden place ${rule.errorIn.includes(mode) ? 'is an error' : 'is allowed'}`, () => {
+        it(`${mode}: the forbidden place ${rule.errorIn.includes(mode) ? (rule.warning ? 'is a warning' : 'is an error') : 'is allowed'}`, () => {
           const [files, modules] = rule.forbidden()
           const ds = app(mode, files, modules)
-          expect(errors(ds, rule.code).length, codes(ds).join(', ')).toBe(rule.errorIn.includes(mode) ? 1 : 0)
+          expect(reported(ds).length, codes(ds).join(', ')).toBe(rule.errorIn.includes(mode) ? 1 : 0)
+          expect(errors(ds, rule.code)).toEqual(rule.warning ? [] : errors(ds, rule.code))
           // (each forbidden place breaks this rule only)
           expect(codes(ds.filter((d) => d.code !== rule.code))).toEqual([])
         })
         it(`${mode}: the allowed place is allowed`, () => {
           const [files, modules] = rule.allowed()
           const ds = app(mode, files, modules)
-          expect(errors(ds, rule.code), codes(ds).join(', ')).toEqual([])
+          expect(reported(ds), codes(ds).join(', ')).toEqual([])
         })
       }
     })
@@ -219,33 +225,40 @@ const share = () => navigator.share({ url: location.href })`
 })
 
 // ---------------------------------------------------------------- 2. QX-SERVER-INTERACTIVE
-describe('QX-SERVER-INTERACTIVE', () => {
+// 'server' and 'static' ship and resume every component; 'island' never runs the pure ones in the
+// browser. The warning says where that would save JavaScript; nothing where every component works.
+describe('QX-SERVER-INTERACTIVE: what island mode would not run', () => {
   const likes = `export default function Likes() {\n  let n = state(0)\n  return <button on:click={() => n++}>{n}</button>\n}`
-  it('names the component and the route, at the route mode, with `island` as the fix-it', () => {
-    const ds = app('server', { 'pages/home.qx': `import Likes from '../components/likes.qx'\nexport default function Home() { return <Likes /> }`, 'components/likes.qx': likes })
-    const [d] = errors(ds, 'QX-SERVER-INTERACTIVE')
-    expect(d.message).toBe("<Likes> is interactive (on:click, src/components/likes.qx:3) and is rendered by the server route `/`, which sends it no code: make the route an island, mode: 'island'")
+  const badge = `export default function Badge({ label }) { return <span class="badge">{label}</span> }`
+  const price = `export function Price({ value }) { return <b>{value}</b> }\nexport function Note() { return <small>note</small> }`
+  it('names the pure components and the route, at the route mode, with `island` as the fix-it', () => {
+    const ds = app('server', { 'pages/home.qx': `import Likes from '../components/likes.qx'\nimport Badge from '../components/badge.qx'\nimport { Price, Note } from '../components/price.qx'\nexport default function Home() { return <div><Likes /><Badge label="new" /><Price value={3} /><Note /></div> }`, 'components/likes.qx': likes, 'components/badge.qx': badge, 'components/price.qx': price })
+    const [d] = warnings(ds, 'QX-SERVER-INTERACTIVE')
+    expect(d.message).toBe("the server route `/` resumes 3 components in the browser that do nothing there (<Badge>, <Note>, <Price>): as mode: 'island' it would not run them")
     expect([d.file, d.line, d.col]).toEqual(['src/routes.js', 4, 42])
     expect(d.fix!.edits[0].text).toBe("'island'")
+    expect(errors(ds, 'QX-SERVER-INTERACTIVE')).toEqual([])
   })
-  it('bind:, mount and idle are interactive too; effect alone is not', () => {
-    const one = (body: string, jsx: string) => errors(app('static', { 'pages/home.qx': `export default function Home() {\n${body}\nreturn ${jsx}\n}` }), 'QX-SERVER-INTERACTIVE').map((d) => d.message.match(/\(([^,]+),/)![1])
-    expect(one(`let q = state('')`, '<input bind:value={q} />')).toEqual(['bind:value'])
-    expect(one(`mount(() => {})`, '<p/>')).toEqual(['mount()'])
-    expect(one(`idle(() => {})`, '<p/>')).toEqual(['idle()'])
-    expect(one(`let n = state(0)\neffect(() => console.log(n))`, '<p>{n}</p>')).toEqual([])
+  it('a route whose components are all interactive gets nothing; state, bind:, mount, idle, effect, loads, context and children are not pure', () => {
+    const none = (body: string, jsx: string) => codes(app('static', { 'pages/home.qx': `import C from '../components/c.qx'\nexport default function Home() { return <C /> }`, 'components/c.qx': `export default function C({ children }) {\n${body}\nreturn ${jsx}\n}` }))
+    expect(none(`let q = state('')`, '<input aria-label="q" bind:value={q} />')).toEqual([])
+    expect(none(`mount(() => {})`, '<p/>')).toEqual([])
+    expect(none(`idle(() => {})`, '<p/>')).toEqual([])
+    expect(none(`let n = state(0)\neffect(() => console.log(n))`, '<p>{n}</p>')).toEqual([])
+    expect(none(`let r = load(() => fetch('/x'))`, '<p>{r.data}</p>')).toEqual([])
+    expect(none(``, '<div>{children}</div>')).toEqual([])
   })
-  it('an interactive layout of a server route', () => {
-    const ds = check({ 'src/layouts/shell.qx': `export default function Shell({ children }) { let open = state(false); return <main on:click={() => (open = !open)}>{children}</main> }`, 'src/pages/home.qx': `export default function Home() { return <p/> }` }, { modules: { 'src/routes.js': table('server') } })
-    expect(errors(ds, 'QX-SERVER-INTERACTIVE').map((d) => d.message.slice(0, 7))).toEqual(['<Shell>'])
+  it("the route's own page and layouts are not counted (the router renders them); an island route gets nothing", () => {
+    expect(codes(app('server', { 'pages/home.qx': `export default function Home() { return <p>static</p> }` }))).toEqual([])
+    expect(codes(app('island', { 'pages/home.qx': `import Badge from '../components/badge.qx'\nexport default function Home() { return <Badge label="x" /> }`, 'components/badge.qx': badge }))).toEqual([])
   })
-  it('through a re-exporting plain module, and one report per component', () => {
-    const ds = app('server', { 'pages/home.qx': `import { Likes } from '../components/index.js'\nexport default function Home() { return <div><Likes /><Likes /></div> }`, 'components/likes.qx': likes.replace('export default function', 'export function') }, { 'components/index.js': `export { Likes } from './likes.qx'\n` })
-    expect(errors(ds, 'QX-SERVER-INTERACTIVE')).toHaveLength(1)
+  it('through a re-exporting plain module: one report per route, each component once', () => {
+    const ds = app('server', { 'pages/home.qx': `import { Badge } from '../components/index.js'\nexport default function Home() { return <div><Badge label="a" /><Badge label="b" /></div> }`, 'components/badge.qx': badge.replace('export default function', 'export function') }, { 'components/index.js': `export { Badge } from './badge.qx'\n` })
+    expect(warnings(ds, 'QX-SERVER-INTERACTIVE').map((d) => d.message.match(/\(([^)]*)\)/)![1])).toEqual(['<Badge>'])
   })
   it('a type-only import is not a dependency', () => {
-    const ds = app('server', { 'pages/home.qx': `import type { Props } from '../components/likes.qx'\nexport default function Home() { return <p/> }`, 'components/likes.qx': likes })
-    expect(errors(ds, 'QX-SERVER-INTERACTIVE')).toEqual([])
+    const ds = app('server', { 'pages/home.qx': `import type { Props } from '../components/badge.qx'\nexport default function Home() { return <p/> }`, 'components/badge.qx': badge })
+    expect(warnings(ds, 'QX-SERVER-INTERACTIVE')).toEqual([])
   })
 })
 
@@ -358,7 +371,7 @@ export default function Home() {
 }
 `
     const ds = check({ 'src/layouts/shell.qx': SHELL, 'src/pages/home.tsx': src }, { modules: { 'src/routes.js': routes } })
-    expect(codes(ds.filter((d) => d.severity === 'error')).sort()).toEqual(['QX-CACHE-LEAK', 'QX-SERVER-DOM', 'QX-SERVER-INTERACTIVE'])
+    expect(codes(ds.filter((d) => d.severity === 'error')).sort()).toEqual(['QX-CACHE-LEAK', 'QX-SERVER-DOM'])
     expect(ds.find((d) => d.code === 'QX-SERVER-DOM')!.fix!.edits[0].text).toBe("mount(() => {\n  document.title = 'Home'\n})")
     // without the import there is nothing to call: no fix-it
     const bare = check({ 'src/layouts/shell.qx': SHELL, 'src/pages/home.tsx': `export default function Home() {\n  document.title = 'Home'\n  return <p />\n}\n` }, { modules: { 'src/routes.js': routes } })
@@ -379,7 +392,9 @@ describe('modes and suppression', () => {
     const files = { 'pages/home.qx': `export default function Home() {\n  // qat-ignore QX-SERVER-DOM — the adapter polyfills it\n  document.title = 'x'\n  const w = window.innerWidth // qat-ignore server-dom\n  return <p>{w}</p>\n}` }
     expect(errors(app('server', files), 'QX-SERVER-DOM')).toEqual([])
     const routes = table('server').replace("{ mode: 'server' }", "{ mode: 'server' } /* qat-ignore QX-SERVER-INTERACTIVE */")
-    expect(errors(app('server', { 'pages/home.qx': `export default function Home() { return <button on:click={() => 1}>x</button> }` }, {}, routes), 'QX-SERVER-INTERACTIVE')).toEqual([])
+    const pure = { 'pages/home.qx': `import Note from '../components/note.qx'\nexport default function Home() { return <Note /> }`, 'components/note.qx': `export default function Note() { return <small>x</small> }` }
+    expect(warnings(app('server', pure), 'QX-SERVER-INTERACTIVE')).toHaveLength(1)
+    expect(warnings(app('server', pure, {}, routes), 'QX-SERVER-INTERACTIVE')).toEqual([])
     const off = check({ 'src/layouts/shell.qx': SHELL, 'src/pages/home.qx': `export default function Home() {\n  document.title = 'x'\n  return <p/>\n}` }, { modules: { 'src/routes.js': table('server') }, lint: { 'server-dom': 'warn' } })
     expect(off.map((d) => [d.code, d.severity])).toEqual([['QX-SERVER-DOM', 'warning']])
   })

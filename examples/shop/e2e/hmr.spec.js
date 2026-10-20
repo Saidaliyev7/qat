@@ -118,7 +118,7 @@ test('change routes.js: the current page instance is preserved', async ({ page }
   await page.goto('/products/1')
   await expect(page.locator('.detail h1')).toHaveText('Kettle')
   await page.evaluate(() => ((globalThis.__detail = document.querySelector('.detail')), (globalThis.__alive = true)))
-  const h = await swap(page, 'routes.js', (s) => s.replace("'/done': page('./pages/done.qx'),", "'/done': page('./pages/done.qx'),\n      '/thanks': page('./pages/done.qx'),"))
+  const h = await swap(page, 'routes.js', (s) => s.replace("'/done': page('./pages/done.qx', { mode: 'client' }),", "'/done': page('./pages/done.qx', { mode: 'client' }),\n      '/thanks': page('./pages/done.qx'),"))
   expect(h.kind).toBe('routes')
   await page.waitForTimeout(300) // the re-match navigation
   expect(await page.evaluate(() => globalThis.__detail === document.querySelector('.detail') && globalThis.__alive)).toBe(true)

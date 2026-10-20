@@ -115,8 +115,8 @@ export const DIAGNOSTICS: Record<string, [Severity, string]> = {
   'QX-ROUTE-MODE': ['error', "unknown render mode '{mode}': use 'client', 'server', 'static' or 'island'"],
   'QX-SERVER-DOM': ['error', '`{name}` is a browser API, and {where} runs on the server on the {mode} route `{route}`: move it into mount(), effect() or an event handler'],
   'QX-SERVER-INTERACTIVE': [
-    'error',
-    "<{component}> is interactive ({what}, {file}:{line}) and is rendered by the {mode} route `{route}`, which sends it no code: make the route an island, mode: 'island'",
+    'warning',
+    "the {mode} route `{route}` resumes {count} in the browser that do nothing there ({components}): as mode: 'island' it would not run them",
   ],
   'QX-SERVER-GLOBAL': [
     'error',

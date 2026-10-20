@@ -271,7 +271,7 @@ browser, and so does code under `typeof window !== 'undefined'`.
 | Code | On | What |
 |---|---|---|
 | `QX-SERVER-DOM` | server, static, island | `window`, `document`, `localStorage`, … in code that runs on the server; fix-it: move a setup statement into `mount` |
-| `QX-SERVER-INTERACTIVE` | server, static | a component with `on:`, `bind:` or `mount` the route renders; at the route's mode, fix-it `'island'` |
+| `QX-SERVER-INTERACTIVE` (warning) | server, static | the route resumes pure components (no state, handlers, effects, loads, context or children) that `'island'` would not run in the browser; names them, at the route's mode, fix-it `'island'` |
 | `QX-SERVER-GLOBAL` | server, static, island | a module-scope `store()`, `signal()` or `state()` that code the route runs on the server reads; use `store.scoped(…)` with `provide`/`inject` |
 | `QX-CACHE-LEAK` | server, static, island | a `cache: 'user'` load whose data reaches a load cached for everyone (`'static'`, `'5m'`), through derived values, keys and props; fix-it `'user'` |
 | `QX-ROUTE-MODE` | — | a mode that is not `client`, `server`, `static` or `island` |

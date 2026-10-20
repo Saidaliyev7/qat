@@ -71,7 +71,7 @@ function fileBoundary(ctx: Ctx): BoundaryFacts {
   const components = new Map([...ctx.components].map(([fn, m]) => [fn, m.name === 'default' ? defaultName(ctx.file) : m.name]))
   // (.tsx: `mount` is an import from qat, when there is one)
   const mount = ctx.tsx ? ([...ctx.tsx].find(([, name]) => name === 'mount')?.[0].name ?? null) : 'mount'
-  return boundaryFacts({ program: ctx.program, info: ctx.info, src: ctx.src, known, components, mount })
+  return { ...boundaryFacts({ program: ctx.program, info: ctx.info, src: ctx.src, known, components, mount }), pure: [...ctx.pure].map((fn) => components.get(fn)!) }
 }
 
 export function compile(source: string, options: CompileOptions = {}): CompileResult {
