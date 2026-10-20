@@ -1759,3 +1759,37 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - the router's own route loads are not tagged with `stale`;
     - `qat-data` has no size or age limit;
     - federated remotes are not precached.
+- **D169 — The server/client boundary is a set of `qat check` errors** (§6.2.0; no "use client").
+  Every one is suppressible with `// qat-ignore CODE` or `package.json#qat.lint`.
+  - **`QX-SERVER-DOM`:** a browser API in server-run code. Fix-it: wrap it in `mount()`.
+  - **`QX-SERVER-INTERACTIVE`:** an interactive component (`on:`, `bind:`, `mount`, `idle`) on a
+    server or static route. It is reported at the route's `mode`, with the fix-it `'island'`.
+  - **`QX-SERVER-GLOBAL`:** a module-scope `store()`, `signal()` or `state()` that server-run code
+    reads. It points at `store.scoped` and `provide()`. A read in a handler or `mount` is fine.
+  - **`QX-CACHE-LEAK`:** a shared-cache load (`'static'` or a duration, since an edge cache is
+    shared) that reads a `cache: 'user'` load. Fix-it: make it `'user'`.
+  - **`QX-ROUTE-MODE`:** an unknown mode.
+  - **`QX-ENV-PRIVATE`:** stays an error in every mode, until `compress` builds a server bundle
+    that strips server-only code from the browser one. It is now also checked by `qat check`
+    itself (it was dev/compress only).
+
+  **What runs on the server** (docs/dev.md; the header of `packages/compiler/src/boundary.ts`):
+  - On server/static/island routes, the server runs:
+    - the route table, the page, its layouts and `catch:` pages, and their imports;
+    - module top level, component setup and the markup's expressions;
+    - `load` functions and keys, the route loads and guards;
+    - callbacks called on the spot (`derived`, `untrack`, `watch`'s source, …).
+  - `mount`, `unmount`, `idle`, `effect`, the `watch` callback, `on:` handlers and
+    `typeof window` branches run in the browser only.
+  - The check is lexical: a helper called from elsewhere is not followed.
+
+  **The rest:**
+  - **Where `mode` lives:** only on `page()`, as a string literal (default `client`).
+  - **Island routes** render on the server, so every rule but the interactive one applies.
+  - **The tests:** a 40-case matrix (5 rules × 4 modes × allowed/forbidden), 86 corpus tests in
+    all, and CLI tests.
+  - **Compiled output:** byte-identical for 33 files compiled four ways.
+  - **Reachability:** the import walk is now the compiler's, shared with `qat check --unused`.
+  - **`static()`:** cannot be an API name, since `static` is reserved in strict mode. The
+    §6.2.0 rule about it is dormant until Phase 10b names that feature.
+  - **Typed `href`s** may add `?…` or `#…` to a route path.
