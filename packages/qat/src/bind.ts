@@ -3,7 +3,6 @@
 import { R } from './renderer'
 import { renderEffect } from './reactive'
 
-
 /** attribute/text string form: null/undefined/false → null, true → '' */
 const str = (v: unknown) => (v == null || v === false ? null : v === true ? '' : '' + v)
 
