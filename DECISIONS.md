@@ -1481,3 +1481,14 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     classifier. The owner chose to run the driver.
   - Batches are additive, so runs can start before every task is written. The ablation's 20
     tasks (every fifth by id) are chosen once all 100 exist.
+- **D150 — Phase 6 closes without the long measurements (owner, 2026-10-20).** The owner asked to
+  close the phase within about an hour, and chose that the long-running measurements come after
+  the `phase-6` tag:
+  - **Agent Benchmark model runs:** about 440 sessions, 6–10 hours at 8 in parallel. The operator
+    starts `scripts/drive.sh` (D149). Until then, the leaderboard page shows "results pending".
+  - **Agent Benchmark tasks:** the tasks verified by the close are committed. Tasks still
+    unwritten are listed in the report, and the batch picks them up when they land (batches are
+    additive). The ablation waits for all 100 tasks.
+  - **Official js-framework-benchmark:** the full run on an idle machine comes later. The setup,
+    the run script and the smoke results are committed; our own harness stays the CI gate.
+  These items are open issues of `phase-6`, not part of its definition of done as delivered.
