@@ -20,6 +20,9 @@ export interface Shared {
   /** specifier → URL (relative to the manifest), e.g. { qat: 'assets/shared/qat-3f2a.js', 'qat/deep': … } */
   imports: Record<string, string>
   singleton?: boolean
+  /** a trimmed `qat` (core trimming): the units this copy leaves out, and its delegated event types */
+  trimmed?: string[]
+  events?: string[]
 }
 
 export interface Expose {
@@ -38,6 +41,8 @@ export interface Manifest {
   shared?: Record<string, Shared>
   /** names the remote expects from the shell's `env` (`qat check` reports a shell that lacks one) */
   env?: string[]
+  /** the runtime units its code uses (`events.delegated:click` names a delegated type) */
+  uses?: string[]
 }
 
 /** a remote served by `qat dev` (its manifest in dev form) */
@@ -173,6 +178,25 @@ export function plan(shell: { name: string; shared: Record<string, Shared>; url?
     if (r.imports) Object.assign((scopes[new URL('/', r.url).href] ??= {}), r.imports)
   }
   return { imports, scopes }
+}
+
+/**
+ * Core trimming: a shell whose `qat` copy is trimmed (`shared.qat.trimmed`, written by `qat compress`)
+ * refuses a remote whose qat.json `uses` a unit that copy left out, unless the boot picked another
+ * party's copy. Called by the inline boot after `federate()`, before any app module runs.
+ * @example checkUnits(options.shared, await federate(options))
+ */
+export function checkUnits(shell: FederateOptions['shared'], { remotes, importMap }: { remotes: Record<string, Remote>; importMap: ImportMap }): void {
+  const own = (shell as Record<string, Shared> | undefined)?.qat
+  if (!own?.trimmed || importMap.imports.qat !== new URL(own.imports.qat, location.href).href) return
+  for (const r of Object.values(remotes))
+    for (const u of (!r.error && r.uses) || []) {
+      const [unit, type] = u.split(':')
+      if (own.trimmed.includes(unit) || (own.events && type && !own.events.includes(type)))
+        throw new QatFederationError(
+          `qat federation: remote ${r.name} uses ${u}, which the shell's core leaves out (qat compress trimmed it to what the shell and its remotes used at build time; rebuild the shell). The app was not started.`,
+        )
+    }
 }
 
 /** fetch the manifests, inject the import map, define framework remotes' elements */

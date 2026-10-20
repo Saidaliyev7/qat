@@ -6,6 +6,7 @@
   "sideEffects": [
     "./dist/deep-collections.js",
     "./dist/min/deep-collections.js",
+    "./dist/units/deep-collections.js",
     "./dist/**/chunk-*.js",
     "./src/deep-collections.ts"
   ],
@@ -73,6 +74,7 @@
   },
   "files": [
     "DESIGN.md",
+    "units.json",
     "dist",
     "types",
     "LICENSE"

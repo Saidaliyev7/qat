@@ -9,6 +9,9 @@ pnpm --filter js-framework-benchmark bench -- --runs 15 --only qat,qat-qx,solid 
 ```
 
 Implementations: `qat` (raw runtime API), `qat-qx` (the same app in `.qx`, compiled), `solid`.
+The Qat apps are built with the core `qat compress` would ship them: trimmed to the units they use
+(`core, selector, list, prop, events.delegated` and, compiled, `attr`); `node build.js --full-core`
+builds them with the whole core.
 Budget: every row within 1.05× Solid's median time, memory within 1.10×. The `.qx` app is
 type-checked by `qat check` in the bench CI job.
 

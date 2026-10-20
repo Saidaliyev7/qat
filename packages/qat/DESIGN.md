@@ -79,3 +79,17 @@ Only `list` diffs: common prefix/suffix and end swaps first, then a key map plus
 subsequence over the remaining window; new rows are created in order and placed back to front.
 Everything else replaces. `keep` parks a branch's nodes in a fragment. Delegated events are one
 document listener per type walking `composedPath()`; handlers live on the node as `$$type`.
+
+## Units (core trimming)
+
+The core is a union of removable units, one module each behind the internal shapes above
+(`template`, `insert`, `R`, the binders): `reactive`, `renderer`, `template`, `content` (ranges,
+`insert`, `dynamic`) and `render` serve every app; `bind` (`attr`/`prop`/`toggleClass`/`style`),
+`events` (`on`), `branch`, `list` + `lis` and `selector` only the apps that call them.
+`units.json` is the catalogue. A unit that is a set of exports drops out by tree shaking; an
+algorithm inside a module that stays sits behind a build-time flag (`__QAT_*__`, `src/flags.ts`):
+the renderer's method per binder, the delegation table and dispatcher, direct listeners, SVG
+templates, `{for}` item and index accessors, `transition:` leave hooks, the boundary handler
+lookup. `dist/` and `dist/min/` define every flag at its full value, so they fold away (the full
+core); `dist/units/` leaves them free, and `qat compress` defines them from what the app's compiled
+modules call. There is no second runtime: a trimmed core is the same modules, constants folded.

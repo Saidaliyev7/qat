@@ -3,6 +3,7 @@
  * Reactive core: signals, lazy computeds, effects, ownership.
  * Algorithm: see ../DESIGN.md. Internal properties start with `_` and are mangled in the build.
  */
+import type {} from './flags' // (the unit flags' declarations)
 
 export type Dispose = () => void
 export type Signal<T> = (() => T) & {
@@ -75,14 +76,16 @@ export class Computation extends Owner {
 }
 
 let CurrentOwner: Owner | null = null
-let Listener: Computation | null = null
+/** @internal the observer currently running (read by `selector`) */
+export let Listener: Computation | null = null
 let Depth = 0
 let Queue: Computation[] = []
 let Flushing = false
 
 // ---------------------------------------------------------------- graph
 
-function link(s: Sig) {
+/** @internal link the running observer to `s` */
+export function link(s: Sig) {
   const l = Listener!
   const src = l._src
   if (src && src[src.length - 1] === s) return
@@ -232,7 +235,8 @@ function lookup(token: unknown, o: Owner | null): unknown {
  * `console.error`. Exported as `report(error)` for code that catches errors itself (store actions).
  */
 export function handleError(e: unknown, owner?: Owner | null): void {
-  const h = lookup(ERROR, owner as Owner | null) as ((e: unknown) => void) | undefined // (undefined: no owner, like null)
+  // (no `{try}` and no render onError in a trimmed core: no handler can exist, no lookup)
+  const h = __QAT_BOUNDARY__ && (lookup(ERROR, owner as Owner | null) as ((e: unknown) => void) | undefined) // (undefined: no owner, like null)
   if (h) return h(e)
   RootHandler?.(e)
   console.error(e)
@@ -426,35 +430,6 @@ export function runWithOwner<T>(owner: Owner | null, fn: () => T): T {
     return untrack(fn)
   } finally {
     CurrentOwner = o
-  }
-}
-
-/**
- * O(1) selection: `is(key)` is true only for the key equal to `src()`; changing `src` re-runs only
- * the observers of the old and the new key.
- * @example const isSelected = selector(selected); attr(tr, 'class', () => isSelected(id) ? 'on' : '')
- */
-export function selector<K>(src: () => K): (key: K) => boolean {
-  const nodes = new Map<K, Sig<boolean>>()
-  const cur = renderEffect<K>((prev) => {
-    const next = src()
-    if (!Object.is(prev, next)) {
-      const a = nodes.get(prev)
-      const b = nodes.get(next)
-      a && writeNode(a, false)
-      b && writeNode(b, true)
-    }
-    return next
-  })
-  return (key) => {
-    let n = nodes.get(key)
-    if (!n) nodes.set(key, (n = new Sig(Object.is(key, cur._value))))
-    if (Listener) {
-      const node = n
-      onCleanup(() => node._obs!.length || nodes.delete(key))
-      link(node)
-    }
-    return n._value
   }
 }
 
