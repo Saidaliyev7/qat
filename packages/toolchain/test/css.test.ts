@@ -113,7 +113,7 @@ describe('dev and compress agree', () => {
   it('qat compress extracts the same rule, minified', async () => {
     await compress({ root, log: null })
     const html = readFileSync(join(root, 'dist/index.html'), 'utf8')
-    expect(html).toMatch(/<style>\.card \.link\[q-\w+\]\{color:#00f\}<\/style>/)
+    expect(html).toMatch(/<style nonce="__QAT_CSP_NONCE__">\.card \.link\[q-\w+\]\{color:#00f\}<\/style>/)
     expect(readdirSync(join(root, 'dist/assets')).some((f) => f.endsWith('.css'))).toBe(false) // the entry's CSS is inlined
   })
 

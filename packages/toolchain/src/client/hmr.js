@@ -7,7 +7,7 @@
 // one registry and one swap mechanism over the one shared runtime. The client connects to its own
 // server and to every remote whose manifest is in dev form (`hmr`); keys of a remote's files are
 // prefixed with its name (B10), so two remotes' `button.qx` never collide.
-import { batch, component, computed, dynamic, getOwner, onCleanup, root, runWithOwner, signal, untrack } from 'qat'
+import { batch, component, computed, dynamic, effect, getOwner, onCleanup, root, runWithOwner, signal, untrack } from 'qat'
 
 /** the page's globals this client shares with other instances and packages */
 const G = /** @type {any} */ (globalThis)
@@ -51,9 +51,10 @@ function run(/** @type {any} */ inst, /** @type {any} */ props) {
 
 const own = {
   /** a component behind a wrapper whose implementation can be swapped */
-  c(/** @type {string} */ url, /** @type {any} */ name, /** @type {any} */ impl, /** @type {any} */ sig) {
+  c(/** @type {string} */ url, /** @type {any} */ name, /** @type {any} */ impl, /** @type {any} */ sig, /** @type {number} */ line = 0) {
     const key = base(url) + '#' + name
     let rec = registry.get(key)
+    if (rec) Object.assign(rec, { line })
     if (rec) {
       const changed = rec.sig !== sig
       rec.impl = impl
@@ -71,11 +72,11 @@ const own = {
       })
       return rec.wrapper
     }
-    rec = { impl, sig, instances: new Set() }
+    rec = { impl, sig, instances: new Set(), name, file: base(url), line }
     const wrapper = function (/** @type {any} */ props) {
       // the instance's content sits between two stable markers; a swap replaces what is between them
       // (a route page has no parent instance: the router renders it, into its layout's outlet)
-      /** @type {any} */ const inst = { rec, states: new Map(), parent: props?.[ROUTE] ? null : current, start: document.createComment(''), end: document.createComment(''), dispose: null }
+      /** @type {any} */ const inst = { rec, props, states: new Map(), parent: props?.[ROUTE] ? null : current, start: document.createComment(''), end: document.createComment(''), dispose: null }
       const after = props?.[AFTER]
       const outer = getOwner()
       inst.render = (/** @type {any} */ place) =>
@@ -108,9 +109,18 @@ const own = {
     if (!inst) return make()
     const old = inst.prev?.get(name)
     const keep = old && old.tag === tag
-    const entry = keep ? old : { tag, value: make() }
+    const entry = keep ? old : { tag, value: make(), history: [] }
     if (!keep && inst.prev?.size) inst.reset.push(name)
     inst.states.set(name, entry)
+    // (`__qat.explain(el)`: the last updates of each signal, kept while the instance lives)
+    if (typeof entry.value === 'function' && entry.value.set) {
+      let first = true
+      effect(() => {
+        const v = entry.value()
+        if (!first) entry.history.push({ t: Math.round(performance.now()), value: summary(v) }), entry.history.length > 5 && entry.history.shift()
+        first = false
+      })
+    }
     return entry.value
   },
   /** module-scope state: by file and name */
@@ -175,6 +185,69 @@ function keyed(/** @type {any} */ key, /** @type {string} */ tag, /** @type {any
   modules.set(key, entry)
   return entry.value
 }
+
+// ---------------------------------------------------------------- __qat.explain (dev only)
+
+/** a value as JSON can carry it: short strings, numbers, booleans, shapes of the rest */
+function summary(/** @type {any} */ v, depth = 0) {
+  if (v == null || typeof v === 'boolean' || typeof v === 'number') return v
+  if (typeof v === 'string') return v.length > 80 ? v.slice(0, 77) + '…' : v
+  if (typeof v === 'function') return v.set ? summary(untrack(v), depth) : '[function]'
+  if (v instanceof Node) return `<${v.nodeName.toLowerCase()}>`
+  if (Array.isArray(v)) return depth > 1 ? `[${v.length} items]` : v.slice(0, 5).map((x) => summary(x, depth + 1)).concat(v.length > 5 ? [`… ${v.length - 5} more`] : [])
+  if (depth > 1) return '{…}'
+  return Object.fromEntries(Object.keys(v).slice(0, 10).map((k) => [k, summary(v[k], depth + 1)]))
+}
+
+/** the live instances (every component under the dev wrapper) */
+const instances = () => [...registry.values()].flatMap((/** @type {any} */ r) => [...r.instances])
+const domDepth = (/** @type {Node | null} */ n) => {
+  let d = 0
+  for (; n; n = n.parentNode) d++
+  return d
+}
+/** the innermost instance whose content holds `el`: the one whose node holding it is deepest in the page */
+function instanceOf(/** @type {Element} */ el) {
+  let best = null
+  let depth = -1
+  for (const i of instances()) {
+    const n = i.nodes?.find((/** @type {any} */ x) => x === el || x.contains?.(el))
+    if (n && n.isConnected && domDepth(n) > depth) (best = i), (depth = domDepth(n))
+  }
+  return best
+}
+
+/**
+ * `__qat.explain(element)`: the component that rendered it, where it is, its state (with the last
+ * updates) and props, and the chain of components around it. `__qat.explain()`: the route, the
+ * module stores and signals, and the load cache. For agents in the browser (Claude in Chrome…)
+ * and people at the console; dev only — nothing of it is in a build.
+ */
+function explain(/** @type {Element | undefined} */ el) {
+  if (el === undefined) {
+    const router = G.__qat_dev_router
+    const route = router?.route?.()
+    /** @type {Record<string, any>} */ const state = {}
+    // (a store is read by calling it: its state)
+    for (const [key, m] of modules) if (m.tag === 'store' || m.tag === 'signal') state[key] = untrack(() => summary(m.tag === 'store' && typeof m.value === 'function' ? m.value() : m.value))
+    /** @type {Record<string, any>} */ const loads = {}
+    for (const e of G.__qat_dev_load?.() ?? []) loads[e.key] = { loading: e.loading, error: summary(e.error), data: summary(e.data), age: e.time ? Math.round(Date.now() - e.time) + ' ms' : null }
+    return { url: location.pathname + location.search, route: route ? { path: route.path, params: route.params } : null, state, loads, components: instances().length }
+  }
+  const inst = el && instanceOf(el)
+  if (!inst) return null
+  const chain = []
+  for (let i = inst; i; i = i.parent) chain.push(`${i.rec.name} (${i.rec.file}:${i.rec.line})`)
+  return {
+    component: inst.rec.name,
+    file: inst.rec.file,
+    line: inst.rec.line,
+    signals: [...inst.states].map(([name, e]) => ({ name, kind: e.tag, value: summary(e.value), lastUpdates: e.history ?? [] })),
+    props: inst.props ? Object.fromEntries(Object.keys(inst.props).map((k) => [k, summary(untrack(() => inst.props[k]))])) : {},
+    owners: chain,
+  }
+}
+G.__qat = Object.assign(G.__qat ?? {}, { explain })
 
 /** what a render produced, as nodes (fragments opened) */
 function nodesOf(/** @type {any} */ v, /** @type {any} */ out = []) {

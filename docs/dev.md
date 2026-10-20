@@ -243,6 +243,13 @@ qat explain src/pages/home.qx
 components' props. Handlers are listed apart: they read a value when they run and do not re-run
 when it changes. `--json` gives the same data. The compiler computes it statically; nothing runs.
 
+In the page, under `qat dev`, `__qat.explain(element)` answers the same question for what is
+on screen. It returns the component that rendered the element, its file and line, its state with
+the last five updates of each value, its props, and the components around it. `__qat.explain()`
+gives the route and its params, the module stores and signals, and the load cache. It is meant
+for agents that drive a browser (Claude in Chrome and the like) and for you at the console.
+Nothing of it is in a build.
+
 `qat mcp` is a Model Context Protocol server on stdio, so an agent can run Qat's own commands:
 `check` (diagnostics with fix-its), `compile` (one file → output and source map), `explain`,
 `migrate_audit` and `docs_search`. To connect it:

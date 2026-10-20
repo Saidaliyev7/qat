@@ -639,7 +639,9 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     const named = c.meta.name !== 'default' && (c.fn.type === 'FunctionDeclaration' || decl?.type === 'VariableDeclarator')
     if (ctx.options.hmr && named) {
       const sig = JSON.stringify([c.meta.props, c.meta.emits && [...c.meta.emits.keys()], c.meta.hasExpose])
-      after.push(`${c.meta.name} = ${ctx.use(HOT, 'hot')}.c(import.meta.url, ${JSON.stringify(c.meta.name)}, ${c.meta.name}, ${JSON.stringify(sig)})`)
+      // (the line: `__qat.explain()` in the page says where the component is)
+      const line = ctx.src.slice(0, c.fn.start).split('\n').length
+      after.push(`${c.meta.name} = ${ctx.use(HOT, 'hot')}.c(import.meta.url, ${JSON.stringify(c.meta.name)}, ${c.meta.name}, ${JSON.stringify(sig)}, ${line})`)
     }
     if (after.length) {
       const stmt = statementOf(c.fn)

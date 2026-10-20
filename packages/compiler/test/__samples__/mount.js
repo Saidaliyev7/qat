@@ -4,7 +4,7 @@ export default function Focus() {
   let input
   onMount(() => input.focus())
   onCleanup(() => console.log('bye'))
-  onMount(() => requestIdleCallback(() => console.log('idle')))
+  onMount(() => (globalThis.requestIdleCallback ?? setTimeout)(() => console.log('idle')))
   return (() => {
     const _input$1 = _tpl$1();
     input = _input$1;

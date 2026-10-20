@@ -1312,3 +1312,15 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **Generated, not copied:** it is built from the docs and the compiler, so it cannot drift.
   - **Rewriting:** `qat init --agents` rewrites both files in an existing project, as `qat upgrade`
     will (Phase 11).
+- **D137 — `window.__qat.explain()` lives in the dev client (`qat dev` only, 0 B in builds).**
+  - **What it reads:** the HMR client already tracks every component instance (its record, nodes,
+    parent) and its state by name. It now also keeps the instance's props, the component's file
+    and line (a fifth argument of the dev wrapper call: dev output only), and each signal's last
+    five updates (a dev-only effect per state).
+  - **`explain(el)`:** the instance whose node holding `el` is deepest in the document, with
+    component, file, line, signals (`{ name, kind, value, lastUpdates }`), props and owner chain.
+  - **`explain()`:** the route and its params (the router's dev hook), the module stores and
+    signals, and the load cache. That comes from a dev-only `__qat_dev_load()` in `@qat/load`,
+    which reads its own fields (they are mangled in the build).
+  - **Checked:** the shop's e2e suite tests both in dev, and checks that the built `dist/` has no
+    `__qat` and no trace of explain.

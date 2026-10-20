@@ -62,6 +62,10 @@ export type LoadCache = Map<string, Entry>
 export const LoadCache = Symbol('qat.load.cache')
 export const createCache = (): LoadCache => new Map()
 const globalCache = createCache()
+// (dev, under `qat dev`: the page's `__qat.explain()` lists the cache; 0 B in builds)
+// (its own fields are mangled in the build, so it reads them here)
+if (import.meta.env?.DEV && (globalThis as any).__qat_dev)
+  (globalThis as any).__qat_dev_load = () => [...globalCache].map(([key, e]) => ({ key, loading: untrack(e._loading), error: untrack(e._error), data: untrack(e._data), time: e._time }))
 
 const entry = (): Entry => ({ _data: signal(undefined), _error: signal(undefined), _loading: signal(false), _time: 0, _subs: new Set() })
 

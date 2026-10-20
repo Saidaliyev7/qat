@@ -40,8 +40,8 @@ describe('qat compress on examples/shop', () => {
 
   it('index.html: the hashed entry, modulepreload for its imports, the entry CSS inlined, global sheets hashed', () => {
     const html = readFileSync(join(dist, 'index.html'), 'utf8')
-    expect(html).toMatch(/<script type="module" src="\/assets\/main-[\w-]{8}\.js"><\/script>/)
-    expect(html).toMatch(/<link rel="modulepreload" href="\/assets\/qat-[\w-]{8}\.js">/)
+    expect(html).toMatch(/<script type="module" src="\/assets\/main-[\w-]{8}\.js" integrity="sha384-[\w+\/=]+"><\/script>/)
+    expect(html).toMatch(/<link rel="modulepreload" href="\/assets\/qat-[\w-]{8}\.js" integrity="sha384-[\w+\/=]+">/)
     expect(html).toMatch(/<link rel="stylesheet" href="\/assets\/global-[\w-]{8}\.css"/)
     expect(html).not.toContain('/src/')
   })
