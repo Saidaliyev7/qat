@@ -117,6 +117,12 @@ jobs:
       - run: node packages/toolchain/bin/qat.js check examples/shop
       - run: cd examples/shop && node build.js && npx playwright test
       - run: cd examples/shop && node footprint.js
+      # every route server-rendered, statically rendered, as islands (Phase 7a): the same suite
+      - run: cd examples/shop && QAT_MODE=server npx playwright test
+      - run: cd examples/shop && QAT_MODE=static npx playwright test
+      - run: cd examples/shop && QAT_MODE=island npx playwright test
+      # render modes in Chrome: never rebuild, prioritized resume on a throttled CPU, DSD, streaming
+      - run: cd examples/ssr && npx playwright test
 
   vsix:
     # the VS Code extension is packaged on every run (packages/vscode/package.mjs: vsce package in a
