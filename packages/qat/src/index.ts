@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 export {
   type Accessor,
   type Computed,

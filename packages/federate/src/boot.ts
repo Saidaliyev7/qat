@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Federation boot (main spec §8, fix prompt B7). `federate()` fetches each remote's `qat.json`,
  * computes one import map and injects it before the app's modules run, so a remote's code imports

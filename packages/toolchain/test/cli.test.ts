@@ -44,7 +44,7 @@ describe('qat check', () => {
     ])
     writeFileSync(a + 'package.json', JSON.stringify({ qat: { lint: { 'a11y-name': 'off', 'a11y-label': 'off' } } }))
     expect(JSON.parse(run('check', a, '--json').out)).toEqual([])
-  })
+  }, 30_000) // (two `qat check` processes with TypeScript: about 2 s, over 5 s on a loaded machine)
 
   it('a clean project exits 0', () => {
     const r = run('check', process.cwd() + '/packages/language/test/lib')

@@ -1,6 +1,6 @@
 {
   "name": "@qat/language",
-  "version": "0.0.0",
+  "version": "0.9.0-next.0",
   "description": "Type checking and editor support for .qx: shadow TSX on Volar, `qat check` and `qat lsp`.",
   "type": "module",
   "license": "MIT",
@@ -17,7 +17,8 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "LICENSE"
   ],
   "scripts": {
     "build": "node build.mjs && tsc -p tsconfig.json --emitDeclarationOnly"

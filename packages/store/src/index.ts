@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * `store()` (main spec §6, additions §4.1): a convention over signals, not a second system. Every
  * `state` field is a signal, every `derived` entry a computed, every action a function run in

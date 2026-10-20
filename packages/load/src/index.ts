@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * `load()` (main spec §6): async data owned by a component. `.qx` compiles `let r = load(fn, opts)`
  * to `createLoad(fn, opts)`; reads of `r.loading`, `r.data`, `r.error` become calls.

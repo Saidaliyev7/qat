@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 // `qat/props`: prop utilities (imported by compiled spreads and `...rest` props; fix prompt A6).
 
 type Props = Record<PropertyKey, any>

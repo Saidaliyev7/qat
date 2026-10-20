@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * The remote side of `@qat/bridge-angular`: what an Angular remote's expose exports. Angular makes
  * the Custom Element (`createCustomElement` from @angular/elements: inputs as properties, outputs

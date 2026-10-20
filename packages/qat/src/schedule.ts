@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Scheduling (fix prompt B8): `defer`, `transition`, `chunked`. `batch` stays synchronous (core).
  *

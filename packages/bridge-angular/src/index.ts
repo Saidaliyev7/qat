@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * The shell side of `@qat/bridge-angular` (main spec §8, DECISIONS D68): the same contract and the
  * same element as `@qat/bridge-react` — `federate()` imports this module for a remote with

@@ -1,0 +1,44 @@
+name: Feature request
+description: Propose something Qat should do.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Before proposing: ROADMAP.md lists what is already planned and in which phase, and
+        DECISIONS.md records what was decided against and why. Qat keeps one word per concept,
+        no config files, and fixed size budgets, so a proposal that adds a second way to do
+        something, or bytes to the core, should say why it is worth that.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to do, and what Qat makes hard about it today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: The proposal
+      description: The API or behavior you have in mind, with a short `.qx` or `.tsx` example.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: How you do it now, and other designs you considered (including how React, Solid, Vue or Svelte do it).
+    validations:
+      required: false
+  - type: dropdown
+    id: cost
+    attributes:
+      label: Where would it live?
+      options:
+        - compiler only (0 runtime bytes)
+        - a secondary entry point or its own package (paid only by apps that use it)
+        - the core runtime (needs a removal of the same size: the core budget has no headroom)
+        - the toolchain or editor
+        - not sure
+    validations:
+      required: true

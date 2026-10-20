@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import { type Content, render } from './dom'
 import { type Signal, component, signal } from './reactive'
 

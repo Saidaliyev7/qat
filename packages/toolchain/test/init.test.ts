@@ -7,10 +7,13 @@ import { chromium } from 'playwright-core'
 import { afterAll, describe, expect, it } from 'vitest'
 import { compress } from '../src/compress.js'
 import { dev } from '../src/dev.js'
+import { preview } from '../src/preview.js'
 
 const bin = join(process.cwd(), 'packages/toolchain/bin/qat.js')
 const at = (name: string) => join(process.cwd(), 'packages/toolchain/test/.out', name)
 const qat = (...args: string[]) => execFileSync(process.execPath, [bin, ...args], { encoding: 'utf8' })
+// (an app depends on the toolchain's own version: every Qat package is released with one version)
+const range = '^' + JSON.parse(readFileSync(join(process.cwd(), 'packages/toolchain/package.json'), 'utf8')).version
 
 describe('qat init', () => {
   const dir = at('init-app')
@@ -23,7 +26,8 @@ describe('qat init', () => {
     for (const f of ['package.json', 'index.html', 'src/main.js', 'src/routes.js', 'src/pages/home.qx', 'src/pages/404.qx', 'src/global.css', '.gitignore']) expect(existsSync(join(dir, f)), f).toBe(true)
     for (const f of ['vite.config.js', 'qat.config.js', 'tsconfig.json', 'qat.federate.js']) expect(existsSync(join(dir, f)), f).toBe(false)
     const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
-    expect(Object.keys(pkg.dependencies)).toEqual(['qat', '@qat/router']) // D46: you import qat and @qat/*
+    expect(pkg.dependencies).toEqual({ qat: range, '@qat/router': range }) // D46: you import qat and @qat/*
+    expect(pkg.devDependencies).toEqual({ '@qat/toolchain': range })
     expect(pkg.scripts).toEqual({ dev: 'qat dev', compress: 'qat compress', preview: 'qat preview', check: 'qat check' })
   })
 
@@ -83,7 +87,29 @@ describe('qat init', () => {
       rmSync(at(name), { recursive: true, force: true })
       qat('init', at(name), ...flag)
       expect(readFileSync(join(at(name), 'qat.federate.js'), 'utf8')).toContain(flag[0] === '--shell' ? 'remotes: {' : "name: \"payments\",\n  exposes: { './routes': './src/remote-routes.js' }")
-      expect(JSON.parse(readFileSync(join(at(name), 'package.json'), 'utf8')).dependencies['@qat/federate']).toBe('^0.0.0')
+      expect(JSON.parse(readFileSync(join(at(name), 'package.json'), 'utf8')).dependencies['@qat/federate']).toBe(range)
     }
   })
+
+  it('a shell with no remotes yet builds a page that boots: the import map of its shared packages comes from the inline boot', async () => {
+    const shell = at('init-shell')
+    await compress({ root: shell, log: null })
+    const html = readFileSync(join(shell, 'dist/index.html'), 'utf8')
+    expect(html).toContain('__qatFederate.federate(')
+    expect(html).not.toMatch(/<script type="module" src=/) // (the boot imports the entry once the map is in)
+    expect(html).not.toContain('modulepreload')
+    const server = await preview({ root: shell, port: 0, log: null })
+    const browser = await chromium.launch({ channel: 'chrome' })
+    try {
+      const page = await browser.newPage()
+      const errors: string[] = []
+      page.on('pageerror', (e) => errors.push(e.message))
+      await page.goto(server.url + '/')
+      expect(await page.locator('h1').textContent()).toBe('init-shell')
+      expect(errors).toEqual([])
+    } finally {
+      await browser.close()
+      await server.close()
+    }
+  }, 30_000)
 })

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import { Sig, batch, notify, readNode, untrack, writeNode } from './reactive'
 
 /*

@@ -59,6 +59,9 @@ Inside a closure, a `state` variable is read **live**. Passed to a function, it 
 | `.qx` compiler (`@qat/compiler`) and `qat check` | Phase 2 ✓ |
 | Router, store, load, form, head | Phase 3 ✓ |
 | Toolchain (`qat init`, `qat dev` with HMR, `qat compress`, `qat preview`), federation, React bridge, migrate | Phase 4 ✓ |
+| Scale, browser playground compiler, Angular bridge, env across deployments | Phase 5 ✓ |
+| Security, accessibility, agents (`qat mcp`, `qat explain`), editor and lint plugins, `npm create qat` | Phase 6a ✓ |
+| First prerelease, `0.9.0-next.0` (packed, not published) | [CHANGELOG.md](../CHANGELOG.md) |
 
 The language: [`packages/compiler/SPEC.md`](../packages/compiler/SPEC.md). The runtime is also
 usable directly from JavaScript: [runtime.md](./runtime.md).
@@ -76,6 +79,7 @@ usable directly from JavaScript: [runtime.md](./runtime.md).
 
 ## More
 
+- [why.md](./why.md) — the measured numbers: size, speed against Solid, dev, migrate, federation, scale
 - [reactivity.md](./reactivity.md) — signals, deep state, the closure rule, lifecycle guarantees
 - [runtime.md](./runtime.md) — every runtime function with an example
 - [dev.md](./dev.md) — `qat init`, `qat dev`, HMR, env, plugins, stylesheets
@@ -84,3 +88,4 @@ usable directly from JavaScript: [runtime.md](./runtime.md).
 - [migrate.md](./migrate.md) — `qat migrate` and `--audit`
 - [`packages/qat/DESIGN.md`](../packages/qat/DESIGN.md) — how the reactive graph works
 - [`DECISIONS.md`](../DECISIONS.md) — every open spec point and how it was resolved
+- [`ROADMAP.md`](../ROADMAP.md), [`CONTRIBUTING.md`](../CONTRIBUTING.md), [`SECURITY.md`](../SECURITY.md)

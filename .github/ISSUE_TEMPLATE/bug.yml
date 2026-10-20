@@ -1,0 +1,78 @@
+name: Bug report
+description: Something in Qat does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. A security problem is **not** an issue: see SECURITY.md.
+        The smaller the reproduction, the faster the fix.
+  - type: input
+    id: version
+    attributes:
+      label: Qat version
+      description: The output of `npm ls qat @qat/toolchain` (or the packages involved).
+      placeholder: qat@0.9.0-next.0, @qat/toolchain@0.9.0-next.0
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen?
+      multiple: true
+      options:
+        - in the browser (runtime)
+        - qat dev / HMR
+        - qat compress / qat preview
+        - qat check / the compiler
+        - the editor (qat lsp, VS Code)
+        - qat migrate
+        - federation
+        - other
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and OS
+      description: For runtime bugs. Node version for toolchain bugs (`node --version`).
+      placeholder: Chrome 141 on macOS 15 / Node 22.12.0
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction
+      description: |
+        The smallest component or project that shows it: a `.qx`/`.tsx` file, a repository link, or
+        `npm create qat` plus the steps. Include what `npx qat check --json` reports, if anything.
+      render: markdown
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and what happened instead
+    validations:
+      required: true
+  - type: textarea
+    id: explain
+    attributes:
+      label: State snapshot (`__qat.explain`)
+      description: |
+        If it happens in the browser, run the app with `qat dev` and paste the output of
+        `JSON.stringify(__qat.explain(), null, 2)` (the route, stores and load cache) and of
+        `JSON.stringify(__qat.explain($0), null, 2)` for the element that is wrong (select it in the
+        devtools first). `report()` (Phase 8: a full snapshot plus the last errors, with
+        redaction) will replace this field; until then, explain is the snapshot. Remove anything
+        private first.
+      render: json
+    validations:
+      required: false
+  - type: textarea
+    id: attachment
+    attributes:
+      label: Attachments
+      description: Drag in screenshots, a saved explain JSON, or the compiled output (`npx qat compress --sourcemap`).
+    validations:
+      required: false

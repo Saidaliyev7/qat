@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * `@qat/federate` (main spec §8): federation without a build step. `federate()` (the boot, see
  * ./boot.ts) runs before the app; then a Qat remote's routes mount with `remote()` in the route
