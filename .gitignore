@@ -32,3 +32,6 @@ examples/ui-gallery/src/ui
 examples/ui-gallery/dist
 examples/ui-gallery/test-results
 examples/ui-gallery/playwright-report
+launch/out/*
+!launch/out/numbers.json
+!launch/out/qat-demo.webm

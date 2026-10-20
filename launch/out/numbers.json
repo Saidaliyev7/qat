@@ -1,0 +1,301 @@
+{
+  "recordedAt": "2026-10-20T12:16:23.464Z",
+  "machine": {
+    "platform": "darwin",
+    "release": "27.0.0",
+    "arch": "arm64",
+    "cpu": "Apple M3 Pro",
+    "cores": 11,
+    "node": "v22.22.0",
+    "chrome": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/155.0.0.0 Safari/537.36"
+  },
+  "versions": {
+    "lighthouse": "13.5.0",
+    "vite": "8.3.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router-dom": "7.18.4",
+    "@tanstack/react-query": "5.104.1",
+    "zustand": "5.0.15",
+    "styled-components": "6.5.3",
+    "playwright": "1.64.1"
+  },
+  "sizeMethod": "every .js, .css and .html file in dist/, each gzipped (zlib level 9), summed; 1 kB = 1000 B",
+  "lighthouseMethod": "one run each, performance only, formFactor mobile, throttling simulate ({\"rttMs\":150,\"throughputKbps\":1638.4,\"requestLatencyMs\":562.5,\"downloadThroughputKbps\":1474.5600000000002,\"uploadThroughputKbps\":675,\"cpuSlowdownMultiplier\":4}); React served by vite preview (gzip on), Qat by qat preview (no compression)",
+  "newApp": {
+    "createMs": 1544,
+    "compressMs": 467,
+    "gzipBytes": 6368,
+    "jsGzipBytes": 5546,
+    "files": [
+      {
+        "file": "assets/404-BllUaVOv.js",
+        "bytes": 148,
+        "gzip": 149
+      },
+      {
+        "file": "assets/global-8qgH6ous.css",
+        "bytes": 53,
+        "gzip": 73
+      },
+      {
+        "file": "assets/home-oBdmRD3j.css",
+        "bytes": 113,
+        "gzip": 110
+      },
+      {
+        "file": "assets/home-rL_h032v.js",
+        "bytes": 616,
+        "gzip": 411
+      },
+      {
+        "file": "assets/main-CZ3W3Yz3.js",
+        "bytes": 178,
+        "gzip": 164
+      },
+      {
+        "file": "assets/qat-BJH2H_4g.js",
+        "bytes": 10619,
+        "gzip": 4822
+      },
+      {
+        "file": "index.html",
+        "bytes": 925,
+        "gzip": 639
+      }
+    ]
+  },
+  "react": {
+    "buildMs": 638,
+    "gzipBytes": 103958,
+    "jsGzipBytes": 103732,
+    "files": [
+      {
+        "file": "assets/index-BOzHujAl.js",
+        "bytes": 326407,
+        "gzip": 103732
+      },
+      {
+        "file": "index.html",
+        "bytes": 317,
+        "gzip": 226
+      }
+    ],
+    "lighthouseMs": 12024,
+    "lighthouse": {
+      "score": 100,
+      "fcpMs": 1212,
+      "lcpMs": 1512,
+      "tbtMs": 0,
+      "speedIndexMs": 1212,
+      "cls": 0,
+      "transferBytes": 105103,
+      "formFactor": "mobile",
+      "throttlingMethod": "simulate",
+      "throttling": {
+        "rttMs": 150,
+        "throughputKbps": 1638.4,
+        "requestLatencyMs": 562.5,
+        "downloadThroughputKbps": 1474.5600000000002,
+        "uploadThroughputKbps": 675,
+        "cpuSlowdownMultiplier": 4
+      },
+      "lighthouseVersion": "13.5.0"
+    }
+  },
+  "qat": {
+    "migrateMs": 181,
+    "migrate": {
+      "converted": 118,
+      "constructs": 122,
+      "percent": 97,
+      "todoLines": 6
+    },
+    "compressMs": 163,
+    "gzipBytes": 12046,
+    "jsGzipBytes": 11079,
+    "files": [
+      {
+        "file": "assets/App-BzAmq31F.js",
+        "bytes": 565,
+        "gzip": 372
+      },
+      {
+        "file": "assets/Cart-BbWMTNj3.js",
+        "bytes": 1211,
+        "gzip": 661
+      },
+      {
+        "file": "assets/Checkout-CC4eMXyG.js",
+        "bytes": 3968,
+        "gzip": 1743
+      },
+      {
+        "file": "assets/Checkout-uoul__na.css",
+        "bytes": 284,
+        "gzip": 212
+      },
+      {
+        "file": "assets/cart-D2zf-SX5.js",
+        "bytes": 329,
+        "gzip": 238
+      },
+      {
+        "file": "assets/main-44swkTvl.js",
+        "bytes": 302,
+        "gzip": 205
+      },
+      {
+        "file": "assets/qat-BlrWICtU.js",
+        "bytes": 17887,
+        "gzip": 7777
+      },
+      {
+        "file": "assets/theme-C3ezzwj6.js",
+        "bytes": 63,
+        "gzip": 83
+      },
+      {
+        "file": "index.html",
+        "bytes": 1087,
+        "gzip": 755
+      }
+    ],
+    "lighthouseMs": 10827,
+    "lighthouse": {
+      "score": 100,
+      "fcpMs": 1210,
+      "lcpMs": 1361,
+      "tbtMs": 0,
+      "speedIndexMs": 1210,
+      "cls": 0,
+      "transferBytes": 29290,
+      "formFactor": "mobile",
+      "throttlingMethod": "simulate",
+      "throttling": {
+        "rttMs": 150,
+        "throughputKbps": 1638.4,
+        "requestLatencyMs": 562.5,
+        "downloadThroughputKbps": 1474.5600000000002,
+        "uploadThroughputKbps": 675,
+        "cpuSlowdownMultiplier": 4
+      },
+      "lighthouseVersion": "13.5.0"
+    }
+  },
+  "git": {
+    "commitMs": 74,
+    "pushMs": 148,
+    "pushed": "21fb74d refactor: the checkout, migrated to Qat",
+    "remote": "a bare repository in the temp dir (origin.git)"
+  },
+  "reduction": {
+    "gzip": 0.884,
+    "factor": 8.6
+  },
+  "steps": [
+    {
+      "id": "create",
+      "cmd": "npm create qat my-app",
+      "cwd": ".",
+      "ms": 1544,
+      "exit": 0,
+      "background": false
+    },
+    {
+      "id": "compress-new",
+      "cmd": "qat compress",
+      "cwd": "my-app",
+      "ms": 467,
+      "exit": 0,
+      "background": false
+    },
+    {
+      "id": "vite-build",
+      "cmd": "vite build",
+      "cwd": "react-checkout",
+      "ms": 638,
+      "exit": 0,
+      "background": false
+    },
+    {
+      "id": "vite-preview",
+      "cmd": "vite preview --port 64358 --strictPort",
+      "cwd": "react-checkout",
+      "ms": 145,
+      "exit": null,
+      "background": true
+    },
+    {
+      "id": "lighthouse-react",
+      "cmd": "lighthouse http://localhost:64358/checkout --form-factor=mobile --throttling-method=simulate --only-categories=performance --output=json --output-path=../react.lighthouse.json --quiet --chrome-flags=--headless=new",
+      "cwd": "react-checkout",
+      "ms": 12024,
+      "exit": 0,
+      "background": false
+    },
+    {
+      "id": "migrate",
+      "cmd": "qat migrate . --write-package",
+      "cwd": "react-checkout",
+      "ms": 181,
+      "exit": 0,
+      "background": false
+    },
+    {
+      "id": "compress-qat",
+      "cmd": "qat compress",
+      "cwd": "react-checkout",
+      "ms": 163,
+      "exit": 0,
+      "background": false
+    },
+    {
+      "id": "qat-preview",
+      "cmd": "qat preview --port 64653",
+      "cwd": "react-checkout",
+      "ms": 145,
+      "exit": null,
+      "background": true
+    },
+    {
+      "id": "lighthouse-qat",
+      "cmd": "lighthouse http://localhost:64653/checkout --form-factor=mobile --throttling-method=simulate --only-categories=performance --output=json --output-path=../qat.lighthouse.json --quiet --chrome-flags=--headless=new",
+      "cwd": "react-checkout",
+      "ms": 10827,
+      "exit": 0,
+      "background": false
+    },
+    {
+      "id": "commit",
+      "cmd": "git add -A && git commit -m \"refactor: the checkout, migrated to Qat\"",
+      "cwd": "react-checkout",
+      "ms": 74,
+      "exit": 0,
+      "background": false
+    },
+    {
+      "id": "push",
+      "cmd": "git push origin main",
+      "cwd": "react-checkout",
+      "ms": 148,
+      "exit": 0,
+      "background": false
+    }
+  ],
+  "video": {
+    "replaySeconds": 43.69,
+    "ffmpeg": true,
+    "mp4": {
+      "file": "launch/out/qat-demo.mp4",
+      "bytes": 3121830,
+      "seconds": 43.36
+    },
+    "webm": {
+      "file": "launch/out/qat-demo.webm",
+      "bytes": 1585781,
+      "seconds": 43.36,
+      "size": "1280x720"
+    }
+  }
+}
