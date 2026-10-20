@@ -1,0 +1,33 @@
+const STARS = [1, 2, 3, 4, 5]
+
+export default function Home() {
+  let rating = state(0) // the chosen rating, 0 = none
+  let hover = state(0) // the star under the pointer, 0 = none
+  return (
+    <div class="rating" data-testid="rating" role="group" aria-label="Rating" on:mouseleave={() => (hover = 0)}>
+      {for (const n of STARS)}
+        <button
+          type="button"
+          class="star"
+          class:on={n <= rating}
+          class:hover={n <= hover}
+          data-testid={`star-${n}`}
+          aria-label={n === 1 ? '1 star' : `${n} stars`}
+          aria-pressed={String(n === rating)}
+          on:click={() => (rating = rating === n ? 0 : n)}
+          on:mouseenter={() => (hover = n)}
+        >
+          ★
+        </button>
+      {/for}
+    </div>
+    <p data-testid="rating-label">{rating ? `${rating} of 5` : 'No rating'}</p>
+  )
+}
+
+<style>
+.rating { display: inline-flex; gap: 0.25rem; }
+.star { font-size: 2rem; line-height: 1; border: 0; background: none; padding: 0; cursor: pointer; color: #ccc; }
+.star.on { color: #f5a623; }
+.star.hover { color: #f8c66d; }
+</style>

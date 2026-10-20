@@ -1,0 +1,64 @@
+// '' → null (empty), '1e2' → 100, 'abc' → NaN
+const parse = (text: string) => (text.trim() === '' ? null : Number(text))
+// at most one decimal: 98.60000000000001 → '98.6', 10 → '10'
+const format = (n: number) => String(Math.round(n * 10) / 10)
+const NAMES = { celsius: 'Celsius', fahrenheit: 'Fahrenheit' }
+type Field = keyof typeof NAMES
+
+export default function Home() {
+  let celsius = state('20')
+  let fahrenheit = state('68')
+  let invalid = state<Field | null>(null)
+
+  // typing in one field rewrites the other one; the field being typed in is never rewritten
+  function edit(field: Field, text: string) {
+    if (field === 'celsius') celsius = text
+    else fahrenheit = text
+    const n = parse(text)
+    if (Number.isNaN(n)) return (invalid = field) // the other field keeps its value
+    invalid = null
+    if (field === 'celsius') fahrenheit = n === null ? '' : format((n * 9) / 5 + 32)
+    else celsius = n === null ? '' : format(((n - 32) * 5) / 9)
+  }
+
+  return (
+    <form class="converter" data-testid="converter" on:submit|prevent={() => {}}>
+      <label>
+        Celsius{' '}
+        <input
+          data-testid="celsius"
+          inputmode="decimal"
+          autocomplete="off"
+          class:invalid={invalid === 'celsius'}
+          aria-invalid={String(invalid === 'celsius')}
+          value={celsius}
+          on:input={(e) => edit('celsius', e.currentTarget.value)}
+        />
+      </label>
+      <span class="equals">=</span>
+      <label>
+        Fahrenheit{' '}
+        <input
+          data-testid="fahrenheit"
+          inputmode="decimal"
+          autocomplete="off"
+          class:invalid={invalid === 'fahrenheit'}
+          aria-invalid={String(invalid === 'fahrenheit')}
+          value={fahrenheit}
+          on:input={(e) => edit('fahrenheit', e.currentTarget.value)}
+        />
+      </label>
+      <p class="error" data-testid="error" role="alert" hidden={!invalid}>
+        {invalid ? `${NAMES[invalid]} must be a number` : ''}
+      </p>
+    </form>
+  )
+}
+
+<style>
+.converter { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin: 2rem; }
+.converter input { width: 6rem; font: inherit; padding: 0.25rem; }
+.converter input.invalid { border-color: crimson; outline-color: crimson; }
+.equals { font-weight: bold; }
+.error { flex-basis: 100%; color: crimson; margin: 0; }
+</style>

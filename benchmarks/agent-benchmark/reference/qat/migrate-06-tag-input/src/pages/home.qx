@@ -1,0 +1,65 @@
+const MAX = 5
+
+export default function Home() {
+  let tags = state(['javascript', 'css'])
+  let text = state('')
+  let input: HTMLInputElement | undefined
+
+  // a tag is trimmed and lower-cased; empty ones, duplicates and a sixth one are not added
+  function add(entry: string) {
+    const tag = entry.trim().toLowerCase()
+    if (tag && !tags.includes(tag) && tags.length < MAX) tags.push(tag)
+    text = '' // the input is emptied even when nothing was added
+  }
+  function remove(tag: string) {
+    tags = tags.filter((t) => t !== tag)
+    input?.focus()
+  }
+
+  // Enter and "," add the text; Backspace in an empty input removes the last tag
+  function onKeydown(e: KeyboardEvent) {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault()
+      if (text.trim()) add(text)
+    } else if (e.key === 'Backspace' && text === '' && tags.length) {
+      remove(tags[tags.length - 1])
+    }
+  }
+
+  return (
+    <form class="tag-form" data-testid="tag-form" on:submit|prevent={() => {}}>
+      <label for="tag-input">Tags</label>
+      <div class="tags" data-testid="tags">
+        {for (const tag of tags)}
+          <span class="tag" data-testid="tag">
+            {tag}
+            <button type="button" class="tag-remove" aria-label={`Remove ${tag}`} on:click={() => remove(tag)}>×</button>
+          </span>
+        {/for}
+        <input
+          ref={input}
+          id="tag-input"
+          data-testid="tag-input"
+          autocomplete="off"
+          placeholder={tags.length === MAX ? 'Maximum reached' : 'Add a tag…'}
+          bind:value={text}
+          on:keydown={onKeydown}
+        />
+      </div>
+      <input type="hidden" name="tags" data-testid="tags-value" value={tags.join(',')} />
+      <p class="tag-count" class:full={tags.length === MAX} data-testid="tag-count" aria-live="polite">
+        {tags.length} / {MAX}
+      </p>
+    </form>
+  )
+}
+
+<style>
+.tag-form { max-width: 30rem; margin: 2rem auto; }
+.tags { display: flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.25rem; border: 1px solid #ccc; border-radius: 0.25rem; }
+.tags input { flex: 1; min-width: 8rem; border: 0; font: inherit; outline: none; }
+.tag { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0 0.5rem; background: #e6eefc; border-radius: 1rem; }
+.tag-remove { border: 0; background: none; cursor: pointer; padding: 0; font: inherit; }
+.tag-count { color: #666; font-size: 0.875rem; }
+.tag-count.full { color: crimson; }
+</style>

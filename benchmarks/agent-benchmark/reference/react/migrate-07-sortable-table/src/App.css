@@ -1,0 +1,8 @@
+.people { max-width: 40rem; margin: 2rem auto; }
+table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+th, td { text-align: left; padding: 0.25rem 0.5rem; border-bottom: 1px solid #eee; }
+th button { font: inherit; font-weight: bold; border: 0; background: none; cursor: pointer; padding: 0; }
+th[aria-sort="ascending"] button::after { content: ' ▲'; }
+th[aria-sort="descending"] button::after { content: ' ▼'; }
+td.num { text-align: right; }
+.empty td { color: #666; font-style: italic; }

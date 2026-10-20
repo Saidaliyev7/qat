@@ -1,0 +1,5 @@
+.converter { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin: 2rem; }
+.converter input { width: 6rem; font: inherit; padding: 0.25rem; }
+.converter input.invalid { border-color: crimson; outline-color: crimson; }
+.equals { font-weight: bold; }
+.error { flex-basis: 100%; color: crimson; margin: 0; }

@@ -1,0 +1,42 @@
+const SECTIONS = [
+  { id: 'shipping', title: 'Shipping', body: 'Orders ship within 2 business days.' },
+  { id: 'returns', title: 'Returns', body: 'Return anything within 30 days for a full refund.' },
+  { id: 'warranty', title: 'Warranty', body: 'Every product has a two-year warranty.' },
+]
+
+export default function Home() {
+  // the open section's id; at most one is open, null = none
+  let open = state<string | null>('shipping')
+  return (
+    <div class="accordion" data-testid="accordion">
+      {for (const s of SECTIONS)}
+        <div class="acc-item" class:open={s.id === open} data-testid={`item-${s.id}`}>
+          <h3>
+            <button
+              class="acc-header"
+              id={`header-${s.id}`}
+              data-testid={`header-${s.id}`}
+              aria-controls={`panel-${s.id}`}
+              aria-expanded={String(s.id === open)}
+              on:click={() => (open = open === s.id ? null : s.id)}
+            >
+              {s.title}
+            </button>
+          </h3>
+          <div class="acc-panel" id={`panel-${s.id}`} data-testid={`panel-${s.id}`} role="region" aria-labelledby={`header-${s.id}`} hidden={s.id !== open}>
+            {s.body}
+          </div>
+        </div>
+      {/for}
+    </div>
+  )
+}
+
+<style>
+.accordion { max-width: 30rem; margin: 2rem auto; border: 1px solid #ddd; border-radius: 0.5rem; }
+.acc-item + .acc-item { border-top: 1px solid #ddd; }
+.acc-item h3 { margin: 0; }
+.acc-header { width: 100%; text-align: left; font: inherit; padding: 0.75rem 1rem; background: none; border: 0; cursor: pointer; }
+.acc-item.open .acc-header { font-weight: bold; }
+.acc-panel { padding: 0 1rem 1rem; }
+</style>

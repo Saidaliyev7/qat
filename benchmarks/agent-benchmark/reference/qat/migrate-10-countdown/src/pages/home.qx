@@ -1,0 +1,47 @@
+const pad = (n: number) => String(n).padStart(2, '0')
+
+export default function Home() {
+  let duration = state('90') // the input's text
+  let total = derived(Math.max(1, Math.floor(Number(duration)) || 1))
+  let left = state(90) // seconds left
+  let running = state(false)
+
+  // one tick a second while running; at 0 it stops by itself
+  effect(() => {
+    if (!running) return
+    const timer = setInterval(() => {
+      left = Math.max(0, left - 1)
+      if (left === 0) running = false
+    }, 1000)
+    return () => clearInterval(timer)
+  })
+  // while stopped, changing the duration resets the countdown to it
+  watch(total, (now) => (left = now))
+
+  return (
+    <section class="countdown" data-testid="countdown">
+      <label>
+        Seconds <input type="number" min="1" data-testid="duration" bind:value={duration} disabled={running} />
+      </label>
+      <p class="display" class:urgent={left > 0 && left <= 10} data-testid="display" role="timer" aria-live="off">
+        {pad(Math.floor(left / 60))}:{pad(left % 60)}
+      </p>
+      <div class="controls">
+        <button data-testid="start" disabled={running || left === 0} on:click={() => (running = true)}>
+          {!running && left > 0 && left < total ? 'Resume' : 'Start'}
+        </button>
+        <button data-testid="pause" disabled={!running} on:click={() => (running = false)}>Pause</button>
+        <button data-testid="reset" on:click={() => ((running = false), (left = total))}>Reset</button>
+      </div>
+      <p class="done" data-testid="done" role="alert" hidden={left !== 0}>Time's up!</p>
+    </section>
+  )
+}
+
+<style>
+.countdown { max-width: 20rem; margin: 2rem auto; text-align: center; }
+.display { font-size: 3rem; font-variant-numeric: tabular-nums; margin: 1rem 0; }
+.display.urgent { color: crimson; }
+.controls { display: flex; gap: 0.5rem; justify-content: center; }
+.done { font-weight: bold; color: crimson; }
+</style>

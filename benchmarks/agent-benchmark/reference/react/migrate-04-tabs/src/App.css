@@ -1,0 +1,6 @@
+.tabs { max-width: 32rem; margin: 2rem auto; }
+.tab-list { display: flex; border-bottom: 1px solid #ccc; }
+.tab { font: inherit; padding: 0.5rem 1rem; border: 0; background: none; cursor: pointer; border-bottom: 2px solid transparent; }
+.tab.selected { border-bottom-color: #333; font-weight: bold; }
+.tab-panels { padding: 1rem 0; }
+.tab-panel:focus-visible { outline: 2px solid #333; }

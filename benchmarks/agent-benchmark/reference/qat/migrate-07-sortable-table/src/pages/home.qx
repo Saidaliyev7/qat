@@ -1,0 +1,88 @@
+type Person = { name: string; age: number; city: string; joined: string }
+type Key = keyof Person
+
+const PEOPLE: Person[] = [
+  { name: 'Mara', age: 34, city: 'Lisbon', joined: '2021-03-14' },
+  { name: 'Theo', age: 9, city: 'Berlin', joined: '2023-11-02' },
+  { name: 'Ines', age: 41, city: 'Lisbon', joined: '2019-07-30' },
+  { name: 'Bruno', age: 27, city: 'Porto', joined: '2022-01-09' },
+  { name: 'Alice', age: 102, city: 'Berlin', joined: '2020-05-21' },
+  { name: 'Zoe', age: 27, city: 'Amsterdam', joined: '2018-12-01' },
+]
+const COLUMNS: { key: Key; label: string }[] = [
+  { key: 'name', label: 'Name' },
+  { key: 'age', label: 'Age' },
+  { key: 'city', label: 'City' },
+  { key: 'joined', label: 'Joined' },
+]
+
+// numbers compare as numbers, everything else as text; ties keep the original order (stable sort)
+function sortRows(rows: Person[], key: Key | null, dir: string) {
+  if (!key) return rows
+  return [...rows].sort((a, b) => {
+    const x = a[key]
+    const y = b[key]
+    const order = typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y))
+    return dir === 'ascending' ? order : -order
+  })
+}
+
+export default function Home() {
+  let query = state('')
+  let sortKey = state<Key | null>(null) // null: the original order
+  let sortDir = state('ascending')
+  let q = derived(query.trim().toLowerCase())
+  let rows = derived(sortRows(PEOPLE.filter((p) => p.name.toLowerCase().includes(q) || p.city.toLowerCase().includes(q)), sortKey, sortDir))
+
+  // the first click on a column sorts it ascending, the next one descending, and so on
+  function sortBy(key: Key) {
+    sortDir = sortKey === key && sortDir === 'ascending' ? 'descending' : 'ascending'
+    sortKey = key
+  }
+
+  return (
+    <section class="people">
+      <label>
+        Filter <input type="search" data-testid="filter" placeholder="Name or city" bind:value={query} />
+      </label>
+      <table data-testid="table">
+        <thead>
+          <tr>
+            {for (const c of COLUMNS)}
+              <th aria-sort={sortKey === c.key ? sortDir : 'none'}>
+                <button data-testid={`sort-${c.key}`} on:click={() => sortBy(c.key)}>{c.label}</button>
+              </th>
+            {/for}
+          </tr>
+        </thead>
+        <tbody>
+          {for (const p of rows)}
+            <tr key={p.name}>
+              <td>{p.name}</td>
+              <td class="num">{p.age}</td>
+              <td>{p.city}</td>
+              <td>{p.joined}</td>
+            </tr>
+          {/for}
+          {if (rows.length === 0)}
+            <tr class="empty">
+              <td colspan="4">No matches</td>
+            </tr>
+          {/if}
+        </tbody>
+      </table>
+      <p data-testid="row-count">{rows.length === 1 ? '1 person' : `${rows.length} people`}</p>
+    </section>
+  )
+}
+
+<style>
+.people { max-width: 40rem; margin: 2rem auto; }
+table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+th, td { text-align: left; padding: 0.25rem 0.5rem; border-bottom: 1px solid #eee; }
+th button { font: inherit; font-weight: bold; border: 0; background: none; cursor: pointer; padding: 0; }
+th[aria-sort="ascending"] button::after { content: ' ▲'; }
+th[aria-sort="descending"] button::after { content: ' ▼'; }
+td.num { text-align: right; }
+.empty td { color: #666; font-style: italic; }
+</style>

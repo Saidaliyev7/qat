@@ -1,0 +1,77 @@
+type Todo = { id: number; title: string; done: boolean }
+
+const KEY = 'todos-v1' // the stored format: [{ id, title, done }]
+const FILTERS = [
+  { id: 'all', label: 'All' },
+  { id: 'active', label: 'Active' },
+  { id: 'completed', label: 'Completed' },
+]
+
+function readTodos(): Todo[] {
+  try {
+    return JSON.parse(localStorage.getItem(KEY) as string) ?? []
+  } catch {
+    return [] // not JSON: start empty
+  }
+}
+
+export default function Home() {
+  let todos = state(readTodos())
+  let filter = state('all') // not stored
+  let title = state('')
+  let shown = derived(todos.filter((t) => (filter === 'active' ? !t.done : filter === 'completed' ? t.done : true)))
+  let left = derived(todos.filter((t) => !t.done).length)
+
+  // written after every change (the effect reads every todo)
+  effect(() => localStorage.setItem(KEY, JSON.stringify(todos)))
+
+  function add() {
+    const t = title.trim()
+    if (!t) return
+    todos.push({ id: Date.now() + Math.random(), title: t, done: false })
+    title = ''
+  }
+
+  return (
+    <section class="todoapp">
+      <form data-testid="new-todo-form" on:submit|prevent={add}>
+        <input data-testid="new-todo" aria-label="New todo" placeholder="What needs to be done?" autocomplete="off" bind:value={title} />
+      </form>
+      <ul class="todo-list" data-testid="todo-list">
+        {for (const todo of shown)}
+          <li key={todo.id} data-testid="todo-item" class:completed={todo.done}>
+            <input type="checkbox" class="toggle" aria-label={`Toggle ${todo.title}`} bind:checked={todo.done} />
+            <span class="title">{todo.title}</span>
+            <button class="destroy" aria-label={`Delete ${todo.title}`} on:click={() => (todos = todos.filter((t) => t.id !== todo.id))}>×</button>
+          </li>
+        {/for}
+      </ul>
+      <footer class="footer">
+        <span data-testid="remaining">{left} {left === 1 ? 'item' : 'items'} left</span>
+        <span class="filters" role="group" aria-label="Show">
+          {for (const f of FILTERS)}
+            <button data-testid={`filter-${f.id}`} aria-pressed={String(filter === f.id)} on:click={() => (filter = f.id)}>
+              {f.label}
+            </button>
+          {/for}
+        </span>
+        <button data-testid="clear-completed" hidden={!todos.some((t) => t.done)} on:click={() => (todos = todos.filter((t) => !t.done))}>
+          Clear completed
+        </button>
+      </footer>
+    </section>
+  )
+}
+
+<style>
+.todoapp { max-width: 30rem; margin: 2rem auto; }
+.todoapp input[data-testid="new-todo"] { width: 100%; font: inherit; padding: 0.5rem; box-sizing: border-box; }
+.todo-list { list-style: none; padding: 0; }
+.todo-list li { display: flex; gap: 0.5rem; align-items: center; padding: 0.25rem 0; }
+.todo-list li.completed .title { text-decoration: line-through; color: #999; }
+.toggle { margin: 0; }
+.title { flex: 1; }
+.destroy { border: 0; background: none; cursor: pointer; color: crimson; }
+.footer { display: flex; gap: 1rem; align-items: center; }
+.filters button[aria-pressed="true"] { font-weight: bold; }
+</style>

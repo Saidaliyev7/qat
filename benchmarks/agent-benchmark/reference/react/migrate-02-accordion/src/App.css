@@ -1,0 +1,6 @@
+.accordion { max-width: 30rem; margin: 2rem auto; border: 1px solid #ddd; border-radius: 0.5rem; }
+.acc-item + .acc-item { border-top: 1px solid #ddd; }
+.acc-item h3 { margin: 0; }
+.acc-header { width: 100%; text-align: left; font: inherit; padding: 0.75rem 1rem; background: none; border: 0; cursor: pointer; }
+.acc-item.open .acc-header { font-weight: bold; }
+.acc-panel { padding: 0 1rem 1rem; }

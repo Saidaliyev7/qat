@@ -1,0 +1,7 @@
+.tag-form { max-width: 30rem; margin: 2rem auto; }
+.tags { display: flex; flex-wrap: wrap; gap: 0.25rem; padding: 0.25rem; border: 1px solid #ccc; border-radius: 0.25rem; }
+.tags input { flex: 1; min-width: 8rem; border: 0; font: inherit; outline: none; }
+.tag { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0 0.5rem; background: #e6eefc; border-radius: 1rem; }
+.tag-remove { border: 0; background: none; cursor: pointer; padding: 0; font: inherit; }
+.tag-count { color: #666; font-size: 0.875rem; }
+.tag-count.full { color: crimson; }
