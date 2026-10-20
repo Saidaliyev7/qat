@@ -350,7 +350,7 @@ function connect(/** @type {string} */ url) {
 if (!primary) {
   G.__qat_hmr_client = { hot, overlay, HMR, connect }
   // this server, then every remote served by `qat dev` (federate() ran before the app's modules)
-  connect(`ws://${new URL(import.meta.url).host}/__qat/hmr`)
+  connect(`${new URL(import.meta.url).protocol === 'https:' ? 'wss' : 'ws'}://${new URL(import.meta.url).host}/__qat/hmr`)
   for (const r of /** @type {any[]} */ (Object.values(G.__qat_federation ?? {}))) if (r.dev && r.hmr) connect(r.hmr)
   let why = null
   try {

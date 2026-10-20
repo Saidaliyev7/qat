@@ -21,6 +21,7 @@ stylesheet — no config file. (`npm install` first if you are outside this repo
 
 ```sh
 qat dev --port 5180 --proxy /api=http://localhost:3000
+qat dev --https
 ```
 
 - **No bundle.** Each file is transformed when the browser asks for it: `.qx`, `.tsx` and `.jsx`
@@ -29,6 +30,17 @@ qat dev --port 5180 --proxy /api=http://localhost:3000
 - **node_modules through an import map** in index.html: ESM packages are served as they are;
   CommonJS ones are converted once (esbuild) and cached in `node_modules/.qat/deps` until the
   lockfile changes.
+- **The first page asks for everything at once.** The page gets a `<link rel="modulepreload">` for
+  each module of its route — the entry, the route table, the matched layouts and page, and what
+  they import — so the browser does not discover the graph one level at a time; the server starts
+  compiling all of them when the page is requested. Still no bundle: every module is its own
+  request.
+- **Compiled components are kept** in `node_modules/.qat/transform`, so a restart of `qat dev`
+  compiles only what changed (`qat dev --force` starts over). A large project compiles in worker
+  threads.
+- **`--https`** serves HTTP/2 over TLS (with a certificate in `node_modules/.qat/dev-cert`, made with
+  openssl on first use — or put `mkcert`'s there): hundreds of module requests share one connection
+  instead of six.
 - **`--proxy /api=http://localhost:3000`** forwards a path prefix (repeatable).
 - **Errors** show in an overlay with the `.qx` location; the page keeps running the last good
   version, and the fix applies without a reload.

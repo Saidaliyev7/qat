@@ -4,6 +4,7 @@
 // (npm install, pnpm e2e) are not commands of qat and are skipped.
 import { execFileSync, spawn } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
+import { get as httpsGet } from 'node:https'
 import { join, resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -35,13 +36,15 @@ function serve(args: string[], cwd: string) {
     const timer = setTimeout(() => (p.kill(), fail(new Error(`no server after 20 s: qat ${args.join(' ')}\n${text}`))), 20_000)
     const on = async (d: Buffer) => {
       text += d
-      const m = /on (http:\/\/localhost:\d+)/.exec(text)
+      const m = /on (https?:\/\/localhost:\d+)/.exec(text)
       if (!m || (args.includes('--shell') && !/^shell with /m.test(text))) return
       p.stdout.off('data', on)
       clearTimeout(timer)
       try {
-        const r = await fetch(m[1] + (args.includes('--shell') ? '/qat.json' : '/'))
-        expect(r.status).toBeLessThan(500)
+        const url = m[1] + (args.includes('--shell') ? '/qat.json' : '/')
+        // (--https: the dev certificate is self-signed)
+        const status = url.startsWith('https:') ? await new Promise<number>((ok, no) => httpsGet(url, { rejectUnauthorized: false }, (r) => (r.resume(), ok(r.statusCode ?? 0))).on('error', no)) : (await fetch(url)).status
+        expect(status).toBeLessThan(500)
         done(text)
       } catch (e) {
         fail(e)

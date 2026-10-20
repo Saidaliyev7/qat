@@ -64,7 +64,7 @@ const COMMANDS = {
   check: { values: [], flags: ['--json', '--no-types'] },
   dts: { values: ['--out'], flags: [] },
   lsp: { values: [], flags: ['--stdio', '--node-ipc', '--socket'] },
-  dev: { values: ['--port', '--proxy', '--mode', '--remote', '--shell', '--token'], flags: ['--no-hmr', '--no-open'] },
+  dev: { values: ['--port', '--proxy', '--mode', '--remote', '--shell', '--token'], flags: ['--no-hmr', '--no-open', '--https', '--force'] },
   compress: { values: ['--out', '--mode'], flags: ['--analyze', '--sourcemap'] },
   federate: { values: ['--out', '--mode'], flags: ['--analyze'] },
   preview: { values: ['--out', '--port'], flags: [] },
@@ -160,7 +160,7 @@ export async function main(args) {
   if (cmd === 'dev') {
     const { dev } = await import('./dev.js')
     const remotes = Object.fromEntries(all('--remote').map((/** @type {any} */ r) => r.split(/=(.*)/).slice(0, 2)))
-    const s = await dev({ root: dir, port: Number(opt('--port') ?? 5173), proxy: all('--proxy'), mode: opt('--mode') ?? 'development', hmr: !rest.includes('--no-hmr'), remotes, shell: opt('--shell'), token: opt('--token') })
+    const s = await dev({ root: dir, port: Number(opt('--port') ?? 5173), proxy: all('--proxy'), mode: opt('--mode') ?? 'development', hmr: !rest.includes('--no-hmr'), remotes, shell: opt('--shell'), token: opt('--token'), https: rest.includes('--https'), force: rest.includes('--force') })
     if (s.shellURL && !rest.includes('--no-open') && !process.env.QAT_NO_OPEN) {
       const { spawn } = await import('node:child_process')
       spawn(process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open', [s.shellURL], { stdio: 'ignore', detached: true }).unref()

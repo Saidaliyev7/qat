@@ -1,14 +1,17 @@
 // `qat dev` (main spec §9): a static server with per-file transforms on request, an import map over
 // node_modules, `--proxy`, an error overlay with source locations, and HMR (additions §2) over a
 // WebSocket. No bundling, no config.
-import { existsSync, readFileSync, statSync, watch } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, watch } from 'node:fs'
 import { createServer, request } from 'node:http'
+import { createSecureServer } from 'node:http2'
 import { extname, join, normalize, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { envBootHTML, loadEnv, writeEnvTypes } from './env.js'
 import { bootCode, bootHTML, devManifest, readFederation, sharedPackages, shellEnv } from './federation.js'
 import { importMap, moduleFile, scanPackages } from './modules.js'
-import { TransformError, createTransformer, envPrelude, isModule } from './transform.js'
+import { TransformError, createTransformer, diskCache, envPrelude, isModule } from './transform.js'
+import { matchRoute, moduleSet, preloadHTML } from './preload.js'
+import { createCompilePool } from './compile-pool.js'
 
 /** @type {Record<string, string>} */
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ico': 'image/x-icon', '.txt': 'text/plain', '.map': 'application/json' }
@@ -27,7 +30,7 @@ const remoteVars = (/** @type {any} */ remotes) => Object.fromEntries(Object.ent
  * @param {import('./types').DevOptions} [options]
  * @returns {Promise<import('./types').DevServer>}
  */
-export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr = true, mode = 'development', remotes = {}, shell = null, token = null, log = console.log } = {}) {
+export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr = true, mode = 'development', remotes = {}, shell = null, token = null, https = false, force = false, log = console.log } = {}) {
   const t0 = performance.now()
   root = resolve(root)
   // (--remote overrides win over PUBLIC_QAT_REMOTE_* from the .env files)
@@ -45,7 +48,11 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   /** @type {any} */ const plugins = await createPlugins(root, { command: 'serve', mode, env: env.client, onWatch: (/** @type {any} */ dep, /** @type {string} */ id) => hot?.depend(dep, id) })
   const { css: processCSS } = await import('./css.js')
   const stylesheet = (/** @type {string} */ file) => processCSS(readFileSync(file, 'utf8'), file, { root, plugins })
-  const tx = createTransformer({ root, env, hmr, lint, plugins })
+  /** @type {ReturnType<typeof createCompilePool> | null} */ let pool = null // (started once the server listens)
+  // compiled components from earlier runs (--force starts over)
+  const disk = diskCache(root)
+  if (force) disk.clear()
+  const tx = createTransformer({ root, env, hmr, lint, plugins, disk, pool: { compile: (/** @type {string} */ c, /** @type {any} */ o) => pool?.compile(c, o) ?? null } })
   const clients = new Set()
   /** @type {any} */ let hot
   // file changes → HMR messages (or full reloads), see hmr.js
@@ -60,7 +67,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   let fed = await readFederation(root, env)
   let boot
   /** @type {any} */ const middlewares = []
-  /** @type {any} */ const server = createServer(async (req, res) => {
+  /** @type {any} */ const handler = async (/** @type {any} */ req, /** @type {any} */ res) => {
     // Vite plugins' configureServer middlewares first
     for (const [prefix, fn] of middlewares) {
       if (!req.url?.startsWith(prefix)) continue
@@ -74,7 +81,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
     try {
       // a remote's dev manifest: per-file exposes, its socket, and its own (non-shared) packages
       if (path === '/qat.json' && (fed = await readFederation(root, env))) {
-        const origin = `http://${req.headers.host}`
+        const origin = `${scheme}://${req.headers.host ?? req.headers[':authority']}`
         return send200(res, '.json', JSON.stringify(devManifest(root, fed, { origin, imports: map.imports })))
       }
       if (path === '/@qat/hmr.js') return send200(res, '.js', readFileSync(CLIENT, 'utf8').replace('__QAT_HMR__', JSON.stringify(hmr && !url.searchParams.has('reload'))))
@@ -103,6 +110,8 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       const html = isFile ? file : join(root, 'index.html')
       if (!existsSync(html)) return notFound(res)
       let page = injectHTML(readFileSync(html, 'utf8'), map, { hmr })
+      // the first page's modules, all asked for at once (a federated shell's own import map comes later: no hints there)
+      if (!(fed && Object.keys(fed.remotes).length)) page = preloadHTML(page, await firstPage(page, path))
       // a federated shell: the boot runs before the app's modules (the shared packages are in the map above)
       if (fed && Object.keys(fed.remotes).length) {
         const shared = Object.fromEntries(sharedPackages(root, fed).map((/** @type {any} */ p) => [p.name, { version: p.version, imports: {} }]))
@@ -127,7 +136,30 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       }
       res.writeHead(500, { 'content-type': 'text/plain' }).end(String(/** @type {any} */ (e)?.stack ?? e))
     }
-  })
+  }
+  // --https: HTTP/2, so a first page of hundreds of modules is not six requests at a time
+  // (browsers speak HTTP/2 over TLS only); HTTP/1.1 stays on for the HMR socket
+  /** @type {any} */ const server = https ? createSecureServer({ ...(await devCertificate(root, https)), allowHTTP1: true }, handler) : createServer(handler)
+  const scheme = https ? 'https' : 'http'
+
+  /** the module set of the page at `path`: the entry's static imports, and the route's layouts and page with theirs */
+  async function firstPage(/** @type {string} */ html, /** @type {string} */ path) {
+    const entries = [...html.matchAll(/<script\b[^>]*type=["']module["'][^>]*src=["']\/(?!@qat\/)([^"']+)["']/g)].map((m) => join(root, m[1]))
+    const files = (/** @type {string} */ u) => moduleFile(pkgs, u)
+    const code = (/** @type {string} */ f) => tx.cache.get(f)?.result.code ?? null
+    let urls = moduleSet(root, entries, map, files, code)
+    const routesFile = urls.map((u) => join(root, u)).find((f) => /(^|[\\/])routes\.js$/.test(f))
+    if (routesFile) {
+      try {
+        const { routes } = await tx.transform(routesFile)
+        urls = [...new Set([...urls, ...moduleSet(root, matchRoute(routes ?? [], routesFile, path), map, files, code)])]
+      } catch {} // (a broken route table shows its error when the browser imports it)
+    }
+    // compile them now, all at once (the pool's workers in parallel): the browser's requests,
+    // which arrive a few at a time, then find each result ready or in flight
+    for (const u of urls) if (!u.startsWith('/@')) tx.transform(join(root, u)).catch(() => {})
+    return urls
+  }
 
   /** CSS and assets imported from JS */
   async function importModule(/** @type {string} */ file, /** @type {string} */ path) {
@@ -167,8 +199,10 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   })
   await new Promise((r) => server.listen(port, r))
   const ready = performance.now() - t0
+  // a large project compiles in worker threads; they start now, off the path to `ready`
+  pool = createCompilePool({ files: countComponents(root) })
   const actual = server.address().port
-  log?.(`qat dev on http://localhost:${actual} (${ready.toFixed(0)} ms)`)
+  log?.(`qat dev on ${scheme}://localhost:${actual} (${ready.toFixed(0)} ms${https ? ', HTTP/2' : ''})`)
   // --shell: the real shell, with this remote pointed at this server (the shell must accept overrides)
   let shellURL = null
   if (shell) {
@@ -177,19 +211,57 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
     const t = token ?? env.client.PUBLIC_QAT_OVERRIDE_TOKEN
     if (!t) throw new Error('qat dev --shell needs the shell’s override token: --token <token> or PUBLIC_QAT_OVERRIDE_TOKEN in .env.development')
     u.searchParams.set('__qat_override', t)
-    u.searchParams.append('__qat_remote', `${fed.name}=http://localhost:${actual}/qat.json`)
+    u.searchParams.append('__qat_remote', `${fed.name}=${scheme}://localhost:${actual}/qat.json`)
     shellURL = u.href
     log?.(`shell with ${fed.name} from this server: ${shellURL}`)
   }
   return {
     shellURL,
-    url: `http://localhost:${actual}`,
+    url: `${scheme}://localhost:${actual}`,
     port: actual,
     ready,
     server,
     send,
-    close: () => (watcher.close(), hot.close(), [...clients].forEach((c) => c.terminate()), wss.close(), new Promise((r) => server.close(r))),
+    close: () => (watcher.close(), hot.close(), pool?.close(), [...clients].forEach((c) => c.terminate()), wss.close(), new Promise((r) => server.close(r))),
   }
+}
+
+/**
+ * The --https certificate: the one given, else node_modules/.qat/dev-cert/{key,cert}.pem, made
+ * once with openssl (self-signed for localhost: the browser asks to trust it; `mkcert` writes a
+ * trusted one to the same two files).
+ * @param {string} root
+ * @param {boolean | { key: any, cert: any }} https
+ */
+async function devCertificate(root, https) {
+  if (typeof https === 'object') return https
+  const dir = join(root, 'node_modules/.qat/dev-cert')
+  const key = join(dir, 'key.pem')
+  const cert = join(dir, 'cert.pem')
+  if (!existsSync(key) || !existsSync(cert)) {
+    mkdirSync(dir, { recursive: true })
+    const { execFileSync } = await import('node:child_process')
+    try {
+      execFileSync('openssl', ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes', '-keyout', key, '-out', cert, '-days', '365', '-subj', '/CN=localhost', '-addext', 'subjectAltName=DNS:localhost,IP:127.0.0.1'], { stdio: 'ignore' })
+    } catch {
+      throw new Error(`qat dev --https: no certificate in ${dir} and openssl is not available: write key.pem and cert.pem there (mkcert -key-file key.pem -cert-file cert.pem localhost)`)
+    }
+  }
+  return { key: readFileSync(key), cert: readFileSync(cert) }
+}
+
+/** `.qx`/`.tsx`/`.jsx` files outside node_modules (the compile pool's size follows it) */
+function countComponents(/** @type {string} */ root) {
+  let n = 0
+  const walk = (/** @type {string} */ d) => {
+    for (const e of readdirSync(d, { withFileTypes: true }))
+      if (e.isDirectory()) e.name !== 'node_modules' && e.name !== 'dist' && !e.name.startsWith('.') && walk(join(d, e.name))
+      else if (/\.(qx|tsx|jsx)$/.test(e.name)) n++
+  }
+  try {
+    walk(root)
+  } catch {}
+  return n
 }
 
 /**
@@ -208,8 +280,11 @@ const notFound = (/** @type {any} */ res) => res.writeHead(404, { 'content-type'
 /** --proxy /api=http://localhost:3000 */
 function forward(/** @type {any} */ req, /** @type {any} */ res, /** @type {any} */ target) {
   const t = new URL(target)
-  const p = request({ hostname: t.hostname, port: t.port, path: req.url, method: req.method, headers: { ...req.headers, host: t.host } }, (r) => {
-    res.writeHead(r.statusCode ?? 502, r.headers)
+  // (an HTTP/2 request's pseudo-headers, and HTTP/1-only response headers, do not cross over)
+  const headers = Object.fromEntries(Object.entries(req.headers).filter(([k]) => !k.startsWith(':')))
+  const p = request({ hostname: t.hostname, port: t.port, path: req.url, method: req.method, headers: { ...headers, host: t.host } }, (r) => {
+    const out = req.httpVersionMajor === 2 ? Object.fromEntries(Object.entries(r.headers).filter(([k]) => !/^(connection|keep-alive|transfer-encoding|upgrade|proxy-connection)$/.test(k))) : r.headers
+    res.writeHead(r.statusCode ?? 502, out)
     r.pipe(res)
   })
   p.on('error', (e) => res.writeHead(502, { 'content-type': 'text/plain' }).end('proxy: ' + e.message))

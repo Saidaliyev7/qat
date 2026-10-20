@@ -33,6 +33,15 @@ describe('compileRoutes', () => {
       ['/files/**', 'fileBrowser', []],
     ])
   })
+  it('each route lists the layouts it renders inside, outermost first (dev preloads them)', () => {
+    expect(r.routes.map((x) => [x.path, x.layouts])).toEqual([
+      ['/', []],
+      ['/users', ['./layouts/users.qx']],
+      ['/users/:id', ['./layouts/users.qx']],
+      ['/admin', []],
+      ['/files/**', []],
+    ])
+  })
   it('the to helpers build paths', async () => {
     const js = r.code.slice(r.code.indexOf('export const to'))
     const mod = await import('data:text/javascript,' + encodeURIComponent(js))

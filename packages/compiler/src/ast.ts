@@ -3,7 +3,19 @@
  * placeholders in JSX children are turned into structured `Qx*` nodes here, with their heads parsed
  * separately at their original offsets.
  */
-import { parseSync } from 'oxc-parser'
+import { type ParserOptions, parseSync, rawTransferSupported } from 'oxc-parser'
+
+// oxc's raw transfer: the AST is read from the parser's memory instead of a JSON string (about
+// twice as fast to deserialize); not in the browser build (WASM)
+/** oxc's options with its experimental ones (not in its types yet) */
+export type OxcOptions = ParserOptions & { experimentalRawTransfer?: boolean }
+export const RAW = (() => {
+  try {
+    return rawTransferSupported()
+  } catch {
+    return false
+  }
+})()
 import type { Diagnostic } from './diagnostics'
 import { diag } from './diagnostics'
 import type { BlockTag, ScanResult } from './scan'
@@ -12,24 +24,52 @@ export type Node = { type: string; start: number; end: number; [k: string]: any 
 
 const SKIP = new Set(['type', 'start', 'end', 'range', 'loc', 'parent'])
 
-/** child nodes of `n`, in source order */
+// While a compile's tree is settled (parsed, control flow lowered: nothing replaces a node after
+// that), each node's child list is computed once and reused by every later walk; a compile walks
+// its program a dozen times.
+let settled: WeakMap<Node, Node[]> | null = null
+/** the tree is final from here on; `unsettle()` when the compile is done */
+export const settle = () => void (settled = new WeakMap())
+export const unsettle = () => void (settled = null)
+
+/**
+ * child nodes of `n`, in source order. The fields of a node type come in a fixed order, and that
+ * order is almost always source order, so the list is sorted only when it is not (the walk is the
+ * compiler's hottest path: 40% of a component's compile before this).
+ */
 export function childNodes(n: Node): Node[] {
+  const hit = settled?.get(n)
+  if (hit) return hit
   const out: Node[] = []
+  let ordered = true
+  let last = -1
   for (const k in n) {
     if (SKIP.has(k)) continue
     const v = n[k]
     if (!v || typeof v !== 'object') continue
     if (Array.isArray(v)) {
-      for (const x of v) if (x && typeof x.type === 'string') out.push(x)
-    } else if (typeof v.type === 'string') out.push(v)
+      for (const x of v)
+        if (x && typeof x.type === 'string') {
+          if (x.start < last) ordered = false
+          last = x.start
+          out.push(x)
+        }
+    } else if (typeof v.type === 'string') {
+      if (v.start < last) ordered = false
+      last = v.start
+      out.push(v)
+    }
   }
-  return out.sort((a, b) => a.start - b.start || a.end - b.end)
+  if (!ordered) out.sort((a, b) => a.start - b.start || a.end - b.end)
+  settled?.set(n, out)
+  return out
 }
 
 /** depth-first walk; return false from `enter` to skip a subtree */
 export function walk(n: Node, enter: (n: Node, parent: Node | null) => boolean | void, parent: Node | null = null) {
   if (enter(n, parent) === false) return
-  for (const c of childNodes(n)) walk(c, enter, n)
+  const kids = childNodes(n)
+  for (let i = 0; i < kids.length; i++) walk(kids[i], enter, n)
 }
 
 export function parents(root: Node): Map<Node, Node | null> {
@@ -85,7 +125,8 @@ export function parse(src: string, scanned: ScanResult, file: string): Parsed {
   const r = parseSync(file.replace(/\.qx$/, '.tsx').replace(/\.qx\.(ts|js)$/, '.$1'), scanned.code, {
     lang: /\.qx\.js$|\.js$/.test(file) ? 'jsx' : 'tsx',
     preserveParens: true,
-  })
+    experimentalRawTransfer: RAW,
+  } as OxcOptions)
   for (const e of r.errors as any[]) {
     const label = e.labels?.[0]
     const start = label ? label.start : 0

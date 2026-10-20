@@ -1053,3 +1053,38 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **Measured** (Chrome, cold cache, gzip on the wire): the page is 4.4 kB before the first edit.
     The first compile comes 37 ms after the first edit unthrottled, and 704 ms on Fast 4G
     (9 Mbps, 60 ms). A second visit takes both files from the cache (tested).
+- **D119 — The first dev page: profile, then preload, a pool, a disk cache, HTTP/2 (no bundling).**
+  The remedy order of D115, measured at each step on the scale app (`/p500`; 870 ms in Phase 5,
+  Playwright `goto` → `<h1>`):
+  - **The compiler.** A profile put 41% of a compile in the AST walk. Child lists are now computed
+    once per compile (`settle()` once the tree is final: after parsing and `.tsx` lowering), and
+    sorted only when out of order. The parser hands over its AST without JSON (oxc's raw transfer,
+    in Node). `checkEnv` skips files that never mention `import.meta.env`. 300 components:
+    539 → 315 ms on one thread; the full corpus is unchanged.
+  - **`modulepreload` for the first page.** The route table's entries now list their layouts
+    (`RouteInfo.layouts`). Dev matches the URL, collects the static import closure of the entry,
+    the layouts and the page (and the runtime that compiled components import), and puts one
+    hint per module after the import map. A federation shell gets none: its import map is made
+    at boot and must come first. The server starts compiling the set as soon as the page is
+    requested.
+  - **A compile worker pool** for projects of 50+ components per worker, at most 4. On this
+    machine: 1 worker 317 ms, 2 → 168, 4 → 132, 8 → 174; past four, each compile slows from
+    1.05 to 3.9 ms. Workers start after `listen`, so the time to `ready` is unchanged. The
+    results are identical (tested).
+  - **A disk cache of compiled components**, `node_modules/.qat/transform/<sha1>.json`, keyed by
+    the compiler build (its path, size and mtime), the options and the source. A `.tsx` whose
+    stylesheet is imported `with { scope: 'component' }` is not cached: its output depends on
+    another file. `qat dev --force` clears the cache; past 20,000 entries it starts over.
+  - **HTTP/2:** `qat dev --https` uses `node:http2` over TLS, with `allowHTTP1` for the `ws` HMR
+    socket. The certificate is given, or kept in `node_modules/.qat/dev-cert`, made once with
+    openssl (mkcert can write a trusted one there).
+
+  Result (in page / with driver):
+
+  | Start | HTTP/1.1 | HTTP/2 |
+  |---|---|---|
+  | Later starts | **182 / 216 ms** | 189 / 226 ms |
+  | First start on a machine | 385 / 419 ms | 368 / 418 ms |
+
+  The target (< 300 ms) is met on later starts. The first start stays an open issue: compile
+  about 130 ms, render 70 ms, module evaluation the rest. Dev stays unbundled.

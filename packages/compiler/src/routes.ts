@@ -12,7 +12,7 @@
  * app's hrefs, which narrow `<a href>` so `qat check` (and `tsc`) report a link to no route.
  */
 import { parseSync } from 'oxc-parser'
-import type { Node } from './ast'
+import { type Node, type OxcOptions, RAW } from './ast'
 
 export interface RouteInfo {
   /** full pattern, e.g. '/users/:id' */
@@ -22,6 +22,8 @@ export interface RouteInfo {
   /** the helper's path under `to`, from the file name: ['users', 'detail'] */
   name: string[]
   params: string[]
+  /** the layout module specifiers above the page, outermost first (what renders with it) */
+  layouts: string[]
 }
 
 export interface RoutesResult {
@@ -34,7 +36,7 @@ const ROUTE_FNS = new Set(['page', 'layout', 'guard', 'remote'])
 
 export function compileRoutes(source: string, options: { filename?: string } = {}): RoutesResult {
   const file = options.filename ?? 'routes.js'
-  const r = parseSync(file, source, { lang: /\.ts$/.test(file) ? 'ts' : 'js' })
+  const r = parseSync(file, source, { lang: /\.ts$/.test(file) ? 'ts' : 'js', experimentalRawTransfer: RAW } as OxcOptions)
   const edits: [number, number, string][] = []
   const routes: RouteInfo[] = []
   // a federation remote's mount: its own table (typed in the remote) lives below the prefix
@@ -44,23 +46,23 @@ export function compileRoutes(source: string, options: { filename?: string } = {
   }
   const join = (a: string, b: string) => (b === '*' ? b : (a + b).replace(/\/+/g, '/').replace(/(.)\/$/, '$1'))
 
-  const table = (obj: Node, prefix: string) => {
+  const table = (obj: Node, prefix: string, layouts: string[] = []) => {
     for (const prop of obj.properties as Node[]) {
       if (prop.type !== 'Property') continue
       const key = prop.key.type === 'Literal' ? String(prop.key.value) : prop.key.name
-      def(prop.value, join(prefix, key))
+      def(prop.value, join(prefix, key), layouts)
     }
   }
-  const def = (call: Node, path: string): void => {
+  const def = (call: Node, path: string, layouts: string[]): void => {
     if (call?.type !== 'CallExpression' || call.callee.type !== 'Identifier' || !ROUTE_FNS.has(call.callee.name)) return
     const [first, second, third] = call.arguments as Node[]
     const fn = call.callee.name
-    if (fn === 'guard') return def(second, path)
+    if (fn === 'guard') return def(second, path, layouts)
     if (fn === 'remote') return void mounts.push(path.replace(/\/\*\*$/, '') || '/')
     lazy(first)
     const opts = fn === 'layout' ? third : second
     if (opts?.type === 'ObjectExpression') for (const p of opts.properties) if (p.type === 'Property' && (p.key.name ?? p.key.value) === 'catch') lazy(p.value)
-    if (fn === 'layout' && second?.type === 'ObjectExpression') return table(second, path)
+    if (fn === 'layout' && second?.type === 'ObjectExpression') return table(second, path, first?.type === 'Literal' ? [...layouts, String(first.value)] : layouts)
     if (fn === 'page' && first?.type === 'Literal' && path !== '*') {
       const spec = String(first.value)
       const name = spec
@@ -68,7 +70,7 @@ export function compileRoutes(source: string, options: { filename?: string } = {
         .replace(/\.(qx|[jt]sx?)$/, '')
         .split('/')
         .map((s) => s.replace(/[^\w$]+(\w)/g, (_, c) => c.toUpperCase()).replace(/^(\d)/, '_$1'))
-      routes.push({ path, file: spec, name, params: [...path.matchAll(/:(\w+)/g)].map((m) => m[1]) })
+      routes.push({ path, file: spec, name, params: [...path.matchAll(/:(\w+)/g)].map((m) => m[1]), layouts })
     }
   }
 

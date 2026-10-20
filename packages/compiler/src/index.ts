@@ -7,7 +7,7 @@
  */
 import { parseSync } from 'oxc-parser'
 import { dirname, readFile, resolve, stripTypes } from './platform'
-import { parse } from './ast'
+import { parse, settle, unsettle } from './ast'
 import { type ComponentMeta, type CompileOptions, Ctx, ENTRY, RESERVED } from './context'
 import { hash, scopeCSS } from './css'
 import { type Diagnostic, DIAGNOSTICS, diag, toJSON } from './diagnostics'
@@ -46,6 +46,14 @@ export interface CompileResult {
 }
 
 export function compile(source: string, options: CompileOptions = {}): CompileResult {
+  try {
+    return compileFile(source, options)
+  } finally {
+    unsettle()
+  }
+}
+
+function compileFile(source: string, options: CompileOptions): CompileResult {
   const file = options.filename ?? 'input.qx'
   // .tsx/.jsx (additions §3): standard TSX, no .qx syntax to scan
   const tsx = isTsx(file)
@@ -57,6 +65,7 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
 
   const program = parsed.program
   lowerControlFlow(program, source, file, tsx, early)
+  settle()
   const info = analyze(program)
   // the printer copies from the source with <style> blanked (block tags and modifiers only occur
   // inside JSX, which codegen replaces)

@@ -14,6 +14,10 @@ export interface DevOptions {
   /** `--shell https://portal.example` (a federation remote) */
   shell?: string | null
   token?: string | null
+  /** `--https`: HTTP/2 over TLS (HTTP/1.1 for the HMR socket); a certificate, or one made with openssl */
+  https?: boolean | { key: string | Buffer; cert: string | Buffer }
+  /** `--force`: drop the compiled components kept from earlier runs (node_modules/.qat/transform) */
+  force?: boolean
   log?: Log
 }
 export interface DevServer {

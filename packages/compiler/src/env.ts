@@ -35,6 +35,7 @@ export function envDiagnostics(program: Node, src: string, file: string, env: En
 
 /** the same check for a plain .js/.ts module */
 export function checkEnv(source: string, file: string, env: EnvNames): Diagnostic[] {
+  if (!source.includes('import.meta.env')) return [] // (most modules: no parse needed)
   const r = parseSync(file, source, { lang: /\.tsx?$/.test(file) ? (file.endsWith('x') ? 'tsx' : 'ts') : 'js' })
   return envDiagnostics(r.program as unknown as Node, source, file, env)
 }

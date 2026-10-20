@@ -1,8 +1,10 @@
 // Per-file transforms for `qat dev` (main spec §9): `.qx`/`.tsx`/`.jsx` through @qat/compiler,
 // `routes.js` through compileRoutes, `.ts` through esbuild (types stripped), CSS and assets imported
 // from JS as small modules. Results are cached by file and mtime.
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFile, writeFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 /** import specifiers that are neither relative, absolute nor URLs */
 const BARE = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)(['"])((?![./]|[a-z]+:)[^'"\n]+)\2/g
@@ -38,8 +40,48 @@ export function instrument(/** @type {string} */ code) {
   return n ? `import { hot as __qat_hot } from '/@qat/hmr.js';` + out : code
 }
 
-export function createTransformer(/** @type {any} */ { root, env, hmr = false, lint, plugins = null }) {
+/**
+ * Compiled components survive a restart of `qat dev` (D119): node_modules/.qat/transform/<key>.json,
+ * the key a hash of the compiler build, the options and the source. A component that reads another
+ * file while compiling (a `.tsx` stylesheet imported `with { scope: 'component' }`) is not cached.
+ * @param {string} root
+ */
+export function diskCache(root) {
+  const dir = join(root, 'node_modules/.qat/transform')
+  let stamp = ''
+  try {
+    const f = fileURLToPath(import.meta.resolve('@qat/compiler'))
+    const st = statSync(f)
+    stamp = `${f}:${st.size}:${st.mtimeMs}`
+  } catch {}
+  try {
+    // (a bound, not an eviction policy: past it the cache starts over)
+    if (readdirSync(dir).length > 20_000) rmSync(dir, { recursive: true, force: true })
+  } catch {}
+  let made = false
+  const key = (/** @type {string} */ code, /** @type {any} */ options) => createHash('sha1').update(stamp).update('\0').update(JSON.stringify(options)).update('\0').update(code).digest('hex')
+  return {
+    get(/** @type {string} */ code, /** @type {any} */ options) {
+      if (!stamp || /\bscope\s*:\s*['"]component['"]/.test(code)) return null
+      try {
+        return JSON.parse(readFileSync(join(dir, key(code, options) + '.json'), 'utf8'))
+      } catch {
+        return null
+      }
+    },
+    set(/** @type {string} */ code, /** @type {any} */ options, /** @type {any} */ result) {
+      if (!stamp || /\bscope\s*:\s*['"]component['"]/.test(code)) return
+      if (!made) mkdirSync(dir, { recursive: true }), (made = true)
+      writeFile(join(dir, key(code, options) + '.json'), JSON.stringify(result), () => {})
+    },
+    clear: () => rmSync(dir, { recursive: true, force: true }),
+  }
+}
+
+export function createTransformer(/** @type {any} */ { root, env, hmr = false, lint, plugins = null, pool = null, disk = null }) {
   const cache = new Map()
+  /** compiles in progress: a module the browser asks for twice (a preload, then the import) compiles once */
+  const inflight = new Map()
   const self = { env }
   let compiler
   const load = async () => (compiler ??= await import('@qat/compiler'))
@@ -60,15 +102,26 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
     const mtime = statSync(file).mtimeMs
     const hit = cache.get(file)
     if (hit && hit.mtime === mtime) return hit.result
+    const key = file + '\0' + mtime
+    if (inflight.has(key)) return inflight.get(key)
+    const p = run(file, mtime).finally(() => inflight.delete(key))
+    inflight.set(key, p)
+    return p
+  }
+
+  async function run(/** @type {string} */ file, /** @type {number} */ mtime) {
     let code = readFileSync(file, 'utf8')
     let result
     if (plugins) code = (await plugins.load(file)) ?? code
     if (plugins) code = (await plugins.transform(code, file, 'pre')) ?? code
     const ext = extname(file)
     if (ext === '.qx' || ext === '.tsx' || ext === '.jsx' || /\.qx\.(ts|js)$/.test(file)) {
-      const { compile } = await load()
       code = await preprocess(code, file)
-      const r = compile(code, { filename: file, dev: true, hmr, env: self.env.names, lint })
+      const options = { filename: file, dev: true, hmr, env: self.env.names, lint }
+      // compiled before (an earlier run), else in worker threads for a large project (compile-pool.js), else here
+      const saved = disk?.get(code, options)
+      const r = saved ?? (await pool?.compile(code, options)) ?? (await load()).compile(code, options)
+      if (!saved && !r.diagnostics.some((/** @type {any} */ d) => d.severity === 'error')) disk?.set(code, options, { code: r.code, meta: r.meta, css: r.css, diagnostics: r.diagnostics })
       const errors = r.diagnostics.filter((/** @type {any} */ d) => d.severity === 'error')
       if (errors.length) throw new TransformError(file, errors)
       result = { code: r.code, meta: r.meta, css: r.css, warnings: r.diagnostics.filter((/** @type {any} */ d) => d.severity === 'warning') }
