@@ -9,10 +9,10 @@ check it. Machine for every timing: an 11-core Apple Silicon laptop, Node 22 (do
 |---|---|---|---|
 | `qat` core, the entry every component loads | **4,138 B** | 4.15 kB | `npx size-limit`; DECISIONS.md D135 |
 | the whole `qat` package, all entry points | 6.47 kB | 6.5 kB | `npx size-limit` |
-| `@qat/router` | 2.70 kB | 2.7 kB | `npx size-limit` |
-| `@qat/load` · `@qat/store` · `@qat/form` · `@qat/head` | 1.15 kB · 581 B · 1.14 kB · 393 B | 1.5 · 1.5 · 3 kB · 400 B | `npx size-limit` |
+| `@qat/router` | 2.86 kB | 2.9 kB | `npx size-limit`; raised in 6c for error routing, hash links and the route announcement (D156) |
+| `@qat/load` · `@qat/store` · `@qat/form` · `@qat/head` | 1.18 kB · 581 B · 1.14 kB · 393 B | 1.5 · 1.5 · 3 kB · 400 B | `npx size-limit` |
 | `@qat/federate` | 1.92 kB | 2 kB | `npx size-limit` |
-| **all first-party runtime packages together** | **14.32 kB** | 15 kB | `npx size-limit` (`scripts/size/first-party.js`) |
+| **all first-party runtime packages together** | **14.50 kB** | 15 kB | `npx size-limit` (`scripts/size/first-party.js`) |
 | a new app from `npm create qat`, built: initial JS | 4.99 kB | — | `node scripts/release-verify.mjs` (the `qat compress` line) |
 | examples/shop, built: first route's JS | 10.42 kB | — | docs/compress.md |
 

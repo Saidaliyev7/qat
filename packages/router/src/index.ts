@@ -264,8 +264,8 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
         let t: any
         document.querySelectorAll('a[href],body,qat-outlet,h1,[autofocus]').forEach((a: any) => (a.href ? io?.observe(a) : (t = a)))
         // (not on the first render, nor while the user types in a field still on the page)
-        // and the new page's title is announced
-        mode != 0 && ((live.textContent = document.title), !(document.activeElement as any).select && ((t.tabIndex = t.tabIndex), t.focus()))
+        // and the new page's title is announced (in the next task: <Head> sets it in a microtask)
+        mode != 0 && (setTimeout(() => (live.textContent = document.title)), !(document.activeElement as any).select && ((t.tabIndex = t.tabIndex), t.focus()))
         // to the #hash, else the top; back/forward and the first render restore the position (undefined scrolls to 0)
         mode && url.hash ? document.getElementById(url.hash.slice(1))?.scrollIntoView() : scrollTo(0, mode ? 0 : history.state?.y)
       }, report)
