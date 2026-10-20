@@ -381,4 +381,30 @@ describe('run: load() with the real @qat/load refetches when a signal its functi
     t.dispose()
     expect(calls[1].signal.aborted).toBe(true)
   })
+  it("docs/load.md, key: ['reviews', id]: a change of the prop re-keys, and an equal key elsewhere shares the request (D161)", async () => {
+    const calls = api()
+    const t = await app(
+      {
+        'main.qx': `import ReviewCount from './review-count.qx'
+          export default function A() { let id = state(1); globalThis.__next = () => id++; return <div><ReviewCount id={id} /><ReviewCount id={id} /></div> }`,
+        'review-count.qx': `export default function ReviewCount({ id }) {
+          let reviews = load(({ signal }) => __api('/api/products/' + id + '/reviews', signal), { key: ['reviews-doc', id] })
+          return <span>{reviews.data?.length ?? 0} reviews </span>
+        }`,
+      },
+      {},
+      undefined,
+      'packages',
+    )
+    expect(calls.map((c) => c.arg)).toEqual(['/api/products/1/reviews']) // two components, one request
+    calls[0].resolve(['a'])
+    await vi.waitFor(() => expect(t.text()).toBe('1 reviews 1 reviews '))
+    g.__next()
+    await settle()
+    expect(calls.map((c) => c.arg)).toEqual(['/api/products/1/reviews', '/api/products/2/reviews']) // one refetch for both
+    expect(t.text()).toBe('0 reviews 0 reviews ') // the new key's entry, not product 1's reviews
+    calls[1].resolve(['a', 'b'])
+    await vi.waitFor(() => expect(t.text()).toBe('2 reviews 2 reviews '))
+    t.dispose()
+  })
 })

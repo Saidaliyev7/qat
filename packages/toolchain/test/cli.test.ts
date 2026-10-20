@@ -46,6 +46,19 @@ describe('qat check', () => {
     expect(JSON.parse(run('check', a, '--json').out)).toEqual([])
   }, 30_000) // (two `qat check` processes with TypeScript: about 2 s, over 5 s on a loaded machine)
 
+  it('--json carries QX-ARROW-SOURCE (watch/derived given an arrow, D162) with its fix-it', () => {
+    const a = process.cwd() + '/packages/toolchain/test/.out/check-arrow/'
+    rmSync(a, { recursive: true, force: true })
+    mkdirSync(a, { recursive: true })
+    writeFileSync(a + 'count.qx', `export default function Count() {\n  let n = state(0)\n  let twice = derived(() => n * 2)\n  watch(() => n, (now) => console.log(now))\n  return <p>{twice}</p>\n}\n`)
+    const r = run('check', a, '--no-types', '--json')
+    expect(r.code).toBe(1)
+    expect(JSON.parse(r.out).map((d: any) => `${d.file}:${d.line}:${d.col} ${d.code} ${d.severity} ${d.fix.edits[0].text}`)).toEqual([
+      'count.qx:3:23 QX-ARROW-SOURCE error n * 2',
+      'count.qx:4:9 QX-ARROW-SOURCE error n',
+    ])
+  })
+
   it('a clean project exits 0', () => {
     const r = run('check', process.cwd() + '/packages/language/test/lib')
     expect(r.code).toBe(0)

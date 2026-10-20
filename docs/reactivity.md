@@ -17,6 +17,10 @@ There is no re-render, so there is nothing to memoize and no dependency array to
 | `mount(() => …)` | `onMount(fn)` | runs once, after the component's DOM is in the document |
 | `unmount(() => …)` | `onCleanup(fn)` | runs once, when the component goes away |
 
+`derived` and `watch` take the expression itself; the compiler makes the getter. An arrow there
+(`watch(() => a, fn)`, `derived(() => a + b)`) would watch or hold a function, so it is an error,
+`QX-ARROW-SOURCE`, whose fix-it is the expression. (`.tsx` writes the getters out: see tsx.md.)
+
 Reads are tracked automatically: whatever a `derived`, `effect` or DOM binding reads during its run
 becomes its dependency, and dependencies are re-collected on every run (so `cond ? a : b` depends on
 `a` *or* `b`, never both).

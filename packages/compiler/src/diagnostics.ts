@@ -57,6 +57,7 @@ export const DIAGNOSTICS: Record<string, [Severity, string]> = {
   'QX-MACRO-ARGS': ['error', '`{name}` expects {expected}'],
   'QX-DERIVED-ASSIGN': ['error', '`{name}` is derived and cannot be assigned; change the state it derives from'],
   'QX-DERIVED-IMPURE': ['error', 'derived values must not have side effects ({what}); use effect() for side effects'],
+  'QX-ARROW-SOURCE': ['error', '`{name}(() => …)` {what}: in .qx `{name}` takes the expression itself, as in `{example}`, and the compiler makes the getter'],
   'QX-PROP-ASSIGN': ['error', 'props are read-only; `{name}` is a prop. Copy it into state: `let x = state({name})`'],
   'QX-ASYNC-SETUP': ['error', 'component setup cannot be async; load data with `let x = load(() => …)`'],
   'QX-REF-TARGET': ['error', '`ref({name})` needs a state or derived variable'],
