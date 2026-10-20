@@ -1,0 +1,10 @@
+export default function Users() {
+  let users = load(() => fetch('/api/users').then((r) => r.json()))
+  return (
+    <ul>
+      {for (const u of users.data ?? [])}
+        <li key={u.id}><a data-testid={`user-link-${u.id}`} href={`/users/${u.id}`}>{u.name}</a></li>
+      {/for}
+    </ul>
+  )
+}

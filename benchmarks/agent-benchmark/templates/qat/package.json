@@ -1,0 +1,21 @@
+{
+  "name": "app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "qat dev",
+    "compress": "qat compress",
+    "preview": "qat preview",
+    "check": "qat check"
+  },
+  "dependencies": {
+    "qat": "*",
+    "@qat/router": "*",
+    "@qat/store": "*",
+    "@qat/load": "*",
+    "@qat/form": "*"
+  },
+  "devDependencies": {
+    "@qat/toolchain": "*"
+  }
+}

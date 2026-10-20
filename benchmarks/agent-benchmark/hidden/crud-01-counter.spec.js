@@ -1,0 +1,23 @@
+import { expect, test } from './fixture.mjs'
+
+test('counter with a step, floored at 0', async ({ page }) => {
+  await page.goto('/')
+  const count = page.getByTestId('count')
+  await expect(count).toHaveText('0')
+  await page.getByTestId('inc').click()
+  await expect(count).toHaveText('1')
+  await page.getByTestId('step').fill('5')
+  await page.getByTestId('inc').click()
+  await page.getByTestId('inc').click()
+  await expect(count).toHaveText('11')
+  await page.getByTestId('dec').click()
+  await expect(count).toHaveText('6')
+  await page.getByTestId('dec').click()
+  await expect(count).toHaveText('1')
+  await page.getByTestId('dec').click()
+  await expect(count).toHaveText('0')
+  await page.getByTestId('inc').click()
+  await page.getByTestId('reset').click()
+  await expect(count).toHaveText('0')
+  await expect(page.getByTestId('step')).toHaveValue('5')
+})

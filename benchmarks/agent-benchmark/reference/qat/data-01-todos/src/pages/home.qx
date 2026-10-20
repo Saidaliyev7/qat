@@ -1,0 +1,38 @@
+export default function Home() {
+  let todos = load(() => fetch('/api/todos').then((r) => r.json()))
+  let title = state('')
+  async function add() {
+    if (!title.trim()) return
+    const res = await fetch('/api/todos', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ title }) })
+    const todo = await res.json()
+    todos.mutate((list) => [...list, todo])
+    title = ''
+  }
+  async function remove(id: number) {
+    await fetch(`/api/todos/${id}`, { method: 'DELETE' })
+    todos.mutate((list) => list.filter((x) => x.id !== id))
+  }
+  return (
+    <main>
+      {if (todos.loading)}
+        <p data-testid="loading">Loading…</p>
+      {else}
+        <ul data-testid="todos">
+          {for (const t of todos.data ?? [])}
+            <li key={t.id} data-testid={`todo-${t.id}`} class:done={t.done}>
+              {t.title} <button data-testid={`delete-${t.id}`} on:click={() => remove(t.id)}>Delete</button>
+            </li>
+          {/for}
+        </ul>
+      {/if}
+      <form data-testid="add-form" on:submit|prevent={add}>
+        <input data-testid="new-title" aria-label="New todo" bind:value={title} />
+        <button type="submit">Add</button>
+      </form>
+    </main>
+  )
+}
+
+<style>
+.done { text-decoration: line-through; }
+</style>

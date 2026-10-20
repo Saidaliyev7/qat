@@ -44,6 +44,23 @@ ${dictionary()}
 - **No config files.** Routes are \`src/routes.js\` (\`router({ '/': page('./pages/home.qx') })\`);
   styles are a \`<style>\` at the end of a \`.qx\` file (scoped to it).
 
+## APIs at a glance
+
+- **Routes** (\`src/routes.js\`): \`router({ '/': page('./pages/home.qx'), '/users/:id': page('./pages/user.qx', { load: ({ params, query, signal }) => fetch(\`/api/users/\${params.id}\`).then((r) => r.json()) }), '*': page('./pages/404.qx') })\`.
+  A route's \`load\` gets \`{ params, query, signal, parent }\` — params are under \`params\` — and the
+  page gets its result as the prop \`data\`. Nested pages: \`layout('./layouts/shell.qx', { … })\`,
+  whose markup has a \`<qat-outlet />\` where the child page goes. Guards: \`guard(() => cond, page(…), { redirect: '/' })\`.
+  Links are plain \`<a href="/users/2">\` (the router handles them); in code: \`import { navigate, params, query } from '@qat/router'\` —
+  \`navigate('/x')\`, \`params().id\`, \`let page = query('page', 1)\` (a signal bound to \`?page=\`).
+- **Data in a component:** \`let users = load(() => fetch('/api/users').then((r) => r.json()))\` gives
+  \`users.loading\`, \`users.data\`, \`users.error\`, \`users.reload()\`, \`users.mutate((d) => …)\`; it re-runs
+  when a value it reads changes.
+- **Shared state:** \`import { store } from '@qat/store'\` — \`export const cart = store({ state: { items: [] }, derived: { count: (s) => s.items.length }, actions: { add(s, item) { s.items.push(item) } }, persist: 'local' })\`;
+  in \`.qx\` markup read \`{cart.count}\`; in code call it: \`cart.items()\`; actions: \`cart.add(x)\`. A module-level \`signal(0)\` from \`qat\` works the same way (\`{n}\` in markup, \`n()\`/\`n.set(v)\` in code).
+- **Forms:** \`import { form } from '@qat/form'\` — \`let f = form({ email: { type: 'email', required: true } })\`,
+  \`<form novalidate on:submit={f.submit(save)}>\`, \`<input ref={f.field('email')} />\`, \`f.errors.email\`, \`f.submitting\`.
+- **Styles:** a \`<style>\` block at the end of the \`.qx\` file, scoped to it.
+
 ## Two surfaces
 
 - \`.qx\`: the language above (macros as globals, blocks, \`<style>\`).

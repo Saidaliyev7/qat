@@ -1,0 +1,76 @@
+# AGENTS.md — writing Qat
+
+This app uses **Qat**. Components look like React's, but they run **once**: updates go to the DOM
+nodes that read a value, never by re-running the component. Do not write React here.
+
+## React → Qat
+
+| React | Qat |
+|---|---|
+| `useState` | `state` (`setX(v)` → `x = v`) |
+| `useMemo` | `derived` |
+| `useCallback`, `memo`, `forwardRef` | removed |
+| `useEffect(fn, [])` / `useLayoutEffect` | `mount` |
+| `useEffect(fn, [a])` | `effect` or `watch(a, ...)` |
+| `useRef` | `let x` + `ref={x}` |
+| `useContext` / Provider | `inject` / `provide` |
+| `useReducer` | `store()` or plain function + `state` |
+| ErrorBoundary | `{try}{catch}{/try}` |
+| `Suspense` + `use()` | `load` + `{if x.loading}` |
+| `useTransition` | `transition()` / `defer()` |
+| `{a && <B/>}`, `? :` | `{if}{else}{/if}` |
+| `.map(... key)` | `{for}{/for}` + `key` |
+| `className`, `htmlFor`, `onClick` | `class`, `for`, `on:click` |
+| `value` + `onChange` | `bind:value` |
+
+## Rules
+
+- **One way per concept.** `state` (a value), `derived` (computed from others), `load` (async data),
+  `effect` (side effect that re-runs), `watch(x, (now, before) => …)` (react to one value),
+  `mount` / `unmount` (lifecycle). No hooks, no dependency arrays, no `memo`, no `useCallback`.
+- **Reserved names** in `.qx` files (compiler macros: never import, declare or shadow them):
+  `state derived load effect watch mount unmount idle visible resize lazy emits emit expose provide inject raw shallow ref untrack batch defer transition`
+- **Write state directly:** `count++`, `items.push(x)`, `user = next`. Read it as a plain name:
+  `{count}`, `count * 2`.
+- **The closure rule:** a `state` read inside a function is read when the function runs. Passing
+  `x` to a function passes its current *value*; to pass the live signal, pass `ref(x)` or `() => x`.
+- **JSX:** `class` and `for` (not `className`/`htmlFor`); `on:click` (not `onClick`), with
+  modifiers `on:submit|prevent`; `bind:value={x}` instead of value + onChange; `ref={el}`;
+  `class:active={b}`, `style:color={c}`. Several root elements are fine; no fragments.
+- **Control flow is blocks:** `{if (a)} … {else} … {/if}`, `{for (const x of list)} <li key={x.id}>…</li> {/for}`,
+  `{switch (v)} {case 1} … {/switch}`, `{try} … {catch (err)} … {/try}` — not `&&`, `? :` or `.map` in JSX.
+- **Async is `load`**, never `await` in a component body: `let user = load(() => api.user(id))`,
+  then `{if (user.loading)} … {/if}` and `user.data`.
+- **No config files.** Routes are `src/routes.js` (`router({ '/': page('./pages/home.qx') })`);
+  styles are a `<style>` at the end of a `.qx` file (scoped to it).
+
+## APIs at a glance
+
+- **Routes** (`src/routes.js`): `router({ '/': page('./pages/home.qx'), '/users/:id': page('./pages/user.qx', { load: ({ params, query, signal }) => fetch(`/api/users/${params.id}`).then((r) => r.json()) }), '*': page('./pages/404.qx') })`.
+  A route's `load` gets `{ params, query, signal, parent }` — params are under `params` — and the
+  page gets its result as the prop `data`. Nested pages: `layout('./layouts/shell.qx', { … })`,
+  whose markup has a `<qat-outlet />` where the child page goes. Guards: `guard(() => cond, page(…), { redirect: '/' })`.
+  Links are plain `<a href="/users/2">` (the router handles them); in code: `import { navigate, params, query } from '@qat/router'` —
+  `navigate('/x')`, `params().id`, `let page = query('page', 1)` (a signal bound to `?page=`).
+- **Data in a component:** `let users = load(() => fetch('/api/users').then((r) => r.json()))` gives
+  `users.loading`, `users.data`, `users.error`, `users.reload()`, `users.mutate((d) => …)`; it re-runs
+  when a value it reads changes.
+- **Shared state:** `import { store } from '@qat/store'` — `export const cart = store({ state: { items: [] }, derived: { count: (s) => s.items.length }, actions: { add(s, item) { s.items.push(item) } }, persist: 'local' })`;
+  in `.qx` markup read `{cart.count}`; in code call it: `cart.items()`; actions: `cart.add(x)`. A module-level `signal(0)` from `qat` works the same way (`{n}` in markup, `n()`/`n.set(v)` in code).
+- **Forms:** `import { form } from '@qat/form'` — `let f = form({ email: { type: 'email', required: true } })`,
+  `<form novalidate on:submit={f.submit(save)}>`, `<input ref={f.field('email')} />`, `f.errors.email`, `f.submitting`.
+- **Styles:** a `<style>` block at the end of the `.qx` file, scoped to it.
+
+## Two surfaces
+
+- `.qx`: the language above (macros as globals, blocks, `<style>`).
+- `.tsx` / `.jsx` importing `qat`: standard TypeScript JSX — `import { state, If, For } from 'qat'`,
+  `const n = state(0)`, read `n()`, write `n.set(v)`, `<If when={…}>`, `<For each={…}>`.
+  Use one surface per file; keep to the one the file already uses.
+
+## Check your work
+
+Run `qat check --json` after every edit. It prints `[{ file, line, col, code, severity, message, fix? }]`:
+compiler and TypeScript diagnostics at `.qx` locations, each `fix` an edit you can apply. Fix
+every error before you finish. `qat explain <file>` shows what each reactive value updates.
+With MCP: `qat mcp` offers the same as tools (check, compile, explain, docs_search).

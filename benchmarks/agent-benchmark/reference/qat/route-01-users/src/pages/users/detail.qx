@@ -1,0 +1,13 @@
+export default function User({ data }: { data: { name: string; email: string } | null }) {
+  return (
+    <article>
+      {if (data)}
+        <h1>{data.name}</h1>
+        <p data-testid="email">{data.email}</p>
+        <a data-testid="back" href="/users">All users</a>
+      {else}
+        <p data-testid="not-found">No such user</p>
+      {/if}
+    </article>
+  )
+}

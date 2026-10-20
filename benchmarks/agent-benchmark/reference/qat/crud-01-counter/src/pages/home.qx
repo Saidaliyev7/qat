@@ -1,0 +1,15 @@
+export default function Home() {
+  let count = state(0)
+  let step = state(1)
+  return (
+    <main>
+      <p data-testid="count">{count}</p>
+      <label>
+        Step <input data-testid="step" type="number" bind:value={step} />
+      </label>
+      <button data-testid="inc" on:click={() => (count += Number(step))}>+</button>
+      <button data-testid="dec" on:click={() => (count = Math.max(0, count - Number(step)))}>−</button>
+      <button data-testid="reset" on:click={() => (count = 0)}>Reset</button>
+    </main>
+  )
+}
