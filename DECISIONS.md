@@ -1414,3 +1414,35 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **Conduit, all the way:** 296/302 converted (98%), 1 bridged, 2 proposals applied through
     `qat mcp` sampling. The proposals were written by Claude as the connected agent, through a
     relay MCP client in this session. Afterwards no TODO and no island remain, and the app runs.
+- **D142 — Accessibility (main §12 Phase 6c, additions §6.1).**
+  - **Compile-time checks** (`packages/compiler/src/a11y.ts`, `.qx` and `.tsx`), firing only when
+    certain (a dynamic child, a component, a custom element, a `<slot>` or a spread counts as
+    possibly accessible), each with a fix-it:
+    - `QX-A11Y-ALT` (error): `<img>` without `alt`
+    - `QX-A11Y-NAME`: a button or link without an accessible name
+    - `QX-A11Y-CLICK`: `on:click` on a non-interactive element without a role and a key handler
+    - `QX-A11Y-LABEL`: a form control without a label
+    - `QX-A11Y-TABINDEX`: `tabindex` > 0
+  - **Suppression:** `qat-ignore` is now one syntax for every lint: the code or the lint name,
+    several in one comment, on the same line or the line above. `qat.lint` configures them.
+  - **On the existing apps:** the checks found unlabeled inputs in the shop and the migrate sample
+    (fixed). They do not fire on `qat/ui` (tested).
+  - **`qat/ui` under axe:** `examples/ui-gallery` copies the components as `qat add` will, and
+    asserts zero WCAG 2.1 AA violations per state on dev and preview. axe found
+    `scrollable-region-focusable` in `<VirtualList>`. Fixed: the list is focusable, a named
+    `role="list"`, and its rows carry `aria-posinset`/`aria-setsize`.
+  - **Focus on route change** (router 2,647 → 2,699 B of 2,700, paid by compacting existing code;
+    core unchanged): after a client-side navigation, focus goes to the new page's last
+    `[autofocus]`, `h1` or `qat-outlet` in document order (`tabindex=-1` if needed). It does not
+    move on the first load, for `query()` writes, or while the user types in a field still on the
+    page. The `aria-live` announcement does not fit (smallest version: +121 B) and is deferred
+    until the router budget is reviewed; the focused `h1` is what screen readers read.
+- **D143 — Phase placement (owner item 7): nothing of additions §6.2–§6.5 or the lazy prompt is
+  built in Phase 6a.**
+  - **Not built:** `--pwa`, `@qat/vitals`, offline forms, prioritized resume (§6.2); snapshots,
+    replay and `qat budget` (§6.3); `qat api`, `@qat/policy`, i18n, `custom-elements.json`,
+    `migrate --map`, `check --impact`, golden tests (§6.4); `qat upgrade` (§6.5: `qat init
+    --agents` only rewrites AGENTS.md); component `lazy()` and skeletons (the lazy prompt).
+  - **Built, and within §6.1:** route budgets (`page(p, { budget })` with `--analyze`) are §6.1's.
+    `qat budget`, which joins them with field data, is §6.3's and is not built.
+  - **Still to come:** the §6.1 Agent Benchmark leaderboard page is part of 6b (item 11).
