@@ -1,0 +1,58 @@
+# Phase 6a pass (2026-10-20): --runs 15 --only qat,qat-qx,qat-tsx,solid --op-runs 03:30
+01_run1k                   qat 17.39ms ±0.60 (1000 rows)   qat-qx 17.55ms ±0.80 (1000 rows)   qat-tsx 17.13ms ±0.53 (1000 rows)   solid 16.79ms ±0.85 (1000 rows)
+02_replace1k               qat 17.62ms ±0.71 (1000 rows)   qat-qx 17.90ms ±0.57 (1000 rows)   qat-tsx 17.38ms ±0.52 (1000 rows)   solid 17.60ms ±0.42 (1000 rows)
+03_update10th1k            qat 7.43ms ±0.59 (1000 rows)   qat-qx 7.79ms ±0.76 (1000 rows)   qat-tsx 7.89ms ±0.55 (1000 rows)   solid 7.50ms ±0.67 (1000 rows)
+04_select1k                qat 0.50ms ±0.17 (1000 rows)   qat-qx 0.56ms ±0.17 (1000 rows)   qat-tsx 0.56ms ±0.16 (1000 rows)   solid 0.70ms ±0.28 (1000 rows)
+05_swap1k                  qat 8.52ms ±1.12 (1000 rows)   qat-qx 8.94ms ±1.94 (1000 rows)   qat-tsx 8.54ms ±0.82 (1000 rows)   solid 9.65ms ±1.20 (1000 rows)
+06_remove-one-1k           qat 8.06ms ±0.57 (994 rows)   qat-qx 8.05ms ±0.52 (994 rows)   qat-tsx 8.22ms ±0.55 (994 rows)   solid 7.75ms ±0.59 (994 rows)
+07_create10k               qat 181.25ms ±7.98 (10000 rows)   qat-qx 180.25ms ±8.14 (10000 rows)   qat-tsx 181.16ms ±4.09 (10000 rows)   solid 173.73ms ±5.45 (10000 rows)
+08_create1k-after1k_x2     qat 17.41ms ±0.31 (2000 rows)   qat-qx 17.69ms ±0.67 (2000 rows)   qat-tsx 17.75ms ±0.50 (2000 rows)   solid 17.36ms ±2.24 (2000 rows)
+09_clear1k_x8              qat 9.45ms ±0.47 (0 rows)   qat-qx 9.66ms ±0.35 (0 rows)   qat-tsx 9.81ms ±0.58 (0 rows)   solid 9.53ms ±0.51 (0 rows)
+21_ready-memory            qat 1.861MB   qat-qx 1.883MB   qat-tsx 1.883MB   solid 1.868MB
+22_run-memory              qat 3.144MB   qat-qx 3.134MB   qat-tsx 3.134MB   solid 2.921MB
+25_run-clear-memory        qat 2.017MB   qat-qx 2.041MB   qat-tsx 2.041MB   solid 2.042MB
+
+qat / solid (median; < 1.05 is within budget for time, < 1.10 for memory)
+01_run1k                   1.036 ok
+02_replace1k               1.001 ok
+03_update10th1k            0.991 ok
+04_select1k                0.707 ok
+05_swap1k                  0.883 ok
+06_remove-one-1k           1.040 ok
+07_create10k               1.043 ok
+08_create1k-after1k_x2     1.003 ok
+09_clear1k_x8              0.991 ok
+21_ready-memory            0.996 ok
+22_run-memory              1.077 ok
+25_run-clear-memory        0.988 ok
+
+qat-qx / solid (median; < 1.05 is within budget for time, < 1.10 for memory)
+01_run1k                   1.045 ok
+02_replace1k               1.017 ok
+03_update10th1k            1.039 ok
+04_select1k                0.793 ok
+05_swap1k                  0.927 ok
+06_remove-one-1k           1.039 ok
+07_create10k               1.038 ok
+08_create1k-after1k_x2     1.019 ok
+09_clear1k_x8              1.013 ok
+21_ready-memory            1.008 ok
+22_run-memory              1.073 ok
+25_run-clear-memory        1.000 ok
+
+qat-tsx / solid (median; < 1.05 is within budget for time, < 1.10 for memory)
+01_run1k                   1.020 ok
+02_replace1k               0.988 ok
+03_update10th1k            1.053 OVER
+04_select1k                0.793 ok
+05_swap1k                  0.885 ok
+06_remove-one-1k           1.062 OVER
+07_create10k               1.043 ok
+08_create1k-after1k_x2     1.022 ok
+09_clear1k_x8              1.028 ok
+21_ready-memory            1.008 ok
+22_run-memory              1.073 ok
+25_run-clear-memory        1.000 ok
+
+# 03 and 06 again (qat-tsx 1.053 and 1.062 at 30 samples): --runs 30 --ops 03,06 --op-runs 03:90,06:90
+qat 1.000 / 0.955   qat-qx 1.012 / 0.956   qat-tsx 1.018 / 0.995 — all ok
