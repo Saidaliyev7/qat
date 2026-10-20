@@ -1,0 +1,5 @@
+export default function Maybe({ show }: { show: boolean }) {
+  return <div>
+    {if (show)}<b>shown</b>
+  </div>
+}

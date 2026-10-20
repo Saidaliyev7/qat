@@ -227,3 +227,21 @@ Tailwind CSS v4 and unplugin-icons.
 - Preprocessing runs before scoping, so nesting and mixins are scoped like plain CSS.
 - `qat compress` finishes every stylesheet with Lightning CSS: minified, prefixed for the
   project's `browserslist`.
+
+## Linting: ESLint
+
+`@qat/eslint-plugin` reports `qat check`'s compiler diagnostics in ESLint: one rule, `qat/check`,
+for `.qx` files and for `.tsx`/`.jsx` files that import `qat`. Each message has the Qat code
+(`QX-REACT-ATTR: …`) and the diagnostic's position and severity. `eslint --fix` applies the
+compiler's fix-its, and `package.json#qat.lint` applies as in `qat check`.
+
+```js
+// eslint.config.js
+import qat from '@qat/eslint-plugin'
+
+export default [...qat.configs.recommended]
+```
+
+TypeScript errors and the project stylesheet checks (`QX-CLASS-UNKNOWN`, `QX-TOKEN-UNKNOWN`) stay
+in `qat check` and in the editor. The plugin's
+[README](../packages/eslint-plugin/README.md) explains why.

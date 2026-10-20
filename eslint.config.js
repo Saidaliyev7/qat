@@ -7,7 +7,7 @@ const LAYERS = [
   ['qat'],
   ['router', 'store', 'load', 'form'],
   ['federate'],
-  ['compiler', 'language', 'toolchain', 'typescript-plugin', 'vscode'],
+  ['compiler', 'language', 'toolchain', 'typescript-plugin', 'vscode', 'eslint-plugin'],
   ['bridge-react', 'bridge-angular', 'ui'],
 ]
 const spec = (pkg) => (pkg === 'qat' ? 'qat' : `@qat/${pkg}`)
@@ -31,7 +31,7 @@ const layerRules = LAYERS.flatMap((layer, level) =>
 )
 
 export default [
-  { ignores: ['**/dist/**', '**/node_modules/**', 'benchmarks/**/build/**', '**/test/.*/**', '**/test/e2e/.workspace/**', '**/test/__samples__/**'] },
+  { ignores: ['**/dist/**', 'packages/eslint-plugin/test/fixtures/**', '**/node_modules/**', 'benchmarks/**/build/**', '**/test/.*/**', '**/test/e2e/.workspace/**', '**/test/__samples__/**'] },
   ...tseslint.configs.recommended,
   {
     rules: {

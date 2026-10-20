@@ -1,0 +1,10 @@
+import Card from './card.qx'
+
+export default function List() {
+  let items = state(['a', 'b'])
+  return <ul>
+    {for (const item of items)}
+      <li key={item}><Card title={item} on:pick={() => {}} on:drop={() => {}} /></li>
+    {/for}
+  </ul>
+}

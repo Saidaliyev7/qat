@@ -1,0 +1,8 @@
+export default function Counter() {
+  let count = state(0)
+  return <button className="btn" onClick={() => count++}>{count}</button>
+}
+
+<style>
+  button { padding: 4px; }
+</style>
