@@ -5,7 +5,7 @@
 // interactive elements `aria-busy`), resumed in idle slices in document order, under their owner,
 // with their events queued and replayed. Island mode: pure components never resume.
 import { afterEach, describe, expect, it } from 'vitest'
-import { build, nodes, resume, serverRender, tick } from './harness'
+import { build, resume, serverRender, tick } from './harness'
 
 afterEach(() => {
   document.body.innerHTML = ''

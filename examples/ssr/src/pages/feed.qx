@@ -1,0 +1,16 @@
+// A page with a search box and a feed of `data.n` cards: page size is the only variable.
+import { Head } from '@qat/head'
+import Search from '../components/search.qx'
+import Feed from '../components/feed.qx'
+
+export default function FeedPage({ data }: { data: { n: number } }) {
+  performance.mark("qat:page")
+  return (
+    <main>
+      <Head><title>Feed · {data.n} cards</title></Head>
+      <h1>Feed</h1>
+      <Search />
+      <Feed n={data.n} />
+    </main>
+  )
+}

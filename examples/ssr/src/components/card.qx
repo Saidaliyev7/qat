@@ -1,0 +1,10 @@
+export default function Card({ id }: { id: number }) {
+  let likes = state(0)
+  return (
+    <article class="card">
+      <h2>Card {id}</h2>
+      <p>Some text for card {id}, long enough to make a page of a few thousand of them heavy to resume.</p>
+      <button type="button" class="like" on:click={() => likes++}>♥ {likes}</button>
+    </article>
+  )
+}

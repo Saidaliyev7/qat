@@ -6,8 +6,9 @@ import tseslint from 'typescript-eslint'
 const LAYERS = [
   ['qat'],
   ['router', 'store', 'load', 'form', 'vitals'],
-  ['federate'],
-  ['compiler', 'language', 'toolchain', 'typescript-plugin', 'vscode', 'prettier-plugin', 'eslint-plugin', 'create-qat'],
+  ['federate', 'resume'],
+  // (@qat/server is server-only code: Node built-ins, beside the toolchain)
+  ['server', 'compiler', 'language', 'toolchain', 'typescript-plugin', 'vscode', 'prettier-plugin', 'eslint-plugin', 'create-qat'],
   ['bridge-react', 'bridge-angular', 'ui'],
 ]
 const spec = (pkg) => (pkg === 'qat' || pkg === 'create-qat' ? pkg : `@qat/${pkg}`)

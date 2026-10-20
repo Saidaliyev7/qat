@@ -52,7 +52,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   const isEntryOf = (/** @type {any} */ c, /** @type {string} */ file) => c.isEntry && !!c.facadeModuleId && toURLPath(c.facadeModuleId) === toURLPath(file)
   for (const [key, e] of Object.entries(fed?.exposes ?? {})) input[key.slice(2).replace(/[^\w]+/g, '-')] = join(root, typeof e === 'string' ? e : e.file)
   const moduleCSS = new Map() // module id → its CSS
-  /** @type {{ file: string, routes: any[] }[]} */ const routeTables = [] // (route budgets, D133)
+  /** @type {{ file: string, routes: any[], loaders?: string[] }[]} */ const routeTables = [] // (route budgets, D133)
   /** @type {any} */ const errors = []
   const fail = (/** @type {string} */ file, /** @type {any} */ ds) => errors.push(...ds.map((/** @type {any} */ d) => `${relative(root, file)}:${d.line}:${d.col} ${d.code} ${d.message}`))
   // a route rendered on the server (Phase 7): the client build resumes it, and dist/server/ is built

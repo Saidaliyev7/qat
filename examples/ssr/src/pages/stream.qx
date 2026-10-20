@@ -1,0 +1,18 @@
+// A load that settles after the page is sent: the browser claims its skeleton, then the server's
+// chunk fills it (the function runs in the browser only with an aborted signal, to track reads).
+const wait = (ms: number, signal: AbortSignal) => new Promise((r) => setTimeout(r, ms, signal))
+
+export default function Stream() {
+  let quote = load(async ({ signal }) => {
+    if (signal.aborted) return null
+    ;(globalThis as any).__runs = ((globalThis as any).__runs ?? 0) + 1
+    await wait(600, signal)
+    return { text: 'Simplicity is prerequisite for reliability.' }
+  })
+  return (
+    <main>
+      <h1>Stream</h1>
+      {if (quote.loading)}<p class="skeleton">Loading the quote…</p>{else}<blockquote>{quote.data?.text}</blockquote>{/if}
+    </main>
+  )
+}

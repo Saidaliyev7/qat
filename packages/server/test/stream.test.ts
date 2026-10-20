@@ -63,7 +63,7 @@ describe('streaming', () => {
     expect(state.p).toEqual([0, 1])
     // then each load as it settles: fast (id 1) before slow (id 0), then the closing tags
     const rest = got.slice(1).map((c) => c.text).join('')
-    const order = [...rest.matchAll(/<script type="qat\/data" for="(\d+)">(.*?)<\/script>/g)].map((m) => [m[1], JSON.parse(m[2])])
+    const order = [...rest.matchAll(/<script type="qat\/data" id="qat-d(\d+)">(.*?)<\/script>/g)].map((m) => [m[1], JSON.parse(m[2])])
     expect(order).toEqual([['1', ['fast data']], ['0', ['slow data']]])
     expect(rest.endsWith('</body></html>')).toBe(true)
     expect(Date.now() - t0).toBeGreaterThanOrEqual(85)
@@ -76,7 +76,7 @@ describe('streaming', () => {
     const res = await handler(new Request('http://localhost/'))
     const got = await chunks(res)
     expect(got[0].t).toBeLessThan(25)
-    const ids = [...got.slice(1).map((c) => c.text).join('').matchAll(/for="(\d+)"/g)].map((m) => m[1])
+    const ids = [...got.slice(1).map((c) => c.text).join('').matchAll(/id="qat-d(\d+)"/g)].map((m) => m[1])
     expect(ids).toEqual(['2', '1', '0']) // the third load 30 ms, fast 50 ms, slow 90 ms
   })
 })

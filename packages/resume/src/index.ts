@@ -47,7 +47,6 @@ let ov: [N, string][] = []
 const later: Later[] = []
 /** the route modules the first navigation is importing: the first pass waits for them */
 const waiting: Promise<unknown>[] = []
-const got = new Map<string, unknown>()
 const waits = new Map<string, (v: unknown) => void>()
 const used = new Set<number>()
 
@@ -331,21 +330,20 @@ const endMain = () =>
     later.length && task(slice)
   })
 
-/** a data chunk: `[data]` or `[null, error]` (undefined: the page ended without it) */
-/** (data chunks are applied once the first pass is over: no block switches while it claims) */
+/**
+ * A data chunk (`<script type="qat/data" id="qat-d…">`): `[data]` or `[null, error]`; undefined
+ * when the page ended without it. Applied once the first pass is over (no block switches while it
+ * claims); looked up by id, so a long page costs nothing to search.
+ */
 let ended: () => void
 const over = new Promise<void>((r) => (ended = r))
-const chunk = (id: string) => over.then(() => new Promise<any>((r) => (got.has(id) ? r(got.get(id)) : waits.set(id, r))))
+const chunk = (id: string) => over.then(() => new Promise<any>((r) => (waits.set(id, r), scan())))
 const value = (v: any, fallback: () => unknown) => (v ? (v[1] ? Promise.reject(err(v[1])) : v[0]) : fallback())
 function scan() {
-  for (const s of D.querySelectorAll('script[type="qat/data"]') as any)
-    if (!s.q) {
-      s.q = 1
-      const id = s.getAttribute('for')
-      got.set(id, JSON.parse(s.textContent))
-      waits.get(id)?.(got.get(id))
-    }
-  if (D.readyState != 'loading') for (const [id, r] of waits) got.has(id) || r(undefined)
+  for (const [id, r] of waits) {
+    const s = D.getElementById('qat-d' + id)
+    if (s || D.readyState != 'loading') waits.delete(id), r(s && JSON.parse(s.textContent!))
+  }
 }
 
 if (S) {
@@ -353,7 +351,6 @@ if (S) {
   for (const [, u] of S.m) import(/* @vite-ignore */ u).catch(() => {})
   new MutationObserver(scan).observe(D.body, { childList: true })
   D.addEventListener('DOMContentLoaded', scan)
-  scan()
   resumeLoads((fn, o) => {
     if (!claiming) return
     const id = ln++

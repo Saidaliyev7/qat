@@ -49,7 +49,7 @@ export const resumePath = () => here('@qat/resume')
 /**
  * Build dist/server/ for `root`'s app. `compileModule` is compress's own transform for one file
  * (with `resume: true`); `client` describes the client build (chunks, CSS of each chunk).
- * @param {{ root: string, outDir: string, tables: { file: string, loaders?: string[] }[], chunks: any[], cssOf: (c: any) => any, transform: (id: string) => Promise<any>, define: Record<string, string>, log?: (s: string) => void }} o
+ * @param {{ root: string, outDir: string, tables: { file: string, loaders?: string[] }[], chunks: any[], cssOf: (c: any) => any, transform: (id: string) => Promise<any>, define: Record<string, string>, log?: ((s: string) => void) | null }} o
  */
 export async function buildServer(o) {
   const { root, outDir, tables, chunks, cssOf } = o
@@ -65,7 +65,7 @@ export async function buildServer(o) {
   }
   const table = tables.find((t) => t.loaders)
   for (const [n, spec] of (table?.loaders ?? []).entries()) {
-    const id = resolve(dirname(table.file), spec)
+    const id = resolve(dirname(/** @type {any} */ (table).file), spec)
     const c = chunks.find((c) => c.facadeModuleId && resolve(c.facadeModuleId) === id)
     if (!c) continue
     const css = cssOf(c)

@@ -1,0 +1,4 @@
+export default function Counter({ label }: { label?: string }) {
+  let n = state(0)
+  return <button type="button" part="button" on:click={() => n++}>{label}: {n}</button>
+}

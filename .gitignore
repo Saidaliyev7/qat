@@ -46,3 +46,6 @@ benchmarks/agent-benchmark/test-results
 benchmarks/agent-benchmark/scripts/test-results
 examples/plugins/test-results
 packages/server/test/.out
+examples/ssr/test-results
+examples/ssr/.probe.mjs
+packages/server/test/.out
