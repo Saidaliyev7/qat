@@ -50,10 +50,10 @@ Declaration macros must initialize a `let` (or `const`) with a single identifier
 | `x += v`, `x -= v`, … | `x.set(x() + v)` | all compound operators |
 | `x++`, `++x`, `x--`, `--x` (statement, or the body of an `on:` handler) | `x.set(x() + 1)` | in expression position: `(x.set(x() + 1), x())` for prefix, `(x.set(x() + 1), x() - 1)` for postfix |
 | `let x = shallow(v)` | `const x = signal(v)` | never deep (D4) |
-| `let y = derived(expr)` | `const y = computed(() => expr)` | assigning to `y` is `QX-DERIVED-ASSIGN`; side effects in `expr` are `QX-DERIVED-IMPURE` (assignment, `++`/`--`, `delete`, or a call to `fetch`, `console.*`, `alert`, `setTimeout`, `setInterval`, `localStorage.*`, `sessionStorage.*`, `document.*`/`window.*` methods, or a state's `.set`) |
+| `let y = derived(expr)` | `const y = computed(() => expr)` | `derived(() => …)` is `QX-ARROW-SOURCE` (fix-it: the expression); assigning to `y` is `QX-DERIVED-ASSIGN`; side effects in `expr` are `QX-DERIVED-IMPURE` (assignment, `++`/`--`, `delete`, or a call to `fetch`, `console.*`, `alert`, `setTimeout`, `setInterval`, `localStorage.*`, `sessionStorage.*`, `document.*`/`window.*` methods, or a state's `.set`) |
 | `let r = load(fn, opts?)` | `const r = createLoad(fn, opts)` (`@qat/load`) | `r.loading`, `r.data`, `r.error` → `r.loading()` … ; `r.reload()`, `r.mutate(fn)` unchanged. `fn` and `opts.key` are reactive regions; a `key` written as an expression other than a literal or a function becomes a getter: `{ key: ['user', id] }` → `{ key: () => ['user', props.id] }` (D161) |
 | `effect(fn)` | `effect(fn)` | |
-| `watch(src, fn)` | `watch(() => src, fn)` | `src` is an expression |
+| `watch(src, fn)` | `watch(() => src, fn)` | `src` is an expression; `watch(() => x, fn)` is `QX-ARROW-SOURCE` (fix-it: `x`) |
 | `mount(fn)` | `onMount(fn)` | a returned function is the cleanup |
 | `unmount(fn)` | `onCleanup(fn)` | |
 | `idle(fn)` | `onMount(() => requestIdleCallback(fn))` | |

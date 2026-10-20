@@ -267,7 +267,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       if (args.length !== 1) ctx.error('QX-MACRO-ARGS', call, { name, expected: 'one expression: derived(a + b)' })
       b.role = { type: 'derived' }
       const computed = ctx.core('computed')
-      if (args[0]) {
+      if (args[0] && !arrowSource(name, args[0])) {
         checkPure(args[0])
         p.replace(call, (pr) => [gen(computed + '(() => ', call.start), ...pr.print(args[0]), gen(')', call.end)])
       }
@@ -306,6 +306,26 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       ...pr.print(v),
       ...(wrap ? [gen(')', v.end)] : []),
     ])
+  }
+
+  /**
+   * `.qx`: `derived` and `watch` take the expression itself and the compiler wraps it in a getter, so
+   * an arrow there (`watch(() => x, fn)`) would be a function value, which never changes:
+   * QX-ARROW-SOURCE, with the expression as the fix-it (one way to write a source).
+   */
+  function arrowSource(name: string, arg: Node): boolean {
+    const fn = unparenNode(arg)
+    if (tsx || !FN.has(fn.type)) return false
+    const body = fn.body as Node
+    const only = body.type === 'BlockStatement' && body.body.length === 1 && body.body[0].type === 'ReturnStatement' ? body.body[0].argument : null
+    const expr = fn.params.length || fn.async || fn.generator ? null : body.type === 'BlockStatement' ? only : body
+    const text = (n: Node) => ctx.src.slice(n.start, n.end)
+    // (a sequence keeps its parentheses: it is one argument; anything else runs as written, called once)
+    const fixed = !expr ? `(${text(arg)})()` : unparenNode(expr).type === 'SequenceExpression' && expr.type !== 'ParenthesizedExpression' ? `(${text(expr)})` : text(expr)
+    const what = name === 'watch' ? 'watches the function itself, which never changes, so the callback never runs' : 'holds the function itself, not the value it returns'
+    const example = name === 'watch' ? 'watch(x, (now, before) => …)' : 'derived(a + b)'
+    ctx.error('QX-ARROW-SOURCE', arg, { name, what, example }, [{ message: `pass the expression itself: ${fixed.length > 40 ? fixed.slice(0, 39) + '…' : fixed}`, edits: [{ start: arg.start, end: arg.end, text: fixed }] }])
+    return true
   }
 
   function emitsType(call: Node): Map<string, boolean> | null {
@@ -375,6 +395,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
           // with options ({ debounce, throttle }) the wrapper in qat/schedule; the core's otherwise
           if (args.length !== 2 && args.length !== 3)
             return ctx.error('QX-MACRO-ARGS', n, { name, expected: tsx ? 'a getter and a callback: watch(() => x(), (now, before) => …)' : 'a source and a callback: watch(x, (now, before) => …)' })
+          if (arrowSource(name, args[0])) return
           const w = args.length === 3 ? ctx.use(ENTRY.schedule, 'watch') : ctx.core('watch')
           if (tsx) callTo(w)
           else

@@ -1671,3 +1671,20 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     request (dedupe). The `docs/load.md` example `key: ['reviews', id]` now works as written.
   - **Cost:** @qat/load 1,182 → 1,193 B (limit 1.5 kB). No other runtime byte changed; the
     js-framework-benchmark compiled output is byte-identical (it uses no `load`).
+- **D162 — An arrow-wrapped source is an error, `QX-ARROW-SOURCE`, with the expression as its
+  fix-it.** In `.qx`, `watch` and `derived` take the expression itself and the compiler makes
+  the getter, so `watch(() => x, fn)` compiled to `() => () => u(x)` and never fired, and
+  `derived(() => a + b)` held a function.
+  - **Why reject, not accept:** one way per concept. Accepting both forms would make the
+    getter a second spelling of the same thing in `.qx` and blur the line with `.tsx`, where
+    the getter is the form. An error with a fix-it is what `className`/`onClick` get, and
+    `qat check --json` carries the fix-it for agents.
+  - **The fix-it:** the arrow's expression body, or the argument of a body that is a single
+    `return`; any other function (a block, parameters, `async`) is called once in place:
+    `watch((() => { … })(), fn)`, the same thing `migrate` writes for a `useMemo` block.
+  - **The audit:** `effect`'s argument is the function itself and is printed as written (an
+    effect returning a function returns its cleanup, legitimately); `load`'s function and a
+    function key are printed as written, never wrapped again; `lazy` (with `on:`) is not built
+    (D143) and is `QX-NOT-AVAILABLE`. Each has a corpus case.
+  - **Open:** `watch(ref(x), fn)` watches the signal object (also never fires); not an arrow,
+    so outside this rule.
