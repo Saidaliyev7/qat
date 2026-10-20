@@ -1,0 +1,27 @@
+{
+  "name": "js-framework-benchmark-qat",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Qat keyed implementation (.qx) for krausest/js-framework-benchmark, built with `qat compress`.",
+  "js-framework-benchmark": {
+    "frameworkVersionFromPackage": "qat",
+    "frameworkHomeURL": "",
+    "customURL": "/dist",
+    "language": "TypeScript",
+    "includeInBuild": "dist"
+  },
+  "scripts": {
+    "build-prod": "qat compress && node relative-assets.mjs",
+    "dev": "qat dev"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "qat": "file:vendor/qat-0.0.0.tgz"
+  },
+  "devDependencies": {
+    "@qat/compiler": "file:vendor/qat-compiler-0.0.0.tgz",
+    "@qat/language": "file:vendor/qat-language-0.0.0.tgz",
+    "@qat/toolchain": "file:vendor/qat-toolchain-0.0.0.tgz"
+  }
+}
