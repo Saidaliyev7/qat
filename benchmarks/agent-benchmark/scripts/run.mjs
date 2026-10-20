@@ -47,10 +47,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (cmd === 'prepare') {
     const tasks = o.tasks === 'all' ? TASKS : o.tasks === 'ablation' ? ABLATION : o.tasks.split(',').map((t) => TASKS.find((x) => x === t || x.startsWith(t + '-')) ?? t)
     const agentsMd = !o['no-agents-md']
-    const runs = tasks.flatMap((task) => o.fw.split(',').map((fw) => ({ task, fw })))
-    runs.forEach((r, i) => prepare(r.task, /** @type {'react' | 'qat'} */ (r.fw), join(batch, `${r.task}-${r.fw}`), { agentsMd, ports: { api: 4900 + (i % 50) * 2, dev: 5200 + (i % 50) * 2 } }))
-    writeFileSync(join(batch, 'manifest.json'), JSON.stringify({ label: o.label, model: o.model ?? o.label, agentsMd, prompt: PROMPT, prepared: new Date().toISOString(), runs: runs.map((r) => ({ ...r, dir: join(batch, `${r.task}-${r.fw}`) })) }, null, 2) + '\n')
-    console.log(`${o.label}: ${runs.length} run folders in ${batch}`)
+    if (o.tasks === 'ablation' && TASKS.length < 100) throw new Error(`the ablation's 20 tasks are chosen from all 100; ${TASKS.length} are written so far`)
+    // additive: runs already in the batch keep their folders (an agent may have worked there)
+    const file = join(batch, 'manifest.json')
+    const before = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')).runs : []
+    const has = new Set(before.map((/** @type {any} */ r) => `${r.task}/${r.fw}`))
+    const added = tasks.flatMap((task) => o.fw.split(',').map((fw) => ({ task, fw }))).filter((r) => !has.has(`${r.task}/${r.fw}`))
+    added.forEach((r, k) => { const i = before.length + k; prepare(r.task, /** @type {'react' | 'qat'} */ (r.fw), join(batch, `${r.task}-${r.fw}`), { agentsMd, ports: { api: 4900 + (i % 50) * 2, dev: 5200 + (i % 50) * 2 } }) })
+    const runs = [...before, ...added.map((r) => ({ ...r, dir: join(batch, `${r.task}-${r.fw}`) }))]
+    writeFileSync(file, JSON.stringify({ label: o.label, model: o.model ?? o.label, agentsMd, prompt: PROMPT, prepared: new Date().toISOString(), runs }, null, 2) + '\n')
+    console.log(`${o.label}: ${added.length} run folders added, ${runs.length} in ${batch}`)
   } else {
     const manifest = JSON.parse(readFileSync(join(batch, 'manifest.json'), 'utf8'))
     const meta = o.meta ? JSON.parse(readFileSync(o.meta, 'utf8')) : {}
@@ -59,7 +65,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const results = existsSync(outFile) ? JSON.parse(readFileSync(outFile, 'utf8')) : { label: o.label, model: manifest.model, agentsMd: manifest.agentsMd, prompt: manifest.prompt, runs: {} }
     Object.assign(results, o.model ? { model: o.model } : {})
     // three at a time: each is a dev server and a Chrome, and more load would fail tests by timing
-    const queue = manifest.runs.filter((r) => !results.runs[`${r.task}/${r.fw}`] && existsSync(r.dir))
+    // with --meta, only the runs whose session finished (a batch can be scored while it goes)
+    const queue = manifest.runs.filter((r) => !results.runs[`${r.task}/${r.fw}`] && existsSync(r.dir) && (!o.meta || meta[`${r.task}/${r.fw}`]))
     const worker = async () => {
       for (let r; (r = queue.shift()); ) {
         const key = `${r.task}/${r.fw}`
