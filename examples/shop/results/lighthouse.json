@@ -1,0 +1,28 @@
+{
+  "date": "2026-10-20T19:48:11.244Z",
+  "lighthouse": "13.5.0",
+  "profile": "Lighthouse default: mobile (Moto G Power emulation), simulated throttling (150 ms RTT, 1.6 Mbps, 4× CPU)",
+  "served": "qat preview of the server-rendered build, localhost",
+  "minimum": 98,
+  "pages": [
+    {
+      "route": "/",
+      "mode": "server",
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100,
+      "metrics": {
+        "FCP": "1.1 s",
+        "LCP": "1.2 s",
+        "TBT": "0 ms",
+        "CLS": "0.01",
+        "SI": "1.1 s"
+      },
+      "misses": [
+        "performance: first-contentful-paint (0.99)"
+      ]
+    }
+  ],
+  "pass": true
+}
