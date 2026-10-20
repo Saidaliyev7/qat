@@ -72,7 +72,12 @@ export interface InitOptions {
 
 export interface Env {
   all: Record<string, string>
+  /** what the browser gets inlined (build-time public variables, MODE, DEV, PROD) */
   client: Record<string, string | boolean>
+  /** public variables supplied at deploy time (`PUBLIC_X=runtime`) */
+  runtime: string[]
+  /** name → the file (or `process env QAT_PUBLIC_X`) it came from */
+  sources: Record<string, string>
   names: { public: string[]; private: string[] }
 }
 

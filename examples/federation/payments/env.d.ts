@@ -3,6 +3,7 @@ interface ImportMetaEnv {
   readonly MODE: string
   readonly DEV: boolean
   readonly PROD: boolean
+  readonly PUBLIC_PAYMENTS_KEY: string
 }
 interface ImportMeta {
   readonly env: ImportMetaEnv

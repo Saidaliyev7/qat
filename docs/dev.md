@@ -71,16 +71,23 @@ hot-swap inside the shell too: [Developing a remote](federation.md#developing-a-
 
 ## Env
 
-`.env`, `.env.local`, `.env.<mode>` and `.env.<mode>.local` (later files win; the mode is
-`development` in dev, `production` in compress, or `--mode`):
+Variables come from, highest first:
+
+```
+.env.<mode>.local > .env.<mode> > .env.local > .env > the process environment (QAT_PUBLIC_X)
+```
+
+The mode is `development` in `qat dev` and `production` in `qat compress`, or `--mode`:
 
 ```sh
 qat dev --mode staging
+qat compress --mode staging
 ```
 
 ```ini
 # .env
-PUBLIC_API_URL=https://api.example
+PUBLIC_TITLE=Shop
+PUBLIC_API_URL=runtime   # supplied at deploy time (below)
 DATABASE_URL=postgres://… # not public: never reaches the browser
 ```
 
@@ -88,11 +95,98 @@ DATABASE_URL=postgres://… # not public: never reaches the browser
 const res = await fetch(`${import.meta.env.PUBLIC_API_URL}/users`)
 ```
 
-- Only `PUBLIC_` variables reach the browser, as `import.meta.env.NAME`, plus `MODE`, `DEV` and
-  `PROD`. Reading another one in client code is a compile error (`QX-ENV-PRIVATE`), and so is a name
-  that no `.env` file defines (`QX-ENV-UNKNOWN`).
-- `env.d.ts` is written from the files, so `import.meta.env` is typed.
-- `qat compress` inlines the values and drops dead branches (`if (import.meta.env.DEV)`).
+- Only `PUBLIC_` variables reach the browser, as `import.meta.env.NAME`. Reading another one in
+  client code is a compile error (`QX-ENV-PRIVATE`), and so is a name that no `.env` file defines
+  (`QX-ENV-UNKNOWN`). `env.d.ts` is written from the files (by `qat dev` and `qat check`), so
+  `import.meta.env` is typed.
+- **Mode flags**: `MODE` is the mode's name; `DEV` and `PROD` follow the command, not the name —
+  `qat compress --mode staging` is `MODE === 'staging'`, `PROD === true`. `qat compress` inlines
+  build-time values and drops dead branches (`if (import.meta.env.DEV)`).
+- **CI**: a process variable `QAT_PUBLIC_X` gives `PUBLIC_X` when no file does (the prefix keeps
+  the machine's own environment out of the browser). `.env.local` and `.env.*.local` are for one
+  machine; `qat init` puts them in `.gitignore`.
+
+### Runtime variables: one build for every deployment
+
+`PUBLIC_X=runtime` marks `X` as supplied at deploy time. `qat compress` does not inline it: the
+page reads it, before any module runs, from one element of `dist/index.html`:
+
+```html
+<script type="application/json" id="qat-env">{}</script>
+```
+
+Fill it where you deploy, and the same `dist/` — the one you tested and audited, with identical
+file hashes and SRI integrity values — is promoted from staging to production unchanged. Only
+`index.html` differs, and only inside that element (it is JSON, not script, so a CSP with script
+hashes is unaffected). A runtime variable that is missing or empty at boot stops the app before
+it starts: a `QatEnvError` naming it, in the console and at the top of the page. `dist/env.json`
+lists every variable the build uses — build-time ones with their value and source file, runtime
+ones as `runtime` — to check a deployment against. In `qat dev`, the element is filled from the
+process environment (`QAT_PUBLIC_API_URL=http://localhost:3000 qat dev`).
+
+nginx, with `sub_filter`:
+
+```nginx
+location = /index.html {
+  sub_filter '<script type="application/json" id="qat-env">{}</script>'
+             '<script type="application/json" id="qat-env">{"PUBLIC_API_URL":"https://api.example"}</script>';
+  sub_filter_once on;
+  gzip_static off; # sub_filter needs the uncompressed file
+}
+```
+
+Docker, with an `envsubst` entrypoint (`nginx:alpine` has `envsubst`):
+
+```bash
+#!/bin/sh
+# docker-entrypoint.sh: fill #qat-env from the container's environment, then serve
+set -eu
+: "${PUBLIC_API_URL:?PUBLIC_API_URL must be set}"
+html=/usr/share/nginx/html/index.html
+[ -f "$html.in" ] || sed 's#id="qat-env">{}<#id="qat-env">{"PUBLIC_API_URL":"${PUBLIC_API_URL}"}<#' "$html" > "$html.in"
+envsubst '$PUBLIC_API_URL' < "$html.in" > "$html"
+exec nginx -g 'daemon off;'
+```
+
+(Values go into JSON as they are: one with `"`, `\` or `<` needs escaping, which the edge worker
+below does for you.)
+
+An edge worker (Cloudflare Workers, `HTMLRewriter`):
+
+```js
+export default {
+  async fetch(request, env) {
+    const res = await env.ASSETS.fetch(request)
+    if (!res.headers.get('content-type')?.startsWith('text/html')) return res
+    const values = JSON.stringify({ PUBLIC_API_URL: env.PUBLIC_API_URL }).replace(/</g, '\\u003c')
+    return new HTMLRewriter().on('script#qat-env', { element: (el) => el.setInnerContent(values) }).transform(res)
+  },
+}
+```
+
+The reader is the toolchain's inline bootstrap in `index.html` (a few hundred bytes, only in apps
+that have a runtime variable); nothing of it is in the runtime packages. A federation remote
+cannot have runtime variables — its shell passes values to it ([federation](federation.md#env)).
+
+### `qat env`
+
+```sh
+qat env
+qat env --mode production --build
+```
+
+prints every variable of a mode, its value and where it came from; non-public values are masked
+unless `--show`, and `--json` prints the rows as data:
+
+```
+qat env — mode production (qat compress); precedence: .env.production.local > .env.production > .env.local > .env > process env (QAT_PUBLIC_*)
+MODE            production            qat compress --mode production
+DEV             false                 qat compress --mode production
+PROD            true                  qat compress --mode production
+PUBLIC_TITLE    Production title      .env.production
+PUBLIC_API_URL  runtime               .env  (supplied at deploy time (#qat-env))
+DATABASE_URL    ••••••                .env  (not public: never reaches the browser)
+```
 
 ## Plugins
 

@@ -35,6 +35,8 @@ export interface Manifest {
   /** './routes' → its built file (relative to the manifest) */
   exposes: Record<string, string | Expose>
   shared?: Record<string, Shared>
+  /** names the remote expects from the shell's `env` (`qat check` reports a shell that lacks one) */
+  env?: string[]
 }
 
 /** a remote served by `qat dev` (its manifest in dev form) */
@@ -80,6 +82,12 @@ export interface FederateOptions {
    * is a switch, not a secret (it is in the page). Without this option overrides are ignored.
    */
   overrides?: { token?: string }
+  /**
+   * Values the shell gives its remotes (`{ PUBLIC_API_URL }`): a remote reads them with
+   * `inject(ShellEnv)`, never from its own `import.meta.env`. A `null` value is read from the
+   * page's runtime env (#qat-env).
+   */
+  env?: Record<string, unknown>
 }
 
 /** two parties need different majors of a singleton: lists each party and its version */
@@ -219,6 +227,8 @@ export async function federate(options: FederateOptions): Promise<{ remotes: Rec
   s.textContent = JSON.stringify(importMap)
   document.head.append(s)
   ;(globalThis as any).__qat_federation = remotes
+  const runtime = (globalThis as any).__qat_env ?? {}
+  ;(globalThis as any).__qat_shell_env = Object.freeze(Object.fromEntries(Object.entries(options.env ?? {}).map(([k, v]) => [k, v ?? runtime[k]])))
   for (const fw of new Set(Object.values(remotes).map((r) => r.framework ?? 'qat')))
     if (fw !== 'qat') {
       const bridge = await import(/* @vite-ignore */ '@qat/bridge-' + fw).catch((e) => {

@@ -8,6 +8,6 @@ export declare const to: {
 declare global {
   /** the app's internal links: `<a href>` takes one of these (or an external / hash / query URL) */
   interface QatRoutes {
-    href: `/`
+    href: `/` | `/pay` | `/pay/${string}` | `/account` | `/account/${string}`
   }
 }

@@ -12,10 +12,15 @@ export default function Shell() {
       <main>
         <qat-outlet />
       </main>
+      <footer class="build">{import.meta.env.PUBLIC_SHELL_BUILD}</footer>
     </div>
   )
 }
 
 <style>
 header { display: flex; gap: 1rem; align-items: center; }
+.shell { font-family: system-ui, sans-serif; }
+.who { margin-left: auto; }
+.switch { font: inherit; }
+.build { color: #888; font-size: 0.75rem; }
 </style>

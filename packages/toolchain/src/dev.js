@@ -5,8 +5,8 @@ import { existsSync, readFileSync, statSync, watch } from 'node:fs'
 import { createServer, request } from 'node:http'
 import { extname, join, normalize, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { loadEnv, writeEnvTypes } from './env.js'
-import { bootCode, bootHTML, devManifest, readFederation, sharedPackages } from './federation.js'
+import { envBootHTML, loadEnv, writeEnvTypes } from './env.js'
+import { bootCode, bootHTML, devManifest, readFederation, sharedPackages, shellEnv } from './federation.js'
 import { importMap, moduleFile, scanPackages } from './modules.js'
 import { TransformError, createTransformer, envPrelude, isModule } from './transform.js'
 
@@ -32,7 +32,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   root = resolve(root)
   // (--remote overrides win over PUBLIC_QAT_REMOTE_* from the .env files)
   const withRemotes = (/** @type {any} */ e) => (Object.assign(e.client, remoteVars(remotes)), e.names.public.push(...Object.keys(remoteVars(remotes)).filter((k) => !e.names.public.includes(k))), e)
-  let env = withRemotes(loadEnv(root, mode))
+  let env = withRemotes(loadEnv(root, mode, { command: 'serve' }))
   writeEnvTypes(root, env)
   const pkgs = scanPackages(root)
   const map = await importMap(root, pkgs)
@@ -50,7 +50,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   /** @type {any} */ let hot
   // file changes → HMR messages (or full reloads), see hmr.js
   const { createHMR } = await import('./hmr.js')
-  hot = createHMR({ root, tx, send: (/** @type {any} */ m) => send(m), hmr, name: () => fed?.name ?? null, reloadEnv: () => ((env = withRemotes(loadEnv(root, mode))), writeEnvTypes(root, env), tx.setEnv(env)) })
+  hot = createHMR({ root, tx, send: (/** @type {any} */ m) => send(m), hmr, name: () => fed?.name ?? null, reloadEnv: () => ((env = withRemotes(loadEnv(root, mode, { command: 'serve' }))), writeEnvTypes(root, env), tx.setEnv(env)) })
   const send = (/** @type {any} */ msg) => {
     const data = JSON.stringify(msg)
     for (const c of clients) c.send(data)
@@ -86,7 +86,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       if (path.startsWith('/@modules/')) {
         const f = moduleFile(pkgs, path)
         if (!f || !existsSync(f)) return notFound(res)
-        return send200(res, extname(f), extname(f) === '.js' || extname(f) === '.mjs' ? envPrelude(readFileSync(f, 'utf8'), env.client) : readFileSync(f))
+        return send200(res, extname(f), extname(f) === '.js' || extname(f) === '.mjs' ? envPrelude(readFileSync(f, 'utf8'), env.client, env.runtime) : readFileSync(f))
       }
       const file = normalize(join(root, path))
       if (!file.startsWith(root)) return notFound(res)
@@ -106,7 +106,17 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       // a federated shell: the boot runs before the app's modules (the shared packages are in the map above)
       if (fed && Object.keys(fed.remotes).length) {
         const shared = Object.fromEntries(sharedPackages(root, fed).map((/** @type {any} */ p) => [p.name, { version: p.version, imports: {} }]))
-        page = bootHTML(page, { code: (boot ??= await bootCode(root, { env: env.client })), options: { name: fed.name, remotes: fed.remotes, shared, ...(fed.overrides ? { overrides: fed.overrides } : {}) } })
+        page = bootHTML(page, { code: (boot ??= await bootCode(root, { env: env.client })), options: { name: fed.name, remotes: fed.remotes, shared, env: shellEnv(fed, env), ...(fed.overrides ? { overrides: fed.overrides } : {}) } })
+      }
+      // runtime variables in dev: the same bootstrap, filled from the process environment (QAT_PUBLIC_X or PUBLIC_X)
+      if (env.runtime.length) {
+        /** @type {Record<string, string>} */
+        const filled = {}
+        for (const k of env.runtime) {
+          const v = process.env['QAT_' + k] ?? process.env[k]
+          if (v !== undefined && v !== 'runtime') filled[k] = v
+        }
+        page = envBootHTML(page, env, { filled, loader: !(fed && Object.keys(fed.remotes).length) })
       }
       return send200(res, '.html', await plugins.html(page, path))
     } catch (e) {

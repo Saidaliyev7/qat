@@ -168,6 +168,9 @@ importers:
 
   examples/federation/payments:
     dependencies:
+      '@qat/federate':
+        specifier: workspace:*
+        version: link:../../../packages/federate
       '@qat/router':
         specifier: workspace:*
         version: link:../../../packages/router

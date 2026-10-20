@@ -6,8 +6,8 @@ import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { basename, dirname, extname, join, relative, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
-import { loadEnv } from './env.js'
-import { bootCode, bootHTML, buildShared, compressReact, federateBuilt, isShared, manifest as fedManifest, readFederation, sharedPackages } from './federation.js'
+import { envBootHTML, envManifest, loadEnv } from './env.js'
+import { bootCode, bootHTML, buildShared, compressReact, federateBuilt, shellEnv, isShared, manifest as fedManifest, readFederation, sharedPackages } from './federation.js'
 
 const hash8 = (/** @type {any} */ s) => createHash('sha256').update(s).digest('base64url').slice(0, 8)
 const ASSET = /\.(svg|png|jpe?g|gif|webp|avif|woff2?|ttf|ico|txt)$/
@@ -27,7 +27,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   const t0 = performance.now()
   root = resolve(root)
   const outDir = resolve(root, out)
-  const env = loadEnv(root, mode)
+  const env = loadEnv(root, mode, { command: 'build' })
   const { compile, compileRoutes, checkEnv } = await import('@qat/compiler')
   const { css: processCSS, finish: finish0, preprocessStyle: preprocess } = await import('./css.js')
   const finishCSS = (/** @type {string} */ text) => finish0(text, root)
@@ -107,8 +107,10 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   rmSync(outDir, { recursive: true, force: true })
   const { rolldown } = await import('rolldown')
   /** @type {Record<string, string>} */
-  const define = { 'import.meta.env': JSON.stringify(env.client) }
+  // build-time values inlined; runtime ones (and the whole object) read from the page (#qat-env)
+  const define = { 'import.meta.env': env.runtime.length ? 'globalThis.__qat_env' : JSON.stringify(env.client) }
   for (const [k, v] of Object.entries(env.client)) define['import.meta.env.' + k] = JSON.stringify(v)
+  for (const k of env.runtime) define['import.meta.env.' + k] = 'globalThis.__qat_env.' + k
   const bundle = await rolldown({
     input,
     cwd: root,
@@ -180,9 +182,12 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   }
   if (boot) {
     const own = Object.fromEntries(Object.entries(sharedFiles).map(([n, s]) => [n, { ...s, imports: Object.fromEntries(Object.entries(s.imports).map(([k, v]) => [k, '/' + v])) }]))
-    page = bootHTML(page, { code: await bootCode(root), options: { name: fed.name, remotes: fed.remotes, shared: own, ...(fed.overrides ? { overrides: fed.overrides } : {}) } })
+    page = bootHTML(page, { code: await bootCode(root), options: { name: fed.name, remotes: fed.remotes, shared: own, env: shellEnv(fed, env), ...(fed.overrides ? { overrides: fed.overrides } : {}) } })
   }
+  if (html && env.runtime.length) page = envBootHTML(page, env, { loader: !boot })
   if (html) writeFileSync(join(outDir, 'index.html'), await user.html(page, '/'))
+  // every variable the browser sees, and where it comes from (deploy tooling fills the runtime ones)
+  writeFileSync(join(outDir, 'env.json'), JSON.stringify(envManifest(env), null, 2) + '\n')
   writeFileSync(join(outDir, 'manifest.json'), JSON.stringify(manifest, null, 2))
   // public/ is copied as it is
   if (existsSync(join(root, 'public'))) copyDir(join(root, 'public'), outDir)

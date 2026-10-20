@@ -16,3 +16,8 @@ export default function Home() {
     </section>
   )
 }
+
+<style>
+.home { padding: 1rem 0; }
+.stars, .ng-stars { color: #555; }
+</style>

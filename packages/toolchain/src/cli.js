@@ -1,5 +1,5 @@
 // The `qat` command. Phase 2b: `check` (compiler + TypeScript), `dts`, `lsp`; the rest arrive in Phase 4.
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { check, toJSON } from '@qat/compiler'
 
@@ -42,6 +42,8 @@ const USAGE = `usage: qat <command>
           the production build (Rolldown): route chunks, hashes, extracted CSS, a preload manifest
   preview [dir] [--port 4173]
           serve dist/ as it will be deployed
+  env [dir] [--mode development] [--build] [--show] [--json]
+          every variable, its value (secrets masked unless --show) and the file it came from
   init [dir] [--shell | --remote <name>]
           a new app with no config file; --shell / --remote add qat.federate.js (federation)
   federate [dir] [--out dist] [--mode production]
@@ -68,6 +70,7 @@ const COMMANDS = {
   preview: { values: ['--out', '--port'], flags: [] },
   init: { values: ['--remote'], flags: ['--shell'] },
   migrate: { values: ['--to'], flags: ['--audit', '--json', '--dry', '--write-package'] },
+  env: { values: ['--mode'], flags: ['--show', '--json', '--build'] },
 }
 
 /**
@@ -125,6 +128,11 @@ export async function main(args) {
     const { compress } = await import('./compress.js')
     const sm = a.flag('--sourcemap') ? (opt('--sourcemap') === 'hidden' ? 'hidden' : true) : false
     await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze') })
+    return 0
+  }
+  if (cmd === 'env') {
+    const { printEnv } = await import('./env.js')
+    printEnv(dir, { mode: opt('--mode') ?? (a.flag('--build') ? 'production' : 'development'), build: a.flag('--build'), show: a.flag('--show'), json: a.flag('--json') })
     return 0
   }
   if (cmd === 'init') {
@@ -187,6 +195,9 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest) 
   const json = rest.includes('--json')
   let diagnostics
   let count
+  // import.meta.env is typed from the .env files as they are now (env.d.ts, as qat dev writes it)
+  const { loadEnv, writeEnvTypes } = await import('./env.js')
+  if (existsSync(join(dir, 'package.json'))) writeEnvTypes(dir, loadEnv(dir, 'development', { command: 'serve' }))
   if (rest.includes('--no-types')) {
     /** @type {Record<string, any>} */
     const sources = {}
@@ -198,6 +209,9 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest) 
     diagnostics = await checkAll(dir, { lint: lintConfig(dir) })
     count = files(dir).length
   }
+  // a federation shell: what its remotes expect from it
+  const { checkFederationEnv } = await import('./federation.js')
+  diagnostics = [...diagnostics, ...(await checkFederationEnv(dir))]
   if (json) console.log(JSON.stringify(diagnostics.map(toJSON), null, 2))
   else {
     for (const d of diagnostics) console.log(`${d.file}:${d.line}:${d.col} ${d.severity} ${d.code} ${d.message}${d.fix ? `\n  fix: ${d.fix.message}` : ''}`)

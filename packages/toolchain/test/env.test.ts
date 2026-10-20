@@ -1,0 +1,186 @@
+// Env across builds and deployments (Phase 5 item 8): precedence (files > process env), mode flags,
+// runtime variables filled at deploy time (#qat-env) under qat preview, the boot error for a
+// missing one, `qat env`. (A non-PUBLIC_ reference is a compile error: dev.test.ts, QX-ENV-PRIVATE.)
+import { execFileSync } from 'node:child_process'
+import { createServer } from 'node:http'
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { chromium } from 'playwright-core'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { compress } from '../src/compress.js'
+import { dev } from '../src/dev.js'
+import { loadEnv } from '../src/env.js'
+import { checkFederationEnv } from '../src/federation.js'
+import { preview } from '../src/preview.js'
+
+const root = join(process.cwd(), 'packages/toolchain/test/.out/env-app')
+const bin = join(process.cwd(), 'packages/toolchain/bin/qat.js')
+const write = (f: string, text: string) => (mkdirSync(dirname(join(root, f)), { recursive: true }), writeFileSync(join(root, f), text))
+
+beforeAll(() => {
+  rmSync(root, { recursive: true, force: true })
+  write('package.json', JSON.stringify({ name: 'env-app', private: true, type: 'module', dependencies: { qat: '*' } }))
+  write('.env', 'PUBLIC_TITLE=Base title\nPUBLIC_API_URL=runtime\nPUBLIC_LEVEL=env\nDATABASE_URL=postgres://secret@db\n')
+  write('.env.local', 'PUBLIC_LEVEL=env.local\n')
+  write('.env.production', 'PUBLIC_TITLE=Production title\nPUBLIC_LEVEL=env.production\n')
+  write('.env.production.local', 'PUBLIC_LEVEL=env.production.local\n')
+  write('index.html', '<!doctype html><html><head><title>env</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>')
+  write('src/main.js', "import { render } from 'qat'\nimport App from './app.qx'\nrender(App, document.getElementById('app'))\n")
+  write('src/app.qx', 'export default function App() {\n  return <p><b class="title">{import.meta.env.PUBLIC_TITLE}</b> <i class="api">{import.meta.env.PUBLIC_API_URL}</i> <u class="mode">{import.meta.env.MODE} {String(import.meta.env.PROD)}</u></p>\n}\n')
+})
+
+describe('precedence', () => {
+  it('.env.<mode>.local > .env.<mode> > .env.local > .env > process env (QAT_PUBLIC_*)', () => {
+    const env = (mode: string, processEnv = {}) => loadEnv(root, mode, { command: 'build', processEnv })
+    expect(env('production').client.PUBLIC_LEVEL).toBe('env.production.local')
+    expect(env('staging').client.PUBLIC_LEVEL).toBe('env.local')
+    rmSync(join(root, '.env.local'))
+    expect(env('staging').client.PUBLIC_LEVEL).toBe('env')
+    // the process environment only fills what no file gives
+    expect(env('staging', { QAT_PUBLIC_LEVEL: 'ci', QAT_PUBLIC_REGION: 'eu', PUBLIC_IGNORED: 'x', QAT_SECRET: 'no' }).client).toMatchObject({ PUBLIC_LEVEL: 'env', PUBLIC_REGION: 'eu' })
+    expect(env('staging', { QAT_PUBLIC_REGION: 'eu' }).sources.PUBLIC_REGION).toBe('process env QAT_PUBLIC_REGION')
+    expect(env('staging', { PUBLIC_IGNORED: 'x' }).client.PUBLIC_IGNORED).toBeUndefined()
+    write('.env.local', 'PUBLIC_LEVEL=env.local\n')
+  })
+
+  it('mode flags follow the command: compress --mode staging is MODE staging, PROD true; dev is DEV', () => {
+    expect(loadEnv(root, 'staging', { command: 'build' }).client).toMatchObject({ MODE: 'staging', PROD: true, DEV: false })
+    expect(loadEnv(root, 'staging', { command: 'serve' }).client).toMatchObject({ MODE: 'staging', PROD: false, DEV: true })
+  })
+
+  it('a runtime variable is public, typed, and not a value', () => {
+    const env = loadEnv(root, 'production', { command: 'build' })
+    expect(env.runtime).toEqual(['PUBLIC_API_URL'])
+    expect(env.client.PUBLIC_API_URL).toBeUndefined()
+    expect(env.names.public).toContain('PUBLIC_API_URL')
+  })
+})
+
+describe('runtime variables: one build, filled at deploy time', () => {
+  let out: string
+  let server: Awaited<ReturnType<typeof preview>> | undefined
+  const browserTest = async (fill: Record<string, string> | null, check: (page: any) => Promise<void>) => {
+    const html = readFileSync(join(out, 'index.html'), 'utf8')
+    try {
+      if (fill) writeFileSync(join(out, 'index.html'), html.replace('<script type="application/json" id="qat-env">{}</script>', `<script type="application/json" id="qat-env">${JSON.stringify(fill)}</script>`))
+      server = await preview({ root, port: 0, log: null })
+      const browser = await chromium.launch({ channel: 'chrome' })
+      try {
+        await check(await browser.newPage())
+      } finally {
+        await browser.close()
+      }
+    } finally {
+      await server?.close()
+      writeFileSync(join(out, 'index.html'), html)
+    }
+  }
+  beforeAll(async () => {
+    out = (await compress({ root, log: null })).outDir
+  }, 30_000)
+  afterAll(() => server?.close())
+
+  it('compress inlines the build-time variables and leaves the runtime one to the page', () => {
+    const js = readdirSync(join(out, 'assets')).filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(out, 'assets', f), 'utf8'))
+    const all = readFileSync(join(out, 'index.html'), 'utf8') + js.join('\n')
+    expect(all).toContain('Production title')
+    expect(all).toContain('globalThis.__qat_env.PUBLIC_API_URL')
+    expect(all).not.toContain('postgres://secret')
+    expect(readFileSync(join(out, 'index.html'), 'utf8')).toContain('<script type="application/json" id="qat-env">{}</script>')
+  })
+
+  it('dist/env.json lists every variable with its source, runtime ones as runtime', () => {
+    expect(JSON.parse(readFileSync(join(out, 'env.json'), 'utf8'))).toEqual({
+      MODE: { source: 'qat compress --mode production', value: 'production' },
+      DEV: { source: 'qat compress --mode production', value: false },
+      PROD: { source: 'qat compress --mode production', value: true },
+      PUBLIC_TITLE: { source: '.env.production', value: 'Production title' },
+      PUBLIC_LEVEL: { source: '.env.production.local', value: 'env.production.local' },
+      PUBLIC_API_URL: { source: 'runtime' },
+    })
+  })
+
+  it('under qat preview with #qat-env filled: both read identically through import.meta.env', async () => {
+    await browserTest({ PUBLIC_API_URL: 'https://api.staging.example' }, async (page) => {
+      await page.goto(server!.url + '/')
+      await page.locator('.title').waitFor()
+      expect(await page.locator('.title').textContent()).toBe('Production title')
+      expect(await page.locator('.api').textContent()).toBe('https://api.staging.example')
+      expect(await page.locator('.mode').textContent()).toBe('production true')
+    })
+  }, 30_000)
+
+  it('a runtime variable missing at boot: QatEnvError naming it, and the app does not start', async () => {
+    await browserTest(null, async (page) => {
+      const errors: string[] = []
+      page.on('console', (m: any) => m.type() === 'error' && errors.push(m.text()))
+      await page.goto(server!.url + '/')
+      await page.locator('[data-qat-env-error]').waitFor()
+      expect(await page.locator('[data-qat-env-error]').textContent()).toBe('qat env: runtime variable PUBLIC_API_URL not set: fill #qat-env when deploying (docs/dev.md#env)')
+      expect(await page.locator('#app').innerHTML()).toBe('')
+      expect(errors.join('\n')).toContain('QatEnvError')
+    })
+  }, 30_000)
+})
+
+describe('qat dev with runtime variables', () => {
+  it('fills #qat-env from the process environment (QAT_PUBLIC_X)', async () => {
+    process.env.QAT_PUBLIC_API_URL = 'http://localhost:3000'
+    const s = await dev({ root, port: 0, log: null })
+    try {
+      const html = await (await fetch(s.url + '/')).text()
+      expect(html).toContain('<script type="application/json" id="qat-env">{"PUBLIC_API_URL":"http://localhost:3000"}</script>')
+      expect(await (await fetch(s.url + '/src/app.qx')).text()).toContain('import.meta.env = globalThis.__qat_env || {')
+    } finally {
+      delete process.env.QAT_PUBLIC_API_URL
+      await s.close()
+    }
+  })
+})
+
+describe('a remote cannot have runtime variables', () => {
+  it('the error names them and says how values reach a remote', async () => {
+    write('qat.federate.js', "export default { name: 'envremote', exposes: { './x': './src/main.js' } }\n")
+    try {
+      await expect(compress({ root, log: null })).rejects.toThrow(/a remote cannot have runtime variables \(PUBLIC_API_URL\): the shell passes values with federate\(\{ env \}\)/)
+    } finally {
+      rmSync(join(root, 'qat.federate.js'))
+    }
+  })
+})
+
+describe('qat check on a shell: what its remotes expect from it', () => {
+  it('QX-FEDERATION-ENV for a name a remote expects that the shell does not pass', async () => {
+    const shell = join(root, '../env-shell')
+    mkdirSync(shell, { recursive: true })
+    const server = createServer((_, res) => res.end(JSON.stringify({ name: 'payments', exposes: {}, shared: {}, env: ['PUBLIC_API_URL', 'PUBLIC_REGION'] })))
+    await new Promise<void>((r) => server.listen(0, r))
+    const url = `http://localhost:${(server.address() as any).port}/qat.json`
+    try {
+      writeFileSync(join(shell, '.env'), 'PUBLIC_API_URL=https://api.example\n')
+      writeFileSync(join(shell, 'qat.federate.js'), `export default { name: 'shop', remotes: { payments: '${url}' }, env: ['PUBLIC_API_URL'] }\n`)
+      expect((await checkFederationEnv(shell)).map((d) => [d.code, d.message])).toEqual([['QX-FEDERATION-ENV', 'remote payments expects PUBLIC_REGION from the shell: add it to env in qat.federate.js (env: ["PUBLIC_REGION"])']])
+      writeFileSync(join(shell, 'qat.federate.js'), `export default { name: 'shop', remotes: { payments: '${url}' }, env: ['PUBLIC_API_URL', 'PUBLIC_REGION'] }\n`)
+      expect(await checkFederationEnv(shell)).toEqual([])
+    } finally {
+      server.close()
+    }
+  })
+})
+
+describe('qat env', () => {
+  it('prints every variable, its value (secrets masked) and its source', () => {
+    const out = execFileSync(process.execPath, [bin, 'env', root, '--mode', 'production', '--build'], { encoding: 'utf8', env: { ...process.env, QAT_PUBLIC_CI: '1' } })
+    expect(out).toBe(`qat env — mode production (qat compress); precedence: .env.production.local > .env.production > .env.local > .env > process env (QAT_PUBLIC_*)
+MODE            production            qat compress --mode production
+DEV             false                 qat compress --mode production
+PROD            true                  qat compress --mode production
+PUBLIC_CI       1                     process env QAT_PUBLIC_CI
+PUBLIC_TITLE    Production title      .env.production
+PUBLIC_LEVEL    env.production.local  .env.production.local
+PUBLIC_API_URL  runtime               .env  (supplied at deploy time (#qat-env))
+DATABASE_URL    ••••••                .env  (not public: never reaches the browser)
+`)
+    expect(execFileSync(process.execPath, [bin, 'env', root, '--show'], { encoding: 'utf8' })).toContain('postgres://secret@db')
+  })
+})

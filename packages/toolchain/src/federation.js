@@ -22,7 +22,7 @@ import { entriesOf, packageDir } from './modules.js'
 /**
  * qat.federate.js, or null (re-read on every call: dev reloads when it changes)
  * @param {string} root
- * @param {{ all: Record<string, string>, client: Record<string, any> }} [env]
+ * @param {{ all: Record<string, string>, client: Record<string, any>, runtime?: string[] }} [env]
  * @returns {Promise<any>}
  */
 export async function readFederation(root, env = { all: {}, client: {} }) {
@@ -32,7 +32,9 @@ export async function readFederation(root, env = { all: {}, client: {} }) {
   // a function gets the env: `({ env }) => ({ …, overrides: { token: env.PUBLIC_QAT_OVERRIDE_TOKEN } })`
   if (typeof cfg === 'function') cfg = await cfg({ env: { ...env.all, ...env.client }, mode: env.client.MODE })
   if (!cfg?.name || !/^[a-z][a-z0-9-]*$/.test(cfg.name)) throw new Error(`qat.federate.js: \`name\` must be a lowercase identifier (it becomes the import prefix: ${cfg?.name}/…)`)
-  return { framework: 'qat', exposes: {}, remotes: {}, shared: [], ...cfg }
+  // a remote has no page of its own: what it needs from the deployment comes from the shell (federate({ env }))
+  if (Object.keys(cfg.exposes ?? {}).length && env.runtime?.length) throw new Error(`qat.federate.js: a remote cannot have runtime variables (${env.runtime.join(', ')}): the shell passes values with federate({ env }) and the remote reads them with inject(ShellEnv)`)
+  return { framework: 'qat', exposes: {}, remotes: {}, shared: [], env: [], ...cfg }
 }
 
 /** the packages a party shares: qat, every @qat/* dependency (forced singletons, B7), and `shared` */
@@ -116,7 +118,7 @@ export async function bootCode(/** @type {string} */ root, { env = null } = {}) 
 export function bootHTML(/** @type {string} */ html, /** @type {any} */ { code, options, entries }) {
   const scripts = [...html.matchAll(/<script\b[^>]*type=["']module["'][^>]*src=["']([^"']+)["'][^>]*><\/script>\s*/gi)]
   // in document order, one after the other (the dev client first: packages look for it)
-  const imports = (entries ?? scripts.map((m) => m[1])).reduce((/** @type {any} */ chain, /** @type {any} */ src) => `${chain}.then(function(){return import(${JSON.stringify(src)})})`, '')
+  const imports = (entries ?? scripts.map((m) => m[1])).reduce((/** @type {any} */ chain, /** @type {any} */ src) => `${chain}.then(function(){return import(${JSON.stringify(src)})})`, '.then(function(){if(globalThis.__qat_env_error)throw globalThis.__qat_env_error})') // (a runtime env error stops the boot)
   const boot = `<script>${code}\n__qatFederate.federate(${JSON.stringify(options)})${imports}.catch(function(e){console.error(e);document.body.insertAdjacentHTML('afterbegin','<pre data-qat-federation-error style="color:#b00;white-space:pre-wrap">'+String(e&&e.message||e).replace(/</g,'&lt;')+'</pre>')})</script>`
   for (const m of scripts) html = html.replace(m[0], '')
   return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, boot + '\n</head>') : boot + html
@@ -134,7 +136,48 @@ export function devManifest(/** @type {string} */ root, /** @type {any} */ cfg, 
 
 /** qat.json */
 export function manifest(/** @type {any} */ cfg, /** @type {any} */ { exposes, shared }) {
-  return { name: cfg.name, framework: cfg.framework, exposes, shared: cfg.framework === 'qat' ? shared : {} }
+  return { name: cfg.name, framework: cfg.framework, exposes, shared: cfg.framework === 'qat' ? shared : {}, ...(cfg.env?.length && !Object.keys(cfg.remotes ?? {}).length ? { env: cfg.env } : {}) }
+}
+
+/**
+ * What a shell gives its remotes (`env: ['PUBLIC_API_URL']` in its qat.federate.js): each name's
+ * build-time value, or null for a runtime one (federate() reads it from #qat-env at boot).
+ */
+export function shellEnv(/** @type {any} */ cfg, /** @type {import('./types').Env} */ env) {
+  /** @type {Record<string, unknown>} */
+  const out = {}
+  for (const k of cfg.env ?? []) {
+    if (!k.startsWith('PUBLIC_')) throw new Error(`qat.federate.js: env ${k}: only PUBLIC_ variables can be given to remotes`)
+    if (!(k in env.client) && !env.runtime.includes(k)) throw new Error(`qat.federate.js: env ${k} is not defined by any .env file`)
+    out[k] = k in env.client ? env.client[k] : null
+  }
+  return out
+}
+
+/**
+ * `qat check` on a shell: a remote's qat.json names what it expects from the shell (`env`); one
+ * the shell does not give is an error. Remotes that cannot be reached are a warning.
+ * @returns {Promise<import('@qat/compiler').Diagnostic[]>}
+ */
+export async function checkFederationEnv(/** @type {string} */ root) {
+  const cfg = await readFederation(root)
+  /** @type {any[]} */
+  const out = []
+  if (!cfg || !Object.keys(cfg.remotes).length) return out
+  const given = new Set(cfg.env ?? [])
+  const at = { file: 'qat.federate.js', line: 1, col: 1, endLine: 1, endCol: 1, start: 0, end: 0 }
+  for (const [name, url] of Object.entries(cfg.remotes)) {
+    let m
+    try {
+      const r = await fetch(String(url), { signal: AbortSignal.timeout(2000) })
+      m = await r.json()
+    } catch (e) {
+      out.push({ ...at, code: 'QX-FEDERATION-UNREACHABLE', severity: 'warning', message: `remote ${name} (${url}) did not answer: what it expects from the shell is not checked` })
+      continue
+    }
+    for (const k of m.env ?? []) if (!given.has(k)) out.push({ ...at, code: 'QX-FEDERATION-ENV', severity: 'error', message: `remote ${name} expects ${k} from the shell: add it to env in qat.federate.js (env: [${JSON.stringify(k)}])` })
+  }
+  return out
 }
 
 export const relativeTo = (/** @type {string} */ root, /** @type {any} */ f) => relative(root, f)

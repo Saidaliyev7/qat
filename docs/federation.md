@@ -80,6 +80,49 @@ exposed module loads with `expose('payments', './receipt')`.
 A remote that is down does not stop the shell: its routes fail where they are used, through the
 router's `catch`.
 
+## Env
+
+Each app's `import.meta.env` is its own: a remote's build inlines its own `.env` files, and
+nothing of the shell's env reaches it. What a remote needs from the deployment, the shell passes
+by name:
+
+```js
+// shell/qat.federate.js
+export default {
+  name: 'shop',
+  remotes: { payments: 'https://pay.example/qat.json' },
+  env: ['PUBLIC_API_URL'],
+}
+```
+
+```js
+// payments/qat.federate.js
+export default {
+  name: 'payments',
+  exposes: { './routes': './src/routes.js' },
+  env: ['PUBLIC_API_URL'], // what it expects from the shell: recorded in its qat.json
+}
+```
+
+```jsx
+// payments/src/pages/checkout.qx
+import { ShellEnv, type ShellEnvValues } from '@qat/federate'
+
+export default function Checkout() {
+  const shell = inject<ShellEnvValues>(ShellEnv)
+  return <p>API {shell.PUBLIC_API_URL}, key {import.meta.env.PUBLIC_PAYMENTS_KEY}</p>
+}
+```
+
+- `env` in the shell's `qat.federate.js` (passed to `federate({ env })` by the inline boot) lists
+  the only names its remotes see, as `inject(ShellEnv)` below a `remote()` route. A name the shell
+  marks `runtime` is passed too: the boot reads it from the page's `#qat-env`
+  ([runtime variables](dev.md#runtime-variables-one-build-for-every-deployment)).
+- A remote cannot have runtime variables of its own (it has no page; `qat compress` says so).
+- `qat check` on a shell fetches each remote's `qat.json` and reports a name the remote expects
+  that the shell does not pass (`QX-FEDERATION-ENV`, an error); a remote it cannot reach is a
+  warning.
+
 ## Shared packages and versions (B7)
 
 - `qat` and every `@qat/*` package are **singletons**, always: all apps' versions must share a

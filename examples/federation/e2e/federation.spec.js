@@ -79,3 +79,24 @@ test('a shell signal is reactive inside the Qat remote (no re-mount); the remote
   await expect(page.locator('.receipt h1')).toHaveText('Receipt 7')
   await expect(page).toHaveURL('/pay/7')
 })
+
+test('env isolation: a remote reads only what the shell passes (ShellEnv) plus its own; neither build holds the other’s values', async ({ page, request }) => {
+  await page.goto('/pay')
+  await expect(page.locator('.checkout .api')).toHaveText('https://api.shop.example') // the shell's, passed with env: [...]
+  await expect(page.locator('.checkout .key')).toHaveText('pk_test_payments_51') // the remote's own .env
+  await expect(page.locator('footer.build')).toHaveText('shell-build-7f3a') // the shell's own
+  // what the remote was given is exactly the passed names
+  expect(await page.evaluate(() => globalThis.__qat_shell_env)).toEqual({ PUBLIC_API_URL: 'https://api.shop.example' })
+  // qat.json records what the remote expects
+  expect((await (await request.get('http://localhost:4301/qat.json')).json()).env).toEqual(['PUBLIC_API_URL'])
+  // no value crosses a build: every script the page loaded, by origin
+  const scripts = await page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.endsWith('.js')))
+  const text = async (origin) => (await Promise.all(scripts.filter((s) => s.startsWith(origin)).map(async (s) => (await request.get(s)).text()))).join('\n')
+  const remote = await text('http://localhost:4301')
+  const shell = (await text('http://localhost:4300')) + (await (await request.get('/')).text())
+  expect(remote).toContain('pk_test_payments_51')
+  expect(remote).not.toContain('shell-build-7f3a')
+  expect(remote).not.toContain('api.shop.example')
+  expect(shell).toContain('shell-build-7f3a')
+  expect(shell).not.toContain('pk_test_payments_51')
+})

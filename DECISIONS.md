@@ -967,3 +967,44 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   (`qat init --shell my-app` = `qat init my-app --shell`; `--shell` takes a URL only for `dev`);
   `--sourcemap` takes `hidden` only; repeatable options; `--name=value`; an option a command does
   not take, a missing value or two directories exit 2 with a message. `test/args.test.ts`.
+
+## 2026-10-20 · Phase 5 env across builds and deployments (source: the owner's Phase 5 message, item 8)
+
+- **D108 — Runtime variables: `PUBLIC_X=runtime`, read from `#qat-env` by an inline bootstrap.**
+  `qat compress` defines `import.meta.env.X` as `globalThis.__qat_env.X` for runtime names and
+  inlines the rest; `dist/index.html` carries `<script type="application/json" id="qat-env">{}</script>`
+  and a fixed inline script that parses it into `globalThis.__qat_env` (build-time values plus
+  runtime ones) before the entry is imported. A missing or empty runtime variable is a
+  `QatEnvError` naming it: logged, shown in `<pre data-qat-env-error>`, and the entry is not
+  imported (the federation boot rethrows it before importing the shell's entry). Where the reader
+  lives: **in the toolchain-injected bootstrap**, only in apps that declare a runtime variable —
+  0 B in core (4,138 B, unchanged). Why: one audited artifact; the deploy edits only the JSON
+  element, so asset hashes, SRI values and a CSP's script hashes stay identical across
+  environments. `dist/env.json` lists every variable with its source (runtime ones as `runtime`).
+  Deploy recipes in docs/dev.md: nginx `sub_filter`, a Docker `envsubst` entrypoint, an edge
+  worker (`HTMLRewriter`). In `qat dev`, the element is filled from `QAT_X` / `X` in the process
+  environment.
+- **D109 — Precedence `.env.<mode>.local > .env.<mode> > .env.local > .env > process env`.**
+  The process environment contributes only `QAT_PUBLIC_X` → `PUBLIC_X` (the prefix keeps a CI
+  machine's own variables out of the browser) and is the lowest layer, so a committed file is
+  never silently overridden by the machine; `qat env` shows which source won. `qat init` adds
+  `.env.local` and `.env.*.local` to `.gitignore`.
+- **D110 — Mode flags follow the command.** `MODE` is the mode name; `DEV` is `qat dev`, `PROD`
+  is `qat compress`, whatever the mode is called (`qat compress --mode staging` → `PROD: true`),
+  typed in `env.d.ts`. `qat check` now writes `env.d.ts` too, so `import.meta.env` types match the
+  files without a `qat dev` run first.
+- **D111 — Federation env isolation, explicit passing.** Each app's `import.meta.env` is its own
+  build's. A shell lists the names its remotes may read (`env: ['PUBLIC_API_URL']` in
+  `qat.federate.js`; only `PUBLIC_` names defined by its files); the boot freezes them into
+  `globalThis.__qat_shell_env` (a runtime one read from `#qat-env`), and `remote()`'s outlet
+  provides it as `ShellEnv` (`Symbol.for('qat.shell-env')`, so a remote's own copy of
+  `@qat/federate` names the same token; `ShellEnvValues` types it). `@qat/federate` 1,891 B of
+  2 kB. A remote's `env: [...]` is recorded in its `qat.json`; `qat check` on a shell fetches each
+  remote's manifest and reports `QX-FEDERATION-ENV` (error) for a name not passed,
+  `QX-FEDERATION-UNREACHABLE` (warning) for a remote that does not answer. A remote cannot declare
+  runtime variables (it has no page): `qat compress` fails with the way to pass them instead.
+- **D112 — `qat env [dir] [--mode m] [--build] [--show] [--json]`**: every variable of the mode,
+  its value (non-`PUBLIC_` masked unless `--show`) and its source, with the precedence line.
+- **D113 — Typed routes include `remote()` mounts.** `'/pay/**': remote(…)` adds `` `/pay` `` and
+  `` `/pay/${string}` `` to `QatRoutes.href` (the remote's pages are typed in the remote; no `to`
+  helper). Found while making `examples/federation` check clean; the examples now pass `qat check`.

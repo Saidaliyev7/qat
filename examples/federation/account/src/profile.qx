@@ -1,5 +1,5 @@
 export default function Profile() {
-  const user = inject(Symbol.for('shop.user'))
+  const user = inject<() => string>(Symbol.for('shop.user'))
   return (
     <section class="profile">
       <h1>Account</h1>

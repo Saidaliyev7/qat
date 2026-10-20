@@ -23,8 +23,9 @@ export function rewriteImports(/** @type {string} */ code) {
   return code.replace(/(\bimport\s*(?:[\w$*{}\s,]+?\s*from\s*)?|\bimport\s*\(\s*)(['"])([^'"\n]+?\.(?:css|scss|sass|svg|png|jpe?g|gif|webp|avif|woff2?|ttf|json|txt))\2/g, (/** @type {any} */ m, /** @type {any} */ pre, /** @type {any} */ q, /** @type {string} */ spec) => `${pre}${q}${spec}?import${q}`)
 }
 
-/** the `import.meta.env` a module sees (only when it reads it) */
-export const envPrelude = (/** @type {string} */ code, /** @type {any} */ client) => (code.includes('import.meta.env') ? `import.meta.env = ${JSON.stringify(client)};\n` : '') + code
+/** the `import.meta.env` a module sees (only when it reads it); with runtime variables, the page's (env.js bootstrap) */
+export const envPrelude = (/** @type {string} */ code, /** @type {any} */ client, /** @type {string[]} */ runtime = []) =>
+  (code.includes('import.meta.env') ? `import.meta.env = ${runtime.length ? 'globalThis.__qat_env || ' : ''}${JSON.stringify(client)};\n` : '') + code
 
 /**
  * dev (additions §2.2): module-scope `export const x = store(…)` / `signal(…)` in a plain module keep
@@ -92,7 +93,7 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
     }
     if (plugins) result.code = (await plugins.transform(result.code, file)) ?? result.code
     if (plugins) result.code = await resolveSpecs(result.code, file)
-    result.code = envPrelude(rewriteImports(result.code), self.env.client)
+    result.code = envPrelude(rewriteImports(result.code), self.env.client, self.env.runtime)
     cache.set(file, { mtime, result })
     return result
   }
@@ -115,7 +116,7 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
     const code = await plugins?.load(id)
     if (code == null) return null
     const out = (await plugins.transform(code, id)) ?? code
-    return envPrelude(rewriteImports(await resolveSpecs(out, join(root, 'index.html'))), self.env.client)
+    return envPrelude(rewriteImports(await resolveSpecs(out, join(root, 'index.html'))), self.env.client, self.env.runtime)
   }
 
   return Object.assign(self, {

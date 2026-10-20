@@ -4,6 +4,8 @@ interface ImportMetaEnv {
   readonly DEV: boolean
   readonly PROD: boolean
   readonly PUBLIC_QAT_OVERRIDE_TOKEN: string
+  readonly PUBLIC_API_URL: string
+  readonly PUBLIC_SHELL_BUILD: string
   readonly PUBLIC_QAT_REMOTE_PAYMENTS: string
 }
 interface ImportMeta {

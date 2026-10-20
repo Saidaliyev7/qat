@@ -62,4 +62,16 @@ describe('federate()', () => {
     await federate({ remotes: { payments: 'https://pay.example/qat.json' } })
     expect(fetched).toEqual(['https://pay.example/qat.json'])
   })
+
+  it('env: only the names the shell passes reach remotes; a null one is read from the page\'s runtime env', async () => {
+    at('')
+    ;(globalThis as any).__qat_env = { MODE: 'production', PUBLIC_API_URL: 'https://api.staging.example', PUBLIC_SHELL_ONLY: 'x' }
+    await federate({ remotes: { payments: 'https://pay.example/qat.json' }, env: { PUBLIC_API_URL: null, PUBLIC_REGION: 'eu' } })
+    const given = (globalThis as any).__qat_shell_env
+    expect(given).toEqual({ PUBLIC_API_URL: 'https://api.staging.example', PUBLIC_REGION: 'eu' })
+    expect(Object.isFrozen(given)).toBe(true)
+    delete (globalThis as any).__qat_env
+    await federate({ remotes: { payments: 'https://pay.example/qat.json' } })
+    expect((globalThis as any).__qat_shell_env).toEqual({})
+  })
 })
