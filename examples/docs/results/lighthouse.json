@@ -1,5 +1,5 @@
 {
-  "date": "2026-10-20T12:23:10.702Z",
+  "date": "2026-10-20T12:35:40.323Z",
   "lighthouse": "13.5.0",
   "chrome": "Chrome/155.0.0.0",
   "profile": "Lighthouse default: mobile (Moto G Power emulation), simulated throttling (150 ms RTT, 1.6 Mbps, 4× CPU)",
@@ -18,15 +18,14 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.2 s",
-        "LCP": "1.6 s",
+        "FCP": "1.1 s",
+        "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.2 s"
+        "SI": "1.1 s"
       },
       "misses": [
-        "performance: first-contentful-paint (0.99)",
-        "performance: largest-contentful-paint (0.99)"
+        "performance: first-contentful-paint (0.99)"
       ]
     },
     {
@@ -145,15 +144,14 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.2 s",
-        "LCP": "1.6 s",
-        "TBT": "10 ms",
+        "FCP": "1.1 s",
+        "LCP": "1.5 s",
+        "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.2 s"
+        "SI": "1.1 s"
       },
       "misses": [
-        "performance: first-contentful-paint (0.99)",
-        "performance: largest-contentful-paint (0.99)"
+        "performance: first-contentful-paint (0.99)"
       ]
     },
     {
@@ -207,8 +205,7 @@
         "SI": "1.1 s"
       },
       "misses": [
-        "performance: first-contentful-paint (0.99)",
-        "performance: largest-contentful-paint (0.99)"
+        "performance: first-contentful-paint (0.99)"
       ]
     },
     {
@@ -237,15 +234,14 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.2 s",
+        "FCP": "1.1 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.2 s"
+        "SI": "1.1 s"
       },
       "misses": [
-        "performance: first-contentful-paint (0.99)",
-        "performance: largest-contentful-paint (0.99)"
+        "performance: first-contentful-paint (0.99)"
       ]
     },
     {
@@ -274,15 +270,14 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.2 s",
-        "LCP": "1.6 s",
+        "FCP": "1.1 s",
+        "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.2 s"
+        "SI": "1.1 s"
       },
       "misses": [
-        "performance: first-contentful-paint (0.99)",
-        "performance: largest-contentful-paint (0.99)"
+        "performance: first-contentful-paint (0.99)"
       ]
     },
     {
@@ -325,20 +320,36 @@
       "route": "/scale",
       "scheme": "light",
       "performance": 100,
-      "accessibility": 99,
+      "accessibility": 100,
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.2 s",
+        "FCP": "1.1 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.2 s"
+        "SI": "1.1 s"
       },
       "misses": [
-        "performance: first-contentful-paint (0.99)",
-        "performance: largest-contentful-paint (0.99)",
-        "accessibility: heading-order (0)"
+        "performance: first-contentful-paint (0.99)"
+      ]
+    },
+    {
+      "route": "/why",
+      "scheme": "light",
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100,
+      "metrics": {
+        "FCP": "1.1 s",
+        "LCP": "1.5 s",
+        "TBT": "0 ms",
+        "CLS": "0",
+        "SI": "1.1 s"
+      },
+      "misses": [
+        "performance: first-contentful-paint (0.99)"
       ]
     },
     {
@@ -349,15 +360,14 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.2 s",
+        "FCP": "1.1 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.2 s"
+        "SI": "1.1 s"
       },
       "misses": [
-        "performance: first-contentful-paint (0.99)",
-        "performance: largest-contentful-paint (0.99)"
+        "performance: first-contentful-paint (0.99)"
       ]
     },
     {
@@ -368,15 +378,14 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.2 s",
+        "FCP": "1.1 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.2 s"
+        "SI": "1.1 s"
       },
       "misses": [
-        "performance: first-contentful-paint (0.99)",
-        "performance: largest-contentful-paint (0.99)"
+        "performance: first-contentful-paint (0.99)"
       ]
     },
     {
@@ -405,11 +414,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.2 s",
+        "FCP": "1.1 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.2 s"
+        "SI": "1.1 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -640,7 +649,7 @@
       "seo": 100,
       "metrics": {
         "FCP": "1.1 s",
-        "LCP": "1.4 s",
+        "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
         "SI": "1.1 s"
@@ -711,22 +720,21 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.2 s",
+        "FCP": "1.1 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.2 s"
+        "SI": "1.1 s"
       },
       "misses": [
-        "performance: first-contentful-paint (0.99)",
-        "performance: largest-contentful-paint (0.99)"
+        "performance: first-contentful-paint (0.99)"
       ]
     },
     {
       "route": "/scale",
       "scheme": "dark",
       "performance": 100,
-      "accessibility": 99,
+      "accessibility": 100,
       "best-practices": 100,
       "seo": 100,
       "metrics": {
@@ -737,8 +745,25 @@
         "SI": "1.1 s"
       },
       "misses": [
-        "performance: first-contentful-paint (0.99)",
-        "accessibility: heading-order (0)"
+        "performance: first-contentful-paint (0.99)"
+      ]
+    },
+    {
+      "route": "/why",
+      "scheme": "dark",
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100,
+      "metrics": {
+        "FCP": "1.1 s",
+        "LCP": "1.5 s",
+        "TBT": "0 ms",
+        "CLS": "0",
+        "SI": "1.1 s"
+      },
+      "misses": [
+        "performance: first-contentful-paint (0.99)"
       ]
     },
     {

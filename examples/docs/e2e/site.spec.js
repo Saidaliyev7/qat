@@ -1,5 +1,9 @@
 // The docs site: navigation, the nested layouts, search, the theme and the language (persisted).
+import { readdirSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
+
+/** the sidebar's links: every docs/*.md, the two playgrounds, the benchmark and the agents pages */
+const LINKS = readdirSync(new URL('../../../docs/', import.meta.url)).filter((f) => f.endsWith('.md')).length + 4
 
 /** the app has taken over the prerendered page (one copy of it, the router live) */
 const ready = (page) => page.waitForFunction(() => document.querySelectorAll('#app > header.top').length === 1 && document.querySelectorAll('h1').length === 1 && !!document.querySelector('#app main'))
@@ -60,7 +64,7 @@ test('every docs page is in the sidebar, in reading order, and one route each', 
   expect(hrefs.slice(0, 5)).toEqual(['/', '/reactivity', '/components', '/styling', '/tsx'])
   expect(hrefs).toEqual(expect.arrayContaining(['/runtime', '/security', '/browsers', '/scale', '/play', '/play/migrate', '/benchmark', '/agents']))
   expect(new Set(hrefs).size).toBe(hrefs.length)
-  expect(hrefs.length).toBe(22)
+  expect(hrefs.length).toBe(LINKS)
 })
 
 test('search: the index loads on first use; results by score; keyboard; Escape closes', async ({ page }) => {

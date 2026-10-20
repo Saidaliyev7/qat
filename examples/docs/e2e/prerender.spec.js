@@ -1,8 +1,11 @@
 // Every prerendered route serves meaningful HTML without JavaScript, and becomes the app with it
 // (verify-prerender.mjs checks the same in depth: no layout shift, no errors, live navigation).
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { fileOf, routes } from '../prerender.mjs'
+
+/** the sidebar's links: every docs/*.md, the two playgrounds, the benchmark and the agents pages */
+const LINKS = readdirSync(new URL('../../../docs/', import.meta.url)).filter((f) => f.endsWith('.md')).length + 4
 
 const list = routes()
 
@@ -18,7 +21,7 @@ test.describe('without JavaScript', () => {
       expect(await page.title()).toMatch(/Qat/)
       expect(await page.locator('meta[name="description"]').getAttribute('content')).toMatch(/\w{4}/)
       // the navigation works as plain links
-      expect(await page.locator('nav.sidebar a').count()).toBe(22)
+      expect(await page.locator('nav.sidebar a').count()).toBe(LINKS)
       const html = readFileSync(fileOf(route), 'utf8')
       expect(html).toContain('<h1')
     })
