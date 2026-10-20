@@ -24,6 +24,7 @@ const files: Record<string, string> = {
   'styled.qx': `export default function S() {\n  return <p class="btn ">x</p>\n}\n<style>\n.note { color: var(--b) }\n</style>\n`,
   'tabs.qx': `function Tab({ label }: { label: string }) {\n  return <button>{label}</button>\n}\nexport default function Tabs() {\n  return <div />\n}\nTabs.Tab = Tab\n`,
   'compound.qx': `import Tabs from './tabs.qx'\nexport default function C() {\n  return <Tabs.Tab label="x" />\n}\n`,
+  'impact.qx': `export default function Impact() {\n  let n = state(1)\n  let twice = derived(n * 2)\n  let idle = state('x')\n  return <p title={twice}>{n} {twice}<button on:click={() => (idle = 'y')}>+</button></p>\n}\n`,
   'tsconfig.json': JSON.stringify({ compilerOptions: { strict: true, jsx: 'preserve', jsxImportSource: 'qat', module: 'esnext', moduleResolution: 'bundler', noEmit: true, skipLibCheck: true } }),
 }
 
@@ -114,6 +115,24 @@ describe.each([
     it('hover over a class shows its rules', async () => {
       const r = await client.request('textDocument/hover', { textDocument: { uri: uri('styled.qx') }, position: at('styled.qx', 'btn ', 1) })
       expect(JSON.stringify(r.contents)).toContain('.btn { padding: 4px; }')
+    }, 60_000)
+  })
+
+  describe(`qat lsp: reactive impact (inlay hints, hover)`, () => {
+    it('an inlay hint after each state/derived: what updates with it', async () => {
+      client.notify('textDocument/didOpen', { textDocument: { uri: uri('impact.qx'), languageId: 'qat', version: 1, text: files['impact.qx'] } })
+      const hints = await client.request('textDocument/inlayHint', { textDocument: { uri: uri('impact.qx') }, range: { start: { line: 0, character: 0 }, end: { line: 6, character: 0 } } })
+      const at = (l: number) => hints.find((h: any) => h.position.line === l)
+      expect(at(1)).toMatchObject({ label: '1 derived · 1 node', position: { line: 1, character: 7 } })
+      expect(at(2)).toMatchObject({ label: '2 nodes', position: { line: 2, character: 11 } })
+      expect(at(3).label).toBe('nothing updates with it')
+    }, 60_000)
+    it('hover over the name lists what reads it, and where', async () => {
+      const r = await client.request('textDocument/hover', { textDocument: { uri: uri('impact.qx') }, position: { line: 2, character: 8 } })
+      const text = JSON.stringify(r.contents)
+      expect(text).toContain('derived twice')
+      expect(text).toContain('attribute <p> `title` — line 5')
+      expect(text).toContain('text <p> — line 5')
     }, 60_000)
   })
 

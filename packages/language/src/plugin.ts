@@ -1,7 +1,7 @@
 /** The Volar language plugin for `.qx`: each file's virtual code embeds its shadow TSX (qx2tsx). */
 import type { CodeMapping, LanguagePlugin, VirtualCode } from '@volar/language-core'
 import type {} from '@volar/typescript'
-import { compile, qx2tsx, type Diagnostic } from '@qat/compiler'
+import { type ComponentGraph, compile, qx2tsx, type Diagnostic } from '@qat/compiler'
 import type * as ts from 'typescript'
 
 const ALL = { verification: true, completion: true, semantic: true, navigation: true, structure: true, format: true }
@@ -9,6 +9,8 @@ const ALL = { verification: true, completion: true, semantic: true, navigation: 
 export interface QxVirtualCode extends VirtualCode {
   /** the compiler's own diagnostics for the file (syntax, macros, JSX, lints); computed on first read */
   readonly qatDiagnostics: Diagnostic[]
+  /** the components' reactive graph (inlay hints, hover), from the same compile */
+  readonly qatGraph: ComponentGraph[]
 }
 
 const snapshot = (text: string): ts.IScriptSnapshot => ({
@@ -21,7 +23,8 @@ const snapshot = (text: string): ts.IScriptSnapshot => ({
 export function createQxVirtualCode(fileName: string, snap: ts.IScriptSnapshot, env?: string): QxVirtualCode {
   const text = snap.getText(0, snap.getLength())
   const shadow = qx2tsx(text, { filename: fileName, env })
-  let diagnostics: Diagnostic[] | undefined
+  let compiled: ReturnType<typeof compile> | undefined
+  const result = () => (compiled ??= compile(text, { filename: fileName, graph: true }))
   return {
     id: 'root',
     languageId: 'qat',
@@ -29,7 +32,10 @@ export function createQxVirtualCode(fileName: string, snap: ts.IScriptSnapshot, 
     mappings: [{ sourceOffsets: [0], generatedOffsets: [0], lengths: [text.length], data: ALL } as CodeMapping],
     embeddedCodes: [{ id: 'tsx', languageId: 'typescriptreact', snapshot: snapshot(shadow.code), mappings: shadow.mappings as CodeMapping[] }],
     get qatDiagnostics() {
-      return (diagnostics ??= compile(text, { filename: fileName }).diagnostics)
+      return result().diagnostics
+    },
+    get qatGraph() {
+      return result().meta.graph ?? []
     },
   }
 }

@@ -47,9 +47,18 @@ export function summary(r: Reactive) {
 const FUNCTION = new Set(['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration'])
 
 export function reactiveGraph(ctx: Ctx): ComponentGraph[] {
+  // line starts once, then a binary search per position (a file has a reference per read)
+  const starts = [0]
+  for (let i = ctx.src.indexOf('\n'); i >= 0; i = ctx.src.indexOf('\n', i + 1)) starts.push(i + 1)
   const at = (n: Node) => {
-    const before = ctx.src.slice(0, n.start)
-    return { line: before.split('\n').length, col: n.start - before.lastIndexOf('\n') }
+    let lo = 0
+    let hi = starts.length - 1
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1
+      if (starts[mid] <= n.start) lo = mid
+      else hi = mid - 1
+    }
+    return { line: lo + 1, col: n.start - starts[lo] + 1 }
   }
   const parent = (n: Node) => ctx.printer.parentOf(n)
   const tagName = (el: Node) => {

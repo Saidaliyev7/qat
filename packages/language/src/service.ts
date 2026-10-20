@@ -1,10 +1,13 @@
 /**
  * A Volar service plugin for what TypeScript does not know about `.qx`: the compiler's own
  * diagnostics and fix-its, and styles (additions §5.1) — completion of class names (`class="…"`,
- * `class:`) and tokens (`var(--…)` in `<style>`), and hover over a class showing its rules.
+ * `class:`) and tokens (`var(--…)` in `<style>`), and hover over a class showing its rules; and the
+ * reactive impact of each state/derived/load as an inlay hint ("2 derived · 5 nodes · 1 component",
+ * additions §6.1, D138) with its readers on hover — on in `.qx`, opt-in for `.tsx`
+ * (`qat.inlayHints.tsx`).
  */
 import type { CodeAction, CompletionItem, Diagnostic as LspDiagnostic, LanguageServicePlugin } from '@volar/language-server'
-import { type Diagnostic, type ProjectStyles, indexCSS } from '@qat/compiler'
+import { type ComponentGraph, type Diagnostic, type ProjectStyles, compile, graphSummary, indexCSS } from '@qat/compiler'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { globalStylesheets, projectStyles } from './styles'
@@ -28,6 +31,7 @@ export function createQatServicePlugin(): LanguageServicePlugin {
       codeActionProvider: { codeActionKinds: ['quickfix'] },
       completionProvider: { triggerCharacters: ['"', "'", ' ', '-', ':'] },
       hoverProvider: true,
+      inlayHintProvider: {},
     },
     create(context) {
       // the project's styles, recomputed at most every few seconds
@@ -48,7 +52,45 @@ export function createQatServicePlugin(): LanguageServicePlugin {
         const code = context.language.scripts.get(decoded[0])?.generated?.root as QxVirtualCode | undefined
         return code && 'qatDiagnostics' in code ? code : undefined
       }
+      /** the version each document's hints were last asked for (a new one: just edited) */
+      const edited = new Map<string, number>()
+      // .tsx: compiled here, once per version, only when the user turned the hints on for it
+      const tsxGraphs = new Map<string, { version: number; graph: ComponentGraph[] }>()
+      const graphOf = async (document: { uri: string; version: number; languageId: string; getText(): string }): Promise<ComponentGraph[] | undefined> => {
+        const code = root(document.uri)
+        if (code) return code.qatGraph
+        if (!/^(typescriptreact|javascriptreact)$/.test(document.languageId) || !/\bfrom ['"]qat['"]/.test(document.getText())) return
+        if (!(await context.env.getConfiguration?.<boolean>('qat.inlayHints.tsx'))) return
+        const hit = tsxGraphs.get(document.uri)
+        if (hit?.version === document.version) return hit.graph
+        const graph = compile(document.getText(), { filename: URI.parse(document.uri).fsPath, graph: true }).meta.graph ?? []
+        tsxGraphs.set(document.uri, { version: document.version, graph })
+        return graph
+      }
+      const label = (r: ComponentGraph['reactive'][number]) => {
+        const s = graphSummary(r)
+        const parts = [s.derived && `${s.derived} derived`, s.nodes && `${s.nodes} node${s.nodes > 1 ? 's' : ''}`, s.components && `${s.components} component${s.components > 1 ? 's' : ''}`, s.effects && `${s.effects} effect${s.effects > 1 ? 's' : ''}`].filter(Boolean)
+        return parts.length ? parts.join(' · ') : 'nothing updates with it'
+      }
       return {
+        async provideInlayHints(document, range, token) {
+          // hints wait for what the user is waiting on: after an edit, completion runs first (one
+          // thread, and a large file's compile is ~80 ms); a newer version cancels this one
+          if (edited.get(document.uri) !== document.version) {
+            edited.set(document.uri, document.version)
+            await new Promise((r) => setTimeout(r, 120))
+            if (token?.isCancellationRequested) return
+          }
+          const graph = await graphOf(document)
+          if (!graph) return
+          const from = range.start.line + 1
+          const to = range.end.line + 1
+          return graph.flatMap((c) =>
+            c.reactive
+              .filter((r) => r.kind !== 'prop' && r.line >= from && r.line <= to)
+              .map((r) => ({ position: { line: r.line - 1, character: r.col - 1 + r.name.length }, label: label(r), paddingLeft: true, kind: 1 })),
+          )
+        },
         provideDiagnostics: (document) => root(document.uri)?.qatDiagnostics.map(toLsp),
         async provideCompletionItems(document, position) {
           if (!root(document.uri)) return
@@ -64,7 +106,16 @@ export function createQatServicePlugin(): LanguageServicePlugin {
             items = [...new Set([...local.classes, ...(styles?.classes ?? [])])].map((c) => ({ label: c, kind: 7 /* Class */, detail: local.classes.has(c) ? 'this file' : 'global stylesheet' }))
           return items.length ? { isIncomplete: false, items } : undefined
         },
-        provideHover(document, position) {
+        async provideHover(document, position) {
+          // a state/derived/load name where it is declared: what reads it, and where
+          const graph = await graphOf(document)
+          for (const c of graph ?? [])
+            for (const r of c.reactive)
+              if (r.kind !== 'prop' && r.line === position.line + 1 && position.character >= r.col - 1 && position.character <= r.col - 1 + r.name.length) {
+                const what = (x: (typeof r.readers)[number]) => `${x.kind}${x.target ? ' ' + x.target : ''}${x.name ? ' `' + x.name + '`' : ''}`
+                const lines = r.readers.map((x) => `- ${what(x)} — line ${x.line}${x.kind === 'handler' ? ' (read when it runs)' : x.kind === 'setup' ? ' (read once)' : ''}`)
+                return { contents: { kind: 'markdown', value: `**${r.kind} ${r.name}** — ${label(r)}\n\n${lines.join('\n') || 'nothing reads it'}` } }
+              }
           if (!root(document.uri)) return
           const text = document.getText()
           const at = document.offsetAt(position)

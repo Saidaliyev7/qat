@@ -1,0 +1,6 @@
+export default function Impact() {
+  let n = state(1)
+  let twice = derived(n * 2)
+  let idle = state('x')
+  return <p title={twice}>{n} {twice}<button on:click={() => (idle = 'y')}>+</button></p>
+}

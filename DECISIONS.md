@@ -1324,3 +1324,22 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     which reads its own fields (they are mangled in the build).
   - **Checked:** the shop's e2e suite tests both in dev, and checks that the built `dist/` has no
     `__qat` and no trace of explain.
+- **D138 — Reactive-impact inlay hints and hover in the language server.**
+  - **Source:** the hints come from the compiler's graph (D125), from the same compile that gives
+    the `.qx` file its diagnostics, so no extra compile.
+  - **Hint:** after each `state`/`derived`/`load` name, "n derived · n nodes · n components ·
+    n effects", or "nothing updates with it".
+  - **Hover:** on the declared name, the readers with their lines. Handlers are marked "read when
+    it runs" and setup reads "read once".
+  - **`.tsx`:** opt-in (`qat.inlayHints.tsx`), compiled once per version, and only for files that
+    import `qat`.
+  - **Latency, in a real VS Code** on the scale test's 2,045-line `.qx` (median / p95 of
+    completion after an edit):
+    - **First version:** +62 ms median (139 → 201 ms), p95 545 ms.
+    - **Fix 1:** the graph's line/column lookup scanned the file per reference; now line starts
+      are computed once and searched.
+    - **Fix 2:** a just-edited document's hints wait 120 ms, cancelable, so completion runs
+      first.
+    - **Now:** hints on 121–141 ms against off 138–142 ms, so no measurable cost (the target was
+      ≤ 50 ms). p95 is 183–419 ms in both, on a loaded machine. Stores (`store()` in plain
+      modules) get no hint yet: the graph covers components.

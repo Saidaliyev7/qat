@@ -8,7 +8,7 @@ import { join } from 'node:path'
 
 const here = import.meta.dirname
 const ext = join(here, '../../packages/vscode')
-const code = process.argv[2] ?? process.env.VSCODE_EXECUTABLE ?? '/Users/saidaliyev/Desktop/Visual Studio Code.app/Contents/MacOS/Code'
+const code = process.argv.slice(2).find((a) => !a.startsWith('--')) ?? process.env.VSCODE_EXECUTABLE ?? '/Users/saidaliyev/Desktop/Visual Studio Code.app/Contents/MacOS/Code'
 const ws = join(here, 'app-vscode')
 const tmp = join(process.env.TMPDIR ?? tmpdir(), 'qat-vscode-scale')
 rmSync(ws, { recursive: true, force: true })
@@ -26,13 +26,17 @@ const big = `export default function Big({ title }: { title: string }) {\n${sect
 writeFileSync(join(ws, 'big.qx'), big)
 writeFileSync(join(ws, 'tsconfig.json'), JSON.stringify({ compilerOptions: { strict: true, jsx: 'preserve', jsxImportSource: 'qat', module: 'esnext', moduleResolution: 'bundler', noEmit: true, skipLibCheck: true } }))
 const lines = big.split('\n').length
+// inlay hints (D138) on, as VS Code's default, or off (`node vscode.mjs --no-inlay`): the difference is their cost
+const inlay = !process.argv.includes('--no-inlay')
+mkdirSync(join(tmp, 'user/User'), { recursive: true })
+writeFileSync(join(tmp, 'user/User/settings.json'), JSON.stringify({ 'editor.inlayHints.enabled': inlay ? 'on' : 'off' }))
 const out = join(tmp, 'result.json')
 const r = spawnSync(
   code,
   ['--extensionDevelopmentPath=' + ext, '--extensionTestsPath=' + join(here, 'vscode-suite.cjs'), '--user-data-dir=' + join(tmp, 'user'), '--extensions-dir=' + join(tmp, 'extensions'), '--disable-workspace-trust', '--skip-welcome', '--skip-release-notes', '--new-window', ws],
   { env: { ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(VSCODE_|ELECTRON_)/.test(k))), QAT_E2E_OUT: out }, stdio: 'inherit', timeout: 300_000 },
 )
-const result = { lines, ...JSON.parse(readFileSync(out, 'utf8')) }
+const result = { lines, inlayHints: inlay, ...JSON.parse(readFileSync(out, 'utf8')) }
 console.log('exit', r.status, JSON.stringify(result, null, 2))
 mkdirSync(join(here, 'results'), { recursive: true })
-writeFileSync(join(here, 'results/vscode-latest.json'), JSON.stringify(result, null, 2) + '\n')
+writeFileSync(join(here, `results/vscode-latest${inlay ? '' : '-no-inlay'}.json`), JSON.stringify(result, null, 2) + '\n')

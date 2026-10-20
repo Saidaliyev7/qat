@@ -232,6 +232,11 @@ TypeScript is whichever the project installs:
 
 The diagnostics are the same under both: the type-check corpus reports identically under 6 and 7.
 
+In the editor, each `state`, `derived` and `load` shows what updates with it, as an inlay hint
+(`1 derived · 3 nodes · 2 components`, or "nothing updates with it"). Hovering its name lists
+each reader and its line. The hints come from the compiler's reactive graph, as in `qat explain`.
+They are on in `.qx`; turn them on for `.tsx` with the setting `qat.inlayHints.tsx`.
+
 ## For agents: `qat mcp`, `qat explain`
 
 ```sh
