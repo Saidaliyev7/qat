@@ -1,0 +1,122 @@
+# @qat/server and @qat/resume — design (Phase 7a render core)
+
+Qat never hydrates. The server runs setup once and serializes the DOM it built; the client runs
+setup again but **claims** the server's nodes instead of cloning templates, and the only data that
+crosses the wire is signal values: the results of `load`s (component and route) and the route.
+
+## 1. String renderer
+
+`@qat/server` implements the core's `Renderer` over light, DOM-shaped nodes (`SNode`:
+`firstChild/nextSibling/parentNode`, attributes, `classList`, `style`, `textContent`,
+`cloneNode`). `template(html)` parses once with a small HTML parser that only has to agree with the
+browser's `<template>` parse for compiler output (void elements, raw text, `<!>` markers, a
+`<tbody>` inserted under `<table>`), then clones. Compiled code walks and binds these nodes exactly
+as it does in the browser. `serialize(node)` writes HTML: text escaped, attributes quoted,
+properties reflected (`value`, `checked`, `textContent`, …), `style` attributes left out (the
+strict CSP of D132 forbids them; the client sets them through the CSSOM on resume, as today).
+
+**Comments are the protocol.** Every comment the runtime creates is written with a one-character
+tag so the client can parse structure without a node table:
+
+| written | what |
+|---|---|
+| `<!---->` | a template marker (`<!>` in a template) |
+| `<!--[-->` … `<!--]-->` | a range: `dynamic`, `branch`, `list`, `{try}`, `render` (the renderer sees `fragment(); comment(); comment()`) |
+| `<!--\|-->` | a multi-node list row's start |
+| `<!--,-->` | before every runtime text node: keeps adjacent texts apart, keeps an empty text, and makes the client re-claim the text through `text()` instead of the in-place fast path |
+| `<!--q:a:b-->` … `<!--/q-->` | a deferred component (prioritized resume, island): `a`/`b` are the load counter at its start and end |
+
+Declarative Shadow DOM: `define(tag, C, { shadow: true })` on the server (alias of `qat/element`)
+renders `C` into `<template shadowrootmode="open">`; light-DOM custom elements are left to the
+client (their connected callback takes the initial children as slots).
+
+## 2. Rendering a request
+
+`render(app, { url, request })` runs one **synchronous pass** inside a per-request owner root:
+`provide(LoadCache, createCache())`, a route context, and a `<Head>` collector. Setup runs, render
+effects (bindings) run, and the pass throws out of the outer `component()` before the mount scope
+flushes, so `mount`, `effect` and `idle` never run on the server (they are client behaviour). The
+root is disposed when the response ends. `store.scoped` stores are per request because they are
+created inside that root; a global `store()` is a process singleton (the Phase 7 check rule).
+
+The router runs first (`@qat/router/server`, same table, same `Def`s): guards, then the chain's
+loads in parallel (`parent()` as on the client), then the modules. `throw redirect()` → 302 with
+`Location`; `notFound()` → the `'*'` route with 404; a failed load → the nearest `catch` page with
+500. Then the pass renders the chain with the same node structure as the client router
+(`dynamic(slot(0))`, `provide(OUTLET, slot(i + 1))`).
+
+`load()` asks a hook in `@qat/load` (`resumeLoads`) for a **seed**: `[0, data, error]` (render the
+value), `[1, fn]` (run `fn` now), `[2]` (loading, not run). On the server every load gets a
+positional id (creation order in the pass) and its fn is wrapped to record its settlement.
+
+## 3. Per-signal cache (`load(fn, { cache, then, stream })`)
+
+| `cache` | server | client on resume |
+|---|---|---|
+| none | run per request, never shared; streamed if still pending | value seeded, no fetch |
+| `'user'` | not run: the skeleton (`loading`) is rendered, so the HTML holds nothing private | runs normally |
+| `'static'` | run once (at build for prerendered URLs, else first request), kept forever | value seeded, no fetch |
+| `'5m'`, `'30s'`, … | fresh within the duration; after it the stale value is served and revalidated in the background | value seeded |
+| `then: 'user'` | the public (`cache`) value is rendered | seeded, then fetched; only its own nodes update |
+
+Entries are keyed by the load's `key` (structural) or, without one, by path + position. The value,
+not an HTML string, is cached: the pass is deterministic given its values, so the fragment bound to
+the load comes out identical and the split between cached and per-user parts follows from the
+binding graph with no annotation.
+
+## 4. Streaming
+
+The response is a `ReadableStream`. Chunk 1 is the whole document: `<head>` (with `<Head>`'s
+winners marked `data-qat-head`, the chain's CSS and modulepreloads, the event-queue bootstrap), the
+body with the app, `<script type="qat/state">` (route data, settled loads, the chain's module
+indices, the ids of pending loads — their markers) and the module scripts with `async` (so they run
+before the stream ends). Every load still pending renders its skeleton. Each settles into
+`<script type="qat/data" for="id">[data, error]</script>`, appended in completion order; the
+resume runtime resolves the waiting signal when the chunk is parsed. `stream: 'critical'` loads
+block chunk 1: the pass is run, the critical loads awaited, and the pass run again with their
+values (other loads keep their first-pass request: same ids).
+
+## 5. Resume (`@qat/resume`, client)
+
+A **claim renderer** is swapped in before the app renders and stays the renderer afterwards (its
+`template()` claims during a pass and clones otherwise). It keeps a stack of frames, each a list of
+runs of server siblings still to claim:
+
+- `template(html)()` takes the next element of the current run, checks it against the template
+  (tags, static attributes and text), records the template's holes as runs — content in front of a
+  marker, or the children of an element empty in the template — and makes the compiled walk see
+  the template shape with one-shot `firstChild`/`nextSibling` getters on the few nodes that precede
+  hole content (removed at the next renderer call). The node returned is the server's.
+- `comment()` after `fragment()` takes a range start and finds its end by bracket matching; the
+  range interior becomes a frame. `text(v)` takes the text after a `,` marker (and fixes its data).
+- `fragment()` is virtual (it records what is put in it); inserting a claimed node is a no-op;
+  removing a claimed node that has not been placed yet is a no-op; removing an unclaimed server node
+  dooms it: removed at the end of the pass unless claimed meanwhile. A failed claim clones fresh,
+  so a different client value (`persist`, `then: 'user'`) touches only its own nodes.
+
+Serialized: load states, route data, route state (from the URL; the chain's module indices) —
+nothing else. Component state is setup's own and comes back by running setup; no ids are stored
+on nodes; positions are the ids. The router's first navigation is made synchronous on resume: the
+chain's modules are imported before the app (top-level await), route loads answer from the state,
+and `transition()`'s task and view transitions run inline during the pass.
+
+**Prioritized resume** (`page(p, { resume: ['#search'] })`): on the server, components whose DOM
+contains no listed element are deferred (`<!--q:a:b-->`); on the client the component wrapper sees
+the marker, claims the range without running setup, and resumes it later, in document order, in
+≤ 8 ms idle slices (B8's task), under its original owner with the load counter set to `a`.
+Interactive elements in deferred ranges carry `aria-busy` until then. An inline bootstrap queues
+`click/input/change/keydown/submit` on elements not yet resumed and replays them after.
+Without the option the page resumes in one pass, in document order.
+
+## 6. Modes and the adapter
+
+`page(p, { mode: 'client' | 'server' | 'static' | 'island' })`, statically readable; the default is
+`'client'` (`QAT_MODE` overrides the default for tests). `client`: the SPA shell. `server`: rendered
+per request. `static`: rendered once (at build when the path has no params) and served as is.
+`island`: server, and components the compiler marks pure (no state, handlers, effects or context,
+plain props) are never resumed.
+
+Adapter interface: `createHandler({ dir })` → `(request: Request) => Promise<Response>`, plus
+`serveStatic(dir)` → `(request) => Promise<Response | null>`; `@qat/server/node` turns it into an
+`http` server (`node dist/server/entry.mjs`). `qat compress` writes `dist/server/` next to the
+client build when any route is not `client`; `qat dev` serves every route client-side.
