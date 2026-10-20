@@ -48,6 +48,8 @@ export interface ComponentMeta {
 export interface CompileOptions {
   /** used in diagnostics, the source map and the style hash */
   filename?: string
+  /** also return the components' reactive graph (`meta.graph`: `qat explain`, inlay hints) */
+  graph?: boolean
   /** dev build: extra runtime checks (children inserted once) */
   dev?: boolean
   /** lint settings from package.json#qat.lint, e.g. { 'reactive-arg': 'off' } */

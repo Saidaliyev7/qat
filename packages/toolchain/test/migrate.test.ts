@@ -263,3 +263,69 @@ function UserOnly({ children, logged, ...rest }) {
     expect(report.unresolved).toEqual([['route guard wrapper', 1]])
   })
 })
+
+describe('qat migrate --keep-unconverted (D122): what still holds React runs as a React island', () => {
+  const dir = join(process.cwd(), 'packages/toolchain/test/.out/migrate-keep')
+  const files: Record<string, string> = {
+    'package.json': JSON.stringify({ name: 'keep', dependencies: { react: '^18.3.0', 'react-dom': '^18.3.0', 'react-router-dom': '^5.3.0' }, devDependencies: { 'react-scripts': '5.0.0' } }),
+    'public/index.html': '<!doctype html><html><head><link rel="icon" href="%PUBLIC_URL%/favicon.ico"><title>keep</title></head><body><div id="root"></div></body></html>',
+    'src/index.jsx': "import ReactDOM from 'react-dom'\nimport { App } from './App'\nReactDOM.render(<App />, document.getElementById('root'))\n",
+    'src/store.js': 'let n = 0\nexport const store = { get: () => n, inc: () => n++ }\n',
+    'src/useCount.js': "import { useState } from 'react'\nimport { store } from './store'\nexport function useCount() {\n  const [n] = useState(store.get())\n  return n\n}\n",
+    'src/Header.jsx': "import { NavLink } from 'react-router-dom'\nimport { useCount } from './useCount'\n\nexport function Header() {\n  const n = useCount()\n  return <nav><NavLink to=\"/\" activeClassName=\"on\">Home {n}</NavLink></nav>\n}\n",
+    'src/App.jsx': "import { BrowserRouter, Route, Switch } from 'react-router-dom'\nimport { Header } from './Header'\nimport { Home } from './Home'\n\nexport function App() {\n  return (\n    <BrowserRouter>\n      <Header />\n      <Switch>\n        <Route exact path=\"/\">\n          <Home />\n        </Route>\n      </Switch>\n    </BrowserRouter>\n  )\n}\n",
+    'src/Home.jsx': 'export function Home() {\n  return <h1>Home</h1>\n}\n',
+  }
+  let report: ReturnType<typeof migrateProject>
+  beforeAll(async () => {
+    const { mkdirSync, writeFileSync } = await import('node:fs')
+    const { dirname } = await import('node:path')
+    rmSync(dir, { recursive: true, force: true })
+    for (const [f, text] of Object.entries(files)) mkdirSync(dirname(join(dir, f)), { recursive: true }), writeFileSync(join(dir, f), text)
+    report = migrateProject(dir, { to: 'tsx', keepUnconverted: true })
+  })
+
+  it('the file left with a TODO becomes an island over its original; the rest is converted', () => {
+    expect(report.bridged).toEqual([{ file: 'src/Header.jsx', react: 'src/Header.react.jsx', constructs: 1 }])
+    const wrapper = readFileSync(join(dir, 'src/Header.tsx'), 'utf8')
+    expect(wrapper).toContain("import { createRoot } from 'react-dom/client'")
+    expect(wrapper).toContain("import { island } from '@qat/bridge-react/island'")
+    expect(wrapper).toContain('export const Header = island(React_Header, { createElement, createRoot })')
+    expect(wrapper).toMatch(/\/\/ TODO:qat NavLink/)
+    const original = readFileSync(join(dir, 'src/Header.react.jsx'), 'utf8')
+    expect(original.startsWith('/** @jsxImportSource react */\n')).toBe(true)
+    expect(original).toContain('<NavLink to="/" activeClassName="on">')
+  })
+
+  it('what the island imports that migrate changed comes along as React; a plain module is shared', () => {
+    const original = readFileSync(join(dir, 'src/Header.react.jsx'), 'utf8')
+    expect(original).toContain("from './useCount.react.js'")
+    const hook = readFileSync(join(dir, 'src/useCount.react.js'), 'utf8')
+    expect(hook).toContain("import { useState } from 'react'")
+    expect(hook).toContain("from './store.js'") // the one store, not a copy
+    expect(existsSync(join(dir, 'src/store.react.js'))).toBe(false)
+    expect(report.islandPackages).toEqual(['react', 'react-router-dom'])
+  })
+
+  it('create-react-app: public/index.html becomes the page, with the entry as its module script', () => {
+    const page = readFileSync(join(dir, 'index.html'), 'utf8')
+    expect(page).toContain('href="/favicon.ico"')
+    expect(page).toContain('<script type="module" src="/src/index.js"></script>')
+    expect(existsSync(join(dir, 'public/index.html'))).toBe(false)
+  })
+
+  it('--write-package keeps React and the packages islands import, and adds the bridge and the replacements', async () => {
+    const { writePackage } = await import('../src/migrate.js')
+    const { changes } = writePackage(dir, { write: false, keepReact: true, keep: report.islandPackages })
+    expect(changes.kept).toEqual(expect.arrayContaining(['react', 'react-dom', 'react-router-dom']))
+    expect(changes.removed).toEqual(['react-scripts'])
+    expect(changes.added).toEqual(expect.arrayContaining(['@qat/bridge-react', '@qat/router', 'qat']))
+  })
+
+  it('the converted files compile; the island and its copies are left to React', () => {
+    for (const f of ['src/Header.tsx', 'src/App.tsx', 'src/Home.jsx']) {
+      const code = readFileSync(join(dir, f), 'utf8')
+      expect(compile(code, { filename: f }).diagnostics.filter((d) => d.severity === 'error'), f).toEqual([])
+    }
+  })
+})

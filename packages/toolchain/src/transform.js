@@ -17,6 +17,14 @@ export class TransformError extends Error {
   }
 }
 
+/** a component kept as React by `qat migrate --keep-unconverted` (D122): compiled with React's JSX, not Qat's */
+export const REACT_ISLAND = /\.react\.(tsx|jsx)$/
+export async function reactJSX(/** @type {string} */ code, /** @type {string} */ file, /** @type {boolean} */ dev) {
+  const { transform } = await import('esbuild')
+  const r = await transform(code, { loader: file.endsWith('x') && /\.tsx$/.test(file) ? 'tsx' : 'jsx', jsx: 'automatic', jsxImportSource: 'react', jsxDev: dev, format: 'esm', sourcefile: file, sourcemap: dev ? 'inline' : false })
+  return r.code
+}
+
 const JS = new Set(['.js', '.mjs', '.ts', '.mts', '.qx', '.tsx', '.jsx'])
 export const isModule = (/** @type {string} */ file) => JS.has(extname(file)) || /\.qx\.(ts|js)$/.test(file)
 
@@ -115,7 +123,8 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
     if (plugins) code = (await plugins.load(file)) ?? code
     if (plugins) code = (await plugins.transform(code, file, 'pre')) ?? code
     const ext = extname(file)
-    if (ext === '.qx' || ext === '.tsx' || ext === '.jsx' || /\.qx\.(ts|js)$/.test(file)) {
+    if (REACT_ISLAND.test(file)) result = { code: await reactJSX(code, file, true) }
+    else if (ext === '.qx' || ext === '.tsx' || ext === '.jsx' || /\.qx\.(ts|js)$/.test(file)) {
       code = await preprocess(code, file)
       const options = { filename: file, dev: true, hmr, env: self.env.names, lint }
       // compiled before (an earlier run), else in worker threads for a large project (compile-pool.js), else here

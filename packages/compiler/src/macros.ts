@@ -809,6 +809,8 @@ const TS_EXPR = new Set(['TSAsExpression', 'TSSatisfiesExpression', 'TSNonNullEx
 const TS_DECL = new Set(['TSInterfaceDeclaration', 'TSTypeAliasDeclaration', 'TSDeclareFunction'])
 
 function stripTypes(ctx: Ctx, p: Printer) {
+  // (a file written in TypeScript: not .jsx, not .qx.js)
+  const ts = !/\.(jsx|qx\.js)$/.test(ctx.file)
   walk(ctx.program, (n, par) => {
     if (TS_EXPR.has(n.type)) {
       if (!p.hasReplacement(n)) p.replace(n, (pr) => pr.print(n.expression))
@@ -825,7 +827,10 @@ function stripTypes(ctx: Ctx, p: Printer) {
       if (n.importKind === 'type') return void p.replace(n, '')
       // .tsx compile targets (state, If, …) have no runtime export
       const target = (s: Node) => !!ctx.tsx && ctx.tsx.has(ctx.info.decls.get(s.local)!)
-      const kept = n.specifiers.filter((s: Node) => s.importKind !== 'type' && !target(s))
+      // TypeScript's own rule (without verbatimModuleSyntax): an import never used as a value is a
+      // type import, and goes — `import { Props } from './types'` has no runtime export to bind
+      const typeOnly = (s: Node) => ts && (ctx.info.decls.get(s.local)?.references.length ?? 1) === 0
+      const kept = n.specifiers.filter((s: Node) => s.importKind !== 'type' && !target(s) && !typeOnly(s))
       if (kept.length !== n.specifiers.length) {
         if (!kept.length) return void p.replace(n, '')
         p.replace(n, () => [gen(importText(ctx, n, kept), n.start)])

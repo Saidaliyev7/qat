@@ -151,7 +151,7 @@ export function generateRoutes(root: string): string[] {
 export async function checkAll(root: string, options: { lint?: Record<string, 'off' | 'warn' | 'error'>; files?: string[] } = {}): Promise<Diagnostic[]> {
   generateRoutes(root)
   const project = loadProject(root, options.files)
-  const qx = project.rootNames.filter((f) => /\.qx$|\.[jt]sx$/.test(f) && !/\.d\.ts$/.test(f))
+  const qx = project.rootNames.filter((f) => /\.qx$|\.[jt]sx$/.test(f) && !/\.d\.ts$/.test(f) && !/\.react\.[jt]sx$/.test(f)) // (React islands: TypeScript checks them, the compiler does not)
   const sources = Object.fromEntries(qx.map((f) => [relative(root, f), readFileSync(f, 'utf8')]))
   const styles = existsSync(join(root, 'index.html')) ? await projectStyles(root, sources) : undefined
   // TypeScript 7 (native) when the project has it, else the API in worker threads; either starts while the compiler checks

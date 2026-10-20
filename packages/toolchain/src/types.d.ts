@@ -91,6 +91,12 @@ export interface MigrateOptions {
   json?: boolean
   dry?: boolean
   writePackage?: boolean
+  /** what still holds React stays React, as islands (D122) */
+  keepUnconverted?: boolean
+  /** each TODO:qat to the agent connected to `qat mcp` (D123) */
+  ai?: boolean
+  /** --ai without asking */
+  yes?: boolean
   log?: Log
 }
 export interface MigrateConstruct {
@@ -117,6 +123,15 @@ export interface MigrateReport {
   constructs: number
   auto: number
   coverage: number
+  /** --keep-unconverted: the files kept as React islands */
+  bridged: { file: string; react: string; constructs: number }[]
+  /** constructs that run as React in those islands */
+  bridgedConstructs: number
+  /** the packages the islands import (kept by --write-package) */
+  islandPackages: string[]
+  /** --ai: proposals the agent made, and those applied */
+  proposed?: number
+  applied?: number
 }
 export interface AuditRow {
   name: string

@@ -8,6 +8,7 @@
 import { parseSync } from 'oxc-parser'
 import { dirname, readFile, resolve, stripTypes } from './platform'
 import { parse, settle, unsettle } from './ast'
+import { type ComponentGraph, reactiveGraph } from './graph'
 import { type ComponentMeta, type CompileOptions, Ctx, ENTRY, RESERVED } from './context'
 import { hash, scopeCSS } from './css'
 import { type Diagnostic, DIAGNOSTICS, diag, toJSON } from './diagnostics'
@@ -27,6 +28,7 @@ export { isTsx, TSX_TARGETS } from './tsx'
 export { compileRoutes, type RouteInfo, type RoutesResult } from './routes'
 export { indexCSS, type CssIndex, type ProjectStyles } from './styles'
 export { checkEnv, envUses, type EnvNames } from './env'
+export { summary as graphSummary, type ComponentGraph, type Reactive, type Reader, type ReaderKind } from './graph'
 export type { CompileOptions, ComponentMeta, Diagnostic, SourceMap }
 
 export interface CompileResult {
@@ -42,6 +44,8 @@ export interface CompileResult {
     imports: { source: string; specifiers: { local: string; imported: string }[]; start: number; end: number }[]
     /** components used in JSX: local name → occurrences with attributes, for cross-file checks */
     usages: { name: string; start: number; end: number; events: string[]; binds: string[]; ref: boolean; attrs: { key: string; start: number; end: number }[] }[]
+    /** with `graph: true`: what each state, derived, load and prop of each component is read by */
+    graph?: ComponentGraph[]
   }
 }
 
@@ -149,7 +153,7 @@ function compileFile(source: string, options: CompileOptions): CompileResult {
     }
   }
 
-  const meta: CompileResult['meta'] = { components: [...ctx.components.values()], imports: importsOf(program), usages: usagesOf(ctx) }
+  const meta: CompileResult['meta'] = { components: [...ctx.components.values()], imports: importsOf(program), usages: usagesOf(ctx), ...(options.graph ? { graph: reactiveGraph(ctx) } : {}) }
   const failed = diagnostics.some((d) => d.severity === 'error')
   return {
     code: failed && !(options as any).keepOnError ? '' : text,

@@ -7,6 +7,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import { basename, dirname, extname, join, relative, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { envBootHTML, envManifest, loadEnv } from './env.js'
+import { REACT_ISLAND, reactJSX } from './transform.js'
 import { bootCode, bootHTML, buildShared, compressReact, federateBuilt, shellEnv, isShared, manifest as fedManifest, readFederation, sharedPackages } from './federation.js'
 
 const hash8 = (/** @type {any} */ s) => createHash('sha256').update(s).digest('base64url').slice(0, 8)
@@ -68,6 +69,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       // (user plugins' own resolveId/load/transform run in Rolldown; stylesheets go through css())
       let code = existsSync(file) ? readFileSync(file, 'utf8') : null
       if (code === null) return null
+      if (REACT_ISLAND.test(file)) return { code: await reactJSX(code, file, false), moduleType: 'js' }
       if (/\.(qx|tsx|jsx)$/.test(file) || /\.qx\.(ts|js)$/.test(file)) {
         code = await preprocessStyle(code, file)
         const r = compile(code, { filename: file, env: env.names, extractCss: true })
@@ -106,9 +108,9 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
 
   rmSync(outDir, { recursive: true, force: true })
   const { rolldown } = await import('rolldown')
-  /** @type {Record<string, string>} */
   // build-time values inlined; runtime ones (and the whole object) read from the page (#qat-env)
-  const define = { 'import.meta.env': env.runtime.length ? 'globalThis.__qat_env' : JSON.stringify(env.client) }
+  /** @type {Record<string, string>} */
+  const define = { 'import.meta.env': env.runtime.length ? 'globalThis.__qat_env' : JSON.stringify(env.client), 'process.env.NODE_ENV': '"production"' } // (a build is production whatever the mode: React's CommonJS reads it)
   for (const [k, v] of Object.entries(env.client)) define['import.meta.env.' + k] = JSON.stringify(v)
   for (const k of env.runtime) define['import.meta.env.' + k] = 'globalThis.__qat_env.' + k
   const bundle = await rolldown({

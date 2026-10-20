@@ -8,7 +8,7 @@
  *     '/admin/**': guard(() => isAdmin(), remote('admin', './routes'), { redirect: '/' }),
  *   })
  */
-import { provide } from 'qat'
+import { inject, insert, provide } from 'qat'
 import { layout } from '@qat/router'
 
 export { type Expose, type FederateOptions, type ImportMap, type Manifest, type Remote, type Shared, QatFederationError, federate, plan } from './boot'
@@ -23,7 +23,13 @@ export const ShellEnv = Symbol.for('qat.shell-env')
 export type ShellEnvValues = Readonly<Record<string, string | boolean | undefined>>
 
 /** a remote's routes render here; what the shell passes is provided to them */
-const Outlet = () => (provide(ShellEnv, (globalThis as any).__qat_shell_env ?? {}), document.createElement('qat-outlet'))
+const Outlet = () => {
+  provide(ShellEnv, (globalThis as any).__qat_shell_env ?? {})
+  // (as a compiled <qat-outlet> does: the level the router provides below this one)
+  const el = document.createElement('qat-outlet')
+  insert(el, inject(Symbol.for('qat.outlet')) as any)
+  return el
+}
 
 /** a remote's exposed module, by the name `federate()` mapped it under: `payments/routes` */
 export const expose = <T = any>(name: string, path: string): Promise<T> => import(/* @vite-ignore */ name + path.slice(1))

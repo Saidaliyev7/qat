@@ -16,7 +16,7 @@
  * commits inside `transition()` (and a view transition when available). Layouts render their
  * child into `<qat-outlet>`; a layout instance survives navigations between its children.
  */
-import { type Signal, component, computed, dynamic, insert, onCleanup, root, signal, untrack } from 'qat'
+import { type Signal, component, computed, dynamic, onCleanup, provide, root, signal, untrack } from 'qat'
 import { transition } from 'qat/schedule'
 
 type Comp = (props: any) => unknown
@@ -149,7 +149,8 @@ export interface Router {
   prefetch(href: string): void
 }
 
-const OUTLET = 'qat-outlet'
+/** what a layout provides to its `<qat-outlet>` (the compiler injects it there) */
+const OUTLET = Symbol.for('qat.outlet')
 
 export function router(table: Table, options: { catch?: Loader } = {}): Router {
   if (import.meta.env?.DEV && hot) return hot._swap(table, options), hot
@@ -258,7 +259,8 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
       return (
         L &&
         untrack(() => {
-          const props = { get data() { return L._data() }, ...L._err }
+          // (dev: a route page is a root for HMR — its parent is the router, not the layout it renders in)
+          const props = { get data() { return L._data() }, ...L._err, ...(import.meta.env?.DEV && { [Symbol.for('qat.route')]: 1 }) }
           const keep: any = !L._err && L._d._o.keep
           if (!keep) return mount(L, props, i)
           let cache = kept.get(L._d)
@@ -277,21 +279,9 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
     }
   }
 
-  // the outlet is filled inside the layout component (its owner), so its pages inject what it provides
-  const mount = (L: Level, props: object, i: number) =>
-    component((p: any) => {
-      const fill = (content: unknown) => {
-        if (L._d._k && !L._err)
-          for (const n of [content].flat(9) as Element[]) {
-            const out = n.localName == OUTLET ? n : n.querySelector?.(OUTLET)
-            if (out) return insert(out, slot(i + 1) as any), content
-          }
-        return content
-      }
-      // dev: a hot-swapped layout re-renders its DOM, so the wrapper fills the new outlet after each render
-      if (import.meta.env?.DEV && (L._c as any).hot) return (p[Symbol.for('qat.hot')] = fill), L._c(p)
-      return fill(L._c(p))
-    }, props)
+  // a layout provides the level below: its <qat-outlet> (compiled to inject it) shows it wherever it
+  // renders — at once, inside a block, after a hot swap — and the pages inject what the layout provides
+  const mount = (L: Level, props: object, i: number) => component((p: any) => (L._d._k && !L._err && provide(OUTLET, slot(i + 1)), L._c(p)), props)
 
   /** modules and loads for `href`, reused by the navigation that follows (for 30 s) */
   const prefetch = (href: string) => {

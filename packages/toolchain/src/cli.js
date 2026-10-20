@@ -42,6 +42,9 @@ const USAGE = `usage: qat <command>
           the production build (Rolldown): route chunks, hashes, extracted CSS, a preload manifest
   preview [dir] [--port 4173]
           serve dist/ as it will be deployed
+  explain <file> [component] [--json]
+          a component's reactive graph: each state, derived, load and prop, and what reads it
+  mcp     an MCP server on stdio for agents: check, compile, explain, migrate --audit, docs search
   env [dir] [--mode development] [--build] [--show] [--json]
           every variable, its value (secrets masked unless --show) and the file it came from
   init [dir] [--shell | --remote <name>]
@@ -53,7 +56,10 @@ const USAGE = `usage: qat <command>
           React → Qat in place, with the React → Qat dictionary; what it cannot convert is marked
           // TODO:qat with the original. The default target is standard .tsx (the smaller diff);
           --to qx goes all the way to .qx. --audit classifies each dependency instead;
-          --write-package rewrites package.json from it (replaced packages out, Qat's in)`
+          --write-package rewrites package.json from it (replaced packages out, Qat's in)
+          --keep-unconverted   what still holds React stays React, mounted as islands: it runs today
+          --ai                 each TODO:qat to the agent connected to qat mcp: a proposal as a diff,
+                               applied when you say yes (--yes: without asking), then qat check`
 
 /**
  * The options each command takes: those with a value, those without, and `--sourcemap` whose
@@ -69,13 +75,15 @@ const COMMANDS = {
   federate: { values: ['--out', '--mode'], flags: ['--analyze'] },
   preview: { values: ['--out', '--port'], flags: [] },
   init: { values: ['--remote'], flags: ['--shell'] },
-  migrate: { values: ['--to'], flags: ['--audit', '--json', '--dry', '--write-package'] },
+  migrate: { values: ['--to'], flags: ['--audit', '--json', '--dry', '--write-package', '--keep-unconverted', '--ai', '--yes'] },
   env: { values: ['--mode'], flags: ['--show', '--json', '--build'] },
+  explain: { values: [], flags: ['--json'] },
+  mcp: { values: [], flags: [] },
 }
 
 /**
  * @param {string[]} args the arguments after `qat`
- * @returns {{ cmd: string, dir: string, flag(name: string): boolean, opt(name: string): string | undefined, all(name: string): string[], error: string | null }}
+ * @returns {{ cmd: string, dir: string, flag(name: string): boolean, opt(name: string): string | undefined, all(name: string): string[], positional: string[], error: string | null }}
  */
 export function parseArgs(args) {
   const [cmd = '', ...rest] = args
@@ -100,13 +108,15 @@ export function parseArgs(args) {
     } else if (spec?.flags.includes(name)) flags.add(name)
     else if (spec) error ??= `qat ${cmd}: unknown option ${a}`
   }
-  if (positional.length > 1 && cmd !== 'migrate') error ??= `qat ${cmd}: one directory, got ${positional.join(' ')}`
+  if (positional.length > 1 && cmd !== 'migrate' && !(cmd === 'explain' && positional.length === 2)) error ??= `qat ${cmd}: one directory, got ${positional.join(' ')}`
+  if (cmd === 'explain' && !positional.length) error ??= 'qat explain: which file? qat explain <file> [component]'
   return {
     cmd,
     dir: resolve(positional[0] ?? '.'),
     flag: (name) => flags.has(name),
     opt: (name) => values.get(name)?.at(-1),
     all: (name) => values.get(name) ?? [],
+    positional,
     error,
   }
 }
@@ -129,6 +139,23 @@ export async function main(args) {
     const sm = a.flag('--sourcemap') ? (opt('--sourcemap') === 'hidden' ? 'hidden' : true) : false
     await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze') })
     return 0
+  }
+  if (cmd === 'explain') {
+    const { explainFile, formatExplain } = await import('./explain.js')
+    const [file, component] = a.positional
+    try {
+      const graph = explainFile(file, { component })
+      console.log(a.flag('--json') ? JSON.stringify(graph, null, 2) : formatExplain(graph, file))
+      return 0
+    } catch (e) {
+      console.error(/** @type {Error} */ (e).message)
+      return 1
+    }
+  }
+  if (cmd === 'mcp') {
+    const { serveMCP } = await import('./mcp.js')
+    await serveMCP({ root: process.cwd() })
+    return new Promise(() => {}) // (until the client disconnects)
   }
   if (cmd === 'env') {
     const { printEnv } = await import('./env.js')
@@ -180,7 +207,7 @@ export async function main(args) {
     const { migrate } = await import('./migrate.js')
     const to = opt('--to') ?? 'tsx'
     if (to !== 'tsx' && to !== 'qx') return console.error(`qat migrate: --to tsx or --to qx (got ${to})`), 1
-    return migrate(dir, { to, audit: rest.includes('--audit'), json: rest.includes('--json'), dry: rest.includes('--dry'), writePackage: rest.includes('--write-package') })
+    return migrate(dir, { to, audit: rest.includes('--audit'), json: rest.includes('--json'), dry: rest.includes('--dry'), writePackage: rest.includes('--write-package'), keepUnconverted: rest.includes('--keep-unconverted'), ai: rest.includes('--ai'), yes: rest.includes('--yes') })
   }
   if (cmd === 'lsp') {
     if (!process.argv.some((a) => a.startsWith('--stdio') || a.startsWith('--node-ipc') || a.startsWith('--socket'))) process.argv.push('--stdio')

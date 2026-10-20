@@ -908,7 +908,6 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
           for (const [a, b, v] of subs.sort((p, q) => q[0] - p[0])) text = text.slice(0, a - base.start) + v + text.slice(b - base.start)
           guard = { cond: neg ? text : /^[\w$.]+(\(\))?$/.test(text) ? `!${text}` : `!(${text})`, redirect: g.to, imports, locals: [...locals], of: currentComponent?.id?.name ?? 'the layout' }
           count('route guard wrapper', !locals.size, r.start)
-          if (locals.size) todos.push(`<${rt}> around ${path}: routes.js has its guard(); ${[...locals].join(', ')} ${locals.size > 1 ? 'are' : 'is'} ${guard.of}'s own — read the same value there from its store (a guard runs before any component)`)
         } else {
           count(wrapper ? 'route guard wrapper' : '<Route>', !wrapper, r.start)
           if (wrapper) todos.push(`<${rt}> around ${path}: write its check as guard(() => …, page(…), { redirect }) in routes.js (original: ${src(r.openingElement).replace(/\s+/g, ' ')})`)
@@ -1298,10 +1297,10 @@ function sources(/** @type {string} */ dir, /** @type {any} */ out = []) {
 /** migrate a project in place; returns the report */
 /**
  * @param {string} dir
- * @param {{ to?: 'tsx' | 'qx', write?: boolean }} [options]
+ * @param {{ to?: 'tsx' | 'qx', write?: boolean, keepUnconverted?: boolean }} [options]
  * @returns {import('./types').MigrateReport}
  */
-export function migrateProject(dir, { to = 'tsx', write = true } = {}) {
+export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted = false } = {}) {
   dir = resolve(dir)
   const root = existsSync(join(dir, 'src')) ? join(dir, 'src') : dir
   const found = sources(root)
@@ -1394,7 +1393,7 @@ export function migrateProject(dir, { to = 'tsx', write = true } = {}) {
       e.redirect
         ? `page(() => () => null, { load: () => { throw redirect(${JSON.stringify(e.redirect)}) } })`
         : e.guard
-          ? `guard(() => ${e.guard.cond}, ${pageOf(e)}, { redirect: ${JSON.stringify(e.guard.redirect)} })`
+          ? `guard(() => ${e.guard.locals.length && keepUnconverted ? `(warnOnce(${JSON.stringify(`qat migrate: the guard of this route is not written yet (TODO:qat in routes.js): it lets everyone in`)}), true)` : e.guard.cond}, ${pageOf(e)}, { redirect: ${JSON.stringify(e.guard.redirect)} })`
           : pageOf(e)
     const usesRedirect = project.routes.entries.some((/** @type {any} */ [, e]) => e.redirect)
     const usesGuard = project.routes.entries.some((/** @type {any} */ [, e]) => e.guard)
@@ -1405,15 +1404,123 @@ export function migrateProject(dir, { to = 'tsx', write = true } = {}) {
         const spec = im.spec.startsWith('.') ? fileOf(im.spec).replace(/\.(tsx|jsx)$/, '.js') : im.spec
         guardImports.set(local, `import ${im.name === 'default' ? local : im.name === '*' ? `* as ${local}` : `{ ${im.name === local ? local : `${im.name} as ${local}`} }`} from ${JSON.stringify(spec)}\n`)
       }
-    const code = `// Written by qat migrate from the routes in ${relative(root, project.routes.layout)}: that component is the layout\n// (its <qat-outlet /> shows the page); each page is a split point.\nimport { ${usesGuard ? 'guard, ' : ''}layout, page, ${usesRedirect ? 'redirect, ' : ''}router } from '@qat/router'\n${[...guardImports.values()].join('')}\nexport default router({\n  '/': layout(${project.routes.layoutName === 'default' ? JSON.stringify(at(layout)) : `() => import(${JSON.stringify(at(layout))}).then((m) => m.${project.routes.layoutName})`}, {\n${project.routes.entries.map((/** @type {any} */ [p, e]) => `${e.guard?.locals.length ? `    // TODO:qat: ${e.guard.locals.join(', ')} ${e.guard.locals.length > 1 ? 'are' : 'is'} ${e.guard.of}'s: read the same value here (a store, a module signal) — a guard runs before any component\n` : ''}    ${JSON.stringify(p)}: ${def(e)},`).join('\n')}\n  }),\n})\n`
+    // (--keep-unconverted: a guard whose value is still to write lets everyone in, and says so once, so the app runs)
+    const openGuards = keepUnconverted && project.routes.entries.some((/** @type {any} */ [, e]) => e.guard?.locals.length)
+    const warnOnce = openGuards ? `let warned = false\nconst warnOnce = (/** @type {string} */ m) => warned || ((warned = true), console.warn(m))\n` : ''
+    const code = `// Written by qat migrate from the routes in ${relative(root, project.routes.layout)}: that component is the layout\n// (its <qat-outlet /> shows the page); each page is a split point.\nimport { ${usesGuard ? 'guard, ' : ''}layout, page, ${usesRedirect ? 'redirect, ' : ''}router } from '@qat/router'\n${[...guardImports.values()].join('')}${warnOnce}\nexport default router({\n  '/': layout(${project.routes.layoutName === 'default' ? JSON.stringify(at(layout)) : `() => import(${JSON.stringify(at(layout))}).then((m) => m.${project.routes.layoutName})`}, {\n${project.routes.entries.map((/** @type {any} */ [p, e]) => `${e.guard?.locals.length ? `    // TODO:qat: ${e.guard.locals.join(', ')} ${e.guard.locals.length > 1 ? 'are' : 'is'} ${e.guard.of}'s: read the same value here (a store, a module signal) — a guard runs before any component\n` : ''}    ${JSON.stringify(p)}: ${def(e)},`).join('\n')}\n  }),\n})\n`
     routesFile = join(root, 'routes.js')
     results.push({ file: routesFile, out: routesFile, code, constructs: [], todos: [], generated: true })
     for (const r of results) if (r.code && /render\(routes, /.test(r.code) && !/import routes from/.test(r.code)) r.code = r.code.replace(/^(import .*\n)*/, (/** @type {any} */ m) => m + `import routes from ${JSON.stringify(at(routesFile).replace(/^\.\/(.*)$/, (x, y) => './' + relative(dirname(r.out), join(root, y))))}\n`)
     // HashRouter: old /#/x links and bookmarks land on the path /x
     if (project.hashRouter) for (const r of results) if (r.code && /render\(routes, /.test(r.code)) r.code = r.code.replace(/^(\s*)render\(routes, /m, "$1if (location.hash.startsWith('#/')) history.replaceState(null, '', location.hash.slice(1)) // (the app used HashRouter)\n$1render(routes, ")
   }
+  // --keep-unconverted (D122): a component file that still holds React (or a TODO:qat) stays React —
+  // its original, as <name>.react.<ext> — and its migrated name mounts it as an island with the
+  // app's React (@qat/bridge-react/island). What it imports that migrate changed comes along as
+  // React too (their originals, as .react copies); what migrate left alone is shared.
+  /** @type {any[]} */ const bridged = []
+  /** @type {Set<string>} */ const islandPackages = new Set()
+  if (keepUnconverted) {
+    const original = new Map(files.map((/** @type {string} */ f) => [f, readFileSync(f, 'utf8')]))
+    const resultOf = (/** @type {string} */ f) => results.find((/** @type {any} */ x) => x.file === f && !x.generated)
+    // (a module with no React in it — a store, types, services — is the same in both worlds: shared,
+    // so an island reads the app's one store, not a copy)
+    const changed = (/** @type {string} */ f) => {
+      const r = resultOf(f)
+      return !!r && r.code != null && r.constructs.length > 0
+    }
+    const resolveOriginal = (/** @type {string} */ from, /** @type {string} */ spec) => {
+      const base = resolve(dirname(from), spec)
+      return [base, ...['.tsx', '.ts', '.jsx', '.js'].map((e) => base + e), ...['.tsx', '.ts', '.jsx', '.js'].map((e) => join(base, 'index' + e))].find((p) => original.has(p)) ?? null
+    }
+    const reactName = (/** @type {string} */ f) => f.replace(/\.(tsx|ts|jsx|js)$/, (m) => '.react' + (m === '.js' && hasJSX(original.get(f) ?? '', /\.tsx?$/.test(f) ? 'tsx' : 'jsx') ? '.jsx' : m))
+    const entry = results.find((/** @type {any} */ r) => /render\(/.test(r.code ?? '') && /\bfrom 'qat'/.test(r.code ?? '') && !r.generated)?.file
+    const layout = project.routes?.layout
+    const exportsOf = (/** @type {string} */ f) => {
+      const program = /** @type {any} */ (parseSync(f.replace(/\.js$/, '.jsx'), original.get(f), { lang: /\.tsx?$/.test(f) ? 'tsx' : 'jsx' }).program)
+      /** @type {{ name: string, local: string }[]} */ const out = []
+      for (const st of program.body) {
+        if (st.type === 'ExportDefaultDeclaration') out.push({ name: 'default', local: st.declaration.id?.name ?? st.declaration.name ?? 'default' })
+        else if (st.type === 'ExportNamedDeclaration' && st.declaration && st.exportKind !== 'type') {
+          const d = st.declaration
+          if (d.type === 'FunctionDeclaration' || d.type === 'ClassDeclaration') out.push({ name: d.id.name, local: d.id.name })
+          else if (d.type === 'VariableDeclaration') for (const v of d.declarations) v.id.type === 'Identifier' && out.push({ name: v.id.name, local: v.id.name })
+        } else if (st.type === 'ExportNamedDeclaration' && !st.source && st.exportKind !== 'type') for (const sp of st.specifiers) out.push({ name: sp.exported.name, local: sp.local.name })
+      }
+      return out
+    }
+    /** @type {Map<string, string>} */ const copies = new Map() // original file → its React copy's code
+    const copy = (/** @type {string} */ f) => {
+      if (copies.has(f)) return
+      copies.set(f, '')
+      let code = original.get(f) ?? ''
+      code = code.replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)(['"])(\.{1,2}\/[^'"]+)\2/g, (/** @type {string} */ m, /** @type {string} */ pre, /** @type {string} */ q, /** @type {string} */ spec) => {
+        const t = resolveOriginal(f, spec)
+        if (!t) return m
+        const target = changed(t) ? (copy(t), reactName(t)) : (renamed.get(t) ?? t)
+        let rel = relative(dirname(reactName(f)), target)
+        if (!rel.startsWith('.')) rel = './' + rel
+        return `${pre}${q}${rel}${q}`
+      })
+      copies.set(f, (hasJSX(original.get(f) ?? '', /\.tsx?$/.test(f) ? 'tsx' : 'jsx') ? '/** @jsxImportSource react */\n' : '') + code)
+    }
+    const reactMajor = (() => {
+      try {
+        const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+        return Number(/(\d+)/.exec(pkg.dependencies?.react ?? pkg.devDependencies?.react ?? '18')?.[1] ?? 18)
+      } catch {
+        return 18
+      }
+    })()
+    const reactImports = reactMajor >= 18 ? `import { createElement } from 'react'\nimport { createRoot } from 'react-dom/client'\n` : `import { createElement } from 'react'\nimport { render, unmountComponentAtNode } from 'react-dom'\n`
+    const reactApi = reactMajor >= 18 ? '{ createElement, createRoot }' : '{ createElement, render, unmountComponentAtNode }'
+    for (const r of results) {
+      if (r.generated || !r.code || r.file === layout || r.file === entry || !/\.(tsx|jsx|qx)$/.test(r.out ?? '')) continue
+      const left = r.code.includes('TODO:qat') || r.constructs.some((/** @type {any} */ c) => !c.auto)
+      if (!left) continue
+      const exported = exportsOf(r.file)
+      const components = exported.filter((x) => /^[A-Z]/.test(x.name === 'default' ? x.local : x.name))
+      if (!components.length) continue // (a module of hooks or helpers cannot be an island: it stays converted)
+      copy(r.file)
+      let rel = relative(dirname(r.out), reactName(r.file))
+      if (!rel.startsWith('.')) rel = './' + rel
+      const name = (/** @type {{ name: string, local: string }} */ x) => (x.name === 'default' ? x.local : x.name)
+      const lines = [
+        `// qat migrate --keep-unconverted: ${components.map(name).join(', ')} ${components.length > 1 ? 'are' : 'is'} still React — ${basename(reactName(r.file))} is the original,`,
+        `// mounted as an island with this app's React (@qat/bridge-react). Convert it later (qat migrate --ai, or by hand).`,
+        ...r.todos.map((/** @type {string} */ t) => `// TODO:qat ${t}`),
+        reactImports.trimEnd(),
+        `import { island } from '@qat/bridge-react/island'`,
+        `import { ${exported.map((x) => (x.name === 'default' ? `default as React_${x.local}` : `${x.name} as React_${x.name}`)).join(', ')} } from ${JSON.stringify(rel)}`,
+        '',
+        ...exported.map((x) => {
+          const local = `React_${x.name === 'default' ? x.local : x.name}`
+          if (!/^[A-Z]/.test(name(x))) return x.name === 'default' ? `export default ${local}` : `export { ${local} as ${x.name} }`
+          return x.name === 'default' ? `export default island(${local}, ${reactApi})` : `export const ${x.name} = island(${local}, ${reactApi})`
+        }),
+        '',
+      ]
+      bridged.push({ file: r.file, out: r.out, react: reactName(r.file), constructs: r.constructs.filter((/** @type {any} */ c) => !c.auto).length })
+      r.code = lines.join('\n')
+      r.errors = []
+      r.bridged = true
+      // what was left in it now runs as React
+      for (const c of r.constructs) if (!c.auto) (c.bridged = true)
+    }
+    for (const [f, code] of copies) if (code) results.push({ file: f, out: reactName(f), code, constructs: [], todos: [], generated: true, reactCopy: true })
+    // the packages the islands import stay in package.json (--write-package)
+    for (const code of copies.values()) for (const [, , , spec] of code.matchAll(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)(['"])((?![./])[^'"]+)\2/g)) islandPackages.add(spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0])
+  }
   // index.html: the entry's new name
   const html = join(dir, 'index.html')
+  // create-react-app: public/index.html has no script (the build injected it): the page moves to
+  // the root, %PUBLIC_URL% resolved, with the entry as its module script
+  const cra = join(dir, 'public/index.html')
+  const craEntry = !existsSync(html) && existsSync(cra) && results.find((/** @type {any} */ r) => !r.generated && /render\(/.test(r.code ?? '') && /\bfrom 'qat'/.test(r.code ?? ''))
+  if (craEntry) {
+    const moved = readFileSync(cra, 'utf8').replace(/%PUBLIC_URL%/g, '').replace(/<\/body>/i, `  <script type="module" src="/${relative(dir, craEntry.out)}"></script>\n  </body>`)
+    results.push({ file: cra, out: html, code: moved, constructs: [{ kind: 'create-react-app public/index.html', auto: true, line: 1 }], todos: [], generated: true, moved: true })
+  }
   const page = existsSync(html) ? readFileSync(html, 'utf8') : null
   const newPage = page?.replace(/(<script\b[^>]*\bsrc=["'])([^"']+)(["'])/g, (m, a, src, b) => {
     const f = join(dir, src.replace(/^\//, ''))
@@ -1423,7 +1530,7 @@ export function migrateProject(dir, { to = 'tsx', write = true } = {}) {
     for (const r of results) {
       if (!r.code || r.error) continue
       writeFileSync(r.out, r.code)
-      if (r.out !== r.file && !r.generated) rmSync(r.file)
+      if (r.out !== r.file && (!r.generated || r.moved)) rmSync(r.file)
       if (r.css) writeFileSync(r.out.replace(/\.\w+$/, '.css'), r.css + '\n')
     }
   if (write && newPage && newPage !== page) writeFileSync(html, newPage)
@@ -1431,9 +1538,13 @@ export function migrateProject(dir, { to = 'tsx', write = true } = {}) {
   const auto = all.filter((/** @type {any} */ c) => c.auto).length
   /** @type {Record<string, any>} */
   const unresolved = {}
-  for (const c of all) if (!c.auto) unresolved[c.kind] = (unresolved[c.kind] ?? 0) + 1
+  for (const c of all) if (!c.auto && !c.bridged) unresolved[c.kind] = (unresolved[c.kind] ?? 0) + 1
   return {
     to,
+    // --keep-unconverted: the files kept as React islands, and the constructs they still hold
+    bridged: bridged.map((b) => ({ file: relative(dir, b.file), react: relative(dir, b.react), constructs: b.constructs })),
+    bridgedConstructs: all.filter((/** @type {any} */ c) => c.bridged).length,
+    islandPackages: [...islandPackages].sort(),
     tests: tests.map((/** @type {any} */ f) => relative(dir, f)),
     unresolved: Object.entries(unresolved).sort((a, b) => b[1] - a[1]),
     files: results.map((/** @type {any} */ r) => ({ file: relative(dir, r.file), out: r.out && relative(dir, r.out), constructs: r.constructs.length, auto: r.constructs.filter((/** @type {any} */ c) => c.auto).length, todos: r.todos, errors: r.errors ?? [], error: r.error, code: r.code })),
@@ -1526,7 +1637,7 @@ export function audit(dir) {
  * package.json from the audit (--write-package): what is replaced goes and its Qat package comes,
  * React islands get @qat/bridge-react, the rest stays; scripts move to qat dev/compress/preview.
  */
-export function writePackage(/** @type {string} */ dir, { version = '^0.0.0', write = true } = {}) {
+export function writePackage(/** @type {string} */ dir, { version = '^0.0.0', write = true, keepReact = false, keep = /** @type {string[]} */ ([]) } = {}) {
   dir = resolve(dir)
   const file = join(dir, 'package.json')
   const pkg = JSON.parse(readFileSync(file, 'utf8'))
@@ -1540,14 +1651,22 @@ export function writePackage(/** @type {string} */ dir, { version = '^0.0.0', wr
     to[name] = range
     changes.added.push(name)
   }
+  // (--keep-unconverted: islands run on the app's React, so React stays, with the bridge)
+  const reactKept = (/** @type {string} */ name) => (keepReact && /^(react|react-dom|@types\/react|@types\/react-dom)$/.test(name)) || keep.includes(name) || keep.includes(name.replace(/^@types\//, ''))
+  if (keepReact) add('@qat/bridge-react')
   for (const r of rows) {
     if (r.verdict === 'replaced by') {
-      delete deps[r.name]
-      delete dev[r.name]
-      changes.removed.push(r.name)
+      // (the replacement comes in either way: the migrated code uses it; an island's package stays too)
       const q = ADDS[r.detail]
       if (q === '@qat/toolchain') add(q, dev)
       else if (q) add(q)
+      if (reactKept(r.name)) {
+        changes.kept.push(r.name)
+        continue
+      }
+      delete deps[r.name]
+      delete dev[r.name]
+      changes.removed.push(r.name)
       if (r.name === '@testing-library/react') add('@testing-library/dom', dev, '^10.4.0')
     } else {
       changes.kept.push(r.name)
@@ -1577,7 +1696,7 @@ export function writePackage(/** @type {string} */ dir, { version = '^0.0.0', wr
  * @param {import('./types').MigrateOptions} [options]
  * @returns {Promise<number>}
  */
-export async function migrate(dir, { to = 'tsx', audit: onlyAudit = false, json = false, dry = false, writePackage: pkgToo = false, log: log0 = console.log } = {}) {
+export async function migrate(dir, { to = 'tsx', audit: onlyAudit = false, json = false, dry = false, writePackage: pkgToo = false, keepUnconverted = false, ai = false, yes = false, log: log0 = console.log } = {}) {
   const log = log0 ?? (() => {})
   if (onlyAudit) {
     const rows = audit(dir)
@@ -1588,18 +1707,26 @@ export async function migrate(dir, { to = 'tsx', audit: onlyAudit = false, json 
     }
     return 0
   }
-  const report = migrateProject(dir, { to, write: !dry })
+  const report = migrateProject(dir, { to, write: !dry, keepUnconverted })
   if (json) log(JSON.stringify({ ...report, files: report.files.map(({ code, ...f }) => (void code, f)) }, null, 2))
   else {
     for (const f of report.files) if (f.constructs || f.error) log(`${f.file} → ${f.out ?? f.file}: ${f.error ? 'error: ' + f.error : `${f.auto}/${f.constructs} automatic${f.todos.length ? `, ${f.todos.length} TODO:qat` : ''}`}`)
     log(`${report.auto} of ${report.constructs} React constructs converted automatically (${Math.round(report.coverage * 100)}%), target ${to}${dry ? ' (dry run: nothing written)' : ''}`)
     if (report.tests.length) log(`${report.tests.length} test files left as they are (React testing tools): ${report.tests.slice(0, 3).join(', ')}${report.tests.length > 3 ? ', …' : ''}`)
+    if (report.bridged.length) log(`kept as React islands (--keep-unconverted): ${report.bridged.map((b) => `${b.file} → ${b.react}`).join(', ')} — ${report.bridgedConstructs} construct${report.bridgedConstructs === 1 ? '' : 's'} running as React`)
     if (report.unresolved.length) log('left by hand, by kind:\n' + report.unresolved.slice(0, 10).map(([k, n]) => `  ${String(n).padStart(4)}  ${k}`).join('\n'))
   }
   if (pkgToo) {
-    const { changes } = writePackage(dir, { write: !dry })
+    const { changes } = writePackage(dir, { write: !dry, keepReact: report.bridged.length > 0, keep: report.islandPackages })
     if (json) log(JSON.stringify({ package: changes }, null, 2))
     else log(`package.json${dry ? ' (dry run)' : ''}: removed ${changes.removed.join(', ') || 'nothing'}; added ${changes.added.join(', ') || 'nothing'}${Object.keys(changes.scripts).length ? `; scripts ${Object.entries(changes.scripts).map(([k, v]) => `${k}: ${v}`).join(', ')}` : ''}`)
+  }
+  // --ai: what is left goes to the agent connected to `qat mcp` (mcp.js), one TODO at a time
+  if (ai && !dry) {
+    const { proposeAll } = await import('./migrate-ai.js')
+    const r = await proposeAll(dir, { yes, log })
+    report.proposed = r.proposed
+    report.applied = r.applied
   }
   return report.files.some((f) => f.error) ? 1 : 0
 }

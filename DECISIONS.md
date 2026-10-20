@@ -1135,3 +1135,84 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     through `qat dts` declarations, and `qat lsp` is the primary path.
   - **Scale app `qat check`:** TS 6 9.0 s (Phase 5: 11.1 s; the D119 compiler gains) against
     TS 7 4.6 s, with the same result: 0 errors in 1,301 files.
+- **D122 — `qat migrate --keep-unconverted`: what still holds React runs as a React island.**
+  - **What is bridged:** after conversion, a component file that still contains React (unresolved
+    constructs) or a `// TODO:qat` keeps its original as `<name>.react.<ext>`, with a
+    `/** @jsxImportSource react */` pragma. Its migrated name becomes a wrapper:
+    `export const X = island(React_X, { createElement, createRoot })`, with `render` and
+    `unmountComponentAtNode` for React 17, chosen from package.json. Its TODOs are kept as
+    comments. Exceptions: the layout holding the routes (it hosts the outlet), the entry, and
+    modules with no component export.
+  - **What comes along:** the island's local imports that had React constructs get `.react` copies
+    of their originals, recursively. A module with none (a store, types, services) is shared, so
+    an island reads the app's one store.
+  - **`island()`** (`@qat/bridge-react/island`, 246 B of a 300 B budget; qat not counted)
+    renders into `<qat-island style="display:contents">`. One effect spreads the props: reading
+    every getter subscribes to each. Callbacks pass as they are; Qat children are not passed. It
+    unmounts with its owner.
+  - **The toolchain:** `*.react.tsx`/`*.react.jsx` are compiled with React's automatic JSX
+    (esbuild) in `qat dev` and `qat compress`. `qat check`'s compiler pass skips them; TypeScript
+    checks them through their pragma. `qat compress` defines `process.env.NODE_ENV` as
+    `"production"`.
+  - **Guards and packages:** an unwritten guard value becomes an open guard with one console
+    warning, so the app runs. `--write-package` keeps React and the packages the islands import,
+    and still adds the Qat replacements.
+  - **On Conduit (RealWorld)**, run end to end in Chrome with the API stubbed locally:
+    - the header (NavLink) runs as a React 17 island; everything else is Qat
+    - the home page renders the stubbed feed and tags, with no errors
+- **D123 — `qat migrate --ai` goes through the running `qat mcp`.** `qat mcp` listens on a local
+  socket (`node_modules/.qat/mcp.sock`; a named pipe on Windows).
+  - **The flow:** `qat migrate --ai` sends it each `// TODO:qat` with its context: the file, the
+    island's React original, the dictionary section of docs/README.md and the project's AGENTS.md.
+    The server asks the connected agent through MCP `sampling/createMessage`. The CLI shows the
+    proposal as a line diff, applies it on `y` (or `--yes`), and runs `qat check` at the end.
+  - **Requirements:** the client must support sampling, else a message says so. Nothing is sent
+    anywhere but the agent the user connected.
+  - **Tested** with a scripted MCP client that answers sampling.
+- **D124 — `qat mcp`: MCP over stdio, by hand (no SDK).** JSON-RPC 2.0 lines.
+  - **Protocol:** `initialize` (negotiating 2024-11-05 … 2025-11-25), `ping`, `tools/list`,
+    `tools/call`, plus requests to the client.
+  - **Tools:** `check` (`checkAll` plus federation env, as `toJSON` rows; `types: false` for
+    compiler-only), `compile`, `explain`, `migrate_audit`, `docs_search` (docs/*.md sections
+    ranked by word hits, headings counting double). The toolchain package ships `docs/`, copied at
+    `prepack`.
+  - **Stateless:** every call reads the files as they are.
+  - **Setup:** documented as one line each for Claude Code and Cursor.
+- **D125 — The reactive graph is the compiler's (`compile(…, { graph: true })` → `meta.graph`).**
+  It comes from the compile's own scope analysis: the bindings with a `state`/`derived`/`load`/
+  `prop` role, and their value references (types are not references).
+  - **Each reference is classified** by its nearest meaningful ancestor: text in an element, an
+    attribute, a block head (`{if}`, `{for}`, `{switch}`), a `derived` initializer, an
+    `effect`/`watch`, a prop of a child component, a handler (`on:` or a function that runs
+    later), or a read once at setup.
+  - **Summary:** `graphSummary()` counts nodes, derived values, components and effects.
+  - **Uses:** `qat explain` prints the graph; the LSP inlay hints and the devtools (Phase 8) use
+    the same data.
+- **D126 — `<qat-outlet>` fills itself: the layout provides its level, the compiler injects it.** A
+  layout's outlet used to be found once, in its first render, by `querySelector`. An outlet
+  inside a block that renders later stayed empty; Conduit's layout does this
+  (`{!loading && …}`).
+  - **Now:** the router's level wrapper `provide`s `Symbol.for('qat.outlet')` (the slot below), and
+    the compiler compiles an empty `<qat-outlet>` to the element plus
+    `insert(el, inject(Symbol.for('qat.outlet')))`. It works wherever and whenever the outlet
+    renders, and after a hot swap, so the dev re-fill hook is gone. `remote()`'s outlet inserts it
+    by hand.
+  - **Sizes:** router 2,687 → 2.65 kB; `@qat/federate` 1,891 → 1.92 kB.
+  - **HMR in dev:** a route page's props carry `Symbol.for('qat.route')` (dev only: it compiles
+    away), so HMR keeps treating it as an instance without a parent.
+- **D127 — What running a real app in `qat dev` found (Conduit, a create-react-app project).**
+  - **Package scanning:** `browser` maps, empty `main`, directory `main`s and folder `exports`
+    (`./x/`) are not entries; `@types/*` are skipped. Without `exports`, `jsx-runtime`,
+    `jsx-dev-runtime` and `client` at a package's root are entries.
+  - **CommonJS wrappers:** they read `__esModule` modules through the namespace (their exports,
+    maybe no default).
+  - **Pre-bundling:** a pre-bundle that fails on a Node-only package retries without it, in one
+    batch, so dependencies stay shared (two Reacts break hooks), and names what it skipped.
+  - **ESM served as is:** `process.env.NODE_ENV` is defined there too.
+  - **`public/`:** served at the root in dev, as `qat compress` copies it.
+  - **Migrate and create-react-app:** migrate moves CRA's `public/index.html` to the root with the
+    entry's module script.
+  - **Compiler:** imports never used as values are elided in TypeScript files, TypeScript's rule
+    without `verbatimModuleSyntax`. Previously `import { Props }` could reach the browser and fail.
+  - **HMR client:** a component whose result is a function renders it reactively instead of as
+    text.

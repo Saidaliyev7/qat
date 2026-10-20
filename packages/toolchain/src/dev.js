@@ -93,10 +93,14 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       if (path.startsWith('/@modules/')) {
         const f = moduleFile(pkgs, path)
         if (!f || !existsSync(f)) return notFound(res)
-        return send200(res, extname(f), extname(f) === '.js' || extname(f) === '.mjs' ? envPrelude(readFileSync(f, 'utf8'), env.client, env.runtime) : readFileSync(f))
+        // (process.env.NODE_ENV: packages written for bundlers read it; pre-bundled ones get it defined, these too)
+        return send200(res, extname(f), extname(f) === '.js' || extname(f) === '.mjs' ? envPrelude(readFileSync(f, 'utf8').replace(/\bprocess\.env\.NODE_ENV\b/g, '"development"'), env.client, env.runtime) : readFileSync(f))
       }
-      const file = normalize(join(root, path))
+      let file = normalize(join(root, path))
       if (!file.startsWith(root)) return notFound(res)
+      // public/ is served at the root, as `qat compress` copies it there
+      const pub = normalize(join(root, 'public', path))
+      if (!(existsSync(file) && statSync(file).isFile()) && pub.startsWith(join(root, 'public')) && path !== '/' && path !== '/index.html' && existsSync(pub) && statSync(pub).isFile()) file = pub
       const isFile = existsSync(file) && statSync(file).isFile()
       if (url.searchParams.has('import') && isFile) return send200(res, '.js', hot.versioned(file, await importModule(file, path)))
       if (isFile && isModule(file)) {

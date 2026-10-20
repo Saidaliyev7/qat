@@ -12,8 +12,12 @@
   },
   "files": [
     "bin",
+    "docs",
     "src"
   ],
+  "scripts": {
+    "prepack": "node -e \"require('fs').cpSync('../../docs','docs',{recursive:true})\""
+  },
   "dependencies": {
     "@qat/compiler": "workspace:*",
     "@qat/language": "workspace:*",

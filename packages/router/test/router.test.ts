@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { effect, insert, onCleanup, render, signal, template } from 'qat'
+import { effect, inject, insert, onCleanup, render, signal, template } from 'qat'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { guard, layout, navigate, notFound, page, params, query, redirect, router } from '../src'
 
@@ -8,7 +8,12 @@ const wait = (ms = 0) => new Promise((r) => setTimeout(r, ms))
 const settle = async () => {
   for (let i = 0; i < 6; i++) await wait(5)
 }
-const el = (html: string) => template(html)() as Element
+// (an outlet filled as the compiler fills <qat-outlet>: with what its layout provides)
+const el = (html: string) => {
+  const node = template(html)() as Element
+  for (const o of [node, ...node.querySelectorAll('qat-outlet')]) if (o.localName === 'qat-outlet') insert(o, inject(Symbol.for('qat.outlet')) as any)
+  return node
+}
 /** a loader for a component rendering `html` */
 const text = (html: string) => () => () => el(html)
 let dispose: (() => void) | undefined
@@ -35,6 +40,23 @@ describe('router', () => {
     dispatchEvent(new PopStateEvent('popstate'))
     await settle()
     expect(app()).toBe('home about')
+  })
+  it('an outlet that renders later (inside a block, after the layout loaded) shows the page then', async () => {
+    const ready = signal(false)
+    // (as a compiled {if} renders: created during setup, in the layout's owner)
+    const Shell = () => {
+      const host = el('<div></div>')
+      insert(host, () => (ready() ? el('<main>[<qat-outlet></qat-outlet>]</main>') : el('<p>loading</p>')))
+      return host
+    }
+    const r = router({ '/': layout(() => Shell, { '/': page(text('<b>home</b>')) }) })
+    history.replaceState(null, '', '/')
+    start(r)
+    await settle()
+    expect(app()).toBe('loading')
+    ready.set(true)
+    await settle()
+    expect(app()).toBe('[home]')
   })
   it('a layout renders its child into <qat-outlet> and survives navigations between children', async () => {
     let setups = 0

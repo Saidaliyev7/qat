@@ -218,6 +218,27 @@ TypeScript is whichever the project installs:
 
 The diagnostics are the same under both: the type-check corpus reports identically under 6 and 7.
 
+## For agents: `qat mcp`, `qat explain`
+
+```sh
+qat explain src/pages/home.qx
+```
+
+`qat explain <file> [component]` prints a component's reactive graph. For each `state`, `derived`,
+`load` and prop it lists what reads it: DOM positions, other derived values, effects, and child
+components' props. Handlers are listed apart: they read a value when they run and do not re-run
+when it changes. `--json` gives the same data. The compiler computes it statically; nothing runs.
+
+`qat mcp` is a Model Context Protocol server on stdio, so an agent can run Qat's own commands:
+`check` (diagnostics with fix-its), `compile` (one file → output and source map), `explain`,
+`migrate_audit` and `docs_search`. To connect it:
+
+- Claude Code: `claude mcp add qat -- npx qat mcp`
+- Cursor: in `.cursor/mcp.json`, `{ "mcpServers": { "qat": { "command": "npx", "args": ["qat", "mcp"] } } }`
+
+It keeps no state, reads the files as they are, and sends nothing anywhere. `qat migrate --ai`
+uses it to put each remaining TODO to the connected agent ([migrate.md](migrate.md#what-is-left)).
+
 ## Plugins
 
 Vite and Rollup plugins run unmodified in `qat dev` and in `qat compress`, listed in

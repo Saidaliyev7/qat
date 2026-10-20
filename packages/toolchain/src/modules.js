@@ -31,9 +31,20 @@ export function entriesOf(/** @type {any} */ pkg) {
   const out = {}
   const ex = pkg.exports
   if (typeof ex === 'string' || Array.isArray(ex) || (ex && Object.keys(ex)[0]?.[0] !== '.')) out['.'] = target(ex)
-  else if (ex) for (const [k, v] of Object.entries(ex)) if (!k.includes('*')) out[k] = target(v)
-  if (!out['.']) out['.'] = pkg.module ?? pkg.browser ?? pkg.main ?? 'index.js'
-  return Object.fromEntries(Object.entries(out).filter(([, v]) => v && !v.endsWith('.d.ts')))
+  // (patterns and old folder mappings, `./sub/`, are not single files)
+  else if (ex) for (const [k, v] of Object.entries(ex)) if (!k.includes('*') && !k.endsWith('/')) out[k] = target(v)
+  // (`browser` may be a map of file replacements rather than a file: only a string is an entry)
+  const str = (/** @type {any} */ v) => (typeof v === 'string' ? v : undefined)
+  if (!out['.']) out['.'] = str(pkg.module) || str(pkg.browser) || str(pkg.main) || 'index.js'
+  return Object.fromEntries(Object.entries(out).filter(([, v]) => typeof v === 'string' && v && !v.endsWith('.d.ts')))
+}
+
+/** `f` within `dir` as Node resolves a legacy entry: the file, else f.js, f/index.js */
+function fileOf(/** @type {string} */ dir, /** @type {string} */ f) {
+  const is = (/** @type {string} */ p) => existsSync(join(dir, p)) && statSync(join(dir, p)).isFile()
+  if (is(f)) return f
+  for (const c of [f + '.js', f.replace(/\/?$/, '/index.js'), f + '.json']) if (is(c)) return c.startsWith('./') || !f.startsWith('./') ? c : './' + c
+  return f
 }
 
 /** is a package (entry file) CommonJS? */
@@ -54,11 +65,15 @@ function isCJS(/** @type {string} */ dir, /** @type {any} */ pkg, /** @type {str
 export function scanPackages(/** @type {string} */ root) {
   const pkgs = new Map()
   const visit = (/** @type {any} */ name, /** @type {any} */ from) => {
-    if (pkgs.has(name)) return
+    if (pkgs.has(name) || name.startsWith('@types/')) return // (types only: nothing for the browser)
     const dir = packageDir(name, from)
     if (!dir) return
     const pkg = read(join(dir, 'package.json'))
-    const entries = entriesOf(pkg)
+    // an entry as Node finds it: `lib` is lib.js or lib/index.js (old `main` fields say so)
+    const entries = Object.fromEntries(Object.entries(entriesOf(pkg)).map(([k, f]) => [k, fileOf(dir, f)]))
+    // without `exports`, the subpaths compiled JSX and React's client import (react/jsx-runtime,
+    // react-dom/client) are files at the package's root
+    if (!pkg.exports) for (const sub of ['jsx-runtime', 'jsx-dev-runtime', 'client']) if (existsSync(join(dir, sub + '.js'))) entries['./' + sub] = './' + sub + '.js'
     const cjs = Object.values(entries).some((f) => isCJS(dir, pkg, f.replace(/^\.\//, '')))
     pkgs.set(name, { name, dir, version: pkg.version, entries, cjs })
     for (const d of Object.keys({ ...pkg.dependencies, ...pkg.peerDependencies })) visit(d, dir)
@@ -115,11 +130,32 @@ async function prebundle(/** @type {string} */ root, /** @type {any} */ cjs) {
       } catch {}
       const id = spec.replace(/[^\w]+/g, '_')
       const wrapper = join(out, '_' + id + '.entry.js')
-      writeFileSync(wrapper, `import m from ${JSON.stringify(abs)}\nexport default m\nexport const { ${names.join(', ')} } = m\n`)
+      // (a module compiled from ESM, `__esModule`, has its exports on the namespace and maybe no default)
+      writeFileSync(wrapper, `import * as ns from ${JSON.stringify(abs)}\nconst m = ns.__esModule ? ns : ns.default\nexport default ns.__esModule ? (ns.default ?? ns) : ns.default\nexport const { ${names.join(', ')} } = m\n`)
       entryPoints[id] = wrapper
       map[spec] = `/@deps/${id}.js`
     }
-  await build({ entryPoints, bundle: true, splitting: true, format: 'esm', outdir: out, platform: 'browser', define: { 'process.env.NODE_ENV': '"development"' }, logLevel: 'error' })
+  const options = { bundle: true, splitting: true, format: /** @type {const} */ ('esm'), outdir: out, platform: /** @type {const} */ ('browser'), define: { 'process.env.NODE_ENV': '"development"' }, logLevel: /** @type {const} */ ('silent') }
+  try {
+    await build({ entryPoints, ...options })
+  } catch {
+    // a dependency the browser cannot use (Node built-ins: one that reaches the page only through
+    // another package's `browser` swap) must not stop the rest: one by one, without it
+    // another package's `browser` swap) must not stop the rest: find those (built alone, not
+    // written), then build the others together — one batch, so they share one copy of each
+    // dependency (two Reacts break hooks)
+    /** @type {string[]} */ const skipped = []
+    for (const [id, wrapper] of Object.entries(entryPoints))
+      try {
+        await build({ entryPoints: { [id]: wrapper }, ...options, write: false })
+      } catch {
+        skipped.push(id)
+        delete entryPoints[id]
+        for (const [spec, url] of Object.entries(map)) if (url === `/@deps/${id}.js`) delete map[spec]
+      }
+    if (Object.keys(entryPoints).length) await build({ entryPoints, ...options })
+    if (skipped.length) console.warn(`qat dev: not served to the browser (they need Node): ${skipped.join(', ')}`)
+  }
   writeFileSync(metaFile, JSON.stringify({ stamp, map }))
   return map
 }

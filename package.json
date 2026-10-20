@@ -138,6 +138,14 @@
       "gzip": true
     },
     {
+      "name": "@qat/bridge-react/island (qat migrate --keep-unconverted; qat itself not counted)",
+      "path": "packages/bridge-react/dist/min/island.js",
+      "import": "*",
+      "ignore": ["qat"],
+      "limit": "300 B",
+      "gzip": true
+    },
+    {
       "name": "@qat/bridge-angular (shell side)",
       "path": "packages/bridge-angular/dist/min/index.js",
       "import": "*",

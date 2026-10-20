@@ -1,0 +1,192 @@
+// `qat mcp` (additions §6.1): a Model Context Protocol server on stdio, so an agent (Claude Code,
+// Cursor, …) can call Qat's own commands — check, compile, explain, migrate --audit — and search
+// the docs. Stateless: each call reads the files as they are. While it runs it also listens on a
+// local socket, through which `qat migrate --ai` asks the connected agent for proposals (MCP
+// sampling) without being its server itself. JSON-RPC 2.0, one message per line (the MCP stdio
+// transport); no SDK.
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { createServer } from 'node:net'
+import { dirname, join, relative, resolve } from 'node:path'
+import { createInterface } from 'node:readline'
+
+const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
+const here = import.meta.dirname
+
+/** where `qat migrate --ai` finds a running `qat mcp` for a project */
+export const socketPath = (/** @type {string} */ root) =>
+  process.platform === 'win32' ? `\\\\.\\pipe\\qat-mcp-${Buffer.from(resolve(root)).toString('hex').slice(-40)}` : join(resolve(root), 'node_modules/.qat/mcp.sock')
+
+/** the docs (in the repository, or shipped with the package) as sections: page, heading, text */
+function docSections() {
+  const dir = [join(here, '../docs'), join(here, '../../../docs')].find((d) => existsSync(join(d, 'README.md')))
+  if (!dir) return []
+  const out = []
+  for (const f of readdirSync(dir).filter((f) => f.endsWith('.md'))) {
+    let heading = f
+    let text = []
+    for (const line of readFileSync(join(dir, f), 'utf8').split('\n')) {
+      if (/^#{1,3} /.test(line)) (text.length && out.push({ page: f, heading, text: text.join('\n') }), (heading = line.replace(/^#+ /, '')), (text = []))
+      else text.push(line)
+    }
+    if (text.length) out.push({ page: f, heading, text: text.join('\n') })
+  }
+  return out
+}
+
+/** sections ranked by how many of the query's words they contain (headings count double) */
+export function searchDocs(/** @type {string} */ query, limit = 5) {
+  const words = query.toLowerCase().split(/[^\p{L}\p{N}:_$-]+/u).filter((w) => w.length > 1)
+  const scored = docSections().map((s) => {
+    const body = s.text.toLowerCase()
+    const head = s.heading.toLowerCase()
+    const score = words.reduce((n, w) => n + (body.split(w).length - 1) + 2 * (head.split(w).length - 1), 0)
+    return { ...s, score }
+  })
+  return scored
+    .filter((s) => s.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map(({ page, heading, text }) => ({ page, heading, text: text.trim().slice(0, 1500) }))
+}
+
+const TOOLS = [
+  { name: 'check', description: 'qat check: compiler and TypeScript diagnostics for the project ({ file, line, col, code, severity, message, fix? }).', inputSchema: { type: 'object', properties: { dir: { type: 'string', description: 'project directory (default: the server’s)' }, types: { type: 'boolean', description: 'include TypeScript (default true)' } } } },
+  { name: 'compile', description: 'Compile one .qx/.tsx file (or a source string) to the JavaScript Qat emits, with diagnostics and the source map.', inputSchema: { type: 'object', properties: { file: { type: 'string' }, source: { type: 'string' }, filename: { type: 'string', description: 'with source: its name (default input.qx)' } } } },
+  { name: 'explain', description: 'qat explain: a component’s reactive graph — each state, derived, load and prop, and what reads it (DOM positions, derived values, effects, child props).', inputSchema: { type: 'object', properties: { file: { type: 'string' }, component: { type: 'string' } }, required: ['file'] } },
+  { name: 'migrate_audit', description: 'qat migrate --audit: each dependency of a React app classified (works as is, replaced by, keep via bridge-react, no equivalent).', inputSchema: { type: 'object', properties: { dir: { type: 'string' } } } },
+  { name: 'docs_search', description: 'Search the Qat documentation (the React → Qat dictionary, the language, the toolchain). Returns matching sections.', inputSchema: { type: 'object', properties: { query: { type: 'string' }, limit: { type: 'number' } }, required: ['query'] } },
+]
+
+/** run one tool: its result as JSON-able data (throws: an error result) */
+async function call(/** @type {string} */ root, /** @type {string} */ name, /** @type {any} */ args = {}) {
+  const at = (/** @type {string | undefined} */ p) => resolve(root, p ?? '.')
+  if (name === 'check') {
+    const { check, toJSON } = await import('@qat/compiler')
+    const dir = at(args.dir)
+    const lint = (() => {
+      try {
+        return JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).qat?.lint
+      } catch {}
+    })()
+    let ds
+    if (args.types === false) {
+      ds = check(Object.fromEntries(listSources(dir).map((f) => [relative(dir, f), readFileSync(f, 'utf8')])), { lint })
+    } else {
+      const { checkAll } = await import('@qat/language')
+      ds = await checkAll(dir, { lint })
+    }
+    const { checkFederationEnv } = await import('./federation.js')
+    return [...ds, ...(await checkFederationEnv(dir))].map(toJSON)
+  }
+  if (name === 'compile') {
+    const { compile } = await import('@qat/compiler')
+    const filename = args.file ? relative(root, at(args.file)) : (args.filename ?? 'input.qx')
+    const source = args.source ?? readFileSync(at(args.file), 'utf8')
+    const r = compile(source, { filename })
+    return { code: r.code, diagnostics: r.diagnostics, map: r.map }
+  }
+  if (name === 'explain') {
+    const { explainFile, formatExplain } = await import('./explain.js')
+    const graph = explainFile(args.file, { component: args.component ?? null, root })
+    return { text: formatExplain(graph, args.file), graph }
+  }
+  if (name === 'migrate_audit') {
+    const { audit } = await import('./migrate.js')
+    return audit(at(args.dir))
+  }
+  if (name === 'docs_search') return searchDocs(String(args.query ?? ''), Number(args.limit ?? 5))
+  throw new Error(`unknown tool ${name}`)
+}
+
+/** .qx/.tsx/.jsx sources under `dir` (no node_modules, dist) */
+function listSources(/** @type {string} */ dir, /** @type {string[]} */ out = []) {
+  for (const e of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, e.name)
+    if (e.isDirectory()) !/^(node_modules|dist|\.git)$/.test(e.name) && listSources(p, out)
+    else if (/\.(qx|tsx|jsx)$/.test(e.name)) out.push(p)
+  }
+  return out
+}
+
+/**
+ * Serve MCP on `input`/`output` (stdio by default). Returns the server: `close()`, and
+ * `sample(prompt)` to ask the connected agent (the socket uses it).
+ * @param {{ root?: string, input?: NodeJS.ReadableStream, output?: NodeJS.WritableStream, socket?: boolean }} [options]
+ */
+export async function serveMCP({ root = process.cwd(), input = process.stdin, output = process.stdout, socket = true } = {}) {
+  root = resolve(root)
+  let id = 0
+  /** @type {Map<number | string, (m: any) => void>} */
+  const waiting = new Map()
+  /** @type {any} */
+  let client = {}
+  const send = (/** @type {object} */ m) => output.write(JSON.stringify({ jsonrpc: '2.0', ...m }) + '\n')
+  /** a request to the client (sampling, elicitation) */
+  const request = (/** @type {string} */ method, /** @type {object} */ params) =>
+    new Promise((ok, no) => {
+      const n = `qat-${++id}`
+      waiting.set(n, (m) => (m.error ? no(new Error(m.error.message)) : ok(m.result)))
+      send({ id: n, method, params })
+    })
+  /** ask the agent: the text of its answer */
+  const sample = async (/** @type {string} */ system, /** @type {string} */ prompt, maxTokens = 4000) => {
+    if (!client.capabilities?.sampling) throw new Error('the connected MCP client does not support sampling: qat migrate --ai needs an agent that does (Claude Code, Cursor, …)')
+    const r = /** @type {any} */ (await request('sampling/createMessage', { messages: [{ role: 'user', content: { type: 'text', text: prompt } }], systemPrompt: system, maxTokens, includeContext: 'none' }))
+    return r?.content?.type === 'text' ? r.content.text : String(r?.content?.text ?? '')
+  }
+  const lines = createInterface({ input })
+  lines.on('line', async (line) => {
+    if (!line.trim()) return
+    let m
+    try {
+      m = JSON.parse(line)
+    } catch {
+      return send({ id: null, error: { code: -32700, message: 'parse error' } })
+    }
+    if (m.id !== undefined && !m.method) return waiting.get(m.id)?.(m), waiting.delete(m.id)
+    const reply = (/** @type {any} */ result) => m.id !== undefined && send({ id: m.id, result })
+    const fail = (/** @type {number} */ code, /** @type {string} */ message) => m.id !== undefined && send({ id: m.id, error: { code, message } })
+    if (m.method === 'initialize') {
+      client = m.params ?? {}
+      const v = VERSIONS.includes(client.protocolVersion) ? client.protocolVersion : VERSIONS[0]
+      return reply({ protocolVersion: v, capabilities: { tools: { listChanged: false } }, serverInfo: { name: 'qat', version: JSON.parse(readFileSync(join(here, '../package.json'), 'utf8')).version }, instructions: 'Qat’s own tools: check (diagnostics with fix-its), compile, explain (reactive graph), migrate_audit, docs_search. Run check after editing .qx/.tsx files.' })
+    }
+    if (m.method === 'ping') return reply({})
+    if (m.method === 'tools/list') return reply({ tools: TOOLS })
+    if (m.method === 'tools/call') {
+      try {
+        const data = /** @type {any} */ (await call(root, m.params?.name, m.params?.arguments))
+        // (explain: its text for reading, the graph as structured content)
+        const text = m.params?.name === 'explain' ? data.text : JSON.stringify(data, null, 2)
+        return reply({ content: [{ type: 'text', text }], structuredContent: Array.isArray(data) ? { items: data } : data })
+      } catch (e) {
+        return reply({ content: [{ type: 'text', text: String(/** @type {Error} */ (e).message ?? e) }], isError: true })
+      }
+    }
+    if (m.method?.startsWith('notifications/')) return
+    fail(-32601, `method not found: ${m.method}`)
+  })
+  // the local socket for `qat migrate --ai`: one JSON request per line, { system, prompt } → { text } | { error }
+  /** @type {import('node:net').Server | null} */
+  let sock = null
+  if (socket) {
+    const path = socketPath(root)
+    if (process.platform !== 'win32') mkdirSync(dirname(path), { recursive: true }), rmSync(path, { force: true })
+    sock = createServer((c) => {
+      createInterface({ input: c }).on('line', async (line) => {
+        try {
+          const q = JSON.parse(line)
+          c.write(JSON.stringify({ id: q.id, text: await sample(q.system, q.prompt, q.maxTokens) }) + '\n')
+        } catch (e) {
+          c.write(JSON.stringify({ error: String(/** @type {Error} */ (e).message ?? e) }) + '\n')
+        }
+      })
+    })
+    await new Promise((ok) => sock?.listen(path, () => ok(null)))
+    sock.unref()
+  }
+  return {
+    sample,
+    close: () => (lines.close(), sock?.close(), process.platform !== 'win32' && rmSync(socketPath(root), { force: true })),
+  }
+}

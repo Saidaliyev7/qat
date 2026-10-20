@@ -7,7 +7,7 @@
 // one registry and one swap mechanism over the one shared runtime. The client connects to its own
 // server and to every remote whose manifest is in dev form (`hmr`); keys of a remote's files are
 // prefixed with its name (B10), so two remotes' `button.qx` never collide.
-import { batch, component, computed, getOwner, onCleanup, root, runWithOwner, signal, untrack } from 'qat'
+import { batch, component, computed, dynamic, getOwner, onCleanup, root, runWithOwner, signal, untrack } from 'qat'
 
 /** the page's globals this client shares with other instances and packages */
 const G = /** @type {any} */ (globalThis)
@@ -16,6 +16,7 @@ const primary = G.__qat_hmr_client
 const HMR = primary ? primary.HMR : __QAT_HMR__
 /** a host (the router's layouts) that post-processes each render, e.g. to fill `<qat-outlet>` */
 const AFTER = Symbol.for('qat.hot')
+const ROUTE = Symbol.for('qat.route')
 // packages with dev-only hooks (the router's table swap) look for this
 G.__qat_dev = true
 /** a file's key: `<remote>:` (a federation remote's file, by its origin) + its path */
@@ -73,7 +74,8 @@ const own = {
     rec = { impl, sig, instances: new Set() }
     const wrapper = function (/** @type {any} */ props) {
       // the instance's content sits between two stable markers; a swap replaces what is between them
-      /** @type {any} */ const inst = { rec, states: new Map(), parent: current, start: document.createComment(''), end: document.createComment(''), dispose: null }
+      // (a route page has no parent instance: the router renders it, into its layout's outlet)
+      /** @type {any} */ const inst = { rec, states: new Map(), parent: props?.[ROUTE] ? null : current, start: document.createComment(''), end: document.createComment(''), dispose: null }
       const after = props?.[AFTER]
       const outer = getOwner()
       inst.render = (/** @type {any} */ place) =>
@@ -178,6 +180,7 @@ function keyed(/** @type {any} */ key, /** @type {string} */ tag, /** @type {any
 function nodesOf(/** @type {any} */ v, /** @type {any} */ out = []) {
   if (v == null || v === false || v === true) return out
   if (Array.isArray(v)) v.forEach((x) => nodesOf(x, out))
+  else if (typeof v === 'function') out.push(...dynamic(v).childNodes) // (a function result: reactive content, as in the runtime)
   else if (v.nodeType === 11) out.push(...v.childNodes)
   else out.push(v.nodeType ? v : document.createTextNode(String(v)))
   return out

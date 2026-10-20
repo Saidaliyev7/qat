@@ -83,6 +83,33 @@ On the RealWorld app, `--write-package` removes `react`, `react-dom`, `react-red
 axios, ramda, date-fns and the rest, and moves `start`/`build` to `qat dev`/`qat compress`
 (`react-scripts test` has no qat equivalent: it says so).
 
+## What is left
+
+```sh
+qat migrate react-checkout --keep-unconverted
+```
+
+- **`--keep-unconverted`** makes the app run on day one.
+  - A component file that still holds React, or a `// TODO:qat`, stays React. Its original is kept
+    as `<name>.react.tsx` and its migrated name mounts it as an island: `island()` from
+    `@qat/bridge-react/island`, with the app's own React (18+ with `createRoot`, 17 with `render`).
+  - What the island imports that migrate changed (a hook, a component) comes along as React too,
+    as `.react` copies of the originals. What migrate left alone (a store, types, services) is
+    shared, so an island and the Qat pages read the same store.
+  - Props and callbacks pass as they are; Qat children are not passed.
+  - A guard whose value is still to write lets everyone in, with one console warning, instead of
+    failing.
+  - `--write-package` keeps React and the packages the islands import.
+  - On the RealWorld app, the header (one `NavLink`) runs as React and everything else is Qat.
+- **`--ai`** puts each remaining `// TODO:qat` to the agent connected to `qat mcp`, through MCP
+  sampling.
+  - What goes with it: the file, the React original, the React → Qat dictionary and the project's
+    `AGENTS.md`.
+  - The proposal is shown as a diff and applied only when you answer yes (`--yes` applies without
+    asking); `qat check` runs at the end.
+  - `qat mcp` must be running for the project: open your agent there, connected as in
+    [dev.md](dev.md#for-agents-qat-mcp-qat-explain).
+
 ## The audit
 
 `--audit` classifies every dependency before you start. On `examples/migrate/react-checkout`:

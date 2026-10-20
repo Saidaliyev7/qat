@@ -61,3 +61,21 @@ export default function A() {
     expect(qatOnly(imports(r.code))).toEqual(['qat'])
   })
 })
+
+describe('imports used only as types go, as TypeScript removes them (no verbatimModuleSyntax)', () => {
+  it('in .tsx and .qx: an unmarked type import is not in the output; value imports stay', () => {
+    const src = "import { Props, format } from './types'\nimport type { Other } from './other'\nimport { Only } from './only'\nexport default function C(p: Props & Other): Only {\n  return <p>{format(p)}</p>\n}\n"
+    for (const f of ['c.tsx', 'c.qx']) {
+      const r = compile(src, { filename: f })
+      expect(r.diagnostics.filter((d) => d.severity === 'error')).toEqual([])
+      expect(r.code).toContain("import { format } from './types'")
+      expect(r.code).not.toContain('Props')
+      expect(r.code).not.toContain("'./only'")
+      expect(r.code).not.toContain("'./other'")
+    }
+  })
+  it('in .jsx (no types to be): an unused import stays, as JavaScript keeps it', () => {
+    const r = compile("import { unused } from './side'\nexport default function C() {\n  return <p />\n}\n", { filename: 'c.jsx' })
+    expect(r.code).toContain("from './side'")
+  })
+})

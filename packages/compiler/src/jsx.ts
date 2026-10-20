@@ -357,6 +357,13 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     let html = `<${tag}${attrs}>`
     if (VOID.has(tag)) return html
     const kids = items(ctx, el.children)
+    // a layout's outlet fills itself with what its layout provides (the router's level below),
+    // wherever it is rendered — inside a block too, or later
+    if (tag === 'qat-outlet' && !kids.length) {
+      t.ref = true
+      queue.push((names) => [gen(`${ctx.core('insert')}(${names.get(t)}, ${ctx.core('inject')}(Symbol.for('qat.outlet')))`, el.start)])
+      return html + `</${tag}>`
+    }
     const inSvg = svg || tag === 'svg'
     // <title>/<textarea> content is text only (RCDATA): no markers, one textContent binding
     if ((tag === 'title' || tag === 'textarea') && kids.some((k) => k.kind !== 'text')) {

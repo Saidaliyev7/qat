@@ -1,7 +1,7 @@
 {
   "name": "@qat/bridge-react",
   "version": "0.0.0",
-  "description": "React remotes in a Qat shell: each exposed React component becomes a Custom Element (props ↔ properties and attributes, events ↔ CustomEvent); the remote ships its own React.",
+  "description": "React remotes in a Qat shell: each exposed React component becomes a Custom Element (props \u2194 properties and attributes, events \u2194 CustomEvent); the remote ships its own React.",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -16,6 +16,10 @@
     "./remote": {
       "types": "./dist/remote.d.ts",
       "default": "./dist/remote.js"
+    },
+    "./island": {
+      "types": "./dist/island.d.ts",
+      "default": "./dist/island.js"
     }
   },
   "files": [
@@ -24,8 +28,17 @@
   "scripts": {
     "build": "node ../../scripts/build.js bridge-react && tsc -p tsconfig.json --emitDeclarationOnly"
   },
+  "peerDependencies": {
+    "qat": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "qat": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "react": "19.2.0",
-    "react-dom": "19.2.0"
+    "react-dom": "19.2.0",
+    "qat": "workspace:*"
   }
 }
