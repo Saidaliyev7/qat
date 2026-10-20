@@ -1,0 +1,89 @@
+// @vitest-environment happy-dom
+// The claim corpus (DESIGN.md §5): for each shape the compiler emits, the browser keeps every node
+// the server wrote — the same objects — and the result works. Plus: a client value that differs
+// from the server's touches only its own nodes.
+import { afterEach, describe, expect, it } from 'vitest'
+import { build, nodes, resume, serverRender, tick } from './harness'
+
+afterEach(() => {
+  document.body.innerHTML = ''
+  delete (globalThis as any).__client
+})
+
+/** render on the server, resume, and return the nodes the browser had to make (empty texts aside) */
+async function roundTrip(files: Record<string, string>, settle = 40) {
+  const f = build(files)
+  const { html } = await serverRender(f.server)
+  let before: Node[] = []
+  const r = await resume(html, f.client, () => (before = nodes(document.getElementById('app')!)))
+  await tick(settle)
+  const after = nodes(r.root)
+  const made = after.filter((n) => !before.includes(n) && !(n.nodeType === 3 && !n.textContent))
+  const kept = before.filter((n) => r.root.contains(n)).length
+  return { ...r, html, before, made, kept }
+}
+
+const PANEL = `export default function Panel({ children }) { return <div class="panel">{children}</div> }`
+const CASES: [string, Record<string, string>, (root: HTMLElement) => void][] = [
+  ['text and attributes', { 'a.qx': `export default function A() { let n = state(3); return <p title={'t' + n} class:on={n > 2}>{n} items, {n * 2} parts</p> }` }, (r) => expect([r.querySelector('p')!.textContent, r.querySelector('p')!.title, r.querySelector('p')!.className]).toEqual(['3 items, 6 parts', 't3', 'on'])],
+  ['adjacent and empty texts', { 'a.qx': `export default function A() { let e = state(''); return <p>{'a'}{e}{'b'}</p> }` }, (r) => expect(r.querySelector('p')!.textContent).toBe('ab')],
+  ['blocks: if, switch, nested', { 'a.qx': `export default function A() { let k = state('b'); let n = state(2); return <div>{switch (k)}{case 'a'}<i>a</i>{case 'b'}{if (n > 1)}<b>{n}</b>{else}<u>small</u>{/if}{default}none{/switch}</div> }` }, (r) => expect(r.textContent).toBe('2')],
+  ['a keyed list of components', { 'a.qx': `import Row from './row.qx'\nexport default function A() { let rows = state([{ id: 1, t: 'x' }, { id: 2, t: 'y' }]); return <ul>{for (const r of rows)}<Row key={r.id} t={r.t} />{/for}</ul> }`, 'row.qx': `export default function Row({ t }) { return <li>row {t}</li> }` }, (r) => expect(r.textContent).toBe('row xrow y')],
+  ['multi-node rows', { 'a.qx': `export default function A() { let xs = state(['p', 'q']); return <dl>{for (const x of xs)}<dt>{x}</dt><dd>of {x}</dd>{/for}</dl> }` }, (r) => expect(r.querySelectorAll('dt').length).toBe(2)],
+  ['several roots, svg and a table', { 'a.qx': `export default function A() { let r = state(4); return (<h2>chart</h2> <svg viewBox="0 0 10 10"><circle r={r} /></svg> <table><tbody><tr><td>{r}</td></tr></tbody></table>) }` }, (r) => expect(r.querySelector('circle')!.getAttribute('r')).toBe('4')],
+  ['children through a component, blocks in them, a settled keyed load', { 'panel.qx': PANEL, 'a.qx': `import Panel from './panel.qx'\nexport default function A() { let l = load(() => new Promise((ok) => setTimeout(() => ok(['x', 'y']), 10)), { key: ['l'], stream: 'critical' }); return <Panel>{if (l.loading)}<p>wait</p>{else}<ul>{for (const x of l.data ?? [])}<li>{x}</li>{/for}</ul>{/if}<form><input /></form></Panel> }` }, (r) => expect(r.querySelectorAll('li').length).toBe(2)],
+  ['try/catch: the catch branch', { 'a.qx': `export default function A() { return <div>{try}<Bad />{catch (e, retry)}<p class="err">{e.message}</p><button on:click={retry}>again</button>{/try}</div> }\nfunction Bad() { throw new Error('no') }` }, (r) => expect(r.querySelector('.err')!.textContent).toBe('no')],
+]
+
+describe('claim: the browser keeps every server node', () => {
+  it.each(CASES)('%s', async (_, files, check) => {
+    // (a.qx, the entry, first)
+    const t = await roundTrip({ 'a.qx': files['a.qx'], ...files })
+    expect(t.made).toEqual([])
+    expect(t.kept).toBeGreaterThan(0)
+    check(t.root)
+  })
+
+  it('a different client value touches only its own nodes (persist, a browser-only value)', async () => {
+    const src = `export default function A() {
+      let who = state(globalThis.__client ?? 'guest')
+      return <main><h1>Shop</h1><p class="who">Hello {who}</p>{if (who === 'guest')}<a class="in">sign in</a>{else}<b class="out">sign out</b>{/if}<footer>static</footer></main>
+    }`
+    const f = build({ 'a.qx': src })
+    const { html } = await serverRender(f.server)
+    let before: Node[] = []
+    const { root } = await resume(html, f.client, () => {
+      before = nodes(document.getElementById('app')!)
+      ;(globalThis as any).__client = 'Ada'
+    })
+    await tick(20)
+    const after = nodes(root)
+    expect(root.querySelector('.who')!.textContent).toBe('Hello Ada')
+    // the text node changed its data in place; the branch made its own content; everything else is the server's
+    const made = after.filter((n) => !before.includes(n))
+    expect(made.map((n) => (n as Element).outerHTML ?? n.textContent)).toEqual(['<b class="out">sign out</b>', 'sign out'])
+    for (const sel of ['main', 'h1', '.who', 'footer']) expect(before).toContain(root.querySelector(sel))
+    expect(root.querySelector('.in')).toBeNull()
+  })
+
+  it("then: 'user' renders the public value on the server and replaces it in the browser, in its own nodes", async () => {
+    const src = `export default function A() {
+      let price = load(() => (globalThis.__client ? Promise.resolve('9.50 (yours)') : Promise.resolve('10.00')), { cache: 'static', then: 'user', stream: 'critical' })
+      return <section><h2>Kettle</h2><p class="price">{price.data}</p></section>
+    }`
+    const f = build({ 'a.qx': src })
+    const { html } = await serverRender(f.server)
+    expect(html).toContain('10.00')
+    let before: Node[] = []
+    let text: Node | null = null
+    const { root } = await resume(html, f.client, () => {
+      before = nodes(document.getElementById('app')!)
+      ;(globalThis as any).__client = true
+    })
+    text = root.querySelector('.price')!.firstChild!.nextSibling
+    await tick(20)
+    expect(root.querySelector('.price')!.textContent).toBe('9.50 (yours)')
+    expect(nodes(root).filter((n) => !before.includes(n))).toEqual([])
+    expect(root.querySelector('.price')!.firstChild!.nextSibling).toBe(text)
+  })
+})

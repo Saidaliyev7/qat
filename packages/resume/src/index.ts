@@ -31,6 +31,9 @@ let ln = 0
 let lastOp: N = 0
 let start: N = null
 let lastFrag: N = null
+/** list row markers passed, in order (each row takes the oldest) */
+const rows: N[] = []
+const tried = new WeakSet<N>()
 const mine = new WeakSet<N>()
 /**
  * What a block removed while claiming: gone at the end of the pass, unless inserted again (a block
@@ -68,10 +71,11 @@ function peek(): N {
     // block removed while it was empty — the first run of server nodes still doomed
     if (!f) {
       let d: N
-      for (const n of doomed) if (!mine.has(n) && n.isConnected) (d ??= n)
+      for (const n of doomed) if (!mine.has(n) && !tried.has(n) && n.isConnected) (d ??= n)
       if (!d) return null
       let e = d
-      while (e && doomed.has(e)) e = e.nextSibling
+      // (each doomed node is offered once)
+      while (e && doomed.has(e)) tried.add(e), (e = e.nextSibling)
       F.push((f = { r: [{ n: d, e }], i: 0, o: 0 }))
     }
     const r = f.r[f.i]
@@ -79,7 +83,8 @@ function peek(): N {
       F.pop()
       continue
     }
-    while (r.n && r.n != r.e && mine.has(r.n)) r.n = r.n.nextSibling
+    // (a list row's start marker: its row's nodes are made before it is, so it waits aside)
+    for (; r.n && r.n != r.e && (mine.has(r.n) || isC(r.n, '|')); r.n = r.n.nextSibling) isC(r.n, '|') && !mine.has(r.n) && !rows.includes(r.n) && rows.push(r.n)
     if (r.n && r.n != r.e) return r.n
     f.i++
   }
@@ -181,9 +186,10 @@ const claim: Renderer = {
     const n = claiming && peek()
     if (!isC(n, ',')) return dom.text(v)
     take(n)
-    trash.push(n)
     let t = n.nextSibling
+    // (an empty text cannot be written in HTML: it is made here)
     if (t?.nodeType != 3 || t == run().e) n.after((t = D.createTextNode('')))
+    n.remove()
     take(t)
     t.data != v && (t.data = '' + v)
     return t
@@ -195,7 +201,8 @@ const claim: Renderer = {
     if (claiming && lastOp == 'f') {
       // after a fragment: a range's start, or a list row's
       const n = peek()
-      if (isC(n, '[') || isC(n, '|')) (start = c = take(n)), (op = isC(n, '[') && 's')
+      if (isC(n, '[')) (start = c = take(n)), (op = 's')
+      else if (rows.length) mine.add((c = rows.shift()))
       else op = 'x'
     } else if (claiming && lastOp == 's') {
       // a range's end: its interior is a frame of its own, closed when the range's fragment is inserted
