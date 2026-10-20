@@ -35,11 +35,17 @@ This starts an isolated VS Code instance with its own user-data and extensions f
 ## The .vsix
 
 ```sh
-pnpm -C packages/vscode vsix
+pnpm -C packages/vscode package      # (or `vsix`)
 pnpm -C packages/vscode vsix:test
 ```
 
-`vsix` builds `dist/qat-vscode-<version>.vsix` for this machine's platform. Nothing in it is
+`package` builds `dist/qat-vscode-<version>.vsix` for this machine's platform. It runs `vsce
+package` in a staging folder (`dist/vsix-stage`) with a manifest that lists only what the
+extension ships. Running `vsce package` by hand does not work: in the repository root it finds
+the workspace's `package.json` ("Missing vscode engine compatibility version"), and in
+`packages/vscode` it would walk the pnpm symlinks and leave out the native binding. CI packages
+the extension on every run (`ci.yml`, job `vsix`, Linux and macOS) and keeps the files as the
+run's artifacts. It never publishes them. Nothing in it is
 resolved from the pnpm workspace:
 
 - the client

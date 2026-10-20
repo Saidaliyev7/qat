@@ -118,6 +118,33 @@ jobs:
       - run: cd examples/shop && node build.js && npx playwright test
       - run: cd examples/shop && node footprint.js
 
+  vsix:
+    # the VS Code extension is packaged on every run (packages/vscode/package.mjs: vsce package in a
+    # staging folder) and kept as the run's artifact; nothing is published. One per platform: the
+    # .vsix holds oxc-parser's native binding for the runner it was built on.
+    name: vsix · ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm -C packages/vscode package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix-${{ matrix.os }}
+          path: packages/vscode/dist/*.vsix
+          if-no-files-found: error
+
   bun:
     # the qat CLI under Bun: `qat dev` starts and serves / and a .qx module, `qat compress` builds
     # the shop (scripts/bun-smoke.mjs). Installed and built with pnpm on Node, run by Bun.

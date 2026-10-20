@@ -12,7 +12,7 @@
     "directory": "packages/vscode"
   },
   "engines": {
-    "vscode": "^1.90.0"
+    "vscode": "^1.95.0"
   },
   "categories": [
     "Programming Languages"
@@ -55,6 +55,7 @@
   },
   "scripts": {
     "build": "node build.mjs",
+    "package": "node package.mjs",
     "e2e": "node build.mjs && node test/e2e/run.mjs",
     "vsix": "node package.mjs",
     "vsix:test": "node package.mjs && node test/vsix/install.mjs"

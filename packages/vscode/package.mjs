@@ -1,4 +1,4 @@
-// `pnpm -C packages/vscode vsix`: dist/qat-vscode-<version>.vsix, self-contained (nothing from the
+// `pnpm -C packages/vscode package` (or `vsix`): dist/qat-vscode-<version>.vsix, self-contained (nothing from the
 // pnpm workspace is resolved at run time). What it holds:
 //   dist/extension.cjs          the client, with vscode-languageclient           (build.mjs)
 //   dist/server/server.mjs      @qat/language's server with the compiler, Volar  (build.mjs)
@@ -40,7 +40,7 @@ execFileSync(process.execPath, ['build.mjs'], { cwd: here, stdio: 'inherit' })
 
 rmSync(stage, { recursive: true, force: true })
 mkdirSync(stage, { recursive: true })
-for (const f of ['README.md', 'language-configuration.json', 'syntaxes', 'dist/extension.cjs', 'dist/server', 'dist/types']) cpSync(join(here, f), join(stage, f), { recursive: true })
+for (const f of ['README.md', 'LICENSE', 'language-configuration.json', 'syntaxes', 'dist/extension.cjs', 'dist/server', 'dist/types']) cpSync(join(here, f), join(stage, f), { recursive: true })
 
 // 2. node_modules: oxc-parser with this platform's binding
 const modules = join(stage, 'node_modules')
@@ -91,7 +91,7 @@ const manifest = { ...pkg }
 for (const k of ['scripts', 'devDependencies', 'dependencies']) delete manifest[k]
 json(join(stage, 'package.json'), {
   ...manifest,
-  files: ['dist', 'syntaxes', 'language-configuration.json', 'node_modules'],
+  files: ['dist', 'syntaxes', 'language-configuration.json', 'node_modules', 'LICENSE'],
   dependencies: {
     'oxc-parser': oxcPkg.version,
     '@qat/typescript-plugin': pluginPkg.version,
@@ -103,6 +103,8 @@ json(join(stage, 'package.json'), {
 // 5. vsce (dependencies: npm list in the staging folder)
 mkdirSync(dirname(out), { recursive: true })
 rmSync(out, { force: true })
-execFileSync(join(here, 'node_modules/.bin/vsce'), ['package', '--target', target, '--skip-license', '--out', out], { cwd: stage, stdio: 'inherit' })
+// (vsce's own script, through node: node_modules/.bin/vsce is a .cmd shim on Windows)
+const vsce = join(packageDir(here, '@vscode/vsce'), 'vsce')
+execFileSync(process.execPath, [vsce, 'package', '--target', target, '--out', out], { cwd: stage, stdio: 'inherit' })
 if (!existsSync(out)) throw new Error('vsce wrote no ' + out)
 console.log(`${relative(process.cwd(), out)} (${target}): ${(statSync(out).size / 1024).toFixed(0)} kB`)
