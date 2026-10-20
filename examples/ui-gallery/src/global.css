@@ -1,0 +1,11 @@
+:root { font: 16px/1.5 system-ui, sans-serif; color: #1a1a1a; background: #fff; }
+body { margin: 0; }
+main { max-width: 48rem; margin: 0 auto; padding: 1rem; }
+section { margin: 2rem 0; }
+.virtual-list { border: 1px solid #767676; }
+.virtual-list:focus-visible { outline: 3px solid #1a5fb4; outline-offset: 2px; }
+.virtual-list-row { display: flex; align-items: center; gap: .5rem; padding: 0 .5rem; box-sizing: border-box; border-bottom: 1px solid #ddd; }
+.virtual-list-row button { font: inherit; color: #1a1a1a; background: #f0f0f0; border: 1px solid #767676; }
+.virtual-list-row button[aria-pressed='true'] { background: #1a5fb4; color: #fff; }
+.virtual-list-row button:disabled { color: #595959; background: #f6f6f6; }
+.hint { color: #595959; }

@@ -166,7 +166,9 @@ A `{for}` creates every row in one go. For lists in the thousands:
   off-screen rows, and avoiding `:nth-child`/`:nth-of-type` striping avoids restyling every row on
   each append.
 - **`<VirtualList>`** (`@qat/ui`, copied into your app) keeps only the visible rows in the DOM at
-  all: the answer for very large or endless data.
+  all: the answer for very large or endless data. It is a `role="list"` named by its `label` prop,
+  scrolls by keyboard (it takes focus), and its rows carry `aria-posinset`/`aria-setsize`, so a
+  screen reader still says "501 of 10,000".
 
 ## `watch` with debounce or throttle
 
