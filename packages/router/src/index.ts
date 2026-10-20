@@ -14,7 +14,8 @@
  * A navigation matches the URL, imports the chain's modules and runs its `load`s in parallel (a
  * load may `await parent()`), aborts if superseded (the superseded page never renders), then
  * commits inside `transition()` (and a view transition when available). Layouts render their
- * child into `<qat-outlet>`; a layout instance survives navigations between its children.
+ * child into `<qat-outlet>`; a layout instance survives navigations between its children. After a
+ * client-side navigation, focus moves to the new page (its `[autofocus]` or `<h1>`, else the outlet).
  */
 import { type Signal, component, computed, dynamic, onCleanup, provide, root, signal, untrack } from 'qat'
 import { transition } from 'qat/schedule'
@@ -101,7 +102,8 @@ let hot: any
 /** the current route's params, reactive */
 export const params = (): Record<string, string> => new Proxy({}, { get: (_, k: string) => active().params[k] })
 
-const at = (h: string | URL) => new URL(h, location.href)
+/** a URL against the current one (default: the current one) */
+const at = (h: string | URL = location.href) => new URL(h, location.href)
 
 /** a URL search param as a signal: reading tracks navigations; writing updates the URL (replace) */
 export function query(name: string, fallback: string): Signal<string>
@@ -113,7 +115,7 @@ export function query<T extends string | number>(name: string, fallback: T): Sig
     return v == null ? fallback : typeof fallback == 'number' ? +v : v
   })
   s.set = (v: T) => {
-    const url = at(location.href)
+    const url = at()
     v === fallback ? url.searchParams.delete(name) : url.searchParams.set(name, '' + v)
     history.replaceState(history.state, '', url)
     r.set({ ...r(), url })
@@ -123,7 +125,7 @@ export function query<T extends string | number>(name: string, fallback: T): Sig
 
 const modOf = async (l: Loader) => {
   const m = await l()
-  return typeof m == 'function' ? m : m.default
+  return (m as any).default ?? m
 }
 
 function flatten(t: Table, prefix = '', chain: Def[] = [], out: Compiled[] = []) {
@@ -161,7 +163,7 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
   if (import.meta.env?.DEV && hot) return hot._swap(table, options), hot
   let routes = flatten(table)
   let star = routes.find((r) => r._path == '*')
-  const route = (active = signal<Route>({ path: '', params: {}, url: at(location.href) }))
+  const route = (active = signal<Route>({ path: '', params: {}, url: at() }))
   const levels = signal<Level[]>([])
   const toward = signal<Route | null>(null)
   const pending: any = computed(() => !!toward())
@@ -171,6 +173,7 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
   /** prefetched loads (with their controller, which the navigation that adopts them takes over) */
   const early = new Map<string, [Promise<unknown>[], AbortController]>()
   let ctrl: AbortController | undefined
+
 
   /** the loads of a chain: one promise per level, all started now */
   const prepare = (chain: Def[], p: Record<string, string>, url: URL, signal: AbortSignal) => {
@@ -186,8 +189,8 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
     return [star, {}]
   }
 
-  /** 0: pop, 1: push, 2: replace */
-  async function go(url: URL, mode: number, missing?: boolean): Promise<void> {
+  /** 0: the first render, undefined: pop (both falsy), 1: push, 2: replace */
+  async function go(url: URL, mode?: number, missing?: boolean): Promise<void> {
     const [r, p] = missing ? [star, {}] : match(url)
     const to: Route = { path: r?._path ?? '', params: p, url }
     if (mode) for (const h of hooks) if (h(untrack(route), to) === false) return
@@ -236,21 +239,27 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
       while (k-- && !chain[k]._o.catch);
       const loader = k < 0 ? options.catch : chain[k]._o.catch
       if (!loader || (k > 0 && !comps)) throw e
-      k = Math.max(k, 0)
+      if (k < 0) k = 0
       const comp = await modOf(loader)
       comps = [...(comps ?? []).slice(0, k), comp]
-      commit([...chain.slice(0, k).map((d, i) => lvl(d, i)), lvl(chain[k] ?? page(loader), k, undefined, { error: e, retry: () => go(at(location.href), 2) })], to, url, mode)
+      commit([...chain.slice(0, k).map((d, i) => lvl(d, i)), lvl(chain[k] ?? page(loader), k, undefined, { error: e, retry: () => go(at(), 2) })], to, url, mode)
     } finally {
       if (c == ctrl) toward.set(null)
     }
   }
 
-  function commit(next: Level[], to: Route, url: URL, mode: number) {
+  function commit(next: Level[], to: Route, url: URL, mode?: number) {
     if (mode) history.replaceState({ ...history.state, y: scrollY }, ''), history[mode == 1 ? 'pushState' : 'replaceState']({}, '', url)
     const apply = () =>
       transition(() => (route.set(to), levels.set(next))).then(() => {
-        mode ? (url.hash ? document.getElementById(url.hash.slice(1))?.scrollIntoView() : scrollTo(0, 0)) : scrollTo(0, history.state?.y) // (undefined scrolls to 0)
-        document.querySelectorAll('a[href]').forEach((a) => io?.observe(a))
+        // links in view are prefetched; focus goes to the page's [autofocus] or h1, else the deepest
+        // outlet: the last of them in document order (a layout's header comes before its outlet)
+        let t: any
+        document.querySelectorAll('a[href],body,qat-outlet,h1,[autofocus]').forEach((a: any) => (a.href ? io?.observe(a) : (t = a)))
+        // (not on the first render, nor while the user types in a field still on the page)
+        mode != 0 && !(document.activeElement as any).select && ((t.tabIndex = t.tabIndex), t.focus())
+        // to the #hash, else the top; back/forward and the first render restore the position (undefined scrolls to 0)
+        mode && url.hash ? document.getElementById(url.hash.slice(1))?.scrollIntoView() : scrollTo(0, mode ? 0 : history.state?.y)
       })
     const vt = (document as any).startViewTransition
     vt ? vt.call(document, apply) : apply()
@@ -319,15 +328,15 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
     history.scrollRestoration = 'manual'
     addEventListener('click', link, o)
     addEventListener('mouseover', link, o)
-    addEventListener('popstate', () => go(at(location.href), 0), o)
+    addEventListener('popstate', () => go(at()), o)
     onCleanup(() => (off.abort(), io?.disconnect(), kept.forEach((c) => c.forEach((v) => v[1]()))))
-    go(at(location.href), 0)
+    go(at(), 0)
     return dynamic(slot(0) as any)
   }) as unknown as Router
   view.navigate = (to, o = {}) => go(at(to), o.replace ? 2 : 1)
   view.pending = pending
   view.route = route
-  view.onNavigate = (fn) => (hooks.add(fn), () => void hooks.delete(fn))
+  view.onNavigate = (fn) => (hooks.add(fn), () => hooks.delete(fn))
   view.prefetch = prefetch
   last = view
   if (import.meta.env?.DEV && (globalThis as any).__qat_dev) {
@@ -344,7 +353,7 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
       routes = reuse(routes, flatten(t))
       star = routes.find((r) => r._path == '*')
       options = o
-      return go(at(location.href), 2)
+      return go(at(), 2)
     }
     // a lazy child table (a federation remote's routes.js) re-executed: its routes are replaced in place
     ;(view as any).__table = (prev: Table, next: Table) => {
@@ -352,7 +361,7 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
       if (!d?._at) return false
       const mine = routes.filter((r) => r._chain.includes(d))
       routes.splice(routes.indexOf(mine[0]), mine.length, ...reuse(mine, flatten((d._k = next), d._at[0], d._at[1])))
-      go(at(location.href), 2)
+      go(at(), 2)
       return true
     }
   }

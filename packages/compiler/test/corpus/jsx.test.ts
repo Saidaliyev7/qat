@@ -18,7 +18,7 @@ describe('jsx: static structure', () => {
     expect(t.html()).toBe('<input disabled="" readonly="">')
   })
   it('void elements have no closing tag', () => {
-    expect(qx(`export default function A() { return <p><br /><img src="a.png" /></p> }`).code).toContain(`'<p><br><img src="a.png"></p>'`)
+    expect(qx(`export default function A() { return <p><br /><img src="a.png" alt="" /></p> }`).code).toContain(`'<p><br><img src="a.png" alt=""></p>'`)
   })
   it('text is escaped', async () => {
     const t = await one(`return <p>{'<b>&'} 1 &lt; 2</p>`)

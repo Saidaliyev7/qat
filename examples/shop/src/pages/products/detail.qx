@@ -43,7 +43,7 @@ export default function Detail({ data }: { data: { product: Product; category?: 
           {/if}
           {if (reviews.error)}<p class="error">Your review was not saved.</p>{/if}
           <form class="review" on:submit|prevent={post}>
-            <input class="review-text" bind:value={text} placeholder="Write a review" />
+            <input class="review-text" bind:value={text} placeholder="Write a review" aria-label="Your review" />
             <button>Post</button>
           </form>
         </Tabs.Panel>

@@ -1,0 +1,18 @@
+import { defineConfig } from '@playwright/test'
+
+// The default runs the gallery on `qat dev`; QAT_SERVER=preview runs it from dist/ (`qat compress`
+// then `qat preview`), as an app ships.
+const servers = {
+  dev: { command: 'node copy-ui.js && node ../../packages/toolchain/bin/qat.js dev . --port 4180', port: 4180 },
+  preview: { command: 'node copy-ui.js && node ../../packages/toolchain/bin/qat.js compress . && node ../../packages/toolchain/bin/qat.js preview . --port 4181', port: 4181 },
+}
+const s = servers[process.env.QAT_SERVER ?? 'dev']
+
+export default defineConfig({
+  testDir: 'e2e',
+  timeout: 30_000,
+  fullyParallel: false,
+  workers: 1,
+  use: { baseURL: `http://localhost:${s.port}`, channel: 'chrome', headless: true },
+  webServer: { command: s.command, url: `http://localhost:${s.port}`, reuseExistingServer: false, timeout: 60_000 },
+})

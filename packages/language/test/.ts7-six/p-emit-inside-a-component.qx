@@ -1,4 +1,4 @@
 export default function E() {
 let emit = emits<{ save: number; pick: [id: string, multi: boolean] }>()
-return <p on:click={() => { emit('save', 1); emit('pick', 'a', false); emit('save', 2, { bubbles: true }) }} />
+return <button on:click={() => { emit('save', 1); emit('pick', 'a', false); emit('save', 2, { bubbles: true }) }}>save</button>
 }

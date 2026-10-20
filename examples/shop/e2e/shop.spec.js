@@ -214,3 +214,20 @@ test('scoped component styles apply (the entry route’s inlined, a lazy route�
   await page.locator('header a', { hasText: 'Products' }).click()
   await expect(page.locator('.catalog')).toHaveCSS('display', 'grid')
 })
+
+test('focus on route change: a link click lands on the new page’s h1, not on the first load', async ({ page }) => {
+  await page.goto('/products')
+  await expect(products(page)).toHaveCount(5)
+  expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true)
+  await products(page).first().click()
+  await expect(page.locator('.detail h1')).toHaveText('Kettle')
+  await expect(page.locator('.detail h1')).toBeFocused()
+  expect(await page.evaluate(() => [document.activeElement.localName, document.activeElement.textContent, document.activeElement.getAttribute('tabindex')])).toEqual(['h1', 'Kettle', '-1'])
+  // a link in the layout's header: the .tsx page's h1
+  await page.locator('.cart-link').click()
+  await expect(page.locator('h1')).toHaveText('Cart')
+  await expect(page.locator('h1')).toBeFocused()
+  // back: the product page's h1 again
+  await page.goBack()
+  await expect(page.locator('.detail h1')).toBeFocused()
+})

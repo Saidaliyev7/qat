@@ -136,6 +136,21 @@ export class Ctx {
     this.diagnostics.push(d)
   }
 
+  /**
+   * Is `code` suppressed at offset `at`? A `qat-ignore` comment on that line or the line above,
+   * naming the code (`QX-A11Y-NAME`) or its lint name (`a11y-name`); several may follow one another.
+   */
+  ignored(at: number, code: string): boolean {
+    const lineStart = this.src.lastIndexOf('\n', at - 1) + 1
+    const prevStart = lineStart ? this.src.lastIndexOf('\n', lineStart - 2) + 1 : 0
+    const lineEnd = this.src.indexOf('\n', at)
+    const text = this.src.slice(prevStart, lineEnd < 0 ? undefined : lineEnd)
+    const name = code.replace(/^QX-/i, '').toLowerCase()
+    for (const m of text.matchAll(/qat-ignore((?:[\s,]+[\w-]+)+)/g))
+      if (m[1].split(/[\s,]+/).some((c) => c.replace(/^QX-/i, '').toLowerCase() === name)) return true
+    return false
+  }
+
   private lintLevel(code: string): 'off' | 'warn' | 'error' | undefined {
     const name = code.replace(/^QX-/, '').toLowerCase()
     return this.options.lint?.[name]

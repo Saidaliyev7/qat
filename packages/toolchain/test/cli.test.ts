@@ -30,6 +30,22 @@ describe('qat check', () => {
     expect(JSON.parse(r.out).map((d: any) => d.code)).toEqual(['QX-EVENT-UNDECLARED'])
   })
 
+  it('--json carries the accessibility diagnostics and their fix-its; package.json#qat.lint turns them off', () => {
+    const a = process.cwd() + '/packages/toolchain/test/.out/check-a11y/'
+    rmSync(a, { recursive: true, force: true })
+    mkdirSync(a, { recursive: true })
+    writeFileSync(a + 'close.qx', `export default function Close() {\n  return <button on:click={() => 1}></button>\n}\n`)
+    writeFileSync(a + 'field.tsx', `import { state } from 'qat'\nexport default function Field() {\n  const v = state('')\n  return <input bind:value={v} />\n}\n`)
+    const r = run('check', a, '--json')
+    expect(r.code).toBe(0) // warnings only
+    expect(JSON.parse(r.out).map((d: any) => `${d.file}:${d.line}:${d.col} ${d.code} ${d.severity} ${d.fix.edits[0].text}`)).toEqual([
+      'close.qx:2:11 QX-A11Y-NAME warning  aria-label=""',
+      'field.tsx:4:11 QX-A11Y-LABEL warning  aria-label=""',
+    ])
+    writeFileSync(a + 'package.json', JSON.stringify({ qat: { lint: { 'a11y-name': 'off', 'a11y-label': 'off' } } }))
+    expect(JSON.parse(run('check', a, '--json').out)).toEqual([])
+  })
+
   it('a clean project exits 0', () => {
     const r = run('check', process.cwd() + '/packages/language/test/lib')
     expect(r.code).toBe(0)

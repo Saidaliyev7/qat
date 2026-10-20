@@ -1,0 +1,19 @@
+{
+  "name": "ui-gallery",
+  "private": true,
+  "type": "module",
+  "description": "Every qat/ui component in its typical states, checked with axe (WCAG 2.1 AA) in Playwright.",
+  "scripts": {
+    "dev": "node copy-ui.js && qat dev .",
+    "e2e": "playwright test && QAT_SERVER=preview playwright test"
+  },
+  "dependencies": {
+    "qat": "workspace:*",
+    "@qat/ui": "workspace:*"
+  },
+  "devDependencies": {
+    "@qat/toolchain": "workspace:*",
+    "@playwright/test": "1.64.1",
+    "@axe-core/playwright": "4.14.0"
+  }
+}

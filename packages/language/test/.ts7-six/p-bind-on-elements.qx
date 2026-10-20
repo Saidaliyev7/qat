@@ -11,5 +11,5 @@ export default function Case() {
 let s = state('')
 let ok = state(false)
 let f = state<FileList | null>(null)
-return (<form><input bind:value={s} /><input type="checkbox" bind:checked={ok} /><input type="file" bind:files={f} /></form>)
+return (<form><input bind:value={s} aria-label="s" /><input type="checkbox" bind:checked={ok} aria-label="ok" /><input type="file" bind:files={f} aria-label="f" /></form>)
 }

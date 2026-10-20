@@ -20,6 +20,7 @@ import { analyze } from './scope'
 import { isTsx, lowerControlFlow, tsxTargets } from './tsx'
 import { checkStyles, indexCSS } from './styles'
 import { envDiagnostics } from './env'
+import { checkA11y } from './a11y'
 
 export { DIAGNOSTICS, RESERVED, ENTRY, toJSON, hash }
 export { check, type CheckOptions } from './check'
@@ -117,6 +118,7 @@ function compileFile(source: string, options: CompileOptions): CompileResult {
   assignBlockRoles(ctx)
   const components = transformScript(ctx)
   transformJSX(ctx, components)
+  checkA11y(ctx)
   checkStyles(ctx, local && indexCSS(local.text), local?.at ?? (() => ({ start: 0, end: 0 })), options.styles)
   if (options.env) ctx.diagnostics.push(...envDiagnostics(program, source, file, options.env))
   // the whole file, not just the program's range (which starts at the first token)

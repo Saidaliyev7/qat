@@ -1,0 +1,43 @@
+// Every qat/ui component in its typical states, one <section> per state (the axe suite scans each).
+import VirtualList from './ui/virtual-list.qx'
+
+const rows = Array.from({ length: 1000 }, (_, i) => ({ id: i + 1, name: `Row ${i + 1}` }))
+const few = rows.slice(0, 3)
+const none: typeof rows = []
+
+export default function Gallery() {
+  let picked = state(3)
+  return (
+    <main>
+      <h1>qat/ui gallery</h1>
+      <p class="hint">Each section is one component in one state.</p>
+
+      <section id="virtual-list-text" aria-labelledby="virtual-list-text-h">
+        <h2 id="virtual-list-text-h">VirtualList: 1,000 text rows</h2>
+        <VirtualList items={rows} itemHeight={32} height={192} label="Rows">{(row) => <span>{row.name}</span>}</VirtualList>
+      </section>
+
+      <section id="virtual-list-short" aria-labelledby="virtual-list-short-h">
+        <h2 id="virtual-list-short-h">VirtualList: fewer rows than fit (no scrolling)</h2>
+        <VirtualList items={few} itemHeight={32} height={192} label="A few rows">{(row) => <span>{row.name}</span>}</VirtualList>
+      </section>
+
+      <section id="virtual-list-empty" aria-labelledby="virtual-list-empty-h">
+        <h2 id="virtual-list-empty-h">VirtualList: empty</h2>
+        <VirtualList items={none} itemHeight={32} height={96} label="No rows">{(row) => <span>{row.name}</span>}</VirtualList>
+      </section>
+
+      <section id="virtual-list-interactive" aria-labelledby="virtual-list-interactive-h">
+        <h2 id="virtual-list-interactive-h">VirtualList: rows with controls (selected, disabled)</h2>
+        <VirtualList items={rows} itemHeight={40} height={200} label="Rows to pick">
+          {(row) => (
+            <button type="button" aria-pressed={picked === row.id ? 'true' : 'false'} disabled={row.id % 7 === 0} on:click={() => (picked = row.id)}>
+              Pick {row.name}
+            </button>
+          )}
+        </VirtualList>
+        <p>Picked: row {picked}</p>
+      </section>
+    </main>
+  )
+}

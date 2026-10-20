@@ -28,3 +28,7 @@ examples/federation/angular-widgets/.angular
 packages/toolchain/docs
 packages/vscode/.vscode-test
 release
+examples/ui-gallery/src/ui
+examples/ui-gallery/dist
+examples/ui-gallery/test-results
+examples/ui-gallery/playwright-report

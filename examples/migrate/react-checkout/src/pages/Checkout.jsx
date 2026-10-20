@@ -76,7 +76,7 @@ export default function Checkout() {
         <input id="name" ref={nameInput} value={name} onChange={(e) => setName(e.target.value)} />
         <label htmlFor="email">Email</label>
         <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <select value={country} onChange={(e) => setCountry(e.target.value)}>
+        <select aria-label="Country" value={country} onChange={(e) => setCountry(e.target.value)}>
           <option value="DE">Germany</option>
           <option value="FR">France</option>
         </select>

@@ -16,7 +16,7 @@ export default function List({ data }: { data: Product[] }) {
     <section>
       <Head><title>Products · Qat Shop</title></Head>
       <div class="toolbar">
-        <input class="search" type="search" placeholder="Search" value={q} on:input={(e) => q.set(e.currentTarget.value)} />
+        <input class="search" type="search" placeholder="Search" aria-label="Search products" value={q} on:input={(e) => q.set(e.currentTarget.value)} />
         <button class="toggle" on:click={() => view.toggle()}>{view.mode}</button>
       </div>
       <ul class={'products ' + view.mode}>

@@ -90,6 +90,12 @@ export const DIAGNOSTICS: Record<string, [Severity, string]> = {
   'QX-CSS-UNUSED': ['warning', '`{selector}` matches no element of this file and will be dropped; mark it /* keep */ or use :global() to keep it'],
   'QX-TOKEN-UNKNOWN': ['warning', '`{name}` is not declared in this file or the project\'s stylesheets'],
   'QX-VARIANT-UNSTYLED': ['warning', 'class:{name} has values no rule styles: add {missing}'],
+  // accessibility (additions §6.1)
+  'QX-A11Y-ALT': ['error', '<img> needs an `alt` text (alt="" if the image is decorative)'],
+  'QX-A11Y-NAME': ['warning', '<{tag}> has no accessible name: give it text content, aria-label, aria-labelledby or title'],
+  'QX-A11Y-CLICK': ['warning', 'on:click on <{tag}> works with a mouse only: add a role and a keyboard handler (on:keydown), or use a <button>'],
+  'QX-A11Y-LABEL': ['warning', '<{tag}> has no label: wrap it in a <label>, point a <label for> at its id, or add aria-label'],
+  'QX-A11Y-TABINDEX': ['warning', 'tabindex="{value}" changes the tab order away from the document order; use 0 (or -1)'],
   // env (Phase 4)
   'QX-ENV-UNKNOWN': ['error', '`import.meta.env.{name}` is not defined by any .env file'],
   'QX-ENV-PRIVATE': ['error', '`{name}` is not a PUBLIC_ variable: it cannot reach the browser (rename it PUBLIC_{name} to expose it)'],
