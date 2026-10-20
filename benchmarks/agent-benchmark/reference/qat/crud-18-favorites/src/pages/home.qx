@@ -1,0 +1,31 @@
+type Film = { id: number; title: string; fav: boolean }
+
+export default function Home() {
+  let films = state<Film[]>(['Alien', 'Brazil', 'Casablanca', 'Dune', 'Fargo'].map((title, i) => ({ id: i + 1, title, fav: false })))
+  let onlyFavs = state(false)
+  let favCount = derived(films.filter((f) => f.fav).length)
+  let shown = derived(onlyFavs ? films.filter((f) => f.fav) : films)
+  return (
+    <main>
+      <label>
+        <input type="checkbox" data-testid="only-favs" bind:checked={onlyFavs} /> Only favorites
+      </label>
+      <p>
+        Favorites: <span data-testid="fav-count">{favCount}</span>
+      </p>
+      {if (onlyFavs && favCount === 0)}
+        <p data-testid="no-favs">No favorites yet</p>
+      {/if}
+      <ul data-testid="films">
+        {for (const f of shown)}
+          <li key={f.id} data-testid={`film-${f.id}`}>
+            {f.title}
+            <button data-testid={`star-${f.id}`} aria-label={`Favorite ${f.title}`} aria-pressed={String(f.fav)} on:click={() => (f.fav = !f.fav)}>
+              {f.fav ? '★' : '☆'}
+            </button>
+          </li>
+        {/for}
+      </ul>
+    </main>
+  )
+}

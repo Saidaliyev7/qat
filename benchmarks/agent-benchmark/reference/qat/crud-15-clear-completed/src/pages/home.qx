@@ -1,0 +1,39 @@
+type Todo = { id: number; title: string; done: boolean }
+
+const json = { 'content-type': 'application/json' }
+
+export default function Home() {
+  let todos = load<Todo[]>(() => fetch('/api/todos').then((r) => r.json()))
+  let list = derived(todos.data ?? [])
+  let remaining = derived(list.filter((t) => !t.done).length)
+  async function toggle(id: number, done: boolean) {
+    todos.mutate((all) => (all ?? []).map((t) => (t.id === id ? { ...t, done } : t)))
+    await fetch(`/api/todos/${id}`, { method: 'PATCH', headers: json, body: JSON.stringify({ done }) })
+  }
+  async function clearDone() {
+    const ids = list.filter((t) => t.done).map((t) => t.id)
+    await Promise.all(ids.map((id) => fetch(`/api/todos/${id}`, { method: 'DELETE' })))
+    todos.mutate((all) => (all ?? []).filter((t) => !ids.includes(t.id)))
+  }
+  return (
+    <main>
+      {if (todos.loading)}
+        <p data-testid="loading">Loading…</p>
+      {else}
+        <ul data-testid="todos">
+          {for (const t of list)}
+            <li key={t.id} data-testid={`todo-${t.id}`}>
+              <label>
+                <input type="checkbox" data-testid={`toggle-${t.id}`} checked={t.done} on:change={(e) => toggle(t.id, e.currentTarget.checked)} /> {t.title}
+              </label>
+            </li>
+          {/for}
+        </ul>
+        <p>
+          <span data-testid="remaining">{remaining}</span> left
+        </p>
+        <button data-testid="clear-done" disabled={remaining === list.length} on:click={clearDone}>Clear completed</button>
+      {/if}
+    </main>
+  )
+}

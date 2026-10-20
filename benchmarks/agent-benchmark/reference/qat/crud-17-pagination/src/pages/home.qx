@@ -1,0 +1,42 @@
+export default function Home() {
+  let items = state<string[]>(Array.from({ length: 23 }, (_, i) => `Item ${i + 1}`))
+  let page = state(1)
+  let size = state(5)
+  let name = state('')
+  let pages = derived(Math.max(1, Math.ceil(items.length / size)))
+  let shown = derived(items.slice((page - 1) * size, page * size))
+  function add() {
+    const text = name.trim()
+    if (!text) return
+    items.push(text)
+    page = pages
+    name = ''
+  }
+  function changeSize(e: Event) {
+    size = Number((e.currentTarget as HTMLSelectElement).value)
+    page = 1
+  }
+  return (
+    <main>
+      <ul data-testid="items">
+        {for (const item of shown)}
+          <li>{item}</li>
+        {/for}
+      </ul>
+      <nav>
+        <button data-testid="prev" disabled={page === 1} on:click={() => page--}>Previous</button>
+        <span data-testid="page-info">Page {page} of {pages}</span>
+        <button data-testid="next" disabled={page === pages} on:click={() => page++}>Next</button>
+        <select data-testid="per-page" aria-label="Items per page" value={String(size)} on:change={changeSize}>
+          <option value="5">5</option>
+          <option value="10">10</option>
+          <option value="20">20</option>
+        </select>
+      </nav>
+      <form data-testid="add-form" on:submit|prevent={add}>
+        <input data-testid="new-item" aria-label="New item" bind:value={name} />
+        <button type="submit">Add</button>
+      </form>
+    </main>
+  )
+}

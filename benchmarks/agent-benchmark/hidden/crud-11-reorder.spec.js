@@ -1,0 +1,36 @@
+import { expect, test } from './fixture.mjs'
+
+test('move tracks up and down; the ends are disabled', async ({ page }) => {
+  await page.goto('/')
+  const names = page.getByTestId('playlist').locator('li [data-testid^="name-"]')
+  const order = page.getByTestId('order')
+  await expect(names).toHaveText(['Intro', 'Verse', 'Chorus', 'Bridge', 'Outro'])
+  await expect(order).toHaveText('1,2,3,4,5')
+  await expect(page.getByTestId('up-1')).toBeDisabled()
+  await expect(page.getByTestId('down-5')).toBeDisabled()
+  await expect(page.getByTestId('down-1')).toBeEnabled()
+  await expect(page.getByTestId('up-5')).toBeEnabled()
+
+  await page.getByTestId('down-1').click()
+  await expect(names).toHaveText(['Verse', 'Intro', 'Chorus', 'Bridge', 'Outro'])
+  await expect(order).toHaveText('2,1,3,4,5')
+  await expect(page.getByTestId('up-1')).toBeEnabled()
+  await expect(page.getByTestId('up-2')).toBeDisabled()
+
+  await page.getByTestId('up-5').click()
+  await page.getByTestId('up-5').click()
+  await expect(names).toHaveText(['Verse', 'Intro', 'Outro', 'Chorus', 'Bridge'])
+  await expect(order).toHaveText('2,1,5,3,4')
+  await expect(page.getByTestId('down-5')).toBeEnabled()
+  await expect(page.getByTestId('down-4')).toBeDisabled()
+
+  await page.getByTestId('down-2').click()
+  await page.getByTestId('down-2').click()
+  await page.getByTestId('down-2').click()
+  await page.getByTestId('down-2').click()
+  await expect(order).toHaveText('1,5,3,4,2')
+  await expect(page.getByTestId('down-2')).toBeDisabled()
+  await expect(page.getByTestId('down-4')).toBeEnabled()
+  await expect(page.getByTestId('up-1')).toBeDisabled()
+  await expect(page.getByTestId('playlist').locator('li').last()).toHaveAttribute('data-testid', 'track-2')
+})

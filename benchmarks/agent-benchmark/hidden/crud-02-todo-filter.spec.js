@@ -1,0 +1,43 @@
+import { expect, test } from './fixture.mjs'
+
+test('add, toggle, filter all/active/done, remaining count', async ({ page }) => {
+  await page.goto('/')
+  const items = page.getByTestId('todos').locator('li')
+  const remaining = page.getByTestId('remaining')
+  await expect(remaining).toHaveText('0 items left')
+  await page.getByTestId('new-todo').fill('   ')
+  await page.getByTestId('new-todo').press('Enter')
+  await expect(items).toHaveCount(0)
+  for (const t of ['Milk', 'Bread', 'Eggs']) {
+    await page.getByTestId('new-todo').fill(` ${t} `)
+    await page.getByTestId('add-form').locator('button, [type=submit]').first().click()
+  }
+  await expect(items).toHaveCount(3)
+  await expect(page.getByTestId('new-todo')).toHaveValue('')
+  await expect(page.getByTestId('todo-3')).toContainText('Eggs')
+  await expect(remaining).toHaveText('3 items left')
+  await page.getByTestId('toggle-2').check()
+  await expect(page.getByTestId('todo-2')).toHaveClass(/\bdone\b/)
+  await expect(page.getByTestId('todo-1')).not.toHaveClass(/\bdone\b/)
+  await expect(remaining).toHaveText('2 items left')
+  await expect(page.getByTestId('filter-all')).toHaveAttribute('aria-pressed', 'true')
+  await page.getByTestId('filter-active').click()
+  await expect(page.getByTestId('filter-active')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('filter-all')).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByTestId('filter-done')).toHaveAttribute('aria-pressed', 'false')
+  await expect(items).toHaveCount(2)
+  await expect(page.getByTestId('todo-2')).toHaveCount(0)
+  await page.getByTestId('toggle-1').click() // it leaves the active view
+  await expect(items).toHaveCount(1)
+  await expect(remaining).toHaveText('1 item left')
+  await page.getByTestId('filter-done').click()
+  await expect(items).toHaveCount(2)
+  await expect(page.getByTestId('todo-3')).toHaveCount(0)
+  await page.getByTestId('toggle-2').click() // it leaves the done view
+  await expect(items).toHaveCount(1)
+  await expect(remaining).toHaveText('2 items left')
+  await page.getByTestId('filter-all').click()
+  await expect(items).toHaveCount(3)
+  await expect(items.nth(0)).toContainText('Milk')
+  await expect(items.nth(2)).toContainText('Eggs')
+})

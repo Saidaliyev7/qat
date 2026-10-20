@@ -1,0 +1,32 @@
+type File = { id: number; name: string; selected: boolean }
+
+export default function Home() {
+  let files = state<File[]>(['report.pdf', 'photo.jpg', 'notes.txt', 'budget.xlsx', 'song.mp3'].map((name, i) => ({ id: i + 1, name, selected: false })))
+  let count = derived(files.filter((f) => f.selected).length)
+  let allSelected = derived(files.length > 0 && count === files.length)
+  function selectAll(on: boolean) {
+    for (const f of files) f.selected = on
+  }
+  const deleteSelected = () => (files = files.filter((f) => !f.selected))
+  return (
+    <main>
+      <label>
+        <input type="checkbox" data-testid="select-all" checked={allSelected} on:change={(e) => selectAll(e.currentTarget.checked)} /> Select all
+      </label>
+      <p data-testid="selected-count">{count} selected</p>
+      <button data-testid="delete-selected" disabled={count === 0} on:click={deleteSelected}>Delete selected</button>
+      {if (files.length === 0)}
+        <p data-testid="empty">No files</p>
+      {/if}
+      <ul data-testid="files">
+        {for (const f of files)}
+          <li key={f.id} data-testid={`file-${f.id}`}>
+            <label>
+              <input type="checkbox" data-testid={`select-${f.id}`} bind:checked={f.selected} /> {f.name}
+            </label>
+          </li>
+        {/for}
+      </ul>
+    </main>
+  )
+}

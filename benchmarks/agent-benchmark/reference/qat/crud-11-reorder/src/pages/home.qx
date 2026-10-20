@@ -1,0 +1,23 @@
+type Track = { id: number; name: string }
+
+export default function Home() {
+  let tracks = state<Track[]>(['Intro', 'Verse', 'Chorus', 'Bridge', 'Outro'].map((name, i) => ({ id: i + 1, name })))
+  function move(index: number, by: number) {
+    const [track] = tracks.splice(index, 1)
+    tracks.splice(index + by, 0, track)
+  }
+  return (
+    <main>
+      <ol data-testid="playlist">
+        {for (const [i, t] of entries(tracks))}
+          <li key={t.id} data-testid={`track-${t.id}`}>
+            <span data-testid={`name-${t.id}`}>{t.name}</span>
+            <button data-testid={`up-${t.id}`} aria-label={`Move ${t.name} up`} disabled={i === 0} on:click={() => move(i, -1)}>↑</button>
+            <button data-testid={`down-${t.id}`} aria-label={`Move ${t.name} down`} disabled={i === tracks.length - 1} on:click={() => move(i, 1)}>↓</button>
+          </li>
+        {/for}
+      </ol>
+      <p data-testid="order">{tracks.map((t) => t.id).join(',')}</p>
+    </main>
+  )
+}

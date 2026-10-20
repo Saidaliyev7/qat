@@ -1,0 +1,27 @@
+const MAX = 5
+
+export default function Home() {
+  let tags = state<string[]>(['news', 'tech'])
+  let text = state('')
+  function keydown(e: KeyboardEvent) {
+    if (e.key !== 'Enter') return
+    e.preventDefault()
+    const tag = text.trim().toLowerCase()
+    if (!tag) return
+    if (!tags.includes(tag)) tags.push(tag)
+    text = ''
+  }
+  return (
+    <main>
+      <ul data-testid="tags">
+        {for (const t of tags)}
+          <li key={t}>
+            {t} <button aria-label={`Remove ${t}`} on:click={() => (tags = tags.filter((x) => x !== t))}>×</button>
+          </li>
+        {/for}
+      </ul>
+      <input data-testid="tag-input" aria-label="Add a tag" bind:value={text} disabled={tags.length >= MAX} on:keydown={keydown} />
+      <span data-testid="tag-count">{tags.length}/{MAX}</span>
+    </main>
+  )
+}

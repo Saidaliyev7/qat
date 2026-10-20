@@ -1,0 +1,43 @@
+type Todo = { id: number; title: string; done: boolean }
+type Filter = 'all' | 'active' | 'done'
+
+export default function Home() {
+  let todos = state<Todo[]>([])
+  let title = state('')
+  let filter = state<Filter>('all')
+  let shown = derived(todos.filter((t) => filter === 'all' || t.done === (filter === 'done')))
+  let left = derived(todos.filter((t) => !t.done).length)
+  function add() {
+    const text = title.trim()
+    if (!text) return
+    todos.push({ id: todos.length + 1, title: text, done: false })
+    title = ''
+  }
+  const filters: Filter[] = ['all', 'active', 'done']
+  return (
+    <main>
+      <form data-testid="add-form" on:submit|prevent={add}>
+        <input data-testid="new-todo" aria-label="New todo" bind:value={title} />
+        <button type="submit">Add</button>
+      </form>
+      <ul data-testid="todos">
+        {for (const t of shown)}
+          <li key={t.id} data-testid={`todo-${t.id}`} class:done={t.done}>
+            <input type="checkbox" data-testid={`toggle-${t.id}`} aria-label={`Done: ${t.title}`} bind:checked={t.done} />
+            {t.title}
+          </li>
+        {/for}
+      </ul>
+      <p data-testid="remaining">{left} {left === 1 ? 'item' : 'items'} left</p>
+      <div>
+        {for (const f of filters)}
+          <button data-testid={`filter-${f}`} aria-pressed={String(filter === f)} on:click={() => (filter = f)}>{f}</button>
+        {/for}
+      </div>
+    </main>
+  )
+}
+
+<style>
+.done { text-decoration: line-through; opacity: 0.6; }
+</style>

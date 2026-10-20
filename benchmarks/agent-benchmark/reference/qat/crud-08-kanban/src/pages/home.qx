@@ -1,0 +1,53 @@
+type Card = { id: number; title: string }
+type Column = 'todo' | 'done'
+
+const NAMES: Record<Column, string> = { todo: 'To do', done: 'Done' }
+
+export default function Home() {
+  let board = state<Record<Column, Card[]>>({
+    todo: [{ id: 1, title: 'Design' }, { id: 2, title: 'Build' }],
+    done: [{ id: 3, title: 'Plan' }],
+  })
+  let nextId = state(4)
+  let title = state('')
+  const columns: Column[] = ['todo', 'done']
+  function move(from: Column, card: Card) {
+    board[from] = board[from].filter((c) => c.id !== card.id)
+    board[from === 'todo' ? 'done' : 'todo'].push(card)
+  }
+  const remove = (from: Column, id: number) => (board[from] = board[from].filter((c) => c.id !== id))
+  function add() {
+    const text = title.trim()
+    if (!text) return
+    board.todo.push({ id: nextId++, title: text })
+    title = ''
+  }
+  return (
+    <main>
+      <form data-testid="add-form" on:submit|prevent={add}>
+        <input data-testid="new-card" aria-label="New card" bind:value={title} />
+        <button type="submit">Add</button>
+      </form>
+      <div class="board">
+        {for (const col of columns)}
+          <section data-testid={`column-${col}`}>
+            <h2>{NAMES[col]} (<span data-testid={`count-${col}`}>{board[col].length}</span>)</h2>
+            <ul>
+              {for (const c of board[col])}
+                <li key={c.id} data-testid={`card-${c.id}`}>
+                  {c.title}
+                  <button data-testid={`move-${c.id}`} on:click={() => move(col, c)}>{col === 'todo' ? 'Done →' : '← To do'}</button>
+                  <button data-testid={`remove-${c.id}`} on:click={() => remove(col, c.id)}>Remove</button>
+                </li>
+              {/for}
+            </ul>
+          </section>
+        {/for}
+      </div>
+    </main>
+  )
+}
+
+<style>
+.board { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+</style>

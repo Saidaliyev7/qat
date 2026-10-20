@@ -1,0 +1,29 @@
+type Doc = { id: number; name: string }
+
+export default function Home() {
+  let docs = state<Doc[]>([
+    { id: 1, name: 'Report' },
+    { id: 2, name: 'Slides' },
+  ])
+  let nextId = state(3)
+  function duplicate(index: number) {
+    docs.splice(index + 1, 0, { id: nextId++, name: `${docs[index].name} (copy)` })
+  }
+  const remove = (id: number) => (docs = docs.filter((d) => d.id !== id))
+  return (
+    <main>
+      <p>
+        <span data-testid="doc-count">{docs.length}</span> documents
+      </p>
+      <ul data-testid="docs">
+        {for (const [i, d] of entries(docs))}
+          <li key={d.id} data-testid={`doc-${d.id}`}>
+            <span data-testid={`name-${d.id}`}>{d.name}</span>
+            <button data-testid={`duplicate-${d.id}`} on:click={() => duplicate(i)}>Duplicate</button>
+            <button data-testid={`delete-${d.id}`} on:click={() => remove(d.id)}>Delete</button>
+          </li>
+        {/for}
+      </ul>
+    </main>
+  )
+}

@@ -1,0 +1,38 @@
+type Todo = { id: string; title: string; done: boolean }
+
+const KEY = 'todos'
+
+export default function Home() {
+  let todos = state<Todo[]>(JSON.parse(localStorage.getItem(KEY) ?? '[]'))
+  let title = state('')
+  // reads every todo (JSON.stringify walks them all), so it re-runs on any change
+  effect(() => localStorage.setItem(KEY, JSON.stringify(todos)))
+  function add() {
+    const text = title.trim()
+    if (!text) return
+    todos.push({ id: crypto.randomUUID(), title: text, done: false })
+    title = ''
+  }
+  const remove = (id: string) => (todos = todos.filter((t) => t.id !== id))
+  return (
+    <main>
+      <form data-testid="add-form" on:submit|prevent={add}>
+        <input data-testid="new-todo" aria-label="New todo" bind:value={title} />
+        <button type="submit">Add</button>
+      </form>
+      <p>
+        <span data-testid="count">{todos.length}</span> todos
+      </p>
+      <ul data-testid="todos">
+        {for (const t of todos)}
+          <li key={t.id}>
+            <label>
+              <input type="checkbox" bind:checked={t.done} /> {t.title}
+            </label>
+            <button on:click={() => remove(t.id)}>Delete</button>
+          </li>
+        {/for}
+      </ul>
+    </main>
+  )
+}
