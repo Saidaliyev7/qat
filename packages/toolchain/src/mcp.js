@@ -8,13 +8,30 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:f
 import { createServer } from 'node:net'
 import { dirname, join, relative, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
+import { createHash } from 'node:crypto'
+import { tmpdir } from 'node:os'
+import { relativeURL } from './paths.js'
 
 const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
 const here = import.meta.dirname
 
-/** where `qat migrate --ai` finds a running `qat mcp` for a project */
-export const socketPath = (/** @type {string} */ root) =>
-  process.platform === 'win32' ? `\\\\.\\pipe\\qat-mcp-${Buffer.from(resolve(root)).toString('hex').slice(-40)}` : join(resolve(root), 'node_modules/.qat/mcp.sock')
+/** a Unix socket path longer than this does not fit `sun_path` (104 bytes on macOS, 108 on Linux) */
+const SOCKET_MAX = 100
+
+/**
+ * Where `qat migrate --ai` finds a running `qat mcp` for a project: a named pipe on Windows, else
+ * node_modules/.qat/mcp.sock — or, in a project too deep for that path to fit a socket address, a
+ * socket in the temp directory named after the project's path (Node 24 refuses a path that does not
+ * fit; Node 22 cut it short, so a second server found the first one's leftover and failed).
+ * @param {string} root
+ * @param {{ platform?: string, tmp?: string }} [options]
+ */
+export function socketPath(root, { platform = process.platform, tmp = tmpdir() } = {}) {
+  const id = createHash('sha256').update(resolve(root)).digest('hex').slice(0, 16)
+  if (platform === 'win32') return `\\\\.\\pipe\\qat-mcp-${id}`
+  const inProject = join(resolve(root), 'node_modules/.qat/mcp.sock')
+  return Buffer.byteLength(inProject) <= SOCKET_MAX ? inProject : join(tmp, `qat-mcp-${id}.sock`)
+}
 
 /** the docs (in the repository, or shipped with the package) as sections: page, heading, text */
 function docSections() {
@@ -70,7 +87,7 @@ async function call(/** @type {string} */ root, /** @type {string} */ name, /** 
     })()
     let ds
     if (args.types === false) {
-      ds = check(Object.fromEntries(listSources(dir).map((f) => [relative(dir, f), readFileSync(f, 'utf8')])), { lint })
+      ds = check(Object.fromEntries(listSources(dir).map((f) => [relativeURL(dir, f), readFileSync(f, 'utf8')])), { lint })
     } else {
       const { checkAll } = await import('@qat/language')
       ds = await checkAll(dir, { lint })
@@ -182,7 +199,8 @@ export async function serveMCP({ root = process.cwd(), input = process.stdin, ou
         }
       })
     })
-    await new Promise((ok) => sock?.listen(path, () => ok(null)))
+    const server = sock
+    await new Promise((ok, fail) => server.once('error', fail).listen(path, () => ok(null)))
     sock.unref()
   }
   return {
