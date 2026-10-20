@@ -1,0 +1,45 @@
+type Note = { id: number; title: string; body: string }
+
+export default function Home() {
+  let notes = state<Note[]>([
+    { id: 1, title: 'Groceries', body: 'milk, eggs' },
+    { id: 2, title: 'Ideas', body: 'a framework' },
+  ])
+  let nextId = state(3)
+  let draft = state<Note | null>(null) // a copy of the note while it is edited
+  let editing = derived(draft !== null)
+  const edit = (note: Note) => (draft = { ...note })
+  function add() {
+    const note = { id: nextId++, title: 'Untitled', body: '' }
+    notes.push(note)
+    edit(note)
+  }
+  function save(d: Note) {
+    const note = notes.find((n) => n.id === d.id)!
+    note.title = d.title.trim()
+    note.body = d.body
+    draft = null
+  }
+  return (
+    <main>
+      <ul data-testid="notes">
+        {for (const n of notes)}
+          <li key={n.id} data-testid={`note-${n.id}`}>
+            <h2 data-testid={`note-title-${n.id}`}>{n.title}</h2>
+            <p data-testid={`note-body-${n.id}`}>{n.body}</p>
+            <button data-testid={`edit-${n.id}`} disabled={editing} on:click={() => edit(n)}>Edit</button>
+          </li>
+        {/for}
+      </ul>
+      <button data-testid="add-note" disabled={editing} on:click={add}>New note</button>
+      {if (draft)}
+        <section aria-label="Editor">
+          <input data-testid="edit-title" aria-label="Title" bind:value={draft.title} />
+          <textarea data-testid="edit-body" aria-label="Body" bind:value={draft.body} />
+          <button data-testid="save" disabled={!draft.title.trim()} on:click={() => draft && save(draft)}>Save</button>
+          <button data-testid="cancel" on:click={() => (draft = null)}>Cancel</button>
+        </section>
+      {/if}
+    </main>
+  )
+}

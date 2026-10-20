@@ -1,0 +1,30 @@
+const LIMIT = 140
+
+export default function Home() {
+  let text = state('')
+  let posts = state<{ id: string; text: string }[]>([])
+  let over = derived(text.length - LIMIT)
+  function post() {
+    posts.unshift({ id: crypto.randomUUID(), text: text.trim() })
+    text = ''
+  }
+  return (
+    <main>
+      <textarea data-testid="message" aria-label="Message" bind:value={text} />
+      <p data-testid="counter" class:over={over > 0}>{text.length}/{LIMIT}</p>
+      {if (over > 0)}
+        <p data-testid="too-long">{over} {over === 1 ? 'character' : 'characters'} too many</p>
+      {/if}
+      <button data-testid="post" disabled={!text.trim() || over > 0} on:click={post}>Post</button>
+      <ul data-testid="posts">
+        {for (const p of posts)}
+          <li key={p.id}>{p.text}</li>
+        {/for}
+      </ul>
+    </main>
+  )
+}
+
+<style>
+.over { color: #dc2626; font-weight: 700; }
+</style>

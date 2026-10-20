@@ -1,0 +1,56 @@
+import { expect, test } from './fixture.mjs'
+
+test('edit a note, cancel an edit, add one; one editor at a time', async ({ page }) => {
+  await page.goto('/')
+  const title = page.getByTestId('edit-title')
+  const body = page.getByTestId('edit-body')
+  await expect(page.getByTestId('notes').locator('li')).toHaveCount(2)
+  await expect(title).toHaveCount(0)
+
+  await page.getByTestId('edit-1').click()
+  await expect(title).toHaveValue('Groceries')
+  await expect(body).toHaveValue('milk, eggs')
+  await expect(page.getByTestId('edit-1')).toBeDisabled()
+  await expect(page.getByTestId('edit-2')).toBeDisabled()
+  await expect(page.getByTestId('add-note')).toBeDisabled()
+  await title.fill('  ')
+  await expect(page.getByTestId('save')).toBeDisabled()
+  await title.fill(' Shopping ')
+  await body.fill('milk, eggs, bread')
+  await expect(page.getByTestId('note-title-1')).toHaveText('Groceries') // not saved yet
+  await page.getByTestId('save').click()
+  await expect(title).toHaveCount(0)
+  await expect(page.getByTestId('note-title-1')).toHaveText('Shopping')
+  await expect(page.getByTestId('note-body-1')).toHaveText('milk, eggs, bread')
+  await expect(page.getByTestId('edit-2')).toBeEnabled()
+
+  await page.getByTestId('edit-2').click()
+  await expect(title).toHaveValue('Ideas')
+  await title.fill('Bad ideas')
+  await body.fill('none')
+  await page.getByTestId('cancel').click()
+  await expect(title).toHaveCount(0)
+  await expect(page.getByTestId('note-title-2')).toHaveText('Ideas')
+  await expect(page.getByTestId('note-body-2')).toHaveText('a framework')
+
+  await page.getByTestId('edit-2').click()
+  await expect(title).toHaveValue('Ideas') // the cancelled text is gone
+  await expect(body).toHaveValue('a framework')
+  await page.getByTestId('cancel').click()
+
+  await page.getByTestId('add-note').click()
+  await expect(page.getByTestId('note-3')).toBeVisible()
+  await expect(title).toHaveValue('Untitled')
+  await expect(body).toHaveValue('')
+  await title.fill('Todo')
+  await body.fill('write tests')
+  await page.getByTestId('save').click()
+  await expect(page.getByTestId('note-title-3')).toHaveText('Todo')
+  await expect(page.getByTestId('note-body-3')).toHaveText('write tests')
+
+  await page.getByTestId('add-note').click()
+  await page.getByTestId('cancel').click()
+  await expect(page.getByTestId('note-title-4')).toHaveText('Untitled')
+  await expect(page.getByTestId('notes').locator('li')).toHaveCount(4)
+  await expect(page.getByTestId('note-title-1')).toHaveText('Shopping')
+})
