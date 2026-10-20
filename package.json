@@ -133,6 +133,20 @@
       "import": "*",
       "limit": "300 B",
       "gzip": true
+    },
+    {
+      "name": "@qat/bridge-angular (shell side)",
+      "path": "packages/bridge-angular/dist/min/index.js",
+      "import": "*",
+      "limit": "1 kB",
+      "gzip": true
+    },
+    {
+      "name": "@qat/bridge-angular/remote",
+      "path": "packages/bridge-angular/dist/min/remote.js",
+      "import": "*",
+      "limit": "300 B",
+      "gzip": true
     }
   ]
 }

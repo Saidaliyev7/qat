@@ -8,7 +8,7 @@ const LAYERS = [
   ['router', 'store', 'load', 'form'],
   ['federate'],
   ['compiler', 'language', 'toolchain', 'typescript-plugin', 'vscode'],
-  ['bridge-react', 'ui'],
+  ['bridge-react', 'bridge-angular', 'ui'],
 ]
 const spec = (pkg) => (pkg === 'qat' ? 'qat' : `@qat/${pkg}`)
 const RUNTIME = new Set(LAYERS.slice(0, 3).flat())

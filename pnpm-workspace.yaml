@@ -6,6 +6,8 @@ packages:
 allowBuilds:
   esbuild: true
   '@parcel/watcher': false
+  lmdb: false
+  msgpackr-extract: false
 supportedArchitectures:
-  os: [current]
-  cpu: [current, wasm32]
+  os: [ current ]
+  cpu: [ current, wasm32 ]

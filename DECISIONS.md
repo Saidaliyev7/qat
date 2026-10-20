@@ -934,3 +934,21 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   instance — a route page — re-renders that instance in place at the outlet (the router passes
   the same props), its own state reset and a toast saying so, instead of a full reload; the
   "outlet as the parent" fit in the day. Both in the shop's HMR matrix (now 10 tests).
+
+## 2026-10-20 · Phase 5 bridge-angular (source: the owner's Phase 5 message, item 5; D68)
+
+- **D105 — `@qat/bridge-angular`, built on the Angular CLI path of D68 (no stop needed).** The
+  Angular CLI builds the remote (`@angular/build:application`, zoneless, no index.html); its
+  output keeps the entry's `export default`, so the expose module *is* the bridge contract and
+  `qat federate` compiles no Angular: for `framework: 'angular'` (any framework other than qat and
+  react) it finds each expose's file in `build` (hashed names match) and writes `qat.json`,
+  leaving the build as it is. Remote side (`@qat/bridge-angular/remote`, 251 B of 300): `adapter(
+  createCustomElement(Cmp, { injector }), tag)` defines Angular's element once and mounts it in
+  the shell's element, inputs as properties, outputs re-dispatched. Shell side (732 B of 1 kB):
+  the same element code as bridge-react, bundled from its source (no runtime dependency between
+  the two). `examples/federation/angular-widgets` (Angular 21.2.25: Angular 22's CLI needs Node
+  ≥ 22.22.3 and this machine has 22.22.0; the code is the same) with four tests: isolation (its
+  own Angular, nothing Angular in the shell's import map), props in / events out, a shell signal
+  reactive inside it, and a framework remote's manifest never affects the shared `qat`. pnpm:
+  `lmdb` and `msgpackr-extract` builds declined; the Angular CLI cache is off in angular.json.
+  Effort: within the 2-day estimate.

@@ -7,7 +7,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSyn
 import { basename, dirname, extname, join, relative, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { loadEnv } from './env.js'
-import { bootCode, bootHTML, buildShared, compressReact, isShared, manifest as fedManifest, readFederation, sharedPackages } from './federation.js'
+import { bootCode, bootHTML, buildShared, compressReact, federateBuilt, isShared, manifest as fedManifest, readFederation, sharedPackages } from './federation.js'
 
 const hash8 = (s) => createHash('sha256').update(s).digest('base64url').slice(0, 8)
 const ASSET = /\.(svg|png|jpe?g|gif|webp|avif|woff2?|ttf|ico|txt)$/
@@ -32,6 +32,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   // federation (qat.federate.js): exposes are entries too; shared packages stay imports (built apart)
   const fed = await readFederation(root, env)
   if (fed?.framework === 'react') return compressReact(root, fed, { outDir, log, t0 })
+  if (fed && fed.framework !== 'qat') return federateBuilt(root, fed, { outDir, log, t0 })
   const shared = fed ? sharedPackages(root, fed) : []
   const html = existsSync(join(root, 'index.html')) ? readFileSync(join(root, 'index.html'), 'utf8') : null
   if (!html && !Object.keys(fed?.exposes ?? {}).length) throw new Error(`qat compress: ${root} has no index.html (and no exposes in qat.federate.js)`)

@@ -122,6 +122,39 @@ Declared `props` are properties (any value) and kebab-case attributes; each even
 React side). The React remote keeps its own tooling for development; the bridge re-passes props
 when the element is defined again.
 
+## Angular remotes
+
+```js
+// ngwidgets/qat.federate.js
+export default {
+  name: 'ngwidgets',
+  framework: 'angular',
+  build: 'dist/angular/browser', // what `ng build` writes
+  exposes: { './Rating': { file: 'main.js', props: ['value', 'max', 'label'], events: ['rate'] } },
+}
+```
+
+The Angular CLI builds the remote (`ng build`); `qat federate` compiles nothing for it — it finds
+each expose's file in the build (`main-G2SHYMVU.js` for `main.js`) and writes `qat.json`. The
+expose module exports Angular's own Custom Element behind the same contract as React's:
+
+```ts
+// ngwidgets/src/main.ts
+import { provideZonelessChangeDetection } from '@angular/core'
+import { createApplication } from '@angular/platform-browser'
+import { createCustomElement } from '@angular/elements'
+import { adapter } from '@qat/bridge-angular/remote'
+import { RatingComponent } from './rating.component'
+
+const app = await createApplication({ providers: [provideZonelessChangeDetection()] })
+export default adapter(createCustomElement(RatingComponent, { injector: app.injector }), 'ngwidgets-rating-ng')
+```
+
+With `@qat/bridge-angular` in the shell, `<ngwidgets-rating value={stars} label={user} on:rate={…} />`
+works like the React one: inputs are properties, outputs are `CustomEvent`s, a shell signal passed
+as a prop is re-passed when it changes. The remote carries its own Angular (zoneless: about 37 kB
+gzip for one component).
+
 ## Developing a remote
 
 In dev every app is its own `qat dev`, and HMR crosses apps: the shell page's dev client listens to

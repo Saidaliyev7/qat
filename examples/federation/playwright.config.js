@@ -22,6 +22,7 @@ export default defineConfig({
     { command: `node build.js && ${qat} preview shell --port 4300`, url: 'http://localhost:4300/', reuseExistingServer: false, timeout: 120_000 },
     serve('payments', 4301),
     serve('widgets', 4302),
+    serve('angular-widgets', 4304),
     serve('account', 4303),
   ],
 })

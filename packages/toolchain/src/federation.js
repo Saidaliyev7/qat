@@ -170,3 +170,30 @@ export async function compressReact(root, cfg, { outDir, log, t0 }) {
   log?.(`qat compress (react remote ${cfg.name}) → ${relative(root, outDir)}/ in ${(ms / 1000).toFixed(2)} s: ${chunks.length} chunks, exposes ${(initial / 1000).toFixed(2)} kB gzip`)
   return { chunks, initial, ms, outDir }
 }
+
+/**
+ * A remote of another framework built by its own tooling (`framework: 'angular'`, built by the
+ * Angular CLI): qat federate compiles nothing — it finds each expose's file in `build` (a hashed
+ * `main-ABC123.js` matches `main.js`) and writes qat.json next to it. The build stays as it is.
+ */
+export async function federateBuilt(root, cfg, { outDir, log, t0 }) {
+  const { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } = await import('node:fs')
+  const { gzipSync } = await import('node:zlib')
+  const build = join(root, cfg.build ?? 'dist')
+  if (!existsSync(build)) throw new Error(`qat federate: no ${relative(root, build)} — build the ${cfg.framework} app first (its own CLI), then run qat federate`)
+  const files = readdirSync(build)
+  const exposes = {}
+  for (const [key, e] of Object.entries(cfg.exposes)) {
+    const want = typeof e === 'string' ? e : e.file
+    const m = /^(.*?)(\.[^.]+)$/.exec(want)
+    const hit = files.find((f) => f === want) ?? files.find((f) => m && new RegExp(`^${m[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}-[\\w-]+${m[2].replace('.', '\\.')}$`).test(f))
+    if (!hit) throw new Error(`qat federate: expose ${key} (${want}) is not in ${relative(root, build)}`)
+    exposes[key] = { ...(typeof e === 'string' ? {} : e), file: relative(outDir, join(build, hit)).replaceAll('\\', '/') }
+  }
+  mkdirSync(outDir, { recursive: true })
+  writeFileSync(join(outDir, 'qat.json'), JSON.stringify(manifest(cfg, { exposes, shared: {} }), null, 2))
+  const chunks = Object.values(exposes).map((e) => ({ file: e.file, entry: true, route: null, gzip: gzipSync(readFileSync(join(outDir, e.file))).length, css: null, packages: [], imports: [] }))
+  const ms = performance.now() - t0
+  log?.(`qat federate (${cfg.framework} remote ${cfg.name}, built by its own CLI) → ${relative(root, outDir)}/qat.json: ${chunks.length} exposes, ${(chunks.reduce((n, c) => n + c.gzip, 0) / 1000).toFixed(2)} kB gzip`)
+  return { chunks, initial: chunks.reduce((n, c) => n + c.gzip, 0), ms, outDir }
+}

@@ -1,0 +1,24 @@
+{
+  "name": "@qat/bridge-angular",
+  "version": "0.0.0",
+  "description": "Angular remotes in a Qat shell: each expose is Angular's own Custom Element (@angular/elements) behind the bridge contract (props \u2194 properties and attributes, events \u2194 CustomEvent); the remote ships its own Angular.",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/bridge-angular/src/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./remote": {
+      "types": "./dist/bridge-angular/src/remote.d.ts",
+      "default": "./dist/remote.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build.js bridge-angular && tsc -p tsconfig.json --emitDeclarationOnly"
+  }
+}

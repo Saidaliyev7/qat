@@ -1,12 +1,18 @@
-// A React remote's component, as a Custom Element (@qat/bridge-react): `value` is a property,
-// `rate` a CustomEvent. The widget brings its own React; the shell has none.
+// A React remote's and an Angular remote's components, as Custom Elements (@qat/bridge-react,
+// @qat/bridge-angular): `value` is a property, `rate` a CustomEvent. Each widget brings its own
+// framework; the shell has neither.
+import { user } from '../user.js'
+
 export default function Home() {
   let stars = state(2)
+  let ngStars = state(3)
   return (
     <section class="home">
       <h1>Home</h1>
       <widgets-rating value={stars} max={5} on:rate={(e) => (stars = e.detail)} />
       <p class="stars">Rated {stars} of 5</p>
+      <ngwidgets-rating value={ngStars} max={5} label={user} on:rate={(e) => (ngStars = e.detail)} />
+      <p class="ng-stars">Angular: {ngStars} of 5</p>
     </section>
   )
 }

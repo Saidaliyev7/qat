@@ -5,6 +5,6 @@
 // do the same on a built shell, for whoever has the token.
 export default ({ env }) => ({
   name: 'shop',
-  remotes: { payments: 'http://localhost:4301/qat.json', account: 'http://localhost:4303/qat.json', widgets: 'http://localhost:4302/qat.json' },
+  remotes: { payments: 'http://localhost:4301/qat.json', account: 'http://localhost:4303/qat.json', widgets: 'http://localhost:4302/qat.json', ngwidgets: 'http://localhost:4304/qat.json' },
   overrides: { token: env.PUBLIC_QAT_OVERRIDE_TOKEN },
 })

@@ -16,6 +16,7 @@ export default defineConfig({
     { command: `node build.js && ${qat} preview shell --port 4300`, url: 'http://localhost:4300/', reuseExistingServer: false, timeout: 120_000 },
     preview('payments', 4301),
     preview('widgets', 4302),
+    preview('angular-widgets', 4304),
     preview('account', 4303),
     { command: `${qat} dev payments --port 4311`, url: 'http://localhost:4311/qat.json', reuseExistingServer: false, timeout: 60_000 },
     { command: `${qat} dev shell --port 4310 --remote payments=http://localhost:4311`, url: 'http://localhost:4310/', reuseExistingServer: false, timeout: 60_000 },

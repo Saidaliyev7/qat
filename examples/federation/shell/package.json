@@ -6,7 +6,8 @@
     "qat": "workspace:*",
     "@qat/router": "workspace:*",
     "@qat/federate": "workspace:*",
-    "@qat/bridge-react": "workspace:*"
+    "@qat/bridge-react": "workspace:*",
+    "@qat/bridge-angular": "workspace:*"
   },
   "devDependencies": {
     "@qat/toolchain": "workspace:*"
