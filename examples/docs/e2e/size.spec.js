@@ -9,6 +9,13 @@ import { routes } from '../prerender.mjs'
 const dist = join(import.meta.dirname, '../dist')
 const ENGINE = /^(qat-compiler|qat-migrate|oxc-parser|play-worker)-/
 const kB = (n) => (n / 1e3).toFixed(1) + ' kB'
+/**
+ * Every docs/*.md page is a chunk of the site and an entry in the search index, so their totals
+ * grow with the docs: the budgets were set at 19 pages, and each page past that is allowed 3 kB of
+ * JS and 2 kB of index. A route's first load (below) is the gate that does not move.
+ */
+const pages = readdirSync(join(import.meta.dirname, '../../../docs')).filter((f) => f.endsWith('.md')).length
+const extra = Math.max(0, pages - 19)
 
 test('the site’s size (gzip): its JavaScript and CSS, the engines apart, dist/ in all', async ({}, info) => {
   const assets = readdirSync(join(dist, 'assets'))
@@ -24,9 +31,9 @@ test('the site’s size (gzip): its JavaScript and CSS, the engines apart, dist/
   const line = `site JS ${kB(sum(js))} in ${js.length} chunks, CSS ${kB(sum(css))}, search index ${kB(sum(search))}, playground engines ${kB(sum(engines))} (${engines.join(', ')}); dist/ ${kB(all)} on disk`
   console.log(line)
   info.annotations.push({ type: 'size', description: line })
-  expect(sum(js)).toBeLessThan(120_000)
+  expect(sum(js)).toBeLessThan(120_000 + extra * 3_000)
   expect(sum(css)).toBeLessThan(8_000)
-  expect(sum(search)).toBeLessThan(40_000)
+  expect(sum(search)).toBeLessThan(40_000 + extra * 2_000)
 })
 
 test('each route’s first load (HTML, CSS, JS on the wire, gzip): under 60 kB', async ({ page }, info) => {

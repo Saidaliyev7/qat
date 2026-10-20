@@ -1839,3 +1839,64 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - export-level units are never trimmed from shared federation copies;
     - compress (Rolldown) and size-limit (esbuild) measure the core differently (4,060 vs
       4,136 B).
+- **D171 — Render modes: the server renders, the browser resumes, the DOM is never rebuilt
+  (§6.2.0).** The design is `packages/server/DESIGN.md`.
+  - **The modes** (owner): `'server'` and `'static'` render on the server, then ship and resume
+    every component. `'island'` resumes only the components the compiler does not mark pure (no
+    state, handlers, effects, loads or context, plain props); a pure one never runs in the
+    browser. `'client'` is unchanged, and such routes never run on the server. `QAT_MODE` sets the
+    default, for tests.
+  - **String renderer:** `@qat/server` implements `Renderer` over light DOM-shaped nodes with an
+    HTML serializer. Style attributes are left out (the strict CSP; the CSSOM sets them on resume).
+    `define(…, { shadow: true })` is written as Declarative Shadow DOM.
+  - **The server pass:** one synchronous pass in a per-request root, with `provide(LoadCache)`; a
+    `store.scoped` store is per request. Setup and bindings run; `mount`, `effect` and `idle` never
+    do. `<Head>` winners go into `<head>`.
+  - **Resume:** a claim renderer takes the server node at each position instead of cloning. A
+    failed claim clones fresh, so a client value that differs touches only its own nodes (tested).
+    The router's first navigation runs as usual, with `postTask`/`startViewTransition` shadowed
+    during the first pass, so the core and the router carry no resume code.
+  - **What is serialized** (the owner's stop rule did not trigger): load results by positional id,
+    route data by route-loader number, the matched chain's module URLs and the container id.
+    Component state comes back by re-running setup. No node table and no ids on nodes:
+    positions are the ids. The comment markers (`<!---->`, `<!--[-->…<!--]-->`, `<!--|-->`,
+    `<!--,-->`, `<!--q:…-->`) are HTML, not state.
+  - **Load options:** `cache: 'static' | '<n>ms|s|m|h|d' | 'user'` caches values, not HTML, since
+    the pass is deterministic given its values; `'static'` is filled at build into `cache.json`.
+    `then: 'user'`. `stream: 'critical'` blocks the first chunk; other loads stream as
+    `<script type="qat/data" for id>` chunks in completion order.
+  - **Prioritized resume:** `page(p, { resume: [...] })` resumes at component granularity. The
+    rest gets `aria-busy` and resumes in ≤ 8 ms idle slices; an inline bootstrap queues and
+    replays its events. Measured at 6× CPU: the listed search box is ready in about 5 ms at 50
+    cards and about 10 ms at 4,000 (one pass: about 400 ms).
+  - **Carried into SSR** (one test each): `<Head>`; `redirect` → 302 and `notFound` → 404;
+    `{try}` → catch branch on the server, retry in the browser; parallel layout loads; a failed
+    load → the catch page with a 500. The image pipeline does not exist yet, so there is no
+    `<picture>` test.
+  - **Adapter interface:** `createHandler({ app, template, … }) → (Request) => Promise<Response>`.
+    The node side is `serveStatic` and `listen`. `qat compress` writes `dist/server/entry.mjs`;
+    `qat preview` serves through it; `qat dev` renders server routes client-side and says so.
+  - **Measured:**
+    - the shop passes its full suite in server, static and island modes (23 passed each; the
+      skipped tests are dev-only and `--pwa`);
+    - Lighthouse 100/100/100/100 for the server-rendered home, on throttled mobile; its touch
+      targets were enlarged to 24 px for it;
+    - the compiled benchmark output is byte-identical; the core 4,136 B (unchanged);
+    - router 2,878 B; `@qat/load` 1,369 B (the seed hook); first-party total 14,733 B.
+  - **Sizes (owner, D165):** `@qat/resume` ≤ 2.5 kB (2,480 B). With `/later` it is ≤ 3.1 kB, and
+    `/element` (DSD) ≤ 2.55 kB. All are opt-in, paid only by non-client routes. `@qat/server` is
+    7.7 kB, server-only.
+  - **Open:**
+    - island mode does not run pure components but still ships their code (that needs
+      cross-file pruning in the bundler);
+    - positional load ids shift if the client creates a different set of loads;
+    - loads inside shadow-DOM elements are not resumed;
+    - `transition:` enter animations run on resumed elements.
+- **D172 — `QX-SERVER-INTERACTIVE` is a warning (owner, with D171).** It is no longer an error,
+  since server and static routes ship their components. It fires only where `mode: 'island'`
+  would save JavaScript: the route reaches pure components that island mode would never run. The
+  warning names them, and the fix-it sets `'island'`. `QX-SERVER-DOM`, `QX-SERVER-GLOBAL` and
+  `QX-CACHE-LEAK` stay errors.
+- **D173 — The docs site's total budgets grow with its pages.** Every `docs/*.md` is a chunk and
+  an index entry, so each page past 19 adds 3 kB to the site-JS limit (120 kB at 19) and 2 kB to
+  the search-index limit (40 kB). A route's first load (< 60 kB) is the fixed gate.
