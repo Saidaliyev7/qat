@@ -171,7 +171,7 @@ export async function checkFederationEnv(/** @type {string} */ root) {
     try {
       const r = await fetch(String(url), { signal: AbortSignal.timeout(2000) })
       m = await r.json()
-    } catch (e) {
+    } catch {
       out.push({ ...at, code: 'QX-FEDERATION-UNREACHABLE', severity: 'warning', message: `remote ${name} (${url}) did not answer: what it expects from the shell is not checked` })
       continue
     }
