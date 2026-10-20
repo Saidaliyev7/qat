@@ -188,7 +188,10 @@ function keyed(/** @type {any} */ key, /** @type {string} */ tag, /** @type {any
 
 // ---------------------------------------------------------------- __qat.explain (dev only)
 
-/** a value as JSON can carry it: short strings, numbers, booleans, shapes of the rest */
+/**
+ * a value as JSON can carry it: short strings, numbers, booleans, shapes of the rest
+ * @returns {any}
+ */
 function summary(/** @type {any} */ v, depth = 0) {
   if (v == null || typeof v === 'boolean' || typeof v === 'number') return v
   if (typeof v === 'string') return v.length > 80 ? v.slice(0, 77) + '…' : v

@@ -6,7 +6,7 @@
 // transport); no SDK.
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { createServer } from 'node:net'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
@@ -97,7 +97,7 @@ async function call(/** @type {string} */ root, /** @type {string} */ name, /** 
   }
   if (name === 'compile') {
     const { compile } = await import('@qat/compiler')
-    const filename = args.file ? relative(root, at(args.file)) : (args.filename ?? 'input.qx')
+    const filename = args.file ? relativeURL(root, at(args.file)) : (args.filename ?? 'input.qx')
     const source = args.source ?? readFileSync(at(args.file), 'utf8')
     const r = compile(source, { filename })
     return { code: r.code, diagnostics: r.diagnostics, map: r.map }

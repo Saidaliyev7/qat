@@ -3,8 +3,9 @@
 // watches, child components' props. Handlers are listed apart: they read a value when they run,
 // they do not re-run when it changes. The compiler computes the graph (meta.graph); nothing runs.
 import { readFileSync } from 'node:fs'
-import { relative, resolve } from 'node:path'
+import { resolve } from 'node:path'
 import { compile, graphSummary } from '@qat/compiler'
+import { relativeURL } from './paths.js'
 
 const LABEL = /** @type {Record<string, string>} */ ({ text: 'text in', attribute: 'attribute', block: 'block', derived: 'derived', effect: 'effect', watch: 'watch', prop: 'prop of', handler: 'handler', setup: 'read once at setup' })
 
@@ -14,7 +15,7 @@ const LABEL = /** @type {Record<string, string>} */ ({ text: 'text in', attribut
  * @returns {import('@qat/compiler').ComponentGraph[]}
  */
 export function explainFile(file, { component = null, root = process.cwd() } = {}) {
-  const r = compile(readFileSync(resolve(root, file), 'utf8'), { filename: relative(root, resolve(root, file)), graph: true })
+  const r = compile(readFileSync(resolve(root, file), 'utf8'), { filename: relativeURL(root, resolve(root, file)), graph: true })
   const errors = r.diagnostics.filter((d) => d.severity === 'error')
   if (errors.length) throw new Error(`qat explain: ${file} does not compile:\n${errors.map((d) => `  ${d.line}:${d.col} ${d.code} ${d.message}`).join('\n')}`)
   const graph = r.meta.graph ?? []

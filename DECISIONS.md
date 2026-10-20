@@ -1343,3 +1343,35 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - **Now:** hints on 121–141 ms against off 138–142 ms, so no measurable cost (the target was
       ≤ 50 ms). p95 is 183–419 ms in both, on a loaded machine. Stores (`store()` in plain
       modules) get no hint yet: the graph covers components.
+- **D139 — CI, the platforms and paths.**
+  - **The workflows:**
+    - **`ci.yml`:** Node 22/24 × TypeScript 6/7 × ubuntu/windows, plus a Node 22.12.0 test job,
+      the shop's e2e (Linux) and a Bun smoke job.
+    - **`release.yml`:** `workflow_dispatch`, `publish` false by default. It packs into
+      `release/<version>/`, builds the `.vsix`, and publishes with `--provenance --tag next` only
+      when asked.
+    - **`docs.yml`:** a template with the host unset.
+
+    actionlint and shellcheck report nothing.
+  - **TypeScript 7 means a user project:** its jobs link the lockfile's `typescript@7.0.2` into
+    the shop and check it (`scripts/ci/ts7.mjs`, diagnostics equal to TS 6's); the repository
+    always builds with TS 6.
+  - **Node 22.12:** pnpm 11 itself needs 22.13, so CI installs on 22 and runs the tests on
+    22.12.0. A `this:` parameter is now erased by the compiler itself, not by Node's stripper.
+  - **Run locally:**
+    - macOS on Node 22.22/24.22, with TS 6 and TS 7: everything passes.
+    - Linux in Docker (`node:22`/`node:24`, arm64): everything passes, except 3 Chrome tests,
+      because no Chrome is built for linux/arm64.
+    - Linux amd64, emulated, with Chrome: everything passes, shop e2e included.
+    - Windows: not run.
+  - **Paths (`paths.js`/`paths.ts`, tested with `path.win32`):** diagnostics' `file`, manifest
+    and import-map keys and generated specifiers use `/` everywhere. Dev and preview guard paths
+    with `inside()`, which also closes a sibling-prefix hole (`/app2` beside `/app`) on POSIX. A
+    tsconfig was ignored on Windows (`C:/` against `C:\`).
+  - **The MCP socket:** `node_modules/.qat/mcp.sock` while the path fits in 100 bytes, else
+    `<tmpdir>/qat-mcp-<sha256>.sock`; the pipe on Windows uses the same hash. It hung on Node 24
+    with a long path.
+  - **Bun 1.4.3:** `qat dev`, `qat compress` (byte-identical output) and `qat check` work, with
+    worker threads, esbuild, rolldown and HMR. There is no raw transfer and no TypeScript stripper
+    (TypeScript the compiler does not erase itself gets QX-TS-UNSUPPORTED). Its recursive
+    `fs.watch` on macOS names the top directory only.

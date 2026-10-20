@@ -5,9 +5,10 @@
 // the end. Nothing is sent anywhere else: the agent is the one the user connected.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { connect } from 'node:net'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 import { socketPath } from './mcp.js'
+import { relativeURL } from './paths.js'
 
 /** every `// TODO:qat` in the project's sources: file, line, text */
 export function todos(/** @type {string} */ dir) {
@@ -94,7 +95,7 @@ export async function proposeAll(dir, { yes = false, log = console.log, ask = (q
     for (const t of todos(dir)) {
       const current = readFileSync(t.file, 'utf8')
       if (!current.split('\n')[t.line - 1]?.includes('TODO:qat')) continue // (resolved by an earlier answer)
-      const rel = relative(dir, t.file)
+      const rel = relativeURL(dir, t.file)
       const react = /island\(/.test(current) && /from "(\.[^"]+\.react\.[jt]sx)"/.exec(current)?.[1]
       const original = react && existsSync(resolve(dirname(t.file), react)) ? `\n\nThe React original it mounts (${react}):\n\`\`\`tsx\n${readFileSync(resolve(dirname(t.file), react), 'utf8')}\n\`\`\`` : ''
       const prompt = `File ${rel}, line ${t.line}: TODO:qat ${t.text}\n\nResolve this TODO (and remove its comment). The file:\n\`\`\`\n${current}\n\`\`\`${original}`
