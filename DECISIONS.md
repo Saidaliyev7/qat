@@ -1584,8 +1584,14 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   The official js-framework-benchmark full run is the owner's to start
   (`bash benchmarks/official/run.sh`, D151). Until then, the leaderboard shows "results pending"
   and `docs/why.md` keeps its placeholders.
-- **D156 — `@qat/router` may grow to 2.75 kB (owner); silent rejections are never traded for
-  bytes.** A rejected guard or route `load` goes to `onError` (then `console.error`), never to an
-  unhandled rejection, and so does a skipped view transition. The +50 B pay for that, for
-  same-document hash links left to the browser, and for the route-change announcement. Rule:
+- **D156 — `@qat/router` may grow to 2.9 kB (owner; first set at 2.75 kB); silent rejections
+  are never traded for bytes.** A rejected guard or route `load` goes to `onError` (then `console.error`), never to an
+  unhandled rejection, and so does a skipped view transition. The bytes pay for that, for
+  same-document hash links left to the browser, and for the route-change announcement.
+  - **Measured** (size-limit, gzip): before 6c, 2,700 B. Error routing plus hash links reach
+    2,771 B, already over 2.75 kB. With the live region, which costs about 90 B after golfing, the
+    router is 2,861 B.
+  - **The owner chose 2.9 kB, with everything in the router.** Every app announces route changes,
+    including tests, apps on any server, and SSR later. A toolchain-injected element (2,800 B) was
+    rejected: an app served without Qat's HTML would not announce. Rule:
   every rejection the router creates has a handler; no size budget excuses an unhandled one.

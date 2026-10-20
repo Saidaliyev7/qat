@@ -97,7 +97,7 @@
       "name": "@qat/router",
       "path": "packages/router/dist/min/index.js",
       "import": "*",
-      "limit": "2.7 kB",
+      "limit": "2.9 kB",
       "gzip": true,
       "ignore": [
         "qat",

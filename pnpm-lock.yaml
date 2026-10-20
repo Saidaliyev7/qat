@@ -333,6 +333,25 @@ importers:
         specifier: 8.3.4
         version: 8.3.4(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.105.2)(sass@1.105.2)(yaml@2.9.1)
 
+  examples/router-cases:
+    dependencies:
+      '@qat/head':
+        specifier: workspace:*
+        version: link:../../packages/head
+      '@qat/router':
+        specifier: workspace:*
+        version: link:../../packages/router
+      qat:
+        specifier: workspace:*
+        version: link:../../packages/qat
+    devDependencies:
+      '@playwright/test':
+        specifier: 1.64.1
+        version: 1.64.1
+      '@qat/toolchain':
+        specifier: workspace:*
+        version: link:../../packages/toolchain
+
   examples/shop:
     dependencies:
       '@qat/form':

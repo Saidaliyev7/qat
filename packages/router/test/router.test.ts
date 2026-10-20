@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { effect, inject, insert, onCleanup, render, signal, template } from 'qat'
+import { effect, inject, insert, onCleanup, onError, render, signal, template } from 'qat'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { guard, layout, navigate, notFound, page, params, query, redirect, router } from '../src'
 
@@ -372,3 +372,52 @@ describe('focus on route change', () => {
   })
 })
 
+describe('router: errors, hash links, announcements (Phase 6c, D156)', () => {
+  it('a rejecting guard or load goes to onError, then console.error; the navigation does not happen', async () => {
+    const seen: string[] = []
+    onError((e: any) => seen.push(e.message))
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const unhandled = vi.fn()
+    process.on('unhandledRejection', unhandled)
+    try {
+      start(router({ '/': page(text('<p>home</p>')), '/g': guard(() => Promise.reject(new Error('guard')), page(text('<p>g</p>'))), '/l': page(text('<p>l</p>'), { load: () => Promise.reject(new Error('load')) }) }))
+      await settle()
+      await navigate('/g')
+      await navigate('/l')
+      await settle()
+      expect([seen, app(), location.pathname]).toEqual([['guard', 'load'], 'home', '/'])
+      expect(err).toHaveBeenCalledTimes(2)
+      expect(unhandled).not.toHaveBeenCalled()
+    } finally {
+      process.off('unhandledRejection', unhandled)
+      onError(() => {})
+      err.mockRestore()
+    }
+  })
+  it('a same-document #hash link is left to the browser; a hash-only popstate does not navigate', async () => {
+    let renders = 0
+    start(router({ '/': page(() => () => (renders++, el('<p>home <a href="#part">part</a> <a href="/#part">also</a></p>'))) }))
+    await settle()
+    const e = new MouseEvent('click', { bubbles: true, cancelable: true })
+    document.querySelector('a[href="#part"]')!.dispatchEvent(e)
+    const f = new MouseEvent('click', { bubbles: true, cancelable: true })
+    document.querySelector('a[href="/#part"]')!.dispatchEvent(f)
+    expect([e.defaultPrevented, f.defaultPrevented]).toEqual([false, false])
+    history.pushState(null, '', '/#part')
+    dispatchEvent(new PopStateEvent('popstate'))
+    await settle()
+    expect(renders).toBe(1)
+  })
+  it('after each navigation the page title is announced in a polite live region (not on the first render)', async () => {
+    start(router({ '/': page(text('<p>home</p>')), '/b': page(() => () => ((document.title = 'B page'), el('<p>b</p>'))) }))
+    await settle()
+    const live = document.querySelector('[aria-live="polite"]')!
+    expect(live.textContent).toBe('')
+    await navigate('/b')
+    await settle()
+    expect(live.textContent).toBe('B page')
+    dispose?.()
+    expect(document.querySelector('[aria-live]')).toBeNull()
+    dispose = undefined
+  })
+})

@@ -18,7 +18,7 @@
  * child into `<qat-outlet>`; a layout instance survives navigations between its children. After a
  * client-side navigation, focus moves to the new page (its `[autofocus]` or `<h1>`, else the outlet).
  */
-import { type Signal, component, computed, dynamic, onCleanup, provide, root, signal, untrack } from 'qat'
+import { type Signal, component, computed, dynamic, onCleanup, provide, report, root, signal, template, untrack } from 'qat'
 import { transition } from 'qat/schedule'
 
 type Comp = (props: any) => unknown
@@ -105,6 +105,9 @@ export const params = (): Record<string, string> => new Proxy({}, { get: (_, k: 
 
 /** a URL against the current one (default: the current one) */
 const at = (h: string | URL = location.href) => new URL(h, location.href)
+/** a URL without its #hash: the document it names */
+const doc = (h: string) => h.split('#')[0]
+const noop = () => {}
 
 /** a URL search param as a signal: reading tracks navigations; writing updates the URL (replace) */
 export function query(name: string, fallback: string): Signal<string>
@@ -174,12 +177,14 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
   /** prefetched loads (with their controller, which the navigation that adopts them takes over) */
   const early = new Map<string, [Promise<unknown>[], AbortController]>()
   let ctrl: AbortController | undefined
-
+  /** the route-change announcement, read by screen readers (visually hidden) */
+  let live: Node
 
   /** the loads of a chain: one promise per level, all started now */
   const prepare = (chain: Def[], p: Record<string, string>, url: URL, signal: AbortSignal) => {
     const data: Promise<unknown>[] = []
-    chain.forEach((d, i) => (data[i] = (async () => d._o.load?.({ params: p, query: url.searchParams, signal, parent: () => data[i - 1] }))()))
+    // (each is handled now, so one that fails before the modules arrive is not an unhandled rejection; its navigation reports it)
+    chain.forEach((d, i) => (data[i] = (async () => d._o.load?.({ params: p, query: url.searchParams, signal, parent: () => data[i - 1] }))()).catch(noop))
     return data
   }
   const match = (url: URL): [Compiled | undefined, Record<string, string>] => {
@@ -191,7 +196,8 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
   }
 
   /** 0: the first render, undefined: pop (both falsy), 1: push, 2: replace */
-  async function go(url: URL, mode?: number, missing?: boolean): Promise<void> {
+  const go = (url: URL, mode?: number, missing?: boolean): Promise<void> => nav(url, mode, missing).catch(report) // what it cannot handle goes to onError, then console.error (D156)
+  async function nav(url: URL, mode?: number, missing?: boolean): Promise<void> {
     const [r, p] = missing ? [star, {}] : match(url)
     const to: Route = { path: r?._path ?? '', params: p, url }
     if (mode) for (const h of hooks) if (h(untrack(route), to) === false) return
@@ -258,12 +264,14 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
         let t: any
         document.querySelectorAll('a[href],body,qat-outlet,h1,[autofocus]').forEach((a: any) => (a.href ? io?.observe(a) : (t = a)))
         // (not on the first render, nor while the user types in a field still on the page)
-        mode != 0 && !(document.activeElement as any).select && ((t.tabIndex = t.tabIndex), t.focus())
+        // and the new page's title is announced
+        mode != 0 && ((live.textContent = document.title), !(document.activeElement as any).select && ((t.tabIndex = t.tabIndex), t.focus()))
         // to the #hash, else the top; back/forward and the first render restore the position (undefined scrolls to 0)
         mode && url.hash ? document.getElementById(url.hash.slice(1))?.scrollIntoView() : scrollTo(0, mode ? 0 : history.state?.y)
-      })
+      }, report)
     const vt = (document as any).startViewTransition
-    vt ? vt.call(document, apply) : apply()
+    // (a transition skipped by the next one rejects its `ready`: nothing to report)
+    vt ? vt.call(document, apply).ready.catch(noop) : apply()
   }
 
   /** level i's content: a layout keeps its instance; a keep page comes back from its LRU cache */
@@ -306,7 +314,6 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
     preload(href)
     const ac = new AbortController()
     const data = prepare(r._chain, p, url, ac.signal)
-    data.forEach((x) => x.catch(() => {})) // a failure is the navigation's to report
     early.set(url.href, [data, ac])
     setTimeout(() => early.delete(url.href), 3e4)
   }
@@ -318,7 +325,8 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
     const a = (e.target as Element).closest?.('a[href]') as HTMLAnchorElement | null
     if (!a || a.origin != location.origin || a.matches('[data-no-router],[download],[target]:not([target=_self])')) return
     if (e.type > 'm') return prefetch(a.href) // mouseover (the only other event)
-    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    // (and a same-document #hash link — a skip link, an in-page anchor — is the browser's)
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || (a.hash && doc(a.href) == doc(location.href))) return
     e.preventDefault()
     go(at(a.href), a.href == location.href ? 2 : 1)
   }
@@ -326,11 +334,13 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
   const view = (() => {
     const off = new AbortController()
     const o = { signal: off.signal }
+    live = document.body.appendChild(template('<p aria-live=polite style=position:fixed;clip:rect(0,0,0,0)>')())
     history.scrollRestoration = 'manual'
     addEventListener('click', link, o)
     addEventListener('mouseover', link, o)
-    addEventListener('popstate', () => go(at()), o)
-    onCleanup(() => (off.abort(), io?.disconnect(), kept.forEach((c) => c.forEach((v) => v[1]()))))
+    // (a #hash change within the page is the browser's too)
+    addEventListener('popstate', () => doc(location.href) != doc(untrack(route).url.href) && go(at()), o)
+    onCleanup(() => (off.abort(), io?.disconnect(), (live as ChildNode).remove(), kept.forEach((c) => c.forEach((v) => v[1]()))))
     go(at(), 0)
     return dynamic(slot(0) as any)
   }) as unknown as Router

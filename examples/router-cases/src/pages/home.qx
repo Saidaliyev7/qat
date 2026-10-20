@@ -1,0 +1,13 @@
+import { Head } from '@qat/head'
+
+export default function Home() {
+  return (
+    <main>
+      <Head><title>Home — router cases</title></Head>
+      <h1>Home</h1>
+      <nav>
+        <a href="/long">Long</a> <a href="/long#second">Long, second section</a> <a href="/guarded">Guarded</a> <a href="/broken">Broken</a> <a href="/moved">Moved</a>
+      </nav>
+    </main>
+  )
+}
