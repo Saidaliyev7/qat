@@ -40,3 +40,5 @@ examples/docs/dist-fixture
 examples/docs/test-results
 examples/docs/playwright-report
 examples/docs/src/routes.d.ts
+benchmarks/agent-benchmark/test-results
+benchmarks/agent-benchmark/scripts/test-results
