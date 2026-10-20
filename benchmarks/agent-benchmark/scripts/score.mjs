@@ -68,7 +68,7 @@ export async function score(dir, task, fw) {
     const runs = tests.flatMap((t) => t.results)
     const diag = runs.flatMap((x) => (x.attachments ?? []).filter((a) => a.name === 'diagnostics').map((a) => JSON.parse(Buffer.from(a.body, 'base64').toString())))
     const passed = tests.length > 0 && tests.every((t) => t.results.every((x) => x.status === 'passed'))
-    const errors = runs.flatMap((x) => x.errors ?? []).map((e) => String(e.message ?? '').split('\n')[0])
+    const errors = runs.flatMap((x) => x.errors ?? []).map((e) => String(e.message ?? '').replace(/\x1b\[[0-9;]*m/g, '').split('\n')[0])
     if (!passed) {
       const overlay = diag.some((d) => d.overlay)
       const pageErrors = diag.flatMap((d) => d.pageErrors)
