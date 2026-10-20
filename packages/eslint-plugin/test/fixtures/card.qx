@@ -1,4 +1,4 @@
 export default function Card({ title }: { title: string }) {
   let emit = emits<{ pick: number }>()
-  return <h2 on:click={() => emit('pick', 1)}>{title}</h2>
+  return <button on:click={() => emit('pick', 1)}>{title}</button>
 }

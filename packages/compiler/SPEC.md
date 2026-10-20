@@ -217,3 +217,10 @@ Every diagnostic is `{ file, line, col, endLine, endCol, code, severity, message
 1-based line and column; `fix` is `{ message, edits: [{ line, col, endLine, endCol, text }] }`.
 `qat check --json` prints them as a JSON array. The full list of codes is exported as
 `DIAGNOSTICS` from `@qat/compiler`.
+
+Lints (warnings) can be turned `off`, kept as `warn` or raised to `error` per project in
+`package.json#qat.lint`, by the code without `QX-` in lower case (`"reactive-arg": "off"`,
+`"a11y-name": "off"`). A `qat-ignore` comment on the line or the line above suppresses codes there:
+`// qat-ignore reactive-arg`, `{/* qat-ignore QX-A11Y-NAME */}` (the code or the lint name; several
+may follow). Accessibility (`QX-A11Y-ALT` error; `QX-A11Y-NAME`, `-CLICK`, `-LABEL`, `-TABINDEX`
+warnings, each with a fix-it): docs/components.md.

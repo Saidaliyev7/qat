@@ -101,3 +101,64 @@ export default function Product() {
 
 Rule of thumb: **slots when the parent arranges independent content; compound components when the
 parts share state and behavior.**
+
+## Accessibility: checked at compile time
+
+The compiler checks the accessibility of what it can see in the markup, in `.qx` and in `.tsx`/
+`.jsx` alike. The checks are conservative: anything it cannot see (a dynamic child `{label}`, a
+component, a custom element, a spread) counts as possibly accessible, so a check fires only on a
+certain problem. Each diagnostic comes with a fix-it (`qat check --json`, the editor's quick fix,
+`eslint --fix`).
+
+| diagnostic | when | fix-it |
+|---|---|---|
+| `QX-A11Y-ALT` (error) | an `<img>` without `alt` | `alt=""` (then describe the image, or keep it empty if it is decorative) |
+| `QX-A11Y-NAME` (warning) | a `<button>` or `<a href>` with no accessible name: no text, no dynamic child, no `aria-label`/`aria-labelledby`/`title`, no `<img alt="…">` inside | `aria-label=""` |
+| `QX-A11Y-CLICK` (warning) | `on:click` on a non-interactive element (`div`, `span`, `li`, `p`, `section`, `img`, …) without a `role` and without `on:keydown`/`on:keyup`/`on:keypress` | `role="button" tabindex="0"` (then handle Enter and Space) — or use a `<button>` |
+| `QX-A11Y-LABEL` (warning) | an `<input>` (other than `hidden`, `submit`, `button`, `reset`, `image`), `<select>` or `<textarea>` with no `aria-label`/`aria-labelledby`/`title`, not inside a `<label>` and not named by a `<label for="id">` of the same file | `aria-label=""` |
+| `QX-A11Y-TABINDEX` (warning) | a static `tabindex` greater than 0 | `tabindex="0"` |
+
+```jsx
+export default function Search({ results }) {
+  let q = state('')
+  return (
+    <form role="search">
+      <label for="q">Search</label>
+      <input id="q" type="search" bind:value={q} />
+      <button aria-label="Clear" on:click={() => (q = '')}>×</button>
+      <ul>
+        {for (const r of results)}
+          <li key={r.id}><a href={r.url}>{r.title}</a></li>
+        {/for}
+      </ul>
+    </form>
+  )
+}
+```
+
+**Suppress one** with a `qat-ignore` comment naming the code (or its lint name), on the line or the
+line above — in JSX, inside braces:
+
+```jsx
+export default function Card({ open }) {
+  return (
+    <section>
+      {/* qat-ignore QX-A11Y-CLICK — the whole card is a big target; its heading link is the keyboard path */}
+      <div class="card" on:click={open}>
+        <h2><a href="/item">Item</a></h2>
+      </div>
+    </section>
+  )
+}
+```
+
+`// qat-ignore a11y-click` works the same in script code; several codes may follow one
+`qat-ignore`. **Configure them for the project** in `package.json`, like every lint (`off`, `warn`
+or `error`):
+
+```json
+{ "qat": { "lint": { "a11y-name": "off", "a11y-tabindex": "error" } } }
+```
+
+The components of `qat/ui` compile with none of these diagnostics, and render with zero axe
+violations (WCAG 2.1 AA) in every state of `examples/ui-gallery`.

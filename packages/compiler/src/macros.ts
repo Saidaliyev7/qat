@@ -540,12 +540,9 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     ])
   }
 
+  /** `// qat-ignore reactive-arg` (or the code, `QX-REACTIVE-ARG`) on the line or the line above */
   function suppressed(at: number, rule: string): boolean {
-    const lineStart = ctx.src.lastIndexOf('\n', at - 1) + 1
-    const prevStart = ctx.src.lastIndexOf('\n', lineStart - 2) + 1
-    const lineEnd = ctx.src.indexOf('\n', at)
-    const text = ctx.src.slice(prevStart, lineEnd < 0 ? undefined : lineEnd)
-    return text.includes('qat-ignore ' + rule)
+    return ctx.ignored(at, 'QX-' + rule)
   }
 
   function rewrite(id: Node, b: Binding, par: Node | null) {

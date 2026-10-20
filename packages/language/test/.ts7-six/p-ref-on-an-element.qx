@@ -10,5 +10,5 @@ import type { Expose } from 'qat/jsx-runtime'
 export default function Case() {
 let el: HTMLInputElement | undefined
 mount(() => el?.focus())
-return (<input ref={el} />)
+return (<input ref={el} aria-label="x" />)
 }

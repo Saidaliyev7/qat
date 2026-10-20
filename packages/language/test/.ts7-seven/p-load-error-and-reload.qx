@@ -9,5 +9,5 @@ import type { Row, Shape, User } from './lib/types'
 import type { Expose } from 'qat/jsx-runtime'
 export default function Case() {
 let r = load(() => Promise.resolve(1))
-return (<p on:click={() => r.reload()}>{if (r.error)}failed{/if}</p>)
+return (<button on:click={() => r.reload()}>{if (r.error)}failed{/if}</button>)
 }
