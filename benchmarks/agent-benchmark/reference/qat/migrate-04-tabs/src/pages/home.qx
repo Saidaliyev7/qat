@@ -1,0 +1,63 @@
+const TABS = [
+  { id: 'description', label: 'Description', content: 'A sturdy oak desk, 140 × 70 cm.' },
+  { id: 'specs', label: 'Specifications', content: 'Oak, steel legs, 32 kg.' },
+  { id: 'reviews', label: 'Reviews (2)', content: '“Solid and beautiful.” — “Easy to assemble.”' },
+  { id: 'shipping', label: 'Shipping', content: 'Free delivery in 5–7 days.' },
+]
+
+export default function Home() {
+  let selected = state(0)
+  const tabEls: HTMLButtonElement[] = []
+
+  // arrow keys move between tabs (wrapping), Home / End go to the first / last; the selection follows the focus
+  function onKeydown(e: KeyboardEvent, i: number) {
+    const last = TABS.length - 1
+    const to = ({ ArrowRight: i === last ? 0 : i + 1, ArrowLeft: i === 0 ? last : i - 1, Home: 0, End: last } as Record<string, number>)[e.key]
+    if (to === undefined) return
+    e.preventDefault()
+    selected = to
+    tabEls[to].focus()
+  }
+
+  return (
+    <div class="tabs" data-testid="tabs">
+      <div class="tab-list" role="tablist" aria-label="Product">
+        {for (const [i, t] of entries(TABS))}
+          <button
+            key={t.id}
+            ref={(el: HTMLButtonElement) => (tabEls[i] = el)}
+            type="button"
+            class="tab"
+            class:selected={i === selected}
+            id={`tab-${t.id}`}
+            data-testid={`tab-${t.id}`}
+            role="tab"
+            aria-controls={`panel-${t.id}`}
+            aria-selected={String(i === selected)}
+            tabindex={i === selected ? 0 : -1}
+            on:click={() => (selected = i)}
+            on:keydown={(e) => onKeydown(e, i)}
+          >
+            {t.label}
+          </button>
+        {/for}
+      </div>
+      <div class="tab-panels">
+        {for (const [i, t] of entries(TABS))}
+          <div key={t.id} class="tab-panel" id={`panel-${t.id}`} data-testid={`panel-${t.id}`} role="tabpanel" aria-labelledby={`tab-${t.id}`} tabindex="0" hidden={i !== selected}>
+            {t.content}
+          </div>
+        {/for}
+      </div>
+    </div>
+  )
+}
+
+<style>
+.tabs { max-width: 32rem; margin: 2rem auto; }
+.tab-list { display: flex; border-bottom: 1px solid #ccc; }
+.tab { font: inherit; padding: 0.5rem 1rem; border: 0; background: none; cursor: pointer; border-bottom: 2px solid transparent; }
+.tab.selected { border-bottom-color: #333; font-weight: bold; }
+.tab-panels { padding: 1rem 0; }
+.tab-panel:focus-visible { outline: 2px solid #333; }
+</style>

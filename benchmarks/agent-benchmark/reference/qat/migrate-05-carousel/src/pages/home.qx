@@ -1,0 +1,81 @@
+const SLIDES = [
+  { title: 'Mountains', color: '#4a7c59' },
+  { title: 'Ocean', color: '#2b6cb0' },
+  { title: 'Desert', color: '#c05621' },
+  { title: 'Forest', color: '#276749' },
+]
+const DELAY = 5000 // autoplay: the next slide after 5 s
+
+export default function Home() {
+  let current = state(0)
+  let playing = state(true)
+  const go = (i: number) => (current = (i + SLIDES.length) % SLIDES.length)
+
+  // every move (by hand or by autoplay) restarts the 5 s wait: the effect re-runs when `current` changes
+  effect(() => {
+    if (!playing) return
+    const next = current + 1
+    const timer = setTimeout(() => go(next), DELAY)
+    return () => clearTimeout(timer)
+  })
+
+  function onKeydown(e: KeyboardEvent) {
+    if (e.key === 'ArrowLeft') go(current - 1)
+    if (e.key === 'ArrowRight') go(current + 1)
+  }
+
+  return (
+    <section class="carousel" data-testid="carousel" aria-roledescription="carousel" aria-label="Featured" tabindex="0" on:keydown={onKeydown}>
+      <div class="slides">
+        {for (const [i, s] of entries(SLIDES))}
+          <div
+            class="slide"
+            class:active={i === current}
+            data-testid={`slide-${i + 1}`}
+            role="group"
+            aria-roledescription="slide"
+            aria-label={`${i + 1} of ${SLIDES.length}`}
+            style:background={s.color}
+            hidden={i !== current}
+          >
+            {s.title}
+          </div>
+        {/for}
+      </div>
+      <button class="nav prev" data-testid="prev" aria-label="Previous slide" on:click={() => go(current - 1)}>‹</button>
+      <button class="nav next" data-testid="next" aria-label="Next slide" on:click={() => go(current + 1)}>›</button>
+      <div class="dots">
+        {for (const [i, s] of entries(SLIDES))}
+          <button
+            key={s.title}
+            class="dot"
+            class:active={i === current}
+            data-testid={`dot-${i + 1}`}
+            aria-label={`Go to slide ${i + 1}`}
+            aria-current={i === current ? 'true' : undefined}
+            on:click={() => go(i)}
+          />
+        {/for}
+      </div>
+      <p class="counter" data-testid="counter">{current + 1} / {SLIDES.length}</p>
+      <button class="toggle" data-testid="toggle" aria-pressed={String(!playing)} on:click={() => (playing = !playing)}>
+        {playing ? 'Pause' : 'Play'}
+      </button>
+    </section>
+  )
+}
+
+<style>
+.carousel { position: relative; max-width: 32rem; margin: 2rem auto; }
+.slides { overflow: hidden; border-radius: 0.5rem; }
+.slide { height: 14rem; display: grid; place-items: center; color: white; font-size: 1.5rem; border-radius: 0.5rem; }
+.slide[hidden] { display: none; }
+.nav { position: absolute; top: 6rem; font-size: 2rem; background: none; border: 0; color: white; cursor: pointer; }
+.prev { left: 0.5rem; }
+.next { right: 0.5rem; }
+.dots { display: flex; justify-content: center; gap: 0.5rem; margin-top: 0.5rem; }
+.dot { width: 0.75rem; height: 0.75rem; border-radius: 50%; border: 0; background: #ccc; cursor: pointer; }
+.dot.active { background: #333; }
+.counter { text-align: center; }
+.toggle { display: block; margin: 0 auto; }
+</style>

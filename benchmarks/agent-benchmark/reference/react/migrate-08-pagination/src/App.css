@@ -1,0 +1,8 @@
+.orders { max-width: 32rem; margin: 2rem auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 0.25rem 0.5rem; border-bottom: 1px solid #eee; }
+td.total { text-align: right; font-variant-numeric: tabular-nums; }
+.pager { display: flex; gap: 0.25rem; align-items: center; margin-top: 1rem; }
+.pages { display: flex; gap: 0.25rem; }
+.page { min-width: 2rem; }
+.page[aria-current="page"] { font-weight: bold; background: #333; color: white; }
