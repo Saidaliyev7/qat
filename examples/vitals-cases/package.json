@@ -1,0 +1,19 @@
+{
+  "name": "vitals-cases",
+  "private": true,
+  "type": "module",
+  "description": "@qat/vitals in a browser (Phase 7a): one beacon per route pattern, identifier-free, same-origin endpoint only.",
+  "scripts": {
+    "dev": "qat dev",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "qat": "workspace:*",
+    "@qat/router": "workspace:*",
+    "@qat/vitals": "workspace:*"
+  },
+  "devDependencies": {
+    "@qat/toolchain": "workspace:*",
+    "@playwright/test": "1.64.1"
+  }
+}

@@ -4,7 +4,7 @@
  * `.qx` locations. Also emits `<name>.qx.d.ts`.
  */
 import { proxyCreateProgram } from '@volar/typescript'
-import { type Diagnostic, check as compilerCheck, compileRoutes } from '@qat/compiler'
+import { type Diagnostic, type EnvNames, check as compilerCheck, compileRoutes } from '@qat/compiler'
 import { existsSync, readFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { dirname, join, relative } from 'node:path'
@@ -146,20 +146,47 @@ export function generateRoutes(root: string): string[] {
 }
 
 /**
+ * The app's plain modules under `root` (`.js`, `.mjs`, `.ts`: not .qx/.tsx, declarations, tests or
+ * config files), as `qat check --unused` finds them.
+ */
+export function appModules(root: string): string[] {
+  return ts.sys
+    .readDirectory(root, ['.js', '.mjs', '.ts'], ['**/node_modules/**', '**/dist/**'], undefined)
+    .filter((f) => !/\.d\.ts$|\.qx\.[jt]s$|\.(test|spec)\.[jt]s$|\.config\.[jt]s$|(^|\/)qat\.federate\.js$|(^|\/)(\.[^/]+|e2e|test)\//.test(relativePosix(root, f)))
+}
+
+/** index.html's module scripts, relative to `root` */
+export function htmlEntries(root: string): string[] {
+  const html = join(root, 'index.html')
+  if (!existsSync(html)) return []
+  return [...readFileSync(html, 'utf8').matchAll(/<script\b[^>]*\bsrc=["']\/?([^"':]+)["']/g)].map((m) => m[1]).filter((f) => existsSync(join(root, f)))
+}
+
+/**
  * `qat check`: compiler diagnostics (syntax, macros, lints, protocol, styles) + TypeScript,
  * deduplicated. The class and token checks run when the project has an `index.html` (its global
  * stylesheets are found from it).
  */
-export async function checkAll(root: string, options: { lint?: Record<string, 'off' | 'warn' | 'error'>; files?: string[] } = {}): Promise<Diagnostic[]> {
+export async function checkAll(
+  root: string,
+  options: {
+    lint?: Record<string, 'off' | 'warn' | 'error'>
+    files?: string[]
+    /** the .env variables (`qat check` loads them): QX-ENV-UNKNOWN and QX-ENV-PRIVATE in every module */
+    env?: EnvNames
+  } = {},
+): Promise<Diagnostic[]> {
   generateRoutes(root)
   const project = loadProject(root, options.files)
   const qx = project.rootNames.filter((f) => /\.qx$|\.[jt]sx$/.test(f) && !/\.d\.ts$/.test(f) && !/\.react\.[jt]sx$/.test(f)) // (React islands: TypeScript checks them, the compiler does not)
   const sources = Object.fromEntries(qx.map((f) => [relativePosix(root, f), readFileSync(f, 'utf8')]))
+  // the other modules (the route table, stores): render modes follow imports through them, env checks them
+  const modules = Object.fromEntries(appModules(root).map((f) => [relativePosix(root, f), readFileSync(f, 'utf8')]))
   // (a stylesheet from elsewhere — a CDN — defines classes no file here shows: no class/token checks then)
   const styles = existsSync(join(root, 'index.html')) && !externalStylesheets(root).length ? await projectStyles(root, sources) : undefined
   // TypeScript 7 (native) when the project has it, else the API in worker threads; either starts while the compiler checks
   const typesPending = (typescriptMajor(root) ?? 0) >= 7 ? nativeTypeDiagnostics(project, root) : typeDiagnosticsParallel(project, root)
-  const own = compilerCheck(sources, { lint: options.lint, styles, readFile: (p) => readFileSync(join(root, relative(process.cwd(), p)), 'utf8') }) // (check compiles with root-relative names)
+  const own = compilerCheck(sources, { lint: options.lint, styles, modules, env: options.env, entries: htmlEntries(root), readFile: (p) => readFileSync(join(root, relative(process.cwd(), p)), 'utf8') }) // (check compiles with root-relative names)
   const errorsAt = own.filter((d) => d.severity === 'error')
   // a TS error inside the span of a compiler error is the same problem seen twice
   const types = (await typesPending).filter((t) => !errorsAt.some((e) => e.file === t.file && t.start >= e.start && t.start <= e.end))

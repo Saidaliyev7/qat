@@ -49,11 +49,13 @@ describe('compileRoutes', () => {
   })
   it('routes.d.ts types the helpers and the hrefs', () => {
     expect(r.dts).toContain('"detail": (p: { id: string | number }) => `/users/${string}`')
-    expect(r.dts).toContain("href: `/` | `/users` | `/users/${string}` | `/admin` | `/files/${string}`")
+    expect(r.dts).toContain("type RoutePath = `/` | `/users` | `/users/${string}` | `/admin` | `/files/${string}`")
+    // a link may add a query or a fragment (`/long#second`)
+    expect(r.dts).toContain('href: RoutePath | `${RoutePath}?${string}` | `${RoutePath}#${string}`')
   })
   it('a federation remote mounted with remote() is a valid link prefix (its pages are typed in the remote)', () => {
     const m = compileRoutes(`import { router, page } from '@qat/router'\nimport { remote } from '@qat/federate'\nexport default router({ '/': page('./pages/home.qx'), '/pay/**': remote('payments', './routes') })\n`)
-    expect(m.dts).toContain("href: `/` | `/pay` | `/pay/${string}`")
+    expect(m.dts).toContain("type RoutePath = `/` | `/pay` | `/pay/${string}`")
     expect(m.routes.map((x) => x.path)).toEqual(['/'])
   })
 })

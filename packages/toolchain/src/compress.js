@@ -26,7 +26,7 @@ function htmlEntries(/** @type {string} */ html) {
  * @param {import('./types').CompressOptions} [options]
  * @returns {Promise<import('./types').CompressResult>}
  */
-export async function compress({ root = process.cwd(), out = 'dist', mode = 'production', sourcemap = false, analyze = false, log = console.log } = {}) {
+export async function compress({ root = process.cwd(), out = 'dist', mode = 'production', sourcemap = false, analyze = false, pwa = false, log = console.log } = {}) {
   const t0 = performance.now()
   root = resolve(root)
   const outDir = resolve(root, out)
@@ -140,7 +140,8 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     entryFileNames: '[name]-[hash].js',
     chunkFileNames: '[name]-[hash].js',
     assetFileNames: '[name]-[hash][extname]',
-    codeSplitting: { groups: [{ name: 'qat', test: /[\\/]node_modules[\\/](qat|@qat)[\\/]|[\\/]packages[\\/](qat|router|store|load|form|head)[\\/]/ }] },
+    // (an opt-in entry stays with the routes that import it: @qat/form/offline is not every route's)
+    codeSplitting: { groups: [{ name: 'qat', test: /^(?!.*[\\/]form[\\/]dist[\\/]offline\.js$).*(?:[\\/]node_modules[\\/](qat|@qat)[\\/]|[\\/]packages[\\/](qat|router|store|load|form|head)[\\/])/ }] },
   })
   await bundle.close()
   if (errors.length) throw new Error('qat compress: \n' + errors.join('\n'))
@@ -200,6 +201,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   if (html) {
     // SRI on what the page loads (and an integrity map for lazy chunks), the nonce placeholder on
     // inline scripts and styles, and the CSP that allows exactly those (D132)
+    if (pwa) page = (await import('./pwa.js')).pwaPage(page) // (--pwa: the manifest link and the worker's registration)
     const final = addIntegrity(addNonce(await user.html(page, '/')), outDir, { importMap: !boot })
     writeFileSync(join(outDir, 'index.html'), final)
     writeFileSync(join(outDir, 'csp.json'), JSON.stringify(cspOf(final, { remotes: boot ? Object.values(fed.remotes).map(String) : [] }), null, 2) + '\n')
@@ -214,12 +216,15 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
 
   const report = sizes(outDir, chunks, cssOf, manifest, root)
   const routeSizes = budgets(report, chunks, routeTables, root)
+  // --pwa: the service worker (route-aware precache), app.webmanifest, offline.html
+  const sw = pwa && html ? (await import('./pwa.js')).writePWA({ root, outDir, routes: routeSizes, manifest }) : null
   const ms = performance.now() - t0
   log?.(`qat compress → ${relative(root, outDir) || '.'}/ in ${(ms / 1000).toFixed(2)} s: ${chunks.length} chunks, initial JS ${(report.initial / 1000).toFixed(2)} kB gzip`)
+  if (sw) log?.(`  --pwa: sw.js ${(sw.gzip / 1000).toFixed(2)} kB gzip, ${sw.precache.length} files precached, ${sw.routes} routes`)
   if (analyze) log?.(analysis(report, routeSizes))
   const over = routeSizes.filter((r) => r.budget != null && r.gzip > r.budget)
   if (over.length) throw new Error(`qat compress: over budget:\n${over.map((r) => `  ${r.path}: ${(r.gzip / 1000).toFixed(2)} kB of ${(Number(r.budget) / 1000).toFixed(2)} kB (page(…, { budget })) — ${r.files.length} files: ${r.files.join(', ')}`).join('\n')}`)
-  return { ...report, routes: routeSizes, ms, outDir }
+  return { ...report, routes: routeSizes, ms, outDir, ...(sw ? { pwa: sw } : {}) }
 }
 
 /** gzip sizes per chunk, the initial route's JS, and which packages each chunk holds */

@@ -1,9 +1,9 @@
 // Builds the shop into dist/ (Phase 4's `qat compress` does this without a script): .qx and .tsx
 // through @qat/compiler, routes.js through compileRoutes (split points, typed links, routes.d.ts),
-// page() chunks, the global stylesheet copied.
+// page() chunks, the global stylesheet and public/ copied.
 import { compile, compileRoutes } from '@qat/compiler'
 import { build } from 'esbuild'
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 
 const qat = {
@@ -39,6 +39,7 @@ const result = await build({
 })
 mkdirSync('dist/src', { recursive: true })
 copyFileSync('src/global.css', 'dist/src/global.css')
+cpSync('public', 'dist', { recursive: true }) // (served at the root, as qat dev and qat compress do)
 const main = Object.keys(result.metafile.outputs).find((o) => result.metafile.outputs[o].entryPoint === 'src/main.js')
 writeFileSync('dist/index.html', readFileSync('index.html', 'utf8').replace('/src/main.js', '/' + main.replace(/^dist\//, '')))
 writeFileSync('dist/meta.json', JSON.stringify(result.metafile))

@@ -16,6 +16,17 @@ function files(/** @type {string} */ dir, /** @type {any} */ out = []) {
   return out
 }
 
+/** the app's plain modules (`.js`, `.mjs`, `.ts`: the route table, stores), for `check --no-types` */
+function plainModules(/** @type {string} */ dir, /** @type {string[]} */ out = []) {
+  for (const name of readdirSync(dir)) {
+    if (IGNORE.has(name) || name.startsWith('.') || name === 'e2e' || name === 'test') continue
+    const p = join(dir, name)
+    if (statSync(p).isDirectory()) plainModules(p, out)
+    else if (/\.(m?js|ts)$/.test(name) && !/\.d\.ts$|\.qx\.[jt]s$|\.(test|spec)\.[jt]s$|\.config\.[jt]s$|^qat\.federate\.js$/.test(name)) out.push(p)
+  }
+  return out
+}
+
 function lintConfig(/** @type {string} */ dir) {
   try {
     return JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).qat?.lint
@@ -41,8 +52,9 @@ const USAGE = `usage: qat <command>
           the dev server: per-file transforms, an import map over node_modules, HMR
           --remote     a federation shell: load that remote from another URL (dev only)
           --shell      a federation remote: open that (production) shell with this remote from here
-  compress [dir] [--out dist] [--mode production] [--sourcemap | --sourcemap hidden] [--analyze]
+  compress [dir] [--out dist] [--mode production] [--sourcemap | --sourcemap hidden] [--analyze] [--pwa]
           the production build (Rolldown): route chunks, hashes, extracted CSS, a preload manifest
+          --pwa        a route-aware service worker, an offline page and app.webmanifest
   preview [dir] [--port 4173]
           serve dist/ as it will be deployed
   explain <file> [component] [--json]
@@ -75,7 +87,7 @@ const COMMANDS = {
   dts: { values: ['--out'], flags: [] },
   lsp: { values: [], flags: ['--stdio', '--node-ipc', '--socket'] },
   dev: { values: ['--port', '--proxy', '--mode', '--remote', '--shell', '--token'], flags: ['--no-hmr', '--no-open', '--https', '--force'] },
-  compress: { values: ['--out', '--mode'], flags: ['--analyze', '--sourcemap'] },
+  compress: { values: ['--out', '--mode'], flags: ['--analyze', '--sourcemap', '--pwa'] },
   federate: { values: ['--out', '--mode'], flags: ['--analyze'] },
   preview: { values: ['--out', '--port'], flags: [] },
   init: { values: ['--remote'], flags: ['--shell', '--agents'] },
@@ -141,7 +153,7 @@ export async function main(args) {
   if (cmd === 'compress') {
     const { compress } = await import('./compress.js')
     const sm = a.flag('--sourcemap') ? (opt('--sourcemap') === 'hidden' ? 'hidden' : true) : false
-    await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze') })
+    await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze'), pwa: rest.includes('--pwa') })
     return 0
   }
   if (cmd === 'explain') {
@@ -234,18 +246,25 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest) 
   let diagnostics
   let count
   // import.meta.env is typed from the .env files as they are now (env.d.ts, as qat dev writes it)
+  // (and the names are checked: a private one in client code is QX-ENV-PRIVATE, as in dev and compress)
   const { loadEnv, writeEnvTypes } = await import('./env.js')
-  if (existsSync(join(dir, 'package.json'))) writeEnvTypes(dir, loadEnv(dir, 'development', { command: 'serve' }))
+  const env = existsSync(join(dir, 'package.json')) ? loadEnv(dir, 'development', { command: 'serve' }) : undefined
+  if (env) writeEnvTypes(dir, env)
   if (rest.includes('--no-types')) {
     /** @type {Record<string, any>} */
     const sources = {}
     // (keys with `/`: check() resolves `./x.qx` imports between them)
     for (const f of files(dir)) sources[relativeURL(dir, f)] = readFileSync(f, 'utf8')
-    diagnostics = check(sources, { lint: lintConfig(dir) })
+    /** @type {Record<string, string>} */
+    const modules = {}
+    for (const f of plainModules(dir)) modules[relativeURL(dir, f)] = readFileSync(f, 'utf8')
+    const html = join(dir, 'index.html')
+    const entries = existsSync(html) ? [...readFileSync(html, 'utf8').matchAll(/<script\b[^>]*\bsrc=["']\/?([^"':]+)["']/g)].map((m) => m[1]) : []
+    diagnostics = check(sources, { lint: lintConfig(dir), modules, env: env?.names, entries })
     count = Object.keys(sources).length
   } else {
     const { checkAll } = await import('@qat/language')
-    diagnostics = await checkAll(dir, { lint: lintConfig(dir) })
+    diagnostics = await checkAll(dir, { lint: lintConfig(dir), env: env?.names })
     count = files(dir).length
   }
   // a federation shell: what its remotes expect from it

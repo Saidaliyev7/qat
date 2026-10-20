@@ -1,7 +1,7 @@
 /** Shared compile state: printer, scopes, auto-imports, hoisted templates, diagnostics. */
 import type { Node } from './ast'
 import type { Diagnostic, FixSpec } from './diagnostics'
-import { diag } from './diagnostics'
+import { diag, ignoredAt } from './diagnostics'
 import { type Code, Printer, gen } from './printer'
 import type { ScanResult } from './scan'
 import type { Binding, ScopeInfo } from './scope'
@@ -66,6 +66,12 @@ export interface CompileOptions {
   readFile?: (path: string) => string | undefined
   /** a build with server-rendered routes (Phase 7): components are created through `@qat/resume` */
   resume?: boolean
+  /**
+   * also return the file's server/client boundary facts (`meta.boundary`: browser APIs and where
+   * they run, interactive syntax, module-scope state, load cache policies), for the render-mode
+   * checks of `qat check`. Nothing in the output changes.
+   */
+  boundary?: boolean
 }
 
 export class Ctx {
@@ -143,14 +149,7 @@ export class Ctx {
    * naming the code (`QX-A11Y-NAME`) or its lint name (`a11y-name`); several may follow one another.
    */
   ignored(at: number, code: string): boolean {
-    const lineStart = this.src.lastIndexOf('\n', at - 1) + 1
-    const prevStart = lineStart ? this.src.lastIndexOf('\n', lineStart - 2) + 1 : 0
-    const lineEnd = this.src.indexOf('\n', at)
-    const text = this.src.slice(prevStart, lineEnd < 0 ? undefined : lineEnd)
-    const name = code.replace(/^QX-/i, '').toLowerCase()
-    for (const m of text.matchAll(/qat-ignore((?:[\s,]+[\w-]+)+)/g))
-      if (m[1].split(/[\s,]+/).some((c) => c.replace(/^QX-/i, '').toLowerCase() === name)) return true
-    return false
+    return ignoredAt(this.src, at, code)
   }
 
   private lintLevel(code: string): 'off' | 'warn' | 'error' | undefined {

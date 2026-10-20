@@ -1,0 +1,231 @@
+/**
+ * Render modes in `qat check` (additions §6.2.0, §4.2): the server/client boundary as compile
+ * errors. A route's mode is read from the table (`page(p, { mode })`), the files it renders are
+ * what the route reaches over imports (the reachability of `qat check --unused`), and each file's
+ * facts come from boundary.ts. No directive: the route mode and the compiler decide.
+ *
+ * - QX-ROUTE-MODE: a `mode` that is not client, server, static or island;
+ * - QX-SERVER-DOM: a browser API in code that runs on the server (boundary.ts says what does);
+ * - QX-SERVER-INTERACTIVE: a component with `on:`, `bind:` or `mount` on a server/static route
+ *   (not an island), reported at the route's mode with `'island'` as the fix-it;
+ * - QX-SERVER-GLOBAL: a module-scope `store()`/`signal`/`state` read by code a server-rendered
+ *   route runs on the server (a read in a handler or `mount` happens in one user's browser);
+ * - QX-CACHE-LEAK: a `cache: 'user'` load whose data flows (reactive graph: derived values, loads,
+ *   props) into a load cached for everyone (`'static'` or a duration).
+ */
+import { type BoundaryFacts, type LoadPolicy, moduleCandidates, moduleFacts } from './boundary'
+import type { ComponentMeta } from './context'
+import { type Diagnostic, type FixSpec, diag, ignoredAt } from './diagnostics'
+import type { ComponentGraph } from './graph'
+import { RENDER_MODES, type RouteSite, compileRoutes } from './routes'
+
+/** the modes that render on the server */
+export const SERVER_MODES = new Set(['server', 'static', 'island'])
+
+/** a route table module: `routes.js`/`routes.ts` */
+export const isRoutesFile = (f: string) => /(^|\/)routes\.[jt]s$/.test(f)
+
+export interface RouteTable {
+  file: string
+  sites: RouteSite[]
+}
+
+/** the route tables among `modules` that name a mode (the rest are all client: nothing to check) */
+export function routeTables(modules: Record<string, string>): RouteTable[] {
+  const out: RouteTable[] = []
+  for (const [file, src] of Object.entries(modules)) {
+    if (!isRoutesFile(file) || !/\bmode\s*:/.test(src)) continue
+    try {
+      out.push({ file, sites: compileRoutes(src, { filename: file }).sites })
+    } catch {
+      // (a table that does not parse: the dev server and TypeScript report it)
+    }
+  }
+  return out
+}
+
+export const hasServerRoutes = (tables: RouteTable[]) => tables.some((t) => t.sites.some((s) => s.mode !== null && SERVER_MODES.has(s.mode)))
+
+export interface ModesInput {
+  /** every module of the app, compiled or not: path → source */
+  sources: Record<string, string>
+  tables: RouteTable[]
+  /** compiled files (.qx, .tsx, .jsx): their facts, reactive graphs and components */
+  compiled: Map<string, { boundary?: BoundaryFacts; graph?: ComponentGraph[]; components: ComponentMeta[] }>
+  lint?: Record<string, 'off' | 'warn' | 'error'>
+}
+
+const dirname = (f: string) => (f.includes('/') ? f.slice(0, f.lastIndexOf('/')) : '.')
+function join(from: string, spec: string): string {
+  const out: string[] = []
+  for (const p of (dirname(from) + '/' + spec.split('?')[0]).split('/')) {
+    if (p === '..') out.pop()
+    else if (p !== '.' && p !== '') out.push(p)
+  }
+  return (from.startsWith('/') ? '/' : '') + out.join('/')
+}
+/** shared by everyone who requests it: `'static'` or a duration (`'5m'`, `'30s'`, `'1h'`) */
+const shared = (cache: string | null) => cache === 'static' || (cache !== null && /^\d+(\.\d+)?\s*(ms|s|m|h|d|w)$/.test(cache))
+const PLACE: Record<string, (c: string | null) => string> = {
+  module: () => "this module's top-level code (it runs when the module is imported)",
+  setup: (c) => `the setup of <${c}>`,
+  render: (c) => `the markup of <${c}>`,
+  load: () => 'this load function',
+  static: () => 'static(…)',
+  route: () => "the route's load or guard",
+}
+
+export function renderModeDiagnostics(input: ModesInput): Diagnostic[] {
+  const { sources, tables, compiled, lint } = input
+  const out: Diagnostic[] = []
+  const report = (code: string, file: string, start: number, end: number, args: Record<string, string>, fixes: FixSpec[] = []) => {
+    const level = lint?.[code.replace(/^QX-/, '').toLowerCase()]
+    const src = sources[file]
+    if (level === 'off' || ignoredAt(src, start, code)) return
+    const d = diag(code, src, file, start, end, args, fixes)
+    if (level === 'error') d.severity = 'error'
+    else if (level === 'warn') d.severity = 'warning'
+    out.push(d)
+  }
+
+  // ---- the modes themselves
+  for (const t of tables)
+    for (const s of t.sites)
+      if (s.mode !== null && !(RENDER_MODES as readonly string[]).includes(s.mode)) report('QX-ROUTE-MODE', t.file, s.modeAt!.start, s.modeAt!.end, { mode: s.mode })
+  if (!hasServerRoutes(tables)) return out
+
+  // ---- each file's facts (compiled files carry them; the rest are parsed here, once)
+  const runsOf = new Map<string, RouteSite['runs']>(tables.map((t) => [t.file, t.sites.flatMap((s) => s.runs)]))
+  const memo = new Map<string, BoundaryFacts | null>()
+  const facts = (file: string): BoundaryFacts | null => {
+    if (!memo.has(file)) memo.set(file, compiled.get(file)?.boundary ?? (compiled.has(file) || !(file in sources) ? null : moduleFacts(file, sources[file], runsOf.get(file))))
+    return memo.get(file)!
+  }
+  const resolve = (from: string, spec: string): string | null => {
+    if (!spec.startsWith('.') && !spec.startsWith('/')) return null
+    return moduleCandidates(join(from, spec)).find((c) => c in sources) ?? null
+  }
+  /** what a route renders with: the table, the page, its layouts and catch pages, and their imports */
+  const reach = (table: string, site: RouteSite): Set<string> => {
+    const seen = new Set<string>()
+    const todo = [table, ...[site.file, ...site.layouts, ...site.catches].map((s) => resolve(table, s)).filter((f): f is string => !!f)]
+    while (todo.length) {
+      const f = todo.pop()!
+      if (seen.has(f)) continue
+      seen.add(f)
+      for (const e of facts(f)?.edges ?? []) {
+        if (e.type) continue
+        const t = resolve(f, e.spec)
+        if (t && !seen.has(t)) todo.push(t)
+      }
+    }
+    return seen
+  }
+  const lineOf = (file: string, at: number) => sources[file].slice(0, at).split('\n').length
+  const quote = (file: string, at: { start: number }) => (sources[file][at.start] === '"' ? '"' : sources[file][at.start] === '`' ? '`' : "'")
+
+  const servers = tables.flatMap((t) => t.sites.filter((s) => s.mode !== null && SERVER_MODES.has(s.mode)).map((site) => ({ table: t.file, site, files: reach(t.file, site) })))
+  const done = new Set<string>()
+  const once = (key: string) => !done.has(key) && !!done.add(key)
+
+  for (const { table, site, files } of servers) {
+    const mode = site.mode!
+    const runStarts = new Set(site.runs.map((r) => ('start' in r ? r.start : facts(table)?.functions[r.name])).filter((x) => x !== undefined))
+    for (const file of files) {
+      const f = facts(file)
+      if (!f) continue
+      // ---- 1. browser APIs in code that runs on the server
+      for (const d of f.dom) {
+        if (d.place === 'route' && !(file === table && runStarts.has(d.run!))) continue
+        if (d.user && mode === 'static') continue // (a user load on a static route runs in the browser)
+        if (!once(`dom ${file} ${d.start}`)) continue
+        const fixes = d.fix ? [{ message: 'run it after mount, in the browser', edits: [{ start: d.fix.start, end: d.fix.end, text: d.fix.text }] }] : []
+        report('QX-SERVER-DOM', file, d.start, d.end, { name: d.name, where: PLACE[d.place](d.component), mode, route: site.path }, fixes)
+      }
+      // ---- 2. interactive components on a route that sends them no code
+      if (mode !== 'island')
+        for (const i of f.interactive) {
+          if (!once(`interactive ${table} ${site.path} ${file} ${i.component}`)) continue
+          const q = quote(table, site.modeAt!)
+          report('QX-SERVER-INTERACTIVE', table, site.modeAt!.start, site.modeAt!.end, { component: i.component, what: i.what, file, line: String(lineOf(file, i.start)), mode, route: site.path }, [
+            { message: `render ${site.path} as an island`, edits: [{ start: site.modeAt!.start, end: site.modeAt!.end, text: `${q}island${q}` }] },
+          ])
+        }
+      // ---- 4. module-scope state a server-rendered route reads
+      for (const g of f.globals) {
+        let reader: string | null = g.read ? file : null
+        for (const other of files) {
+          if (reader) break
+          const of = facts(other)
+          for (const e of of?.edges ?? []) {
+            if (e.type || resolve(other, e.spec) !== file) continue
+            if (e.names.some((n) => (n.imported === '*' || g.exported.includes(n.imported)) && of!.reads.includes(n.local))) reader = other
+          }
+        }
+        if (!reader || !once(`global ${file} ${g.start}`)) continue
+        const remedy = g.kind === 'store' ? '`store.scoped(…)` and provide()/inject()' : 'state inside the component, or a `store.scoped(…)` with provide()/inject()'
+        report('QX-SERVER-GLOBAL', file, g.start, g.end, { name: g.name, kind: g.kind === 'store' ? 'store()' : g.kind === 'signal' ? 'signal()' : 'state()', mode, route: site.path, reader, remedy })
+      }
+    }
+
+    // ---- 5. user data in a fragment cached for everyone (reactive graph: load → derived → load, props)
+    type Item = { file: string; component: string; name: string; origin: LoadPolicy & { file: string } }
+    const policy = (file: string, component: string, name: string) => facts(file)?.loads.find((l) => l.component === component && l.name === name)
+    const work: Item[] = []
+    for (const file of files) for (const l of facts(file)?.loads ?? []) if (l.cache === 'user') work.push({ file, component: l.component, name: l.name, origin: { ...l, file } })
+    const seen = new Set<string>()
+    while (work.length) {
+      const it = work.pop()!
+      const key = `${it.file} ${it.component} ${it.name} ${it.origin.file} ${it.origin.start}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      const c = compiled.get(it.file)
+      const graph = c?.graph?.find((g) => g.name === it.component || (g.name === 'default' && it.component === componentName(it.file, g.name)))
+      for (const r of graph?.reactive.filter((x) => x.name === it.name) ?? [])
+        for (const reader of r.readers) {
+          if (reader.kind === 'derived') work.push({ ...it, name: reader.target })
+          else if (reader.kind === 'load') {
+            const target = policy(it.file, it.component, reader.target)
+            if (!target || !shared(target.cache) || !target.cacheAt) {
+              if (target) work.push({ ...it, name: reader.target })
+              continue
+            }
+            if (!once(`leak ${it.file} ${target.start} ${it.origin.file} ${it.origin.start}`)) continue
+            const q = quote(it.file, target.cacheAt)
+            const from = it.origin.file === it.file && it.origin.component === it.component ? '' : ` (in <${it.origin.component}>, ${it.origin.file})`
+            report('QX-CACHE-LEAK', it.file, target.cacheAt.start, target.cacheAt.end, { target: target.name, policy: target.cache!, source: it.name, user: it.origin.name + from, mode, route: site.path }, [
+              { message: `cache \`${target.name}\` per user`, edits: [{ start: target.cacheAt.start, end: target.cacheAt.end, text: `${q}user${q}` }] },
+            ])
+          } else if (reader.kind === 'prop') {
+            const child = childComponent(it.file, reader.target)
+            if (child) work.push({ ...it, file: child.file, component: child.name, name: reader.name! })
+          }
+        }
+    }
+  }
+  return out
+
+  /** a component's name as the facts record it */
+  function componentName(file: string, name: string) {
+    return name === 'default' ? defaultName(file) : name
+  }
+  /** `<Child>` used in `file`: the component and its file (same file, or a relative import) */
+  function childComponent(file: string, tag: string): { file: string; name: string } | null {
+    const own = compiled.get(file)?.components.find((c) => c.name === tag)
+    if (own) return { file, name: tag }
+    for (const e of facts(file)?.edges ?? []) {
+      const n = e.names.find((x) => x.local === tag)
+      if (!n) continue
+      const target = resolve(file, e.spec)
+      const c = target ? compiled.get(target)?.components.find((x) => x.exported === n.imported) : null
+      if (target && c) return { file: target, name: componentName(target, c.name) }
+    }
+    return null
+  }
+}
+
+/** the name of an anonymous default-exported component: its file's (pages/user-list.qx → UserList) */
+export function defaultName(file: string): string {
+  const base = file.replace(/^.*\//, '').replace(/\..*$/, '')
+  return base.replace(/(^|[^a-zA-Z0-9]+)([a-zA-Z0-9])/g, (_, __, c) => c.toUpperCase()) || 'Component'
+}

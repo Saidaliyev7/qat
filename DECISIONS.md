@@ -1699,3 +1699,97 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **CI:** the `vsix` job in `ci.yml` (Linux, macOS) uploads the `.vsix` as the run's artifact.
     `vsix:test` installs the package in a clean VS Code and passes.
   - **Open:** Windows packaging is untested here.
+
+## 2026-10-20 · Phase 7a (source: the owner's Phase 7 message; qat-additions-prompt.md §6.2, §6.2.0, §6.2.1)
+
+- **D164 — `@qat/vitals` is ≤ 650 B (owner; the spec's 300 B cannot hold the four metrics).**
+  - **Measured:** 603 B gzip. The browser API names it cannot avoid (`largest-contentful-paint`,
+    `PerformanceObserver`, `durationThreshold`, `visibilitychange`, `sendBeacon`,
+    `hadRecentInput`, `interactionId`, …) take about 220–290 B by themselves.
+  - **API:** `vitals({ endpoint, router? })`. The endpoint must be same-origin; it is checked at
+    setup and there is no default. Nothing runs until `vitals()` is called.
+  - **Route:** keyed by the route *pattern*, read through the router's `route()` signal passed as
+    `router`. vitals imports no router and stays in layer 1. Without a router, the route is
+    `location.pathname` with numeric and UUID segments written as `:id`.
+  - **Metrics:** TTFB `responseStart`; LCP, the last candidate; CLS, the per-visit sum without
+    input-driven shifts (session windows would cost +46 B); INP, the slowest interaction. A visit
+    ends on a pattern change or when the page is hidden.
+  - **Payload v1:** `{ v: 1, route, TTFB?, LCP?, CLS?, INP? }`, one `text/plain` beacon per visit,
+    identifier-free, never retried. It is the data source for `qat budget` (Phase 8,
+    docs/vitals.md).
+  - **Tests:** examples/vitals-cases.
+- **D165 — The first-party total (D3, 15 kB) measures what a typical app ships (owner).**
+  - **Inside:** the core, router, store, load, form, head and federate.
+  - **Outside:** opt-in packages (`@qat/vitals`, and, as they land, `@qat/resume`,
+    `@qat/form/offline`, `@qat/router/speculate`). Each has its own size-limit budget and is
+    reported apart, as the bridges already are.
+  - **Measured:** 14,538 B with vitals outside (14,982 B with it inside).
+- **D166 — `qat compress --pwa`: a route-aware service worker from compress's own route sets.**
+  Without the flag the output does not change.
+  - **Install:** the worker precaches the shell, `offline.html`, the manifest and its icons, the
+    page's own assets, and the entry route's set. Each file is fetched with its SRI hash.
+  - **Offline navigation:** a route whose whole set is cached gets the shell (matched with the
+    router's own regex). Any other URL gets `offline.html`.
+  - **Assets** are cache first, fetched with their SRI, so a tampered file is never cached.
+  - **`load` GETs** follow the load's `stale`: within it the cache answers, after it the network,
+    with the cache as the offline answer.
+  - **Generated files:** the manifest comes from `index.html` metadata. An app's own
+    `offline.html` or `<link rel=manifest>` wins. The registration is one inline script, hashed
+    and nonced like the rest (strict CSP and SRI are tested).
+  - **Size:** 3.64 kB gzip on the shop (≈ 1.8 kB logic; the rest is the precache and SRI data).
+- **D167 — A load's `stale` reaches the worker through its request.** `@qat/load` sets
+  `signal.qatStale` (+26 B; @qat/load 1,219 B). While a worker controls the page, the `--pwa`
+  fetch hook sends it as `x-qat-stale`, so no cross-origin preflight is triggered, and the worker
+  removes it before the request leaves. Rejected: extracting URLs at compile time (fragile), and
+  caching every GET (it ignores `stale`).
+- **D168 — Offline forms are `@qat/form/offline`, an opt-in entry (D165).**
+  - **API:** `form(schema, { action, offline, name, onSubmitted, onFailed, queue })`. Submits
+    POST the values as JSON; `f.queued` counts what waits; a 409 sets `f.error` with the
+    server's message, and every other non-2xx goes to `onFailed`.
+  - **The queue:** IndexedDB (`qat-form` v1). The lazy prompt's store adapter is not built (D143),
+    so this is a minimal one.
+  - **Replay** goes in order under the `qat-form` Web Lock, on `online` and at start from the
+    page, and on Background Sync from the worker. Results go out on the BroadcastChannel
+    `qat-form`.
+  - **Size:** 2,092 B with the form core (limit 2.5 kB), outside the first-party total. It is kept
+    out of the shared `qat` chunk, so routes that do not use it do not pay for it.
+  - **Open:**
+    - no idempotency key, so a lost response can be replayed twice;
+    - worker-replay results with no page open are not kept;
+    - the router's own route loads are not tagged with `stale`;
+    - `qat-data` has no size or age limit;
+    - federated remotes are not precached.
+- **D169 — The server/client boundary is a set of `qat check` errors** (§6.2.0; no "use client").
+  Every one is suppressible with `// qat-ignore CODE` or `package.json#qat.lint`.
+  - **`QX-SERVER-DOM`:** a browser API in server-run code. Fix-it: wrap it in `mount()`.
+  - **`QX-SERVER-INTERACTIVE`:** an interactive component (`on:`, `bind:`, `mount`, `idle`) on a
+    server or static route. It is reported at the route's `mode`, with the fix-it `'island'`.
+  - **`QX-SERVER-GLOBAL`:** a module-scope `store()`, `signal()` or `state()` that server-run code
+    reads. It points at `store.scoped` and `provide()`. A read in a handler or `mount` is fine.
+  - **`QX-CACHE-LEAK`:** a shared-cache load (`'static'` or a duration, since an edge cache is
+    shared) that reads a `cache: 'user'` load. Fix-it: make it `'user'`.
+  - **`QX-ROUTE-MODE`:** an unknown mode.
+  - **`QX-ENV-PRIVATE`:** stays an error in every mode, until `compress` builds a server bundle
+    that strips server-only code from the browser one. It is now also checked by `qat check`
+    itself (it was dev/compress only).
+
+  **What runs on the server** (docs/dev.md; the header of `packages/compiler/src/boundary.ts`):
+  - On server/static/island routes, the server runs:
+    - the route table, the page, its layouts and `catch:` pages, and their imports;
+    - module top level, component setup and the markup's expressions;
+    - `load` functions and keys, the route loads and guards;
+    - callbacks called on the spot (`derived`, `untrack`, `watch`'s source, …).
+  - `mount`, `unmount`, `idle`, `effect`, the `watch` callback, `on:` handlers and
+    `typeof window` branches run in the browser only.
+  - The check is lexical: a helper called from elsewhere is not followed.
+
+  **The rest:**
+  - **Where `mode` lives:** only on `page()`, as a string literal (default `client`).
+  - **Island routes** render on the server, so every rule but the interactive one applies.
+  - **The tests:** a 40-case matrix (5 rules × 4 modes × allowed/forbidden), 86 corpus tests in
+    all, and CLI tests.
+  - **Compiled output:** byte-identical for 33 files compiled four ways.
+  - **Reachability:** the import walk is now the compiler's, shared with `qat check --unused`.
+  - **`static()`:** cannot be an API name, since `static` is reserved in strict mode. The
+    §6.2.0 rule about it is dormant until Phase 10b names that feature.
+  - **Typed `href`s** may add `?…` or `#…` to a route path.

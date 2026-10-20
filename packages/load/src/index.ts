@@ -78,6 +78,8 @@ interface Entry {
   _loading: Signal<boolean>
   /** when the data arrived (0: never / invalidated) */
   _time: number
+  /** the `stale` of the load that subscribed last, for the request's signal (`qatStale`) */
+  _stale?: number
   _pending?: Promise<unknown> | null
   _ctrl?: AbortController | null
   /** live subscribers' reloaders */
@@ -104,6 +106,9 @@ export const keyOf = (key: unknown): string =>
 function run(e: Entry, fn: (ctx: LoadContext) => unknown, retry: LoadOptions['retry'], attempt = 0, force?: boolean) {
   e._ctrl?.abort()
   const ctrl = (e._ctrl = new AbortController())
+  // (`qat compress --pwa`: the page's fetch passes it to the service worker, whose runtime cache
+  // for this request follows it; 0 B of behavior otherwise)
+  ;(ctrl.signal as any).qatStale = e._stale || 0
   // (only `fn` is tracked: the load refetches when what it reads changes)
   e._loading.set(!!force || untrack(e._data) === undefined)
   let p: Promise<unknown>
@@ -164,6 +169,7 @@ export function createLoad<T>(fn: (ctx: LoadContext) => T | Promise<T>, options:
     const id = k === undefined ? null : keyOf(k)
     let e = id === null ? untrack(current) : cache.get(id)
     if (!e) cache.set(id!, (e = entry()))
+    e._stale = stale
     if (e !== held) {
       release()
       held = e
@@ -251,6 +257,7 @@ export function prefetch<T>(key: unknown, fn: (ctx: LoadContext) => T | Promise<
   const id = keyOf(key)
   let e = cache.get(id)
   if (!e) cache.set(id, (e = entry()))
+  e._stale ??= options.stale
   if (!(e._time && Date.now() - e._time < (options.stale ?? 0)) && !e._pending) run(e, fn, undefined)
   const ent = e
   return Promise.resolve(ent._pending).then(() => (ent._error() !== undefined ? Promise.reject(ent._error()) : ent._data()))

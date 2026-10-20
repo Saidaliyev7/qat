@@ -94,6 +94,17 @@
       ]
     },
     {
+      "name": "@qat/form/offline (with @qat/form)",
+      "path": "packages/form/dist/min/offline.js",
+      "import": "*",
+      "limit": "2.5 kB",
+      "gzip": true,
+      "ignore": [
+        "qat",
+        "qat/deep"
+      ]
+    },
+    {
       "name": "@qat/router",
       "path": "packages/router/dist/min/index.js",
       "import": "*",
@@ -115,6 +126,16 @@
       "ignore": [
         "qat",
         "@qat/router"
+      ]
+    },
+    {
+      "name": "@qat/vitals",
+      "path": "packages/vitals/dist/min/index.js",
+      "import": "*",
+      "limit": "650 B",
+      "gzip": true,
+      "ignore": [
+        "qat"
       ]
     },
     {

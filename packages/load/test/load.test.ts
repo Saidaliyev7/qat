@@ -318,6 +318,22 @@ describe('reactive keys (D161): a change re-keys the entry and refetches', () =>
   })
 })
 
+describe('the request signal carries the load’s stale (qatStale, read by the --pwa worker’s fetch hook)', () => {
+  it('createLoad, a shared key, prefetch; 0 by default', async () => {
+    const seen: unknown[] = []
+    const fn = ({ signal }: { signal: AbortSignal }) => (seen.push((signal as any).qatStale), 1)
+    const dispose = root((d) => {
+      createLoad(fn)
+      createLoad(fn, { key: 'hours', stale: 60_000 })
+      return d
+    })
+    await prefetch('other', fn, { stale: 500 })
+    await prefetch('plain', fn)
+    expect(seen).toEqual([0, 60_000, 500, 0])
+    dispose()
+  })
+})
+
 describe('load options (carry-over)', () => {
   it('retry: { count, delay } backs off exponentially from delay', async () => {
     vi.useFakeTimers()
