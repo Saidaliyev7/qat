@@ -28,6 +28,7 @@ undefined React components) and every compile error as left by hand.
 |---|---|---|
 | first run | 245 of 281 converted (87%), **36** left | — |
 | after the fixes below | 291 of 303 (**96%**), **12** left | 291 of 304 (96%), 13 left |
+| with guard wrappers and `HashRouter` (Phase 6) | 293 of 299 (**98%**), **6** left | 293 of 300 (97.7%), 7 left |
 
 (The totals grew because the fixed version recognizes constructs the first one did not count; the
 number left by hand is the comparable figure.)
@@ -57,10 +58,20 @@ and counted, and a component that returns `children(value)` re-renders when the 
 (tested in `examples/migrate/react-checkout`, `Orders.jsx`); **`--write-package`** rewrites
 package.json from the audit.
 
-Left on this app: five route guard wrappers (`<GuestOnlyRoute>`: write them as `guard()`), its
-two `<HashRouter>`s (its links are `/#/…`; Qat's routes are paths), the guard wrappers' own
-`<Route>`/`<Redirect>` (2 + 2), one `NavLink`; in `.qx` also one component whose several roots
-have text between them (`.qx` roots are elements; `.tsx` handles it).
+Since Phase 6 two more dictionary entries are mechanical:
+
+- **Route guard wrappers** (react-router 5): a component that renders `<Route {...rest}>{children}</Route>`
+  with `{cond && <Redirect to="/x" />}` becomes, at each use inside `<Switch>`,
+  `guard(() => !cond, page(…), { redirect: '/x' })` in routes.js, the use's props substituted
+  (`<UserOnly logged={isLoggedIn()}>` → `guard(() => isLoggedIn(), …)`, with the import); the
+  wrapper's definition goes. When the condition is the layout's own value (Conduit:
+  `userIsLogged`, computed in `App`), the guard is written with it and a `// TODO:qat` says to
+  read the same value there — a guard runs before any component.
+- **`HashRouter`**: the wrapper goes, `/#/x` links become `/x`, and the entry sends old `/#/…` URLs
+  and bookmarks to their path (`history.replaceState`) before the first render.
+
+Left on this app: those five guards' value (one TODO each) and one `NavLink`; in `.qx` also one
+component whose several roots have text between them (`.qx` roots are elements; `.tsx` handles it).
 
 ```sh
 qat migrate react-checkout --write-package --dry

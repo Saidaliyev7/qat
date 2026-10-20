@@ -111,6 +111,37 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
   for (const st of ast.body)
     if (st.type === 'ImportDeclaration' && st.source.value.startsWith('.'))
       for (const sp of st.specifiers) if (routeElements.has(sp.local.name)) routeElements.set(sp.local.name, { spec: st.source.value, name: sp.type === 'ImportDefaultSpecifier' ? 'default' : (sp.imported.name ?? sp.imported.value) })
+  // route guard wrappers (react-router 5): a component that renders <Route {...rest}>{children}</Route>
+  // plus a <Redirect to> under a condition — every use of it inside <Switch> becomes
+  // guard(() => !condition, page(…), { redirect }) in routes.js, the props of the use substituted
+  /** @type {Map<string, { props: Set<string>, cond: any, to: string, fn: any }>} */
+  const guards = new Map()
+  {
+    const redirectTo = (/** @type {any} */ x) => (x?.type === 'JSXElement' && x.openingElement.name.name === 'Redirect' ? attrOf(x, 'to')?.value?.value ?? null : null)
+    for (const st of ast.body) {
+      const d = st.type === 'ExportNamedDeclaration' || st.type === 'ExportDefaultDeclaration' ? st.declaration : st
+      const fn = d?.type === 'FunctionDeclaration' ? d : d?.type === 'VariableDeclaration' && /Function/.test(d.declarations[0]?.init?.type ?? '') ? d.declarations[0].init : null
+      const name = d?.type === 'FunctionDeclaration' ? d.id?.name : d?.declarations?.[0]?.id?.name
+      if (!fn || !name || !/^[A-Z]/.test(name) || fn.params[0]?.type !== 'ObjectPattern') continue
+      const body = fn.body.type === 'BlockStatement' ? (fn.body.body.length === 1 && fn.body.body[0].type === 'ReturnStatement' ? fn.body.body[0].argument : null) : fn.body
+      const ret = unparenX(body)
+      if (ret?.type !== 'JSXElement' || ret.openingElement.name.name !== 'Route' || !ret.openingElement.attributes.some((/** @type {any} */ a) => a.type === 'JSXSpreadAttribute')) continue
+      const kids = meaningfulKids(ret)
+      const hasChildren = kids.some((/** @type {any} */ k) => k.type === 'JSXExpressionContainer' && k.expression.type === 'Identifier' && k.expression.name === 'children')
+      const cond = kids.map((/** @type {any} */ k) => (k.type === 'JSXExpressionContainer' && k.expression.type === 'LogicalExpression' && k.expression.operator === '&&' && redirectTo(unparenX(k.expression.right)) ? k.expression : null)).find(Boolean)
+      if (!hasChildren || !cond || kids.length !== 2) continue
+      const props = new Set(fn.params[0].properties.filter((/** @type {any} */ p) => p.type === 'Property').map((/** @type {any} */ p) => p.key.name))
+      guards.set(name, { props, cond: cond.left, to: redirectTo(unparenX(cond.right)), fn })
+    }
+    // a wrapper used anywhere but as a route goes on as a component
+    walk(ast, (/** @type {any} */ n, /** @type {any} */ par) => {
+      if (n.type === 'JSXElement' && guards.has(n.openingElement.name.name) && !(par?.type === 'JSXElement' && /^(Switch|Routes)$/.test(par.openingElement.name.name))) guards.delete(n.openingElement.name.name)
+    })
+  }
+  /** module-level names of this file a guard condition may use (imports: routes.js imports them too) */
+  const imported = new Map()
+  for (const st of ast.body)
+    if (st.type === 'ImportDeclaration' && st.importKind !== 'type') for (const sp of st.specifiers) imported.set(sp.local.name, { spec: st.source.value, name: sp.type === 'ImportDefaultSpecifier' ? 'default' : sp.type === 'ImportNamespaceSpecifier' ? '*' : (sp.imported.name ?? sp.imported.value) })
   /** @type {any} */ const provides = []
   /** @type {any} */ let bodyOf = null
 
@@ -498,6 +529,8 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
       return out
     }
     // ---- components and hooks
+    // a route guard wrapper whose every use became a guard() in routes.js
+    if (n.type === 'FunctionDeclaration' && guards.has(n.id?.name)) return count('route guard wrapper', true, n.start), ''
     if (n.type === 'FunctionDeclaration' && isComponent(n, n.id?.name)) return component(n)
     if (n.type === 'VariableDeclarator' && (n.init?.type === 'ArrowFunctionExpression' || n.init?.type === 'FunctionExpression') && isComponent(n.init, n.id?.name)) {
       return `${n.id.name}${n.id.typeAnnotation ? src(n.id.typeAnnotation) : ''} = ${component(n.init, [], n.id.name)}`
@@ -823,8 +856,9 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
     }
     // wrappers React needs and Qat does not: their children stay
     if (WRAPPERS.test(tagName)) {
-      count(`<${tagName}>`, tagName !== 'HashRouter', n.start)
-      if (tagName === 'HashRouter') todos.push('HashRouter: Qat routes are paths, not hashes — links written as /#/x become /x, and location.hash writes become navigate()')
+      // (HashRouter: Qat's routes are paths — /#/x links become /x, and the entry sends old /#/ URLs to their path)
+      count(`<${tagName}>`, true, n.start)
+      if (tagName === 'HashRouter') project.hashRouter = true
       return inner()
     }
     // <Ctx.Provider value={…}> → provide(Ctx, …) in the component (an object literal becomes live getters)
@@ -846,14 +880,43 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
           todos.push(`route ${path ?? '(no path)'}: add it to routes.js by hand (original: ${src(r).replace(/\s+/g, ' ')})`)
           continue
         }
-        // a wrapper of <Route> (an auth check, usually): the route is kept, the check is a guard() to write
+        // a wrapper of <Route> (an auth check, usually): a guard wrapper (above) becomes guard(); another stays to write
         const wrapper = rt !== 'Route' && rt !== 'Redirect'
-        count(wrapper ? 'route guard wrapper' : '<Route>', !wrapper, r.start)
-        if (wrapper) todos.push(`<${rt}> around ${path}: write its check as guard(() => …, page(…), { redirect }) in routes.js (original: ${src(r.openingElement).replace(/\s+/g, ' ')})`)
+        const g = wrapper ? guards.get(rt) : null
+        /** @type {any} */ let guard = null
+        if (g) {
+          // the condition with the use's props in place of the wrapper's: userIsLogged={x} → x
+          /** @type {any[]} */ const subs = []
+          /** @type {Set<string>} */ const locals = new Set()
+          /** @type {any[]} */ const imports = []
+          walk(g.cond, (/** @type {any} */ x, /** @type {any} */ pp) => {
+            if (x.type !== 'Identifier' || !g.props.has(x.name) || (pp?.type === 'MemberExpression' && pp.property === x && !pp.computed)) return
+            const a = attrOf(r, x.name)
+            const v = !a ? 'undefined' : !a.value ? 'true' : a.value.type === 'JSXExpressionContainer' ? src(a.value.expression) : src(a.value)
+            if (a?.value?.type === 'JSXExpressionContainer')
+              walk(a.value.expression, (/** @type {any} */ y, /** @type {any} */ yp) => {
+                if (y.type !== 'Identifier' || (yp?.type === 'MemberExpression' && yp.property === y && !yp.computed) || (yp?.type === 'Property' && yp.key === y && !yp.shorthand)) return
+                if (imported.has(y.name)) imports.push([y.name, imported.get(y.name)])
+                else if (!(y.name in globalThis)) locals.add(y.name)
+              })
+            subs.push([x.start, x.end, /^[\w$.]+(\(\))?$/.test(v) ? v : `(${v})`])
+          })
+          // the route renders when the redirect's condition is false: !cond (or cond's operand when it is !x)
+          const neg = g.cond.type === 'UnaryExpression' && g.cond.operator === '!'
+          const base = neg ? g.cond.argument : g.cond
+          let text = src(base)
+          for (const [a, b, v] of subs.sort((p, q) => q[0] - p[0])) text = text.slice(0, a - base.start) + v + text.slice(b - base.start)
+          guard = { cond: neg ? text : /^[\w$.]+(\(\))?$/.test(text) ? `!${text}` : `!(${text})`, redirect: g.to, imports, locals: [...locals], of: currentComponent?.id?.name ?? 'the layout' }
+          count('route guard wrapper', !locals.size, r.start)
+          if (locals.size) todos.push(`<${rt}> around ${path}: routes.js has its guard(); ${[...locals].join(', ')} ${locals.size > 1 ? 'are' : 'is'} ${guard.of}'s own — read the same value there from its store (a guard runs before any component)`)
+        } else {
+          count(wrapper ? 'route guard wrapper' : '<Route>', !wrapper, r.start)
+          if (wrapper) todos.push(`<${rt}> around ${path}: write its check as guard(() => …, page(…), { redirect }) in routes.js (original: ${src(r.openingElement).replace(/\s+/g, ' ')})`)
+        }
         let full = path === '*' ? '*' : ('/' + path).replace(/\/+/g, '/').replace(/(.)\/$/, '$1')
         // react-router v5 without `exact` matches the path's prefix: the rest of it is `/**`
         if (tagName === 'Switch' && !attrOf(r, 'exact') && full !== '*' && full !== '/' && rt !== 'Redirect') full += '/**'
-        const entry = to ? { redirect: to } : page
+        const entry = to ? { redirect: to } : guard ? { ...page, guard } : page
         // an optional param is two routes
         if (/:\w+\?$/.test(full)) entries.push([full.replace(/\/:\w+\?$/, '') || '/', entry], [full.replace(/\?$/, ''), entry])
         else entries.push([full, entry])
@@ -903,7 +966,9 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
         continue
       }
       let name = attrName(a)
-      const value = !a.value ? null : a.value.synthetic ? `{${withParent(a, () => emit(a.value.expression))}}` : withParent(a, () => emit(a.value))
+      let value = !a.value ? null : a.value.synthetic ? `{${withParent(a, () => emit(a.value.expression))}}` : withParent(a, () => emit(a.value))
+      // HashRouter's links: /#/x is the path /x
+      if (project.hashRouter && (name === 'href' || (name === 'to' && isLink)) && value && /^(["'])\/?#\//.test(value)) value = value.replace(/^(["'])\/?#\//, '$1/')
       if (st) {
         // a prop only the styles read is not an attribute
         const reads = st.interps.some((/** @type {any} */ i) => i.ok && propsUsed(i.fn)?.has(name))
@@ -1323,17 +1388,29 @@ export function migrateProject(dir, { to = 'tsx', write = true } = {}) {
     }
     const layout = renamed.get(project.routes.layout) ?? project.routes.layout
     const fileOf = (/** @type {string} */ spec) => at(resolveSpec(project.routes.layout, spec) ?? resolve(dirname(project.routes.layout), spec))
+    const pageOf = (/** @type {any} */ e) =>
+      e.name === 'default' ? `page(${JSON.stringify(fileOf(e.spec))})` : `page(() => import(${JSON.stringify(fileOf(e.spec))}).then((m) => m.${e.name}))`
     const def = (/** @type {any} */ e) =>
       e.redirect
         ? `page(() => () => null, { load: () => { throw redirect(${JSON.stringify(e.redirect)}) } })`
-        : e.name === 'default'
-          ? `page(${JSON.stringify(fileOf(e.spec))})`
-          : `page(() => import(${JSON.stringify(fileOf(e.spec))}).then((m) => m.${e.name}))`
+        : e.guard
+          ? `guard(() => ${e.guard.cond}, ${pageOf(e)}, { redirect: ${JSON.stringify(e.guard.redirect)} })`
+          : pageOf(e)
     const usesRedirect = project.routes.entries.some((/** @type {any} */ [, e]) => e.redirect)
-    const code = `// Written by qat migrate from the routes in ${relative(root, project.routes.layout)}: that component is the layout\n// (its <qat-outlet /> shows the page); each page is a split point.\nimport { layout, page, ${usesRedirect ? 'redirect, ' : ''}router } from '@qat/router'\n\nexport default router({\n  '/': layout(${project.routes.layoutName === 'default' ? JSON.stringify(at(layout)) : `() => import(${JSON.stringify(at(layout))}).then((m) => m.${project.routes.layoutName})`}, {\n${project.routes.entries.map((/** @type {any} */ [p, e]) => `    ${JSON.stringify(p)}: ${def(e)},`).join('\n')}\n  }),\n})\n`
+    const usesGuard = project.routes.entries.some((/** @type {any} */ [, e]) => e.guard)
+    // what guard conditions import (from the layout's file)
+    const guardImports = new Map()
+    for (const [, e] of project.routes.entries)
+      for (const [local, im] of e.guard?.imports ?? []) {
+        const spec = im.spec.startsWith('.') ? fileOf(im.spec).replace(/\.(tsx|jsx)$/, '.js') : im.spec
+        guardImports.set(local, `import ${im.name === 'default' ? local : im.name === '*' ? `* as ${local}` : `{ ${im.name === local ? local : `${im.name} as ${local}`} }`} from ${JSON.stringify(spec)}\n`)
+      }
+    const code = `// Written by qat migrate from the routes in ${relative(root, project.routes.layout)}: that component is the layout\n// (its <qat-outlet /> shows the page); each page is a split point.\nimport { ${usesGuard ? 'guard, ' : ''}layout, page, ${usesRedirect ? 'redirect, ' : ''}router } from '@qat/router'\n${[...guardImports.values()].join('')}\nexport default router({\n  '/': layout(${project.routes.layoutName === 'default' ? JSON.stringify(at(layout)) : `() => import(${JSON.stringify(at(layout))}).then((m) => m.${project.routes.layoutName})`}, {\n${project.routes.entries.map((/** @type {any} */ [p, e]) => `${e.guard?.locals.length ? `    // TODO:qat: ${e.guard.locals.join(', ')} ${e.guard.locals.length > 1 ? 'are' : 'is'} ${e.guard.of}'s: read the same value here (a store, a module signal) — a guard runs before any component\n` : ''}    ${JSON.stringify(p)}: ${def(e)},`).join('\n')}\n  }),\n})\n`
     routesFile = join(root, 'routes.js')
     results.push({ file: routesFile, out: routesFile, code, constructs: [], todos: [], generated: true })
     for (const r of results) if (r.code && /render\(routes, /.test(r.code) && !/import routes from/.test(r.code)) r.code = r.code.replace(/^(import .*\n)*/, (/** @type {any} */ m) => m + `import routes from ${JSON.stringify(at(routesFile).replace(/^\.\/(.*)$/, (x, y) => './' + relative(dirname(r.out), join(root, y))))}\n`)
+    // HashRouter: old /#/x links and bookmarks land on the path /x
+    if (project.hashRouter) for (const r of results) if (r.code && /render\(routes, /.test(r.code)) r.code = r.code.replace(/^(\s*)render\(routes, /m, "$1if (location.hash.startsWith('#/')) history.replaceState(null, '', location.hash.slice(1)) // (the app used HashRouter)\n$1render(routes, ")
   }
   // index.html: the entry's new name
   const html = join(dir, 'index.html')

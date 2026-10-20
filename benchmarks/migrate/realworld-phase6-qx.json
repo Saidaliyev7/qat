@@ -1,0 +1,41 @@
+{
+ "to": "qx",
+ "constructs": 300,
+ "auto": 293,
+ "coverage": 0.9766666666666667,
+ "left": 7,
+ "unresolved": [
+  [
+   "route guard wrapper",
+   5
+  ],
+  [
+   "NavLink",
+   1
+  ],
+  [
+   "compile error QX-PARSE",
+   1
+  ]
+ ],
+ "tests": [
+  "src/components/App/App.test.tsx",
+  "src/components/ArticleEditor/ArticleEditor.test.tsx",
+  "src/components/ArticlePreview/ArticlePreview.test.tsx",
+  "src/components/Footer/Footer.test.tsx",
+  "src/components/FormGroup/FormGroup.test.tsx",
+  "src/components/Header/Heater.test.tsx",
+  "src/components/Pages/ArticlePage/ArticlePage.test.tsx",
+  "src/components/Pages/EditArticle/EditArticle.test.tsx",
+  "src/components/Pages/Home/Home.test.tsx",
+  "src/components/Pages/Login/Login.test.tsx",
+  "src/components/Pages/NewArticle/NewArticle.test.tsx",
+  "src/components/Pages/ProfilePage/ProfilePage.test.tsx",
+  "src/components/Pages/Register/Register.test.tsx",
+  "src/components/Pages/Settings/Settings.test.tsx",
+  "src/components/Pagination/Pagination.test.tsx",
+  "src/components/UserInfo/UserInfo.test.tsx",
+  "src/services/conduit.test.tsx",
+  "src/setupTests.ts"
+ ]
+}

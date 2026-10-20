@@ -177,3 +177,89 @@ describe('qat migrate --audit', () => {
     expect(existsSync(join(sample, 'src/pages/Checkout.jsx'))).toBe(true) // untouched
   })
 })
+
+describe('react-router 5: route guard wrappers and HashRouter (Phase 6 dictionary entries)', () => {
+  const dir = join(process.cwd(), 'packages/toolchain/test/.out/migrate-guards')
+  const files: Record<string, string> = {
+    'package.json': JSON.stringify({ name: 'guards', dependencies: { react: '17', 'react-router-dom': '5' } }),
+    'src/index.jsx': "import ReactDOM from 'react-dom'\nimport { App } from './App'\nReactDOM.render(<App />, document.getElementById('root'))\n",
+    'src/auth.js': 'export const isLoggedIn = () => Boolean(localStorage.getItem("token"))\n',
+    'src/App.jsx': `import { HashRouter, Redirect, Route, Switch } from 'react-router-dom'
+import { isLoggedIn } from './auth'
+import { Home } from './Home'
+import { Login } from './Login'
+import { Settings } from './Settings'
+
+export function App() {
+  const local = isLoggedIn()
+  return (
+    <HashRouter>
+      <a href="/#/settings">Settings</a>
+      <Switch>
+        <GuestOnly exact path="/login" logged={isLoggedIn()}>
+          <Login />
+        </GuestOnly>
+        <UserOnly exact path="/settings" logged={local}>
+          <Settings />
+        </UserOnly>
+        <Route exact path="/">
+          <Home />
+        </Route>
+      </Switch>
+    </HashRouter>
+  )
+}
+
+function GuestOnly({ children, logged, ...rest }) {
+  return (
+    <Route {...rest}>
+      {children}
+      {logged && <Redirect to="/" />}
+    </Route>
+  )
+}
+
+function UserOnly({ children, logged, ...rest }) {
+  return (
+    <Route {...rest}>
+      {children}
+      {!logged && <Redirect to="/login" />}
+    </Route>
+  )
+}
+`,
+    'src/Home.jsx': 'export function Home() {\n  return <h1>Home</h1>\n}\n',
+    'src/Login.jsx': 'export function Login() {\n  return <h1>Login</h1>\n}\n',
+    'src/Settings.jsx': 'export function Settings() {\n  return <h1>Settings</h1>\n}\n',
+  }
+  let report: ReturnType<typeof migrateProject>
+  beforeAll(async () => {
+    const { mkdirSync, writeFileSync } = await import('node:fs')
+    const { dirname } = await import('node:path')
+    rmSync(dir, { recursive: true, force: true })
+    for (const [f, text] of Object.entries(files)) mkdirSync(dirname(join(dir, f)), { recursive: true }), writeFileSync(join(dir, f), text)
+    report = migrateProject(dir, { to: 'tsx' })
+  })
+
+  it('a wrapper whose condition the routes can import becomes guard() in routes.js, with the import', () => {
+    const routes = readFileSync(join(dir, 'src/routes.js'), 'utf8')
+    expect(routes).toContain("import { guard, layout, page, router } from '@qat/router'")
+    expect(routes).toContain('import { isLoggedIn } from "./auth.js"')
+    expect(routes).toContain('"/login": guard(() => !isLoggedIn(), page(() => import("./Login.jsx").then((m) => m.Login)), { redirect: "/" }),')
+  })
+
+  it('one whose condition is the layout’s own value keeps the guard, with a TODO:qat naming the value', () => {
+    const routes = readFileSync(join(dir, 'src/routes.js'), 'utf8')
+    expect(routes).toContain("// TODO:qat: local is App's: read the same value here")
+    expect(routes).toContain('"/settings": guard(() => local, page(() => import("./Settings.jsx").then((m) => m.Settings)), { redirect: "/login" }),')
+  })
+
+  it('the wrapper definitions are gone; HashRouter: links become paths, old /#/ URLs land on their path', () => {
+    const app = readFileSync(join(dir, 'src/App.tsx'), 'utf8')
+    expect(app).not.toContain('function GuestOnly')
+    expect(app).not.toContain('HashRouter')
+    expect(app).toContain('href="/settings"')
+    expect(readFileSync(join(dir, 'src/index.js'), 'utf8')).toContain("if (location.hash.startsWith('#/')) history.replaceState(null, '', location.hash.slice(1))")
+    expect(report.unresolved).toEqual([['route guard wrapper', 1]])
+  })
+})

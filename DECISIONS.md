@@ -1088,3 +1088,20 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
 
   The target (< 300 ms) is met on later starts. The first start stays an open issue: compile
   about 130 ms, render 70 ms, module evaluation the rest. Dev stays unbundled.
+- **D120 — Migrate: route guard wrappers and `HashRouter` are dictionary entries.**
+  - **Guard wrappers:** a component that renders `<Route {...rest}>{children}{cond && <Redirect to>}</Route>`,
+    used only as a route inside `<Switch>`, becomes `guard(() => !cond, page(…), { redirect })`
+    at each use, with the use's props substituted into `cond` and the wrapper's definition
+    removed.
+    - Condition names imported in the layout's file are imported into routes.js, and the entry
+      counts as automatic.
+    - A name local to the layout component is written as is under a `// TODO:qat` naming it, and
+      counts as left. A guard runs before any component, so no mechanical rewrite can reach a
+      component's local.
+  - **`HashRouter`:** counted as automatic. Links `/#/x` become `/x`, and the entry gets
+    `if (location.hash.startsWith('#/')) history.replaceState(…)` before `render`, so old URLs
+    and bookmarks keep working.
+  - **Conduit:** 291/303 (96%, 12 left) → 293/299 (98.0%, 6 left: 5 guard values and 1 `NavLink`)
+    to `.tsx`; to `.qx` 293/300 (97.7%, 7 left). The totals shrink because the wrapper
+    definitions no longer count their inner `<Route>`/`<Redirect>`.
+    `benchmarks/migrate/realworld-phase6-*.json`.
