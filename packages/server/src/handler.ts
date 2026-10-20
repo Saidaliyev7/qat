@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: MIT
+/**
+ * The adapter interface (DESIGN.md §6): `createHandler(options)` is `(request: Request) =>
+ * Promise<Response>` — static files first, then the route: a redirect, the client shell for a
+ * `'client'` route, or the page rendered and streamed. Node, edge and static adapters wrap it.
+ */
+import { component } from 'qat'
+import { type Router, pageOf, resolve } from '@qat/router/server'
+import { context } from './context'
+import { type PageParts, dataChunk, page } from './document'
+import { headHTML, winners } from './head'
+import { appHTML, json, markRanges, pass, renderApp, settledOf, stateOf } from './render'
+import { restore } from './cache'
+
+export type Mode = 'client' | 'server' | 'static' | 'island'
+export type Handler = (request: Request) => Promise<Response>
+
+export interface HandlerOptions {
+  /** the app: the router (routes.js's default export) or a component */
+  app: Router | ((props: any) => unknown)
+  /** the client build's index.html */
+  template: string
+  /** the container's id (default 'app') */
+  root?: string
+  /** a route's mode when its `page()` sets none (default 'client'; `QAT_MODE` in tests) */
+  mode?: Mode
+  /** loader number → the module's URL, and its stylesheets (from `qat compress`) */
+  modules?: Record<number, { file: string; css?: string[] }>
+  /** static files (the client build): served before routes */
+  assets?: (request: Request) => Promise<Response | null>
+  /** 'static' load values written at build (dist/server/cache.json) */
+  cache?: Record<string, { data: unknown; time: number }>
+  /** prerendered pages of 'static' routes, by path */
+  pages?: Record<string, string>
+  /** the longest the stream stays open for pending loads (ms; default 10 s) */
+  timeout?: number
+}
+
+const isRouter = (a: any): a is Router & { _t?: unknown } => typeof a === 'function' && 'pending' in a && 'navigate' in a
+const html = (body: BodyInit, status = 200, headers: Record<string, string> = {}) => new Response(body, { status, headers: { 'content-type': 'text/html; charset=utf-8', ...headers } })
+
+export function createHandler(o: HandlerOptions): Handler {
+  if (o.cache) restore(o.cache)
+  const root = o.root ?? 'app'
+  const done = new Map<string, string>(Object.entries(o.pages ?? {}))
+  return async (request) => {
+    const asset = await o.assets?.(request)
+    if (asset) return asset
+    const url = new URL(request.url)
+    const res = isRouter(o.app) ? await resolve(o.app, url, request.signal) : null
+    if (res?.location) return new Response(null, { status: 302, headers: { location: res.location } })
+    const opts = res ? pageOf(res) : undefined
+    const mode: Mode = opts?.mode ?? o.mode ?? (res ? 'client' : 'server')
+    if (mode === 'client') return html(o.template)
+    if (mode === 'static' && done.has(url.pathname)) return html(done.get(url.pathname)!, res?.status)
+    const r = await renderPage(o, request, url, res, mode, root)
+    if (mode !== 'static') return html(r.stream, r.status)
+    const text = await new Response(r.stream).text()
+    r.status === 200 && done.set(url.pathname, text)
+    return html(text, r.status)
+  }
+}
+
+/** render one request: the page as a stream (the first chunk at once, then each pending load) */
+export async function renderPage(o: HandlerOptions, request: Request | undefined, url: URL, res: Awaited<ReturnType<typeof resolve>> | null, mode: Mode, root = 'app') {
+  const ctx = context(url, request)
+  ctx.route = res
+  const app = o.app
+  const view = isRouter(app) ? (app as unknown as () => any) : () => component(app as any, {})
+  let el = await renderApp(ctx, view)
+  // static: every load settled first (the page is complete once and for all; a load revealed by
+  // another's data is waited for in the next pass)
+  for (let i = 0; mode === 'static' && i < 4; i++) {
+    const open = ctx.loads.filter((r) => r.p && !r.done)
+    if (!open.length) break
+    await Promise.allSettled(open.map((r) => r.p))
+    ctx.dispose?.()
+    el = pass(ctx, view)
+  }
+  const opts = res ? pageOf(res) : undefined
+  if (opts?.resume?.length || mode === 'island') markRanges(ctx, el, { resume: opts?.resume, island: mode === 'island' })
+  const modules: [number, string][] = []
+  const css: string[] = []
+  for (const L of res?.levels ?? [])
+    if (L.n !== undefined && o.modules?.[L.n]) modules.push([L.n, o.modules[L.n].file]), css.push(...(o.modules[L.n].css ?? []))
+  const state = stateOf(ctx, modules, res)
+  const parts: PageParts = {
+    app: appHTML(el),
+    root,
+    head: headHTML(winners(ctx.head)),
+    css,
+    preload: modules.map((m) => m[1]),
+    state: json({ r: root, ...state }),
+    extra: [...ctx.css].map(([id, t]) => `<style data-qat-css="${id}">${t}</style>`).join(''),
+  }
+  ctx.dispose?.()
+  const [first, last] = page(o.template, parts)
+  const enc = new TextEncoder()
+  const late = ctx.loads.map((r, id) => [r, id] as const).filter(([r]) => r.late)
+  const deferred = (res?.chain ?? []).map((d, i) => [d, i] as const).filter(([d, i]) => (d._c as any).qn !== undefined && d._o.load && (d._o.defer || !res!.settled[i]))
+  const stream = new ReadableStream<Uint8Array>({
+    start(c) {
+      c.enqueue(enc.encode(first))
+      let open = late.length + deferred.length
+      let closed = false
+      const close = () => {
+        if (closed) return
+        closed = true
+        clearTimeout(timer)
+        c.enqueue(enc.encode(last))
+        c.close()
+      }
+      const timer = setTimeout(close, o.timeout ?? 1e4)
+      const sent = () => --open || close()
+      if (!open) return close()
+      // each settles into a data chunk, in completion order
+      for (const [r, id] of late) r.p!.then(() => 0, () => 0).then(() => closed || (c.enqueue(enc.encode(dataChunk(id, json(settledOf(r))))), sent()))
+      for (const [d, i] of deferred)
+        res!.data[i]!.then(
+          (v) => [v],
+          (x) => [null, { name: x?.name ?? 'Error', message: x?.message ?? String(x) }],
+        ).then((v) => closed || (c.enqueue(enc.encode(dataChunk('r' + (d._c as any).qn, json(v)))), sent()))
+    },
+  })
+  return { stream, status: res?.status ?? 200, ctx }
+}

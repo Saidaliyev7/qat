@@ -1,0 +1,65 @@
+{
+  "name": "@qat/server",
+  "version": "0.9.0-rc.1",
+  "description": "Server rendering for Qat: a string renderer, streaming, the per-signal cache, resume instead of hydration, and the (request) => Response adapter interface.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "sideEffects": [
+    "./dist/element.js",
+    "./dist/render.js",
+    "./dist/**/chunk-*.js",
+    "./src/element.ts",
+    "./src/render.ts"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./node": {
+      "types": "./dist/node.d.ts",
+      "default": "./dist/node.js"
+    },
+    "./head": {
+      "types": "./dist/head.d.ts",
+      "default": "./dist/head.js"
+    },
+    "./element": {
+      "types": "./dist/element.d.ts",
+      "default": "./dist/element.js"
+    },
+    "./resume": {
+      "types": "./dist/resume.d.ts",
+      "default": "./dist/resume.js"
+    },
+    "./stubs": {
+      "types": "./dist/stubs.d.ts",
+      "default": "./dist/stubs.js"
+    }
+  },
+  "files": [
+    "DESIGN.md",
+    "dist",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build.js server && tsc -p tsconfig.json --emitDeclarationOnly"
+  },
+  "peerDependencies": {
+    "qat": "workspace:*",
+    "@qat/load": "workspace:*",
+    "@qat/router": "workspace:*"
+  },
+  "devDependencies": {
+    "qat": "workspace:*",
+    "@qat/load": "workspace:*",
+    "@qat/router": "workspace:*",
+    "@qat/head": "workspace:*",
+    "@qat/store": "workspace:*",
+    "@qat/resume": "workspace:*",
+    "@qat/compiler": "workspace:*"
+  }
+}

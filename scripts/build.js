@@ -19,7 +19,7 @@ const common = {
   target: 'es2022',
   platform: 'neutral',
   mangleProps: /^_[a-z]/,
-  external: Object.keys(pkg.peerDependencies || {}).flatMap((d) => [d, d + '/*']),
+  external: [...Object.keys(pkg.peerDependencies || {}).flatMap((d) => [d, d + '/*']), 'node:*'],
   logLevel: 'warning',
 }
 rmSync(dir + 'dist', { recursive: true, force: true })

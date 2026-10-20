@@ -48,6 +48,15 @@ export interface PageOptions {
    * `qat compress` fails beyond it and `--analyze` shows it. Read at build time only.
    */
   budget?: string | number
+  /**
+   * how this route renders (Phase 7): `'client'` (default) in the browser; `'server'` per request,
+   * resumed in the browser; `'static'` once, at build (or on the first request of a path with
+   * params); `'island'` like `'server'`, with only interactive components resumed. Read at build
+   * time and by the server; write it as a literal.
+   */
+  mode?: 'client' | 'server' | 'static' | 'island'
+  /** server modes: these subtrees (CSS selectors) resume first, the rest in idle slices */
+  resume?: string[]
 }
 export interface Route {
   /** the matched pattern, e.g. '/users/:id' */

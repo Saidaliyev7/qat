@@ -1,0 +1,207 @@
+// SPDX-License-Identifier: MIT
+/**
+ * `@qat/router/server` (Phase 7): the router for a server render. The same table and the same
+ * exports as `@qat/router`; a server build resolves `@qat/router` to this entry.
+ *
+ * `resolve(routes, url)` does what a client navigation does before it commits — guards, the chain's
+ * loads in parallel (`parent()` joins), the modules — and returns the levels to render, or a
+ * redirect / not-found status. `serve(resolution, fn)` renders with them: the view builds the same
+ * nodes as the client router (`dynamic(slot(0))`, each layout's `<qat-outlet>` showing the next
+ * level), so the browser can resume them.
+ */
+import { type Signal, component, computed, dynamic, provide, signal, untrack } from 'qat'
+import type { Def, LoadArgs, PageOptions, Route, Router, Table } from './index'
+
+export type { Def, LoadArgs, PageOptions, Route, Router, Table }
+
+type Comp = (props: any) => unknown
+type Loader = () => unknown
+
+export const page = (c: Loader, o: PageOptions = {}): Def => ({ _c: c as any, _o: o })
+export const layout = (c: Loader, children: Table | (() => Promise<{ default: Table }>), o: PageOptions = {}): Def => ({ _c: c as any, _o: o, _k: children })
+export const guard = (check: () => unknown, target: Def, o: { redirect?: string } = {}): Def => ({ ...target, _g: [check, o.redirect ?? '/'] })
+
+const TO = Symbol.for('qat.redirect')
+const NOT_FOUND = { [Symbol.for('qat.notFound')]: true }
+export const redirect = (to: string) => ({ [TO]: to })
+export const notFound = () => NOT_FOUND
+
+/** one level of the matched chain, as rendered */
+export interface Level {
+  def: Def
+  comp: Comp
+  data: unknown
+  /** a catch level: its props */
+  err?: { error: unknown; retry: () => void }
+  /** the module's loader number (`__qat_route(n, …)` in a resumable build) */
+  n?: number
+}
+
+/** what a request resolves to */
+export interface Resolution {
+  status: number
+  /** a redirect's target */
+  location?: string
+  route: Route
+  levels: Level[]
+  /** the matched chain */
+  chain: Def[]
+  /** the route data of the chain, per level: a promise */
+  data: (Promise<unknown> | undefined)[]
+  /** what each level's load settled to: [value] or [undefined, error] (undefined: still pending) */
+  settled: ([unknown] | [unknown, unknown] | undefined)[]
+}
+
+interface Compiled {
+  _path: string
+  _re: RegExp
+  _keys: string[]
+  _chain: Def[]
+}
+
+interface ServerRouter extends Router {
+  _t: Table
+  _o: { catch?: Loader }
+  _r?: Compiled[]
+}
+
+/** the request being rendered (a pass is synchronous: one at a time) */
+let cur: Resolution | null = null
+const empty = (): Route => ({ path: '', params: {}, url: new URL('http://localhost/') })
+const route = () => cur?.route ?? empty()
+
+export const params = (): Record<string, string> => new Proxy({}, { get: (_, k: string) => route().params[k] })
+
+/** the URL's search param, as on the client (writing does nothing on the server) */
+export function query(name: string, fallback: string): Signal<string>
+export function query(name: string, fallback: number): Signal<number>
+export function query<T extends string | number>(name: string, fallback: T): Signal<T> {
+  const s: any = computed(() => {
+    const v = route().url.searchParams.get(name)
+    return v == null ? fallback : typeof fallback == 'number' ? +v : v
+  })
+  s.set = s.update = () => {}
+  return s
+}
+
+export const navigate = (): Promise<void> => Promise.resolve()
+
+const modOf = async (l: Loader) => {
+  const m: any = await l()
+  return m.default ?? m
+}
+
+function flatten(t: Table, prefix = '', chain: Def[] = [], out: Compiled[] = []) {
+  for (const p in t) {
+    const d = t[p]
+    const path = p == '*' ? p : (prefix + p).replace(/\/+/g, '/').replace(/(.)\/$/, '$1')
+    const keys: string[] = []
+    if (typeof d._k == 'object') flatten(d._k, path, [...chain, d], out)
+    else
+      out.push({
+        _path: path,
+        _re: RegExp('^' + path.replace(/:(\w+)|\/\*\*$|^\*$/g, (_, k) => (keys.push(k ?? 'rest'), k ? '([^/]+)' : '(?:/(.*))?')) + '/?$'),
+        _keys: keys,
+        _chain: [...chain, d],
+      })
+  }
+  return out
+}
+
+const OUTLET = Symbol.for('qat.outlet')
+
+export function router(table: Table, options: { catch?: Loader } = {}): Router {
+  const toward = signal<Route | null>(null)
+  const pending: any = computed(() => !!toward())
+  pending.to = toward
+  const slot = (i: number) => () => {
+    const L = cur?.levels[i]
+    return (
+      L &&
+      untrack(() => {
+        const props = { get data() { return L.data }, ...L.err }
+        return component((p: any) => (L.def._k && !L.err && provide(OUTLET, slot(i + 1)), L.comp(p)), props)
+      })
+    )
+  }
+  const view: any = () => dynamic(slot(0) as any)
+  view.navigate = navigate
+  view.pending = pending
+  view.route = computed(route)
+  view.onNavigate = () => () => {}
+  view.prefetch = () => {}
+  view._t = table
+  view._o = options
+  return view as Router
+}
+
+/** the matched route of `url` in the table of `routes` */
+function match(r: ServerRouter, url: URL): [Compiled | undefined, Record<string, string>, Compiled | undefined] {
+  const routes = (r._r ??= flatten(r._t))
+  const star = routes.find((x) => x._path == '*')
+  for (const x of routes) {
+    const m = x != star && x._re.exec(url.pathname)
+    if (m) return [x, Object.fromEntries(x._keys.map((k, i) => [k, decodeURIComponent(m[i + 1] ?? '')])), star]
+  }
+  return [star, {}, star]
+}
+
+/**
+ * Resolve `url` against the router `routes` (the default export of routes.js): guards, then the
+ * chain's loads (in parallel) and modules. `throw redirect()` → 302, `notFound()` → the `'*'`
+ * route with 404, a failed load → the nearest `catch` page with 500.
+ */
+export async function resolve(routes: Router, url: URL, signal: AbortSignal = new AbortController().signal, missing = false): Promise<Resolution> {
+  const r = routes as ServerRouter
+  const [m, p, star] = missing ? [match(r, url)[2], {}, undefined] : match(r, url)
+  const to: Route = { path: m?._path ?? '', params: p, url }
+  const chain = m?._chain ?? []
+  const last = chain.length - 1
+  const status = m && m == star ? 404 : 200
+  let comps: Comp[] | undefined
+  const data: Promise<unknown>[] = []
+  const settled: Resolution['settled'] = []
+  const num = (l: unknown) => (l as any)?.qn as number | undefined
+  try {
+    for (const d of chain) if (d._g && !(await d._g[0]())) throw redirect(d._g[1])
+    const d = chain[last]
+    if (d?._k && typeof d._k == 'function') {
+      const prefix = m!._path.slice(0, -3)
+      const routesList = r._r!
+      routesList.splice(routesList.indexOf(m!), 1, ...flatten((d._k = (await (d._k as any)()).default as Table), prefix, chain))
+      return resolve(routes, url, signal, missing)
+    }
+    const mods = Promise.all(chain.map((d) => modOf(d._c as Loader)))
+    chain.forEach((d, i) => (data[i] = (async () => d._o.load?.({ params: p, query: url.searchParams, signal, parent: () => data[i - 1] }))()))
+    data.forEach((x, i) => x.then((v) => (settled[i] = [v]), (e) => (settled[i] = [undefined, e])))
+    comps = await mods
+    const values = await Promise.all(data.map((x, i) => (chain[i]._o.defer ? { loading: true } : x)))
+    return { status, route: to, chain, levels: chain.map((d, i) => ({ def: d, comp: comps![i], data: values[i], n: num(d._c) })), data, settled }
+  } catch (e: any) {
+    if (e?.[TO]) return { status: 302, location: new URL(e[TO], url).href, route: to, chain, levels: [], data, settled }
+    if (star && m != star && e == NOT_FOUND) return resolve(routes, url, signal, true)
+    let k = chain.length
+    while (k-- && !chain[k]._o.catch);
+    const loader = k < 0 ? r._o.catch : chain[k]._o.catch
+    if (!loader || (k > 0 && !comps)) throw e
+    if (k < 0) k = 0
+    const comp = await modOf(loader as Loader)
+    const levels: Level[] = chain.slice(0, k).map((d, i) => ({ def: d, comp: comps![i], data: undefined, n: num(d._c) }))
+    levels.push({ def: chain[k] ?? page(loader as Loader), comp, data: undefined, err: { error: e, retry: () => {} }, n: num(loader) })
+    return { status: 500, route: to, chain, levels, data, settled }
+  }
+}
+
+/** Render `fn` with `res` as the current route (the view shows its levels). */
+export function serve<T>(res: Resolution, fn: () => T): T {
+  const prev = cur
+  cur = res
+  try {
+    return fn()
+  } finally {
+    cur = prev
+  }
+}
+
+/** the page level (the last) of a resolution: its options (`mode`, `resume`, …) */
+export const pageOf = (res: Resolution): PageOptions | undefined => res.levels[res.levels.length - 1]?.def._o

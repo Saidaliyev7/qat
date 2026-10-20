@@ -27,7 +27,27 @@ export interface LoadOptions {
   refetchOnFocus?: boolean
   /** share an in-flight request between loads of the same key; default true */
   dedupe?: boolean
+  /**
+   * server-rendered routes (Phase 7): how the server may reuse this load's value — `'static'` (once,
+   * at build), a duration such as `'5m'` (stale-while-revalidate), `'user'` (never: the server
+   * renders the skeleton and the browser loads it). Default: rendered per request, never shared.
+   */
+  cache?: 'static' | 'user' | `${number}${'ms' | 's' | 'm' | 'h' | 'd'}`
+  /** `'user'`: render the `cache` value on the server, then load the user's own in the browser */
+  then?: 'user'
+  /** `'critical'`: the server waits for this load before sending the page (default: streamed after it) */
+  stream?: 'critical'
 }
+
+/**
+ * How a load starts when a renderer resumes it (Phase 7): `[0, data, error]` the server's value,
+ * `[1, fn]` run `fn` now, `[2]` loading (it runs as usual), `[3, data]` the server's value, then
+ * load as usual (`then: 'user'`).
+ */
+export type Seed = [0, unknown, unknown] | [1, (ctx: LoadContext) => unknown] | [2] | [3, unknown]
+let seeds: ((fn: (ctx: LoadContext) => unknown, options: LoadOptions) => Seed | undefined) | undefined
+/** @internal the server renderer and `@qat/resume` give loads their starting state */
+export const resumeLoads = (source: typeof seeds) => (seeds = source)
 
 export interface LoadContext {
   /** aborted when the load is superseded (refetch) or its last subscriber is disposed */
@@ -115,6 +135,21 @@ export function createLoad<T>(fn: (ctx: LoadContext) => T | Promise<T>, options:
   const current = signal<Entry>(entry())
   let sub: (() => void) | null = null
   let held: Entry | null = null
+  // resumed (Phase 7): the entry starts in the server's state; the effect's first run then only
+  // tracks what `fn` reads (an aborted signal: a fetch makes no request) instead of fetching
+  const seed: any = seeds?.(fn, options)
+  let dry = seed && seed[0] < 2
+  if (seed) {
+    let k = options.key
+    while (typeof k === 'function') k = k()
+    const id = k === undefined ? null : keyOf(k)
+    let e = id === null ? untrack(current) : cache.get(id)
+    if (!e) cache.set(id!, (e = entry()))
+    // (a shared entry another load already started keeps its state)
+    if (!e._pending && untrack(e._data) === undefined && !e._time)
+      seed[0] == 1 ? run(e, seed[1], retry) : seed[0] == 2 ? e._loading.set(true) : (batch(() => (e._data.set(seed[1]), e._error.set(seed[2]))), (e._time = seed[0] ? 0 : Date.now()))
+    current.set(e)
+  }
   const release = () => {
     if (!held) return
     held._subs.delete(sub!)
@@ -136,6 +171,16 @@ export function createLoad<T>(fn: (ctx: LoadContext) => T | Promise<T>, options:
       current.set(e)
     }
     if (id !== null && ((e._time && Date.now() - e._time < stale) || (dedupe && e._pending))) return
+    if (dry) {
+      dry = 0
+      if (id === null)
+        try {
+          ;(fn({ signal: AbortSignal.abort() }) as any)?.catch?.(() => {})
+        } catch {
+          // (only what it read counts)
+        }
+      return
+    }
     run(e, fn, retry)
   })
   onCleanup(release)

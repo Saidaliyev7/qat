@@ -1,0 +1,97 @@
+// Server render, then resume in the (happy-dom) document: compile a set of .qx/.js files twice — a
+// server variant (its imports resolved to the server entries, as a server build does) and a client
+// variant — and run each in a fresh module graph (vi.resetModules), as a server and a browser would.
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { compile, compileRoutes } from '@qat/compiler'
+import { vi } from 'vitest'
+
+const pkg = process.cwd() + '/packages/server/'
+const out = pkg + 'test/.out/'
+mkdirSync(out, { recursive: true })
+const dist = (f: string) => JSON.stringify(pkg + 'dist/' + f)
+
+/** what a server build resolves differently */
+export const SERVER_ALIASES: Record<string, string> = {
+  '@qat/resume': dist('resume.js'),
+  '@qat/router': JSON.stringify('@qat/router/server'),
+  '@qat/head': dist('head.js'),
+  'qat/element': dist('element.js'),
+  'qat/style': dist('stubs.js'),
+  'qat/portal': dist('stubs.js'),
+}
+
+let n = 0
+
+function write(files: Record<string, string>, side: 'server' | 'client', id: string) {
+  const name = (f: string) => `${id}-${side}-${f.replace(/[^\w]/g, '_')}.mjs`
+  for (const [f, src] of Object.entries(files)) {
+    let code: string
+    if (/\.(qx|tsx)$/.test(f)) {
+      const r = compile(src, { filename: f, resume: true })
+      const errors = r.diagnostics.filter((d) => d.severity === 'error')
+      if (errors.length) throw new Error(f + ': ' + errors.map((d) => `${d.code} ${d.message}`).join('\n'))
+      code = r.code
+    } else if (/routes\.js$/.test(f)) code = compileRoutes(src, { filename: f, resume: true }).code
+    else code = src
+    code = code.replace(/(from |import |import\()(['"])([^'"]+)\2/g, (m, kw, _q, spec) => {
+      if (side === 'server' && SERVER_ALIASES[spec]) return kw + SERVER_ALIASES[spec]
+      const local = spec.replace(/^\.\//, '')
+      if (local in files) return kw + JSON.stringify('./' + name(local))
+      return m
+    })
+    writeFileSync(out + name(f), code)
+  }
+  return out + name(Object.keys(files)[0])
+}
+
+/** compile `files` (the first is the entry) for both sides */
+export function build(files: Record<string, string>) {
+  const id = `${process.pid}-${Date.now().toString(36)}-${++n}`
+  return { server: write(files, 'server', id), client: write(files, 'client', id) }
+}
+
+export const TEMPLATE = '<!doctype html><html><head><title>Test</title></head><body><div id="app"></div><script type="module" src="/main.js"></script></body></html>'
+
+/** render `entry`'s default export on the server: the whole streamed page */
+export async function serverRender(entry: string, url = 'http://localhost/', o: Record<string, unknown> = {}) {
+  vi.resetModules()
+  const server = await import('@qat/server')
+  const app = (await import(/* @vite-ignore */ entry)).default
+  const handler = server.createHandler({ app, template: TEMPLATE, mode: 'server', ...o } as any)
+  const res = await handler(new Request(url))
+  return { status: res.status, html: await res.text(), server, res }
+}
+
+/**
+ * Put the server's page in the document and resume it: the client entry is imported (which loads
+ * @qat/resume) and its default export rendered with `render()` from `qat`, as main.js would.
+ */
+export async function resume(html: string, entry: string, before?: () => void) {
+  const body = /<body[^>]*>([\s\S]*)<\/body>/i.exec(html)![1].replace(/<script[^>]*type="module"[^>]*><\/script>/g, '')
+  const headHTML = /<head[^>]*>([\s\S]*)<\/head>/i.exec(html)![1].replace(/<script>[\s\S]*?<\/script>/, '')
+  document.head.innerHTML = headHTML
+  document.body.innerHTML = body
+  before?.()
+  vi.resetModules()
+  const qat = await import('qat')
+  // (a resumable build imports @qat/resume first, before the app's modules)
+  await import('@qat/resume')
+  const mod = await import(/* @vite-ignore */ entry)
+  const root = document.getElementById('app')!
+  const dispose = qat.render(mod.default.navigate ? mod.default : () => qat.component(mod.default, {}), root)
+  // (the first pass ends in a task)
+  await new Promise((r) => setTimeout(r, 5))
+  return { root, dispose, qat, mod }
+}
+
+/** every node under `root` (elements, text, comments), in document order */
+export function nodes(root: Node): Node[] {
+  const all: Node[] = []
+  const walk = (n: Node) => {
+    for (let c = n.firstChild; c; c = c.nextSibling) all.push(c), walk(c)
+  }
+  walk(root)
+  return all
+}
+
+export const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms))

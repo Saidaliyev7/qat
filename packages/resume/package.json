@@ -1,0 +1,32 @@
+{
+  "name": "@qat/resume",
+  "version": "0.9.0-rc.1",
+  "description": "Resume, never hydrate: the browser side of Qat server rendering. Claims the server DOM, fills signals from the server state and streamed chunks, prioritized resume, event replay.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "sideEffects": true,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build.js resume && tsc -p tsconfig.json --emitDeclarationOnly"
+  },
+  "peerDependencies": {
+    "qat": "workspace:*",
+    "@qat/load": "workspace:*"
+  },
+  "devDependencies": {
+    "qat": "workspace:*",
+    "@qat/load": "workspace:*"
+  }
+}

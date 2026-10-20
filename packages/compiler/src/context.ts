@@ -64,6 +64,8 @@ export interface CompileOptions {
   styles?: import('./styles').ProjectStyles
   /** reads a file imported by the module (`.css` with `{ scope: 'component' }`); default: node:fs */
   readFile?: (path: string) => string | undefined
+  /** a build with server-rendered routes (Phase 7): components are created through `@qat/resume` */
+  resume?: boolean
 }
 
 export class Ctx {

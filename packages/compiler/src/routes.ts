@@ -26,6 +26,8 @@ export interface RouteInfo {
   layouts: string[]
   /** `page(p, { budget })`: the route's initial JavaScript limit in bytes (gzip), for `qat compress` */
   budget?: number
+  /** `page(p, { mode })` (Phase 7), when written as a literal */
+  mode?: string
 }
 
 /** '30kb', '1.5 kB', '900b', or a number of bytes → bytes (null: not a size) */
@@ -39,19 +41,28 @@ export interface RoutesResult {
   code: string
   dts: string
   routes: RouteInfo[]
+  /** with `resume`: the module specifier of each numbered loader (`__qat_route(n, …)`) */
+  loaders?: string[]
 }
 
 const ROUTE_FNS = new Set(['page', 'layout', 'guard', 'remote'])
 
-export function compileRoutes(source: string, options: { filename?: string } = {}): RoutesResult {
+/**
+ * `resume` (a build with server-rendered routes, Phase 7): each split point becomes
+ * `__qat_route(n, () => import(…))` and each route `load` `__qat_load(n, …)`, numbered in source
+ * order, so the server and `@qat/resume` agree on which module and data belong to which route.
+ */
+export function compileRoutes(source: string, options: { filename?: string; resume?: boolean } = {}): RoutesResult {
   const file = options.filename ?? 'routes.js'
   const r = parseSync(file, source, { lang: /\.ts$/.test(file) ? 'ts' : 'js', experimentalRawTransfer: RAW } as OxcOptions)
   const edits: [number, number, string][] = []
   const routes: RouteInfo[] = []
   // a federation remote's mount: its own table (typed in the remote) lives below the prefix
   const mounts: string[] = []
+  const lazies: Node[] = []
+  const loads: [Node, Node][] = []
   const lazy = (n: Node | undefined) => {
-    if (n?.type === 'Literal' && typeof n.value === 'string') edits.push([n.start, n.end, `() => import(${source.slice(n.start, n.end)})`])
+    if (n?.type === 'Literal' && typeof n.value === 'string') lazies.push(n)
   }
   const join = (a: string, b: string) => (b === '*' ? b : (a + b).replace(/\/+/g, '/').replace(/(.)\/$/, '$1'))
 
@@ -70,7 +81,12 @@ export function compileRoutes(source: string, options: { filename?: string } = {
     if (fn === 'remote') return void mounts.push(path.replace(/\/\*\*$/, '') || '/')
     lazy(first)
     const opts = fn === 'layout' ? third : second
-    if (opts?.type === 'ObjectExpression') for (const p of opts.properties) if (p.type === 'Property' && (p.key.name ?? p.key.value) === 'catch') lazy(p.value)
+    if (opts?.type === 'ObjectExpression')
+      for (const p of opts.properties) {
+        const k = p.type === 'Property' && (p.key.name ?? p.key.value)
+        if (k === 'catch') lazy(p.value)
+        if (k === 'load' && first?.type === 'Literal') loads.push([first, p.value])
+      }
     if (fn === 'layout' && second?.type === 'ObjectExpression') return table(second, path, first?.type === 'Literal' ? [...layouts, String(first.value)] : layouts)
     if (fn === 'page' && first?.type === 'Literal' && path !== '*') {
       const spec = String(first.value)
@@ -81,7 +97,9 @@ export function compileRoutes(source: string, options: { filename?: string } = {
         .map((s) => s.replace(/[^\w$]+(\w)/g, (_, c) => c.toUpperCase()).replace(/^(\d)/, '_$1'))
       const budgetNode = opts?.type === 'ObjectExpression' ? opts.properties.find((p: Node) => p.type === 'Property' && (p.key.name ?? p.key.value) === 'budget')?.value : null
       const budget = budgetNode?.type === 'Literal' ? parseSize(budgetNode.value) : null
-      routes.push({ path, file: spec, name, params: [...path.matchAll(/:(\w+)/g)].map((m) => m[1]), layouts, ...(budget !== null ? { budget } : {}) })
+      const modeNode = opts?.type === 'ObjectExpression' ? opts.properties.find((p: Node) => p.type === 'Property' && (p.key.name ?? p.key.value) === 'mode')?.value : null
+      const mode = modeNode?.type === 'Literal' && typeof modeNode.value === 'string' ? modeNode.value : null
+      routes.push({ path, file: spec, name, params: [...path.matchAll(/:(\w+)/g)].map((m) => m[1]), layouts, ...(budget !== null ? { budget } : {}), ...(mode ? { mode } : {}) })
     }
   }
 
@@ -95,8 +113,22 @@ export function compileRoutes(source: string, options: { filename?: string } = {
   }
   walk(r.program)
 
+  lazies.sort((a, b) => a.start - b.start)
+  const num = new Map(lazies.map((n, i) => [n, i]))
+  for (const n of lazies) {
+    const imp = `() => import(${source.slice(n.start, n.end)})`
+    edits.push([n.start, n.end, options.resume ? `__qat_route(${num.get(n)}, ${imp})` : imp])
+  }
+  if (options.resume)
+    for (const [page, load] of loads) {
+      edits.push([load.start, load.start, `__qat_load(${num.get(page)}, `])
+      edits.push([load.end, load.end, ')'])
+    }
+
   let code = source
-  for (const [s, e, t] of edits.sort((a, b) => b[0] - a[0])) code = code.slice(0, s) + t + code.slice(e)
+  // (from the end; at one position, a closing edit goes after an opening one)
+  for (const [s, e, t] of edits.sort((a, b) => b[0] - a[0] || (a[2] === ')' ? -1 : 1))) code = code.slice(0, s) + t + code.slice(e)
+  if (options.resume) code = `import { route as __qat_route, routeLoad as __qat_load } from '@qat/resume'\n` + code
 
   // to.* helpers: a tree of functions building paths
   const tree: any = {}
@@ -131,5 +163,5 @@ declare global {
   }
 }
 `
-  return { code, dts, routes }
+  return { code, dts, routes, ...(options.resume ? { loaders: lazies.map((n) => String(n.value)) } : {}) }
 }

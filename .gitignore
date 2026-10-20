@@ -43,3 +43,4 @@ examples/docs/src/routes.d.ts
 benchmarks/agent-benchmark/test-results
 benchmarks/agent-benchmark/scripts/test-results
 examples/plugins/test-results
+packages/server/test/.out

@@ -599,8 +599,41 @@ importers:
 
   packages/qat: {}
 
+  packages/resume:
+    devDependencies:
+      '@qat/load':
+        specifier: workspace:*
+        version: link:../load
+      qat:
+        specifier: workspace:*
+        version: link:../qat
+
   packages/router:
     devDependencies:
+      qat:
+        specifier: workspace:*
+        version: link:../qat
+
+  packages/server:
+    devDependencies:
+      '@qat/compiler':
+        specifier: workspace:*
+        version: link:../compiler
+      '@qat/head':
+        specifier: workspace:*
+        version: link:../head
+      '@qat/load':
+        specifier: workspace:*
+        version: link:../load
+      '@qat/resume':
+        specifier: workspace:*
+        version: link:../resume
+      '@qat/router':
+        specifier: workspace:*
+        version: link:../router
+      '@qat/store':
+        specifier: workspace:*
+        version: link:../store
       qat:
         specifier: workspace:*
         version: link:../qat
