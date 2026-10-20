@@ -58,15 +58,19 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     mkdirSync(join(BENCH, 'results'), { recursive: true })
     const results = existsSync(outFile) ? JSON.parse(readFileSync(outFile, 'utf8')) : { label: o.label, model: manifest.model, agentsMd: manifest.agentsMd, prompt: manifest.prompt, runs: {} }
     Object.assign(results, o.model ? { model: o.model } : {})
-    for (const r of manifest.runs) {
-      const key = `${r.task}/${r.fw}`
-      if (results.runs[key] || !existsSync(r.dir)) continue
-      const m = meta[key] ?? {}
-      const s = await score(r.dir, r.task, r.fw)
-      results.runs[key] = { ...s, ...m, ...(m.contaminated ? { pass: false, category: 'contaminated' } : {}) }
-      writeFileSync(outFile, JSON.stringify(results, null, 2) + '\n')
-      console.log(`${key}: ${results.runs[key].category}${s.detail ? '  ' + s.detail.slice(0, 120) : ''}`)
+    // three at a time: each is a dev server and a Chrome, and more load would fail tests by timing
+    const queue = manifest.runs.filter((r) => !results.runs[`${r.task}/${r.fw}`] && existsSync(r.dir))
+    const worker = async () => {
+      for (let r; (r = queue.shift()); ) {
+        const key = `${r.task}/${r.fw}`
+        const m = meta[key] ?? {}
+        const s = await score(r.dir, r.task, r.fw)
+        results.runs[key] = { ...s, ...m, ...(m.contaminated ? { pass: false, category: 'contaminated' } : {}) }
+        writeFileSync(outFile, JSON.stringify(results, null, 2) + '\n')
+        console.log(`${key}: ${results.runs[key].category}${s.detail ? '  ' + s.detail.slice(0, 120) : ''}`)
+      }
     }
+    await Promise.all([worker(), worker(), worker()])
     const all = Object.values(results.runs)
     for (const fw of ['react', 'qat']) { const rs = all.filter((r) => r.fw === fw); rs.length && console.log(`${fw}: ${rs.filter((r) => r.pass).length}/${rs.length} passed`) }
   }
