@@ -38,6 +38,8 @@ export interface CompressOptions {
   analyze?: boolean
   /** a service worker (route-aware precache, offline page), app.webmanifest, offline.html */
   pwa?: boolean
+  /** keep the whole runtime core (no core trimming) */
+  fullCore?: boolean
   log?: Log
 }
 export interface ChunkRow {
@@ -58,6 +60,8 @@ export interface CompressResult {
   routes?: { path: string; gzip: number; budget: number | null; files: string[] }[]
   /** --pwa: what sw.js precaches, how many routes it knows, its size */
   pwa?: { precache: string[]; routes: number; bytes: number; gzip: number }
+  /** core trimming: the units kept and removed, the delegated event types, what the app `uses`, the core's gzip size trimmed and full (`note`: why it was not trimmed) */
+  core?: { units: string[]; removed: string[]; events: string[] | null; uses: string[]; gzip: number; full: number; note: string | null } | null
 }
 
 export interface PreviewOptions {

@@ -53,6 +53,40 @@ test('major mismatch: a remote on qat@2 → QatFederationError naming each app a
   expect(errors.join('\n')).toContain('QatFederationError')
 })
 
+test('core trimming: the shell core is the union of every party units; a remote using a unit it trimmed is a QatFederationError naming the unit', async ({ page }) => {
+  // the shell's own build: its shared qat lists what it left out (no party uses `transition:`)
+  const core = JSON.parse(readFileSync(new URL('../shell/dist/core.json', import.meta.url), 'utf8'))
+  expect(core.removed).toContain('transition')
+  const payments = JSON.parse(readFileSync(new URL('../payments/dist/qat.json', import.meta.url), 'utf8'))
+  for (const u of payments.uses) expect(core.removed).not.toContain(u.split(':')[0]) // (built with payments' uses)
+  // payments, redeployed with a `transition:` the shell's core does not have
+  await page.route('http://localhost:4301/qat.json', async (route) => {
+    const m = await (await route.fetch()).json()
+    m.uses = [...m.uses, 'transition']
+    await route.fulfill({ json: m })
+  })
+  const errors = []
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  await page.goto('/')
+  await expect(page.locator('[data-qat-federation-error]')).toContainText("qat federation: remote payments uses transition, which the shell's core leaves out")
+  await expect(page.locator('#app')).toBeEmpty()
+  expect(errors.join('\n')).toContain('QatFederationError')
+})
+
+test('core trimming: a delegated event type missing from the shell table is refused too; a remote within the union boots', async ({ page }) => {
+  await page.route('http://localhost:4301/qat.json', async (route) => {
+    const m = await (await route.fetch()).json()
+    m.uses = [...m.uses, 'events.delegated:pointerdown']
+    await route.fulfill({ json: m })
+  })
+  await page.goto('/')
+  await expect(page.locator('[data-qat-federation-error]')).toContainText('remote payments uses events.delegated:pointerdown')
+  await page.unroute('http://localhost:4301/qat.json')
+  await page.goto('/pay')
+  await expect(page.locator('.payer')).toHaveText('Paying as Ada')
+  await expect(page.locator('[data-qat-federation-error]')).toHaveCount(0)
+})
+
 test('React remote isolation: its own React copy behind a Custom Element; props in, events out', async ({ page }) => {
   await page.goto('/')
   const rating = page.locator('widgets-rating')

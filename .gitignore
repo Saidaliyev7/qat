@@ -7,6 +7,7 @@ benchmarks/js-framework-benchmark/results/*.json
 !benchmarks/js-framework-benchmark/results/phase-*.json
 scripts/test/.docs
 packages/compiler/test/.out
+packages/qat/test/.out
 packages/language/test/.corpus
 packages/language/test/.lsp
 packages/language/test/.dts
