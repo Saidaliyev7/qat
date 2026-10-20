@@ -257,6 +257,77 @@ describe('load: signals in the function read as values (B1, as in derived/effect
   })
 })
 
+describe('load: the key is reactive, in an array and as a function (D161)', () => {
+  const STORE = `import { signal } from 'qat'\nexport const page = signal(1)\n`
+  const settle = () => new Promise((r) => setTimeout(r, 10))
+  /** requests stay open until the test resolves them; the loader reads nothing reactive, so a refetch comes from the key */
+  const api = () => {
+    const calls: { signal: AbortSignal; resolve: (v: unknown) => void }[] = []
+    g.__api = (signal: AbortSignal) => new Promise((resolve) => calls.push({ signal, resolve }))
+    return calls
+  }
+  const LOADER = '({ signal }) => __api(signal)'
+  // [case, the key's last entry as written, as compiled, files (from the key option), the change]
+  const CASES: [string, string, string, (key: string) => Record<string, string>][] = [
+    ['local state', 'n', 'n()', (key) => ({ 'main.qx': `export default function A() { let n = state(1); globalThis.__next = () => n++; let r = load(${LOADER}, { key: ${key} }); return <p>{r.data}</p> }` })],
+    [
+      'an imported signal',
+      'page',
+      'u(page)',
+      (key) => ({
+        'main.qx': `import { page } from './store.js'\nexport default function A() { globalThis.__next = () => page.set(page() + 1); let r = load(${LOADER}, { key: ${key} }); return <p>{r.data}</p> }`,
+        'store.js': STORE,
+      }),
+    ],
+    [
+      'a destructured prop',
+      'id',
+      'props.id',
+      (key) => ({
+        'main.qx': `import User from './user.qx'\nexport default function A() { let id = state(1); globalThis.__next = () => id++; return <div><User id={id} /></div> }`,
+        'user.qx': `export default function User({ id }) { let r = load(${LOADER}, { key: ${key} }); return <p>{r.data}</p> }`,
+      }),
+    ],
+    [
+      'a nested arrow (its parameter stays plain)',
+      '[1, 2].map((x) => x * n)',
+      '[1, 2].map((x) => x * n())',
+      (key) => ({ 'main.qx': `export default function A() { let n = state(1); globalThis.__next = () => n++; let r = load(${LOADER}, { key: ${key} }); return <p>{r.data}</p> }` }),
+    ],
+  ]
+  for (const [form, write] of [
+    ['array key', (e: string, tag: string) => `['${tag}', ${e}]`],
+    ['function key', (e: string, tag: string) => `() => ['${tag}', ${e}]`],
+  ] as const)
+    for (const [what, written, compiled, files] of CASES)
+      it(`${form}, ${what}: compiles to a getter, and a change refetches once into the new key`, async () => {
+        const tag = `${form}-${what}`
+        const set = files(write(written, tag))
+        const entry = Object.keys(set).find((f) => set[f].includes('load('))!
+        const out = qx(set[entry], { filename: entry }).code
+        // both forms compile to the same getter, read in the load's effect
+        expect(out).toContain(`{ key: () => ['${tag}', ${compiled}] }`)
+        expect(out).not.toContain('() => () =>')
+        expect(out).not.toMatch(/u\(x\)/)
+        const calls = api()
+        const t = await app(set, {}, undefined, 'packages')
+        expect(calls.length).toBe(1)
+        g.__next()
+        await settle()
+        expect(calls.length).toBe(2) // exactly one refetch
+        expect(calls.map((c) => c.signal.aborted)).toEqual([true, false]) // the superseded request is aborted
+        calls[1].resolve('new')
+        await vi.waitFor(() => expect(t.text()).toBe('new'))
+        t.dispose()
+      })
+  it('a literal key stays as written; a function key is not wrapped again; shorthand { key } becomes a getter', () => {
+    expect(qx(`export default function A() { let r = load(() => 1, { key: 'stats', stale: 5 }); return <p>{r.data}</p> }`).code).toContain(`createLoad(() => 1, { key: 'stats', stale: 5 })`)
+    expect(qx(`export default function A() { let n = state(1); let r = load(() => 1, { key: () => ['a', n] }); return <p>{r.data}</p> }`).code).toContain(`createLoad(() => 1, { key: () => ['a', n()] })`)
+    expect(qx(`export default function A({ id }) { let key = derived(['user', id]); let r = load(() => 1, { key }); return <p>{r.data}</p> }`).code).toContain(`createLoad(() => 1, { key: () => key() })`)
+    expect(qx(`export default function A({ id }) { let r = load(() => 1, { key: { id } }); return <p>{r.data}</p> }`).code).toContain(`createLoad(() => 1, { key: () => ({ id: props.id }) })`)
+  })
+})
+
 describe('watch: an imported signal as the source reads through u() (B1)', () => {
   it('basic: watch(page, …) fires on a change of the imported signal', async () => {
     g.__log = []

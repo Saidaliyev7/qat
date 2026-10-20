@@ -50,7 +50,12 @@ there is no data yet.
 ## Shared data: `key`
 
 With a `key`, every `load` of an equal key (compared structurally: `['user', { id: 1 }]` equals
-`['user', { id: 1 }]`) shares one cache entry — one request, the same data everywhere:
+`['user', { id: 1 }]`) shares one cache entry — one request, the same data everywhere.
+
+The key is reactive, like `fn`: state, props and imported signals in it are read as values. When
+the `id` prop below changes, the load moves to the entry of `['reviews', <new id>]` and fetches
+once (aborting the request for the old id); the old entry keeps its data, and every
+`<ReviewCount>` showing the same product shares one request:
 
 ```jsx
 // review-count.qx
@@ -62,7 +67,7 @@ export default function ReviewCount({ id }) {
 
 | option | default | meaning |
 |---|---|---|
-| `key` | none | share a cache entry; a function `() => [...]` is read reactively |
+| `key` | none | share a cache entry; read reactively, written as a value (`['reviews', id]`) or a function (`() => [...]`) |
 | `stale` | `0` | ms during which cached data is reused without a request; after that it is shown while it revalidates |
 | `dedupe` | `true` | loads of the same key share an in-flight request |
 | `retry` | `0` | retries after a failure: a count (300 ms × 2ⁿ backoff), or `{ count, delay }` (delay × 2ⁿ) |

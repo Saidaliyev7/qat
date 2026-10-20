@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { branch, component, effect, provide, render, root, signal, template } from 'qat'
+import { branch, component, effect, provide, render, root, signal, template, untrack } from 'qat'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createCache, createLoad, invalidate, keyOf, LoadCache, pending, prefetch } from '../src'
 
@@ -206,6 +206,115 @@ describe('createLoad', () => {
     })
     await flush()
     expect(fn).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('reactive keys (D161): a change re-keys the entry and refetches', () => {
+  /** a loader whose requests stay open until the test settles them */
+  const requests = () => {
+    const calls: { arg: unknown; signal: AbortSignal; resolve: (v: unknown) => void }[] = []
+    const fn = (arg: () => unknown) => ({ signal: s }: { signal: AbortSignal }) => new Promise((resolve) => calls.push({ arg: arg(), signal: s, resolve }))
+    return { calls, fn }
+  }
+  /** the data cached under `key`, read by a fresh load that must not request (stale: Infinity) */
+  const cached = (cache: any, key: unknown) => {
+    const spy = vi.fn(async () => 'requested')
+    let r: any
+    root(() => {
+      provide(LoadCache, cache)
+      r = createLoad(spy, { key, stale: Infinity })
+    })
+    return [r.data(), spy.mock.calls.length]
+  }
+  for (const [kind, makeKey] of [
+    ['an array key with a signal entry', (page: any) => ['page', page]],
+    ['a function key', (page: any) => () => ['page', page()]],
+  ] as const)
+    describe(kind, () => {
+      it('exactly one refetch per key change; the previous request is aborted', async () => {
+        const cache = createCache()
+        const page = signal(1)
+        const { calls, fn } = requests()
+        let r: any
+        root(() => {
+          provide(LoadCache, cache)
+          // (the loader reads the page untracked: the refetch comes from the key alone)
+          r = createLoad(fn(() => untrack(page)), { key: makeKey(page) })
+        })
+        expect(calls.map((c) => c.arg)).toEqual([1])
+        page.set(2)
+        await flush()
+        expect(calls.map((c) => c.arg)).toEqual([1, 2]) // one refetch
+        expect(calls.map((c) => c.signal.aborted)).toEqual([true, false]) // the superseded request is aborted
+        page.set(3)
+        await flush()
+        expect(calls.map((c) => c.arg)).toEqual([1, 2, 3])
+        expect(calls.map((c) => c.signal.aborted)).toEqual([true, true, false])
+        calls[0].resolve('late') // an aborted request's answer is ignored
+        calls[2].resolve('p3')
+        await flush()
+        expect(r.data()).toBe('p3')
+      })
+      it('a loader reading the same signal still refetches once, not twice', async () => {
+        const page = signal(1)
+        const { calls, fn } = requests()
+        root(() => void createLoad(fn(page), { key: makeKey(page), dedupe: false }))
+        page.set(2)
+        await flush()
+        expect(calls.map((c) => c.arg)).toEqual([1, 2])
+      })
+      it('the entry under the old key is untouched; the new key gets its own entry', async () => {
+        const cache = createCache()
+        const page = signal(1)
+        const { calls, fn } = requests()
+        let r: any
+        root(() => {
+          provide(LoadCache, cache)
+          r = createLoad(fn(page), { key: makeKey(page) })
+        })
+        calls[0].resolve('p1')
+        await flush()
+        page.set(2)
+        expect(r.data()).toBe(undefined) // the new entry: nothing yet, not the old key's data
+        calls[1].resolve('p2')
+        await flush()
+        expect(r.data()).toBe('p2')
+        expect(cache.size).toBe(2)
+        expect(cached(cache, ['page', 1])).toEqual(['p1', 0]) // the old entry still holds its own data
+        expect(cached(cache, ['page', 2])).toEqual(['p2', 0])
+      })
+      it('two loads sharing the key share one request after a change (dedupe)', async () => {
+        const cache = createCache()
+        const page = signal(1)
+        const { calls, fn } = requests()
+        let a: any, b: any
+        root(() => {
+          provide(LoadCache, cache)
+          a = createLoad(fn(page), { key: makeKey(page) })
+          b = createLoad(fn(page), { key: makeKey(page) })
+        })
+        expect(calls.map((c) => c.arg)).toEqual([1])
+        page.set(2)
+        await flush()
+        expect(calls.map((c) => c.arg)).toEqual([1, 2]) // one request for both
+        expect(calls[0].signal.aborted).toBe(true) // its last subscribers moved away
+        calls[1].resolve('p2')
+        await flush()
+        expect([a.data(), b.data()]).toEqual(['p2', 'p2'])
+      })
+    })
+  it('keyOf reads a signal anywhere in the key as its value', () => {
+    expect(keyOf(['u', signal(1), { id: signal('a') }])).toBe(keyOf(['u', 1, { id: 'a' }]))
+  })
+  it('a signal entry is tracked from a plain array key (the plain-JS API)', async () => {
+    const id = signal(1)
+    const fn = vi.fn(async () => 'u' + untrack(id))
+    let r: any
+    root(() => void (r = createLoad(fn, { key: ['user-' + Math.random(), id] })))
+    await flush()
+    id.set(2)
+    await flush()
+    expect([fn.mock.calls.length, r.data()]).toEqual([2, 'u2'])
   })
 })
 

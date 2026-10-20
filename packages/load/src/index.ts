@@ -9,10 +9,13 @@
  * while it revalidates, and `mutate` updates every subscriber. The cache is per root via
  * `provide(LoadCache, createCache())` (one `inject` per load), global by default.
  */
-import { type Signal, batch, effect, inject, onCleanup, provide, signal, untrack } from 'qat'
+import { type Signal, batch, effect, inject, onCleanup, provide, signal, u, untrack } from 'qat'
 
 export interface LoadOptions {
-  /** cache key; a function is read reactively (the load refetches when it changes) */
+  /**
+   * cache key, read reactively: a function is called, and signals in it are read as values (in an
+   * array or object too). When it changes, the load moves to the new key's entry and fetches.
+   */
   key?: unknown
   /** ms during which cached data is fresh (no request); default 0 */
   stale?: number
@@ -73,9 +76,9 @@ if (import.meta.env?.DEV && (globalThis as any).__qat_dev)
 
 const entry = (): Entry => ({ _data: signal(undefined), _error: signal(undefined), _loading: signal(false), _time: 0, _subs: new Set() })
 
-/** structural key: JSON with object keys sorted */
+/** structural key: JSON with object keys sorted; a signal anywhere in it counts as its value (and is tracked) */
 export const keyOf = (key: unknown): string =>
-  JSON.stringify(key, (_, v) => (v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v))
+  JSON.stringify(key, (_, v) => ((v = u(v)), v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v))
 
 /** start a request into `e` (aborting the previous one); `force`: loading even with data (reload) */
 function run(e: Entry, fn: (ctx: LoadContext) => unknown, retry: LoadOptions['retry'], attempt = 0, force?: boolean) {
@@ -120,7 +123,9 @@ export function createLoad<T>(fn: (ctx: LoadContext) => T | Promise<T>, options:
     held = null
   }
   effect(() => {
-    const k = typeof options.key === 'function' ? (options.key as () => unknown)() : options.key
+    // (a function key, a signal, or the compiler's getter around an expression key: called until a value)
+    let k = options.key
+    while (typeof k === 'function') k = k()
     const id = k === undefined ? null : keyOf(k)
     let e = id === null ? untrack(current) : cache.get(id)
     if (!e) cache.set(id!, (e = entry()))

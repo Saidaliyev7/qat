@@ -1650,3 +1650,24 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     `docs.yml` runs it before the build. The e2e `ready()` in `site.spec.js` waits for
     `networkidle`, because the prerendered copy alone matched it, and the layout-persistence test
     failed about 1 run in 5, before this change as well.
+
+## 2026-10-20 · Phase 7 carry-over (source: the owner's Phase 7 message; closes the D157 open items)
+
+- **D161 — A `load` key is reactive.** The key is a derived value: a change moves the load to the
+  new key's entry and fetches once.
+  - **Compiler (`.qx`):** the `key` of `load(fn, { key })` is a reactive region under B1, like
+    `fn` (locals read as `x()`, any other identifier through `u(x)`). A function key stays as
+    written. Any other key but a literal becomes a getter: `{ key: ['reviews', id] }` →
+    `{ key: () => ['reviews', props.id] }`, and `{ key }` → `{ key: () => key() }`. Before, the
+    array was evaluated once at setup: a prop was frozen there (the entry never changed while
+    `fn` refetched into it), and an imported signal became `null` in the JSON. `.tsx` is
+    unchanged (its reads are explicit).
+  - **Runtime (`@qat/load`):** the key is called until it is not a function (a function key, a
+    signal, the compiler's getter), and `keyOf` reads a signal anywhere in the key as its value,
+    so `createLoad(fn, { key: ['user', id] })` with a signal `id` is reactive from plain JS too.
+  - **Semantics, as tested:** exactly one refetch per key change (also when `fn` reads the same
+    signal); the superseded request is aborted once its last subscriber leaves; the old key's
+    entry keeps its data; the new key gets its own entry; loads sharing the new key share one
+    request (dedupe). The `docs/load.md` example `key: ['reviews', id]` now works as written.
+  - **Cost:** @qat/load 1,182 → 1,193 B (limit 1.5 kB). No other runtime byte changed; the
+    js-framework-benchmark compiled output is byte-identical (it uses no `load`).

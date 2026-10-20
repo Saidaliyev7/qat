@@ -206,6 +206,8 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     return 'nested'
   }
   const insideComponent = (n: Node): ComponentInfo | null => componentOf(n)
+  /** shorthand `{ key }` options this file rewrote to `key: () => …` (their reads must not expand the shorthand again) */
+  const rekeyed = new Set<Node>()
 
   walk(ctx.program, (n) => {
     if (n.type !== 'VariableDeclaration') return
@@ -273,6 +275,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       b.role = { type: 'load' }
       const createLoad = ctx.use(ENTRY.load, 'createLoad')
       p.replace(call.callee, createLoad)
+      if (!tsx) reactiveKey(loadKey(call))
     } else if (name === 'emits') {
       const events = emitsType(call)
       b.role = { type: 'emit', events }
@@ -283,6 +286,26 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
         p.replace(call, `(type, args, options) => ${props}['on:' + type]?.apply(options, args)`)
       }
     }
+  }
+
+  /**
+   * `.qx` (D161): `load`'s `key` is a derived value. A function key is a reactive region as it is
+   * written; any other expression but a literal becomes a getter (`key: ['user', id]` →
+   * `key: () => ['user', props.id]`), which the load reads in its effect: a change re-keys and refetches.
+   */
+  function reactiveKey(prop: Node | null) {
+    if (!prop) return
+    const v = prop.value as Node
+    const e = unparenNode(v)
+    if (FN.has(e.type) || isPrimitiveLiteral(e)) return
+    const wrap = v.type === 'ObjectExpression' || v.type === 'SequenceExpression'
+    if (prop.shorthand) rekeyed.add(prop)
+    p.replace(prop, (pr) => [
+      ...(prop.shorthand ? [gen('key: ', prop.start)] : pr.slice(prop.start, v.start, prop)),
+      gen(wrap ? '() => (' : '() => ', v.start),
+      ...pr.print(v),
+      ...(wrap ? [gen(')', v.end)] : []),
+    ])
   }
 
   function emitsType(call: Node): Map<string, boolean> | null {
@@ -451,8 +474,12 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     else if (n.type === 'QxSwitch') regions.push([n.discriminant.start, n.discriminant.end])
     // (the first argument: derived's expression, effect's function, watch's source, load's function —
     // a load refetches when what its function reads changes, so `page` there is read as its value)
-    else if (n.type === 'CallExpression' && n.arguments[0] && REACTIVE_ARG.has(macroName(n.callee) ?? ''))
+    else if (n.type === 'CallExpression' && n.arguments[0] && REACTIVE_ARG.has(macroName(n.callee) ?? '')) {
       regions.push([n.arguments[0].start, n.arguments[0].end])
+      // (load's `key`, a function or the getter the compiler makes of it, D161)
+      const key = macroName(n.callee) === 'load' ? loadKey(n) : null
+      if (key) regions.push([key.value.start, key.value.end])
+    }
   })
   const regionOf = (id: Node) => regions.find(([a, b]) => id.start >= a && id.end <= b)
   const reactive = (id: Node) => !!regionOf(id)
@@ -520,7 +547,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
   function wrapU(id: Node, par: Node | null) {
     ctx.wrapped.add(id)
     const u = ctx.core('u')
-    if (par?.type === 'Property' && par.shorthand && p.parentOf(par)?.type === 'ObjectExpression') p.replace(par, `${id.name}: ${u}(${id.name})`)
+    if (par?.type === 'Property' && par.shorthand && !rekeyed.has(par) && p.parentOf(par)?.type === 'ObjectExpression') p.replace(par, `${id.name}: ${u}(${id.name})`)
     else p.replace(id, `${u}(${id.name})`)
   }
 
@@ -569,7 +596,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       return
     }
     const read = () => ctx.read(b)
-    if (par?.type === 'Property' && par.shorthand && p.parentOf(par)?.type === 'ObjectExpression') p.replace(par, () => [gen(`${id.name}: ${read()}`, par.start)])
+    if (par?.type === 'Property' && par.shorthand && !rekeyed.has(par) && p.parentOf(par)?.type === 'ObjectExpression') p.replace(par, () => [gen(`${id.name}: ${read()}`, par.start)])
     else p.replace(id, () => [gen(read(), id.start)])
   }
 
@@ -660,6 +687,12 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
   function stripTypeArgs(call: Node) {
     if (call.typeArguments) p.replace(call.typeArguments, '')
   }
+}
+
+/** the `key` property of a `load(fn, { key })` call written as an object literal */
+const loadKey = (call: Node): Node | null => {
+  const o = call.arguments[1] as Node | undefined
+  return o?.type === 'ObjectExpression' ? (o.properties.find((x: Node) => x.type === 'Property' && !x.computed && keyName(x) === 'key') ?? null) : null
 }
 
 const unparenNode = (e: Node): Node => (e.type === 'ParenthesizedExpression' || e.type === 'TSAsExpression' || e.type === 'TSSatisfiesExpression' ? unparenNode(e.expression) : e)
