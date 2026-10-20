@@ -845,6 +845,13 @@ function stripTypes(ctx: Ctx, p: Printer) {
       return false
     }
     if (n.type === 'ExportAllDeclaration' && n.exportKind === 'type') return void p.replace(n, '')
+    // a `this` parameter (`function f(this: Window, e)`) is a type only: it goes, with its comma
+    // (the printer resumes copying at a replaced node's end), so the output needs no stripper (Node 22.12)
+    if (n.type === 'Identifier' && n.name === 'this' && par?.params?.[0] === n) {
+      if (par.params[1]) n.end = par.params[1].start
+      p.replace(n, '')
+      return false
+    }
     if (n.type === 'Identifier' && (n.typeAnnotation || n.optional) && par && !(par.type === 'MemberExpression' || par.type === 'Property' && par.key === n)) {
       if (!p.hasReplacement(n) && ctx.info.decls.has(n)) p.replace(n, n.name)
       else if (n.typeAnnotation && !p.hasReplacement(n)) p.replace(n.typeAnnotation, '')

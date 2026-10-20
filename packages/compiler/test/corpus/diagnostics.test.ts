@@ -1,9 +1,12 @@
 // Corpus: diagnostics — reserved names (B5), lints (B9, B4), placement, TS, setup rules, JSON shape.
+import * as nodeModule from 'node:module'
 import { describe, expect, it } from 'vitest'
 import { RESERVED, toJSON } from '../../src/index'
 import { codes, qx } from '../harness'
 
 const first = (src: string, options?: object) => qx(src, options).diagnostics[0]
+/** Node's own TypeScript stripper, the compiler's safety net (Node ≥ 22.13; not on 22.12, D117) */
+const stripper = typeof (nodeModule as { stripTypeScriptTypes?: unknown }).stripTypeScriptTypes === 'function'
 
 describe('reserved identifiers (B5)', () => {
   it('the list is exported', () => {
@@ -119,8 +122,18 @@ describe('TypeScript', () => {
     for (const ts of ['interface', 'type U', '<X>', ': X', ' as any', 'satisfies', ': number', 'import type', 'type B', 'p?']) expect(r.code).not.toContain(ts)
     expect(r.code).toContain("import { a } from './m'")
   })
-  it('class field modifiers are erased by the safety net', () => {
+  it('a `this` parameter is erased with its comma (no safety net needed)', () => {
+    const r = qx(`function f(this: Window, e: Event) {}\nfunction g(this: Window) {}\nconst o = { m(this: any, a: number) { return a } }`)
+    expect(r.errors).toEqual([])
+    expect(r.code).toContain('function f(e) {}')
+    expect(r.code).toContain('function g() {}')
+    expect(r.code).toContain('m(a) {')
+  })
+  it.skipIf(!stripper)('class field modifiers are erased by the safety net', () => {
     expect(qx(`class K { private x = 1; readonly y: string = ''; protected z?: number }`).errors).toEqual([])
+  })
+  it.skipIf(stripper)('without the safety net (Node 22.12), what the compiler does not erase is reported, not miscompiled', () => {
+    expect(codes(`class K { private x = 1 }`)).toContain('QX-TS-UNSUPPORTED')
   })
 })
 
