@@ -95,21 +95,25 @@ when nothing else is using the CPU.
 On an **idle** machine, with Google Chrome installed, from the repo root:
 
 ```sh
-nvm use 24                                  # Node ≥ 24.15 (or ≥ 22.22.3)
-node benchmarks/official/run.mjs            # clone, install, build all six, run, table
+bash benchmarks/official/run.sh               # clone, install, build all six, run, table
 ```
 
+`run.sh` runs `run.mjs` with Node 24 through nvm when nvm is installed; without nvm, run
+`node benchmarks/official/run.mjs` with Node ≥ 24.15 (or ≥ 22.22.3). Both take the same options.
+
 This clones the harness at the pinned commit into `$TMPDIR/qat-jfb-3ab4ceaf` (`--dir` to choose),
-installs it, builds all six, runs the benchmark and writes the table. Expect about 40–60 minutes on
-the machine above (the estimate is in the report of the smoke run; the bench step prints its
-duration and the JSON records it). Useful options:
+installs it, builds all six, runs the benchmark and writes the table. Expect about 35–45 minutes on
+the machine above: setup (clone, installs, seven builds) a few minutes, the bench step about 30
+(estimated from the smoke run: 8.4 min at 1 iteration, of which memory is ~5 min and does not
+grow; each further CPU iteration costs ~1.3 s per framework and row). The bench step prints its
+duration and the JSON records it. Useful options:
 
 ```sh
-node benchmarks/official/run.mjs --smoke                 # 1 iteration: proves the pipeline
-node benchmarks/official/run.mjs --skip-install          # reuse an installed checkout
-node benchmarks/official/run.mjs --benchmark 01_,07_     # a subset of rows
-node benchmarks/official/run.mjs --table-only            # recompute the table from existing results
-node benchmarks/official/run.mjs --headed                # a visible window, like the official runs
+bash benchmarks/official/run.sh --smoke                 # 1 iteration: proves the pipeline
+bash benchmarks/official/run.sh --skip-install          # reuse an installed checkout
+bash benchmarks/official/run.sh --benchmark 01_,07_     # a subset of rows
+bash benchmarks/official/run.sh --table-only            # recompute the table from existing results
+bash benchmarks/official/run.sh --headed                # a visible window, like the official runs
 ```
 
 The official results table of the run: `http://localhost:8080/webdriver-ts-results/dist/index.html`
@@ -139,6 +143,12 @@ while the harness server runs (`cd <harness> && npm start`).
 - Memory and size are 1 sample each (the harness defaults).
 - `relative-assets.mjs` exists because `qat compress` has no base-path option: it assumes the app
   is served at the origin's root.
+- `qat check` is not run on this copy of the app (it has no node_modules or bootstrap stylesheet
+  outside the harness); the same source is checked in the CI bench job
+  (`benchmarks/js-framework-benchmark/src/qat-qx`). The harness's own `isKeyed` check (keyed
+  behaviour and HTML identical to vanillajs) runs before every bench.
+- `results/smoke-2026-10-20.{md,json}` is a 1-iteration smoke run on a busy machine (load average
+  ~10): it proves the pipeline and is not a result.
 - The harness's root `npm ci` fails on an upstream peer conflict in its lint devDependencies
   (eslint 10 vs. eslint-plugin-react); `run.mjs` uses `--legacy-peer-deps` there. It does not touch
   any framework's install.

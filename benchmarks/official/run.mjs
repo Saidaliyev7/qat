@@ -2,8 +2,8 @@
 // Reproduces the measured run of the OFFICIAL js-framework-benchmark (krausest) for Qat, SolidJS,
 // Svelte 5, Vue, React and Angular, all keyed, on this machine. See METHOD.md.
 //
-//   node benchmarks/official/run.mjs            the measured run (harness default iterations)
-//   node benchmarks/official/run.mjs --smoke    1 iteration per benchmark: proves the pipeline
+//   bash benchmarks/official/run.sh             the measured run (Node 24 via nvm; or node run.mjs) (harness default iterations)
+//   bash benchmarks/official/run.sh --smoke     1 iteration per benchmark: proves the pipeline
 //
 // Steps: clone the harness at the pinned commit → install it → build Qat (pnpm build, pnpm pack,
 // npm install of the tarballs, `qat compress`) and the 5 reference implementations (npm ci,
