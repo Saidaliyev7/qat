@@ -1,0 +1,412 @@
+// Corpus: render modes (additions §6.2.0, §4.2) — the server/client boundary as compile errors in
+// `qat check`. A compile-error matrix (each rule × each mode × the allowed and the forbidden place),
+// then the places one by one, the .tsx surface, suppression and the fix-its.
+import { describe, expect, it } from 'vitest'
+import { type Diagnostic, check, compile, compileRoutes } from '../../src/index'
+
+const MODES = ['client', 'server', 'static', 'island'] as const
+type Mode = (typeof MODES)[number]
+
+/** a table with one layout and one page: `page('./pages/home.qx', { mode })` */
+const table = (mode: string | null, extra = '') => `import { router, page, layout } from '@qat/router'
+export default router({
+  '/': layout('./layouts/shell.qx', {
+    '/': page('./pages/home.qx'${mode ? `, { mode: '${mode}' }` : ''}),${extra}
+  }),
+})
+`
+const SHELL = `export default function Shell({ children }) { return <main>{children}</main> }`
+const ENV = { public: ['MODE', 'DEV', 'PROD', 'PUBLIC_API'], private: ['API_SECRET'] }
+
+/** check an app: `files` are compiled (.qx/.tsx), `modules` are the rest (.js/.ts) */
+function app(mode: string | null, files: Record<string, string>, modules: Record<string, string> = {}, routes = table(mode)): Diagnostic[] {
+  return check({ 'src/layouts/shell.qx': SHELL, ...prefix(files) }, { modules: { 'src/routes.js': routes, ...prefix(modules) }, env: ENV })
+}
+const prefix = (o: Record<string, string>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k.startsWith('src/') ? k : 'src/' + k, v]))
+const codes = (ds: Diagnostic[]) => ds.map((d) => d.code)
+const errors = (ds: Diagnostic[], code: string) => ds.filter((d) => d.code === code && d.severity === 'error')
+
+// ---------------------------------------------------------------- the matrix
+interface Rule {
+  code: string
+  /** the modes where the forbidden place is an error */
+  errorIn: Mode[]
+  forbidden: () => [Record<string, string>, Record<string, string>?]
+  allowed: () => [Record<string, string>, Record<string, string>?]
+}
+const RULES: Record<string, Rule> = {
+  '1. DOM APIs in server code': {
+    code: 'QX-SERVER-DOM',
+    errorIn: ['server', 'static', 'island'],
+    // a load function runs on the server
+    forbidden: () => [{ 'pages/home.qx': `export default function Home() {\n  let r = load(() => fetch('/api/items?w=' + window.innerWidth).then((x) => x.json()))\n  return <p>{r.data}</p>\n}` }],
+    // mount, effect and handlers run in the browser
+    allowed: () => [
+      {
+        'pages/home.qx': `export default function Home() {\n  let w = state(0)\n  mount(() => { w = window.innerWidth })\n  effect(() => { document.title = String(w) })\n  return <button on:click={() => localStorage.clear()}>{w}</button>\n}`,
+      },
+    ],
+  },
+  '2. interactive components on non-island server routes': {
+    code: 'QX-SERVER-INTERACTIVE',
+    errorIn: ['server', 'static'],
+    forbidden: () => [
+      {
+        'pages/home.qx': `import Likes from '../components/likes.qx'\nexport default function Home() { return <Likes /> }`,
+        'components/likes.qx': `export default function Likes() {\n  let n = state(0)\n  return <button on:click={() => n++}>{n}</button>\n}`,
+      },
+    ],
+    allowed: () => [
+      {
+        'pages/home.qx': `import Badge from '../components/badge.qx'\nexport default function Home() { return <Badge label="new" /> }`,
+        'components/badge.qx': `export default function Badge({ label }) { return <span class="badge">{label}</span> }`,
+      },
+    ],
+  },
+  '3. private env in client code': {
+    code: 'QX-ENV-PRIVATE',
+    // every route module reaches the browser bundle (compress inlines the value): every mode
+    errorIn: ['client', 'server', 'static', 'island'],
+    forbidden: () => [{ 'pages/home.qx': `export default function Home() {\n  let r = load(() => fetch(import.meta.env.API_SECRET))\n  return <p>{r.data}</p>\n}` }],
+    allowed: () => [{ 'pages/home.qx': `export default function Home() {\n  let r = load(() => fetch(import.meta.env.PUBLIC_API))\n  return <p>{r.data}</p>\n}` }],
+  },
+  '4. global state on the server': {
+    code: 'QX-SERVER-GLOBAL',
+    errorIn: ['server', 'static', 'island'],
+    forbidden: () => [
+      { 'pages/home.qx': `import { cart } from '../stores/cart.js'\nexport default function Home() { return <p>{cart.items.length}</p> }` },
+      { 'stores/cart.js': `import { store } from '@qat/store'\nexport const cart = store({ state: { items: [] } })\n` },
+    ],
+    // store.scoped + provide/inject: one instance per render
+    allowed: () => [
+      { 'pages/home.qx': `import { Cart, makeCart } from '../stores/cart.js'\nexport default function Home() {\n  provide(Cart, makeCart)\n  let cart = inject(Cart)\n  return <p>{cart.items.length}</p>\n}` },
+      { 'stores/cart.js': `import { store } from '@qat/store'\nexport const Cart = Symbol('cart')\nexport const makeCart = store.scoped({ state: { items: [] } })\n` },
+    ],
+  },
+  '5. user data in a static fragment': {
+    code: 'QX-CACHE-LEAK',
+    errorIn: ['server', 'static', 'island'],
+    forbidden: () => [
+      {
+        'pages/home.qx': `export default function Home() {\n  let me = load(() => fetch('/api/me').then((r) => r.json()), { cache: 'user' })\n  let deals = load(() => fetch('/api/deals?for=' + me.data?.id).then((r) => r.json()), { cache: 'static' })\n  return <p>{deals.data}</p>\n}`,
+      },
+    ],
+    // user data into a user load, public data into a static one
+    allowed: () => [
+      {
+        'pages/home.qx': `export default function Home() {\n  let me = load(() => fetch('/api/me').then((r) => r.json()), { cache: 'user' })\n  let mine = load(() => fetch('/api/orders?for=' + me.data?.id).then((r) => r.json()), { cache: 'user' })\n  let deals = load(() => fetch('/api/deals').then((r) => r.json()), { cache: 'static' })\n  return <p>{mine.data}{deals.data}</p>\n}`,
+      },
+    ],
+  },
+}
+
+describe('the compile-error matrix: each rule × {client, server, static, island} × {allowed, forbidden}', () => {
+  for (const [name, rule] of Object.entries(RULES))
+    describe(name, () => {
+      for (const mode of MODES) {
+        it(`${mode}: the forbidden place ${rule.errorIn.includes(mode) ? 'is an error' : 'is allowed'}`, () => {
+          const [files, modules] = rule.forbidden()
+          const ds = app(mode, files, modules)
+          expect(errors(ds, rule.code).length, codes(ds).join(', ')).toBe(rule.errorIn.includes(mode) ? 1 : 0)
+          // (each forbidden place breaks this rule only)
+          expect(codes(ds.filter((d) => d.code !== rule.code))).toEqual([])
+        })
+        it(`${mode}: the allowed place is allowed`, () => {
+          const [files, modules] = rule.allowed()
+          const ds = app(mode, files, modules)
+          expect(errors(ds, rule.code), codes(ds).join(', ')).toEqual([])
+        })
+      }
+    })
+})
+
+// ---------------------------------------------------------------- 1. QX-SERVER-DOM, place by place
+describe('QX-SERVER-DOM: what runs on the server', () => {
+  const dom = (files: Record<string, string>, modules: Record<string, string> = {}, mode = 'server', routes?: string) => errors(app(mode, files, modules, routes ?? table(mode)), 'QX-SERVER-DOM')
+  const home = (body: string, jsx = '<p/>') => ({ 'pages/home.qx': `export default function Home() {\n${body}\nreturn ${jsx}\n}` })
+
+  it('a statement in setup, with a fix-it that moves it into mount', () => {
+    const [d] = dom(home(`document.title = 'Home'`))
+    expect(d.message).toBe("`document` is a browser API, and the setup of <Home> runs on the server on the server route `/`: move it into mount(), effect() or an event handler")
+    expect([d.file, d.line, d.col]).toEqual(['src/pages/home.qx', 2, 1])
+    expect(d.fix!.edits[0].text).toBe("mount(() => {\n  document.title = 'Home'\n})")
+  })
+  it('a value in setup (no fix-it: it is not a statement of its own)', () => {
+    const [d] = dom(home(`let wide = state(innerWidth > 800)`, '<p>{wide}</p>'))
+    expect(d.message).toContain('`innerWidth`')
+    expect(d.fix).toBeUndefined()
+  })
+  it('the markup: a text expression, an attribute, a block head', () => {
+    expect(dom(home('', '<p>{location.pathname}</p>')).map((d) => d.message)).toEqual([expect.stringContaining('the markup of <Home>')])
+    expect(dom(home('', '<a href={location.href}>x</a>'))).toHaveLength(1)
+    expect(dom(home('', '<div>{if (matchMedia("(min-width: 1px)").matches)}<p/>{/if}</div>'))).toHaveLength(1)
+  })
+  it('a render function and an array callback run on the spot', () => {
+    expect(dom(home('let xs = state([1])', '<ul>{for (const x of xs)}<li>{x * devicePixelRatio}</li>{/for}</ul>'))).toHaveLength(1)
+    expect(dom(home('const ys = [1].map((x) => x * scrollY)', '<p>{ys}</p>'))).toHaveLength(1)
+  })
+  it("a load's function and its key", () => {
+    expect(dom(home(`let r = load(() => fetch('/x', { headers: { lang: navigator.language } }))`, '<p>{r.data}</p>'))).toHaveLength(1)
+    expect(dom(home(`let r = load(() => fetch('/x'), { key: ['x', sessionStorage.getItem('k')] })`, '<p>{r.data}</p>'))).toHaveLength(1)
+  })
+  it('module code of a file the route imports (a plain module too)', () => {
+    const files = { 'pages/home.qx': `import { theme } from '../theme.js'\nexport default function Home() { return <p>{theme}</p> }` }
+    const [d] = dom(files, { 'theme.js': `export const theme = localStorage.getItem('theme') ?? 'light'\n` })
+    expect([d.file, d.line]).toEqual(['src/theme.js', 1])
+    expect(d.message).toContain("this module's top-level code")
+  })
+  it('static(…) is evaluated at build time', () => {
+    expect(dom(home('const built = static(() => document.lastModified)', '<p>{built}</p>'), {}, 'static')).toHaveLength(1)
+  })
+  it("the route's own load, its layout's load and the guard around it, in the route table", () => {
+    const routes = `import { router, page, layout, guard } from '@qat/router'
+function loadHome() { return fetch('/x?ref=' + document.referrer) }
+export default router({
+  '/': layout('./layouts/shell.qx', {
+    '/': page('./pages/home.qx', { mode: 'server', load: loadHome }),
+    '/a': guard(() => localStorage.getItem('ok') === '1', page('./pages/home.qx', { mode: 'server' })),
+    '/b': page('./pages/home.qx', { mode: 'server', load: () => fetch(location.href) }),
+    '/c': page('./pages/home.qx', { load: () => fetch(history.length + '') }),
+  }, { load: () => fetch('/user?w=' + screen.width) }),
+})
+`
+    const ds = dom(home(''), {}, 'server', routes)
+    expect(ds.map((d) => d.message.split('`')[1])).toEqual(['document', 'localStorage', 'location', 'screen'])
+    // (`/c` is a client route: its load runs in the browser)
+    expect(ds.every((d) => d.file === 'src/routes.js' && d.message.includes("the route's load or guard"))).toBe(true)
+  })
+  it('a layout of a server route is rendered on the server too', () => {
+    const ds = check({ 'src/layouts/shell.qx': `export default function Shell({ children }) {\n  const w = window.innerWidth\n  return <main>{children}</main>\n}`, ...prefix(home('')) }, { modules: { 'src/routes.js': table('server') } })
+    expect(errors(ds, 'QX-SERVER-DOM').map((d) => d.file)).toEqual(['src/layouts/shell.qx'])
+  })
+  it('client-only places: mount, unmount, idle, effect, the watch callback, on:, a function only defined', () => {
+    const body = `let n = state(0)
+mount(() => document.body.classList.add('x'))
+unmount(() => document.body.classList.remove('x'))
+idle(() => localStorage.setItem('seen', '1'))
+effect(() => { document.title = String(n) })
+watch(n, (now) => history.replaceState(null, '', '?n=' + now))
+const share = () => navigator.share({ url: location.href })`
+    expect(dom(home(body, '<button on:click={share}>{n}</button>'), {}, 'island')).toEqual([])
+  })
+  it("watch's source runs at setup", () => expect(dom(home(`watch(innerWidth, () => {})`))).toHaveLength(1))
+  it('code under a typeof guard', () => {
+    expect(dom(home(`if (typeof window !== 'undefined') window.scrollTo(0, 0)`))).toEqual([])
+    expect(dom(home(`const w = typeof window === 'undefined' ? 0 : window.innerWidth`, '<p>{w}</p>'))).toEqual([])
+    expect(dom(home(`const ok = typeof document !== 'undefined' && document.hidden`, '<p>{ok}</p>'))).toEqual([])
+    expect(dom(home(`if (typeof window === 'undefined') {} else { document.title = 'x' }`))).toEqual([])
+  })
+  it('globalThis.localStorage and self.document', () => expect(dom(home(`const t = globalThis.localStorage.getItem('t') + self.document.title`, '<p>{t}</p>'))).toHaveLength(2))
+  it('a local named like a global is not the global', () => expect(dom(home(`const location = { pathname: '/' }`, '<p>{location.pathname}</p>'))).toEqual([]))
+  it("a cache: 'user' load runs in the browser on a static route, on the server on a server route", () => {
+    const files = home(`let me = load(() => fetch('/me?tz=' + Intl.DateTimeFormat().resolvedOptions().timeZone + navigator.language), { cache: 'user' })`, '<p>{me.data}</p>')
+    expect(dom(files, {}, 'static')).toEqual([])
+    expect(dom(files, {}, 'server')).toHaveLength(1)
+    expect(dom(files, {}, 'island')).toHaveLength(1)
+    // (`then: 'user'` renders a public value on the server first: it runs there)
+    expect(dom(home(`let p = load(() => fetch('/p?l=' + navigator.language), { cache: 'static', then: 'user' })`, '<p>{p.data}</p>'), {}, 'static')).toHaveLength(1)
+  })
+  it('a module only a client route reaches is not checked', () => {
+    const routes = `import { router, page } from '@qat/router'\nexport default router({ '/': page('./pages/home.qx', { mode: 'server' }), '/app': page('./pages/app.qx') })\n`
+    const ds = check({ 'src/pages/home.qx': `export default function Home() { return <p/> }`, 'src/pages/app.qx': `export default function App() {\n  document.title = 'App'\n  return <p/>\n}` }, { modules: { 'src/routes.js': routes } })
+    expect(codes(ds)).toEqual([])
+  })
+  it('one report per place, naming the first server route that reaches it', () => {
+    const routes = `import { router, page } from '@qat/router'\nexport default router({ '/a': page('./pages/home.qx', { mode: 'server' }), '/b': page('./pages/home.qx', { mode: 'static' }) })\n`
+    const ds = check(prefix(home(`document.title = 'x'`)), { modules: { 'src/routes.js': routes } })
+    expect(errors(ds, 'QX-SERVER-DOM').map((d) => d.message.match(/route `[^`]+`/)![0])).toEqual(['route `/a`'])
+  })
+})
+
+// ---------------------------------------------------------------- 2. QX-SERVER-INTERACTIVE
+describe('QX-SERVER-INTERACTIVE', () => {
+  const likes = `export default function Likes() {\n  let n = state(0)\n  return <button on:click={() => n++}>{n}</button>\n}`
+  it('names the component and the route, at the route mode, with `island` as the fix-it', () => {
+    const ds = app('server', { 'pages/home.qx': `import Likes from '../components/likes.qx'\nexport default function Home() { return <Likes /> }`, 'components/likes.qx': likes })
+    const [d] = errors(ds, 'QX-SERVER-INTERACTIVE')
+    expect(d.message).toBe("<Likes> is interactive (on:click, src/components/likes.qx:3) and is rendered by the server route `/`, which sends it no code: make the route an island, mode: 'island'")
+    expect([d.file, d.line, d.col]).toEqual(['src/routes.js', 4, 42])
+    expect(d.fix!.edits[0].text).toBe("'island'")
+  })
+  it('bind:, mount and idle are interactive too; effect alone is not', () => {
+    const one = (body: string, jsx: string) => errors(app('static', { 'pages/home.qx': `export default function Home() {\n${body}\nreturn ${jsx}\n}` }), 'QX-SERVER-INTERACTIVE').map((d) => d.message.match(/\(([^,]+),/)![1])
+    expect(one(`let q = state('')`, '<input bind:value={q} />')).toEqual(['bind:value'])
+    expect(one(`mount(() => {})`, '<p/>')).toEqual(['mount()'])
+    expect(one(`idle(() => {})`, '<p/>')).toEqual(['idle()'])
+    expect(one(`let n = state(0)\neffect(() => console.log(n))`, '<p>{n}</p>')).toEqual([])
+  })
+  it('an interactive layout of a server route', () => {
+    const ds = check({ 'src/layouts/shell.qx': `export default function Shell({ children }) { let open = state(false); return <main on:click={() => (open = !open)}>{children}</main> }`, 'src/pages/home.qx': `export default function Home() { return <p/> }` }, { modules: { 'src/routes.js': table('server') } })
+    expect(errors(ds, 'QX-SERVER-INTERACTIVE').map((d) => d.message.slice(0, 7))).toEqual(['<Shell>'])
+  })
+  it('through a re-exporting plain module, and one report per component', () => {
+    const ds = app('server', { 'pages/home.qx': `import { Likes } from '../components/index.js'\nexport default function Home() { return <div><Likes /><Likes /></div> }`, 'components/likes.qx': likes.replace('export default function', 'export function') }, { 'components/index.js': `export { Likes } from './likes.qx'\n` })
+    expect(errors(ds, 'QX-SERVER-INTERACTIVE')).toHaveLength(1)
+  })
+  it('a type-only import is not a dependency', () => {
+    const ds = app('server', { 'pages/home.qx': `import type { Props } from '../components/likes.qx'\nexport default function Home() { return <p/> }`, 'components/likes.qx': likes })
+    expect(errors(ds, 'QX-SERVER-INTERACTIVE')).toEqual([])
+  })
+})
+
+// ---------------------------------------------------------------- 3. QX-ENV-PRIVATE on server routes
+describe('QX-ENV-PRIVATE: a server mode does not make a variable private-safe', () => {
+  const home = { 'pages/home.qx': `export default function Home() { return <p/> }` }
+  it("in the route table's load of a server route (the table is in the browser bundle too)", () => {
+    const routes = table('server').replace("{ mode: 'server' }", "{ mode: 'server', load: () => fetch('/x', { headers: { key: import.meta.env.API_SECRET } }) }")
+    expect(errors(app('server', home, {}, routes), 'QX-ENV-PRIVATE').map((d) => d.file)).toEqual(['src/routes.js'])
+  })
+  it('in a plain module a server page imports, in every mode', () => {
+    for (const mode of MODES) {
+      const files = { 'pages/home.qx': `import { key } from '../keys.js'\nexport default function Home() { return <p>{key}</p> }` }
+      expect(errors(app(mode, files, { 'keys.js': `export const key = import.meta.env.API_SECRET\n` }), 'QX-ENV-PRIVATE').map((d) => d.file)).toEqual(['src/keys.js'])
+    }
+  })
+  it('a module the browser never loads (a Node script) is not checked', () => {
+    expect(errors(app('server', home, { 'scripts/seed.js': `console.log(import.meta.env.API_SECRET)\n` }), 'QX-ENV-PRIVATE')).toEqual([])
+  })
+})
+
+// ---------------------------------------------------------------- 4. QX-SERVER-GLOBAL
+describe('QX-SERVER-GLOBAL', () => {
+  const reads = `import { cart } from '../stores/cart.js'\nexport default function Home() { return <p>{cart.count}</p> }`
+  it('a global store a route reads: at the store() call, pointing at store.scoped / provide', () => {
+    const [d] = errors(app('island', { 'pages/home.qx': reads }, { 'stores/cart.js': `import { store } from '@qat/store'\nexport const cart = store({ state: { count: 0 } })\n` }), 'QX-SERVER-GLOBAL')
+    expect([d.file, d.line, d.col]).toEqual(['src/stores/cart.js', 2, 21])
+    expect(d.message).toBe('`cart` is a module-scope store() read on the island route `/` (in src/pages/home.qx): a server shares one module between all requests, so its state would leak between users. Create it per request: `store.scoped(…)` and provide()/inject()')
+  })
+  it('a module-scope signal (plain module) and a module-scope state (.qx)', () => {
+    expect(errors(app('server', { 'pages/home.qx': `import { count } from '../count.js'\nexport default function Home() { return <p>{count}</p> }` }, { 'count.js': `import { signal } from 'qat'\nexport const count = signal(0)\n` }), 'QX-SERVER-GLOBAL')).toHaveLength(1)
+    expect(errors(app('server', { 'pages/home.qx': `let visits = state(0)\nexport default function Home() { return <p>{visits}</p> }` }), 'QX-SERVER-GLOBAL').map((d) => d.message.slice(0, 40))).toEqual(['`visits` is a module-scope state() read '])
+  })
+  it('read in the route table (a guard) counts', () => {
+    const routes = `import { router, page, guard } from '@qat/router'\nimport { cart } from './stores/cart.js'\nexport default router({ '/': guard(() => cart.count > 0, page('./pages/home.qx', { mode: 'server' })) })\n`
+    const ds = check({ 'src/pages/home.qx': `export default function Home() { return <p/> }` }, { modules: { 'src/routes.js': routes, 'src/stores/cart.js': `import { store } from '@qat/store'\nexport const cart = store({ state: { count: 0 } })\n` } })
+    expect(errors(ds, 'QX-SERVER-GLOBAL').map((d) => d.message.match(/\(in [^)]+\)/)![0])).toEqual(['(in src/routes.js)'])
+  })
+  it('imported and never read, or never imported, is not reported', () => {
+    expect(errors(app('server', { 'pages/home.qx': `import { cart } from '../stores/cart.js'\nexport default function Home() { return <p/> }` }, { 'stores/cart.js': `import { store } from '@qat/store'\nexport const cart = store({ state: {} })\n` }), 'QX-SERVER-GLOBAL')).toEqual([])
+    expect(errors(app('server', { 'pages/home.qx': `export default function Home() { return <p/> }` }, { 'stores/cart.js': `import { store } from '@qat/store'\nexport const cart = store({ state: {} })\nexport const n = cart.count\n` }), 'QX-SERVER-GLOBAL')).toEqual([])
+  })
+  it('read only in the browser (a handler, mount) is not shared on the server', () => {
+    const files = { 'pages/home.qx': `import { cart } from '../stores/cart.js'\nexport default function Home() {\n  mount(() => console.log(cart.count))\n  return <button on:click={() => cart.add()}>add</button>\n}` }
+    expect(errors(app('island', files, { 'stores/cart.js': `import { store } from '@qat/store'\nexport const cart = store({ state: { count: 0 } })\n` }), 'QX-SERVER-GLOBAL')).toEqual([])
+  })
+  it('a namespace import that reads it', () => {
+    expect(errors(app('static', { 'pages/home.qx': `import * as stores from '../stores/cart.js'\nexport default function Home() { return <p>{stores.cart.count}</p> }` }, { 'stores/cart.js': `import { store } from '@qat/store'\nexport const cart = store({ state: { count: 0 } })\n` }), 'QX-SERVER-GLOBAL')).toHaveLength(1)
+  })
+  it('state inside a component is per instance', () => {
+    expect(errors(app('server', { 'pages/home.qx': `export default function Home() { let n = state(0); return <p>{n}</p> }` }), 'QX-SERVER-GLOBAL')).toEqual([])
+  })
+})
+
+// ---------------------------------------------------------------- 5. QX-CACHE-LEAK
+describe('QX-CACHE-LEAK', () => {
+  const page = (body: string, jsx = '<p/>') => ({ 'pages/home.qx': `export default function Home() {\n${body}\nreturn ${jsx}\n}` })
+  const leaks = (files: Record<string, string>, mode = 'server') => errors(app(mode, files), 'QX-CACHE-LEAK')
+  const me = `let me = load(() => fetch('/me').then((r) => r.json()), { cache: 'user' })`
+  it("reported at the shared load's cache, with 'user' as the fix-it", () => {
+    const [d] = leaks(page(`${me}\nlet deals = load(() => fetch('/deals?u=' + me.data?.id), { cache: 'static' })`))
+    expect(d.message).toBe("`deals` is cached as 'static' (one copy for everyone), and it reads `me`, which comes from `me`, a cache: 'user' load: one user's data would be served to all (server route `/`). Cache `deals` per user, or stop reading it")
+    expect([d.line, d.col]).toEqual([3, 67])
+    expect(d.fix!.edits[0].text).toBe("'user'")
+  })
+  it('a duration is shared too', () => expect(leaks(page(`${me}\nlet deals = load(() => fetch('/deals?u=' + me.data?.id), { cache: '5m' })`))).toHaveLength(1))
+  it('through a derived value, and through the key', () => {
+    expect(leaks(page(`${me}\nlet id = derived(me.data?.id)\nlet deals = load(() => fetch('/deals?u=' + id), { cache: 'static' })`))).toHaveLength(1)
+    expect(leaks(page(`${me}\nlet deals = load(() => fetch('/deals'), { cache: 'static', key: ['deals', me.data?.id] })`))).toHaveLength(1)
+  })
+  it("through a prop into a child component's static load", () => {
+    const ds = leaks({
+      'pages/home.qx': `import Deals from '../components/deals.qx'\nexport default function Home() {\n${me}\nreturn <Deals user={me.data?.id} />\n}`,
+      'components/deals.qx': `export default function Deals({ user }) {\n  let deals = load(() => fetch('/deals?u=' + user), { cache: 'static' })\n  return <p>{deals.data}</p>\n}`,
+    })
+    expect(ds.map((d) => [d.file, d.message.match(/comes from `[^`]+`/)![0]])).toEqual([['src/components/deals.qx', 'comes from `me (in <Home>, src/pages/home.qx)`']])
+  })
+  it("a public value replaced by the user's (then: 'user') is not user data on the server", () => {
+    expect(leaks(page(`let p = load(() => fetch('/p'), { cache: 'static', then: 'user' })\nlet q = load(() => fetch('/q?' + p.data), { cache: 'static' })`))).toEqual([])
+  })
+  it('a client route has no server fragments', () => {
+    expect(leaks(page(`${me}\nlet deals = load(() => fetch('/deals?u=' + me.data?.id), { cache: 'static' })`), 'client')).toEqual([])
+  })
+})
+
+// ---------------------------------------------------------------- the graph QX-CACHE-LEAK follows
+describe('the reactive graph: a load reads what its function and its key read', () => {
+  const readers = (src: string, file: string, name: string) => compile(src, { filename: file, graph: true }).meta.graph![0].reactive.find((r) => r.name === name)!.readers.map((r) => `${r.kind} ${r.target}`)
+  it('.qx: the function, an array key, a function key (was: a handler, read once)', () => {
+    const src = `export default function A({ id }) {\n  let a = load(() => fetch('/a/' + id))\n  let b = load(() => fetch('/b'), { key: ['b', id] })\n  let c = load(() => fetch('/c'), { key: () => ['c', id] })\n  return <p>{a.data}{b.data}{c.data}</p>\n}`
+    expect(readers(src, 'a.qx', 'id')).toEqual(['load a', 'load b', 'load c'])
+  })
+  it(".tsx: derived's getter is a derived read", () => {
+    const src = `import { state, derived } from 'qat'\nexport default function A() {\n  const n = state(1)\n  const d = derived(() => n() * 2)\n  return <p>{d()}</p>\n}`
+    expect(readers(src, 'a.tsx', 'n')).toEqual(['derived d'])
+  })
+})
+
+// ---------------------------------------------------------------- the .tsx surface
+describe('.tsx files are checked the same way', () => {
+  const routes = table('server').replace("'./pages/home.qx'", "'./pages/home.tsx'")
+  it('DOM in setup (the fix-it calls the mount import), interactive syntax, a user load into a static one', () => {
+    const src = `import { state, load, mount } from 'qat'
+export default function Home() {
+  const n = state(0)
+  document.title = 'Home'
+  const me = load(() => fetch('/me'), { cache: 'user' })
+  const deals = load(() => fetch('/d?u=' + me.data), { cache: 'static' })
+  return <button on:click={() => n.set(n() + 1)}>{n()}{deals.data}</button>
+}
+`
+    const ds = check({ 'src/layouts/shell.qx': SHELL, 'src/pages/home.tsx': src }, { modules: { 'src/routes.js': routes } })
+    expect(codes(ds.filter((d) => d.severity === 'error')).sort()).toEqual(['QX-CACHE-LEAK', 'QX-SERVER-DOM', 'QX-SERVER-INTERACTIVE'])
+    expect(ds.find((d) => d.code === 'QX-SERVER-DOM')!.fix!.edits[0].text).toBe("mount(() => {\n  document.title = 'Home'\n})")
+    // without the import there is nothing to call: no fix-it
+    const bare = check({ 'src/layouts/shell.qx': SHELL, 'src/pages/home.tsx': `export default function Home() {\n  document.title = 'Home'\n  return <p />\n}\n` }, { modules: { 'src/routes.js': routes } })
+    expect(bare.map((d) => [d.code, !!d.fix])).toEqual([['QX-SERVER-DOM', false]])
+  })
+})
+
+// ---------------------------------------------------------------- modes, suppression, the output
+describe('modes and suppression', () => {
+  it("QX-ROUTE-MODE: a mode that does not exist", () => {
+    const [d] = app('ssr', { 'pages/home.qx': `export default function Home() { return <p/> }` })
+    expect([d.code, d.file, d.message]).toEqual(['QX-ROUTE-MODE', 'src/routes.js', "unknown render mode 'ssr': use 'client', 'server', 'static' or 'island'"])
+  })
+  it('no mode is the client mode: nothing is checked', () => {
+    expect(codes(app(null, { 'pages/home.qx': `export default function Home() {\n  document.title = 'x'\n  return <button on:click={() => 1}>x</button>\n}` }))).toEqual([])
+  })
+  it('qat-ignore on the line or the line above, and package.json#qat.lint', () => {
+    const files = { 'pages/home.qx': `export default function Home() {\n  // qat-ignore QX-SERVER-DOM — the adapter polyfills it\n  document.title = 'x'\n  const w = window.innerWidth // qat-ignore server-dom\n  return <p>{w}</p>\n}` }
+    expect(errors(app('server', files), 'QX-SERVER-DOM')).toEqual([])
+    const routes = table('server').replace("{ mode: 'server' }", "{ mode: 'server' } /* qat-ignore QX-SERVER-INTERACTIVE */")
+    expect(errors(app('server', { 'pages/home.qx': `export default function Home() { return <button on:click={() => 1}>x</button> }` }, {}, routes), 'QX-SERVER-INTERACTIVE')).toEqual([])
+    const off = check({ 'src/layouts/shell.qx': SHELL, 'src/pages/home.qx': `export default function Home() {\n  document.title = 'x'\n  return <p/>\n}` }, { modules: { 'src/routes.js': table('server') }, lint: { 'server-dom': 'warn' } })
+    expect(off.map((d) => [d.code, d.severity])).toEqual([['QX-SERVER-DOM', 'warning']])
+  })
+  it('compile output is unchanged by the boundary facts', () => {
+    const src = `export default function Home() {\n  let n = state(0)\n  let r = load(() => fetch('/x'), { cache: 'user' })\n  return <button on:click={() => n++}>{n}{r.data}</button>\n}`
+    const a = compile(src, { filename: 'home.qx' })
+    const b = compile(src, { filename: 'home.qx', boundary: true, graph: true })
+    expect(b.code).toBe(a.code)
+    expect(b.map).toEqual(a.map)
+    expect(b.meta.boundary!.loads.map((l) => [l.name, l.cache])).toEqual([['r', 'user']])
+  })
+  it('the route table reports each page with its mode and what it runs', () => {
+    const r = compileRoutes(`import { router, page, layout, guard } from '@qat/router'
+export default router({
+  '/': layout('./layouts/shell.qx', {
+    '/': page('./pages/home.qx', { mode: 'static', load: () => 1 }),
+    '/a': guard(() => true, page(() => import('./pages/a.qx'), { mode: 'island', catch: './pages/e.qx' })),
+  }, { load: () => 2, catch: './pages/layout-error.qx' }),
+  '*': page('./pages/404.qx', { mode: 'static' }),
+})
+`)
+    expect(r.sites.map((s) => [s.path, s.file, s.mode, s.layouts, s.catches, s.runs.length])).toEqual([
+      ['/', './pages/home.qx', 'static', ['./layouts/shell.qx'], ['./pages/layout-error.qx'], 2],
+      ['/a', './pages/a.qx', 'island', ['./layouts/shell.qx'], ['./pages/layout-error.qx', './pages/e.qx'], 2],
+      ['*', './pages/404.qx', 'static', [], [], 0],
+    ])
+    expect(r.routes.map((x) => x.mode)).toEqual(['static'])
+    expect(r.lazy.sort()).toEqual(['./layouts/shell.qx', './pages/404.qx', './pages/e.qx', './pages/home.qx', './pages/layout-error.qx'])
+  })
+})

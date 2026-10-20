@@ -248,6 +248,42 @@ Each entry is grouped by package and is `certain` (static reachability says so) 
 (a component only passed on as a value, as to `<Dynamic>`; class names built at runtime; no
 shell in the workspace). `--json` gives the same as data.
 
+`qat check` also reads `import.meta.env` against the `.env` files, as `qat dev` and `qat compress`
+do: an unknown name is `QX-ENV-UNKNOWN`, and a variable without the `PUBLIC_` prefix is
+`QX-ENV-PRIVATE` in every route mode, because every module a route reaches is part of the browser
+bundle.
+
+### Render modes: the server/client boundary
+
+There is no `"use client"`. A route's mode (`page('./pages/home.qx', { mode: 'server' })`; the
+default is `'client'`) decides, and `qat check` reports the boundary as errors. The files a
+route renders are the page, its layouts and `catch:` pages, the route table and everything they
+import (the reachability of `--unused`).
+
+On a `server`, `static` or `island` route, this code **runs on the server**: module top-level
+code, component setup, the markup's expressions (text, attributes, block heads, `bind:` reads),
+`load` functions and keys, `static(…)`, the route's own `load` and guard, and the callbacks
+those call on the spot (`derived`, `untrack`, `batch`, array callbacks, render functions). A
+`cache: 'user'` load on a `static` route runs in the browser. `mount`, `unmount`, `idle`,
+`effect`, `watch` callbacks, `on:` handlers and functions that are only defined run in the
+browser, and so does code under `typeof window !== 'undefined'`.
+
+| Code | On | What |
+|---|---|---|
+| `QX-SERVER-DOM` | server, static, island | `window`, `document`, `localStorage`, … in code that runs on the server; fix-it: move a setup statement into `mount` |
+| `QX-SERVER-INTERACTIVE` | server, static | a component with `on:`, `bind:` or `mount` the route renders; at the route's mode, fix-it `'island'` |
+| `QX-SERVER-GLOBAL` | server, static, island | a module-scope `store()`, `signal()` or `state()` that code the route runs on the server reads; use `store.scoped(…)` with `provide`/`inject` |
+| `QX-CACHE-LEAK` | server, static, island | a `cache: 'user'` load whose data reaches a load cached for everyone (`'static'`, `'5m'`), through derived values, keys and props; fix-it `'user'` |
+| `QX-ROUTE-MODE` | — | a mode that is not `client`, `server`, `static` or `island` |
+
+```
+src/pages/home.qx:4:3 error QX-SERVER-DOM `document` is a browser API, and the setup of <Home> runs on the server on the server route `/`: move it into mount(), effect() or an event handler
+  fix: run it after mount, in the browser
+```
+
+Each one is suppressed like a lint: `// qat-ignore QX-SERVER-DOM` on the line or the line above,
+or `"server-dom": "off"` in `package.json#qat.lint`.
+
 In the editor, each `state`, `derived` and `load` shows what updates with it, as an inlay hint
 (`1 derived · 3 nodes · 2 components`, or "nothing updates with it"). Hovering its name lists
 each reader and its line. The hints come from the compiler's reactive graph, as in `qat explain`.

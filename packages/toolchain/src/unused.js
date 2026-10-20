@@ -9,8 +9,8 @@
 // component passed as a value, as to <Dynamic>; a class name built at runtime; a shell outside
 // the workspace — could still reach it). Grouped by package; JSON with --json.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
-import { basename, dirname, join, relative, resolve } from 'node:path'
-import { compile, compileRoutes, indexCSS } from '@qat/compiler'
+import { basename, dirname, join, relative, resolve, sep } from 'node:path'
+import { compile, compileRoutes, indexCSS, moduleCandidates, moduleEdges } from '@qat/compiler'
 import { parseSync } from 'oxc-parser'
 import { toURLPath } from './paths.js'
 
@@ -27,28 +27,28 @@ function modules(/** @type {string} */ dir, /** @type {string[]} */ out = []) {
   return out
 }
 
-/** `./x` from `from` → the file (extension and index resolution, .qx included) */
+/** `./x` from `from` → the file (extension and index resolution, .qx included: the compiler's order) */
 function resolveFile(/** @type {string} */ from, /** @type {string} */ spec) {
   if (!spec.startsWith('.') && !spec.startsWith('/')) return null
   const base = resolve(dirname(from), spec.split('?')[0])
-  for (const c of [base, ...['.qx', '.tsx', '.ts', '.jsx', '.js'].map((e) => base + e), ...['.qx', '.tsx', '.ts', '.jsx', '.js'].map((e) => join(base, 'index' + e))]) if (existsSync(c) && statSync(c).isFile()) return c
+  for (const c of moduleCandidates(base, sep)) if (existsSync(c) && statSync(c).isFile()) return c
   return null
 }
 
 /** what one module imports, exports, renders and declares */
 function scan(/** @type {string} */ file) {
   const text = readFileSync(file, 'utf8')
-  /** @type {{ spec: string, names: { local: string, imported: string }[], dynamic: boolean }[]} */ const imports = []
+  // the edges are the compiler's (`moduleEdges`): imports, re-exports and literal `import()`s,
+  // the same ones the render-mode checks of `qat check` follow
+  /** @type {{ spec: string, names: { local: string, imported: string }[], dynamic: boolean }[]} */ const imports = moduleEdges(file, text)
   /** @type {Set<string>} */ const exports = new Set()
   /** @type {{ name: string, exported: string | null, line: number, emits: string[] }[]} */ let components = []
   /** @type {{ name: string, events: string[], binds: string[] }[]} */ let usages = []
   /** @type {{ name: string, kind: string, line: number }[]} */ const states = []
   const lineOf = (/** @type {number} */ at) => text.slice(0, at).split('\n').length
-  for (const m of text.matchAll(/\bimport\(\s*(['"])([^'"]+)\1\s*\)/g)) imports.push({ spec: m[2], names: [], dynamic: true })
   // (an island's React original, `x.react.tsx`, is React: its components are not Qat's to judge)
   if (/\.(qx|tsx|jsx)$/.test(file) && !/\.react\.[jt]sx$/.test(file)) {
     const r = compile(text, { filename: file })
-    for (const i of r.meta.imports) imports.push({ spec: i.source, names: i.specifiers, dynamic: false })
     components = r.meta.components.map((c) => ({ name: c.name, exported: c.exported, line: lineOf(text.search(new RegExp(`function\\s+${c.name}\\b|const\\s+${c.name}\\b`))) || 1, emits: c.emits ? [...c.emits.keys()] : [] }))
     usages = r.meta.usages
     for (const c of r.meta.components) if (c.exported) exports.add(c.exported)
@@ -61,8 +61,6 @@ function scan(/** @type {string} */ file) {
       return { file, text, imports, exports, components, usages, states }
     }
     for (const st of program.body) {
-      if (st.type === 'ImportDeclaration') imports.push({ spec: st.source.value, names: st.specifiers.map((/** @type {any} */ s) => ({ local: s.local.name, imported: s.type === 'ImportDefaultSpecifier' ? 'default' : s.type === 'ImportNamespaceSpecifier' ? '*' : (s.imported.name ?? s.imported.value) })), dynamic: false })
-      if ((st.type === 'ExportNamedDeclaration' || st.type === 'ExportAllDeclaration') && st.source) imports.push({ spec: st.source.value, names: (st.specifiers ?? []).map((/** @type {any} */ s) => ({ local: s.exported.name, imported: s.local.name ?? s.local.value })), dynamic: false })
       if (st.type === 'ExportDefaultDeclaration') exports.add('default')
       if (st.type === 'ExportNamedDeclaration' && st.declaration) {
         const d = st.declaration
@@ -128,7 +126,8 @@ export function findUnused(root) {
     if (/(^|[\\/])routes\.js$/.test(f) || /\bpage\(\s*['"]/.test(m.text)) {
       /** @type {Set<string>} */ const targets = new Set()
       try {
-        for (const r of compileRoutes(m.text, { filename: f }).routes) for (const s of [...(r.layouts ?? []), r.file]) {
+        // (every split point of the table: pages, layouts, catch: — what the render-mode checks start from)
+        for (const s of compileRoutes(m.text, { filename: f }).lazy) {
           const t = resolveFile(f, s)
           if (t) targets.add(t)
         }

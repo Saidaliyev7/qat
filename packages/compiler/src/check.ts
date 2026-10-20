@@ -1,10 +1,14 @@
 /**
  * Project-level checks (`qat check`): compile every file, then validate component usages across
- * files — events, `bind:` and `ref` on components against the child's `emits`/`expose` (SPEC §6).
+ * files — events, `bind:` and `ref` on components against the child's `emits`/`expose` (SPEC §6) —
+ * and, when the route table names render modes, the server/client boundary (modes.ts).
  */
 import type { CompileOptions } from './context'
 import { type Diagnostic, diag } from './diagnostics'
+import { type EnvNames, checkEnv } from './env'
 import { type CompileResult, compile } from './index'
+import { moduleCandidates, moduleEdges } from './boundary'
+import { hasServerRoutes, isRoutesFile, renderModeDiagnostics, routeTables } from './modes'
 
 export interface CheckOptions {
   /** package.json#qat.lint */
@@ -13,6 +17,18 @@ export interface CheckOptions {
   styles?: CompileOptions['styles']
   /** reads files the sources import (component stylesheets of .tsx files) */
   readFile?: CompileOptions['readFile']
+  /**
+   * the app's other modules (`.js`, `.ts`: the route table, stores, helpers), path → source: the
+   * render-mode checks follow imports through them, and `env` checks them
+   */
+  modules?: Record<string, string>
+  /**
+   * the .env variables: QX-ENV-UNKNOWN and QX-ENV-PRIVATE in every compiled file and every module
+   * the browser loads (as `qat dev` and `qat compress` report them)
+   */
+  env?: EnvNames
+  /** the app's entry modules (index.html's module scripts), as keys of `modules` */
+  entries?: string[]
 }
 
 const dirname = (f: string) => (f.includes('/') ? f.slice(0, f.lastIndexOf('/')) : '.')
@@ -28,8 +44,13 @@ function resolve(from: string, spec: string): string {
 
 /** check a set of files (path → source); returns all diagnostics, sorted by file and position */
 export function check(files: Record<string, string>, options: CheckOptions = {}): Diagnostic[] {
+  const modules = options.modules ?? {}
+  // render modes: only when a route table names one (an all-client app does no more work than before)
+  const tables = routeTables(modules)
+  const server = hasServerRoutes(tables)
   const results = new Map<string, CompileResult>()
-  for (const [file, src] of Object.entries(files)) results.set(file, compile(src, { filename: file, lint: options.lint, styles: options.styles, readFile: options.readFile }))
+  for (const [file, src] of Object.entries(files))
+    results.set(file, compile(src, { filename: file, lint: options.lint, styles: options.styles, readFile: options.readFile, env: options.env, ...(server ? { boundary: true, graph: true } : {}) }))
   const out: Diagnostic[] = []
   for (const [file, r] of results) {
     out.push(...r.diagnostics)
@@ -54,5 +75,30 @@ export function check(files: Record<string, string>, options: CheckOptions = {})
       if (use.ref && !child.hasExpose) at('QX-REF-NO-EXPOSE', 'ref', {})
     }
   }
+  // env in the plain modules the browser loads: those the components, the route tables and the
+  // entries import (a Node script next to the app may read what it likes)
+  if (options.env) for (const file of browserModules(files, modules, results, options.entries ?? [])) out.push(...checkEnv(modules[file], file, options.env))
+  if (tables.length) {
+    const compiled = new Map([...results].map(([f, r]) => [f, { boundary: r.meta.boundary, graph: r.meta.graph, components: r.meta.components }]))
+    out.push(...renderModeDiagnostics({ sources: { ...modules, ...files }, tables, compiled, lint: options.lint }))
+  }
   return out.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.start - b.start))
+}
+
+/** the plain modules reachable from the compiled files, the route tables and the entries */
+function browserModules(files: Record<string, string>, modules: Record<string, string>, results: Map<string, CompileResult>, entries: string[]): string[] {
+  const seen = new Set<string>()
+  const todo = [...Object.keys(files), ...Object.keys(modules).filter(isRoutesFile), ...entries]
+  while (todo.length) {
+    const f = todo.pop()!
+    if (seen.has(f)) continue
+    seen.add(f)
+    const specs = results.has(f) ? (results.get(f)!.meta.boundary?.edges ?? results.get(f)!.meta.imports.map((i) => ({ spec: i.source }))) : f in modules ? moduleEdges(f, modules[f]) : []
+    for (const { spec } of specs) {
+      if (!spec.startsWith('.')) continue
+      const t = moduleCandidates(resolve(f, spec.split('?')[0])).find((c) => c in modules || c in files)
+      if (t && !seen.has(t)) todo.push(t)
+    }
+  }
+  return [...seen].filter((f) => f in modules)
 }

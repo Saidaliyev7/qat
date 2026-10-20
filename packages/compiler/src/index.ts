@@ -21,6 +21,9 @@ import { isTsx, lowerControlFlow, tsxTargets } from './tsx'
 import { checkStyles, indexCSS } from './styles'
 import { envDiagnostics } from './env'
 import { checkA11y } from './a11y'
+import { type BoundaryFacts, boundaryFacts, knownImport } from './boundary'
+import { defaultName } from './modes'
+import type { Node } from './ast'
 
 export { DIAGNOSTICS, RESERVED, ENTRY, toJSON, hash }
 export { check, type CheckOptions } from './check'
@@ -29,6 +32,9 @@ export { isTsx, TSX_TARGETS } from './tsx'
 export { compileRoutes, parseSize, type RouteInfo, type RoutesResult } from './routes'
 export { indexCSS, type CssIndex, type ProjectStyles } from './styles'
 export { checkEnv, envUses, type EnvNames } from './env'
+export { BROWSER_GLOBALS, MODULE_EXTENSIONS, moduleCandidates, moduleEdges, moduleFacts, type BoundaryFacts, type DomUse, type GlobalState, type Interactive, type LoadPolicy, type ModuleEdge, type ServerPlace } from './boundary'
+export { SERVER_MODES, renderModeDiagnostics, routeTables, type RouteTable } from './modes'
+export { RENDER_MODES, type RouteSite } from './routes'
 export { summary as graphSummary, type ComponentGraph, type Reactive, type Reader, type ReaderKind } from './graph'
 export { layout, type QxLayout, type BlockTag, type Modifier, type StyleBlock } from './layout'
 export type { CompileOptions, ComponentMeta, Diagnostic, SourceMap }
@@ -48,7 +54,24 @@ export interface CompileResult {
     usages: { name: string; start: number; end: number; events: string[]; binds: string[]; ref: boolean; attrs: { key: string; start: number; end: number }[] }[]
     /** with `graph: true`: what each state, derived, load and prop of each component is read by */
     graph?: ComponentGraph[]
+    /** with `boundary: true`: what matters when a route renders the file on the server (`qat check`) */
+    boundary?: BoundaryFacts
   }
+}
+
+/** the boundary facts of a compiled file: macros and qat imports are known by the compile */
+function fileBoundary(ctx: Ctx): BoundaryFacts {
+  const known = (c: Node) => {
+    if (c.type !== 'Identifier') return null
+    const t = ctx.target(c)
+    if (t) return t
+    const b = ctx.info.refs.get(c)
+    return b === null ? (c.name === 'static' ? 'static' : null) : knownImport(b)
+  }
+  const components = new Map([...ctx.components].map(([fn, m]) => [fn, m.name === 'default' ? defaultName(ctx.file) : m.name]))
+  // (.tsx: `mount` is an import from qat, when there is one)
+  const mount = ctx.tsx ? ([...ctx.tsx].find(([, name]) => name === 'mount')?.[0].name ?? null) : 'mount'
+  return boundaryFacts({ program: ctx.program, info: ctx.info, src: ctx.src, known, components, mount })
 }
 
 export function compile(source: string, options: CompileOptions = {}): CompileResult {
@@ -121,6 +144,7 @@ function compileFile(source: string, options: CompileOptions): CompileResult {
   checkA11y(ctx)
   checkStyles(ctx, local && indexCSS(local.text), local?.at ?? (() => ({ start: 0, end: 0 })), options.styles)
   if (options.env) ctx.diagnostics.push(...envDiagnostics(program, source, file, options.env))
+  const boundary = options.boundary ? fileBoundary(ctx) : undefined
   // the whole file, not just the program's range (which starts at the first token)
   const body = printer.slice(0, source.length, program)
 
@@ -156,7 +180,13 @@ function compileFile(source: string, options: CompileOptions): CompileResult {
     }
   }
 
-  const meta: CompileResult['meta'] = { components: [...ctx.components.values()], imports: importsOf(program), usages: usagesOf(ctx), ...(options.graph ? { graph: reactiveGraph(ctx) } : {}) }
+  const meta: CompileResult['meta'] = {
+    components: [...ctx.components.values()],
+    imports: importsOf(program),
+    usages: usagesOf(ctx),
+    ...(options.graph ? { graph: reactiveGraph(ctx) } : {}),
+    ...(boundary ? { boundary } : {}),
+  }
   const failed = diagnostics.some((d) => d.severity === 'error')
   return {
     code: failed && !(options as any).keepOnError ? '' : text,

@@ -26,6 +26,34 @@ export interface RouteInfo {
   layouts: string[]
   /** `page(p, { budget })`: the route's initial JavaScript limit in bytes (gzip), for `qat compress` */
   budget?: number
+  /** `page(p, { mode })`, when written as a string (absent: the default, `'client'`) */
+  mode?: string
+}
+
+/** the render modes of `page(p, { mode })` (additions §6.2.0); the default is `'client'` */
+export const RENDER_MODES = ['client', 'server', 'static', 'island'] as const
+
+/**
+ * A page of the table with what the render-mode checks of `qat check` need: every page (the
+ * catch-all too), where its `mode` is written, and the functions the route itself runs.
+ */
+export interface RouteSite {
+  path: string
+  /** the page module specifier */
+  file: string
+  /** the layouts above the page, outermost first */
+  layouts: string[]
+  /** the `catch:` pages of the page and of the layouts above it */
+  catches: string[]
+  /** the `mode` string (null: not given, or not a string literal) */
+  mode: string | null
+  /** where the `mode` value is written */
+  modeAt: { start: number; end: number } | null
+  /**
+   * the functions the route runs: the page's and its layouts' `load`, and the guards around it —
+   * a function's position, or the name of a function declared in the module
+   */
+  runs: ({ start: number; end: number } | { name: string })[]
 }
 
 /** '30kb', '1.5 kB', '900b', or a number of bytes → bytes (null: not a size) */
@@ -39,6 +67,10 @@ export interface RoutesResult {
   code: string
   dts: string
   routes: RouteInfo[]
+  /** every page with its mode and the functions it runs */
+  sites: RouteSite[]
+  /** every specifier the table makes a split point (pages, layouts, `catch:`) */
+  lazy: string[]
 }
 
 const ROUTE_FNS = new Set(['page', 'layout', 'guard', 'remote'])
@@ -48,40 +80,75 @@ export function compileRoutes(source: string, options: { filename?: string } = {
   const r = parseSync(file, source, { lang: /\.ts$/.test(file) ? 'ts' : 'js', experimentalRawTransfer: RAW } as OxcOptions)
   const edits: [number, number, string][] = []
   const routes: RouteInfo[] = []
+  const sites: RouteSite[] = []
+  const lazySpecs: string[] = []
   // a federation remote's mount: its own table (typed in the remote) lives below the prefix
   const mounts: string[] = []
   const lazy = (n: Node | undefined) => {
-    if (n?.type === 'Literal' && typeof n.value === 'string') edits.push([n.start, n.end, `() => import(${source.slice(n.start, n.end)})`])
+    if (n?.type === 'Literal' && typeof n.value === 'string') {
+      edits.push([n.start, n.end, `() => import(${source.slice(n.start, n.end)})`])
+      lazySpecs.push(n.value)
+    }
   }
   const join = (a: string, b: string) => (b === '*' ? b : (a + b).replace(/\/+/g, '/').replace(/(.)\/$/, '$1'))
+  /** a module specifier: a string, or `() => import('…')` written by hand */
+  const specOf = (n: Node | undefined): string | null => {
+    if (n?.type === 'Literal' && typeof n.value === 'string') return n.value
+    let b = n?.type === 'ArrowFunctionExpression' && n.expression ? n.body : null
+    while (b?.type === 'ParenthesizedExpression') b = b.expression
+    return b?.type === 'ImportExpression' && b.source.type === 'Literal' && typeof b.source.value === 'string' ? b.source.value : null
+  }
+  const option = (opts: Node | undefined, name: string): Node | undefined =>
+    opts?.type === 'ObjectExpression' ? opts.properties.find((p: Node) => p.type === 'Property' && (p.key.name ?? p.key.value) === name)?.value : undefined
+  /** a function the route runs: its position, or the name of a function declared in the module */
+  const runs = (n: Node | undefined): RouteSite['runs'] =>
+    n?.type === 'ArrowFunctionExpression' || n?.type === 'FunctionExpression' ? [{ start: n.start, end: n.end }] : n?.type === 'Identifier' ? [{ name: n.name }] : []
 
-  const table = (obj: Node, prefix: string, layouts: string[] = []) => {
+  /** what a page inherits from the layouts and guards above it */
+  interface Above {
+    /** (RouteInfo: string layouts only, as before) */
+    layouts: string[]
+    sites: Pick<RouteSite, 'layouts' | 'catches' | 'runs'>
+  }
+  const table = (obj: Node, prefix: string, above: Above = { layouts: [], sites: { layouts: [], catches: [], runs: [] } }) => {
     for (const prop of obj.properties as Node[]) {
       if (prop.type !== 'Property') continue
       const key = prop.key.type === 'Literal' ? String(prop.key.value) : prop.key.name
-      def(prop.value, join(prefix, key), layouts)
+      def(prop.value, join(prefix, key), above)
     }
   }
-  const def = (call: Node, path: string, layouts: string[]): void => {
+  const def = (call: Node, path: string, above: Above): void => {
     if (call?.type !== 'CallExpression' || call.callee.type !== 'Identifier' || !ROUTE_FNS.has(call.callee.name)) return
     const [first, second, third] = call.arguments as Node[]
     const fn = call.callee.name
-    if (fn === 'guard') return def(second, path, layouts)
+    if (fn === 'guard') return def(second, path, { ...above, sites: { ...above.sites, runs: [...above.sites.runs, ...runs(first)] } })
     if (fn === 'remote') return void mounts.push(path.replace(/\/\*\*$/, '') || '/')
     lazy(first)
     const opts = fn === 'layout' ? third : second
     if (opts?.type === 'ObjectExpression') for (const p of opts.properties) if (p.type === 'Property' && (p.key.name ?? p.key.value) === 'catch') lazy(p.value)
-    if (fn === 'layout' && second?.type === 'ObjectExpression') return table(second, path, first?.type === 'Literal' ? [...layouts, String(first.value)] : layouts)
-    if (fn === 'page' && first?.type === 'Literal' && path !== '*') {
-      const spec = String(first.value)
-      const name = spec
+    const spec = specOf(first)
+    const caught = specOf(option(opts, 'catch'))
+    const catches = caught !== null ? [...above.sites.catches, caught] : above.sites.catches
+    const ran = [...above.sites.runs, ...runs(option(opts, 'load'))]
+    if (fn === 'layout' && second?.type === 'ObjectExpression')
+      return table(second, path, {
+        layouts: first?.type === 'Literal' ? [...above.layouts, String(first.value)] : above.layouts,
+        sites: { layouts: spec !== null ? [...above.sites.layouts, spec] : above.sites.layouts, catches, runs: ran },
+      })
+    if (fn !== 'page') return
+    const modeNode = option(opts, 'mode')
+    const mode = modeNode?.type === 'Literal' && typeof modeNode.value === 'string' ? modeNode.value : null
+    if (spec !== null) sites.push({ path, file: spec, layouts: above.sites.layouts, catches, mode, modeAt: mode !== null ? { start: modeNode!.start, end: modeNode!.end } : null, runs: ran })
+    const layouts = above.layouts
+    if (first?.type === 'Literal' && path !== '*') {
+      const name = String(first.value)
         .replace(/^.*?pages\//, '')
         .replace(/\.(qx|[jt]sx?)$/, '')
         .split('/')
         .map((s) => s.replace(/[^\w$]+(\w)/g, (_, c) => c.toUpperCase()).replace(/^(\d)/, '_$1'))
-      const budgetNode = opts?.type === 'ObjectExpression' ? opts.properties.find((p: Node) => p.type === 'Property' && (p.key.name ?? p.key.value) === 'budget')?.value : null
+      const budgetNode = option(opts, 'budget')
       const budget = budgetNode?.type === 'Literal' ? parseSize(budgetNode.value) : null
-      routes.push({ path, file: spec, name, params: [...path.matchAll(/:(\w+)/g)].map((m) => m[1]), layouts, ...(budget !== null ? { budget } : {}) })
+      routes.push({ path, file: String(first.value), name, params: [...path.matchAll(/:(\w+)/g)].map((m) => m[1]), layouts, ...(budget !== null ? { budget } : {}), ...(mode !== null ? { mode } : {}) })
     }
   }
 
@@ -131,5 +198,5 @@ declare global {
   }
 }
 `
-  return { code, dts, routes }
+  return { code, dts, routes, sites, lazy: lazySpecs }
 }
