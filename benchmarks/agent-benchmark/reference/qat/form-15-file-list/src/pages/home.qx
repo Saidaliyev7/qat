@@ -1,0 +1,31 @@
+const MAX = 1024 * 1024
+
+export default function Home() {
+  let files = shallow<FileList | null>(null)
+  let input: HTMLInputElement | undefined
+  let all = derived([...(files ?? [])])
+  let accepted = derived(all.filter((f) => f.size <= MAX))
+  let rejected = derived(all.filter((f) => f.size > MAX))
+  function clear() {
+    files = null
+    input!.value = ''
+  }
+  return (
+    <main>
+      <label for="files">Attachments</label>
+      <input id="files" ref={input} type="file" multiple data-testid="files" bind:files={files} />
+      <p data-testid="file-count">{accepted.length === 0 ? 'No files selected' : `${accepted.length} file${accepted.length === 1 ? '' : 's'} selected`}</p>
+      <ul data-testid="file-list">
+        {for (const f of accepted)}
+          <li>{f.name} ({Math.ceil(f.size / 1024)} KB)</li>
+        {/for}
+      </ul>
+      <ul data-testid="file-errors">
+        {for (const f of rejected)}
+          <li>{f.name} is larger than 1 MB</li>
+        {/for}
+      </ul>
+      <button data-testid="clear" on:click={clear}>Clear</button>
+    </main>
+  )
+}

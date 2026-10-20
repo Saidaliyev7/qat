@@ -1,0 +1,46 @@
+import { expect, test } from './fixture.mjs'
+
+test('the counter counts down, goes over, and gates the post button', async ({ page }) => {
+  await page.goto('/')
+  const message = page.getByLabel('Message')
+  const counter = page.getByTestId('counter')
+  const post = page.getByTestId('post')
+  await expect(message).toHaveAttribute('data-testid', 'message')
+  await expect(counter).toHaveText('140 characters left')
+  await expect(counter).not.toHaveClass(/\bover\b/)
+  await expect(post).toBeDisabled()
+
+  await message.fill('   ')
+  await expect(counter).toHaveText('137 characters left')
+  await expect(post).toBeDisabled() // whitespace only
+
+  await message.fill('x'.repeat(139))
+  await expect(counter).toHaveText('1 character left')
+  await expect(post).toBeEnabled()
+  await message.press('End')
+  await page.keyboard.type('y') // typing is not blocked at the limit
+  await expect(counter).toHaveText('0 characters left')
+  await expect(counter).not.toHaveClass(/\bover\b/)
+  await page.keyboard.type('z')
+  await expect(message).toHaveValue('x'.repeat(139) + 'yz')
+  await expect(counter).toHaveText('1 character over')
+  await expect(counter).toHaveClass(/\bover\b/)
+  await expect(post).toBeDisabled()
+  await page.keyboard.type('zz')
+  await expect(counter).toHaveText('3 characters over')
+  await page.keyboard.press('Backspace')
+  await page.keyboard.press('Backspace')
+  await page.keyboard.press('Backspace')
+  await expect(counter).toHaveText('0 characters left')
+  await expect(counter).not.toHaveClass(/\bover\b/)
+  await expect(post).toBeEnabled()
+
+  await message.fill('  Hello there  ')
+  await post.click()
+  await expect(message).toHaveValue('')
+  await expect(counter).toHaveText('140 characters left')
+  await message.fill('Second')
+  await post.click()
+  await expect(page.getByTestId('posts').locator('li')).toHaveText(['Second', 'Hello there'])
+  await expect(post).toBeDisabled()
+})

@@ -1,0 +1,21 @@
+const PRICE = 12.5
+const MIN = 1
+const MAX = 10
+
+export default function Home() {
+  // bind:value on a number input gives a number (NaN when the field is empty)
+  let qty = state(1)
+  let valid = derived(Number.isInteger(qty) && qty >= MIN && qty <= MAX)
+  return (
+    <main>
+      <label for="qty">Quantity</label>
+      <button data-testid="minus" aria-label="Decrease quantity" disabled={!valid || qty <= MIN} on:click={() => qty--}>−</button>
+      <input id="qty" data-testid="qty" type="number" min="1" max="10" step="1" bind:value={qty} />
+      <button data-testid="plus" aria-label="Increase quantity" disabled={!valid || qty >= MAX} on:click={() => qty++}>+</button>
+      {if (!valid)}<p data-testid="qty-error">Enter a whole number from 1 to 10</p>{/if}
+      <p>
+        Total: <span data-testid="total">{valid ? `$${(qty * PRICE).toFixed(2)}` : '—'}</span>
+      </p>
+    </main>
+  )
+}

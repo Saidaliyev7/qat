@@ -1,0 +1,23 @@
+import { form } from '@qat/form'
+
+export default function Home() {
+  let f = form({
+    email: { type: 'email', required: true },
+    agree: { type: 'checkbox', required: true },
+  })
+  let done = state('')
+  return (
+    <main>
+      <form data-testid="subscribe-form" novalidate on:submit={f.submit((v) => (done = `Subscribed ${v.email}`))}>
+        <label>
+          Email <input data-testid="email" ref={f.field('email')} />
+        </label>
+        <label>
+          <input data-testid="agree" ref={f.field('agree')} /> I agree to receive emails
+        </label>
+        <button type="submit" data-testid="submit" disabled={!f.valid}>Subscribe</button>
+      </form>
+      {if (done)}<p data-testid="done">{done}</p>{/if}
+    </main>
+  )
+}

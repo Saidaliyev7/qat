@@ -1,0 +1,27 @@
+import { form } from '@qat/form'
+
+export default function Home() {
+  let f = form({
+    name: { required: true, message: 'Name is required' },
+    email: { type: 'email', required: true, message: { valueMissing: 'Email is required', typeMismatch: 'Enter a valid email' } },
+    password: { type: 'password', validate: (v: string) => v.length >= 8 || 'Password must be at least 8 characters' },
+  })
+  let welcome = state('')
+  return (
+    <main>
+      <form data-testid="signup" novalidate on:submit={f.submit((v) => (welcome = `Welcome, ${v.name.trim()}!`))}>
+        <label for="name">Name</label>
+        <input id="name" data-testid="name" ref={f.field('name')} />
+        {if (f.errors.name)}<p data-testid="name-error">{f.errors.name}</p>{/if}
+        <label for="email">Email</label>
+        <input id="email" data-testid="email" ref={f.field('email')} />
+        {if (f.errors.email)}<p data-testid="email-error">{f.errors.email}</p>{/if}
+        <label for="password">Password</label>
+        <input id="password" data-testid="password" ref={f.field('password')} />
+        {if (f.errors.password)}<p data-testid="password-error">{f.errors.password}</p>{/if}
+        <button type="submit">Sign up</button>
+      </form>
+      {if (welcome)}<p data-testid="welcome">{welcome}</p>{/if}
+    </main>
+  )
+}

@@ -1,0 +1,27 @@
+export default function Home() {
+  let password = state('')
+  let confirm = state('')
+  let saved = state(false)
+  let tooShort = derived(password !== '' && password.length < 8)
+  let mismatch = derived(confirm !== '' && confirm !== password)
+  function submit() {
+    if (password.length < 8 || confirm !== password) return
+    saved = true
+    password = ''
+    confirm = ''
+  }
+  return (
+    <main>
+      <form data-testid="password-form" on:submit|prevent={submit}>
+        <label for="password">New password</label>
+        <input id="password" type="password" data-testid="password" bind:value={password} />
+        {if (tooShort)}<p data-testid="length-error">At least 8 characters</p>{/if}
+        <label for="confirm">Confirm password</label>
+        <input id="confirm" type="password" data-testid="confirm" bind:value={confirm} />
+        {if (mismatch)}<p data-testid="match-error">Passwords do not match</p>{/if}
+        <button type="submit" data-testid="save">Save</button>
+      </form>
+      {if (saved)}<p data-testid="saved">Password changed</p>{/if}
+    </main>
+  )
+}

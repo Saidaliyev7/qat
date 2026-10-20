@@ -1,0 +1,60 @@
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const TITLES = ['Account', 'Address', 'Summary']
+
+export default function Home() {
+  let step = state(0)
+  let values = state({ name: '', email: '', city: '', zip: '' })
+  let error = state(false)
+  let order = state<{ id: number } | null>(null)
+  let complete = derived(step === 0 ? values.name.trim() !== '' && EMAIL.test(values.email) : values.city.trim() !== '' && /^\d{5}$/.test(values.zip))
+
+  function next() {
+    if (!complete) return (error = true)
+    error = false
+    step++
+  }
+  function back() {
+    error = false
+    step--
+  }
+  async function confirm() {
+    const res = await fetch('/api/form/orders', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(values) })
+    order = await res.json()
+  }
+
+  return (
+    <main>
+      {if (order)}
+        <p data-testid="confirmation">Order {order.id} confirmed</p>
+      {else}
+        <h1 data-testid="step-title">Step {step + 1} of 3: {TITLES[step]}</h1>
+        {switch (step)}
+          {case 0}
+            <label for="name">Name</label>
+            <input id="name" data-testid="name" bind:value={values.name} />
+            <label for="email">Email</label>
+            <input id="email" data-testid="email" bind:value={values.email} />
+          {case 1}
+            <label for="city">City</label>
+            <input id="city" data-testid="city" bind:value={values.city} />
+            <label for="zip">ZIP code</label>
+            <input id="zip" data-testid="zip" bind:value={values.zip} />
+          {default}
+            <dl>
+              <dt>Name</dt><dd data-testid="summary-name">{values.name}</dd>
+              <dt>Email</dt><dd data-testid="summary-email">{values.email}</dd>
+              <dt>City</dt><dd data-testid="summary-city">{values.city}</dd>
+              <dt>ZIP code</dt><dd data-testid="summary-zip">{values.zip}</dd>
+            </dl>
+        {/switch}
+        {if (error)}<p data-testid="step-error">Please complete this step</p>{/if}
+        {if (step > 0)}<button data-testid="back" on:click={back}>Back</button>{/if}
+        {if (step < 2)}
+          <button data-testid="next" on:click={next}>Next</button>
+        {else}
+          <button data-testid="confirm" on:click={confirm}>Confirm</button>
+        {/if}
+      {/if}
+    </main>
+  )
+}
