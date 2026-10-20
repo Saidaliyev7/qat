@@ -1,0 +1,4 @@
+export default function P({ id, ...rest }: { id: string; title: string; size: number }) {
+const s: number = rest.size
+return <p id={id}>{rest.title}{s}</p>
+}

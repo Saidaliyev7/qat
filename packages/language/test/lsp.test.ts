@@ -1,12 +1,12 @@
-// The language server over its real protocol (stdio, JSON-RPC): what VS Code sees.
+// The language server over its real protocol (stdio, JSON-RPC): what VS Code sees — in a
+// workspace on TypeScript 6, and in one on TypeScript 7 (native: no JavaScript API, so the server
+// uses its own TypeScript 6 for the language service; the editor's tsdk points at 7, D121).
 import { type ChildProcess, spawn } from 'node:child_process'
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 const pkg = process.cwd() + '/packages/language/'
-const dir = pkg + 'test/.lsp/'
-const uri = (f: string) => pathToFileURL(dir + f).href
 
 const files: Record<string, string> = {
   'card.qx': `export default function Card({ title }: { title: string }) {\n  return <h2>{title}</h2>\n}\n`,
@@ -63,92 +63,102 @@ class Client {
   }
 }
 
-let proc: ChildProcess
-let client: Client
-const at = (file: string, needle: string, offset = 0) => {
-  const text = files[file]
-  const i = text.indexOf(needle) + offset
-  const before = text.slice(0, i)
-  return { line: before.split('\n').length - 1, character: i - before.lastIndexOf('\n') - 1 }
-}
+describe.each([
+  ['TypeScript 6', false],
+  ['TypeScript 7 workspace', true],
+] as const)('%s', (_, native) => {
+  const dir = pkg + (native ? 'test/.lsp7/' : 'test/.lsp/')
+  const uri = (f: string) => pathToFileURL(dir + f).href
+  let proc: ChildProcess
+  let client: Client
+  const at = (file: string, needle: string, offset = 0) => {
+    const text = files[file]
+    const i = text.indexOf(needle) + offset
+    const before = text.slice(0, i)
+    return { line: before.split('\n').length - 1, character: i - before.lastIndexOf('\n') - 1 }
+  }
 
-beforeAll(async () => {
-  rmSync(dir, { recursive: true, force: true })
-  mkdirSync(dir, { recursive: true })
-  for (const [f, src] of Object.entries(files)) writeFileSync(dir + f, src)
-  proc = spawn(process.execPath, [pkg + 'dist/server.js', '--stdio'], { cwd: dir, stdio: ['pipe', 'pipe', 'inherit'] })
-  client = new Client(proc)
-  proc.on('exit', (code) => console.error('server exited', code))
-  await client.request('initialize', {
-    processId: process.pid,
-    rootUri: pathToFileURL(dir).href,
-    workspaceFolders: [{ uri: pathToFileURL(dir).href, name: 'lsp' }],
-    capabilities: { textDocument: { diagnostic: {}, completion: { completionItem: { snippetSupport: true } }, definition: { linkSupport: false } } },
+  beforeAll(async () => {
+    rmSync(dir, { recursive: true, force: true })
+    mkdirSync(dir, { recursive: true })
+    for (const [f, src] of Object.entries(files)) writeFileSync(dir + f, src)
+    if (native) mkdirSync(dir + 'node_modules'), symlinkSync(realpathSync(pkg + 'node_modules/typescript-7'), dir + 'node_modules/typescript', 'dir'), writeFileSync(dir + 'package.json', '{ "name": "lsp7", "private": true }\n')
+    proc = spawn(process.execPath, [pkg + 'dist/server.js', '--stdio'], { cwd: dir, stdio: ['pipe', 'pipe', 'inherit'] })
+    client = new Client(proc)
+    proc.on('exit', (code) => console.error('server exited', code))
+    await client.request('initialize', {
+      processId: process.pid,
+      rootUri: pathToFileURL(dir).href,
+      workspaceFolders: [{ uri: pathToFileURL(dir).href, name: 'lsp' }],
+      capabilities: { textDocument: { diagnostic: {}, completion: { completionItem: { snippetSupport: true } }, definition: { linkSupport: false } } },
+      // (as VS Code sends it with the workspace's TypeScript selected)
+      ...(native ? { initializationOptions: { typescript: { tsdk: dir + 'node_modules/typescript/lib' } } } : {}),
+    })
+    client.notify('initialized', {})
+    for (const f of ['app.qx', 'card.qx']) client.notify('textDocument/didOpen', { textDocument: { uri: uri(f), languageId: 'qat', version: 1, text: files[f] } })
+  }, 60_000)
+
+  afterAll(() => proc?.kill())
+
+  describe(`qat lsp: styles (additions §5.1)`, () => {
+    it('completes class names in class="…" (this file and the global stylesheets)', async () => {
+      client.notify('textDocument/didOpen', { textDocument: { uri: uri('styled.qx'), languageId: 'qat', version: 1, text: files['styled.qx'] } })
+      const r = await client.request('textDocument/completion', { textDocument: { uri: uri('styled.qx') }, position: at('styled.qx', 'btn ', 4) })
+      const labels = (Array.isArray(r) ? r : r.items).map((i: any) => i.label)
+      expect(labels).toEqual(expect.arrayContaining(['btn', 'btn-primary', 'note']))
+    }, 60_000)
+    it('completes tokens after var(-- in <style>', async () => {
+      const r = await client.request('textDocument/completion', { textDocument: { uri: uri('styled.qx') }, position: at('styled.qx', 'var(--b', 7) })
+      expect((Array.isArray(r) ? r : r.items).map((i: any) => i.label)).toContain('--brand')
+    }, 60_000)
+    it('hover over a class shows its rules', async () => {
+      const r = await client.request('textDocument/hover', { textDocument: { uri: uri('styled.qx') }, position: at('styled.qx', 'btn ', 1) })
+      expect(JSON.stringify(r.contents)).toContain('.btn { padding: 4px; }')
+    }, 60_000)
   })
-  client.notify('initialized', {})
-  for (const f of ['app.qx', 'card.qx']) client.notify('textDocument/didOpen', { textDocument: { uri: uri(f), languageId: 'qat', version: 1, text: files[f] } })
-}, 60_000)
 
-afterAll(() => proc?.kill())
+  describe(`qat lsp`, () => {
+    const pos = (p: { line: number; character: number }) => `${p.line + 1}:${p.character + 1}`
+    let diagnostics: any[]
+    it('diagnostics: TypeScript errors and the compiler\'s own, on the .qx source', async () => {
+      diagnostics = (await client.request('textDocument/diagnostic', { textDocument: { uri: uri('app.qx') } })).items
+      const ds = diagnostics.map((d: any) => `${pos(d.range.start)} ${d.code}`)
+      expect(ds).toContain(`${pos(at('app.qx', 'label'))} 2322`) // let label: string = count
+      expect(ds).toContain(`${pos(at('app.qx', 'cou}'))} 2304`) // cannot find name 'cou'
+      expect(ds).toContain(`${pos(at('app.qx', 'className'))} QX-REACT-ATTR`)
+    }, 60_000)
 
-describe('qat lsp: styles (additions §5.1)', () => {
-  it('completes class names in class="…" (this file and the global stylesheets)', async () => {
-    client.notify('textDocument/didOpen', { textDocument: { uri: uri('styled.qx'), languageId: 'qat', version: 1, text: files['styled.qx'] } })
-    const r = await client.request('textDocument/completion', { textDocument: { uri: uri('styled.qx') }, position: at('styled.qx', 'btn ', 4) })
-    const labels = (Array.isArray(r) ? r : r.items).map((i: any) => i.label)
-    expect(labels).toEqual(expect.arrayContaining(['btn', 'btn-primary', 'note']))
-  }, 60_000)
-  it('completes tokens after var(-- in <style>', async () => {
-    const r = await client.request('textDocument/completion', { textDocument: { uri: uri('styled.qx') }, position: at('styled.qx', 'var(--b', 7) })
-    expect((Array.isArray(r) ? r : r.items).map((i: any) => i.label)).toContain('--brand')
-  }, 60_000)
-  it('hover over a class shows its rules', async () => {
-    const r = await client.request('textDocument/hover', { textDocument: { uri: uri('styled.qx') }, position: at('styled.qx', 'btn ', 1) })
-    expect(JSON.stringify(r.contents)).toContain('.btn { padding: 4px; }')
-  }, 60_000)
-})
+    it('code actions: the compiler\'s fix-its', async () => {
+      const d = diagnostics.find((x) => x.code === 'QX-REACT-ATTR')
+      const r = await client.request('textDocument/codeAction', { textDocument: { uri: uri('app.qx') }, range: d.range, context: { diagnostics: [d] } })
+      const edits = r.flatMap((a: any) => a.edit?.changes?.[uri('app.qx')] ?? [])
+      expect(edits.map((e: any) => e.newText)).toContain('class')
+    }, 60_000)
 
-describe('qat lsp', () => {
-  const pos = (p: { line: number; character: number }) => `${p.line + 1}:${p.character + 1}`
-  let diagnostics: any[]
-  it('diagnostics: TypeScript errors and the compiler\'s own, on the .qx source', async () => {
-    diagnostics = (await client.request('textDocument/diagnostic', { textDocument: { uri: uri('app.qx') } })).items
-    const ds = diagnostics.map((d: any) => `${pos(d.range.start)} ${d.code}`)
-    expect(ds).toContain(`${pos(at('app.qx', 'label'))} 2322`) // let label: string = count
-    expect(ds).toContain(`${pos(at('app.qx', 'cou}'))} 2304`) // cannot find name 'cou'
-    expect(ds).toContain(`${pos(at('app.qx', 'className'))} QX-REACT-ATTR`)
-  }, 60_000)
+    it('completion: state variables and macros', async () => {
+      const r = await client.request('textDocument/completion', { textDocument: { uri: uri('app.qx') }, position: at('app.qx', '{cou}', 4) })
+      const labels = (Array.isArray(r) ? r : r.items).map((i: any) => i.label)
+      expect(labels).toContain('count')
+      expect(labels).toContain('derived')
+    }, 60_000)
 
-  it('code actions: the compiler\'s fix-its', async () => {
-    const d = diagnostics.find((x) => x.code === 'QX-REACT-ATTR')
-    const r = await client.request('textDocument/codeAction', { textDocument: { uri: uri('app.qx') }, range: d.range, context: { diagnostics: [d] } })
-    const edits = r.flatMap((a: any) => a.edit?.changes?.[uri('app.qx')] ?? [])
-    expect(edits.map((e: any) => e.newText)).toContain('class')
-  }, 60_000)
+    it('go to definition: a component tag lands in its .qx file', async () => {
+      const r = await client.request('textDocument/definition', { textDocument: { uri: uri('app.qx') }, position: at('app.qx', '<Card', 2) })
+      const locs = (Array.isArray(r) ? r : [r]).map((l: any) => l.uri ?? l.targetUri)
+      expect(locs.some((u: string) => u.endsWith('/card.qx'))).toBe(true)
+    }, 60_000)
 
-  it('completion: state variables and macros', async () => {
-    const r = await client.request('textDocument/completion', { textDocument: { uri: uri('app.qx') }, position: at('app.qx', '{cou}', 4) })
-    const labels = (Array.isArray(r) ? r : r.items).map((i: any) => i.label)
-    expect(labels).toContain('count')
-    expect(labels).toContain('derived')
-  }, 60_000)
+    it('go to definition: a compound part (Tabs.Tab) lands on its function', async () => {
+      client.notify('textDocument/didOpen', { textDocument: { uri: uri('compound.qx'), languageId: 'qat', version: 1, text: files['compound.qx'] } })
+      const r = await client.request('textDocument/definition', { textDocument: { uri: uri('compound.qx') }, position: at('compound.qx', 'Tabs.Tab', 6) })
+      const locs = (Array.isArray(r) ? r : [r]).map((l: any) => [(l.uri ?? l.targetUri).replace(/^.*\//, ''), (l.range ?? l.targetSelectionRange).start.line])
+      expect(locs).toContainEqual(['tabs.qx', 0])
+    }, 60_000)
 
-  it('go to definition: a component tag lands in its .qx file', async () => {
-    const r = await client.request('textDocument/definition', { textDocument: { uri: uri('app.qx') }, position: at('app.qx', '<Card', 2) })
-    const locs = (Array.isArray(r) ? r : [r]).map((l: any) => l.uri ?? l.targetUri)
-    expect(locs.some((u: string) => u.endsWith('/card.qx'))).toBe(true)
-  }, 60_000)
-
-  it('go to definition: a compound part (Tabs.Tab) lands on its function', async () => {
-    client.notify('textDocument/didOpen', { textDocument: { uri: uri('compound.qx'), languageId: 'qat', version: 1, text: files['compound.qx'] } })
-    const r = await client.request('textDocument/definition', { textDocument: { uri: uri('compound.qx') }, position: at('compound.qx', 'Tabs.Tab', 6) })
-    const locs = (Array.isArray(r) ? r : [r]).map((l: any) => [(l.uri ?? l.targetUri).replace(/^.*\//, ''), (l.range ?? l.targetSelectionRange).start.line])
-    expect(locs).toContainEqual(['tabs.qx', 0])
-  }, 60_000)
-
-  it('go to definition: a state variable within the file', async () => {
-    const r = await client.request('textDocument/definition', { textDocument: { uri: uri('app.qx') }, position: at('app.qx', 'count++', 1) })
-    const locs = (Array.isArray(r) ? r : [r]).map((l: any) => [l.uri ?? l.targetUri, (l.range ?? l.targetSelectionRange).start.line])
-    expect(locs).toContainEqual([uri('app.qx'), 2])
-  }, 60_000)
+    it('go to definition: a state variable within the file', async () => {
+      const r = await client.request('textDocument/definition', { textDocument: { uri: uri('app.qx') }, position: at('app.qx', 'count++', 1) })
+      const locs = (Array.isArray(r) ? r : [r]).map((l: any) => [l.uri ?? l.targetUri, (l.range ?? l.targetSelectionRange).start.line])
+      expect(locs).toContainEqual([uri('app.qx'), 2])
+    }, 60_000)
+  })
 })

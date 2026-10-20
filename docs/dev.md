@@ -200,6 +200,24 @@ PUBLIC_API_URL  runtime               .env  (supplied at deploy time (#qat-env))
 DATABASE_URL    ••••••                .env  (not public: never reaches the browser)
 ```
 
+## `qat check` and the editor
+
+```sh
+qat check
+qat check --json
+```
+
+`qat check` reports the compiler's diagnostics (syntax, macros, lints, styles) and TypeScript's, at
+`.qx` locations; `--json` prints `{ file, line, col, code, message, fix? }` for tools and agents.
+TypeScript is whichever the project installs:
+
+| Project's TypeScript | `qat check`, `qat dts` | `.qx` in the editor | `.ts`/`.tsx` importing `.qx` |
+|---|---|---|---|
+| 5.x – 6.x | its compiler API, in worker threads | `qat lsp` | `@qat/typescript-plugin` in the editor's TypeScript |
+| 7.x (native) | the native compiler (its API server; `tsc` for declarations): about twice as fast on the scale app | `qat lsp` (with the TypeScript 6 it brings for language features) | `qat dts` declarations (`x.qx.d.ts`): TypeScript 7 has no plugin API |
+
+The diagnostics are the same under both: the type-check corpus reports identically under 6 and 7.
+
 ## Plugins
 
 Vite and Rollup plugins run unmodified in `qat dev` and in `qat compress`, listed in

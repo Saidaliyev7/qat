@@ -10,11 +10,13 @@ import { availableParallelism } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { Worker } from 'node:worker_threads'
 import { projectStyles } from './styles'
-import ts from 'typescript'
+import ts from './ts'
+import type * as TS from 'typescript'
 import { createQatLanguagePlugin } from './plugin'
+import { nativeEmitDeclarations, nativeTypeDiagnostics, typescriptMajor } from './native'
 
 /** defaults when the project has no tsconfig.json (DECISIONS D30) */
-export const DEFAULT_OPTIONS: ts.CompilerOptions = {
+export const DEFAULT_OPTIONS: TS.CompilerOptions = {
   strict: true,
   noImplicitAny: false,
   jsx: ts.JsxEmit.Preserve,
@@ -33,7 +35,7 @@ const QX_EXT = [{ extension: 'qx', isMixedContent: true, scriptKind: ts.ScriptKi
 
 export interface Project {
   rootNames: string[]
-  options: ts.CompilerOptions
+  options: TS.CompilerOptions
 }
 
 /** read tsconfig.json under `dir` (including .qx files), or fall back to every source under `dir` */
@@ -49,9 +51,9 @@ export function loadProject(dir: string, files?: string[]): Project {
 
 const createProgram = proxyCreateProgram(ts, ts.createProgram, () => [createQatLanguagePlugin<string>((id) => id)])
 
-export function program(project: Project, extra: ts.CompilerOptions = {}) {
+export function program(project: Project, extra: TS.CompilerOptions = {}) {
   // allowNonTsExtensions (internal): accept .qx root files; Volar serves their shadow TSX
-  const options = { ...project.options, ...extra, allowNonTsExtensions: true } as ts.CompilerOptions
+  const options = { ...project.options, ...extra, allowNonTsExtensions: true } as TS.CompilerOptions
   return createProgram({ rootNames: project.rootNames, options, host: ts.createCompilerHost(options) })
 }
 
@@ -152,7 +154,8 @@ export async function checkAll(root: string, options: { lint?: Record<string, 'o
   const qx = project.rootNames.filter((f) => /\.qx$|\.[jt]sx$/.test(f) && !/\.d\.ts$/.test(f))
   const sources = Object.fromEntries(qx.map((f) => [relative(root, f), readFileSync(f, 'utf8')]))
   const styles = existsSync(join(root, 'index.html')) ? await projectStyles(root, sources) : undefined
-  const typesPending = typeDiagnosticsParallel(project, root) // (workers start while the compiler checks)
+  // TypeScript 7 (native) when the project has it, else the API in worker threads; either starts while the compiler checks
+  const typesPending = (typescriptMajor(root) ?? 0) >= 7 ? nativeTypeDiagnostics(project, root) : typeDiagnosticsParallel(project, root)
   const own = compilerCheck(sources, { lint: options.lint, styles, readFile: (p) => readFileSync(join(root, relative(process.cwd(), p)), 'utf8') }) // (check compiles with root-relative names)
   const errorsAt = own.filter((d) => d.severity === 'error')
   // a TS error inside the span of a compiler error is the same problem seen twice
@@ -170,6 +173,17 @@ export function emitDeclarations(root: string, outDir?: string): string[] {
   const project = loadProject(root)
   const written: string[] = []
   const out = outDir ?? root
+  if ((typescriptMajor(root) ?? 0) >= 7) {
+    // TypeScript 7: its tsc on a mirror with the shadows (native.ts); the same files land in the same places
+    const emitted = nativeEmitDeclarations(project, root)
+    for (const f of emitted.files) {
+      if (!outDir && !/\.qx\.d\.ts$/.test(f)) continue
+      const target = join(out, f)
+      ts.sys.writeFile(target, readFileSync(join(emitted.dir, f), 'utf8'))
+      written.push(target)
+    }
+    return written.map((f) => relative(root, f)).sort()
+  }
   const p = program(project, { noEmit: false, declaration: true, emitDeclarationOnly: true, outDir: out, rootDir: root, declarationDir: out })
   p.emit(undefined, (fileName, text) => {
     if (!outDir && !/\.qx\.d\.ts$/.test(fileName)) return

@@ -1,0 +1,8 @@
+import type { QatNode } from 'qat/jsx-runtime'
+function Tab({ label }: { label: string }) {
+  return <button>{label}</button>
+}
+export default function Tabs({ children }: { children?: () => QatNode }) {
+  return <div>{children}</div>
+}
+Tabs.Tab = Tab

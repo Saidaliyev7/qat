@@ -24,3 +24,4 @@ examples/federation/*/dist
 examples/federation/test-results
 examples/plugins/test-results
 examples/federation/angular-widgets/.angular
+.claude/worktrees

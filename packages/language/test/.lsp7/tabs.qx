@@ -1,0 +1,7 @@
+function Tab({ label }: { label: string }) {
+  return <button>{label}</button>
+}
+export default function Tabs() {
+  return <div />
+}
+Tabs.Tab = Tab

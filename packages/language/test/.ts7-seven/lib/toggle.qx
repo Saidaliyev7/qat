@@ -1,0 +1,4 @@
+export default function Toggle({ value, label }: { value: boolean; label?: string }) {
+  let emit = emits<{ 'update:value': boolean; change: [value: boolean, source: string] }>()
+  return <button on:click={() => { emit('update:value', !value); emit('change', !value, 'click') }}>{label}</button>
+}

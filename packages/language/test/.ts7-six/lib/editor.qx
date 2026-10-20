@@ -1,0 +1,6 @@
+export default function Editor({ initial = '' }: { initial?: string }) {
+  let text = state(initial)
+  let el: HTMLTextAreaElement | undefined
+  expose({ focus: () => el?.focus(), getValue: () => text })
+  return <textarea ref={el} bind:value={text} />
+}

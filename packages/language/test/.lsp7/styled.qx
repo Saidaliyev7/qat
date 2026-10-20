@@ -1,0 +1,6 @@
+export default function S() {
+  return <p class="btn ">x</p>
+}
+<style>
+.note { color: var(--b) }
+</style>

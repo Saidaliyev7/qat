@@ -1105,3 +1105,33 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     to `.tsx`; to `.qx` 293/300 (97.7%, 7 left). The totals shrink because the wrapper
     definitions no longer count their inner `<Route>`/`<Redirect>`.
     `benchmarks/migrate/realworld-phase6-*.json`.
+
+## 2026-10-20 · Phase 6a (source: the owner's Phase 6 message)
+
+- **D121 — TypeScript 7: the native compiler for `qat check` and `qat dts`; `qat lsp` as the editor
+  path.** TypeScript 7's package has no JavaScript compiler API (its main export is the version).
+  - **Detection:** `typescriptMajor(root)` resolves `typescript/package.json` from the project.
+  - **Check on 7.x:** `qat check` opens the native API server (`typescript/unstable/sync`) on a
+    virtual config. It holds the project's options (tsconfig.json over the defaults, written back
+    to JSON), with each `.qx` listed as `<name>.qx.tsx`. The file-system callbacks serve the
+    shadow from memory, and `import './x.qx'` resolves to it (TypeScript adds `.tsx` to an
+    unknown extension). Diagnostics map back through the shadow's mappings; a position in
+    generated code is dropped, as Volar drops it. No worker shards: the native checker is
+    parallel itself.
+  - **Declarations on 7.x:** the API server cannot emit, so `qat dts` runs the project's TS 7
+    `tsc` on a mirror (`node_modules/.qat/dts-mirror`: shadows written out, other sources, JSON
+    and `.d.ts` copied) and places the same files as before.
+  - **Classic API everywhere else:** Volar, the LSP and the 5–6 check use `src/ts.ts`: the
+    project's TypeScript when it has the classic API, else `typescript-6` (`npm:typescript@6.0.3`),
+    which `@qat/language` now depends on. The `typescript` peer is optional. The server ignores
+    an editor `tsdk` without `typescript.js` (a TS 7 tsdk).
+  - **Tests (`packages/language/test/ts7.test.ts`):**
+    - the Phase 2b corpus (100 files) gives the same file, line, column and code under 6 and 7,
+      with more than 90% of the messages identical
+    - `qat dts` writes the same files under both
+    - the LSP suite runs in a TS 7 workspace too (with a TS 7 `tsdk`)
+  - **Editors:** TypeScript 7's language service is native (`tsc --lsp`) with no plugin API, so
+    `@qat/typescript-plugin` stays for 5.x–6.x. Under 7, `.ts`/`.tsx` files see `.qx` types
+    through `qat dts` declarations, and `qat lsp` is the primary path.
+  - **Scale app `qat check`:** TS 6 9.0 s (Phase 5: 11.1 s; the D119 compiler gains) against
+    TS 7 4.6 s, with the same result: 0 errors in 1,301 files.

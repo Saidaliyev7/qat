@@ -1,0 +1,6 @@
+export default function S() {
+return <p class="x">x</p>
+}
+<style>
+.x { color: red; &:hover { color: blue } }
+</style>

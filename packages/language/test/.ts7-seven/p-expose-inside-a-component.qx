@@ -1,0 +1,5 @@
+export default function X() {
+let n = state(0)
+expose({ inc: () => n++, get value() { return n } })
+return <p>{n}</p>
+}

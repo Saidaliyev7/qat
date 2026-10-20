@@ -1,0 +1,5 @@
+export default function E() {
+let emit = emits<{ pick: [id: string, multi: boolean] }>()
+emit('pick', 'a', true, 1)
+return <p/>
+}

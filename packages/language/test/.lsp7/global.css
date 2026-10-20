@@ -1,0 +1,3 @@
+:root { --brand: red; }
+.btn { padding: 4px; }
+.btn-primary { color: var(--brand); }

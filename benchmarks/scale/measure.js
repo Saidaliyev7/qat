@@ -2,7 +2,7 @@
 // component, compress, check (with and without TypeScript). Results → results/<label>.json.
 //   node measure.js [--label phase-5] [--runs 5]
 import { execFileSync, spawn } from 'node:child_process'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
 
@@ -128,7 +128,19 @@ const checkRun = (extra) => {
 }
 if (!only || only === 'build') out.checkMs = stats(Array.from({ length: 3 }, () => checkRun([])))
 if (!only || only === 'build') out.checkCompilerOnlyMs = stats(Array.from({ length: 3 }, () => checkRun(['--no-types'])))
-console.log('check', out.checkMs, 'compiler only', out.checkCompilerOnlyMs)
+// the same check with TypeScript 7 installed in the app (the native compiler, D121)
+if (!only || only === 'build') {
+  const link = join(app, 'node_modules/typescript')
+  mkdirSync(join(app, 'node_modules'), { recursive: true })
+  rmSync(link, { force: true })
+  symlinkSync(realpathSync(join(here, '../../packages/language/node_modules/typescript-7')), link, 'dir')
+  try {
+    out.checkTs7Ms = stats(Array.from({ length: 3 }, () => checkRun([])))
+  } finally {
+    rmSync(link, { force: true })
+  }
+}
+console.log('check', out.checkMs, 'compiler only', out.checkCompilerOnlyMs, 'TypeScript 7', out.checkTs7Ms)
 
 out.app = JSON.parse(execFileSync(process.execPath, ['-e', `const fs=require('fs'),p=require('path');let f=0,l=0;const w=d=>{for(const n of fs.readdirSync(d)){if(n==='dist'||n==='node_modules')continue;const x=p.join(d,n);if(fs.statSync(x).isDirectory())w(x);else{f++;l+=fs.readFileSync(x,'utf8').split('\\n').length}}};w(${JSON.stringify(app)});console.log(JSON.stringify({files:f,lines:l}))`], { encoding: 'utf8' }))
 out.machine = { node: process.version, platform: `${process.platform} ${process.arch}` }

@@ -1,0 +1,14 @@
+import Card from './lib/card.qx'
+import Toggle from './lib/toggle.qx'
+import Editor from './lib/editor.qx'
+import Table from './lib/table.qx'
+import Plain from './lib/plain.qx'
+import Tabs from './lib/tabs.qx'
+import { count, name, doubled } from './lib/store'
+import type { Row, Shape, User } from './lib/types'
+import type { Expose } from 'qat/jsx-runtime'
+export default function Case() {
+let u = state({ name: 'a' })
+console.log(u.nam)
+return (<p/>)
+}
