@@ -1,0 +1,57 @@
+const SUBTOTAL = 40
+const OPTIONS = [
+  { id: 'standard', label: 'Standard', cost: 5 },
+  { id: 'express', label: 'Express', cost: 15 },
+  { id: 'pickup', label: 'Pickup', cost: 0 },
+]
+const money = (n: number) => `$${n.toFixed(2)}`
+
+export default function Home() {
+  let method = state('standard')
+  let store = state('')
+  let result = state('')
+  let storeError = state(false)
+  let option = derived(OPTIONS.find((o) => o.id === method)!)
+  let total = derived(money(SUBTOTAL + option.cost))
+  watch(store, (now) => now && (storeError = false))
+
+  function place() {
+    if (method === 'pickup' && !store) {
+      result = ''
+      storeError = true
+      return
+    }
+    result = method === 'pickup' ? `Pickup at ${store}, total ${total}` : `${option.label} shipping, total ${total}`
+  }
+  return (
+    <main>
+      <fieldset>
+        <legend>Shipping</legend>
+        {for (const o of OPTIONS)}
+          <label key={o.id}>
+            <input type="radio" name="shipping" value={o.id} data-testid={`ship-${o.id}`} bind:group={method} />
+            {o.label}
+          </label>
+        {/for}
+      </fieldset>
+      {if (method === 'pickup')}
+        <p>
+          <label for="store">Pickup store</label>
+          <select id="store" data-testid="store" bind:value={store}>
+            <option value="">Choose a store</option>
+            <option>Downtown</option>
+            <option>Airport</option>
+          </select>
+        </p>
+        {if (storeError)}<p data-testid="store-error">Choose a pickup store</p>{/if}
+      {/if}
+      <dl>
+        <dt>Subtotal</dt><dd data-testid="subtotal">{money(SUBTOTAL)}</dd>
+        <dt>Shipping</dt><dd data-testid="shipping">{option.cost ? money(option.cost) : 'Free'}</dd>
+        <dt>Total</dt><dd data-testid="total">{total}</dd>
+      </dl>
+      <button data-testid="place-order" on:click={place}>Place order</button>
+      {if (result)}<p data-testid="result">{result}</p>{/if}
+    </main>
+  )
+}

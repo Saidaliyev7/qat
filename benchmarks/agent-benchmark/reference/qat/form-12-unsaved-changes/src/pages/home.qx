@@ -1,0 +1,47 @@
+interface Profile {
+  name: string
+  bio: string
+}
+
+export default function Home() {
+  let profile = load(() => fetch('/api/form/profile').then((r) => r.json() as Promise<Profile>))
+  let saved = state<Profile | null>(null)
+  let values = state({ name: '', bio: '' })
+  let saving = state(false)
+  let status = state('')
+  watch(profile.data, (p) => {
+    if (!p) return
+    saved = p
+    values = { ...p }
+  })
+  let dirty = derived(!!saved && (values.name !== saved.name || values.bio !== saved.bio))
+
+  async function save() {
+    saving = true
+    const sent = { name: values.name, bio: values.bio }
+    const res = await fetch('/api/form/profile', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(sent) })
+    saving = false
+    if (res.ok) {
+      saved = sent
+      status = 'Saved'
+    }
+  }
+  return (
+    <main>
+      {if (profile.loading)}
+        <p data-testid="loading">Loading…</p>
+      {else}
+        <form on:submit|prevent={save}>
+          <label for="name">Name</label>
+          <input id="name" data-testid="name" bind:value={values.name} />
+          <label for="bio">Bio</label>
+          <textarea id="bio" data-testid="bio" bind:value={values.bio} />
+          {if (dirty)}<p data-testid="dirty">Unsaved changes</p>{/if}
+          <button type="submit" data-testid="save" disabled={!dirty || saving}>{saving ? 'Saving…' : 'Save'}</button>
+          <button type="button" data-testid="discard" disabled={!dirty} on:click={() => (values = { ...saved! })}>Discard changes</button>
+        </form>
+        {if (status)}<p data-testid="status">{status}</p>{/if}
+      {/if}
+    </main>
+  )
+}

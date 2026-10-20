@@ -1,0 +1,43 @@
+const MAX = 5
+let nextId = 1
+
+export default function Home() {
+  let phones = state([{ id: nextId++, value: '' }])
+  let saved = state('')
+  const inputs = new Map<number, HTMLInputElement>()
+
+  function add() {
+    const id = nextId++
+    phones.push({ id, value: '' })
+    inputs.get(id)?.focus() // the row is in the DOM as soon as the list changed
+  }
+  function remove(id: number) {
+    phones = phones.filter((p) => p.id !== id)
+    inputs.delete(id)
+  }
+  function submit() {
+    const numbers = phones.map((p) => p.value.trim()).filter(Boolean)
+    saved = numbers.length ? numbers.join(', ') : 'No phone numbers'
+  }
+
+  return (
+    <main>
+      <form data-testid="phones-form" on:submit|prevent={submit}>
+        <ul data-testid="phones">
+          {for (const [i, p] of entries(phones))}
+            <li key={p.id}>
+              <label>
+                Phone {i + 1}
+                <input type="tel" ref={(el: HTMLInputElement) => inputs.set(p.id, el)} bind:value={p.value} />
+              </label>
+              <button type="button" aria-label={`Remove phone ${i + 1}`} disabled={phones.length === 1} on:click={() => remove(p.id)}>×</button>
+            </li>
+          {/for}
+        </ul>
+        <button type="button" data-testid="add-phone" disabled={phones.length >= MAX} on:click={add}>Add phone</button>
+        <button type="submit" data-testid="save">Save</button>
+      </form>
+      {if (saved)}<p data-testid="saved">{saved}</p>{/if}
+    </main>
+  )
+}

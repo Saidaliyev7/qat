@@ -1,0 +1,51 @@
+import { expect, test } from './fixture.mjs'
+
+test('a bounded whole number: buttons, typing, arrow keys and the total', async ({ page }) => {
+  await page.goto('/')
+  const qty = page.getByLabel('Quantity', { exact: true })
+  const minus = page.getByRole('button', { name: 'Decrease quantity' })
+  const plus = page.getByRole('button', { name: 'Increase quantity' })
+  const total = page.getByTestId('total')
+  const error = page.getByTestId('qty-error')
+  await expect(qty).toHaveAttribute('data-testid', 'qty')
+  await expect(minus).toHaveAttribute('data-testid', 'minus')
+  await expect(plus).toHaveAttribute('data-testid', 'plus')
+  await expect(qty).toHaveAttribute('type', 'number')
+  await expect(qty).toHaveAttribute('min', '1')
+  await expect(qty).toHaveAttribute('max', '10')
+  await expect(qty).toHaveAttribute('step', '1')
+  await expect(qty).toHaveValue('1')
+  await expect(total).toHaveText('$12.50')
+  await expect(minus).toBeDisabled()
+  await expect(error).toBeHidden()
+
+  for (let i = 0; i < 3; i++) await plus.click()
+  await expect(qty).toHaveValue('4')
+  await expect(total).toHaveText('$50.00')
+  await minus.click()
+  await expect(qty).toHaveValue('3')
+  await expect(total).toHaveText('$37.50')
+
+  await qty.fill('10')
+  await expect(total).toHaveText('$125.00')
+  await expect(plus).toBeDisabled()
+  await expect(minus).toBeEnabled()
+
+  for (const bad of ['11', '0', '2.5', '']) {
+    await qty.fill(bad)
+    await expect(error).toHaveText('Enter a whole number from 1 to 10')
+    await expect(total).toHaveText('—')
+    await expect(plus).toBeDisabled()
+    await expect(minus).toBeDisabled()
+  }
+
+  await qty.fill('6')
+  await expect(error).toBeHidden()
+  await expect(total).toHaveText('$75.00')
+  await qty.press('ArrowUp')
+  await expect(qty).toHaveValue('7')
+  await expect(total).toHaveText('$87.50')
+  await plus.click()
+  await expect(qty).toHaveValue('8')
+  await expect(total).toHaveText('$100.00')
+})

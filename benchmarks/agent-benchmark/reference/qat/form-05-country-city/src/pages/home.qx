@@ -1,0 +1,31 @@
+export default function Home() {
+  let countries = load(() => fetch('/api/form/countries').then((r) => r.json() as Promise<{ code: string; name: string }[]>))
+  let country = state('')
+  let city = state('')
+  // re-runs when `country` changes; the superseded request is aborted
+  let cities = load(({ signal }) => (country ? fetch(`/api/form/cities?country=${country}`, { signal }).then((r) => r.json() as Promise<string[]>) : Promise.resolve([])))
+  let name = derived(countries.data?.find((c) => c.code === country)?.name)
+  watch(country, () => (city = ''))
+
+  return (
+    <main>
+      <label for="country">Country</label>
+      <select id="country" data-testid="country" bind:value={country}>
+        <option value="">Choose a country</option>
+        {for (const c of countries.data ?? [])}
+          <option key={c.code} value={c.code}>{c.name}</option>
+        {/for}
+      </select>
+      <label for="city">City</label>
+      <select id="city" data-testid="city" bind:value={city} disabled={!country}>
+        <option value="">Choose a city</option>
+        {if (!cities.loading)}
+          {for (const c of cities.data ?? [])}
+            <option key={c} value={c}>{c}</option>
+          {/for}
+        {/if}
+      </select>
+      <p data-testid="choice">{country && city ? `${city}, ${name}` : 'Nothing chosen'}</p>
+    </main>
+  )
+}

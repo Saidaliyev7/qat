@@ -1,0 +1,30 @@
+import { form } from '@qat/form'
+
+export default function Home() {
+  let f = form({
+    email: { type: 'email', required: true },
+    password: { type: 'password', required: true },
+  })
+  let created = state('')
+  // f.submit runs this only when both fields are filled; f.submitting is true meanwhile
+  async function register(values: { email: string; password: string }) {
+    const res = await fetch('/api/form/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(values) })
+    const body = await res.json()
+    if (res.status === 409) f.setError('email', body.error) // cleared when the email is edited
+    else if (res.ok) created = `Account created for ${body.email}`
+  }
+  return (
+    <main>
+      <form data-testid="register-form" novalidate on:submit={f.submit(register)}>
+        <label for="email">Email</label>
+        {/* form() marks native invalidity itself; a server error set with setError is marked here */}
+        <input id="email" data-testid="email" ref={f.field('email')} aria-invalid={f.errors.email ? 'true' : undefined} />
+        {if (f.errors.email)}<p data-testid="email-error">{f.errors.email}</p>{/if}
+        <label for="password">Password</label>
+        <input id="password" data-testid="password" ref={f.field('password')} />
+        <button type="submit" data-testid="submit" disabled={f.submitting}>{f.submitting ? 'Creating…' : 'Create account'}</button>
+      </form>
+      {if (created)}<p data-testid="created">{created}</p>{/if}
+    </main>
+  )
+}

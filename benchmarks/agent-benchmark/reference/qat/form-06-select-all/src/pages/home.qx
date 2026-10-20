@@ -1,0 +1,29 @@
+const TOPPINGS = ['Cheese', 'Mushrooms', 'Olives', 'Peppers', 'Onions']
+
+export default function Home() {
+  let checked = state(['Cheese'])
+  let picked = derived(TOPPINGS.filter((t) => checked.includes(t)))
+  let every = derived(picked.length === TOPPINGS.length)
+  return (
+    <main>
+      <fieldset>
+        <legend>Toppings</legend>
+        <label>
+          <input
+            type="checkbox"
+            data-testid="select-all"
+            checked={every}
+            indeterminate={picked.length > 0 && !every}
+            on:change={() => (checked = every ? [] : [...TOPPINGS])}
+          /> Select all
+        </label>
+        {for (const t of TOPPINGS)}
+          <label key={t}>
+            <input type="checkbox" data-testid={`topping-${t.toLowerCase()}`} value={t} bind:group={checked} /> {t}
+          </label>
+        {/for}
+      </fieldset>
+      <p data-testid="selected">{picked.length ? `${picked.length} selected: ${picked.join(', ')}` : 'None selected'}</p>
+    </main>
+  )
+}

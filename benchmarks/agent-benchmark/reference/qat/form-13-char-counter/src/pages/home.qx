@@ -1,0 +1,36 @@
+const LIMIT = 140
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+let nextId = 1
+
+export default function Home() {
+  let text = state('')
+  let posts = state<{ id: number; text: string }[]>([])
+  let left = derived(LIMIT - text.length)
+  let canPost = derived(text.trim() !== '' && left >= 0)
+  function submit() {
+    if (!canPost) return
+    posts.unshift({ id: nextId++, text: text.trim() })
+    text = ''
+  }
+  return (
+    <main>
+      <form on:submit|prevent={submit}>
+        <label for="message">Message</label>
+        <textarea id="message" data-testid="message" bind:value={text} />
+        <p data-testid="counter" class:over={left < 0}>
+          {left >= 0 ? `${plural(left, 'character')} left` : `${plural(-left, 'character')} over`}
+        </p>
+        <button type="submit" data-testid="post" disabled={!canPost}>Post</button>
+      </form>
+      <ul data-testid="posts">
+        {for (const p of posts)}
+          <li key={p.id}>{p.text}</li>
+        {/for}
+      </ul>
+    </main>
+  )
+}
+
+<style>
+.over { color: crimson; }
+</style>

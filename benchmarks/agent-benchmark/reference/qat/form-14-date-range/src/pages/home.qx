@@ -1,0 +1,28 @@
+const DAY = 86_400_000
+// 'YYYY-MM-DD' as UTC midnight, so that daylight-saving changes do not shift the count
+const toDay = (s: string) => Date.parse(s + 'T00:00:00Z') / DAY
+const fromDay = (d: number) => new Date(d * DAY).toISOString().slice(0, 10)
+
+export default function Home() {
+  let start = state('')
+  let end = state('')
+  let booked = state('')
+  let both = derived(start !== '' && end !== '')
+  let nights = derived(both ? toDay(end) - toDay(start) : 0)
+  let valid = derived(both && nights > 0)
+  let label = derived(`${nights} night${nights === 1 ? '' : 's'}`)
+  return (
+    <main>
+      <form on:submit|prevent={() => valid && (booked = `Booked ${label} from ${start} to ${end}`)}>
+        <label for="start">Check-in</label>
+        <input id="start" type="date" data-testid="start" bind:value={start} />
+        <label for="end">Check-out</label>
+        <input id="end" type="date" data-testid="end" min={start ? fromDay(toDay(start) + 1) : undefined} bind:value={end} />
+        {if (both && !valid)}<p data-testid="range-error">Check-out must be after check-in</p>{/if}
+        {if (valid)}<p data-testid="nights">{label}</p>{/if}
+        <button type="submit" data-testid="book" disabled={!valid}>Book</button>
+      </form>
+      {if (booked)}<p data-testid="booked">{booked}</p>{/if}
+    </main>
+  )
+}

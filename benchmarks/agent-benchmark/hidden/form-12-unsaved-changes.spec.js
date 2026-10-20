@@ -1,0 +1,57 @@
+import { expect, test } from './fixture.mjs'
+
+test('the unsaved-changes warning compares values with the last save', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByTestId('loading')).toBeVisible()
+  const name = page.getByLabel('Name')
+  const bio = page.getByLabel('Bio')
+  const dirty = page.getByTestId('dirty')
+  const save = page.getByTestId('save')
+  const discard = page.getByTestId('discard')
+  await expect(name).toHaveValue('Ada Lovelace')
+  await expect(bio).toHaveValue('Wrote the first program.')
+  await expect(page.getByTestId('loading')).toHaveCount(0)
+  await page.waitForLoadState('networkidle') // (a dev-mode double fetch must not land between the edits)
+  await expect(name).toHaveAttribute('data-testid', 'name')
+  await expect(bio).toHaveAttribute('data-testid', 'bio')
+  await expect(dirty).toBeHidden()
+  await expect(save).toBeDisabled()
+  await expect(discard).toBeDisabled()
+
+  // values, not keystrokes
+  await name.fill('Ada')
+  await expect(dirty).toHaveText('Unsaved changes')
+  await expect(save).toBeEnabled()
+  await name.fill('Ada Lovelace')
+  await expect(dirty).toBeHidden()
+  await expect(save).toBeDisabled()
+
+  // discard
+  await bio.fill('Mathematician.')
+  await expect(dirty).toBeVisible()
+  await discard.click()
+  await expect(bio).toHaveValue('Wrote the first program.')
+  await expect(dirty).toBeHidden()
+
+  // save: the sent values become the saved ones
+  await name.fill('Ada King')
+  const put = page.waitForRequest((r) => r.method() === 'PUT' && r.url().endsWith('/api/form/profile'))
+  await save.click()
+  expect((await put).postDataJSON()).toEqual({ name: 'Ada King', bio: 'Wrote the first program.' })
+  await expect(save).toHaveText('Saving…')
+  await expect(page.getByTestId('status')).toHaveText('Saved')
+  await expect(dirty).toBeHidden()
+  await expect(save).toHaveText('Save')
+  await expect(save).toBeDisabled()
+  await name.fill('Ada')
+  await expect(dirty).toBeVisible()
+  await name.fill('Ada King')
+  await expect(dirty).toBeHidden()
+  await name.fill('Ada Lovelace')
+  await discard.click()
+  await expect(name).toHaveValue('Ada King')
+
+  await page.reload()
+  await expect(name).toHaveValue('Ada King')
+  await expect(dirty).toBeHidden()
+})
