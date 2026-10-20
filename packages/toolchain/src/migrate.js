@@ -9,14 +9,17 @@ import { compile, qx2tsx } from '@qat/compiler'
 import { parseSync } from 'oxc-parser'
 
 const HTML_ATTRS = new Set(['disabled', 'type', 'name', 'value', 'id', 'title', 'href', 'checked', 'placeholder', 'required', 'hidden', 'role', 'tabIndex', 'form'])
-const DOM_EVENTS_ON_CHANGE_INPUT = (tag, attrs) => (tag === 'input' && !/^(checkbox|radio|file)$/.test(attrs.type ?? '')) || tag === 'textarea'
+const DOM_EVENTS_ON_CHANGE_INPUT = (/** @type {string} */ tag, /** @type {any} */ attrs) => (tag === 'input' && !/^(checkbox|radio|file)$/.test(attrs.type ?? '')) || tag === 'textarea'
+/** react-query options with a load() equivalent */
+/** @type {Record<string, string>} */
+const QUERY_OPTIONS = { staleTime: 'stale', retry: 'retry', refetchInterval: 'refetch', refetchOnWindowFocus: 'refetchOnFocus' }
 const WRAPPERS = /^(BrowserRouter|HashRouter|Router|MemoryRouter|QueryClientProvider|StrictMode|React\.StrictMode|HelmetProvider|Fragment|React\.Fragment)$/
 const NAVLINK = 'NavLink: an <a href> now; for the active class use the router’s route signal (class:active={…})'
-const lowerFirst = (s) => s[0].toLowerCase() + s.slice(1)
-const kebab = (s) => s.replace(/[A-Z]/g, (c, i) => (i ? '-' : '') + c.toLowerCase())
+const lowerFirst = (/** @type {any} */ s) => s[0].toLowerCase() + s.slice(1)
+const kebab = (/** @type {any} */ s) => s.replace(/[A-Z]/g, (/** @type {any} */ c, /** @type {any} */ i) => (i ? '-' : '') + c.toLowerCase())
 
 /** walk every child node of `n` */
-function children(n) {
+function children(/** @type {any} */ n) {
   const out = []
   for (const k in n) {
     if (k === 'parent' || k === 'type' || k === 'start' || k === 'end' || k === 'range' || k === 'loc') continue
@@ -26,7 +29,7 @@ function children(n) {
   }
   return out.sort((a, b) => a.start - b.start)
 }
-function walk(n, fn, parent = null) {
+function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
   if (fn(n, parent) === false) return
   for (const c of children(n)) walk(c, fn, n)
 }
@@ -36,67 +39,69 @@ function walk(n, fn, parent = null) {
  * components are per file). Returns { code, css, ext, constructs, todos } — or null when the file
  * has nothing React in it.
  */
-export function convert(source, { file, to = 'tsx', project = { stores: new Map(), contexts: new Map() } }) {
+/** @returns {any} */ export function convert(/** @type {any} */ source, /** @type {any} */ { file, to = 'tsx', project = { stores: new Map(), contexts: new Map() } }) {
   const T = to === 'tsx'
   const lang = /\.(tsx|ts)$/.test(file) ? 'tsx' : 'jsx'
-  const ast = parseSync(file.replace(/\.(js|ts)$/, lang === 'tsx' ? '.tsx' : '.jsx'), source, { lang, preserveParens: false }).program
-  const constructs = []
-  const todos = []
+  const ast = /** @type {any} */ (parseSync(file.replace(/\.(js|ts)$/, lang === 'tsx' ? '.tsx' : '.jsx'), source, { lang, preserveParens: false }).program)
+  /** @type {any} */ const constructs = []
+  /** @type {any} */ const todos = []
   // (each construct once: a node can be reached twice, e.g. a wrapper flattened at a .tsx root)
   const seen = new Set()
-  const count = (kind, auto, at) => {
+  const count = (/** @type {any} */ kind, /** @type {any} */ auto, /** @type {any} */ at) => {
     const k = kind + '@' + at
     if (at != null && seen.has(k)) return
     seen.add(k)
     constructs.push({ kind, auto, line: at == null ? 0 : lineOf(at) })
   }
-  const lineOf = (pos) => source.slice(0, pos).split('\n').length
-  const src = (n) => source.slice(n.start, n.end)
+  const lineOf = (/** @type {any} */ pos) => source.slice(0, pos).split('\n').length
+  const src = (/** @type {any} */ n) => source.slice(n.start, n.end)
   const qatImports = new Set()
   const typeImports = new Set()
   const routerImports = new Set()
   const extraImports = []
-  const fileTodos = []
+  /** @type {any} */ const fileTodos = []
   const styled = new Map() // Name → { tag, css, interps, name }
   let usesReact = false
   // user names that collide with Qat's (macros, compile targets, what migrate imports) are renamed
   const TAKEN = new Set(['state', 'derived', 'load', 'effect', 'watch', 'mount', 'unmount', 'idle', 'emits', 'emit', 'expose', 'provide', 'inject', 'raw', 'shallow', 'ref', 'untrack', 'batch', 'defer', 'transition', 'If', 'For', 'navigate', 'params', 'query', 'store', 'render'])
   const renames = new Map()
-  walk(ast, (n, par) => {
-    const decl = (id) => id?.type === 'Identifier' && TAKEN.has(id.name) && renames.set(id.name, id.name === 'ref' ? 'forwardedRef' : id.name + 'Value')
+  walk(ast, (/** @type {any} */ n, /** @type {any} */ par) => {
+    const decl = (/** @type {any} */ id) => id?.type === 'Identifier' && TAKEN.has(id.name) && renames.set(id.name, id.name === 'ref' ? 'forwardedRef' : id.name + 'Value')
     // (const navigate = useNavigate() goes: the name is the router's import then)
-    if (n.type === 'VariableDeclarator' && !(n.id.name === 'navigate' && /useNavigate$/.test(n.init?.callee?.name ?? ''))) walk(n.id, (x, pp) => void (x.type === 'Identifier' && !(pp?.type === 'Property' && pp.key === x && !pp.shorthand) && decl(x)))
+    if (n.type === 'VariableDeclarator' && !(n.id.name === 'navigate' && /useNavigate$/.test(n.init?.callee?.name ?? ''))) walk(n.id, (/** @type {any} */ x, /** @type {any} */ pp) => void (x.type === 'Identifier' && !(pp?.type === 'Property' && pp.key === x && !pp.shorthand) && decl(x)))
     // (a function declared with a taken name: `async function load()`)
     if (n.type === 'FunctionDeclaration' && n.id && !/^use[A-Z]/.test(n.id.name)) decl(n.id)
-    if ((n.type === 'FunctionDeclaration' || n.type === 'FunctionExpression' || n.type === 'ArrowFunctionExpression') && n.params) for (const p of n.params) walk(p, (x, pp) => void (x.type === 'Identifier' && !(pp?.type === 'Property' && pp.key === x && !pp.shorthand) && decl(x)))
+    if ((n.type === 'FunctionDeclaration' || n.type === 'FunctionExpression' || n.type === 'ArrowFunctionExpression') && n.params) for (const p of n.params) walk(p, (/** @type {any} */ x, /** @type {any} */ pp) => void (x.type === 'Identifier' && !(pp?.type === 'Property' && pp.key === x && !pp.shorthand) && decl(x)))
     void par
   })
-  const nm = (name) => renames.get(name) ?? name
+  const nm = (/** @type {any} */ name) => renames.get(name) ?? name
   // a custom hook (a function named use…, not a component) is plain reactive JS: the runtime API,
   // reads are calls, and its parameters are accessors (call sites pass () => value: the closure rule)
   let hookMode = false
+  /** @type {Record<string, string>} */
   const RUNTIME = { state: 'signal', derived: 'computed', mount: 'onMount', effect: 'effect', inject: 'inject', provide: 'provide', load: 'createLoad' }
-  const api = (name) => (hookMode ? RUNTIME[name] ?? name : name)
+  const api = (/** @type {any} */ name) => (hookMode ? RUNTIME[name] ?? name : name)
   const C = () => T || hookMode
   // (a hook's imports are runtime imports in either target)
   const runtimeImports = new Set()
-  const need = (name) => (hookMode ? runtimeImports.add(api(name)) : qatImports.add(name))
+  const need = (/** @type {any} */ name) => (hookMode ? runtimeImports.add(api(name)) : qatImports.add(name))
   // <Route path element={<Page />}>: the page components (their imports become split points in routes.js)
   const routeElements = new Map()
-  const attrOf = (el, k) => el.openingElement.attributes.find((a) => a.type === 'JSXAttribute' && a.name.name === k)
+  const attrOf = (/** @type {any} */ el, /** @type {any} */ k) => el.openingElement.attributes.find((/** @type {any} */ a) => a.type === 'JSXAttribute' && a.name.name === k)
   /** the page component a route renders: element={<X />} (v6), component={X}, render={() => <X />}, or one child <X /> (v5) */
-  const pageOf = (r) => {
+  const pageOf = (/** @type {any} */ r) => {
     const el = attrOf(r, 'element')?.value?.expression ?? attrOf(r, 'render')?.value?.expression?.body
-    const one = (x) => (x?.type === 'JSXElement' && x.openingElement.attributes.length === 0 && x.openingElement.name.type === 'JSXIdentifier' && !meaningfulKids(x).length ? x.openingElement.name.name : null)
+    const one = (/** @type {any} */ x) => (x?.type === 'JSXElement' && x.openingElement.attributes.length === 0 && x.openingElement.name.type === 'JSXIdentifier' && !meaningfulKids(x).length ? x.openingElement.name.name : null)
     if (el) return one(unparenX(el))
     const comp = attrOf(r, 'component')?.value?.expression
     if (comp?.type === 'Identifier') return comp.name
     const kids = meaningfulKids(r)
     return kids.length === 1 ? one(kids[0]) : null
   }
+  /** @type {(e: any) => any} */
   const unparenX = (e) => (e?.type === 'ParenthesizedExpression' ? unparenX(e.expression) : e)
-  const routeKids = (sw) => meaningfulKids(sw).filter((r) => r.type === 'JSXElement' && (attrOf(r, 'path') || attrOf(r, 'index') || (r.openingElement.name.name === 'Redirect' && attrOf(r, 'to'))))
-  walk(ast, (n) => {
+  const routeKids = (/** @type {any} */ sw) => meaningfulKids(sw).filter((/** @type {any} */ r) => r.type === 'JSXElement' && (attrOf(r, 'path') || attrOf(r, 'index') || (r.openingElement.name.name === 'Redirect' && attrOf(r, 'to'))))
+  walk(ast, (/** @type {any} */ n) => {
     if (n.type !== 'JSXElement' || !/^(Routes|Switch)$/.test(n.openingElement.name.name)) return
     for (const r of routeKids(n)) {
       const name = pageOf(r)
@@ -106,8 +111,8 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
   for (const st of ast.body)
     if (st.type === 'ImportDeclaration' && st.source.value.startsWith('.'))
       for (const sp of st.specifiers) if (routeElements.has(sp.local.name)) routeElements.set(sp.local.name, { spec: st.source.value, name: sp.type === 'ImportDefaultSpecifier' ? 'default' : (sp.imported.name ?? sp.imported.value) })
-  const provides = []
-  let bodyOf = null
+  /** @type {any} */ const provides = []
+  /** @type {any} */ let bodyOf = null
 
   // ---------------------------------------------------------------- pre-pass: imports, styled, stores
   const removeImport = new Set()
@@ -140,9 +145,9 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
       if (!el) continue
       const name = d.id.name
       const cls = kebab(name)
-      const interps = []
+      /** @type {any} */ const interps = []
       let css = ''
-      init.quasi.quasis.forEach((q, i) => {
+      init.quasi.quasis.forEach((/** @type {any} */ q, /** @type {number} */ i) => {
         css += q.value.raw
         const e = init.quasi.expressions[i]
         if (!e) return
@@ -181,13 +186,13 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
     for (const d of decl.declarations) if (d.init?.type === 'CallExpression' && /^(React\.)?createContext$/.test(src(d.init.callee))) project.contexts.set(d.id.name, true)
   }
 
-  function propsUsed(fn) {
+  function propsUsed(/** @type {any} */ fn) {
     const p = fn.params[0]
     const names = new Set()
     if (!p) return names
     if (p.type === 'Identifier') {
       let bad = false
-      walk(fn.body, (n, par) => {
+      walk(fn.body, (/** @type {any} */ n, /** @type {any} */ par) => {
         if (n.type === 'Identifier' && n.name === p.name) {
           if (par?.type === 'MemberExpression' && par.object === n && !par.computed) names.add(par.property.name)
           else bad = true
@@ -203,7 +208,7 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
     return null
   }
 
-  function zustandStore(d) {
+  function zustandStore(/** @type {any} */ d) {
     const fn = d.init.arguments[0]
     if (fn?.type !== 'ArrowFunctionExpression') return null
     let body = fn.body
@@ -212,30 +217,30 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
     const setName = fn.params[0]?.name
     const getName = fn.params[1]?.name
     const state = []
-    const actions = []
-    const derived = []
+    /** @type {any} */ const actions = []
+    /** @type {any} */ const derived = []
     for (const p of body.properties) {
       const v = p.value
       if (v.type === 'ArrowFunctionExpression' || v.type === 'FunctionExpression') {
         let callsSet = false
-        walk(v, (n) => void (n.type === 'CallExpression' && n.callee.name === setName && (callsSet = true)))
+        walk(v, (/** @type {any} */ n) => void (n.type === 'CallExpression' && n.callee.name === setName && (callsSet = true)))
         ;(callsSet || v.params.length ? actions : derived).push(p)
       } else state.push(p)
     }
-    return { name: lowerFirst(d.id.name.slice(3)), hook: d.id.name, decl: d, setName, getName, state, actions, derived, keys: { state: new Set(state.map((p) => p.key.name)), actions: new Set(actions.map((p) => p.key.name)), derived: new Set(derived.map((p) => p.key.name)) } }
+    return { name: lowerFirst(d.id.name.slice(3)), hook: d.id.name, decl: d, setName, getName, state, actions, derived, keys: { state: new Set(state.map((p) => p.key.name)), actions: new Set(actions.map((/** @type {any} */ p) => p.key.name)), derived: new Set(derived.map((/** @type {any} */ p) => p.key.name)) } }
   }
 
   // ---------------------------------------------------------------- per component: what is reactive
   /** name → { kind, read } — read: how a read of the name is written (T adds `()` where reactive) */
   let scope = new Map()
   /** names shadowed by inner functions while emitting */
-  const shadow = []
-  const shadowed = (name) => shadow.some((s) => s.has(name))
+  /** @type {any} */ const shadow = []
+  /** @type {any} */ const shadowed = (/** @type {any} */ name) => shadow.some((/** @type {any} */ s) => s.has(name))
   const setters = new Map() // setX → x
   const refs = new Set()
 
   /** the declarations a hook call becomes (or null to keep the statement) */
-  function hookDecl(d) {
+  function hookDecl(/** @type {any} */ d) {
     const init = d.init
     if (init?.type !== 'CallExpression') return null
     const callee = src(init.callee).replace(/^React\./, '')
@@ -306,11 +311,12 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
     if (callee === 'useQuery') {
       const opts = args[0]
       if (opts?.type !== 'ObjectExpression') return null
-      const get = (k) => opts.properties.find((p) => p.key?.name === k)?.value
+      const get = (/** @type {any} */ k) => opts.properties.find((/** @type {any} */ p) => p.key?.name === k)?.value
       const fn = get('queryFn')
       if (!fn) return null
       const key = get('queryKey')
-      const name = d.id.type === 'Identifier' ? d.id.name : (d.id.properties.find((p) => p.key.name === 'data')?.value.name ?? 'query') + 'Query'
+      const name = d.id.type === 'Identifier' ? d.id.name : (d.id.properties.find((/** @type {any} */ p) => p.key.name === 'data')?.value.name ?? 'query') + 'Query'
+      /** @type {Record<string, string>} */
       const map = { data: 'data', isLoading: 'loading', isPending: 'loading', isFetching: 'loading', error: 'error', refetch: 'reload' }
       if (d.id.type === 'ObjectPattern')
         for (const p of d.id.properties) {
@@ -322,20 +328,20 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
       else scope.set(name, { kind: 'query' })
       count('useQuery', true, init.start)
       qatImports.add('load')
-      const extra = opts.properties.filter((p) => !['queryKey', 'queryFn'].includes(p.key?.name))
+      const extra = opts.properties.filter((/** @type {any} */ p) => !['queryKey', 'queryFn'].includes(p.key?.name))
       for (const p of extra) {
         const k = p.key?.name
-        const opt = { staleTime: 'stale', retry: 'retry', refetchInterval: 'refetch', refetchOnWindowFocus: 'refetchOnFocus' }[k]
+        const opt = QUERY_OPTIONS[k]
         count(`useQuery ${k}`, !!opt, p.start)
         if (!opt) todos.push(`useQuery option ${k}: no equivalent (original: ${src(p)})`)
       }
-      const rest = extra.map((p) => ({ staleTime: 'stale', retry: 'retry', refetchInterval: 'refetch', refetchOnWindowFocus: 'refetchOnFocus' })[p.key?.name] && `${({ staleTime: 'stale', retry: 'retry', refetchInterval: 'refetch', refetchOnWindowFocus: 'refetchOnFocus' })[p.key.name]}: ${emit(p.value)}`).filter(Boolean)
+      const rest = extra.map((/** @type {any} */ p) => QUERY_OPTIONS[p.key?.name] && `${QUERY_OPTIONS[p.key.name]}: ${emit(p.value)}`).filter(Boolean)
       return `const ${name} = load(${emit(fn)}${key ? `, { key: () => ${emit(key)}${rest.length ? ', ' + rest.join(', ') : ''} }` : rest.length ? `, { ${rest.join(', ')} }` : ''})`
     }
     if (callee === 'useMutation') {
       const opts = args[0]
       if (opts?.type !== 'ObjectExpression' || d.id.type !== 'Identifier') return null
-      const get = (k) => opts.properties.find((p) => p.key?.name === k)?.value
+      const get = (/** @type {any} */ k) => opts.properties.find((/** @type {any} */ p) => p.key?.name === k)?.value
       const fn = get('mutationFn')
       if (!fn) return null
       const name = d.id.name
@@ -343,10 +349,10 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
       qatImports.add('state')
       scope.set(name, { kind: 'mutation' })
       scope.set(name + 'Pending', { kind: 'state' })
-      const on = (k) => (get(k) ? `(${emit(get(k))})` : null)
+      const on = (/** @type {any} */ k) => (get(k) ? `(${emit(get(k))})` : null)
       const ok = on('onSuccess')
       const fail = on('onError')
-      const set = (v) => (T ? `${name}Pending.set(${v})` : `${name}Pending = ${v}`)
+      const set = (/** @type {any} */ v) => (T ? `${name}Pending.set(${v})` : `${name}Pending = ${v}`)
       // (useMutation → an object with mutate() and a pending state)
       return [
         `${T ? 'const' : 'let'} ${name}Pending = state(false)`,
@@ -399,8 +405,8 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
     if (project.hooks?.has(callee) && d.id.type === 'ObjectPattern') {
       // const { a, b: { c } } = useX(…): each name reads the hook's accessor (r().a, r().b.c)
       const r = lowerFirst(callee.slice(3)) + 'State'
-      const paths = []
-      const visit = (pat, path) => {
+      /** @type {any} */ const paths = []
+      const visit = (/** @type {any} */ pat, /** @type {string} */ path) => {
         for (const p of pat.properties) {
           if (p.type !== 'Property' || p.computed || p.value.type === 'AssignmentPattern') return false
           const key = p.key.name ?? p.key.value
@@ -433,13 +439,13 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
 
   // ---------------------------------------------------------------- the printer
   /** a node as source, with every rule applied below it (rules call emit for their parts) */
-  function emit(n) {
+  /** @returns {any} */ function emit(/** @type {any} */ n) {
     if (!n) return ''
-    const r = rule(n)
+    /** @type {any} */ const r = rule(n)
     return r !== undefined ? r : generic(n)
   }
 
-  function withShadow(names, f) {
+  function withShadow(/** @type {any} */ names, /** @type {any} */ f) {
     shadow.push(names)
     try {
       return f()
@@ -447,25 +453,25 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
       shadow.pop()
     }
   }
-  const paramNames = (fn) => {
+  const paramNames = (/** @type {any} */ fn) => {
     const s = new Set()
-    for (const p of fn.params) walk(p, (x, par) => void (x.type === 'Identifier' && !(par?.type === 'Property' && par.key === x && !par.shorthand) && s.add(x.name)))
+    for (const p of fn.params) walk(p, (/** @type {any} */ x, /** @type {any} */ par) => void (x.type === 'Identifier' && !(par?.type === 'Property' && par.key === x && !par.shorthand) && s.add(x.name)))
     return s
   }
 
-  const isComponent = (fn, name) => name && /^([A-Z]|use[A-Z])/.test(name) && fn.body?.type === 'BlockStatement'
-  let parents = []
+  const isComponent = (/** @type {any} */ fn, /** @type {any} */ name) => name && /^([A-Z]|use[A-Z])/.test(name) && fn.body?.type === 'BlockStatement'
+  /** @type {any} */ let parents = []
 
-  function rule(n) {
-    const par = parents[parents.length - 1]
+  /** @returns {any} */ function rule(/** @type {any} */ n) {
+    /** @type {any} */ const par = parents[parents.length - 1]
     if (n === dropParam) return ''
     // ---- imports / top level
     if (removeImport.has(n)) return ''
     if (n.type === 'ImportDeclaration' && n.source.value.startsWith('.')) {
       // a zustand hook import becomes the store
-      const used = n.specifiers.filter((s) => !(routeElements.get(s.local.name) && routesFound) && !(mainRender && s.local.name === mainRender.app && project.routes))
+      /** @type {any} */ const used = n.specifiers.filter((/** @type {any} */ s) => !(routeElements.get(s.local.name) && routesFound) && !(mainRender && s.local.name === mainRender.app && project.routes))
       if (!used.length) return ''
-      const specs = used.map((s) => {
+      const specs = used.map((/** @type {any} */ s) => {
         const st = project.stores.get(s.local.name)
         return st ? st.name : src(s)
       })
@@ -488,7 +494,7 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
         dropParam = fn.params[1]
         refs.add(fn.params[1].name)
       }
-      const out = fn && (fn.type === 'FunctionExpression' || fn.type === 'ArrowFunctionExpression') && fn.body.type === 'BlockStatement' ? component(fn, fn.params[1] ? [`let ${nm(fn.params[1].name)}${T ? ': any' : ''}`] : []) : emit(fn)
+      /** @type {any} */ const out = fn && (fn.type === 'FunctionExpression' || fn.type === 'ArrowFunctionExpression') && fn.body.type === 'BlockStatement' ? component(fn, fn.params[1] ? [`let ${nm(fn.params[1].name)}${T ? ': any' : ''}`] : []) : emit(fn)
       return out
     }
     // ---- components and hooks
@@ -505,11 +511,11 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
     }
     // ---- statements inside a component
     if (n.type === 'VariableDeclaration' && scope.size !== undefined && inComponent) {
-      const parts = n.declarations.map((d) => [d, hookDecl(d)])
-      if (parts.every(([, r]) => r === null)) return undefined
-      const keep = parts.filter(([, r]) => r === null)
-      const made = parts.filter(([, r]) => r !== null).map(([, r]) => r).filter(Boolean)
-      return [...made, ...keep.map(([d]) => `${n.kind} ${emit(d)}`)].join('\n  ')
+      const parts = n.declarations.map((/** @type {any} */ d) => [d, hookDecl(d)])
+      if (parts.every((/** @type {any} */ [, r]) => r === null)) return undefined
+      const keep = parts.filter((/** @type {any} */ [, r]) => r === null)
+      const made = parts.filter((/** @type {any} */ [, r]) => r !== null).map((/** @type {any} */ [, r]) => r).filter(Boolean)
+      return [...made, ...keep.map((/** @type {any} */ [d]) => `${n.kind} ${emit(d)}`)].join('\n  ')
     }
     if (n.type === 'ExpressionStatement' && inComponent && n.expression.type === 'CallExpression') {
       const callee = src(n.expression.callee).replace(/^React\./, '')
@@ -558,7 +564,7 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
     if (n.type === 'CallExpression' && n.callee.type === 'Identifier' && project.hooks?.has(n.callee.name) && !shadowed(n.callee.name)) {
       count('custom hook call', true, n.start)
       const kinds = project.hookParams?.get(n.callee.name) ?? []
-      return `${n.callee.name}(${n.arguments.map((a, i) => (kinds[i] === 'function' ? withParent(n, () => emit(a)) : `() => ${withParent(n, () => emit(a))}`)).join(', ')})`
+      return `${n.callee.name}(${n.arguments.map((/** @type {any} */ a, /** @type {any} */ i) => (kinds[i] === 'function' ? withParent(n, () => emit(a)) : `() => ${withParent(n, () => emit(a))}`)).join(', ')})`
     }
     // searchParams.get('x') → query('x', '')
     if (n.type === 'CallExpression' && n.callee.type === 'MemberExpression' && scope.get(n.callee.object.name)?.kind === 'search' && n.callee.property.name === 'get') {
@@ -593,12 +599,12 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
       // once, so from the first early return on, the body is the component's result: a function,
       // re-run when what it reads changes (the statements before it stay setup)
       const stmts = n.body
-      const early = hookMode ? -1 : stmts.findIndex((st) => st.type === 'IfStatement' && hasReturn(st))
+      const early = hookMode ? -1 : stmts.findIndex((/** @type {any} */ st) => st.type === 'IfStatement' && hasReturn(st))
       let text
       if (early < 0) text = generic(n)
       else {
         count('early return', true, stmts[early].start)
-        const range = (from, to) => {
+        const range = (/** @type {any} */ from, /** @type {any} */ to) => {
           let out = ''
           let at = from === 0 ? n.start + 1 : stmts[from - 1].end
           for (let k = from; k < to; k++) {
@@ -617,7 +623,7 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
         const indent = /\n([ \t]*)$/.exec(source.slice(0, stmts[early].start))?.[1] ?? '  '
         text = '{' + range(0, early) + `\n${indent}return () => {` + tail.replace(/\n/g, '\n  ') + `\n${indent}}` + source.slice(stmts[stmts.length - 1].end, n.end)
       }
-      const mine = provides.splice(mark)
+      /** @type {any} */ const mine = provides.splice(mark)
       if (!mine.length) return text
       const at = text.lastIndexOf('\n  return')
       return at < 0 ? `{\n  ${mine.join('\n  ')}${text.slice(1)}` : text.slice(0, at) + `\n  ${mine.join('\n  ')}` + text.slice(at)
@@ -635,7 +641,7 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
       const tn = n.typeName
       const name = tn.type === 'TSQualifiedName' && tn.left.name === 'React' ? tn.right.name : tn.type === 'Identifier' && reactNames.has(tn.name) ? tn.name : null
       const args = n.typeArguments?.params ?? []
-      const mapped = name && reactType(name, args.map((a) => emit(a)))
+      const mapped = name && reactType(name, args.map((/** @type {any} */ a) => emit(a)))
       if (mapped) {
         count('React type', true, n.start)
         if (/QatNode/.test(mapped)) typeImports.add('QatNode')
@@ -648,7 +654,7 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
     if (n.type === 'JSXExpressionContainer' && (par?.type === 'JSXElement' || par?.type === 'JSXFragment')) return container(n)
     return undefined
   }
-  function generic(n) {
+  function generic(/** @type {any} */ n) {
     let out = ''
     let at = n.start
     parents.push(n)
@@ -661,7 +667,7 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
     return out + source.slice(at, n.end)
   }
 
-  function isRead(n, par) {
+  function isRead(/** @type {any} */ n, /** @type {any} */ par) {
     if (!par) return true
     if (par.type === 'MemberExpression' && par.property === n && !par.computed) return false
     if (par.type === 'Property' && par.key === n && !par.shorthand) return false
@@ -674,20 +680,20 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
 
   let inComponent = false
   let madeComponent = false
-  let currentComponent = null
-  const nearestFunction = () => [...parents].reverse().find((p) => /Function/.test(p.type)) ?? null
-  const containsJSX = (e) => {
+  /** @type {any} */ let currentComponent = null
+  /** @type {any} */ const nearestFunction = () => [...parents].reverse().find((p) => /Function/.test(p.type)) ?? null
+  const containsJSX = (/** @type {any} */ e) => {
     let found = false
-    walk(e, (x) => {
+    walk(e, (/** @type {any} */ x) => {
       if (found) return false
       if (x.type === 'JSXElement' || x.type === 'JSXFragment') found = true
     })
     return found
   }
-  let dropParam = null
+  /** @type {any} */ let dropParam = null
   let bodyMark = 0
-  function component(fn, first = [], name = fn.id?.name) {
-    const prev = [scope, inComponent, bodyOf, hookMode, currentComponent]
+  function component(/** @type {any} */ fn, /** @type {any} */ first = [], name = fn.id?.name) {
+    /** @type {any} */ const prev = [scope, inComponent, bodyOf, hookMode, currentComponent]
     currentComponent = fn
     scope = new Map()
     inComponent = true
@@ -697,7 +703,7 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
     if (hookMode) {
       count('custom hook', true, fn.start)
       const kinds = paramKinds(fn)
-      fn.params.forEach((p, i) => p.type === 'Identifier' && kinds[i] === 'value' && scope.set(p.name, { kind: 'accessor' }))
+      fn.params.forEach((/** @type {any} */ p, /** @type {any} */ i) => p.type === 'Identifier' && kinds[i] === 'value' && scope.set(p.name, { kind: 'accessor' }))
     }
     bodyMark = provides.length
     provides.push(...first)
@@ -709,7 +715,7 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
   }
 
   // main.jsx: the render call
-  let mainRender = null
+  /** @type {any} */ let mainRender = null
   for (const st of ast.body) {
     const e = st.type === 'ExpressionStatement' && st.expression
     if (e?.type !== 'CallExpression' || e.callee.type !== 'MemberExpression' || e.callee.property.name !== 'render') continue
@@ -719,17 +725,17 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
     while (jsx?.type === 'JSXElement' && /StrictMode$/.test(src(jsx.openingElement.name))) jsx = meaningfulKids(jsx)[0]
     if (el && jsx?.type === 'JSXElement') mainRender = { node: st, el: src(el), app: src(jsx.openingElement.name) }
   }
-  function meaningfulKids(el) {
-    return el.children.filter((k) => !(k.type === 'JSXText' && !k.value.trim()))
+  function meaningfulKids(/** @type {any} */ el) {
+    return el.children.filter((/** @type {any} */ k) => !(k.type === 'JSXText' && !k.value.trim()))
   }
   let routesFound = false
-  walk(ast, (n) => void (n.type === 'JSXElement' && /^(Routes|Switch)$/.test(n.openingElement.name.name) && (routesFound = true)))
+  walk(ast, (/** @type {any} */ n) => void (n.type === 'JSXElement' && /^(Routes|Switch)$/.test(n.openingElement.name.name) && (routesFound = true)))
 
-  function storeDef(st) {
+  function storeDef(/** @type {any} */ st) {
     count('zustand create', true, st.decl.start)
     const sName = 's'
-    const fix = (text) => text.replaceAll(`${st.getName}()`, sName)
-    const action = (p) => {
+    const fix = (/** @type {string} */ text) => text.replaceAll(`${st.getName}()`, sName)
+    const action = (/** @type {any} */ p) => {
       const v = p.value
       const params = v.params.map(src).join(', ')
       // set((s) => ({ k: expr })) / set({ k: v }) → s.k = …
@@ -762,28 +768,28 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
       }
       return `    ${p.key.name}(${sName}${params ? ', ' + params : ''}) {\n      ${sets.join('\n      ')}\n    },`
     }
-    const derived = (p) => {
+    const derived = (/** @type {any} */ p) => {
       count('zustand derived', true, p.start)
       const v = p.value
       return `    ${p.key.name}: (${sName}) => ${fix(source.slice(v.body.start, v.body.end))},`
     }
-    return `${st.name} = store({\n  name: ${JSON.stringify(st.name)},\n  state: {\n${st.state.map((p) => `    ${src(p)},`).join('\n')}\n  },\n${st.derived.length ? `  derived: {\n${st.derived.map(derived).join('\n')}\n  },\n` : ''}${st.actions.length ? `  actions: {\n${st.actions.map(action).join('\n')}\n  },\n` : ''}})`
+    return `${st.name} = store({\n  name: ${JSON.stringify(st.name)},\n  state: {\n${st.state.map((/** @type {any} */ p) => `    ${src(p)},`).join('\n')}\n  },\n${st.derived.length ? `  derived: {\n${st.derived.map(derived).join('\n')}\n  },\n` : ''}${st.actions.length ? `  actions: {\n${st.actions.map(action).join('\n')}\n  },\n` : ''}})`
   }
 
   // ---- JSX helpers
-  const meaningful = (kids) => kids.filter((k) => !(k.type === 'JSXText' && !k.value.trim()))
-  function fragment(n) {
+  const meaningful = (/** @type {any} */ kids) => kids.filter((/** @type {any} */ k) => !(k.type === 'JSXText' && !k.value.trim()))
+  function fragment(/** @type {any} */ n) {
     count('fragment', true, n.start)
-    const par = parents[parents.length - 1]
-    const inner = n.children.map((c) => withParent(n, () => emit(c))).join('')
+    /** @type {any} */ const par = parents[parents.length - 1]
+    const inner = n.children.map((/** @type {any} */ c) => withParent(n, () => emit(c))).join('')
     const atRoot = !par || par.type === 'ReturnStatement' || par.type === 'ArrowFunctionExpression' || par.type === 'ParenthesizedExpression'
     if (atRoot && T)
       return `[\n${meaningful(n.children)
-        .map((c) => withParent(n, () => (c.type === 'JSXText' ? JSON.stringify(c.value.trim()) : c.type === 'JSXExpressionContainer' ? (container(c) ?? emit(c.expression)) : emit(c))))
+        .map((/** @type {any} */ c) => withParent(n, () => (c.type === 'JSXText' ? JSON.stringify(c.value.trim()) : c.type === 'JSXExpressionContainer' ? (container(c) ?? emit(c.expression)) : emit(c))))
         .join(',\n')},\n]`
     return inner.trim() ? inner.replace(/^\s*\n/, '\n').replace(/\n\s*$/, '\n') : inner
   }
-  function withParent(p, f) {
+  function withParent(/** @type {any} */ p, /** @type {any} */ f) {
     parents.push(p)
     try {
       return f()
@@ -791,19 +797,19 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
       parents.pop()
     }
   }
-  const attrName = (a) => (a.name.type === 'JSXNamespacedName' ? `${a.name.namespace.name}:${a.name.name.name}` : a.name.name)
+  const attrName = (/** @type {any} */ a) => (a.name.type === 'JSXNamespacedName' ? `${a.name.namespace.name}:${a.name.name.name}` : a.name.name)
 
-  function element(n) {
+  function element(/** @type {any} */ n) {
     const open = n.openingElement
     const tagName = open.name.type === 'JSXIdentifier' ? open.name.name : src(open.name)
     // a wrapper's content: its children (through nested wrappers); at a .tsx root several are an array
     const inner = () => {
-      const par = parents[parents.length - 1]
+      /** @type {any} */ const par = parents[parents.length - 1]
       // (only a component's result becomes an array; inside a block the children are concatenated)
       const atRoot = par?.type === 'ReturnStatement' || par?.type === 'ParenthesizedExpression' || par?.type === 'ArrowFunctionExpression'
-      if (!atRoot || !T || jsxDepth > 0) return n.children.map((c) => withParent(n, () => emit(c))).join('')
-      const kids = []
-      const flat = (el) => {
+      if (!atRoot || !T || jsxDepth > 0) return n.children.map((/** @type {any} */ c) => withParent(n, () => emit(c))).join('')
+      /** @type {any} */ const kids = []
+      const flat = (/** @type {any} */ el) => {
         for (const k of meaningfulKids(el)) {
           const name = k.type === 'JSXElement' && src(k.openingElement.name)
           if (name && WRAPPERS.test(name)) count(`<${name}>`, true, k.start), flat(k)
@@ -812,7 +818,7 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
         }
       }
       flat(n)
-      const out = kids.map(([el, k]) => withParent(el, () => (k.type === 'JSXExpressionContainer' ? (container(k) ?? emit(k.expression)) : k.type === 'JSXText' ? JSON.stringify(k.value.trim()) : emit(k))))
+      /** @type {any} */ const out = kids.map((/** @type {any} */ [el, k]) => withParent(el, () => (k.type === 'JSXExpressionContainer' ? (container(k) ?? emit(k.expression)) : k.type === 'JSXText' ? JSON.stringify(k.value.trim()) : emit(k))))
       return out.length === 1 ? out[0] : `[\n${out.join(',\n')},\n]`
     }
     // wrappers React needs and Qat does not: their children stay
@@ -854,8 +860,8 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
       }
       routesFound = true
       // the component holding the routes is the layout: by its export name
-      const name = currentComponent?.id?.name ?? parents.findLast((p) => p.type === 'VariableDeclarator')?.id?.name
-      const isDefault = ast.body.some((st) => st.type === 'ExportDefaultDeclaration' && (st.declaration === currentComponent || st.declaration?.name === name))
+      /** @type {any} */ const name = currentComponent?.id?.name ?? parents.findLast((/** @type {any} */ p) => p.type === 'VariableDeclarator')?.id?.name
+      /** @type {any} */ const isDefault = ast.body.some((/** @type {any} */ st) => st.type === 'ExportDefaultDeclaration' && (st.declaration === currentComponent || st.declaration?.name === name))
       project.routes = { layout: file, layoutName: isDefault || !name ? 'default' : name, entries }
       count(`<${tagName}>`, true, n.start)
       return '<qat-outlet />'
@@ -865,12 +871,13 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
     let tag = st ? st.tag : isLink ? 'a' : tagName
     if (isLink) count(tagName, tagName === 'Link', n.start), tagName === 'NavLink' && todos.push(`${NAVLINK} (original: ${src(open)})`)
     // {...{ type, value, onChange }} on an element: the attributes themselves (Qat sets them one by one)
-    const attributes = open.attributes.flatMap((a) => {
+    const attributes = open.attributes.flatMap((/** @type {any} */ a) => {
       if (a.type !== 'JSXSpreadAttribute' || a.argument.type !== 'ObjectExpression' || !/^[a-z]/.test(tagName)) return [a]
-      if (!a.argument.properties.every((p) => p.type === 'Property' && !p.computed && p.key.type === 'Identifier' && p.kind === 'init')) return [a]
+      if (!a.argument.properties.every((/** @type {any} */ p) => p.type === 'Property' && !p.computed && p.key.type === 'Identifier' && p.kind === 'init')) return [a]
       count('{...{ props }} on an element', true, a.start)
-      return a.argument.properties.map((p) => ({ type: 'JSXAttribute', start: p.start, end: p.end, name: { type: 'JSXIdentifier', name: p.key.name }, value: { type: 'JSXExpressionContainer', start: p.value.start, end: p.value.end, expression: p.value, synthetic: true } }))
+      return a.argument.properties.map((/** @type {any} */ p) => ({ type: 'JSXAttribute', start: p.start, end: p.end, name: { type: 'JSXIdentifier', name: p.key.name }, value: { type: 'JSXExpressionContainer', start: p.value.start, end: p.value.end, expression: p.value, synthetic: true } }))
     })
+    /** @type {Record<string, any>} */
     const attrs = {}
     for (const a of attributes) if (a.type === 'JSXAttribute') attrs[attrName(a)] = a.value?.type === 'Literal' ? a.value.value : a.value ? '{}' : true
     const out = []
@@ -886,7 +893,7 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
       const v = setters.get(set)
       const arg = fn.body.arguments[0] ? src(fn.body.arguments[0]) : ''
       const which = /\.target\.checked$/.test(arg) ? 'checked' : /\.target\.value$/.test(arg) ? 'value' : null
-      const valAttr = which && attributes.find((b) => b.type === 'JSXAttribute' && attrName(b) === which)
+      const valAttr = which && attributes.find((/** @type {any} */ b) => b.type === 'JSXAttribute' && attrName(b) === which)
       if (v && valAttr && (valAttr.value.synthetic ? src(valAttr.value.expression) === v : src(valAttr.value) === `{${v}}`)) bound.add(a).add(valAttr), out.push(`bind:${which}={${v}}`), count('value + onChange', true, a.start)
     }
     for (const a of attributes) {
@@ -899,7 +906,7 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
       const value = !a.value ? null : a.value.synthetic ? `{${withParent(a, () => emit(a.value.expression))}}` : withParent(a, () => emit(a.value))
       if (st) {
         // a prop only the styles read is not an attribute
-        const reads = st.interps.some((i) => i.ok && propsUsed(i.fn)?.has(name))
+        const reads = st.interps.some((/** @type {any} */ i) => i.ok && propsUsed(i.fn)?.has(name))
         if (reads && !HTML_ATTRS.has(name)) continue
       }
       if (name === 'className') name = 'class'
@@ -934,12 +941,12 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
         // the interpolation with each prop replaced by what this element passes
         const p = i.fn.params[0]
         let expr = source.slice(i.fn.body.start, i.fn.body.end)
-        const value = (prop) => {
-          const a = open.attributes.find((x) => x.type === 'JSXAttribute' && attrName(x) === prop)
+        const value = (/** @type {any} */ prop) => {
+          const a = open.attributes.find((/** @type {any} */ x) => x.type === 'JSXAttribute' && attrName(x) === prop)
           return !a ? 'undefined' : !a.value ? 'true' : a.value.type === 'Literal' ? JSON.stringify(a.value.value) : withParent(a, () => emit(a.value.expression))
         }
-        if (p.type === 'Identifier') expr = expr.replace(new RegExp(`\\b${p.name}\\.(\\w+)`, 'g'), (_, k) => `(${value(k)})`)
-        else for (const k of propsUsed(i.fn)) expr = expr.replace(new RegExp(`\\b${k}\\b`, 'g'), `(${value(k)})`)
+        if (p.type === 'Identifier') expr = expr.replace(new RegExp(`\\b${p.name}\\.(\\w+)`, 'g'), (/** @type {any} */ _, /** @type {any} */ k) => `(${value(k)})`)
+        else for (const k of propsUsed(i.fn) ?? []) expr = expr.replace(new RegExp(`\\b${k}\\b`, 'g'), `(${value(k)})`)
         styleVars.push(`'${i.var}': ${expr}`)
       }
       const cls = [st.cls, ...extraClass.filter(Boolean)].join(' ')
@@ -949,23 +956,23 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
     }
     const opening = `<${tag}${out.length ? ' ' + out.join(' ') : ''}${n.closingElement ? '>' : ' />'}`
     if (!n.closingElement) return opening
-    const kids = n.children.map((c) => withParent(n, () => emit(c))).join('')
+    const kids = n.children.map((/** @type {any} */ c) => withParent(n, () => emit(c))).join('')
     return `${opening}${kids}</${tag}>`
   }
 
   /** <Ctx.Provider value={…}> → provide(Ctx, …) in the component (an object literal becomes live getters) */
-  function providerOf(n) {
+  function providerOf(/** @type {any} */ n) {
     const open = n.openingElement
     const ctx = src(open.name).replace(/\.Provider$/, '')
-    const v = open.attributes.find((a) => a.type === 'JSXAttribute' && a.name.name === 'value')?.value?.expression
+    const v = open.attributes.find((/** @type {any} */ a) => a.type === 'JSXAttribute' && a.name.name === 'value')?.value?.expression
     count('Context.Provider', true, n.start)
     need('provide')
-    const value = v?.type === 'ObjectExpression' ? `{ ${v.properties.map((p) => (p.type === 'Property' ? `get ${src(p.key)}() { return ${withParent(v, () => emit(p.value))} }` : emit(p))).join(', ')} }` : v ? emit(v) : 'undefined'
+    const value = v?.type === 'ObjectExpression' ? `{ ${v.properties.map((/** @type {any} */ p) => (p.type === 'Property' ? `get ${src(p.key)}() { return ${withParent(v, () => emit(p.value))} }` : emit(p))).join(', ')} }` : v ? emit(v) : 'undefined'
     provides.push(`provide(${ctx}, ${value})`)
   }
 
   const keyed = new Set()
-  function container(n) {
+  function container(/** @type {any} */ n) {
     const e = n.expression
     if (e.type === 'JSXEmptyExpression') return undefined
     const x = unparen(e)
@@ -974,19 +981,20 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
     return withParent(n, () => jsxExpr(x, n))
   }
 
+  /** @type {(e: any) => any} */
   const unparen = (e) => (e?.type === 'ParenthesizedExpression' ? unparen(e.expression) : e)
-  const isMap = (e) => e?.type === 'CallExpression' && e.callee.type === 'MemberExpression' && !e.callee.computed && e.callee.property.name === 'map' && (e.arguments[0]?.type === 'ArrowFunctionExpression' || e.arguments[0]?.type === 'FunctionExpression')
+  const isMap = (/** @type {any} */ e) => e?.type === 'CallExpression' && e.callee.type === 'MemberExpression' && !e.callee.computed && e.callee.property.name === 'map' && (e.arguments[0]?.type === 'ArrowFunctionExpression' || e.arguments[0]?.type === 'FunctionExpression')
   /** the row a .map callback renders: [statements before the return, the returned expression] */
-  function rowParts(fn) {
+  function rowParts(/** @type {any} */ fn) {
     if (fn.body.type !== 'BlockStatement') return [[], fn.body]
     const stmts = fn.body.body
     const last = stmts[stmts.length - 1]
     const lets = stmts.slice(0, -1)
-    const inlinable = lets.every((st) => st.type === 'VariableDeclaration' && st.kind === 'const' && st.declarations.length === 1 && st.declarations[0].id.type === 'Identifier')
-    return last?.type === 'ReturnStatement' && inlinable ? [lets.map((st) => st.declarations[0]), last.argument] : [null, null]
+    const inlinable = lets.every((/** @type {any} */ st) => st.type === 'VariableDeclaration' && st.kind === 'const' && st.declarations.length === 1 && st.declarations[0].id.type === 'Identifier')
+    return last?.type === 'ReturnStatement' && inlinable ? [lets.map((/** @type {any} */ st) => st.declarations[0]), last.argument] : [null, null]
   }
   /** does `e` (in children position) produce JSX — an element, a conditional or list of them? */
-  function producesJSX(e) {
+  /** @returns {any} */ function producesJSX(/** @type {any} */ e) {
     e = unparen(e)
     if (!e) return false
     if (e.type === 'JSXElement' || e.type === 'JSXFragment') return true
@@ -999,9 +1007,9 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
     }
     return false
   }
-  const isNull = (e) => unparen(e)?.type === 'Literal' && unparen(e).value === null
+  const isNull = (/** @type {any} */ e) => unparen(e)?.type === 'Literal' && unparen(e).value === null
   /** the Qat form of a JSX-producing expression in children position (blocks / control components) */
-  function jsxExpr(e, at) {
+  /** @returns {any} */ function jsxExpr(/** @type {any} */ e, /** @type {any} */ at) {
     jsxDepth++
     try {
       return jsxExpr0(e, at)
@@ -1009,7 +1017,7 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
       jsxDepth--
     }
   }
-  function jsxExpr0(e, at) {
+  /** @returns {any} */ function jsxExpr0(/** @type {any} */ e, /** @type {any} */ at) {
     e = unparen(e)
     if (e.type === 'Literal') return ''
     if (e.type === 'JSXElement' || e.type === 'JSXFragment') return emit(e)
@@ -1030,7 +1038,7 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
     const itemP = fn.params[0]
     const indexP = fn.params[1]
     const row0 = unparen(ret)
-    const keyAttr = row0?.type === 'JSXElement' ? row0.openingElement.attributes.find((a) => a.type === 'JSXAttribute' && a.name.name === 'key') : null
+    const keyAttr = row0?.type === 'JSXElement' ? row0.openingElement.attributes.find((/** @type {any} */ a) => a.type === 'JSXAttribute' && a.name.name === 'key') : null
     const fragmentRow = row0?.type === 'JSXElement' && /^(React\.)?Fragment$/.test(src(row0.openingElement.name))
     // a key on the row element, and a plain item name: a keyed list (.tsx: the item is an accessor)
     const keyedRow = !!keyAttr && itemP.type === 'Identifier' && !fragmentRow
@@ -1038,7 +1046,7 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
     const list = emit(e.callee.object)
     const item = itemP.type === 'Identifier' ? itemP.name : null
     const index = indexP?.type === 'Identifier' ? indexP.name : null
-    const saved = new Map([item, index, ...lets.map((d) => d.id.name)].filter(Boolean).map((k) => [k, scope.get(k)]))
+    const saved = new Map([item, index, ...lets.map((/** @type {any} */ d) => d.id.name)].filter(Boolean).map((k) => [k, scope.get(k)]))
     if (T && item) scope.set(item, { kind: keyedRow ? 'state' : 'plain' })
     else if (item) scope.delete(item)
     if (T && index) scope.set(index, { kind: 'state' })
@@ -1049,7 +1057,7 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
       for (const d of lets) scope.set(d.id.name, { kind: 'alias', expr: `(${emit(d.init)})`, raw: true })
       let row
       if (fragmentRow) {
-        const kids = meaningfulKids(row0).map((k) => withParent(row0, () => (k.type === 'JSXExpressionContainer' ? (container(k) ?? `{${emit(k.expression)}}`) : emit(k))))
+        const kids = meaningfulKids(row0).map((/** @type {any} */ k) => withParent(row0, () => (k.type === 'JSXExpressionContainer' ? (container(k) ?? `{${emit(k.expression)}}`) : emit(k))))
         row = T ? `[${kids.join(', ')}]` : kids.join('')
       } else {
         if (keyedRow) keyed.add(row0)
@@ -1070,9 +1078,9 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
   let rowDepth = 0
   let earlyDepth = 0
   /** does a statement return (not inside a nested function)? */
-  const hasReturn = (st) => {
+  const hasReturn = (/** @type {any} */ st) => {
     let found = false
-    walk(st, (x) => {
+    walk(st, (/** @type {any} */ x) => {
       if (found || /Function/.test(x.type)) return false
       if (x.type === 'ReturnStatement') found = true
     })
@@ -1099,8 +1107,8 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
   }
   // lines emptied by removed imports and declarations go; at most one blank line in a row
   code = code.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim()
-  const notes = [...fileTodos, ...todos].map((t) => `// TODO:qat ${t}`)
-  const styledNotes = [...styled.values()].filter((s) => s.interps.some((i) => !i.ok)).map((s) => `// TODO:qat original styled template:\n// ${s.original.replace(/\n/g, '\n// ')}`)
+  /** @type {any} */ const notes = [...fileTodos, ...todos].map((t) => `// TODO:qat ${t}`)
+  const styledNotes = [...styled.values()].filter((s) => s.interps.some((/** @type {any} */ i) => !i.ok)).map((s) => `// TODO:qat original styled template:\n// ${s.original.replace(/\n/g, '\n// ')}`)
   // the new imports, the file's own, then the notes
   const lines = code.split('\n')
   let cut = 0
@@ -1120,19 +1128,20 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
 // ---------------------------------------------------------------- the project
 
 /** a hook's parameters: 'function' (typed as one, or called in its body) or 'value' (an accessor after migrate) */
-export function paramKinds(fn) {
-  return fn.params.map((p) => {
+export function paramKinds(/** @type {any} */ fn) {
+  return fn.params.map((/** @type {any} */ p) => {
     const id = p.type === 'AssignmentPattern' ? p.left : p
     if (id.type !== 'Identifier') return 'value'
     if (id.typeAnnotation?.typeAnnotation?.type === 'TSFunctionType') return 'function'
     let called = false
-    walk(fn.body, (n) => void (n.type === 'CallExpression' && n.callee.type === 'Identifier' && n.callee.name === id.name && (called = true)))
+    walk(fn.body, (/** @type {any} */ n) => void (n.type === 'CallExpression' && n.callee.type === 'Identifier' && n.callee.name === id.name && (called = true)))
     return called ? 'function' : 'value'
   })
 }
 
 /** React's types as the DOM's (events) and Qat's (nodes); null: not one it knows */
-function reactType(name, [a, b]) {
+function reactType(/** @type {any} */ name, /** @type {any} */ [a, b]) {
+  /** @type {Record<string, string | null>} */
   const events = { FormEvent: 'Event', SyntheticEvent: 'Event', ChangeEvent: null, MouseEvent: 'MouseEvent', KeyboardEvent: 'KeyboardEvent', FocusEvent: 'FocusEvent', DragEvent: 'DragEvent', ClipboardEvent: 'ClipboardEvent', PointerEvent: 'PointerEvent', TouchEvent: 'TouchEvent', WheelEvent: 'WheelEvent', UIEvent: 'UIEvent', AnimationEvent: 'AnimationEvent', TransitionEvent: 'TransitionEvent', CompositionEvent: 'CompositionEvent' }
   // (a handler sees the element as currentTarget; React's ChangeEvent types target as well)
   if (name === 'ChangeEvent') return a ? `Event & { target: ${a}; currentTarget: ${a} }` : 'Event'
@@ -1150,10 +1159,10 @@ function reactType(name, [a, b]) {
 }
 
 /** does `code` contain JSX? (parsed: a generic `<T>` is not JSX) */
-function hasJSX(code, lang) {
+function hasJSX(/** @type {string} */ code, /** @type {any} */ lang) {
   let found = false
   try {
-    walk(parseSync('x.' + (lang === 'tsx' ? 'tsx' : 'jsx'), code.replace(/^<style>[\s\S]*?<\/style>\s*$/m, ''), { lang }).program, (n) => {
+    walk(/** @type {any} */ (parseSync('x.' + (lang === 'tsx' ? 'tsx' : 'jsx'), code.replace(/^<style>[\s\S]*?<\/style>\s*$/m, ''), { lang }).program), (/** @type {any} */ n) => {
       if (found) return false
       if (n.type === 'JSXElement' || n.type === 'JSXFragment') found = true
     })
@@ -1162,7 +1171,7 @@ function hasJSX(code, lang) {
 }
 
 /** tests stay as they are (they use the React testing tools); migrate reports them */
-const isTest = (f) => /\.(test|spec)\.[jt]sx?$|(^|[\\/])(setupTests\.[jt]s|__tests__[\\/])/.test(f)
+const isTest = (/** @type {any} */ f) => /\.(test|spec)\.[jt]sx?$|(^|[\\/])(setupTests\.[jt]s|__tests__[\\/])/.test(f)
 
 /**
  * What is still React in a converted file — counted against coverage, so constructs migrate does
@@ -1170,25 +1179,25 @@ const isTest = (f) => /\.(test|spec)\.[jt]sx?$|(^|[\\/])(setupTests\.[jt]s|__tes
  */
 const REACT_PKG = /^(react|react-dom|react-dom\/client|react-redux|react-router|react-router-dom|@reduxjs\/toolkit\/query\/react|@tanstack\/react-query|react-query|styled-components|@emotion\/(react|styled)|react-hook-form|react-helmet(-async)?|@testing-library\/react)$|^react-/
 const QAT_NAMES = new Set(['state', 'derived', 'effect', 'mount', 'unmount', 'inject', 'provide', 'load', 'watch', 'If', 'For', 'Switch', 'Case', 'Default', 'Try', 'Show', 'navigate', 'params', 'query', 'store', 'render', 'signal', 'computed', 'onMount', 'onCleanup', 'createLoad'])
-export function residual(code, ext, hooks = new Set()) {
-  const out = []
+export function residual(/** @type {string} */ code, /** @type {any} */ ext, hooks = new Set()) {
+  /** @type {any} */ const out = []
   let program
   try {
     const text = ext === '.qx' ? qx2tsxSync(code) : code
-    program = parseSync('x' + (ext === '.qx' ? '.tsx' : ext.replace(/^\.js$/, '.jsx')), text, { lang: ext === '.ts' ? 'ts' : ext === '.js' ? 'jsx' : 'tsx' }).program
+    program = /** @type {any} */ (parseSync('x' + (ext === '.qx' ? '.tsx' : ext.replace(/^\.js$/, '.jsx')), text, { lang: ext === '.ts' ? 'ts' : ext === '.js' ? 'jsx' : 'tsx' }).program)
   } catch {
     return out
   }
   const declared = new Set()
-  walk(program, (n, par) => {
+  walk(program, (/** @type {any} */ n, /** @type {any} */ par) => {
     if (n.type === 'ImportSpecifier' || n.type === 'ImportDefaultSpecifier' || n.type === 'ImportNamespaceSpecifier') declared.add(n.local.name)
     if ((n.type === 'FunctionDeclaration' || n.type === 'ClassDeclaration' || n.type === 'FunctionExpression') && n.id) declared.add(n.id.name)
-    if (n.type === 'VariableDeclarator') walk(n.id, (x) => void (x.type === 'Identifier' && declared.add(x.name)))
+    if (n.type === 'VariableDeclarator') walk(n.id, (/** @type {any} */ x) => void (x.type === 'Identifier' && declared.add(x.name)))
     if (n.type === 'TSTypeAliasDeclaration' || n.type === 'TSInterfaceDeclaration' || n.type === 'TSEnumDeclaration') declared.add(n.id.name)
     void par
   })
-  const add = (kind) => out.push({ kind, auto: false, line: 0, residual: true })
-  walk(program, (n, par) => {
+  const add = (/** @type {any} */ kind) => out.push({ kind, auto: false, line: 0, residual: true })
+  walk(program, (/** @type {any} */ n, /** @type {any} */ par) => {
     if (n.type === 'ImportDeclaration' && REACT_PKG.test(n.source.value)) add(`import from ${n.source.value}`)
     if (n.type === 'TSQualifiedName' && n.left.name === 'React') add(`React.${n.right.name} type`)
     if (n.type === 'MemberExpression' && n.object.name === 'React' && !n.computed) add(`React.${n.property.name}`)
@@ -1208,10 +1217,10 @@ export function residual(code, ext, hooks = new Set()) {
   })
   return out
 }
-const qx2tsxSync = (code) => qx2tsx(code, { filename: 'x.qx' }).code
+const qx2tsxSync = (/** @type {string} */ code) => qx2tsx(code, { filename: 'x.qx' }).code
 
 const SOURCE = /\.(jsx|tsx|js|ts)$/
-function sources(dir, out = []) {
+function sources(/** @type {string} */ dir, /** @type {any} */ out = []) {
   for (const name of readdirSync(dir)) {
     if (name === 'node_modules' || name === 'dist' || name.startsWith('.')) continue
     const p = join(dir, name)
@@ -1222,22 +1231,28 @@ function sources(dir, out = []) {
 }
 
 /** migrate a project in place; returns the report */
+/**
+ * @param {string} dir
+ * @param {{ to?: 'tsx' | 'qx', write?: boolean }} [options]
+ * @returns {import('./types').MigrateReport}
+ */
 export function migrateProject(dir, { to = 'tsx', write = true } = {}) {
   dir = resolve(dir)
   const root = existsSync(join(dir, 'src')) ? join(dir, 'src') : dir
   const found = sources(root)
   const tests = found.filter(isTest)
-  const files = found.filter((f) => !isTest(f))
+  const files = found.filter((/** @type {any} */ f) => !isTest(f))
+  /** @type {any} */
   const project = { stores: new Map(), contexts: new Map(), hooks: new Set(), hookParams: new Map() }
   // the project's own hooks (functions named use…) and what kind each parameter is
   for (const f of files) {
     let program
     try {
-      program = parseSync(f.replace(/\.(js|ts)$/, /\.ts$/.test(f) ? '.tsx' : '.jsx'), readFileSync(f, 'utf8'), { lang: /\.tsx?$/.test(f) ? 'tsx' : 'jsx' }).program
+      program = /** @type {any} */ (parseSync(f.replace(/\.(js|ts)$/, /\.ts$/.test(f) ? '.tsx' : '.jsx'), readFileSync(f, 'utf8'), { lang: /\.tsx?$/.test(f) ? 'tsx' : 'jsx' }).program)
     } catch {
       continue
     }
-    walk(program, (n) => {
+    walk(program, (/** @type {any} */ n) => {
       const name = n.type === 'FunctionDeclaration' ? n.id?.name : n.type === 'VariableDeclarator' && /Function/.test(n.init?.type ?? '') ? n.id.name : null
       if (!name || !/^use[A-Z]/.test(name)) return
       const fn = n.type === 'FunctionDeclaration' ? n : n.init
@@ -1254,13 +1269,13 @@ export function migrateProject(dir, { to = 'tsx', write = true } = {}) {
     for (const st of project.stores.values()) st.spec ??= f
   }
   const renamed = new Map()
-  const results = []
+  /** @type {any} */ const results = []
   for (const f of files) {
     let r
     try {
       r = convert(readFileSync(f, 'utf8'), { file: f, to, project: { ...project, stores: new Map([...project.stores].map(([k, v]) => [k, { ...v, spec: v.spec }])) } })
     } catch (e) {
-      results.push({ file: f, error: String(e.message ?? e), constructs: [], todos: [] })
+      results.push({ file: f, error: String(/** @type {any} */ (e).message ?? e), constructs: [], todos: [] })
       continue
     }
     const out = r ? f.replace(/\.\w+$/, r.ext) : f
@@ -1271,14 +1286,14 @@ export function migrateProject(dir, { to = 'tsx', write = true } = {}) {
     results.push({ file: f, out, ...res })
   }
   // relative imports: the new file names, with extensions (the browser needs them)
-  const resolveSpec = (from, spec) => {
+  const resolveSpec = (/** @type {any} */ from, /** @type {string} */ spec) => {
     const base = resolve(dirname(from), spec)
     const hit = [base, ...['.jsx', '.tsx', '.js', '.ts'].map((e) => base + e), ...['.jsx', '.tsx', '.js', '.ts'].map((e) => join(base, 'index' + e))].find((p) => renamed.has(p) || (existsSync(p) && statSync(p).isFile()))
     return hit ? renamed.get(hit) ?? hit : null
   }
   for (const r of results) {
     if (!r.code) continue
-    r.code = r.code.replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)(['"])(\.{1,2}\/[^'"]+)\2/g, (m, pre, q, spec) => {
+    r.code = r.code.replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)(['"])(\.{1,2}\/[^'"]+)\2/g, (/** @type {any} */ m, /** @type {any} */ pre, /** @type {any} */ q, /** @type {string} */ spec) => {
       if (/\.css$/.test(spec)) return m
       const target = resolveSpec(r.file, spec)
       if (!target) return m
@@ -1292,33 +1307,33 @@ export function migrateProject(dir, { to = 'tsx', write = true } = {}) {
   // an output the compiler rejects is not converted: each error counts against coverage
   for (const r of results) {
     if (!r.code || !r.out || !/\.(tsx|qx)$/.test(r.out)) continue
-    let ds = []
+    /** @type {any} */ let ds = []
     try {
-      ds = compile(r.code, { filename: r.out, readFile: (p) => results.find((x) => x.css && x.out?.replace(/\.\w+$/, '.css') === p)?.css ?? readFileSync(p, 'utf8') }).diagnostics.filter((d) => d.severity === 'error')
+      ds = compile(r.code, { filename: r.out, readFile: (p) => results.find((/** @type {any} */ x) => x.css && x.out?.replace(/\.\w+$/, '.css') === p)?.css ?? readFileSync(p, 'utf8') }).diagnostics.filter((d) => d.severity === 'error')
     } catch {}
-    r.constructs.push(...ds.map((d) => ({ kind: `compile error ${d.code}`, auto: false, line: d.line, residual: true })))
-    r.errors = ds.map((d) => `${d.line}:${d.col} ${d.code} ${d.message}`)
+    r.constructs.push(...ds.map((/** @type {any} */ d) => ({ kind: `compile error ${d.code}`, auto: false, line: d.line, residual: true })))
+    r.errors = ds.map((/** @type {any} */ d) => `${d.line}:${d.col} ${d.code} ${d.message}`)
   }
   // <Routes> found: routes.js, with the component that had it as the root layout
-  let routesFile = null
+  /** @type {any} */ let routesFile = null
   if (project.routes) {
-    const at = (f) => {
+    const at = (/** @type {any} */ f) => {
       let rel = relative(root, f)
       return rel.startsWith('.') ? rel : './' + rel
     }
     const layout = renamed.get(project.routes.layout) ?? project.routes.layout
-    const fileOf = (spec) => at(resolveSpec(project.routes.layout, spec) ?? resolve(dirname(project.routes.layout), spec))
-    const def = (e) =>
+    const fileOf = (/** @type {string} */ spec) => at(resolveSpec(project.routes.layout, spec) ?? resolve(dirname(project.routes.layout), spec))
+    const def = (/** @type {any} */ e) =>
       e.redirect
         ? `page(() => () => null, { load: () => { throw redirect(${JSON.stringify(e.redirect)}) } })`
         : e.name === 'default'
           ? `page(${JSON.stringify(fileOf(e.spec))})`
           : `page(() => import(${JSON.stringify(fileOf(e.spec))}).then((m) => m.${e.name}))`
-    const usesRedirect = project.routes.entries.some(([, e]) => e.redirect)
-    const code = `// Written by qat migrate from the routes in ${relative(root, project.routes.layout)}: that component is the layout\n// (its <qat-outlet /> shows the page); each page is a split point.\nimport { layout, page, ${usesRedirect ? 'redirect, ' : ''}router } from '@qat/router'\n\nexport default router({\n  '/': layout(${project.routes.layoutName === 'default' ? JSON.stringify(at(layout)) : `() => import(${JSON.stringify(at(layout))}).then((m) => m.${project.routes.layoutName})`}, {\n${project.routes.entries.map(([p, e]) => `    ${JSON.stringify(p)}: ${def(e)},`).join('\n')}\n  }),\n})\n`
+    const usesRedirect = project.routes.entries.some((/** @type {any} */ [, e]) => e.redirect)
+    const code = `// Written by qat migrate from the routes in ${relative(root, project.routes.layout)}: that component is the layout\n// (its <qat-outlet /> shows the page); each page is a split point.\nimport { layout, page, ${usesRedirect ? 'redirect, ' : ''}router } from '@qat/router'\n\nexport default router({\n  '/': layout(${project.routes.layoutName === 'default' ? JSON.stringify(at(layout)) : `() => import(${JSON.stringify(at(layout))}).then((m) => m.${project.routes.layoutName})`}, {\n${project.routes.entries.map((/** @type {any} */ [p, e]) => `    ${JSON.stringify(p)}: ${def(e)},`).join('\n')}\n  }),\n})\n`
     routesFile = join(root, 'routes.js')
     results.push({ file: routesFile, out: routesFile, code, constructs: [], todos: [], generated: true })
-    for (const r of results) if (r.code && /render\(routes, /.test(r.code) && !/import routes from/.test(r.code)) r.code = r.code.replace(/^(import .*\n)*/, (m) => m + `import routes from ${JSON.stringify(at(routesFile).replace(/^\.\/(.*)$/, (x, y) => './' + relative(dirname(r.out), join(root, y))))}\n`)
+    for (const r of results) if (r.code && /render\(routes, /.test(r.code) && !/import routes from/.test(r.code)) r.code = r.code.replace(/^(import .*\n)*/, (/** @type {any} */ m) => m + `import routes from ${JSON.stringify(at(routesFile).replace(/^\.\/(.*)$/, (x, y) => './' + relative(dirname(r.out), join(root, y))))}\n`)
   }
   // index.html: the entry's new name
   const html = join(dir, 'index.html')
@@ -1335,15 +1350,16 @@ export function migrateProject(dir, { to = 'tsx', write = true } = {}) {
       if (r.css) writeFileSync(r.out.replace(/\.\w+$/, '.css'), r.css + '\n')
     }
   if (write && newPage && newPage !== page) writeFileSync(html, newPage)
-  const all = results.flatMap((r) => r.constructs)
-  const auto = all.filter((c) => c.auto).length
+  const all = results.flatMap((/** @type {any} */ r) => r.constructs)
+  const auto = all.filter((/** @type {any} */ c) => c.auto).length
+  /** @type {Record<string, any>} */
   const unresolved = {}
   for (const c of all) if (!c.auto) unresolved[c.kind] = (unresolved[c.kind] ?? 0) + 1
   return {
     to,
-    tests: tests.map((f) => relative(dir, f)),
+    tests: tests.map((/** @type {any} */ f) => relative(dir, f)),
     unresolved: Object.entries(unresolved).sort((a, b) => b[1] - a[1]),
-    files: results.map((r) => ({ file: relative(dir, r.file), out: r.out && relative(dir, r.out), constructs: r.constructs.length, auto: r.constructs.filter((c) => c.auto).length, todos: r.todos, errors: r.errors ?? [], error: r.error, code: r.code })),
+    files: results.map((/** @type {any} */ r) => ({ file: relative(dir, r.file), out: r.out && relative(dir, r.out), constructs: r.constructs.length, auto: r.constructs.filter((/** @type {any} */ c) => c.auto).length, todos: r.todos, errors: r.errors ?? [], error: r.error, code: r.code })),
     constructs: all.length,
     auto,
     coverage: all.length ? auto / all.length : 1,
@@ -1353,6 +1369,7 @@ export function migrateProject(dir, { to = 'tsx', write = true } = {}) {
 // ---------------------------------------------------------------- --audit
 
 /** what each dependency becomes (the §11 dictionary, then the package's own metadata) */
+/** @type {Record<string, string>} */
 const REPLACED = {
   react: 'qat',
   'react-dom': 'qat (render)',
@@ -1383,11 +1400,18 @@ const REPLACED = {
   '@testing-library/react': "@testing-library/dom, on what Qat's render() puts in the page",
 }
 /** framework-independent, but with a Qat-native alternative worth knowing */
+/** @type {Record<string, string>} */
 const WORKS_NOTE = { redux: 'framework-independent (store.subscribe); @qat/store is the Qat-native alternative', '@reduxjs/toolkit': 'framework-independent (store.subscribe); @qat/store is the Qat-native alternative' }
 /** what each replacement adds to package.json (--write-package) */
+/** @type {Record<string, string>} */
 const ADDS = { qat: 'qat', 'qat (render)': 'qat', '@qat/router': '@qat/router', '@qat/load': '@qat/load', '@qat/store': '@qat/store', '@qat/form': '@qat/form', '@qat/head': '@qat/head', 'qat dev / qat compress': '@qat/toolchain' }
+/** @type {Record<string, string>} */
 const NONE = { next: 'a React framework (routing, SSR, server components): the app moves, not the package', gatsby: 'a React framework', remix: 'a React framework', '@remix-run/react': 'a React framework', 'react-native': 'native rendering', expo: 'native rendering', '@react-three/fiber': 'a React renderer (keep the scene in a bridge-react island)' }
 
+/**
+ * @param {string} dir
+ * @returns {import('./types').AuditRow[]}
+ */
 export function audit(dir) {
   dir = resolve(dir)
   const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
@@ -1416,7 +1440,7 @@ export function audit(dir) {
       if (needsReact) (verdict = 'keep via bridge-react'), (detail = 'React components: mount them in a bridge-react island (its own React copy)')
       else (verdict = 'works as is'), (detail = 'framework-independent')
     }
-    rows.push({ name, range, verdict, detail })
+    rows.push(/** @type {import('./types').AuditRow} */ ({ name, range, verdict, detail }))
   }
   return rows
 }
@@ -1425,15 +1449,16 @@ export function audit(dir) {
  * package.json from the audit (--write-package): what is replaced goes and its Qat package comes,
  * React islands get @qat/bridge-react, the rest stays; scripts move to qat dev/compress/preview.
  */
-export function writePackage(dir, { version = '^0.0.0', write = true } = {}) {
+export function writePackage(/** @type {string} */ dir, { version = '^0.0.0', write = true } = {}) {
   dir = resolve(dir)
   const file = join(dir, 'package.json')
   const pkg = JSON.parse(readFileSync(file, 'utf8'))
   const rows = audit(dir)
+  /** @type {{ removed: string[], added: string[], kept: string[], scripts: Record<string, string> }} */
   const changes = { removed: [], added: [], kept: [], scripts: {} }
   const deps = { ...pkg.dependencies }
   const dev = { ...pkg.devDependencies }
-  const add = (name, to = deps, range = version) => {
+  const add = (/** @type {any} */ name, to = deps, range = version) => {
     if (deps[name] || dev[name]) return
     to[name] = range
     changes.added.push(name)
@@ -1463,14 +1488,20 @@ export function writePackage(dir, { version = '^0.0.0', write = true } = {}) {
     if (next !== v) (scripts[k] = next), (changes.scripts[k] = next)
   }
   if (/react-scripts (test|eject)/.test(Object.values(scripts).join(' '))) changes.scripts.note = 'react-scripts test / eject have no qat equivalent: tests run with Vitest (happy-dom)'
-  const sorted = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)))
+  const sorted = (/** @type {any} */ o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => a.localeCompare(b)))
   const next = { ...pkg, scripts, dependencies: sorted(deps), devDependencies: sorted(dev) }
   if (write) writeFileSync(file, JSON.stringify(next, null, 2) + '\n')
   return { changes, pkg: next }
 }
 
 /** `qat migrate <dir> [--to tsx|qx] [--audit] [--json] [--dry] [--write-package]`: the CLI */
-export async function migrate(dir, { to = 'tsx', audit: onlyAudit = false, json = false, dry = false, writePackage: pkgToo = false, log = console.log } = {}) {
+/**
+ * @param {string} dir
+ * @param {import('./types').MigrateOptions} [options]
+ * @returns {Promise<number>}
+ */
+export async function migrate(dir, { to = 'tsx', audit: onlyAudit = false, json = false, dry = false, writePackage: pkgToo = false, log: log0 = console.log } = {}) {
+  const log = log0 ?? (() => {})
   if (onlyAudit) {
     const rows = audit(dir)
     if (json) log(JSON.stringify(rows, null, 2))

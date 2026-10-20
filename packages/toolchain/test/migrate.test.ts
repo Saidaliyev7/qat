@@ -16,14 +16,14 @@ const reports: Record<string, ReturnType<typeof migrateProject>> = {}
 const read = (to: string, f: string) => readFileSync(join(out(to), f), 'utf8')
 
 beforeAll(() => {
-  for (const to of ['tsx', 'qx']) {
+  for (const to of ['tsx', 'qx'] as const) {
     rmSync(out(to), { recursive: true, force: true })
     cpSync(sample, out(to), { recursive: true })
     reports[to] = migrateProject(out(to), { to })
   }
 })
 
-describe.each(['tsx', 'qx'])('qat migrate --to %s', (to) => {
+describe.each(['tsx', 'qx'] as const)('qat migrate --to %s', (to) => {
   const ext = to === 'tsx' ? '.tsx' : '.qx'
   it('converts ≥ 70% of the React constructs automatically', () => {
     const r = reports[to]

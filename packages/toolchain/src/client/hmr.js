@@ -9,16 +9,19 @@
 // prefixed with its name (B10), so two remotes' `button.qx` never collide.
 import { batch, component, computed, getOwner, onCleanup, root, runWithOwner, signal, untrack } from 'qat'
 
-const primary = globalThis.__qat_hmr_client
+/** the page's globals this client shares with other instances and packages */
+const G = /** @type {any} */ (globalThis)
+const primary = G.__qat_hmr_client
+// @ts-expect-error: the dev server writes the HMR flag in place of this name when it serves the file
 const HMR = primary ? primary.HMR : __QAT_HMR__
 /** a host (the router's layouts) that post-processes each render, e.g. to fill `<qat-outlet>` */
 const AFTER = Symbol.for('qat.hot')
 // packages with dev-only hooks (the router's table swap) look for this
-globalThis.__qat_dev = true
+G.__qat_dev = true
 /** a file's key: `<remote>:` (a federation remote's file, by its origin) + its path */
-const base = (url) => {
+const base = (/** @type {string} */ url) => {
   const u = new URL(url, location.href)
-  const remote = Object.values(globalThis.__qat_federation ?? {}).find((r) => new URL(r.url).origin === u.origin && u.origin !== location.origin)
+  const remote = Object.values(G.__qat_federation ?? {}).find((/** @type {any} */ r) => new URL(r.url).origin === u.origin && u.origin !== location.origin)
   return (remote ? remote.name + ':' : '') + u.pathname
 }
 
@@ -27,12 +30,12 @@ const base = (url) => {
 /** file#name → { impl, sig, wrapper, instances } */
 const registry = new Map()
 /** the instance whose setup is running (state calls attach to it) */
-let current = null
+/** @type {any} */ let current = null
 /** swaps collected while an updated module executes, applied together */
-let queued = []
+/** @type {any} */ let queued = []
 
-function run(inst, props) {
-  const outer = current
+function run(/** @type {any} */ inst, /** @type {any} */ props) {
+  /** @type {any} */ const outer = current
   current = inst
   inst.prev = inst.states
   inst.states = new Map()
@@ -47,7 +50,7 @@ function run(inst, props) {
 
 const own = {
   /** a component behind a wrapper whose implementation can be swapped */
-  c(url, name, impl, sig) {
+  c(/** @type {string} */ url, /** @type {any} */ name, /** @type {any} */ impl, /** @type {any} */ sig) {
     const key = base(url) + '#' + name
     let rec = registry.get(key)
     if (rec) {
@@ -68,12 +71,12 @@ const own = {
       return rec.wrapper
     }
     rec = { impl, sig, instances: new Set() }
-    const wrapper = function (props) {
+    const wrapper = function (/** @type {any} */ props) {
       // the instance's content sits between two stable markers; a swap replaces what is between them
-      const inst = { rec, states: new Map(), parent: current, start: document.createComment(''), end: document.createComment(''), dispose: null }
+      /** @type {any} */ const inst = { rec, states: new Map(), parent: current, start: document.createComment(''), end: document.createComment(''), dispose: null }
       const after = props?.[AFTER]
       const outer = getOwner()
-      inst.render = (place) =>
+      inst.render = (/** @type {any} */ place) =>
         runWithOwner(outer, () =>
           root((dispose) => {
             inst.dispose = dispose
@@ -98,8 +101,8 @@ const own = {
     return wrapper
   },
   /** component state, kept across swaps by name while its initializer kind is unchanged (B10) */
-  s(name, tag, make) {
-    const inst = current
+  s(/** @type {any} */ name, /** @type {string} */ tag, /** @type {any} */ make) {
+    /** @type {any} */ const inst = current
     if (!inst) return make()
     const old = inst.prev?.get(name)
     const keep = old && old.tag === tag
@@ -109,27 +112,27 @@ const own = {
     return entry.value
   },
   /** module-scope state: by file and name */
-  m(url, name, tag, make) {
+  m(/** @type {string} */ url, /** @type {any} */ name, /** @type {string} */ tag, /** @type {any} */ make) {
     return keyed(base(url) + '#' + name, tag, make)
   },
   /** a module-scope signal in a plain module: `export const x = signal(…)` */
-  signal(url, name, signalFn, ...args) {
+  signal(/** @type {string} */ url, /** @type {any} */ name, /** @type {any} */ signalFn, /** @type {any} */ ...args) {
     return keyed(base(url) + '#' + name, 'signal', () => signalFn(...args))
   },
   /**
    * a module-scope store: keeps its state; `actions` and `derived` are swapped (they read the live
    * definition, and derived values recompute); `persist` is not re-hydrated
    */
-  store(url, name, storeFn, def) {
+  store(/** @type {string} */ url, /** @type {any} */ name, /** @type {any} */ storeFn, /** @type {any} */ def) {
     const key = base(url) + '#' + name
     const old = modules.get(key)
     if (old?.tag !== 'store') {
       const live = { def, version: signal(0) }
-      const from = (group, f) => def[group] && Object.fromEntries(Object.keys(def[group]).map((k) => [k, f(k)]))
+      const from = (/** @type {any} */ group, /** @type {any} */ f) => def[group] && Object.fromEntries(Object.keys(def[group]).map((k) => [k, f(k)]))
       const value = storeFn({
         ...def,
-        derived: from('derived', (k) => (s) => (live.version(), live.def.derived?.[k]?.(s))),
-        actions: from('actions', (k) => (s, ...a) => live.def.actions?.[k]?.(s, ...a)),
+        derived: from('derived', (/** @type {any} */ k) => (/** @type {any} */ s) => (live.version(), live.def.derived?.[k]?.(s))),
+        actions: from('actions', (/** @type {any} */ k) => (/** @type {any} */ s, /** @type {any} */ ...a) => live.def.actions?.[k]?.(s, ...a)),
       })
       modules.set(key, { tag: 'store', value, live })
       return value
@@ -140,7 +143,7 @@ const own = {
     // added entries
     for (const k in def.actions ?? {})
       if (!(k in s)) {
-        const act = (...a) => {
+        const act = (/** @type {any} */ ...a) => {
           let r
           batch(() => (r = live.def.actions[k](view, ...a)))
           return r
@@ -153,17 +156,17 @@ const own = {
     return s
   },
   /** scoped CSS: one sheet per component, replaced in place on edit */
-  css(id, text) {
+  css(/** @type {string} */ id, /** @type {string} */ text) {
     let sheet = sheets.get(id)
     if (!sheet) sheets.set(id, (sheet = new CSSStyleSheet())), (document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet])
     sheet.replaceSync(text)
   },
 }
 /** the page's one client (this instance, or the one loaded first) */
-export const hot = primary ? primary.hot : own
+/** @type {any} */ export const hot = primary ? primary.hot : own
 const modules = new Map()
 const sheets = new Map()
-function keyed(key, tag, make) {
+function keyed(/** @type {any} */ key, /** @type {string} */ tag, /** @type {any} */ make) {
   const old = modules.get(key)
   if (old && old.tag === tag) return old.value
   const entry = { tag, value: make() }
@@ -172,7 +175,7 @@ function keyed(key, tag, make) {
 }
 
 /** what a render produced, as nodes (fragments opened) */
-function nodesOf(v, out = []) {
+function nodesOf(/** @type {any} */ v, /** @type {any} */ out = []) {
   if (v == null || v === false || v === true) return out
   if (Array.isArray(v)) v.forEach((x) => nodesOf(x, out))
   else if (v.nodeType === 11) out.push(...v.childNodes)
@@ -185,7 +188,7 @@ function nodesOf(v, out = []) {
  * the normal unmount path), its DOM removed, and setup runs again with the new implementation.
  * An instance that is not in the document (a kept page away) keeps its version.
  */
-function rerender(instances, { reset = false } = {}) {
+function rerender(/** @type {any} */ instances, { reset = false } = {}) {
   const focused = document.activeElement?.id
   const scroll = [scrollX, scrollY]
   for (const inst of instances) {
@@ -201,11 +204,11 @@ function rerender(instances, { reset = false } = {}) {
     inst.stale = false
     inst.dispose()
     while (inst.start.nextSibling && inst.start.nextSibling !== inst.end) inst.start.nextSibling.remove()
-    inst.render((nodes) => nodes.forEach((n) => parent.insertBefore(n, inst.end)))
+    inst.render((/** @type {any} */ nodes) => nodes.forEach((/** @type {any} */ n) => parent.insertBefore(n, inst.end)))
   }
   if (swapped.size) watchReattach()
   if (focused) document.getElementById(focused)?.focus()
-  scrollTo(...scroll)
+  scrollTo(scroll[0], scroll[1])
 }
 
 /**
@@ -231,7 +234,7 @@ function watchReattach() {
       for (let n = inst.start.nextSibling; n && n !== inst.end; n = n.nextSibling) between.push(n)
       if (between.length !== inst.nodes.length || between.some((n, i) => n !== inst.nodes[i])) {
         between.forEach((n) => n.remove())
-        inst.nodes.forEach((n) => inst.end.parentNode.insertBefore(n, inst.end))
+        inst.nodes.forEach((/** @type {any} */ n) => inst.end.parentNode.insertBefore(n, inst.end))
       }
     }
   })
@@ -240,11 +243,11 @@ function watchReattach() {
 
 // ---------------------------------------------------------------- overlay and toast
 
-let box
-let afterDismiss = null
+/** @type {any} */ let box
+/** @type {any} */ let afterDismiss = null
 /** show diagnostics (or a runtime error) with their source location */
 export const overlay = primary ? primary.overlay : show
-function show({ file, diagnostics, error }) {
+function show(/** @type {any} */ { file, diagnostics, error }) {
   box?.remove()
   box = document.createElement('qat-overlay')
   const items = diagnostics ?? [{ code: 'runtime', message: String(error?.stack ?? error), line: '', col: '' }]
@@ -253,15 +256,17 @@ function show({ file, diagnostics, error }) {
   .card { pointer-events: auto; margin: 10vh auto; max-width: 52rem; background: #1e1e1e; color: #eee; padding: 1.25rem 1.5rem; border-top: 4px solid #e5484d; white-space: pre-wrap; }
   .loc { color: #8ab4f8; } .code { color: #e5484d; } button { float: right; }
   </style><div class="card"><button>×</button>${items
-    .map((d) => `<p><span class="loc">${esc(file ?? '')}${d.line ? `:${d.line}:${d.col}` : ''}</span> <span class="code">${esc(d.code)}</span><br>${esc(d.message)}</p>`)
+    .map((/** @type {any} */ d) => `<p><span class="loc">${esc(file ?? '')}${d.line ? `:${d.line}:${d.col}` : ''}</span> <span class="code">${esc(d.code)}</span><br>${esc(d.message)}</p>`)
     .join('')}</div>`
   box.shadowRoot.querySelector('button').onclick = () => (box.remove(), (box = null), afterDismiss?.())
   document.body.append(box)
 }
-const clearOverlay = () => (box?.remove(), (box = null))
-const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])
+/** @type {any} */ const clearOverlay = () => (box?.remove(), (box = null))
+/** @type {Record<string, string>} */
+const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;' }
+const esc = (/** @type {any} */ s) => String(s).replace(/[&<>]/g, (c) => ENTITIES[c])
 
-function toast(text) {
+function toast(/** @type {string} */ text) {
   const t = document.createElement('qat-toast')
   t.textContent = text
   t.setAttribute('style', 'position:fixed;bottom:12px;right:12px;z-index:2147483647;background:#1e1e1e;color:#eee;padding:6px 10px;font:13px ui-monospace,monospace;border-radius:4px')
@@ -275,29 +280,29 @@ function toast(text) {
 const tables = new Map()
 
 /** re-execute `url` (the new version), then apply the swaps it queued */
-async function reimport(url, t, kind) {
+async function reimport(/** @type {string} */ url, /** @type {any} */ t, /** @type {any} */ kind) {
   queued = []
   const fresh = await import(`${url}${url.includes('?') ? '&' : '?'}t=${t}`)
-  const swaps = queued
+  /** @type {any} */ const swaps = queued
   queued = []
-  swaps.forEach((f) => f())
+  swaps.forEach((/** @type {any} */ f) => f())
   // a route table on its own (not a router() call, which swaps itself): the router replaces it in place
   if (kind === 'routes' && fresh.default && typeof fresh.default === 'object') {
     const prev = tables.get(url) ?? (await import(url)).default
     tables.set(url, fresh.default)
-    return globalThis.__qat_dev_router?.__table(prev, fresh.default) ? 1 : 0
+    return G.__qat_dev_router?.__table(prev, fresh.default) ? 1 : 0
   }
   return swaps.length
 }
 
-async function apply(msg, origin) {
-  const at = (f) => new URL(f, origin).href
+async function apply(/** @type {any} */ msg, /** @type {any} */ origin) {
+  const at = (/** @type {any} */ f) => new URL(f, origin).href
   switch (msg.kind) {
     case 'style':
       return hot.css(msg.id, msg.css)
     case 'css': {
       // a stylesheet: <link> gets a new URL; an imported one re-runs its module (same <style>)
-      const link = [...document.querySelectorAll('link[rel=stylesheet]')].find((l) => l.href.split('?')[0] === at(msg.file))
+      const link = [...document.querySelectorAll('link[rel=stylesheet]')].map((l) => /** @type {HTMLLinkElement} */ (l)).find((l) => l.href.split('?')[0] === at(msg.file))
       if (link) return new Promise((done) => ((link.onload = done), (link.href = `${at(msg.file)}?t=${msg.t}`)))
       return import(`${at(msg.file)}?import&t=${msg.t}`)
     }
@@ -311,7 +316,7 @@ async function apply(msg, origin) {
 }
 
 /** a full reload; the overlay says why once the page is back */
-function reload(reason) {
+function reload(/** @type {any} */ reason) {
   try {
     if (reason) sessionStorage.setItem('qat:reload', reason)
   } catch {}
@@ -320,7 +325,7 @@ function reload(reason) {
 
 /** listen to one dev server: this page's, or a federation remote's */
 const sockets = new Map()
-function connect(url) {
+function connect(/** @type {string} */ url) {
   const origin = new URL(url.replace(/^ws/, 'http')).origin
   if (sockets.has(origin)) return
   const ws = new WebSocket(url)
@@ -333,7 +338,7 @@ function connect(url) {
     try {
       await apply(msg, origin)
       clearOverlay()
-      globalThis.__qat_hmr = { remote: msg.remote ?? null, kind: msg.kind, file: msg.file, sent: msg.t, server: msg.server, received, applied: Date.now() }
+      G.__qat_hmr = { remote: msg.remote ?? null, kind: msg.kind, file: msg.file, sent: msg.t, server: msg.server, received, applied: Date.now() }
     } catch (error) {
       // a runtime error during a swap: show it, then reload when dismissed
       afterDismiss = () => location.reload()
@@ -343,10 +348,10 @@ function connect(url) {
 }
 
 if (!primary) {
-  globalThis.__qat_hmr_client = { hot, overlay, HMR, connect }
+  G.__qat_hmr_client = { hot, overlay, HMR, connect }
   // this server, then every remote served by `qat dev` (federate() ran before the app's modules)
   connect(`ws://${new URL(import.meta.url).host}/__qat/hmr`)
-  for (const r of Object.values(globalThis.__qat_federation ?? {})) if (r.dev && r.hmr) connect(r.hmr)
+  for (const r of /** @type {any[]} */ (Object.values(G.__qat_federation ?? {}))) if (r.dev && r.hmr) connect(r.hmr)
   let why = null
   try {
     why = sessionStorage.getItem('qat:reload')

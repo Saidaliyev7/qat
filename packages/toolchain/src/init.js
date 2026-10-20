@@ -8,11 +8,16 @@ import { basename, dirname, join, resolve } from 'node:path'
 
 const VERSION = '^0.0.0'
 
+/**
+ * @param {string} [dir]
+ * @param {import('./types').InitOptions} [options]
+ */
 export function init(dir = '.', { shell = false, remote = null, log = console.log } = {}) {
   dir = resolve(dir)
   if (existsSync(dir) && readdirSync(dir).filter((f) => !f.startsWith('.')).length) throw new Error(`qat init: ${dir} is not empty`)
   const name = basename(dir).toLowerCase().replace(/[^a-z0-9-]+/g, '-') || 'app'
   const deps = { qat: VERSION, '@qat/router': VERSION, ...(shell || remote ? { '@qat/federate': VERSION } : {}) }
+  /** @type {Record<string, string>} */
   const files = {
     'package.json': JSON.stringify({ name, private: true, type: 'module', scripts: { dev: 'qat dev', compress: 'qat compress', preview: 'qat preview', check: 'qat check' }, dependencies: deps, devDependencies: { '@qat/toolchain': VERSION } }, null, 2) + '\n',
     '.gitignore': 'node_modules\ndist\nenv.d.ts\nsrc/routes.d.ts\n',

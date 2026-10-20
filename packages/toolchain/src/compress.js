@@ -9,16 +9,20 @@ import { gzipSync } from 'node:zlib'
 import { loadEnv } from './env.js'
 import { bootCode, bootHTML, buildShared, compressReact, federateBuilt, isShared, manifest as fedManifest, readFederation, sharedPackages } from './federation.js'
 
-const hash8 = (s) => createHash('sha256').update(s).digest('base64url').slice(0, 8)
+const hash8 = (/** @type {any} */ s) => createHash('sha256').update(s).digest('base64url').slice(0, 8)
 const ASSET = /\.(svg|png|jpe?g|gif|webp|avif|woff2?|ttf|ico|txt)$/
 
 /** the module scripts and stylesheets of index.html */
-function htmlEntries(html) {
+function htmlEntries(/** @type {string} */ html) {
   const scripts = [...html.matchAll(/<script\b[^>]*type=["']module["'][^>]*src=["']([^"']+)["'][^>]*><\/script>/gi)].map((m) => ({ tag: m[0], src: m[1] }))
   const styles = [...html.matchAll(/<link\b[^>]*rel=["']?stylesheet["']?[^>]*href=["']([^"']+)["'][^>]*>/gi)].map((m) => ({ tag: m[0], href: m[1] }))
   return { scripts, styles }
 }
 
+/**
+ * @param {import('./types').CompressOptions} [options]
+ * @returns {Promise<import('./types').CompressResult>}
+ */
 export async function compress({ root = process.cwd(), out = 'dist', mode = 'production', sourcemap = false, analyze = false, log = console.log } = {}) {
   const t0 = performance.now()
   root = resolve(root)
@@ -26,7 +30,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   const env = loadEnv(root, mode)
   const { compile, compileRoutes, checkEnv } = await import('@qat/compiler')
   const { css: processCSS, finish: finish0, preprocessStyle: preprocess } = await import('./css.js')
-  const finishCSS = (text) => finish0(text, root)
+  const finishCSS = (/** @type {string} */ text) => finish0(text, root)
   const { createPlugins } = await import('./plugins.js')
   const user = await createPlugins(root, { command: 'build', mode, env: env.client })
   // federation (qat.federate.js): exposes are entries too; shared packages stay imports (built apart)
@@ -41,11 +45,16 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   const pageEntries = new Set(Object.values(input))
   for (const [key, e] of Object.entries(fed?.exposes ?? {})) input[key.slice(2).replace(/[^\w]+/g, '-')] = join(root, typeof e === 'string' ? e : e.file)
   const moduleCSS = new Map() // module id → its CSS
-  const errors = []
-  const fail = (file, ds) => errors.push(...ds.map((d) => `${relative(root, file)}:${d.line}:${d.col} ${d.code} ${d.message}`))
+  /** @type {any} */ const errors = []
+  const fail = (/** @type {string} */ file, /** @type {any} */ ds) => errors.push(...ds.map((/** @type {any} */ d) => `${relative(root, file)}:${d.line}:${d.col} ${d.code} ${d.message}`))
 
   const qat = {
     name: 'qat',
+    /**
+     * @this {any}
+     * @param {string} id
+     * @returns {Promise<any>}
+     */
     async load(id) {
       const file = id.split('?')[0]
       if (/\.(css|scss|sass)$/.test(file)) {
@@ -53,7 +62,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
         return { code: 'export default undefined', moduleSideEffects: true }
       }
       if (ASSET.test(file)) {
-        const ref = this.emitFile({ type: 'asset', name: basename(file), source: readFileSync(file) })
+        /** @type {any} */ const ref = this.emitFile({ type: 'asset', name: basename(file), source: readFileSync(file) })
         return `export default import.meta.ROLLUP_FILE_URL_${ref}`
       }
       // (user plugins' own resolveId/load/transform run in Rolldown; stylesheets go through css())
@@ -78,8 +87,8 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       return { code, moduleType: 'js' }
     },
     // per chunk: its modules' CSS as one hashed file; a lazy chunk loads its own
-    renderChunk(code, chunk) {
-      const css = chunk.moduleIds.map((m) => moduleCSS.get(m.split('?')[0])).filter(Boolean).join('\n')
+    renderChunk(/** @type {string} */ code, /** @type {any} */ chunk) {
+      const css = chunk.moduleIds.map((/** @type {any} */ m) => moduleCSS.get(m.split('?')[0])).filter(Boolean).join('\n')
       if (!css) return null
       const name = `assets/${chunk.name}-${hash8(css)}.css`
       // (file names are not final yet here: keyed by the chunk's modules)
@@ -90,13 +99,14 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     },
   }
   const chunkCSS = new Map()
-  const chunkKey = (c) => c.moduleIds.join('\n')
-  const cssOf = (c) => chunkCSS.get(chunkKey(c))
+  const chunkKey = (/** @type {any} */ c) => c.moduleIds.join('\n')
+  const cssOf = (/** @type {any} */ c) => chunkCSS.get(chunkKey(c))
 
-  const preprocessStyle = (code, file) => preprocess(code, file, { root, build: true, plugins: user })
+  const preprocessStyle = (/** @type {string} */ code, /** @type {string} */ file) => preprocess(code, file, { root, build: true, plugins: user })
 
   rmSync(outDir, { recursive: true, force: true })
   const { rolldown } = await import('rolldown')
+  /** @type {Record<string, string>} */
   const define = { 'import.meta.env': JSON.stringify(env.client) }
   for (const [k, v] of Object.entries(env.client)) define['import.meta.env.' + k] = JSON.stringify(v)
   const bundle = await rolldown({
@@ -132,12 +142,15 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
 
   // federation: the shared packages, built once; qat.json
   const boot = html && fed && Object.keys(fed.remotes).length
+  /** @type {Record<string, any>} */
   let sharedFiles = {}
   if (fed) {
     sharedFiles = await buildShared(root, shared, outDir)
+    /** @type {Record<string, any>} */
     const exposes = {}
     for (const [key, e] of Object.entries(fed.exposes)) {
       const c = chunks.find((c) => c.isEntry && c.facadeModuleId === join(root, typeof e === 'string' ? e : e.file))
+      if (!c) throw new Error(`qat federate: expose ${key} was not built`)
       exposes[key] = typeof e === 'string' ? 'assets/' + c.fileName : { ...e, file: 'assets/' + c.fileName }
     }
     writeFileSync(join(outDir, 'qat.json'), JSON.stringify(fedManifest(fed, { exposes, shared: sharedFiles }), null, 2))
@@ -145,6 +158,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
 
   // index.html: hashed entry, modulepreload for what it imports, the entry route's CSS inlined, global sheets hashed
   let page = html ?? ''
+  /** @type {Record<string, any>} */
   const manifest = {}
   for (const c of chunks) manifest[c.facadeModuleId ? relative(root, c.facadeModuleId) : c.fileName] = { file: 'assets/' + c.fileName, imports: c.imports.map((i) => 'assets/' + i), dynamicImports: c.dynamicImports.map((i) => 'assets/' + i), css: cssOf(c)?.entry ? 'inline' : cssOf(c)?.name }
   for (const s of scripts) {
@@ -181,25 +195,25 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
 }
 
 /** gzip sizes per chunk, the initial route's JS, and which packages each chunk holds */
-function sizes(outDir, chunks, cssOf, manifest, root) {
-  const gz = (file) => gzipSync(readFileSync(join(outDir, 'assets', file))).length
-  const rows = chunks.map((c) => ({
+function sizes(/** @type {any} */ outDir, /** @type {any} */ chunks, /** @type {any} */ cssOf, /** @type {any} */ manifest, /** @type {string} */ root) {
+  const gz = (/** @type {string} */ file) => gzipSync(readFileSync(join(outDir, 'assets', file))).length
+  const rows = chunks.map((/** @type {any} */ c) => ({
     file: c.fileName,
     entry: c.isEntry,
     route: c.facadeModuleId && !c.isEntry ? relative(root, c.facadeModuleId) : null,
     gzip: gz(c.fileName),
     css: cssOf(c)?.entry ? 'inline' : (cssOf(c)?.name ?? null),
-    packages: [...new Set(c.moduleIds.map((m) => /node_modules[\\/]((?:@[^\\/]+[\\/])?[^\\/]+)|packages[\\/]([^\\/]+)[\\/]/.exec(m)).filter(Boolean).map((m) => (m[1] ?? (m[2] === 'qat' ? 'qat' : '@qat/' + m[2])).replace('\\', '/')))],
+    packages: [...new Set(c.moduleIds.map((/** @type {any} */ m) => /node_modules[\\/]((?:@[^\\/]+[\\/])?[^\\/]+)|packages[\\/]([^\\/]+)[\\/]/.exec(m)).filter(Boolean).map((/** @type {any} */ m) => (m[1] ?? (m[2] === 'qat' ? 'qat' : '@qat/' + m[2])).replace('\\', '/')))],
     imports: c.imports,
   }))
-  const entry = rows.filter((r) => r.entry)
-  const initialFiles = new Set(entry.flatMap((e) => [e.file, ...e.imports]))
-  const initial = rows.filter((r) => initialFiles.has(r.file)).reduce((n, r) => n + r.gzip, 0)
+  const entry = rows.filter((/** @type {any} */ r) => r.entry)
+  const initialFiles = new Set(entry.flatMap((/** @type {any} */ e) => [e.file, ...e.imports]))
+  const initial = rows.filter((/** @type {any} */ r) => initialFiles.has(r.file)).reduce((/** @type {any} */ n, /** @type {any} */ r) => n + r.gzip, 0)
   void manifest
   return { chunks: rows, initial }
 }
 
-function analysis({ chunks, initial }) {
+function analysis(/** @type {any} */ { chunks, initial }) {
   const lines = ['', 'chunk                                  gzip   route / packages']
   for (const c of [...chunks].sort((a, b) => b.gzip - a.gzip))
     lines.push(`${c.file.padEnd(38)} ${(c.gzip / 1000).toFixed(2).padStart(5)} kB  ${c.entry ? '(entry)' : c.route ?? '(shared)'}${c.packages.length ? '  ← ' + c.packages.join(', ') : ''}`)
@@ -207,7 +221,7 @@ function analysis({ chunks, initial }) {
   return lines.join('\n')
 }
 
-function copyDir(from, to) {
+function copyDir(/** @type {any} */ from, /** @type {any} */ to) {
   const { readdirSync, statSync } = require_fs()
   for (const n of readdirSync(from)) {
     const a = join(from, n)

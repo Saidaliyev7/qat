@@ -7,7 +7,7 @@ import { dirname, join, relative } from 'node:path'
 import { createHash } from 'node:crypto'
 
 /** the directory of package `name` as resolved from `from` (walks up node_modules) */
-export function packageDir(name, from) {
+export function packageDir(/** @type {any} */ name, /** @type {any} */ from) {
   for (let dir = from; ; dir = dirname(dir)) {
     const p = join(dir, 'node_modules', name, 'package.json')
     if (existsSync(p)) return realpathSync(dirname(p))
@@ -15,10 +15,10 @@ export function packageDir(name, from) {
   }
 }
 
-const read = (f) => JSON.parse(readFileSync(f, 'utf8'))
+const read = (/** @type {any} */ f) => JSON.parse(readFileSync(f, 'utf8'))
 
 /** the file an `exports` target resolves to for the browser (browser > import > module > default) */
-function target(t) {
+function target(/** @type {any} */ t) {
   if (typeof t === 'string') return t
   if (Array.isArray(t)) return target(t[0])
   if (t && typeof t === 'object') for (const c of ['browser', 'import', 'module', 'default']) if (c in t) return target(t[c])
@@ -26,7 +26,8 @@ function target(t) {
 }
 
 /** subpath → file of a package (from `exports`, else `module`/`main`) */
-export function entriesOf(pkg) {
+export function entriesOf(/** @type {any} */ pkg) {
+  /** @type {Record<string, any>} */
   const out = {}
   const ex = pkg.exports
   if (typeof ex === 'string' || Array.isArray(ex) || (ex && Object.keys(ex)[0]?.[0] !== '.')) out['.'] = target(ex)
@@ -36,7 +37,7 @@ export function entriesOf(pkg) {
 }
 
 /** is a package (entry file) CommonJS? */
-function isCJS(dir, pkg, file) {
+function isCJS(/** @type {string} */ dir, /** @type {any} */ pkg, /** @type {string} */ file) {
   if (file.endsWith('.mjs')) return false
   if (file.endsWith('.cjs')) return true
   if (pkg.type === 'module') return false
@@ -50,9 +51,9 @@ function isCJS(dir, pkg, file) {
  * The project's packages: name → { dir, version, entries, cjs }. Walks `dependencies` (and the
  * dependencies and peers of each) from the project's package.json.
  */
-export function scanPackages(root) {
+export function scanPackages(/** @type {string} */ root) {
   const pkgs = new Map()
-  const visit = (name, from) => {
+  const visit = (/** @type {any} */ name, /** @type {any} */ from) => {
     if (pkgs.has(name)) return
     const dir = packageDir(name, from)
     if (!dir) return
@@ -71,7 +72,8 @@ export function scanPackages(root) {
  * The import map: `name` and `name/sub` for every export of every package, plus a `name/` prefix
  * for deep imports. ESM files are served under /@modules/<name>/…, CommonJS ones from the cache.
  */
-export async function importMap(root, pkgs = scanPackages(root)) {
+export async function importMap(/** @type {string} */ root, pkgs = scanPackages(root)) {
+  /** @type {Record<string, any>} */
   const imports = {}
   const cjs = [...pkgs.values()].filter((p) => p.cjs)
   const cache = cjs.length ? await prebundle(root, cjs) : {}
@@ -87,11 +89,11 @@ export async function importMap(root, pkgs = scanPackages(root)) {
 }
 
 /** CommonJS packages → ESM, once per lockfile state: node_modules/.qat/deps/<name>.js (+ chunks) */
-async function prebundle(root, cjs) {
+async function prebundle(/** @type {string} */ root, /** @type {any} */ cjs) {
   const out = join(root, 'node_modules', '.qat', 'deps')
   const lock = ['pnpm-lock.yaml', 'package-lock.json', 'yarn.lock'].map((f) => join(root, f)).find(existsSync)
   const stamp = createHash('sha1')
-    .update(JSON.stringify(cjs.map((p) => [p.name, p.version, p.entries])) + (lock ? statSync(lock).mtimeMs : ''))
+    .update(JSON.stringify(cjs.map((/** @type {any} */ p) => [p.name, p.version, p.entries])) + (lock ? statSync(lock).mtimeMs : ''))
     .digest('hex')
   const metaFile = join(out, '_meta.json')
   if (existsSync(metaFile) && read(metaFile).stamp === stamp) return read(metaFile).map
@@ -99,13 +101,15 @@ async function prebundle(root, cjs) {
   const { build } = await import('esbuild')
   const require = createRequire(join(root, 'package.json'))
   // a wrapper per entry gives the CommonJS module named exports (read by loading it in Node)
+  /** @type {Record<string, any>} */
   const entryPoints = {}
+  /** @type {Record<string, any>} */
   const map = {}
   for (const p of cjs)
     for (const [sub, file] of Object.entries(p.entries)) {
       const spec = join(p.name, sub).replace(/\/\.$/, '')
       const abs = join(p.dir, file)
-      let names = []
+      /** @type {any} */ let names = []
       try {
         names = Object.keys(require(abs)).filter((n) => /^[A-Za-z_$][\w$]*$/.test(n) && n !== 'default')
       } catch {}
@@ -121,11 +125,11 @@ async function prebundle(root, cjs) {
 }
 
 /** the file behind /@modules/<name>/<path> */
-export function moduleFile(pkgs, url) {
+export function moduleFile(/** @type {any} */ pkgs, /** @type {string} */ url) {
   const m = /^\/@modules\/((?:@[^/]+\/)?[^/]+)\/(.*)$/.exec(url)
   if (!m) return null
   const p = pkgs.get(m[1])
   return p ? join(p.dir, m[2]) : null
 }
 
-export const relativeTo = (root, f) => relative(root, f)
+export const relativeTo = (/** @type {string} */ root, /** @type {any} */ f) => relative(root, f)

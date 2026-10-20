@@ -17,43 +17,50 @@ import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { packageDir } from './modules.js'
 
+/** @type {Record<string, number>} */
 const ORDER = { pre: 0, undefined: 1, post: 2 }
 const CSS_ID = /\.(css|scss|sass)(\?|$)/
 
 /** a hook as a function plus its filter and order */
-const hookOf = (p, name) => {
+const hookOf = (/** @type {any} */ p, /** @type {any} */ name) => {
   const h = p[name]
   if (!h) return null
   return typeof h === 'function' ? { fn: h, filter: null, order: null } : { fn: h.handler, filter: h.filter ?? null, order: h.order ?? null }
 }
 
 /** string patterns are globs (`*`, `**`), as in Rollup's createFilter */
-const glob = (s) => new RegExp('^' + s.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*\/?/g, '\u0000').replace(/\*/g, '[^/]*').replace(/\u0000/g, '.*') + '$')
-const toTest = (x) => (x instanceof RegExp ? (s) => ((x.lastIndex = 0), x.test(s)) : typeof x === 'string' ? ((r) => (s) => r.test(s))(glob(x)) : () => false)
-function matches(spec, value) {
+const glob = (/** @type {any} */ s) => new RegExp('^' + s.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*\*\/?/g, '\u0000').replace(/\*/g, '[^/]*').replace(/\u0000/g, '.*') + '$')
+const toTest = (/** @type {any} */ x) => (x instanceof RegExp ? (/** @type {any} */ s) => ((x.lastIndex = 0), x.test(s)) : typeof x === 'string' ? ((r) => (/** @type {any} */ s) => r.test(s))(glob(x)) : () => false)
+function matches(/** @type {any} */ spec, /** @type {any} */ value) {
   if (!spec) return true
   if (spec instanceof RegExp || typeof spec === 'string' || Array.isArray(spec)) spec = { include: spec }
-  const list = (x) => (x == null ? [] : [x].flat()).map(toTest)
+  const list = (/** @type {any} */ x) => (x == null ? [] : [x].flat()).map(toTest)
   const exclude = list(spec.exclude)
   const include = list(spec.include)
   if (exclude.some((t) => t(value))) return false
   return !include.length || include.some((t) => t(value))
 }
+/**
+ * @param {any} filter
+ * @param {string} id
+ * @param {string} [code]
+ */
 const passes = (filter, id, code) => !filter || (matches(filter.id, id) && (code == null || matches(filter.code, code)))
 
 /** resolve like Vite's `createResolver`: relative, absolute, packages (with `exports` conditions and main fields) */
-function resolver(root, opts = {}) {
-  const conditions = [...(opts.conditions ?? []).flatMap((c) => c.split('|')), 'browser', 'import', 'module', 'default']
+/** @returns {any} */ function resolver(/** @type {string} */ root, /** @type {any} */ opts = {}) {
+  const conditions = [...(opts.conditions ?? []).flatMap((/** @type {any} */ c) => c.split('|')), 'browser', 'import', 'module', 'default']
   const extensions = opts.extensions ?? ['.mjs', '.js', '.ts', '.jsx', '.tsx', '.json']
   const mainFields = [...(opts.mainFields ?? []), 'module', 'main']
-  const file = (f) => [f, ...extensions.map((e) => f + e), ...(opts.tryIndex === false ? [] : extensions.map((e) => join(f, 'index' + e)))].find((x) => existsSync(x) && !isDir(x))
+  const file = (/** @type {any} */ f) => [f, ...extensions.map((/** @type {any} */ e) => f + e), ...(opts.tryIndex === false ? [] : extensions.map((/** @type {any} */ e) => join(f, 'index' + e)))].find((x) => existsSync(x) && !isDir(x))
+  /** @type {(t: any) => any} */
   const target = (t) => {
     if (typeof t === 'string') return t
     if (Array.isArray(t)) return t.map(target).find(Boolean)
     if (t && typeof t === 'object') for (const c of [...conditions, ...Object.keys(t).filter((k) => !conditions.includes(k) && k !== 'require' && k !== 'types')]) if (c in t && conditions.includes(c)) return target(t[c])
     return null
   }
-  return async (id, importer) => {
+  return async (/** @type {string} */ id, /** @type {any} */ importer) => {
     id = id.split('?')[0]
     const from = importer ? dirname(importer) : root
     if (id.startsWith('.') || (opts.preferRelative && !id.startsWith('@') && existsSync(join(from, id)))) return file(resolve(from, id))
@@ -73,10 +80,10 @@ function resolver(root, opts = {}) {
     return file(join(dir, sub))
   }
 }
-const isDir = (f) => statSync(f).isDirectory()
+const isDir = (/** @type {any} */ f) => statSync(f).isDirectory()
 
 /** merge a `config` hook's result into the config (objects deeply, the rest replaced) */
-function merge(into, from) {
+function merge(/** @type {any} */ into, /** @type {any} */ from) {
   for (const [k, v] of Object.entries(from ?? {})) into[k] = v && typeof v === 'object' && !Array.isArray(v) && into[k] && typeof into[k] === 'object' ? merge({ ...into[k] }, v) : v
   return into
 }
@@ -85,7 +92,7 @@ function merge(into, from) {
  * The project's plugins for `command` ('serve' in qat dev, 'build' in qat compress).
  * `onWatch(dep, id)`: a plugin declared that `id`'s output depends on `dep` (addWatchFile).
  */
-export async function createPlugins(root, { command, mode, onWatch = null, env = {} }) {
+export async function createPlugins(/** @type {string} */ root, /** @type {any} */ { command, mode, onWatch = null, env = {} }) {
   let specs = []
   try {
     specs = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).qat?.plugins ?? []
@@ -108,6 +115,7 @@ export async function createPlugins(root, { command, mode, onWatch = null, env =
   const plugins = loaded.filter((p) => !p.apply || (typeof p.apply === 'function' ? p.apply({}, env0) : p.apply === command)).sort((a, b) => ORDER[a.enforce] - ORDER[b.enforce])
 
   // the resolved config Vite plugins expect
+  /** @type {any} */
   let config = {
     root,
     base: '/',
@@ -126,14 +134,14 @@ export async function createPlugins(root, { command, mode, onWatch = null, env =
     logger: { info: console.log, warn: console.warn, warnOnce: console.warn, error: console.error, clearScreen() {}, hasWarned: false },
     plugins,
   }
-  for (const p of plugins) if (p.config) config = merge(config, await (hookOf(p, 'config').fn.call(null, config, env0) ?? {}))
-  config.createResolver = (opts) => {
+  for (const p of plugins) if (p.config) config = merge(config, await (hookOf(p, 'config')?.fn.call(null, config, env0) ?? {}))
+  config.createResolver = (/** @type {any} */ opts) => {
     const r = resolver(root, { ...config.resolve, ...opts })
-    return (id, importer) => r(id, importer)
+    return (/** @type {string} */ id, /** @type {any} */ importer) => r(id, importer)
   }
   for (const p of plugins) await hookOf(p, 'configResolved')?.fn.call(null, config)
 
-  const resolveId = async (id, importer) => {
+  const resolveId = async (/** @type {string} */ id, /** @type {any} */ importer) => {
     for (const p of plugins) {
       const h = hookOf(p, 'resolveId')
       if (!h || !passes(h.filter, id)) continue
@@ -142,24 +150,30 @@ export async function createPlugins(root, { command, mode, onWatch = null, env =
     }
     return null
   }
-  const context = (id) => ({
+  const context = (/** @type {string} */ id) => ({
     meta: { watchMode: command === 'serve', rollupVersion: '4.40.0', framework: 'qat' },
     environment: undefined,
-    addWatchFile: (dep) => onWatch?.(dep, id),
+    addWatchFile: (/** @type {any} */ dep) => onWatch?.(dep, id),
     getWatchFiles: () => [],
-    resolve: async (spec, importer = id) => {
+    resolve: async (/** @type {string} */ spec, importer = id) => {
       const r = (await resolveId(spec, importer)) ?? (await resolver(root, config.resolve)(spec, importer))
       return r ? { id: r, external: false } : null
     },
     emitFile: () => '',
     getModuleInfo: () => null,
-    warn: (m) => console.warn(`[${typeof m === 'string' ? m : m.message}]`),
-    error: (e) => {
+    warn: (/** @type {any} */ m) => console.warn(`[${typeof m === 'string' ? m : m.message}]`),
+    error: (/** @type {any} */ e) => {
       throw typeof e === 'string' ? new Error(e) : e
     },
     debug() {},
     info() {},
   })
+  /**
+   * @param {string} name
+   * @param {string} value
+   * @param {string} id
+   * @param {(p: any) => boolean} [keep]
+   */
   const run = async (name, value, id, keep = () => true) => {
     let code = value
     let changed = false
@@ -185,7 +199,7 @@ export async function createPlugins(root, { command, mode, onWatch = null, env =
       if (t)
         q.transform = {
           ...(t.order ? { order: t.order } : {}),
-          handler(code, id, o) {
+          handler(/** @type {string} */ code, /** @type {string} */ id, /** @type {any} */ o) {
             return CSS_ID.test(id) || !passes(t.filter, id, code) ? null : t.fn.call(this, code, id, o)
           },
         }
@@ -193,7 +207,7 @@ export async function createPlugins(root, { command, mode, onWatch = null, env =
     }),
     resolveId,
     /** a module only plugins know (a virtual id) */
-    async load(id) {
+    async load(/** @type {string} */ id) {
       for (const p of plugins) {
         const h = hookOf(p, 'load')
         if (!h || !passes(h.filter, id)) continue
@@ -203,10 +217,10 @@ export async function createPlugins(root, { command, mode, onWatch = null, env =
       return null
     },
     /** JS: `pre` plugins see the source (before the .qx compiler), the others the compiled module */
-    transform: (code, id, stage = 'post') => (CSS_ID.test(id) ? null : run('transform', code, id, (p) => (stage === 'pre') === (p.enforce === 'pre'))),
+    transform: (/** @type {string} */ code, /** @type {string} */ id, stage = 'post') => (CSS_ID.test(id) ? null : run('transform', code, id, (/** @type {any} */ p) => (stage === 'pre') === (p.enforce === 'pre'))),
     /** a stylesheet through the transform hooks of the plugins that take CSS ids */
-    css: async (text, file) => (await run('transform', text, file)) ?? text,
-    async html(html, path) {
+    css: async (/** @type {string} */ text, /** @type {string} */ file) => (await run('transform', text, file)) ?? text,
+    async html(/** @type {string} */ html, /** @type {string} */ path) {
       for (const p of plugins) {
         const h = hookOf(p, 'transformIndexHtml')
         if (!h) continue
@@ -217,7 +231,7 @@ export async function createPlugins(root, { command, mode, onWatch = null, env =
       return html
     },
     /** Vite's `configureServer`, with what plugins commonly touch */
-    async configureServer(server) {
+    async configureServer(/** @type {any} */ server) {
       const posts = []
       for (const p of plugins) {
         const r = await hookOf(p, 'configureServer')?.fn.call(null, server)
@@ -228,15 +242,15 @@ export async function createPlugins(root, { command, mode, onWatch = null, env =
   }
 }
 
-function injectTags(html, tags) {
-  const render = (t) => `<${t.tag}${Object.entries(t.attrs ?? {}).map(([k, v]) => (v === true ? ` ${k}` : ` ${k}="${v}"`)).join('')}>${t.children ?? ''}</${t.tag}>`
+function injectTags(/** @type {string} */ html, /** @type {any} */ tags) {
+  const render = (/** @type {any} */ t) => `<${t.tag}${Object.entries(t.attrs ?? {}).map(([k, v]) => (v === true ? ` ${k}` : ` ${k}="${v}"`)).join('')}>${t.children ?? ''}</${t.tag}>`
   for (const t of tags) {
     const where = t.injectTo ?? 'head-prepend'
     const s = render(t)
     if (where === 'head') html = html.replace('</head>', s + '</head>')
-    else if (where === 'head-prepend') html = html.replace(/<head[^>]*>/, (m) => m + s)
+    else if (where === 'head-prepend') html = html.replace(/<head[^>]*>/, (/** @type {any} */ m) => m + s)
     else if (where === 'body') html = html.replace('</body>', s + '</body>')
-    else html = html.replace(/<body[^>]*>/, (m) => m + s)
+    else html = html.replace(/<body[^>]*>/, (/** @type {any} */ m) => m + s)
   }
   return html
 }

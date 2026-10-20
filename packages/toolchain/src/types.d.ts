@@ -1,0 +1,117 @@
+// Types of the toolchain's public functions (the sources are JavaScript checked by TypeScript:
+// checkJs, strict). Imported from JSDoc: /** @param {import('./types').DevOptions} [options] */
+export type Log = ((line: string) => void) | null
+
+export interface DevOptions {
+  root?: string
+  port?: number
+  /** `--proxy /api=http://localhost:3000`, or { path, target } */
+  proxy?: (string | { path: string; target: string })[]
+  hmr?: boolean
+  mode?: string
+  /** `--remote payments=http://localhost:5174` */
+  remotes?: Record<string, string>
+  /** `--shell https://portal.example` (a federation remote) */
+  shell?: string | null
+  token?: string | null
+  log?: Log
+}
+export interface DevServer {
+  url: string
+  port: number
+  ready: number
+  shellURL: string | null
+  server: import('node:http').Server
+  send(msg: unknown): void
+  close(): Promise<unknown>
+}
+
+export interface CompressOptions {
+  root?: string
+  out?: string
+  mode?: string
+  sourcemap?: boolean | 'hidden'
+  analyze?: boolean
+  log?: Log
+}
+export interface ChunkRow {
+  file: string
+  entry: boolean
+  route: string | null
+  gzip: number
+  css: string | null
+  packages: string[]
+  imports: string[]
+}
+export interface CompressResult {
+  chunks: ChunkRow[]
+  initial: number
+  ms: number
+  outDir: string
+}
+
+export interface PreviewOptions {
+  root?: string
+  out?: string
+  port?: number
+  log?: Log
+}
+
+export interface CssOptions {
+  root?: string
+  lang?: string
+  build?: boolean
+  plugins?: { css(text: string, file: string): Promise<string> } | null
+}
+
+export interface InitOptions {
+  shell?: boolean
+  remote?: string | null
+  log?: Log
+}
+
+export interface Env {
+  all: Record<string, string>
+  client: Record<string, string | boolean>
+  names: { public: string[]; private: string[] }
+}
+
+export interface MigrateOptions {
+  to?: 'tsx' | 'qx'
+  audit?: boolean
+  json?: boolean
+  dry?: boolean
+  writePackage?: boolean
+  log?: Log
+}
+export interface MigrateConstruct {
+  kind: string
+  auto: boolean
+  line: number
+  residual?: boolean
+}
+export interface MigrateFileReport {
+  file: string
+  out?: string
+  constructs: number
+  auto: number
+  todos: string[]
+  errors: string[]
+  error?: string
+  code?: string
+}
+export interface MigrateReport {
+  to: string
+  tests: string[]
+  unresolved: [string, number][]
+  files: MigrateFileReport[]
+  constructs: number
+  auto: number
+  coverage: number
+}
+export interface AuditRow {
+  name: string
+  range: string
+  verdict: 'works as is' | 'replaced by' | 'keep via bridge-react' | 'no equivalent'
+  detail: string
+}

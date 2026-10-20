@@ -8,53 +8,54 @@ import { extname, join } from 'node:path'
 const BARE = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)(['"])((?![./]|[a-z]+:)[^'"\n]+)\2/g
 
 export class TransformError extends Error {
-  constructor(file, diagnostics) {
-    super(diagnostics.map((d) => `${file}:${d.line}:${d.col} ${d.code} ${d.message}`).join('\n'))
+  constructor(/** @type {string} */ file, /** @type {any} */ diagnostics) {
+    super(diagnostics.map((/** @type {any} */ d) => `${file}:${d.line}:${d.col} ${d.code} ${d.message}`).join('\n'))
     this.file = file
     this.diagnostics = diagnostics
   }
 }
 
 const JS = new Set(['.js', '.mjs', '.ts', '.mts', '.qx', '.tsx', '.jsx'])
-export const isModule = (file) => JS.has(extname(file)) || /\.qx\.(ts|js)$/.test(file)
+export const isModule = (/** @type {string} */ file) => JS.has(extname(file)) || /\.qx\.(ts|js)$/.test(file)
 
 /** `import x from './a.css'` and friends: non-JS imports get `?import` (served as JS modules) */
-export function rewriteImports(code) {
-  return code.replace(/(\bimport\s*(?:[\w$*{}\s,]+?\s*from\s*)?|\bimport\s*\(\s*)(['"])([^'"\n]+?\.(?:css|scss|sass|svg|png|jpe?g|gif|webp|avif|woff2?|ttf|json|txt))\2/g, (m, pre, q, spec) => `${pre}${q}${spec}?import${q}`)
+export function rewriteImports(/** @type {string} */ code) {
+  return code.replace(/(\bimport\s*(?:[\w$*{}\s,]+?\s*from\s*)?|\bimport\s*\(\s*)(['"])([^'"\n]+?\.(?:css|scss|sass|svg|png|jpe?g|gif|webp|avif|woff2?|ttf|json|txt))\2/g, (/** @type {any} */ m, /** @type {any} */ pre, /** @type {any} */ q, /** @type {string} */ spec) => `${pre}${q}${spec}?import${q}`)
 }
 
 /** the `import.meta.env` a module sees (only when it reads it) */
-export const envPrelude = (code, client) => (code.includes('import.meta.env') ? `import.meta.env = ${JSON.stringify(client)};\n` : '') + code
+export const envPrelude = (/** @type {string} */ code, /** @type {any} */ client) => (code.includes('import.meta.env') ? `import.meta.env = ${JSON.stringify(client)};\n` : '') + code
 
 /**
  * dev (additions §2.2): module-scope `export const x = store(…)` / `signal(…)` in a plain module keep
  * their state when the module re-executes (keyed by file and export name, B10)
  */
-export function instrument(code) {
+export function instrument(/** @type {string} */ code) {
   let n = 0
-  const out = code.replace(/\bexport\s+const\s+([\w$]+)\s*=\s*(store|signal)\s*\(/g, (m, name, fn) => (n++, `export const ${name} = __qat_hot.${fn}(import.meta.url, ${JSON.stringify(name)}, ${fn}, `))
+  const out = code.replace(/\bexport\s+const\s+([\w$]+)\s*=\s*(store|signal)\s*\(/g, (/** @type {any} */ m, /** @type {any} */ name, /** @type {any} */ fn) => (n++, `export const ${name} = __qat_hot.${fn}(import.meta.url, ${JSON.stringify(name)}, ${fn}, `))
   // on the first line, so line numbers do not move
   return n ? `import { hot as __qat_hot } from '/@qat/hmr.js';` + out : code
 }
 
-export function createTransformer({ root, env, hmr = false, lint, plugins = null }) {
+export function createTransformer(/** @type {any} */ { root, env, hmr = false, lint, plugins = null }) {
   const cache = new Map()
   const self = { env }
   let compiler
   const load = async () => (compiler ??= await import('@qat/compiler'))
   /** <style lang="scss|postcss"> / @apply → plain CSS before the compiler scopes it (additions §5.3) */
-  async function preprocess(code, file) {
+  async function preprocess(/** @type {string} */ code, /** @type {string} */ file) {
     if (!/<style\b[^>]*\blang=|@apply/.test(code)) return code
     const { preprocessStyle, CSSError } = await import('./css.js')
     try {
       return await preprocessStyle(code, file, { root, plugins })
     } catch (e) {
-      if (e instanceof CSSError || e?.span || e?.sassMessage) throw new TransformError(file, [{ code: 'QX-STYLE-PREPROCESS', message: String(e.message ?? e), line: e.span?.start?.line + 1 || 1, col: e.span?.start?.column + 1 || 1, severity: 'error' }])
+      const x = /** @type {any} */ (e)
+      if (x instanceof CSSError || x?.span || x?.sassMessage) throw new TransformError(file, [{ code: 'QX-STYLE-PREPROCESS', message: String(x.message ?? x), line: x.span?.start?.line + 1 || 1, col: x.span?.start?.column + 1 || 1, severity: 'error' }])
       throw e
     }
   }
 
-  async function transform(file) {
+  async function transform(/** @type {string} */ file) {
     const mtime = statSync(file).mtimeMs
     const hit = cache.get(file)
     if (hit && hit.mtime === mtime) return hit.result
@@ -67,9 +68,9 @@ export function createTransformer({ root, env, hmr = false, lint, plugins = null
       const { compile } = await load()
       code = await preprocess(code, file)
       const r = compile(code, { filename: file, dev: true, hmr, env: self.env.names, lint })
-      const errors = r.diagnostics.filter((d) => d.severity === 'error')
+      const errors = r.diagnostics.filter((/** @type {any} */ d) => d.severity === 'error')
       if (errors.length) throw new TransformError(file, errors)
-      result = { code: r.code, meta: r.meta, css: r.css, warnings: r.diagnostics.filter((d) => d.severity === 'warning') }
+      result = { code: r.code, meta: r.meta, css: r.css, warnings: r.diagnostics.filter((/** @type {any} */ d) => d.severity === 'warning') }
     } else if (/(^|[\\/])routes\.js$/.test(file)) {
       const { compileRoutes, checkEnv } = await load()
       const errs = checkEnv(code, file, self.env.names)
@@ -97,11 +98,11 @@ export function createTransformer({ root, env, hmr = false, lint, plugins = null
   }
 
   /** bare specifiers a plugin resolves (virtual modules: `~icons/…`) → served URLs */
-  async function resolveSpecs(code, file) {
-    if (!plugins.list.some((p) => p.resolveId)) return code
+  async function resolveSpecs(/** @type {string} */ code, /** @type {string} */ file) {
+    if (!plugins.list.some((/** @type {any} */ p) => p.resolveId)) return code
     const found = new Map()
     for (const [, , , spec] of code.matchAll(BARE)) if (!found.has(spec)) found.set(spec, await plugins.resolveId(spec, file))
-    return code.replace(BARE, (m, pre, q, spec) => {
+    return code.replace(BARE, (/** @type {any} */ m, /** @type {any} */ pre, /** @type {any} */ q, /** @type {string} */ spec) => {
       const id = found.get(spec)
       if (!id) return m
       const url = id.startsWith(root + '/') && existsSync(id.split('?')[0]) ? id.slice(root.length) : '/@id/' + id.replace(/^\0/, '__x00__')
@@ -110,7 +111,7 @@ export function createTransformer({ root, env, hmr = false, lint, plugins = null
   }
 
   /** a module only plugins can produce (`/@id/<id>`) */
-  async function virtual(id) {
+  async function virtual(/** @type {string} */ id) {
     const code = await plugins?.load(id)
     if (code == null) return null
     const out = (await plugins.transform(code, id)) ?? code
@@ -121,8 +122,8 @@ export function createTransformer({ root, env, hmr = false, lint, plugins = null
     transform,
     virtual,
     cache,
-    invalidate: (file) => cache.delete(file),
+    invalidate: (/** @type {string} */ file) => cache.delete(file),
     /** after .env changed: new values, every module transformed again */
-    setEnv: (e) => ((self.env = e), cache.clear()),
+    setEnv: (/** @type {any} */ e) => ((self.env = e), cache.clear()),
   })
 }

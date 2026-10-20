@@ -952,3 +952,18 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   reactive inside it, and a framework remote's manifest never affects the shared `qat`. pnpm:
   `lmdb` and `msgpackr-extract` builds declined; the Angular CLI cache is off in angular.json.
   Effort: within the 2-day estimate.
+
+## 2026-10-20 · Phase 5 toolchain hygiene (source: the owner's Phase 5 message, item 6)
+
+- **D106 — The toolchain is checked JavaScript, not TypeScript.** `packages/toolchain/tsconfig.json`
+  runs `checkJs` with the repository's `strict` settings over `src` and `test`, and `pnpm
+  typecheck` includes it (808 errors to 0). Public functions are typed through JSDoc from
+  `src/types.d.ts` (`DevOptions`, `CompressOptions`, `MigrateReport`, …), so the tests are
+  type-checked against them; values that are untyped by nature (oxc and Rolldown AST nodes, Vite
+  plugin objects) are explicit `any`. Kept as JS because it runs unbuilt (bin/qat.js imports the
+  sources) and a TS port would add a build step for no checking gained over this.
+- **D107 — CLI arguments are parsed per command** (`parseArgs` in cli.js): each command's options
+  with a value and without; a positional argument is never a value and vice versa
+  (`qat init --shell my-app` = `qat init my-app --shell`; `--shell` takes a URL only for `dev`);
+  `--sourcemap` takes `hidden` only; repeatable options; `--name=value`; an option a command does
+  not take, a missing value or two directories exit 2 with a message. `test/args.test.ts`.

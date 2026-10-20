@@ -19,7 +19,12 @@ import { join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { entriesOf, packageDir } from './modules.js'
 
-/** qat.federate.js, or null (re-read on every call: dev reloads when it changes) */
+/**
+ * qat.federate.js, or null (re-read on every call: dev reloads when it changes)
+ * @param {string} root
+ * @param {{ all: Record<string, string>, client: Record<string, any> }} [env]
+ * @returns {Promise<any>}
+ */
 export async function readFederation(root, env = { all: {}, client: {} }) {
   const file = join(root, 'qat.federate.js')
   if (!existsSync(file)) return null
@@ -31,7 +36,7 @@ export async function readFederation(root, env = { all: {}, client: {} }) {
 }
 
 /** the packages a party shares: qat, every @qat/* dependency (forced singletons, B7), and `shared` */
-export function sharedPackages(root, cfg) {
+export function sharedPackages(/** @type {string} */ root, /** @type {any} */ cfg) {
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
   const deps = Object.keys({ ...pkg.dependencies, ...pkg.peerDependencies })
   // (@qat/federate's boot is inlined, the rest of it is bundled; a bridge is shared: federate() imports it)
@@ -48,16 +53,18 @@ export function sharedPackages(root, cfg) {
 }
 
 /** is `id` (a bare specifier) one of the shared packages or their entries? */
-export const isShared = (packages, id) => packages.some((p) => id === p.name || id.startsWith(p.name + '/'))
+export const isShared = (/** @type {any} */ packages, /** @type {string} */ id) => packages.some((/** @type {any} */ p) => id === p.name || id.startsWith(p.name + '/'))
 
 /**
  * Build the shared packages, each entry as its own module (other shared specifiers stay imports),
  * into <out>/assets/shared/. Returns the manifest's `shared`: { name: { version, imports } }.
  */
-export async function buildShared(root, packages, outDir, { minify = true } = {}) {
+export async function buildShared(/** @type {string} */ root, /** @type {any} */ packages, /** @type {any} */ outDir, { minify = true } = {}) {
   if (!packages.length) return {}
   const { rolldown } = await import('rolldown')
+  /** @type {Record<string, any>} */
   const input = {}
+  /** @type {Record<string, any>} */
   const specOf = {}
   for (const p of packages)
     for (const [spec, file] of Object.entries(p.entries)) {
@@ -77,11 +84,12 @@ export async function buildShared(root, packages, outDir, { minify = true } = {}
   })
   const out = await bundle.write({ dir: join(outDir, 'assets/shared'), format: 'esm', minify, entryFileNames: '[name]-[hash].js', chunkFileNames: '[name]-[hash].js' })
   await bundle.close()
+  /** @type {Record<string, any>} */
   const shared = {}
   for (const c of out.output)
     if (c.type === 'chunk' && c.isEntry) {
       const spec = specOf[c.name]
-      const p = packages.find((x) => spec === x.name || spec.startsWith(x.name + '/'))
+      const p = packages.find((/** @type {any} */ x) => spec === x.name || spec.startsWith(x.name + '/'))
       shared[p.name] ??= { version: p.version, imports: {}, ...(p.singleton ? {} : { singleton: false }) }
       shared[p.name].imports[spec] = 'assets/shared/' + c.fileName
     }
@@ -89,14 +97,15 @@ export async function buildShared(root, packages, outDir, { minify = true } = {}
 }
 
 /** the boot code of @qat/federate as a classic script (it runs before any module) */
-export async function bootCode(root, { env = null } = {}) {
+export async function bootCode(/** @type {string} */ root, { env = null } = {}) {
   const dir = packageDir('@qat/federate', root) ?? packageDir('@qat/federate', join(import.meta.dirname, '..'))
   if (!dir) throw new Error('qat federation: a shell with `remotes` needs @qat/federate as a dependency')
   const { build } = await import('esbuild')
   // dev: import.meta.env is the page's (remote URL overrides, the override panel); builds: DEV is false
+  /** @type {Record<string, string>} */
   const define = env ? { 'import.meta.env': JSON.stringify(env) } : { 'import.meta.env.DEV': 'false', 'import.meta.env': '{}' }
   const r = await build({ entryPoints: [join(dir, 'dist/boot.js')], bundle: true, format: 'iife', globalName: '__qatFederate', minify: true, write: false, define, logLevel: 'error' })
-  return r.outputFiles[0].text.trim()
+  return (r.outputFiles ?? [])[0].text.trim()
 }
 
 /**
@@ -104,41 +113,43 @@ export async function bootCode(root, { env = null } = {}) {
  * imports the entry once the import map is in. A boot error (QatFederationError) is shown on the
  * page: the app is not started in an inconsistent state.
  */
-export function bootHTML(html, { code, options, entries }) {
+export function bootHTML(/** @type {string} */ html, /** @type {any} */ { code, options, entries }) {
   const scripts = [...html.matchAll(/<script\b[^>]*type=["']module["'][^>]*src=["']([^"']+)["'][^>]*><\/script>\s*/gi)]
   // in document order, one after the other (the dev client first: packages look for it)
-  const imports = (entries ?? scripts.map((m) => m[1])).reduce((chain, src) => `${chain}.then(function(){return import(${JSON.stringify(src)})})`, '')
+  const imports = (entries ?? scripts.map((m) => m[1])).reduce((/** @type {any} */ chain, /** @type {any} */ src) => `${chain}.then(function(){return import(${JSON.stringify(src)})})`, '')
   const boot = `<script>${code}\n__qatFederate.federate(${JSON.stringify(options)})${imports}.catch(function(e){console.error(e);document.body.insertAdjacentHTML('afterbegin','<pre data-qat-federation-error style="color:#b00;white-space:pre-wrap">'+String(e&&e.message||e).replace(/</g,'&lt;')+'</pre>')})</script>`
   for (const m of scripts) html = html.replace(m[0], '')
   return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, boot + '\n</head>') : boot + html
 }
 
 /** qat.json in dev: exposes point at the sources; shared packages come from the shell's import map */
-export function devManifest(root, cfg, { origin, imports = {} }) {
+export function devManifest(/** @type {string} */ root, /** @type {any} */ cfg, /** @type {any} */ { origin, imports = {} }) {
   const exposes = Object.fromEntries(Object.entries(cfg.exposes).map(([k, e]) => [k, typeof e === 'string' ? e.replace(/^\.\//, '') : { ...e, file: e.file.replace(/^\.\//, '') }]))
   const packages = sharedPackages(root, cfg)
-  const shared = Object.fromEntries(packages.map((p) => [p.name, { version: p.version, imports: {} }]))
+  const shared = Object.fromEntries(packages.map((/** @type {any} */ p) => [p.name, { version: p.version, imports: {} }]))
   // this remote's own packages, from its dev server (federate() scopes them to this origin)
   const own = Object.fromEntries(Object.entries(imports).filter(([k]) => !isShared(packages, k.replace(/\/$/, ''))).map(([k, v]) => [k, origin + v]))
   return { ...manifest(cfg, { exposes, shared }), dev: true, hmr: origin.replace(/^http/, 'ws') + '/__qat/hmr', imports: own }
 }
 
 /** qat.json */
-export function manifest(cfg, { exposes, shared }) {
+export function manifest(/** @type {any} */ cfg, /** @type {any} */ { exposes, shared }) {
   return { name: cfg.name, framework: cfg.framework, exposes, shared: cfg.framework === 'qat' ? shared : {} }
 }
 
-export const relativeTo = (root, f) => relative(root, f)
+export const relativeTo = (/** @type {string} */ root, /** @type {any} */ f) => relative(root, f)
 
 /**
  * A `framework: 'react'` remote: each expose is wrapped as a bridge module (@qat/bridge-react's
  * `adapter`, with this remote's own React), built with React's JSX; nothing is shared.
  */
-export async function compressReact(root, cfg, { outDir, log, t0 }) {
+export async function compressReact(/** @type {string} */ root, /** @type {any} */ cfg, /** @type {any} */ { outDir, log, t0 }) {
   const { rmSync, writeFileSync, mkdirSync } = await import('node:fs')
   const { gzipSync } = await import('node:zlib')
   rmSync(outDir, { recursive: true, force: true })
+  /** @type {Record<string, any>} */
   const wrappers = {}
+  /** @type {Record<string, any>} */
   const input = {}
   for (const [key, e] of Object.entries(cfg.exposes)) {
     const file = join(root, typeof e === 'string' ? e : e.file)
@@ -157,9 +168,11 @@ export async function compressReact(root, cfg, { outDir, log, t0 }) {
   })
   const out = await bundle.write({ dir: join(outDir, 'assets'), format: 'esm', minify: true, entryFileNames: '[name]-[hash].js', chunkFileNames: '[name]-[hash].js' })
   await bundle.close()
+  /** @type {Record<string, any>} */
   const exposes = {}
   for (const [key, e] of Object.entries(cfg.exposes)) {
     const c = out.output.find((o) => o.type === 'chunk' && o.isEntry && o.name === key.slice(2).replace(/[^\w]+/g, '-'))
+    if (!c) throw new Error(`qat federate: expose ${key} was not built`)
     exposes[key] = { ...(typeof e === 'string' ? {} : e), file: 'assets/' + c.fileName }
   }
   mkdirSync(outDir, { recursive: true })
@@ -176,12 +189,13 @@ export async function compressReact(root, cfg, { outDir, log, t0 }) {
  * Angular CLI): qat federate compiles nothing — it finds each expose's file in `build` (a hashed
  * `main-ABC123.js` matches `main.js`) and writes qat.json next to it. The build stays as it is.
  */
-export async function federateBuilt(root, cfg, { outDir, log, t0 }) {
+export async function federateBuilt(/** @type {string} */ root, /** @type {any} */ cfg, /** @type {any} */ { outDir, log, t0 }) {
   const { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } = await import('node:fs')
   const { gzipSync } = await import('node:zlib')
   const build = join(root, cfg.build ?? 'dist')
   if (!existsSync(build)) throw new Error(`qat federate: no ${relative(root, build)} — build the ${cfg.framework} app first (its own CLI), then run qat federate`)
   const files = readdirSync(build)
+  /** @type {Record<string, any>} */
   const exposes = {}
   for (const [key, e] of Object.entries(cfg.exposes)) {
     const want = typeof e === 'string' ? e : e.file

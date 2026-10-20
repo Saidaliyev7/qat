@@ -11,16 +11,22 @@ import { pathToFileURL } from 'node:url'
 import { packageDir } from './modules.js'
 
 /** an optional dependency, from the project's own node_modules only (not NODE_PATH or global folders) */
-function fromProject(root, id) {
+function fromProject(/** @type {string} */ root, /** @type {string} */ id) {
   if (!packageDir(id.replace(/^((?:@[^/]+\/)?[^/]+).*$/, '$1'), root)) throw Object.assign(new Error(`Cannot find ${id} from ${root}`), { code: 'MODULE_NOT_FOUND' })
   return createRequire(join(root, 'package.json')).resolve(id)
 }
-const importFrom = async (root, id) => import(pathToFileURL(fromProject(root, id)).href)
+const importFrom = async (/** @type {string} */ root, /** @type {string} */ id) => import(pathToFileURL(fromProject(root, id)).href)
 
 export class CSSError extends Error {}
 
 /** preprocess one stylesheet (or a component's <style>) */
-export async function css(text, file, { root, lang = /\.(scss|sass)$/.exec(file)?.[1], plugins } = {}) {
+/**
+ * @param {string} text
+ * @param {string} file
+ * @param {import('./types').CssOptions} [options]
+ * @returns {Promise<string>}
+ */
+export async function css(text, file, { root = process.cwd(), lang = /\.(scss|sass)$/.exec(file)?.[1], plugins } = {}) {
   let out = text
   if (lang === 'scss' || lang === 'sass') {
     let sass
@@ -41,6 +47,12 @@ export async function css(text, file, { root, lang = /\.(scss|sass)$/.exec(file)
  * place, before the compiler scopes it (B6), so nesting and mixins scope correctly. Line count is
  * kept where the output allows it (source maps of the module's code are unaffected either way).
  */
+/**
+ * @param {string} code
+ * @param {string} file
+ * @param {import('./types').CssOptions} opts
+ * @returns {Promise<string>}
+ */
 export async function preprocessStyle(code, file, opts) {
   const m = /<style\b([^>]*)>([^]*?)<\/style>/.exec(code)
   if (!m || (!/\blang=/.test(m[1]) && !m[2].includes('@apply'))) return code
@@ -50,7 +62,7 @@ export async function preprocessStyle(code, file, opts) {
   return code.slice(0, m.index) + `<style${m[1].replace(/\s*\blang=["']?\w+["']?/, '')}>${out}</style>` + code.slice(m.index + m[0].length)
 }
 
-async function postcss(root, text, file) {
+async function postcss(/** @type {string} */ root, /** @type {string} */ text, /** @type {string} */ file) {
   const config = ['postcss.config.js', 'postcss.config.mjs', 'postcss.config.cjs'].map((f) => join(root, f)).find(existsSync)
   if (!config) throw new CSSError(`${file}: <style lang="postcss"> needs a postcss.config.js in the project`)
   const pc = (await importFrom(root, 'postcss')).default
@@ -62,17 +74,17 @@ async function postcss(root, text, file) {
 }
 
 /** `@apply` with Tailwind v4: compiled against the project's Tailwind (the reference is injected) */
-async function tailwindApply(root, text, file) {
+async function tailwindApply(/** @type {string} */ root, /** @type {string} */ text, /** @type {string} */ file) {
   let tw
   try {
     tw = await importFrom(root, 'tailwindcss')
   } catch {
     return text // no Tailwind: leave @apply to whatever processes the CSS later
   }
-  const req = { resolve: (id) => fromProject(root, id) }
+  const req = { resolve: (/** @type {string} */ id) => fromProject(root, id) }
   const compiler = await (tw.compile ?? tw.default.compile)('@reference "tailwindcss";\n' + text, {
     base: dirname(file),
-    loadStylesheet: async (id, base) => {
+    loadStylesheet: async (/** @type {string} */ id, /** @type {any} */ base) => {
       const path = id === 'tailwindcss' ? req.resolve('tailwindcss/index.css') : id.startsWith('.') ? resolve(base, id) : req.resolve(id)
       return { path, base: dirname(path), content: readFileSync(path, 'utf8') }
     },
@@ -83,6 +95,11 @@ async function tailwindApply(root, text, file) {
 
 const targetsOf = new Map()
 /** minify and prefix (Lightning CSS) for the project's browserslist (package.json or .browserslistrc; else its defaults) */
+/**
+ * @param {string} text
+ * @param {string} [root]
+ * @returns {Promise<string>}
+ */
 export async function finish(text, root = process.cwd()) {
   const { transform, browserslistToTargets } = await import('lightningcss')
   if (!targetsOf.has(root)) {

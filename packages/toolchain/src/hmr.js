@@ -19,33 +19,33 @@ const SPEC = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)(['"])((?:\.{1,2}\/|\/(?!@
 /** the dev CSS registration of a .qx (index.ts: `_hot$css.css(attr, css)`) */
 const CSS = /_hot\$css\.css\(("[^"]+"), ("(?:[^"\\]|\\.)*")\)/
 /** why a change needs a full reload (shown in the overlay after it) */
-const reasonOf = (file, app) =>
+const reasonOf = (/** @type {string} */ file, /** @type {any} */ app) =>
   (app ? `${app}: ` : '') +
   (/qat\.federate\.js$/.test(file)
     ? 'qat.federate.js changed — exposes and shared packages are part of the import map, which cannot change in place'
     : /\.env/.test(file)
       ? `${file.replace(/^.*[\\/]/, '')} changed — env values are inlined into every module`
       : `${file.replace(/^.*[\\/]/, '')} changed`)
-const statMs = (f) => (existsSync(f) ? statSync(f).mtimeMs : 0)
+const statMs = (/** @type {any} */ f) => (existsSync(f) ? statSync(f).mtimeMs : 0)
 const MAP = /\n\/\/# sourceMappingURL=\S+\s*$/
 
-export function createHMR({ root, tx, send: post, hmr, reloadEnv, name = () => null }) {
+export function createHMR(/** @type {any} */ { root, tx, send: post, hmr, reloadEnv, name = () => null }) {
   const versions = new Map() // file → time of its latest version
   const importers = new Map() // file → files that import it
   const served = new Map() // module file → the code the page last got
   const sheets = new Set() // stylesheets the page uses
   const stamps = new Map() // stylesheet → mtime of the version sent
   const deps = new Map() // file → stylesheets a plugin built from it (Tailwind scans sources: addWatchFile)
-  const rel = (f) => f.slice(root.length).replaceAll('\\', '/')
-  const target = (spec, from) => (spec.startsWith('/') ? join(root, spec) : resolve(dirname(from), spec)).split('?')[0]
+  const rel = (/** @type {any} */ f) => f.slice(root.length).replaceAll('\\', '/')
+  const target = (/** @type {string} */ spec, /** @type {any} */ from) => (spec.startsWith('/') ? join(root, spec) : resolve(dirname(from), spec)).split('?')[0]
   let queue = Promise.resolve()
   // the files the page uses are watched directly too: the recursive watcher (FSEvents on macOS)
   // coalesces quick successive writes into ~40 ms batches; a file watch reports at once
   const watchers = new Map()
-  function follow(file) {
+  function follow(/** @type {string} */ file) {
     if (!hmr || watchers.has(file)) return
     try {
-      const w = watch(file, (event) => {
+      const w = watch(file, (/** @type {any} */ event) => {
         change(file)
         // an editor's atomic save replaces the file: watch the new one
         if (event === 'rename') w.close(), watchers.delete(file), setTimeout(() => existsSync(file) && follow(file), 20)
@@ -55,7 +55,7 @@ export function createHMR({ root, tx, send: post, hmr, reloadEnv, name = () => n
   }
 
   /** a module was served: remember its code and what it imports */
-  function record(file, code) {
+  function record(/** @type {string} */ file, /** @type {string} */ code) {
     served.set(file, code)
     follow(file)
     for (const [, , , spec] of code.matchAll(SPEC)) {
@@ -66,18 +66,18 @@ export function createHMR({ root, tx, send: post, hmr, reloadEnv, name = () => n
   }
 
   /** the code as the page gets it: imports of updated modules point at their latest version */
-  const versioned = (file, code) =>
-    versions.size ? code.replace(SPEC, (m, pre, q, spec) => (versions.has(target(spec, file)) ? `${pre}${q}${spec}${spec.includes('?') ? '&' : '?'}t=${versions.get(target(spec, file))}${q}` : m)) : code
+  const versioned = (/** @type {string} */ file, /** @type {string} */ code) =>
+    versions.size ? code.replace(SPEC, (/** @type {any} */ m, /** @type {any} */ pre, /** @type {any} */ q, /** @type {string} */ spec) => (versions.has(target(spec, file)) ? `${pre}${q}${spec}${spec.includes('?') ? '&' : '?'}t=${versions.get(target(spec, file))}${q}` : m)) : code
 
   /** does a module absorb changes below it? */
-  const absorbs = (file, code) =>
+  const absorbs = (/** @type {string} */ file, /** @type {string} */ code) =>
     /\.c\(import\.meta\.url, /.test(code) || ROUTES.test(file) || (code.includes('__qat_hot.') && (code.match(/\bexport\b/g)?.length ?? 0) === (code.match(/__qat_hot\.\w+\(import\.meta\.url/g)?.length ?? 0))
 
   /** the boundaries that absorb a change of `file`, and every module between (null: none, reload) */
-  function plan(file) {
+  function plan(/** @type {string} */ file) {
     const boundaries = new Set()
     const chain = new Set()
-    const visit = (f) => {
+    const visit = (/** @type {any} */ f) => {
       if (chain.has(f)) return true
       chain.add(f)
       if (absorbs(f, served.get(f) ?? '')) return boundaries.add(f), true
@@ -87,9 +87,9 @@ export function createHMR({ root, tx, send: post, hmr, reloadEnv, name = () => n
     return visit(file) ? { boundaries: [...boundaries], chain: [...chain] } : null
   }
 
-  async function update(file, t) {
+  async function update(/** @type {string} */ file, /** @type {any} */ t) {
     // (messages name the app they come from: a shell listens to its remotes' servers too)
-    const send = (m) => post({ t, remote: name(), ...m, server: Date.now() - t })
+    const send = (/** @type {any} */ m) => post({ t, remote: name(), ...m, server: Date.now() - t })
     if (RELOAD.test(file)) {
       if (/\.env/.test(file)) reloadEnv()
       return send({ kind: 'reload', file: rel(file), reason: reasonOf(file, name()) })
@@ -114,7 +114,7 @@ export function createHMR({ root, tx, send: post, hmr, reloadEnv, name = () => n
     const code = result.code
     if (prev === code) return // the same output (a second event for one write)
     record(file, code)
-    const strip = (c) => c.replace(MAP, '').replace(CSS, '$1')
+    const strip = (/** @type {any} */ c) => c.replace(MAP, '').replace(CSS, '$1')
     const css = CSS.exec(code)
     if (css && strip(prev) === strip(code)) return send({ kind: 'style', file: rel(file), id: JSON.parse(css[1]), css: JSON.parse(css[2]), t })
     const p = plan(file)
@@ -127,8 +127,8 @@ export function createHMR({ root, tx, send: post, hmr, reloadEnv, name = () => n
   return {
     record,
     versioned,
-    sheet: (file) => (sheets.add(file), follow(file)),
-    depend(dep, id) {
+    sheet: (/** @type {string} */ file) => (sheets.add(file), follow(file)),
+    depend(/** @type {any} */ dep, /** @type {string} */ id) {
       const sheet = id?.split('?')[0]
       if (!sheet || !/\.(css|scss|sass)$/.test(sheet) || !existsSync(dep)) return
       if (!deps.has(dep)) deps.set(dep, new Set())
@@ -138,7 +138,7 @@ export function createHMR({ root, tx, send: post, hmr, reloadEnv, name = () => n
     close: () => watchers.forEach((w) => w.close()),
   }
 
-  function change(file) {
+  function change(/** @type {string} */ file) {
     const t = Date.now()
     if (!hmr) return tx.invalidate(file), post({ kind: 'reload', file: rel(file) })
     queue = queue.then(() => update(file, t)).catch((e) => post({ kind: 'error', file: rel(file), diagnostics: [{ code: 'qat dev', message: String(e?.stack ?? e), line: 0, col: 0 }], t }))

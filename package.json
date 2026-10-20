@@ -7,7 +7,7 @@
     "build": "pnpm -r --filter './packages/*' build",
     "test": "vitest run",
     "lint": "eslint packages",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p packages/toolchain/tsconfig.json",
     "size": "size-limit",
     "bench": "pnpm --filter js-framework-benchmark bench",
     "changeset": "changeset",

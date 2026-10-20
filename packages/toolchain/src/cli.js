@@ -5,7 +5,7 @@ import { check, toJSON } from '@qat/compiler'
 
 const IGNORE = new Set(['node_modules', 'dist', '.git'])
 
-function files(dir, out = []) {
+function files(/** @type {string} */ dir, /** @type {any} */ out = []) {
   for (const name of readdirSync(dir)) {
     if (IGNORE.has(name) || name.startsWith('.')) continue
     const p = join(dir, name)
@@ -15,7 +15,7 @@ function files(dir, out = []) {
   return out
 }
 
-function lintConfig(dir) {
+function lintConfig(/** @type {string} */ dir) {
   try {
     return JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).qat?.lint
   } catch {
@@ -53,16 +53,77 @@ const USAGE = `usage: qat <command>
           --to qx goes all the way to .qx. --audit classifies each dependency instead;
           --write-package rewrites package.json from it (replaced packages out, Qat's in)`
 
-/** @returns the exit code */
+/**
+ * The options each command takes: those with a value, those without, and `--sourcemap` whose
+ * value (`hidden`) is optional. A flag is never mistaken for the directory, nor a directory for a
+ * flag's value: `qat init --shell my-app` and `qat init my-app --shell` are the same.
+ */
+const COMMANDS = {
+  check: { values: [], flags: ['--json', '--no-types'] },
+  dts: { values: ['--out'], flags: [] },
+  lsp: { values: [], flags: ['--stdio', '--node-ipc', '--socket'] },
+  dev: { values: ['--port', '--proxy', '--mode', '--remote', '--shell', '--token'], flags: ['--no-hmr', '--no-open'] },
+  compress: { values: ['--out', '--mode'], flags: ['--analyze', '--sourcemap'] },
+  federate: { values: ['--out', '--mode'], flags: ['--analyze'] },
+  preview: { values: ['--out', '--port'], flags: [] },
+  init: { values: ['--remote'], flags: ['--shell'] },
+  migrate: { values: ['--to'], flags: ['--audit', '--json', '--dry', '--write-package'] },
+}
+
+/**
+ * @param {string[]} args the arguments after `qat`
+ * @returns {{ cmd: string, dir: string, flag(name: string): boolean, opt(name: string): string | undefined, all(name: string): string[], error: string | null }}
+ */
+export function parseArgs(args) {
+  const [cmd = '', ...rest] = args
+  const spec = /** @type {Record<string, { values: string[], flags: string[] }>} */ (COMMANDS)[cmd]
+  /** @type {Map<string, string[]>} */
+  const values = new Map()
+  const flags = new Set()
+  const positional = []
+  let error = null
+  for (let i = 0; i < rest.length; i++) {
+    const a = rest[i]
+    const [name, inline] = a.startsWith('--') && a.includes('=') ? [a.slice(0, a.indexOf('=')), a.slice(a.indexOf('=') + 1)] : [a, null]
+    if (!a.startsWith('--')) positional.push(a)
+    else if (spec?.values.includes(name)) {
+      const v = inline ?? rest[++i]
+      if (v === undefined || (inline === null && v.startsWith('--'))) error ??= `${name} needs a value`
+      else values.set(name, [...(values.get(name) ?? []), v])
+    } else if (name === '--sourcemap' && spec?.flags.includes(name)) {
+      flags.add(name)
+      // an optional value: only `hidden`
+      if (inline === 'hidden' || rest[i + 1] === 'hidden') values.set(name, ['hidden']), inline === null && i++
+    } else if (spec?.flags.includes(name)) flags.add(name)
+    else if (spec) error ??= `qat ${cmd}: unknown option ${a}`
+  }
+  if (positional.length > 1 && cmd !== 'migrate') error ??= `qat ${cmd}: one directory, got ${positional.join(' ')}`
+  return {
+    cmd,
+    dir: resolve(positional[0] ?? '.'),
+    flag: (name) => flags.has(name),
+    opt: (name) => values.get(name)?.at(-1),
+    all: (name) => values.get(name) ?? [],
+    error,
+  }
+}
+
+/**
+ * @param {string[]} args
+ * @returns {Promise<number>} the exit code
+ */
 export async function main(args) {
-  const [cmd, ...rest] = args
-  const VALUE = new Set(['--out', '--to', '--port', '--proxy', '--mode', '--sourcemap', '--remote', '--shell', '--token'])
-  const dir = resolve(rest.find((a, i) => !a.startsWith('--') && !VALUE.has(rest[i - 1])) ?? '.')
-  const opt = (name) => (rest.includes(name) ? rest[rest.indexOf(name) + 1] : undefined)
-  const all = (name) => rest.flatMap((a, i) => (a === name ? [rest[i + 1]] : []))
+  const a = parseArgs(args)
+  const { cmd, dir, opt, all } = a
+  if (a.error) {
+    console.error(a.error)
+    return 2
+  }
+  // (the commands read flags through rest, as before)
+  const rest = { includes: (/** @type {string} */ name) => a.flag(name) }
   if (cmd === 'compress') {
     const { compress } = await import('./compress.js')
-    const sm = rest.includes('--sourcemap') ? (opt('--sourcemap') === 'hidden' ? 'hidden' : true) : false
+    const sm = a.flag('--sourcemap') ? (opt('--sourcemap') === 'hidden' ? 'hidden' : true) : false
     await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze') })
     return 0
   }
@@ -90,7 +151,7 @@ export async function main(args) {
   }
   if (cmd === 'dev') {
     const { dev } = await import('./dev.js')
-    const remotes = Object.fromEntries(all('--remote').map((r) => r.split(/=(.*)/).slice(0, 2)))
+    const remotes = Object.fromEntries(all('--remote').map((/** @type {any} */ r) => r.split(/=(.*)/).slice(0, 2)))
     const s = await dev({ root: dir, port: Number(opt('--port') ?? 5173), proxy: all('--proxy'), mode: opt('--mode') ?? 'development', hmr: !rest.includes('--no-hmr'), remotes, shell: opt('--shell'), token: opt('--token') })
     if (s.shellURL && !rest.includes('--no-open') && !process.env.QAT_NO_OPEN) {
       const { spawn } = await import('node:child_process')
@@ -101,7 +162,7 @@ export async function main(args) {
   if (cmd === 'check') return checkCommand(dir, rest)
   if (cmd === 'dts') {
     const { emitDeclarations } = await import('@qat/language')
-    const out = rest.includes('--out') ? resolve(rest[rest.indexOf('--out') + 1]) : undefined
+    const out = opt('--out') ? resolve(/** @type {string} */ (opt('--out'))) : undefined
     const written = emitDeclarations(dir, out)
     for (const f of written) console.log(f)
     console.log(`${written.length} declaration files`)
@@ -109,7 +170,7 @@ export async function main(args) {
   }
   if (cmd === 'migrate') {
     const { migrate } = await import('./migrate.js')
-    const to = rest.includes('--to') ? rest[rest.indexOf('--to') + 1] : 'tsx'
+    const to = opt('--to') ?? 'tsx'
     if (to !== 'tsx' && to !== 'qx') return console.error(`qat migrate: --to tsx or --to qx (got ${to})`), 1
     return migrate(dir, { to, audit: rest.includes('--audit'), json: rest.includes('--json'), dry: rest.includes('--dry'), writePackage: rest.includes('--write-package') })
   }
@@ -122,11 +183,12 @@ export async function main(args) {
   return cmd ? 1 : 0
 }
 
-async function checkCommand(dir, rest) {
+async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest) {
   const json = rest.includes('--json')
   let diagnostics
   let count
   if (rest.includes('--no-types')) {
+    /** @type {Record<string, any>} */
     const sources = {}
     for (const f of files(dir)) sources[relative(dir, f)] = readFileSync(f, 'utf8')
     diagnostics = check(sources, { lint: lintConfig(dir) })

@@ -10,23 +10,28 @@ import { bootCode, bootHTML, devManifest, readFederation, sharedPackages } from 
 import { importMap, moduleFile, scanPackages } from './modules.js'
 import { TransformError, createTransformer, envPrelude, isModule } from './transform.js'
 
+/** @type {Record<string, string>} */
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ico': 'image/x-icon', '.txt': 'text/plain', '.map': 'application/json' }
 const CLIENT = fileURLToPath(new URL('./client/hmr.js', import.meta.url))
 
 /** the HTML a page gets: the import map before any module, then the dev client */
-export function injectHTML(html, map, { hmr }) {
+export function injectHTML(/** @type {string} */ html, /** @type {any} */ map, /** @type {any} */ { hmr }) {
   const head = `<script type="importmap">${JSON.stringify(map)}</script>${hmr ? '\n<script type="module" src="/@qat/hmr.js"></script>' : '\n<script type="module" src="/@qat/hmr.js?reload"></script>'}`
-  return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (m) => m + '\n' + head) : head + html
+  return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (/** @type {any} */ m) => m + '\n' + head) : head + html
 }
 
 /** `--remote payments=http://localhost:5174` (a base URL gets /qat.json) as the env variable federate() reads */
-const remoteVars = (remotes) => Object.fromEntries(Object.entries(remotes).map(([n, u]) => ['PUBLIC_QAT_REMOTE_' + n.toUpperCase().replace(/-/g, '_'), /\.json(\?|$)/.test(u) ? u : u.replace(/\/$/, '') + '/qat.json']))
+const remoteVars = (/** @type {any} */ remotes) => Object.fromEntries(Object.entries(remotes).map(([n, u]) => ['PUBLIC_QAT_REMOTE_' + n.toUpperCase().replace(/-/g, '_'), /\.json(\?|$)/.test(u) ? u : u.replace(/\/$/, '') + '/qat.json']))
 
+/**
+ * @param {import('./types').DevOptions} [options]
+ * @returns {Promise<import('./types').DevServer>}
+ */
 export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr = true, mode = 'development', remotes = {}, shell = null, token = null, log = console.log } = {}) {
   const t0 = performance.now()
   root = resolve(root)
   // (--remote overrides win over PUBLIC_QAT_REMOTE_* from the .env files)
-  const withRemotes = (e) => (Object.assign(e.client, remoteVars(remotes)), e.names.public.push(...Object.keys(remoteVars(remotes)).filter((k) => !e.names.public.includes(k))), e)
+  const withRemotes = (/** @type {any} */ e) => (Object.assign(e.client, remoteVars(remotes)), e.names.public.push(...Object.keys(remoteVars(remotes)).filter((k) => !e.names.public.includes(k))), e)
   let env = withRemotes(loadEnv(root, mode))
   writeEnvTypes(root, env)
   const pkgs = scanPackages(root)
@@ -37,16 +42,16 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
     } catch {}
   })()
   const { createPlugins } = await import('./plugins.js')
-  const plugins = await createPlugins(root, { command: 'serve', mode, env: env.client, onWatch: (dep, id) => hot?.depend(dep, id) })
+  /** @type {any} */ const plugins = await createPlugins(root, { command: 'serve', mode, env: env.client, onWatch: (/** @type {any} */ dep, /** @type {string} */ id) => hot?.depend(dep, id) })
   const { css: processCSS } = await import('./css.js')
-  const stylesheet = (file) => processCSS(readFileSync(file, 'utf8'), file, { root, plugins })
+  const stylesheet = (/** @type {string} */ file) => processCSS(readFileSync(file, 'utf8'), file, { root, plugins })
   const tx = createTransformer({ root, env, hmr, lint, plugins })
   const clients = new Set()
-  let hot
+  /** @type {any} */ let hot
   // file changes → HMR messages (or full reloads), see hmr.js
   const { createHMR } = await import('./hmr.js')
-  hot = createHMR({ root, tx, send: (m) => send(m), hmr, name: () => fed?.name ?? null, reloadEnv: () => ((env = withRemotes(loadEnv(root, mode))), writeEnvTypes(root, env), tx.setEnv(env)) })
-  const send = (msg) => {
+  hot = createHMR({ root, tx, send: (/** @type {any} */ m) => send(m), hmr, name: () => fed?.name ?? null, reloadEnv: () => ((env = withRemotes(loadEnv(root, mode))), writeEnvTypes(root, env), tx.setEnv(env)) })
+  const send = (/** @type {any} */ msg) => {
     const data = JSON.stringify(msg)
     for (const c of clients) c.send(data)
   }
@@ -54,15 +59,15 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   const routes = proxy.map((p) => (typeof p === 'string' ? p.split('=') : [p.path, p.target]))
   let fed = await readFederation(root, env)
   let boot
-  const middlewares = []
-  const server = createServer(async (req, res) => {
+  /** @type {any} */ const middlewares = []
+  /** @type {any} */ const server = createServer(async (req, res) => {
     // Vite plugins' configureServer middlewares first
     for (const [prefix, fn] of middlewares) {
-      if (!req.url.startsWith(prefix)) continue
-      const next = await new Promise((r) => (res.once('finish', () => r(false)), fn(req, res, (e) => r(e ?? true))))
+      if (!req.url?.startsWith(prefix)) continue
+      const next = await new Promise((r) => (res.once('finish', () => r(false)), fn(req, res, (/** @type {any} */ e) => r(e ?? true))))
       if (next !== true) return next ? res.writeHead(500).end(String(next)) : undefined
     }
-    const url = new URL(req.url, 'http://x')
+    const url = new URL(req.url ?? '/', 'http://x')
     const path = decodeURIComponent(url.pathname)
     const fwd = routes.find(([prefix]) => path.startsWith(prefix))
     if (fwd) return forward(req, res, fwd[1])
@@ -100,7 +105,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       let page = injectHTML(readFileSync(html, 'utf8'), map, { hmr })
       // a federated shell: the boot runs before the app's modules (the shared packages are in the map above)
       if (fed && Object.keys(fed.remotes).length) {
-        const shared = Object.fromEntries(sharedPackages(root, fed).map((p) => [p.name, { version: p.version, imports: {} }]))
+        const shared = Object.fromEntries(sharedPackages(root, fed).map((/** @type {any} */ p) => [p.name, { version: p.version, imports: {} }]))
         page = bootHTML(page, { code: (boot ??= await bootCode(root, { env: env.client })), options: { name: fed.name, remotes: fed.remotes, shared, ...(fed.overrides ? { overrides: fed.overrides } : {}) } })
       }
       return send200(res, '.html', await plugins.html(page, path))
@@ -110,12 +115,12 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
         // the module reports the error to the overlay and fails, so the previous version stays running
         return send200(res, '.js', `import { overlay } from '/@qat/hmr.js'\noverlay(${JSON.stringify({ file: e.file.slice(root.length), diagnostics: e.diagnostics })})\nthrow new Error(${JSON.stringify(e.message)})\n`)
       }
-      res.writeHead(500, { 'content-type': 'text/plain' }).end(String(e?.stack ?? e))
+      res.writeHead(500, { 'content-type': 'text/plain' }).end(String(/** @type {any} */ (e)?.stack ?? e))
     }
   })
 
   /** CSS and assets imported from JS */
-  async function importModule(file, path) {
+  async function importModule(/** @type {string} */ file, /** @type {string} */ path) {
     if (/\.(css|scss|sass)$/.test(file)) {
       hot.sheet(file)
       const css = await stylesheet(file)
@@ -133,10 +138,10 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   await plugins.configureServer({
     config: plugins.config,
     httpServer: server,
-    middlewares: { use: (a, b) => middlewares.push(typeof a === 'string' ? [a, b] : ['/', a]) },
+    middlewares: { use: (/** @type {any} */ a, /** @type {any} */ b) => middlewares.push(typeof a === 'string' ? [a, b] : ['/', a]) },
     watcher: { on() {}, add() {}, unwatch() {} },
-    ws: { send: (m) => m?.type === 'full-reload' && send({ kind: 'reload' }), on() {} },
-    hot: { send: (m) => m?.type === 'full-reload' && send({ kind: 'reload' }), on() {} },
+    ws: { send: (/** @type {any} */ m) => m?.type === 'full-reload' && send({ kind: 'reload' }), on() {} },
+    hot: { send: (/** @type {any} */ m) => m?.type === 'full-reload' && send({ kind: 'reload' }), on() {} },
     moduleGraph: { getModulesByFile: () => undefined, getModuleById: () => undefined, invalidateModule() {}, idToModuleMap: new Map() },
     environments: {},
     restart() {},
@@ -177,15 +182,21 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   }
 }
 
+/**
+ * @param {any} res
+ * @param {string} ext
+ * @param {any} body
+ * @param {boolean} [noCache]
+ */
 function send200(res, ext, body, noCache) {
   // (CORS: a federation remote in dev is loaded from the shell's origin)
   res.writeHead(200, { 'content-type': TYPES[ext] ?? 'application/octet-stream', 'cache-control': noCache || ext === '.js' ? 'no-cache' : 'max-age=0', 'access-control-allow-origin': '*' })
   res.end(body)
 }
-const notFound = (res) => res.writeHead(404, { 'content-type': 'text/plain' }).end('not found')
+const notFound = (/** @type {any} */ res) => res.writeHead(404, { 'content-type': 'text/plain' }).end('not found')
 
 /** --proxy /api=http://localhost:3000 */
-function forward(req, res, target) {
+function forward(/** @type {any} */ req, /** @type {any} */ res, /** @type {any} */ target) {
   const t = new URL(target)
   const p = request({ hostname: t.hostname, port: t.port, path: req.url, method: req.method, headers: { ...req.headers, host: t.host } }, (r) => {
     res.writeHead(r.statusCode ?? 502, r.headers)
