@@ -398,8 +398,16 @@ describe('idle', () => {
     g.__idle()
     expect(g.__log).toEqual(['v'])
   })
-  it('nested: compiles to onMount(() => requestIdleCallback(fn))', () => {
-    expect(qx(`export default function A() { idle(() => 1); return <p/> }`).code).toContain('onMount(() => requestIdleCallback(() => 1))')
+  it('without requestIdleCallback (Safari): a timeout, no error', async () => {
+    delete g.requestIdleCallback
+    g.__log = []
+    await app(`export default function A() { idle(() => __log.push('later')); return <p/> }`)
+    expect(g.__log).toEqual([])
+    await new Promise((r) => setTimeout(r, 5))
+    expect(g.__log).toEqual(['later'])
+  })
+  it('nested: compiles to onMount(() => requestIdleCallback(fn)), a timeout where there is none (Safari)', () => {
+    expect(qx(`export default function A() { idle(() => 1); return <p/> }`).code).toContain('onMount(() => (globalThis.requestIdleCallback ?? setTimeout)(() => 1))')
   })
   it('error: idle outside a component', () => {
     expect(codes(`idle(() => {})`)).toContain('QX-MACRO-PLACEMENT')

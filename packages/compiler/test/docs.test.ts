@@ -5,7 +5,7 @@ import { parseSync } from 'oxc-parser'
 import { compile, compileRoutes } from '../src/index'
 
 const root = process.cwd() + '/'
-const DOCS = ['docs/README.md', 'docs/reactivity.md', 'docs/tsx.md', 'docs/components.md', 'docs/state.md', 'docs/load.md', 'docs/router.md', 'docs/form.md', 'docs/head.md', 'docs/styling.md', 'docs/dev.md', 'docs/compress.md', 'docs/federation.md', 'docs/migrate.md']
+const DOCS = ['docs/README.md', 'docs/reactivity.md', 'docs/tsx.md', 'docs/components.md', 'docs/state.md', 'docs/load.md', 'docs/router.md', 'docs/form.md', 'docs/head.md', 'docs/styling.md', 'docs/dev.md', 'docs/compress.md', 'docs/federation.md', 'docs/migrate.md', 'docs/security.md']
 for (const doc of DOCS) {
   const md = readFileSync(root + doc, 'utf8')
   // ```jsx blocks are .qx; ```tsx blocks are the standard .tsx surface; ```js blocks plain modules

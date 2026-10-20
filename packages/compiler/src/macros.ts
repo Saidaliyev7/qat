@@ -370,7 +370,8 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
         if (args.length !== 1) return ctx.error('QX-MACRO-ARGS', n, { name, expected: `one function: ${name}(() => …)` })
         if (name === 'idle') {
           const onMount = ctx.core('onMount')
-          p.replace(n, (pr) => [gen(onMount + '(() => requestIdleCallback(', n.start), ...pr.print(args[0]), gen('))', n.end)])
+          // (Safari has no requestIdleCallback: a timeout there, as the runtime's scheduler does)
+          p.replace(n, (pr) => [gen(onMount + '(() => (globalThis.requestIdleCallback ?? setTimeout)(', n.start), ...pr.print(args[0]), gen('))', n.end)])
         } else p.replace(callee, ctx.core(name === 'mount' ? 'onMount' : 'onCleanup'))
         return
       }

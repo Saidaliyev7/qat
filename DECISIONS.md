@@ -1287,3 +1287,20 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - for a static `style={{…}}` property: `setProperty`, as before
 
   This changes compiled output only; the runtime is untouched.
+- **D135 — The security review (main §12 Phase 6): escaping, the HTML path, URLs.**
+  - **Escaping:** every binder writes values. Text children are text nodes, attributes and
+    properties are values, and styles go through the CSSOM (D134). This is audited by a test that
+    runs a script/onerror/attribute-break-out payload through each binder
+    (`packages/compiler/test/corpus/security.test.ts`).
+  - **The HTML path:** it is `innerHTML={…}`, not `raw(html)`. `raw` is already deep state's
+    unwrap (additions §1, SPEC-FIX §2, which outrank the main prompt), and one word has one
+    meaning. A dynamic `innerHTML` is a `QX-HTML` warning, so each one is visible in `qat check`.
+  - **URLs:** a dynamic `href`, `src`, `action`, `formaction`, `poster`, `cite` or `xlink:href`
+    goes through a helper hoisted once per module (`_url$`). It refuses `javascript:` and
+    `vbscript:`, ignoring case and control characters, as `about:blank#blocked`. This adds 0 B to
+    the runtime; core stays at 4,138 B and the qat package at 6,468 B, against no headroom. The
+    raw runtime API (`attr()` by hand) is not checked.
+  - **Found on the way:** `idle(fn)` compiled to a bare `requestIdleCallback`, which Safari lacks.
+    It is now `(globalThis.requestIdleCallback ?? setTimeout)`.
+  - **Docs:** `docs/security.md`, and `docs/browsers.md` (the support matrix: what each feature is
+    used for, its minimum versions, and what happens without it).

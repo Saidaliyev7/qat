@@ -182,6 +182,12 @@ export class Ctx {
     return this.uid(name)
   }
 
+  private helpers = new Map<string, string>()
+  /** a module-level helper the output needs, hoisted once: its name */
+  helper(name: string, code: string): string {
+    if (!this.helpers.has(name)) this.helpers.set(name, code), this.hoisted.push(code)
+    return name
+  }
   hoist(code: string) {
     this.hoisted.push(code)
   }

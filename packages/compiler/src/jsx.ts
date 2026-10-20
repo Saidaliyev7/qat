@@ -11,6 +11,8 @@ import { type Code, gen } from './printer'
 import { patternIds } from './scope'
 
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'])
+/** attributes whose value is a URL the browser may navigate to or load */
+const URL_ATTRS = new Set(['href', 'src', 'action', 'formaction', 'xlink:href', 'poster', 'cite'])
 const PROPS = new Set(['value', 'checked', 'selected', 'muted', 'indeterminate', 'textContent', 'innerHTML', 'innerText', 'defaultValue', 'defaultChecked'])
 const SVG_ONLY = new Set([
   'circle', 'rect', 'path', 'g', 'line', 'polyline', 'polygon', 'ellipse', 'defs', 'use', 'symbol', 'linearGradient', 'radialGradient', 'stop', 'clipPath', 'mask', 'pattern', 'tspan', 'foreignObject', 'marker', 'filter',
@@ -553,6 +555,14 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         op((el) => [gen(`${ctx.core('insert')}(${el}, `, a.start), ...p.print(expr), gen(')', a.end)])
         return ''
       }
+      // a URL from data must not be script: `javascript:` (and vbscript:) URLs are refused, by a
+      // helper this module carries (the runtime has no check to pay for; D135)
+      if (URL_ATTRS.has(name) && !staticText(expr, ctx)) {
+        const safe = ctx.helper('_url$', `const _url$ = (u) => (/^(javascript|vbscript):/i.test(String(u ?? '').replace(/[\\u0000-\\u0020]/g, '')) ? 'about:blank#blocked' : u)`)
+        op((el) => [gen(`${ctx.core(PROPS.has(name) || custom ? 'prop' : 'attr')}(${el}, ${quote(name)}, () => ${safe}(`, a.start), ...p.print(expr), gen('))', a.end)])
+        return ''
+      }
+      if (name === 'innerHTML' && !staticText(expr, ctx)) ctx.error('QX-HTML', a, {})
       if (name === 'class') bind(svg ? 'attr' : 'prop', svg ? 'class' : 'className')
       else if (PROPS.has(name) || (custom && !/^(aria-|data-)/.test(name))) bind('prop', name, custom && !PROPS.has(name))
       else bind('attr', name)

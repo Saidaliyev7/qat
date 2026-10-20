@@ -76,6 +76,7 @@ export const DIAGNOSTICS: Record<string, [Severity, string]> = {
   'QX-FRAGMENT': ['error', 'fragments are not needed in Qat: return several elements directly'],
   'QX-ADJACENT-ROOTS': ['error', 'separate adjacent root elements with a space or line break'],
   'QX-SPREAD-ELEMENT': ['error', 'spreading attributes onto an element is not supported; set them one by one'],
+  'QX-HTML': ['warning', '`innerHTML` inserts markup as it is, unescaped — the one way to insert HTML: only for markup you trust or have sanitized'],
   'QX-KEY-OUTSIDE-FOR': ['warning', '`key` only has an effect on the direct child of {for}'],
   'QX-BIND-TARGET': ['error', 'bind:{what} needs an assignable target (a state variable or a property of one)'],
   'QX-BIND-UNKNOWN': ['error', 'unknown binding `bind:{what}`; use bind:value, bind:checked, bind:group or bind:files'],
