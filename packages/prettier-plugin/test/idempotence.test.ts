@@ -7,10 +7,15 @@ import { compiled, cssShape, errors, format, shape } from './helpers'
 import { INPUTS } from './inputs'
 
 const root = join(import.meta.dirname, '../../..')
-const repoFiles = (dir: string): string[] =>
-  readdirSync(join(root, dir), { withFileTypes: true, recursive: true })
-    .filter((e) => e.isFile() && e.name.endsWith('.qx') && !e.parentPath.includes('node_modules'))
-    .map((e) => join(e.parentPath, e.name).slice(root.length + 1))
+// (node_modules is not entered: a recursive readdir followed workspace links into other packages'
+// test output, which their tests delete while this one reads — ENOENT, now and then)
+const repoFiles = (dir: string, out: string[] = []): string[] => {
+  for (const e of readdirSync(join(root, dir), { withFileTypes: true })) {
+    if (e.isDirectory() && e.name !== 'node_modules') repoFiles(join(dir, e.name), out)
+    else if (e.isFile() && e.name.endsWith('.qx')) out.push(join(dir, e.name))
+  }
+  return out
+}
 const repo = [...repoFiles('examples'), ...repoFiles('packages/ui'), ...repoFiles('benchmarks/js-framework-benchmark/src')].sort()
 
 const cases: [string, () => string][] = [
