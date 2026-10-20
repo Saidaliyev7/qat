@@ -27,6 +27,7 @@ export { isTsx, TSX_TARGETS } from './tsx'
 export { compileRoutes, type RouteInfo, type RoutesResult } from './routes'
 export { indexCSS, type CssIndex, type ProjectStyles } from './styles'
 export { checkEnv, envUses, type EnvNames } from './env'
+export { layout, type QxLayout, type BlockTag, type Modifier, type StyleBlock } from './layout'
 export type { CompileOptions, ComponentMeta, Diagnostic, SourceMap }
 
 export interface CompileResult {
