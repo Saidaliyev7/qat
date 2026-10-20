@@ -1573,3 +1573,19 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - A skip link `<a href="#main">` is intercepted by the router.
     - The template has no `@qat/head`.
     - AGENTS.md does not mention `routes.route()`, which an active link needs.
+
+## Phase 6c — launch polish (owner, 2026-10-20: Phase 6 accepted, D145–D154 approved)
+
+- **D155 — Measurements deferred until every phase is complete (owner).** Two items wait until
+  every phase is done:
+  - the Agent Benchmark model runs (`scripts/drive.sh`, D149);
+  - the 43 tasks still to write (a11y 12, style 10, data 15, and 6 more).
+
+  The official js-framework-benchmark full run is the owner's to start
+  (`bash benchmarks/official/run.sh`, D151). Until then, the leaderboard shows "results pending"
+  and `docs/why.md` keeps its placeholders.
+- **D156 — `@qat/router` may grow to 2.75 kB (owner); silent rejections are never traded for
+  bytes.** A rejected guard or route `load` goes to `onError` (then `console.error`), never to an
+  unhandled rejection, and so does a skipped view transition. The +50 B pay for that, for
+  same-document hash links left to the browser, and for the route-change announcement. Rule:
+  every rejection the router creates has a handler; no size budget excuses an unhandled one.
