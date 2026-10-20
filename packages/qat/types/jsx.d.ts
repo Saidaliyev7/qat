@@ -119,6 +119,16 @@ type SVGAttributeName =
 
 type AttributeValue = string | number | boolean | null | undefined
 
+/**
+ * Enumerated attributes whose DOM property is a boolean: the attribute takes its keywords
+ * (`spellcheck="false"`). A boolean `false` would remove the attribute, which leaves the default on.
+ */
+interface EnumeratedValues {
+  spellcheck: 'true' | 'false'
+  draggable: 'true' | 'false'
+  translate: 'yes' | 'no'
+}
+
 /** keys Qat types itself */
 type Own = 'children' | 'class' | 'for' | 'style' | 'ref' | 'key' | 'slot'
 
@@ -129,7 +139,7 @@ type Own = 'children' | 'class' | 'for' | 'style' | 'ref' | 'key' | 'slot'
  * `aria-*`, `stroke-width`) are always accepted.
  */
 export type ElementAttributes<E extends Element, Events = HTMLElementEventMap, Names extends string = HTMLAttributeName> = Flat<{
-  [K in Exclude<Writable<E>, Own> & string]?: (string extends E[K] ? E[K] | number : E[K]) | null
+  [K in Exclude<Writable<E>, Own> & string]?: (string extends E[K] ? E[K] | number : E[K]) | (K extends keyof EnumeratedValues ? EnumeratedValues[K] : never) | null
 } & {
   [K in Exclude<Names, Writable<E> | Own>]?: AttributeValue
 } & EventAttrs<E, Events> & {

@@ -46,6 +46,7 @@ export const ERRORS: Record<string, string> = {
 
   // ---- intrinsic elements: attributes, events, directives
   'element: boolean property given a string': c('', `<button @@disabled="yes">x</button>`).replace('@@disabled="yes"', '@@disabled={"yes"}'),
+  'element: enumerated attribute rejects other keywords': c('', `<textarea aria-label="x" @@spellcheck="no" />`),
   'element: number property given a string': c('', `<input @@maxLength={"10"} />`),
   'element: value given an object': c('', `<input @@value={{}} />`),
   'on: handler receives the right event type': c('', `<input @@on:keydown={(e: MouseEvent) => e.clientX} />`),
@@ -93,6 +94,7 @@ export const ERRORS: Record<string, string> = {
 
   // ---- imported signals (B1: u())
   'u(): an imported signal is read as its value': c('', `<p>{@@count.toUpperCase()}</p>`).replace('{@@count.toUpperCase()}', '{count.@@toUpperCase()}'),
+  'u(): an imported signal in a block head is read as its value': c('', `<p>{if (count.@@toUpperCase())}x{/if}</p>`),
   'u(): an imported computed is read as its value': c(`const @@s: string = doubled`, '<p/>').replace(`const @@s: string = doubled`, `const f = () => { const @@s: string = doubled }`),
 
   // ---- built-ins
@@ -135,6 +137,8 @@ export const PASSES: Record<string, string> = {
   'class: and style: directives': c(`let on = state(true)`, `<p class="a" class:on={on} style:color={on ? 'red' : 'blue'} style={{ margin: 0 }}>x</p>`),
   'ref on an element': c(`let el: HTMLInputElement | undefined\nmount(() => el?.focus())`, `<input ref={el} aria-label="x" />`),
   'u(): imported signal used as a value': c('', `<p>{count + 1} {name.toUpperCase()} {doubled.toFixed(1)}</p>`),
+  'u(): imported signals in block heads (if, else if, for, switch, case)': c('', `<p>{if (count > 0)}a{else if (name === 'qat')}b{/if}{for (const ch of name.split(''))}{ch}{/for}{switch (doubled.toFixed(0))}{case String(count)}c{/switch}</p>`),
+  'enumerated attributes take their keywords': c('', `<textarea aria-label="x" spellcheck="false" draggable="true" translate="no" />`),
   'emit inside a component': `export default function E() {\nlet emit = emits<{ save: number; pick: [id: string, multi: boolean] }>()\nreturn <button on:click={() => { emit('save', 1); emit('pick', 'a', false); emit('save', 2, { bubbles: true }) }}>save</button>\n}\n`,
   'expose inside a component': `export default function X() {\nlet n = state(0)\nexpose({ inc: () => n++, get value() { return n } })\nreturn <p>{n}</p>\n}\n`,
   'multiple roots': `export default function M() {\nreturn (\n<h1>a</h1>\n<p>b</p>\n)\n}\n`,

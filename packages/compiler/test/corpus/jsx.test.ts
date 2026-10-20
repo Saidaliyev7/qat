@@ -141,6 +141,15 @@ describe('jsx: attributes and properties', () => {
     t.q('p').click()
     expect(t.q('p').hasAttribute('title')).toBe(false)
   })
+  it('an enumerated attribute keeps its keyword (spellcheck="false"; a boolean false would remove it)', async () => {
+    // the JSX types accept the keywords (packages/qat/types/jsx.d.ts EnumeratedValues): examples/docs'
+    // editor writes spellcheck="false", which `qat check` rejected as "string is not boolean"
+    const t = await one(`return <textarea aria-label="x" spellcheck="false" draggable="true" translate="no" />`)
+    const el = t.q('textarea')
+    expect([el.getAttribute('spellcheck'), el.getAttribute('draggable'), el.getAttribute('translate')]).toEqual(['false', 'true', 'no'])
+    const off = await one(`let s = state(false); return <textarea aria-label="y" spellcheck={s} />`)
+    expect(off.q('textarea').hasAttribute('spellcheck')).toBe(false)
+  })
   it('value and checked are properties', () => {
     const out = qx(`export default function A() { let v = state('a'); return <input value={v} checked={!!v} /> }`).code
     expect(out).toMatch(/prop\(_input\$1, 'value'/)

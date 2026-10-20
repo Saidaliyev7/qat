@@ -113,7 +113,9 @@ export function qx2tsx(source: string, options: { filename?: string; env?: strin
 
     // blocks as statements
     const tag = (n: { start: number }) => scanned.blocks.get(n.start) as BlockTag
-    const head = (t: BlockTag): Part => ({ from: t.headStart, to: t.headEnd })
+    // a tag becomes `pre` + its head + `post`: two edits around the head, so the head's own edits
+    // (`__qx_u(…)` around an imported signal) still apply
+    const around = (t: BlockTag, pre: string, post: string) => (replace(t.start, t.headStart, [pre]), replace(t.headEnd, t.end, [post]))
     // a block that is a component's result sits in a synthetic fragment (scan.ts rootBlock): `<>` over
     // its first two characters, `</>` after the closing tag's text
     const rootEnds = new Set<number>()
@@ -128,22 +130,23 @@ export function qx2tsx(source: string, options: { filename?: string; env?: strin
       if (n.type === 'QxIf') {
         n.branches.forEach((b: Node, i: number) => {
           const t = tag(b)
-          if (i === 0) replace(t.start, t.end, ['{(() => { if (', head(t), ') { <>'])
-          else if (b.test) replace(t.start, t.end, ['</>; } else if (', head(t), ') { <>'])
+          if (i === 0) around(t, '{(() => { if (', ') { <>')
+          else if (b.test) around(t, '</>; } else if (', ') { <>')
           else replace(t.start, t.end, ['</>; } else { <>'])
         })
         close(closingTag(scanned.blocks, n), '</>; } return __qx_block })()}')
       } else if (n.type === 'QxFor') {
         const t = scanned.blocks.get(n.start)!
-        replace(t.start, t.end, ['{(() => { for (', head(t), ') { <>'])
+        around(t, '{(() => { for (', ') { <>')
         close(closingTag(scanned.blocks, n), '</>; } return __qx_block })()}')
       } else if (n.type === 'QxSwitch') {
         const t = scanned.blocks.get(n.start)!
-        replace(t.start, t.end, ['{(() => { switch (', head(t), ') {'])
+        around(t, '{(() => { switch (', ') {')
         n.cases.forEach((c: Node, i: number) => {
           const ct = tag(c)
           const prev = i ? '</>; break } ' : ''
-          replace(ct.start, ct.end, c.test ? [prev + 'case ', head(ct), ': { <>'] : [prev + 'default: { <>'])
+          if (c.test) around(ct, prev + 'case ', ': { <>')
+          else replace(ct.start, ct.end, [prev + 'default: { <>'])
         })
         close(closingTag(scanned.blocks, n), (n.cases.length ? '</>; break } ' : '') + '} return __qx_block })()}')
       } else if (n.type === 'QxTry') {
