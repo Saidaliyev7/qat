@@ -157,9 +157,12 @@ describe('router', () => {
     })
     start(r)
     await settle()
+    const before = history.length
     await r.navigate('/old')
     await settle()
     expect([app(), location.pathname]).toEqual(['login', '/login'])
+    // a navigation that redirects pushes the target: the page it came from stays in the history
+    expect(history.length).toBe(before + 1)
     await r.navigate('/admin')
     await settle()
     expect(app()).toBe('login')

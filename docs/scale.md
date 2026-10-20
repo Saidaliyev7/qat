@@ -13,7 +13,7 @@ scripts are in `benchmarks/scale`; numbers from an 11-core Apple Silicon laptop,
 | `qat check` (compiler + TypeScript) | **11.1 s** (compiler checks alone: 2.3 s) | < 15 s |
 | completion in VS Code on a 2,045-line `.qx`, after an edit | **98 ms** (p95 140 ms; first 68 ms) | < 200 ms |
 
-### The first page in dev (Phase 6)
+## The first page in dev (Phase 6)
 
 Phase 5 measured the first page at 870 ms: it loads the header's 300-component subtree as about 300
 separate modules, each compiled on its first request. Now (median of 5; "in page" is navigation

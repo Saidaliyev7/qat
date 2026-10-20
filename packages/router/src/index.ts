@@ -233,8 +233,8 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
       commit(next, to, url, mode)
     } catch (e: any) {
       if (c.signal.aborted) return
-      if (e?.[TO]) return go(at(e[TO]), 2)
-      if (e == NOT_FOUND && star && r != star) return go(url, mode, true)
+      if (e?.[TO]) return go(at(e[TO]), mode || 2) // a link pushes the target in place of the redirecting url; the first render or back/forward replaces
+      if (star && r != star && e == NOT_FOUND) return go(url, mode, true)
       // the nearest catch: this route's, then the enclosing layouts', then the router's
       let k = chain.length
       while (k-- && !chain[k]._o.catch);
@@ -250,7 +250,7 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
   }
 
   function commit(next: Level[], to: Route, url: URL, mode?: number) {
-    if (mode) history.replaceState({ ...history.state, y: scrollY }, ''), history[mode == 1 ? 'pushState' : 'replaceState']({}, '', url)
+    if (mode) history.replaceState({ ...history.state, y: scrollY }, ''), history[mode < 2 ? 'pushState' : 'replaceState']({}, '', url)
     const apply = () =>
       transition(() => (route.set(to), levels.set(next))).then(() => {
         // links in view are prefetched; focus goes to the page's [autofocus] or h1, else the deepest
