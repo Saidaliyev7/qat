@@ -134,6 +134,21 @@ describe('run: bindings', () => {
     b.dispatchEvent(new Event('input', { bubbles: true }))
     expect(t.q('p').textContent).toBe('zed-42')
   })
+  it('bind:value and on:input on one element: both run (one delegated slot per event)', async () => {
+    const t = await app(`export default function A() {
+      let c = state('')
+      let ok = state(false)
+      let n = state(0)
+      return <form><input bind:value={c} on:input={() => n++} /><input type="checkbox" bind:checked={ok} on:change|stop={() => n++} /><p>{c}/{ok ? 'y' : 'n'}/{n}</p></form>
+    }`)
+    const [a, b] = t.all('input') as HTMLInputElement[]
+    a.value = 'hi'
+    a.dispatchEvent(new Event('input', { bubbles: true }))
+    expect(t.q('p').textContent).toBe('hi/n/1')
+    b.checked = true
+    b.dispatchEvent(new Event('change', { bubbles: true }))
+    expect(t.q('p').textContent).toBe('hi/y/2')
+  })
   it('bind:checked and bind:group', async () => {
     const t = await app(`export default function A() {
       let ok = state(false)

@@ -1,12 +1,12 @@
 // The tasks' API (both frameworks' dev servers proxy /api to it): JSON resources, a slow one, a
 // failing-then-working one, pagination and search. State is per server, reset on start.
-import { readdirSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 
 // more endpoints, one file per task family: api/routes/*.mjs export `handle(req, url, body, send, store)`
 // (returns true when it answered; `store` is an object kept per server, reset by /api/reset)
-const extra = await Promise.all(readdirSync(join(import.meta.dirname, 'routes')).filter((f) => f.endsWith('.mjs')).sort().map((f) => import(join(import.meta.dirname, 'routes', f))))
+const extra = await Promise.all((existsSync(join(import.meta.dirname, 'routes')) ? readdirSync(join(import.meta.dirname, 'routes')) : []).filter((f) => f.endsWith('.mjs')).sort().map((f) => import(join(import.meta.dirname, 'routes', f))))
 
 const todos = () => [
   { id: 1, title: 'Buy milk', done: false },

@@ -696,6 +696,12 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     const on = ctx.core('on')
     const typeAttr = attrValue(p.parentOf(a)!, 'type')
     const read = (): Code => bindRead(target)
+    // a delegated event has one handler slot per element: when the element also has its own
+    // `on:<event>`, the binding listens directly (`on`'s options), so neither replaces the other
+    const opening = p.parentOf(a)!
+    const own = (event: string) =>
+      opening.attributes?.some((x: Node) => x !== a && x.type === 'JSXAttribute' && x.name.type === 'JSXNamespacedName' && x.name.namespace.name === 'on' && String(x.name.name.name).split('|')[0] === event)
+    const close = (event: string) => (own(event) ? ', {})' : ')')
     if (what === 'value') {
       const numeric = typeAttr === 'number' || typeAttr === 'range'
       const event = tag === 'select' ? 'change' : 'input'
@@ -704,12 +710,12 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         ...read(),
         gen(`)\n  ${on}(${el}, '${event}', (e) => `, a.start),
         ...assignTo(target, numeric ? 'e.target.valueAsNumber' : 'e.target.value', a.start),
-        gen(')', a.end),
+        gen(close(event), a.end),
       ]
     }
     if (what === 'checked')
-      return [gen(`${prop}(${el}, 'checked', () => `, a.start), ...read(), gen(`)\n  ${on}(${el}, 'change', (e) => `, a.start), ...assignTo(target, 'e.target.checked', a.start), gen(')', a.end)]
-    if (what === 'files') return [gen(`${on}(${el}, 'change', (e) => `, a.start), ...assignTo(target, 'e.target.files', a.start), gen(')', a.end)]
+      return [gen(`${prop}(${el}, 'checked', () => `, a.start), ...read(), gen(`)\n  ${on}(${el}, 'change', (e) => `, a.start), ...assignTo(target, 'e.target.checked', a.start), gen(close('change'), a.end)]
+    if (what === 'files') return [gen(`${on}(${el}, 'change', (e) => `, a.start), ...assignTo(target, 'e.target.files', a.start), gen(close('change'), a.end)]
     if (what === 'group') {
       if (typeAttr === 'checkbox') {
         const v = ctx.uid('v')
