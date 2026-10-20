@@ -1,0 +1,16 @@
+export default function Product() {
+  let clicks = state(0)
+  // a slow handler: the interaction takes over 100 ms, so its latency is reported (INP)
+  const slow = () => {
+    const end = performance.now() + 120
+    while (performance.now() < end);
+    clicks++
+  }
+  return (
+    <main>
+      <h1>Product</h1>
+      <button on:click={slow}>Slow ({clicks})</button>
+      <a href="/">Home</a>
+    </main>
+  )
+}

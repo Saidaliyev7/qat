@@ -1,0 +1,9 @@
+export default function Home() {
+  return (
+    <main>
+      <h1>Home</h1>
+      <p>The largest paint of this page is this paragraph, shown once the router has rendered it.</p>
+      <a href="/products/7?ref=mail">Product 7</a>
+    </main>
+  )
+}
