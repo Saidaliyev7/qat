@@ -1724,3 +1724,38 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     `@qat/form/offline`, `@qat/router/speculate`). Each has its own size-limit budget and is
     reported apart, as the bridges already are.
   - **Measured:** 14,538 B with vitals outside (14,982 B with it inside).
+- **D166 — `qat compress --pwa`: a route-aware service worker from compress's own route sets.**
+  Without the flag the output does not change.
+  - **Install:** the worker precaches the shell, `offline.html`, the manifest and its icons, the
+    page's own assets, and the entry route's set. Each file is fetched with its SRI hash.
+  - **Offline navigation:** a route whose whole set is cached gets the shell (matched with the
+    router's own regex). Any other URL gets `offline.html`.
+  - **Assets** are cache first, fetched with their SRI, so a tampered file is never cached.
+  - **`load` GETs** follow the load's `stale`: within it the cache answers, after it the network,
+    with the cache as the offline answer.
+  - **Generated files:** the manifest comes from `index.html` metadata. An app's own
+    `offline.html` or `<link rel=manifest>` wins. The registration is one inline script, hashed
+    and nonced like the rest (strict CSP and SRI are tested).
+  - **Size:** 3.64 kB gzip on the shop (≈ 1.8 kB logic; the rest is the precache and SRI data).
+- **D167 — A load's `stale` reaches the worker through its request.** `@qat/load` sets
+  `signal.qatStale` (+26 B; @qat/load 1,219 B). While a worker controls the page, the `--pwa`
+  fetch hook sends it as `x-qat-stale`, so no cross-origin preflight is triggered, and the worker
+  removes it before the request leaves. Rejected: extracting URLs at compile time (fragile), and
+  caching every GET (it ignores `stale`).
+- **D168 — Offline forms are `@qat/form/offline`, an opt-in entry (D165).**
+  - **API:** `form(schema, { action, offline, name, onSubmitted, onFailed, queue })`. Submits
+    POST the values as JSON; `f.queued` counts what waits; a 409 sets `f.error` with the
+    server's message, and every other non-2xx goes to `onFailed`.
+  - **The queue:** IndexedDB (`qat-form` v1). The lazy prompt's store adapter is not built (D143),
+    so this is a minimal one.
+  - **Replay** goes in order under the `qat-form` Web Lock, on `online` and at start from the
+    page, and on Background Sync from the worker. Results go out on the BroadcastChannel
+    `qat-form`.
+  - **Size:** 2,092 B with the form core (limit 2.5 kB), outside the first-party total. It is kept
+    out of the shared `qat` chunk, so routes that do not use it do not pay for it.
+  - **Open:**
+    - no idempotency key, so a lost response can be replayed twice;
+    - worker-replay results with no page open are not kept;
+    - the router's own route loads are not tagged with `stale`;
+    - `qat-data` has no size or age limit;
+    - federated remotes are not precached.
