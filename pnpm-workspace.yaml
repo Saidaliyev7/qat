@@ -3,6 +3,7 @@ packages:
   - benchmarks/*
   - examples/*
   - examples/federation/*
+  - launch
 allowBuilds:
   esbuild: true
   '@parcel/watcher': false
