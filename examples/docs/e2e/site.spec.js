@@ -6,7 +6,12 @@ import { expect, test } from '@playwright/test'
 const LINKS = readdirSync(new URL('../../../docs/', import.meta.url)).filter((f) => f.endsWith('.md')).length + 4
 
 /** the app has taken over the prerendered page (one copy of it, the router live) */
-const ready = (page) => page.waitForFunction(() => document.querySelectorAll('#app > header.top').length === 1 && document.querySelectorAll('h1').length === 1 && !!document.querySelector('#app main'))
+// (the prerendered copy alone matches the same selectors before the app renders, so a test that marks
+// nodes could mark the copy the app then removes: wait for the app's modules to be in first)
+const ready = async (page) => {
+  await page.waitForLoadState('networkidle')
+  await page.waitForFunction(() => document.querySelectorAll('#app > header.top').length === 1 && document.querySelectorAll('h1').length === 1 && !!document.querySelector('#app main'))
+}
 
 test('navigation: sidebar, previous/next, a table-of-contents link — client-side, the current page marked', async ({ page }) => {
   await page.goto('/')
@@ -21,7 +26,7 @@ test('navigation: sidebar, previous/next, a table-of-contents link — client-si
   await expect(page).toHaveTitle('Routing · Qat')
   await expect(page.locator('nav.sidebar a[aria-current="page"]')).toHaveText('Routing')
   // previous/next in reading order
-  await expect(page.locator('.pager .prev strong')).toHaveText('Forms')
+  await expect(page.locator('.pager a[rel=prev] strong')).toHaveText('Forms')
   await expect(page.locator('.pager .next strong')).toHaveText('The <Head>')
   await page.locator('.pager .next').click()
   await expect(page.locator('h1')).toHaveText('<Head>')
@@ -111,7 +116,7 @@ test('theme: follows prefers-color-scheme by default; a choice is kept across re
   await page.emulateMedia({ colorScheme: 'light' })
   expect(await bg()).toBe('rgb(255, 255, 255)')
   // system → light → dark
-  const button = page.locator('button.theme')
+  const button = page.locator('button[data-theme-mode]')
   await expect(button).toHaveAttribute('data-theme-mode', 'system')
   await button.click()
   await expect(button).toHaveAttribute('data-theme-mode', 'light')

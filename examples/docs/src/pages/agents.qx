@@ -33,7 +33,7 @@ export default function Agents() {
       {else}
         <h2 id="leaderboard" lang={t.lang}>{t.agents.leaderboard}</h2>
         <div class="table" tabindex="0">
-          <table class="board">
+          <table aria-labelledby="leaderboard">
             <thead lang={t.lang}>
               <tr><th scope="col">{t.agents.rank}</th><th scope="col">{t.agents.model}</th><th scope="col">Qat</th><th scope="col">React</th><th scope="col">{t.agents.delta}</th></tr>
             </thead>
@@ -53,7 +53,7 @@ export default function Agents() {
 
         <h2 id="failures" lang={t.lang}>{t.agents.failures}</h2>
         <div class="table" tabindex="0">
-          <table class="failures">
+          <table aria-labelledby="failures">
             <thead>
               <tr>
                 <th scope="col" lang={t.lang}>{t.agents.model}</th>
@@ -77,7 +77,7 @@ export default function Agents() {
 
         <h2 id="categories" lang={t.lang}>{t.agents.perCategory}</h2>
         <div class="table" tabindex="0">
-          <table class="per-category">
+          <table aria-labelledby="categories">
             <thead>
               <tr>
                 <th scope="col" lang={t.lang}>{t.agents.category}</th>
@@ -102,7 +102,7 @@ export default function Agents() {
           <h2 id="ablation" lang={t.lang}>{t.agents.ablation}</h2>
           <p lang={t.lang}>{fmt(t.agents.ablationIntro, { n: view.ablationTasks })}</p>
           <div class="table" tabindex="0">
-            <table class="ablation">
+            <table aria-labelledby="ablation">
               <thead lang={t.lang}>
                 <tr><th scope="col">{t.agents.model}</th><th scope="col">{t.agents.withAgents}</th><th scope="col">{t.agents.withoutAgents}</th><th scope="col">Δ</th></tr>
               </thead>

@@ -37,6 +37,6 @@ test('with JavaScript, a prerendered page becomes the app in place (one copy, no
   await page.waitForLoadState('networkidle')
   expect(await page.evaluate(() => globalThis.__cls)).toBeLessThan(0.01)
   await expect(page.locator('#developing-a-remote')).toBeAttached()
-  await page.locator('button.theme').click() // live
-  await expect(page.locator('button.theme')).toHaveAttribute('data-theme-mode', 'light')
+  await page.locator('button[data-theme-mode]').click() // live
+  await expect(page.locator('button[data-theme-mode]')).toHaveAttribute('data-theme-mode', 'light')
 })

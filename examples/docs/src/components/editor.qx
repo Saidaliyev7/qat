@@ -2,7 +2,7 @@
 // pages stay light before the first edit). `bind:value` two-way; `ref` gives `select(start, end)`
 // (a diagnostic's range) and `focus()`.
 export default function Editor({ value, label, id, readonly = false, rows = 18 }) {
-  let emit = emits()
+  let emit = emits<{ 'update:value': string; focus: [] }>()
   let area
   let gutter
   let lines = derived(Math.max(1, value.split('\n').length))
@@ -20,7 +20,7 @@ export default function Editor({ value, label, id, readonly = false, rows = 18 }
   })
 
   return (
-    <div class="editor" class:readonly={readonly}>
+    <div class="editor">
       <pre class="gutter" aria-hidden="true" ref={gutter}>{numbers}</pre>
       <textarea
         ref={area}

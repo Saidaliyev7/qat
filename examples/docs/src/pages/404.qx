@@ -9,7 +9,7 @@ export default function NotFound() {
       <title>Not found · Qat</title>
       <meta name="robots" content="noindex" />
     </Head>
-    <main class="not-found" id="content" lang={t.lang}>
+    <main class="not-found" id="main" lang={t.lang}>
       <h1>{t.notFound.title}</h1>
       <p>{t.notFound.body}</p>
       <a class="button" href="/">{t.notFound.back}</a>

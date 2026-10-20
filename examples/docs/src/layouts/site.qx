@@ -13,8 +13,8 @@ const TOOLS = [
   ['migratePlay', '/play/migrate'],
   ['benchmark', '/benchmark'],
   ['agents', '/agents'],
-]
-const hrefOf = (slug) => (slug === 'README' ? '/' : '/' + slug)
+] as const
+const hrefOf = (slug: string): `/${string}` => (slug === 'README' ? '/' : `/${slug}`)
 
 export default function Site() {
   let open = state(false)
@@ -25,7 +25,7 @@ export default function Site() {
   watch(path, () => (open = false))
 
   return (
-    <a class="skip" href="#content" lang={t.lang}>{t.skip}</a>
+    <a class="skip" href="#main" lang={t.lang}>{t.skip}</a>
     <header class="top" lang={t.lang}>
       <button class="icon menu-button" type="button" aria-expanded={String(open)} aria-controls="sidebar" on:click={() => (open = !open)}>
         <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
@@ -38,7 +38,7 @@ export default function Site() {
       <span class="tagline">{t.tagline}</span>
       <Search />
       <div class="prefs">
-        <button class="icon theme" type="button" data-theme-mode={prefs.theme} aria-label={fmt(t.theme.next, { mode: t.theme[prefs.theme] })} title={t.theme[prefs.theme]} on:click={() => prefs.nextTheme()}>
+        <button class="icon" type="button" data-theme-mode={prefs.theme} aria-label={fmt(t.theme.next, { mode: t.theme[prefs.theme] })} title={t.theme[prefs.theme]} on:click={() => prefs.nextTheme()}>
           {if (prefs.theme === 'light')}
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4.5" /><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" /></svg>
           {else if (prefs.theme === 'dark')}
@@ -78,7 +78,7 @@ export default function Site() {
           </ul>
         </section>
       </nav>
-      <main id="content" tabindex="-1">
+      <main id="main" tabindex="-1">
         <qat-outlet />
       </main>
     </div>

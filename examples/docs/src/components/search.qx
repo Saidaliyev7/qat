@@ -10,13 +10,13 @@ import { hrefOf, prepare, search } from '../search/score.js'
 let index
 const loadIndex = () =>
   (index ??= fetch(indexURL)
-    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
     .then(prepare)
     .catch((e) => ((index = undefined), Promise.reject(e))))
 
 export default function Search() {
   let q = state('')
-  let results = state([])
+  let results = state<ReturnType<typeof search>>([])
   let status = state('idle') // idle | loading | ready | failed
   let open = state(false)
   let box

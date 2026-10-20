@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // Corpus: blocks (SPEC §5) — if / for / switch / try, nesting, keys, errors with locations.
 import { afterEach, describe, expect, it } from 'vitest'
+import { qx2tsx } from '../../src/index'
 import { app, codes, qx } from '../harness'
 
 afterEach(() => {
@@ -294,5 +295,37 @@ describe('a function as the result (reactive content)', () => {
     t.q('p').click()
     expect(t.text()).toBe('small')
     expect((globalThis as any).__setups).toBe(1)
+  })
+})
+
+describe('block heads in the type-check shadow (qx2tsx)', () => {
+  // examples/docs `{if (prefs.theme === 'light')}`: the compiler reads an imported signal or store
+  // in a head through u(), and so must the shadow — it dropped the head's __qx_u(…), and `qat check`
+  // compared a Signal<string> with a string (TS2367)
+  const src = `import { prefs, items } from './prefs.js'
+export default function A() {
+  return <div>
+    {if (prefs.theme === 'light')}<p/>{else if (prefs.theme === 'dark')}<i/>{/if}
+    {for (const x of items.list)}<b key={x}/>{/for}
+    {switch (prefs.theme)}{case prefs.fallback}<s/>{default}<u/>{/switch}
+  </div>
+}`
+  it('an imported signal read in an {if}/{else if}/{for}/{switch}/{case} head is unwrapped, as in the output', () => {
+    const shadow = qx2tsx(src, { filename: 'a.qx' })
+    expect(shadow.diagnostics).toEqual([])
+    expect(shadow.code).toContain("if (__qx_u(prefs).theme === 'light') {")
+    expect(shadow.code).toContain("else if (__qx_u(prefs).theme === 'dark') {")
+    expect(shadow.code).toContain('for (const x of __qx_u(items).list) {')
+    expect(shadow.code).toContain('switch (__qx_u(prefs).theme) {')
+    expect(shadow.code).toContain('case __qx_u(prefs).fallback: {')
+    const out = qx(src).code
+    expect(out).toContain("u(prefs).theme === 'light'")
+    expect(out).toContain('u(items).list')
+  })
+  it('the head stays mapped to the source (diagnostics land on the .qx)', () => {
+    const shadow = qx2tsx(src, { filename: 'a.qx' })
+    const at = src.indexOf("prefs.theme === 'light'")
+    const m = shadow.mappings.find((x) => x.sourceOffsets[0] <= at && at < x.sourceOffsets[0] + x.lengths[0])!
+    expect(shadow.code.slice(m.generatedOffsets[0] + at - m.sourceOffsets[0]).startsWith("prefs).theme === 'light'")).toBe(true)
   })
 })

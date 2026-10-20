@@ -4,7 +4,7 @@ import { params } from '@qat/router'
 import { pages } from '~docs'
 import { t } from '../i18n/index.js'
 
-const hrefOf = (slug) => (slug === 'README' ? '/' : '/' + slug)
+const hrefOf = (slug: string): `/${string}` => (slug === 'README' ? '/' : `/${slug}`)
 
 export default function DocLayout() {
   const p = params()
@@ -15,11 +15,11 @@ export default function DocLayout() {
 
   return (
     <div class="doc">
-      <div class="doc-main">
+      <div>
         <qat-outlet />
         <nav class="pager" aria-label={t.prev + ' / ' + t.next} lang={t.lang}>
           {if (prev)}
-            <a class="prev" href={hrefOf(prev.slug)} rel="prev"><span>← {t.prev}</span><strong>{t.nav[prev.slug] ?? prev.title}</strong></a>
+            <a href={hrefOf(prev.slug)} rel="prev"><span>← {t.prev}</span><strong>{t.nav[prev.slug] ?? prev.title}</strong></a>
           {/if}
           {if (next)}
             <a class="next" href={hrefOf(next.slug)} rel="next"><span>{t.next} →</span><strong>{t.nav[next.slug] ?? next.title}</strong></a>
@@ -31,7 +31,7 @@ export default function DocLayout() {
           <h2 id="toc-title" lang={t.lang}>{t.toc}</h2>
           <ul>
             {for (const h of current.toc)}
-              <li class:sub={h.level === 3}><a href={'#' + h.id}>{h.text}</a></li>
+              <li class:sub={h.level === 3}><a href={`#${h.id}`}>{h.text}</a></li>
             {/for}
           </ul>
         </aside>

@@ -1548,8 +1548,7 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     `charset=utf-8`. The SRI import map now goes after `<meta charset>`, and `integrity` no
     longer lands after a `/>`.
   - **Open issues:**
-    - `qat check` on the site reports 32 errors; the build is unaffected, and the `docs.yml` step
-      is commented out.
+    - `qat check` on the site reported 32 errors; it is clean since D160, and CI checks it.
     - A playground needs `'wasm-unsafe-eval'` in the CSP.
     - There is no sitemap until a host exists.
 - **D154 — The Agent Benchmark ships 57 verified tasks; four Qat bugs the task authors found are
@@ -1625,3 +1624,29 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     `a11y.spec.js` (axe and the accessibility tree on three routes reached by navigation, stable
     across 15 runs in the three server modes). axe also found that the products list had no
     `<h1>`; it has one now.
+- **D160 — `qat check` is clean on both examples, and CI keeps it so.** The docs site went from
+  32 errors to 0; the shop was already clean.
+  - **Real (fixed in `examples/docs`):**
+    - the editor's `emits()` is typed (`'update:value': string; focus: []`), so `bind:value` and
+      `emit('focus')` check;
+    - `href`s are typed as routes (`` `/${string}` `` helpers, `as const`, template literals);
+    - `catch (e)` reads `e instanceof Error ? e.message : String(e)`;
+    - `state<ReturnType<typeof search>>([])` replaces a `never[]`, and `new Error(String(status))`
+      replaces a number;
+    - classes no rule styles are gone: tables are named by their headings (`aria-labelledby`),
+      and the e2e tests select by attributes (`a[rel=prev]`, `button[data-theme-mode]`).
+  - **Rule bugs (fixed, each with corpus cases):**
+    - The type-check shadow (`qx2tsx`) dropped the `__qx_u(…)` inside block heads, so an
+      imported store read in `{if (prefs.theme === 'light')}` was typed as a `Signal`. The
+      compiled code reads it through `u()`. Heads are now copied with their edits (compiler
+      corpus `blocks.test.ts`; language corpus, 1 error and 1 pass case).
+    - The JSX types typed `spellcheck`, `draggable` and `translate` by their boolean DOM
+      properties, which rejected `spellcheck="false"`. A boolean `false` removes the attribute,
+      which leaves spellcheck on. They now also take their keywords. This is a type-only change
+      in `qat/types/jsx.d.ts` (no runtime byte); compiler corpus `jsx.test.ts`; language corpus,
+      1 error and 1 pass case.
+  - `QX-HTML` stays as a warning on `pages/doc.qx`, where the markup is the repository's own.
+  - **CI:** `ci.yml` (TypeScript 6 jobs) runs `qat check` on `examples/shop` and `examples/docs`;
+    `docs.yml` runs it before the build. The e2e `ready()` in `site.spec.js` waits for
+    `networkidle`, because the prerendered copy alone matched it, and the layout-persistence test
+    failed about 1 run in 5, before this change as well.
