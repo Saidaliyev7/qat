@@ -6,7 +6,9 @@
 import { proxyCreateProgram } from '@volar/typescript'
 import { type Diagnostic, check as compilerCheck, compileRoutes } from '@qat/compiler'
 import { existsSync, readFileSync } from 'node:fs'
+import { availableParallelism } from 'node:os'
 import { dirname, join, relative } from 'node:path'
+import { Worker } from 'node:worker_threads'
 import { projectStyles } from './styles'
 import ts from 'typescript'
 import { createQatLanguagePlugin } from './plugin'
@@ -60,11 +62,21 @@ function lineCol(text: string, at: number): [number, number] {
   return [line, at - last]
 }
 
-/** TS diagnostics of the project's .qx (and .ts/.tsx) files, as Qat diagnostics */
-export function typeDiagnostics(project: Project, root: string): Diagnostic[] {
-  const p = program(project)
+/**
+ * TS diagnostics of the project's .qx (and .ts/.tsx) files, as Qat diagnostics. With `only`, the
+ * whole program is built but only those files are checked (a shard of a parallel check; the
+ * global diagnostics come with `global`).
+ */
+export function typeDiagnostics(project: Project, root: string, shard: { only?: string[]; global?: boolean } = {}): Diagnostic[] {
+  // a shard's program is rooted at its own files (and the project's declarations): TypeScript
+  // loads what they import, not the whole project
+  const p = program(shard.only ? { ...project, rootNames: [...shard.only, ...project.rootNames.filter((f) => f.endsWith('.d.ts') && !shard.only!.includes(f))] } : project)
   const out: Diagnostic[] = []
-  const all = [...p.getSyntacticDiagnostics(), ...p.getSemanticDiagnostics(), ...p.getGlobalDiagnostics()]
+  const only = shard.only && new Set(shard.only)
+  const files = only ? p.getSourceFiles().filter((f) => only.has(f.fileName)) : undefined
+  const all = files
+    ? [...files.flatMap((f) => [...p.getSyntacticDiagnostics(f), ...p.getSemanticDiagnostics(f)]), ...(shard.global ? p.getGlobalDiagnostics() : [])]
+    : [...p.getSyntacticDiagnostics(), ...p.getSemanticDiagnostics(), ...p.getGlobalDiagnostics()]
   for (const d of all) {
     if (!d.file || d.start === undefined) continue
     const file = d.file.fileName
@@ -86,6 +98,33 @@ export function typeDiagnostics(project: Project, root: string): Diagnostic[] {
     })
   }
   return out
+}
+
+/**
+ * TypeScript is single-threaded and checking dominates `qat check` on a large app (Phase 5 scale
+ * test: 70% of the time, in the checker). A project of more than 200 files is checked in worker
+ * threads: each builds the program (parsing and binding are cheap) and checks every n-th file.
+ * `QAT_CHECK_WORKERS` sets the count (1: in process).
+ */
+export async function typeDiagnosticsParallel(project: Project, root: string): Promise<Diagnostic[]> {
+  const files = project.rootNames
+  const env = Number(process.env.QAT_CHECK_WORKERS)
+  const n = env > 0 ? env : files.length > 200 ? Math.min(Math.max(availableParallelism() - 1, 1), Math.ceil(files.length / 150), 8) : 1
+  if (n <= 1) return typeDiagnostics(project, root)
+  // (from the sources, as in this package's tests, the worker is the built one)
+  const worker = new URL(import.meta.url.endsWith('.ts') ? '../dist/check-worker.js' : './check-worker.js', import.meta.url)
+  const shards = Array.from({ length: n }, (_, i) => files.filter((_, k) => k % n === i))
+  const results = await Promise.all(
+    shards.map(
+      (only, i) =>
+        new Promise<Diagnostic[]>((done, fail) => {
+          const w = new Worker(worker, { workerData: { project, root, only, global: i === 0 } })
+          w.once('message', done)
+          w.once('error', fail)
+        }),
+    ),
+  )
+  return results.flat()
 }
 
 /** typed routes: write `routes.d.ts` next to every `routes.js` under `root`; returns the files written */
@@ -113,10 +152,11 @@ export async function checkAll(root: string, options: { lint?: Record<string, 'o
   const qx = project.rootNames.filter((f) => /\.qx$|\.[jt]sx$/.test(f) && !/\.d\.ts$/.test(f))
   const sources = Object.fromEntries(qx.map((f) => [relative(root, f), readFileSync(f, 'utf8')]))
   const styles = existsSync(join(root, 'index.html')) ? await projectStyles(root, sources) : undefined
+  const typesPending = typeDiagnosticsParallel(project, root) // (workers start while the compiler checks)
   const own = compilerCheck(sources, { lint: options.lint, styles, readFile: (p) => readFileSync(join(root, relative(process.cwd(), p)), 'utf8') }) // (check compiles with root-relative names)
   const errorsAt = own.filter((d) => d.severity === 'error')
   // a TS error inside the span of a compiler error is the same problem seen twice
-  const types = typeDiagnostics(project, root).filter((t) => !errorsAt.some((e) => e.file === t.file && t.start >= e.start && t.start <= e.end))
+  const types = (await typesPending).filter((t) => !errorsAt.some((e) => e.file === t.file && t.start >= e.start && t.start <= e.end))
   // files with compiler errors have no usable shadow semantics beyond them; keep both kinds otherwise
   return [...own, ...types].sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.start - b.start))
 }

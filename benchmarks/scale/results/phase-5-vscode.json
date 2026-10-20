@@ -1,0 +1,18 @@
+{
+  "lines": 2045,
+  "firstDiagnosticsMs": 1209,
+  "firstCompletionMs": 68,
+  "found": [
+    "count0",
+    "count144",
+    "total",
+    "state",
+    "derived"
+  ],
+  "afterEditMs": {
+    "min": 87,
+    "median": 98,
+    "p95": 140,
+    "max": 145
+  }
+}

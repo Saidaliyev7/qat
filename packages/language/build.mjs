@@ -1,7 +1,7 @@
 // Bundles src → dist for Node (dependencies stay external); tsc emits declarations.
 import { build } from 'esbuild'
 await build({
-  entryPoints: ['src/index.ts', 'src/server.ts'],
+  entryPoints: ['src/index.ts', 'src/server.ts', 'src/check-worker.ts'],
   bundle: true,
   platform: 'node',
   format: 'esm',

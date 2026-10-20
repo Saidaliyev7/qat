@@ -1,0 +1,13 @@
+# Scale test (Phase 5)
+
+A generated app of about 100,000 lines — 1,000 routes, 300 components, one store — and the
+measurements the owner's Phase 5 targets name. Results and the decision they led to:
+[docs/scale.md](../../docs/scale.md).
+
+```sh
+node generate.js            # → app/ (deterministic; --routes, --components)
+node measure.js --label x   # dev cold start, HMR leaf/shared, compress, check → results/x.json
+node vscode.mjs             # LSP completion latency in a real VS Code on a 2,000-line .qx
+```
+
+`results/phase-*.json` are kept; other results are ignored.

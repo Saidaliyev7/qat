@@ -48,3 +48,17 @@ describe(`${Object.keys(PASSES).length} must-pass cases report nothing`, () => {
 describe('the library itself is clean', () => {
   it('lib/*', () => expect(show(all.filter((d) => d.file.startsWith('lib/')))).toEqual([]))
 })
+
+describe('a parallel check (worker shards) reports exactly what the serial check does', () => {
+  it('4 workers on this corpus', async () => {
+    process.env.QAT_CHECK_WORKERS = '4'
+    try {
+      const parallel = await checkAll(root)
+      // (the same diagnostics; TypeScript may print a large type's members in another order)
+      const at = (ds: typeof all) => ds.map((d) => `${d.file}:${d.line}:${d.col} ${d.code}`)
+      expect(at(parallel)).toEqual(at(all))
+    } finally {
+      delete process.env.QAT_CHECK_WORKERS
+    }
+  }, 60_000)
+})

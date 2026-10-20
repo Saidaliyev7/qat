@@ -1,0 +1,22 @@
+{
+  "name": "scale-benchmark",
+  "private": true,
+  "type": "module",
+  "description": "Phase 5 scale test: a generated 100k-line app (1,000 routes, 300 components) and the measurements (dev start, HMR, compress, check, LSP completion).",
+  "scripts": {
+    "generate": "node generate.js",
+    "measure": "node measure.js"
+  },
+  "dependencies": {
+    "qat": "workspace:*",
+    "@qat/router": "workspace:*",
+    "@qat/store": "workspace:*"
+  },
+  "devDependencies": {
+    "@qat/toolchain": "workspace:*",
+    "@qat/compiler": "workspace:*",
+    "@qat/language": "workspace:*",
+    "playwright-core": "1.64.1",
+    "typescript": "^6.0.3"
+  }
+}

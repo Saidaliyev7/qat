@@ -842,3 +842,16 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   1,151 B in D59 was written in the same commit as the code and was measured on an intermediate
   state of that commit, before its last edit. Reports use size-limit's figure from now on:
   **1,154 B**, unchanged since phase-3b.
+
+## 2026-10-20 · Phase 5 scale (source: the owner's Phase 5 message, item 1)
+
+- **D98 — Scale results and the Rust decision.** On a generated 103k-line app (1,000 routes, 300
+  components; `benchmarks/scale`): dev cold start 12 ms, HMR 18 ms (leaf) / 38 ms (shared),
+  compress 2.8 s, check 11.1 s, VS Code completion 98 ms median (2,045-line `.qx`). `check` first
+  missed (22 s): the profile put 70% in TypeScript's checker, 14% in Qat's compiler, I/O at noise —
+  not a compiler hot spot, so **no Rust**. Fixed in TypeScript: tag attribute types are flattened
+  (`Flat<>` inside `ElementAttributes`, messages keep the alias name), and projects of more than
+  200 files are type-checked in up to 8 worker threads (`QAT_CHECK_WORKERS` overrides), each
+  program rooted at its shard of files plus the project's `.d.ts`; the diagnostics equal a serial
+  check (test in packages/language/test/corpus.test.ts; TypeScript may print a large type's
+  members in another order).

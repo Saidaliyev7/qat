@@ -1,0 +1,62 @@
+{
+  "devColdStart": {
+    "serverReadyMs": {
+      "min": 12,
+      "median": 12,
+      "max": 15,
+      "runs": 5
+    },
+    "processToReadyMs": {
+      "min": 53,
+      "median": 53,
+      "max": 59,
+      "runs": 5
+    },
+    "firstPageMs": {
+      "min": 864,
+      "median": 870,
+      "max": 910,
+      "runs": 5
+    }
+  },
+  "hmr": {
+    "leaf": {
+      "min": 9,
+      "median": 18,
+      "max": 21,
+      "runs": 10
+    },
+    "shared": {
+      "min": 31,
+      "median": 38,
+      "max": 44,
+      "runs": 10
+    }
+  },
+  "compressMs": {
+    "min": 2706,
+    "median": 2823,
+    "max": 2861,
+    "runs": 3
+  },
+  "checkMs": {
+    "min": 10260,
+    "median": 11145,
+    "max": 11349,
+    "runs": 3
+  },
+  "checkCompilerOnlyMs": {
+    "min": 2236,
+    "median": 2258,
+    "max": 2284,
+    "runs": 3
+  },
+  "app": {
+    "files": 1310,
+    "lines": 104495
+  },
+  "machine": {
+    "node": "v22.22.0",
+    "platform": "darwin arm64"
+  }
+}

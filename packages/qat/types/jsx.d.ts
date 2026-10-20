@@ -126,7 +126,7 @@ type Own = 'children' | 'class' | 'for' | 'style' | 'ref' | 'key' | 'slot'
  * typing of `on:` handlers, and an unknown attribute is usually a typo. Names with a `-` (`data-*`,
  * `aria-*`, `stroke-width`) are always accepted.
  */
-export type ElementAttributes<E extends Element, Events = HTMLElementEventMap, Names extends string = HTMLAttributeName> = {
+export type ElementAttributes<E extends Element, Events = HTMLElementEventMap, Names extends string = HTMLAttributeName> = Flat<{
   [K in Exclude<Writable<E>, Own> & string]?: (string extends E[K] ? E[K] | number : E[K]) | null
 } & {
   [K in Exclude<Names, Writable<E> | Own>]?: AttributeValue
@@ -145,7 +145,12 @@ export type ElementAttributes<E extends Element, Events = HTMLElementEventMap, N
     [className: `class:${string}`]: unknown
     [styleProp: `style:${string}`]: string | number | null | undefined
     [transition: `transition:${string}`]: unknown
-  }
+  }>
+/**
+ * One object type per tag instead of an intersection of four: TypeScript checks each JSX element's
+ * attributes against it once (Phase 5 scale test: ~17% of `qat check` on a JSX-heavy app).
+ */
+type Flat<T> = { [K in keyof T]: T[K] }
 
 declare global {
   /**
