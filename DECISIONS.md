@@ -1595,3 +1595,33 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     including tests, apps on any server, and SSR later. A toolchain-injected element (2,800 B) was
     rejected: an app served without Qat's HTML would not announce. Rule:
   every rejection the router creates has a handler; no size budget excuses an unhandled one.
+- **D157 — B1 covers `load`'s function.** The first argument of `derived`, `effect`, `watch` and
+  `load` is a reactive region: locals read as `x()`, any other identifier through `u(x)`.
+  - **Example:** `load(() => fetch(`?page=${page}`))` refetches when `page` changes. A query
+    signal (`const page = query(…)`) and an imported signal unwrap too.
+  - **Limits:** reads after an `await` are not tracked. `watch` sources were already unwrapped.
+    `lazy()` is not built (D143).
+  - **Cost:** 0 runtime bytes. The js-framework-benchmark's `.qx` files do not use `load`, and no
+    other runtime byte changed (shasums compared).
+  - **Open:** a static `key: [...]` is read once at setup, so a signal in it becomes `null`.
+    `key: () => …` is not a reactive region. `watch(() => x, fn)` in `.qx` never fires and gets
+    no diagnostic.
+- **D158 — `reload()` is a visible load.**
+  - **While it runs:** `loading` is true for the whole reload, retries included, and `pending()`
+    counts it. The previous `data` stays visible.
+  - **`reload({ clear: true })`:** clears `data` in the same batch, so no frame shows `loading`
+    false with no data.
+  - **Unchanged:** a refetch caused by a dependency change stays stale-while-revalidate (`loading`
+    only without data).
+  - **Cost:** @qat/load 1,153 → 1,182 B. This closes the D154 open issue.
+- **D159 — The route announcement.**
+  - **The region:** a `<p aria-live=polite>` the router appends to `document.body` when it
+    starts. It is visually hidden with `clip:rect(0,0,0,0)`, which works down to the floor
+    browsers; `clip-path` would need `-webkit-` on Safari 11.1. The router removes it on dispose.
+  - **What it says:** `document.title`, after each client-side navigation but not on the first
+    render, read in the next task, because `<Head>` sets the title in a microtask. Focus still
+    moves to the page's `[autofocus]`/`h1`/outlet.
+  - **Tests:** `examples/router-cases` (errors, hash links, the announcement) and the shop's
+    `a11y.spec.js` (axe and the accessibility tree on three routes reached by navigation, stable
+    across 15 runs in the three server modes). axe also found that the products list had no
+    `<h1>`; it has one now.
