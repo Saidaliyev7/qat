@@ -1,0 +1,30 @@
+import { expect, test } from './fixture.mjs'
+
+test('submitting the form creates a todo and navigates to it', async ({ page }) => {
+  let posts = 0
+  page.on('request', (r) => r.method() === 'POST' && r.url().endsWith('/api/todos') && posts++)
+  await page.goto('/todos/2')
+  await expect(page.locator('h1')).toHaveText('Walk the dog')
+  await expect(page.getByTestId('status')).toHaveText('done')
+  await page.goto('/')
+  await page.evaluate(() => (globalThis.__same = true))
+  await page.getByTestId('new-todo').click()
+  await expect(page).toHaveURL(/\/todos\/new$/)
+  const submit = page.getByTestId('new-form').locator('button, [type=submit]').first()
+  await submit.click()
+  await expect(page.getByTestId('title-error')).toBeVisible()
+  await page.getByTestId('title').fill('   ')
+  await submit.click()
+  await expect(page.getByTestId('title-error')).toBeVisible()
+  expect(posts).toBe(0)
+  await expect(page).toHaveURL(/\/todos\/new$/)
+  await page.getByTestId('title').fill('Learn routing')
+  await page.getByTestId('title').press('Enter')
+  await expect(page).toHaveURL(/\/todos\/4$/)
+  await expect(page.locator('h1')).toHaveText('Learn routing')
+  await expect(page.getByTestId('status')).toHaveText('open')
+  expect(posts).toBe(1)
+  expect(await page.evaluate(() => globalThis.__same)).toBe(true) // no full reload
+  await page.reload()
+  await expect(page.locator('h1')).toHaveText('Learn routing')
+})

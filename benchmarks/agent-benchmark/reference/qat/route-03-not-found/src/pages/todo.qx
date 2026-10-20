@@ -1,0 +1,8 @@
+export default function Todo({ data }: { data: { title: string } }) {
+  return (
+    <main>
+      <h1>{data.title}</h1>
+      <a data-testid="home" href="/">Home</a>
+    </main>
+  )
+}

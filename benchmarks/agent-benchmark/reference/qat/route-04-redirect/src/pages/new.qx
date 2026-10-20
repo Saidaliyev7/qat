@@ -1,0 +1,8 @@
+export default function New() {
+  return (
+    <main>
+      <h1>The new page</h1>
+      <a data-testid="home" href="/">Home</a>
+    </main>
+  )
+}

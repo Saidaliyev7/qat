@@ -1,0 +1,19 @@
+import { params } from '@qat/router'
+import { shop } from '../../shop.js'
+
+export default function Category() {
+  const p = params()
+  let c = derived(shop[p.cat])
+  return (
+      {if (c)}
+        <h1>{c.name}</h1>
+        <ul>
+          {for (const [slug, name] of Object.entries(c.items))}
+            <li key={slug}><a data-testid={`item-${slug}`} href={`/shop/${p.cat}/${slug}`}>{name}</a></li>
+          {/for}
+        </ul>
+      {else}
+        <h1>No such category</h1>
+      {/if}
+  )
+}

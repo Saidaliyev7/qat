@@ -1,0 +1,37 @@
+import { params } from '@qat/router'
+import { shop } from '../shop.js'
+
+/** the levels down to the current page: Shop, then the category, then the item */
+function trailOf(cat?: string, item?: string) {
+  const trail: { name: string; href: '/shop' | `/shop/${string}` }[] = [{ name: 'Shop', href: '/shop' }]
+  const c = cat ? shop[cat] : undefined
+  if (c) trail.push({ name: c.name, href: `/shop/${cat}` })
+  if (c && item && c.items[item]) trail.push({ name: c.items[item], href: `/shop/${cat}/${item}` })
+  return trail
+}
+
+export default function ShopLayout() {
+  const p = params()
+  let trail = derived(trailOf(p.cat, p.item))
+  return (
+    <nav aria-label="Breadcrumb" data-testid="breadcrumb">
+      <ol>
+        {for (const c of trail)}
+          {if (c === trail[trail.length - 1])}
+            <li aria-current="page">{c.name}</li>
+          {else}
+            <li><a href={c.href}>{c.name}</a></li>
+          {/if}
+        {/for}
+      </ol>
+    </nav>
+    <main>
+      <qat-outlet />
+    </main>
+  )
+}
+
+<style>
+ol { display: flex; gap: 0.5rem; list-style: none; padding: 0; }
+li + li::before { content: '/'; margin-right: 0.5rem; }
+</style>

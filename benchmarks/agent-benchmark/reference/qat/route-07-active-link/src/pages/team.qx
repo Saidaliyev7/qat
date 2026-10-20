@@ -1,0 +1,6 @@
+export default function Team() {
+  return (
+    <h1>Team</h1>
+    <a data-testid="member-ada" href="/team/ada">Ada</a>
+  )
+}

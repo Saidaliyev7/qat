@@ -1,0 +1,6 @@
+import { navigate } from '@qat/router'
+
+export default function Old() {
+  mount(() => navigate('/new', { replace: true }))
+  return <p>Moved to <a href="/new">the new page</a>.</p>
+}
