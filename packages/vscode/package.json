@@ -36,7 +36,8 @@
         "scopeName": "source.qat",
         "path": "./syntaxes/qat.tmLanguage.json",
         "embeddedLanguages": {
-          "source.css": "css"
+          "source.css": "css",
+          "source.css.scss": "scss"
         }
       }
     ],
@@ -58,6 +59,9 @@
   },
   "devDependencies": {
     "@types/vscode": "~1.90.0",
-    "qat": "workspace:*"
+    "qat": "workspace:*",
+    "tm-grammars": "1.32.22",
+    "vscode-oniguruma": "2.0.1",
+    "vscode-textmate": "9.3.2"
   }
 }

@@ -5,7 +5,13 @@
 - **Diagnostics:** TypeScript errors on your `.qx` source, plus the compiler's own errors and lints. Their fix-its appear as quick fixes.
 - **Completion and hover:** for state variables, props, macros, components and DOM attributes.
 - **Navigation:** go to definition, references and rename, across `.qx`, `.ts` and `.tsx`.
-- **Grammar:** TSX plus `{if}`/`{for}`/`{switch}`/`{try}` blocks, `|modifiers` and `<style>` as CSS.
+- **Grammar:** TSX plus:
+  - the blocks `{if}`/`{for}`/`{switch}`/`{try}`, in JSX children and as a component root. Their heads are TypeScript.
+  - the macros
+  - `on:`, `bind:`, `class:`, `style:` and `transition:` directives, with `|modifiers`
+  - `<style>` as CSS, or as SCSS with `lang="scss"`
+
+  A block tag must be on one line.
 
 In `.ts` and `.tsx` files, imports of `.qx` components are typed. VS Code's own TypeScript loads `@qat/typescript-plugin` (through `typescriptServerPlugins`) to do this.
 

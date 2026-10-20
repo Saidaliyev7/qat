@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
   "name": "Qat",
   "scopeName": "source.qat",
-  "comment": "TSX plus Qat: blocks ({if \u2026}\u2026{/if}, {for \u2026}, {switch \u2026}, {try}), macros (state, derived, \u2026), directive attributes (on:, bind:, class:, style:, transition:), |event modifiers and a <style> block as CSS.",
+  "comment": "A .qx file is TSX (source.tsx) plus: block tags in JSX children and as a component root ({if (…)} {else if (…)} {else} {/if}, {for (…)} {/for}, {switch (…)} {case …} {default} {/switch}, {try} {catch (…)} {/try}), with the heads as TypeScript; the compiler macros (state, derived, load, …) as support functions; directive attributes with event modifiers (on:click|prevent, bind:value, class:name, style:prop, transition:name); and the top-level <style> as CSS (SCSS with lang=\"scss\"). A block tag is matched on one line.",
   "patterns": [
     {
       "include": "#style"
@@ -12,13 +12,10 @@
     }
   ],
   "injections": {
-    "L:meta.tag.tsx -comment -string": {
+    "L:meta.tag.attributes.tsx -comment -string": {
       "patterns": [
         {
           "include": "#directive"
-        },
-        {
-          "include": "#modifiers"
         }
       ]
     },
@@ -29,7 +26,24 @@
         }
       ]
     },
-    "L:source.qat -comment -string -meta.tag.tsx -source.css": {
+    "L:source.qat -comment -string -meta.tag.tsx -meta.jsx.children.tsx -meta.block.children.qat -source.css": {
+      "patterns": [
+        {
+          "include": "#root-block"
+        },
+        {
+          "include": "#macro"
+        }
+      ]
+    },
+    "L:meta.embedded.expression.tsx -comment -string": {
+      "patterns": [
+        {
+          "include": "#macro"
+        }
+      ]
+    },
+    "L:meta.block-tag.qat -comment -string": {
       "patterns": [
         {
           "include": "#macro"
@@ -39,107 +53,1243 @@
   },
   "repository": {
     "style": {
-      "begin": "^\\s*(<)(style)\\b([^>]*)(>)",
-      "beginCaptures": {
-        "1": {
-          "name": "punctuation.definition.tag.begin.tsx"
-        },
-        "2": {
-          "name": "entity.name.tag.tsx"
-        },
-        "3": {
-          "name": "meta.tag.attributes.tsx"
-        },
-        "4": {
-          "name": "punctuation.definition.tag.end.tsx"
-        }
-      },
-      "end": "(</)(style)(>)",
-      "endCaptures": {
-        "1": {
-          "name": "punctuation.definition.tag.begin.tsx"
-        },
-        "2": {
-          "name": "entity.name.tag.tsx"
-        },
-        "3": {
-          "name": "punctuation.definition.tag.end.tsx"
-        }
-      },
-      "contentName": "source.css",
+      "comment": "the top-level <style>: CSS, or SCSS with lang=\"scss\"",
       "patterns": [
         {
-          "include": "source.css"
-        }
-      ]
-    },
-    "block": {
-      "patterns": [
-        {
-          "comment": "{/if} {/for} {/switch} {/try} {else} {catch} {default}",
-          "match": "(\\{)\\s*(/(?:if|for|switch|try)|else|catch|default)\\s*(\\})",
-          "captures": {
-            "1": {
-              "name": "punctuation.section.embedded.begin.tsx"
-            },
-            "2": {
-              "name": "keyword.control.flow.qat"
-            },
-            "3": {
-              "name": "punctuation.section.embedded.end.tsx"
-            }
-          }
-        },
-        {
-          "comment": "{if (\u2026)} {else if (\u2026)} {for (\u2026)} {switch (\u2026)} {case \u2026} {catch (err, retry)}",
-          "begin": "(\\{)\\s*(if|else\\s+if|for|switch|case|catch|try)\\b",
+          "begin": "^\\s*(<)(style)\\b(?=[^>]*\\blang\\s*=\\s*([\"'])scss\\3)([^>]*)(>)",
           "beginCaptures": {
             "1": {
-              "name": "punctuation.section.embedded.begin.tsx"
+              "name": "punctuation.definition.tag.begin.qat"
             },
             "2": {
-              "name": "keyword.control.flow.qat"
+              "name": "entity.name.tag.style.qat"
+            },
+            "4": {
+              "patterns": [
+                {
+                  "include": "#style-attribute"
+                }
+              ]
+            },
+            "5": {
+              "name": "punctuation.definition.tag.end.qat"
             }
           },
-          "end": "\\}",
+          "end": "(</)(style)\\s*(>)",
           "endCaptures": {
-            "0": {
-              "name": "punctuation.section.embedded.end.tsx"
+            "1": {
+              "name": "punctuation.definition.tag.begin.qat"
+            },
+            "2": {
+              "name": "entity.name.tag.style.qat"
+            },
+            "3": {
+              "name": "punctuation.definition.tag.end.qat"
             }
           },
+          "name": "meta.embedded.block.style.qat",
+          "contentName": "source.css.scss",
           "patterns": [
             {
-              "include": "source.tsx#expression"
+              "include": "source.css.scss"
+            }
+          ]
+        },
+        {
+          "begin": "^\\s*(<)(style)\\b([^>]*)(>)",
+          "beginCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.begin.qat"
+            },
+            "2": {
+              "name": "entity.name.tag.style.qat"
+            },
+            "3": {
+              "patterns": [
+                {
+                  "include": "#style-attribute"
+                }
+              ]
+            },
+            "4": {
+              "name": "punctuation.definition.tag.end.qat"
+            }
+          },
+          "end": "(</)(style)\\s*(>)",
+          "endCaptures": {
+            "1": {
+              "name": "punctuation.definition.tag.begin.qat"
+            },
+            "2": {
+              "name": "entity.name.tag.style.qat"
+            },
+            "3": {
+              "name": "punctuation.definition.tag.end.qat"
+            }
+          },
+          "name": "meta.embedded.block.style.qat",
+          "contentName": "source.css",
+          "patterns": [
+            {
+              "include": "source.css"
             }
           ]
         }
       ]
     },
-    "modifiers": {
-      "match": "(?<=on:[\\w-]+)((?:\\|(?:prevent|stop|self|once|capture|passive))+)",
-      "name": "storage.modifier.qat"
-    },
-    "macro": {
-      "comment": "compiler macros: highlighted where they are called",
-      "match": "\\b(state|shallow|derived|load|effect|watch|mount|unmount|idle|provide|inject|raw|ref|untrack|batch|emits|emit|expose|entries|define)\\b(?=\\s*(<[^>]*>)?\\s*\\()",
+    "style-attribute": {
+      "match": "([\\w-]+)(?:\\s*(=)\\s*(\"[^\"]*\"|'[^']*'))?",
       "captures": {
         "1": {
-          "name": "support.function.macro.qat"
+          "name": "entity.other.attribute-name.qat"
+        },
+        "2": {
+          "name": "keyword.operator.assignment.qat"
+        },
+        "3": {
+          "name": "string.quoted.qat"
         }
       }
     },
+    "block": {
+      "comment": "block tags in JSX children (the JSX between them is the element's own children)",
+      "patterns": [
+        {
+          "comment": "{/if}",
+          "match": "(\\{)\\s*(/)(if)\\s*(\\})",
+          "name": "meta.block-tag.close.qat",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.embedded.begin.qat"
+            },
+            "2": {
+              "name": "punctuation.definition.block-tag.close.qat"
+            },
+            "3": {
+              "name": "keyword.control.conditional.qat"
+            },
+            "4": {
+              "name": "punctuation.section.embedded.end.qat"
+            }
+          }
+        },
+        {
+          "comment": "{/for}",
+          "match": "(\\{)\\s*(/)(for)\\s*(\\})",
+          "name": "meta.block-tag.close.qat",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.embedded.begin.qat"
+            },
+            "2": {
+              "name": "punctuation.definition.block-tag.close.qat"
+            },
+            "3": {
+              "name": "keyword.control.loop.qat"
+            },
+            "4": {
+              "name": "punctuation.section.embedded.end.qat"
+            }
+          }
+        },
+        {
+          "comment": "{/switch}",
+          "match": "(\\{)\\s*(/)(switch)\\s*(\\})",
+          "name": "meta.block-tag.close.qat",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.embedded.begin.qat"
+            },
+            "2": {
+              "name": "punctuation.definition.block-tag.close.qat"
+            },
+            "3": {
+              "name": "keyword.control.switch.qat"
+            },
+            "4": {
+              "name": "punctuation.section.embedded.end.qat"
+            }
+          }
+        },
+        {
+          "comment": "{/try}",
+          "match": "(\\{)\\s*(/)(try)\\s*(\\})",
+          "name": "meta.block-tag.close.qat",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.embedded.begin.qat"
+            },
+            "2": {
+              "name": "punctuation.definition.block-tag.close.qat"
+            },
+            "3": {
+              "name": "keyword.control.trycatch.qat"
+            },
+            "4": {
+              "name": "punctuation.section.embedded.end.qat"
+            }
+          }
+        },
+        {
+          "comment": "{if (…)}",
+          "match": "(\\{)\\s*(if)\\s*(\\()((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*)(\\))\\s*(\\})",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.embedded.begin.qat"
+            },
+            "2": {
+              "name": "keyword.control.conditional.qat"
+            },
+            "3": {
+              "name": "meta.brace.round.tsx"
+            },
+            "4": {
+              "patterns": [
+                {
+                  "include": "source.tsx#expression"
+                }
+              ]
+            },
+            "5": {
+              "name": "meta.brace.round.tsx"
+            },
+            "6": {
+              "name": "punctuation.section.embedded.end.qat"
+            }
+          },
+          "name": "meta.block-tag.qat"
+        },
+        {
+          "comment": "{for (const item of list)} {for (const [i, item] of entries(list))}",
+          "match": "(\\{)\\s*(for)\\s*(\\()((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*)(\\))\\s*(\\})",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.embedded.begin.qat"
+            },
+            "2": {
+              "name": "keyword.control.loop.qat"
+            },
+            "3": {
+              "name": "meta.brace.round.tsx"
+            },
+            "4": {
+              "patterns": [
+                {
+                  "include": "source.tsx#var-expr"
+                },
+                {
+                  "include": "source.tsx#expression"
+                }
+              ]
+            },
+            "5": {
+              "name": "meta.brace.round.tsx"
+            },
+            "6": {
+              "name": "punctuation.section.embedded.end.qat"
+            }
+          },
+          "name": "meta.block-tag.qat"
+        },
+        {
+          "comment": "{switch (…)}",
+          "match": "(\\{)\\s*(switch)\\s*(\\()((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*)(\\))\\s*(\\})",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.embedded.begin.qat"
+            },
+            "2": {
+              "name": "keyword.control.switch.qat"
+            },
+            "3": {
+              "name": "meta.brace.round.tsx"
+            },
+            "4": {
+              "patterns": [
+                {
+                  "include": "source.tsx#expression"
+                }
+              ]
+            },
+            "5": {
+              "name": "meta.brace.round.tsx"
+            },
+            "6": {
+              "name": "punctuation.section.embedded.end.qat"
+            }
+          },
+          "name": "meta.block-tag.qat"
+        },
+        {
+          "comment": "{try}",
+          "match": "(\\{)\\s*(try)\\s*(\\})",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.embedded.begin.qat"
+            },
+            "2": {
+              "name": "keyword.control.trycatch.qat"
+            },
+            "3": {
+              "name": "punctuation.section.embedded.end.qat"
+            }
+          },
+          "name": "meta.block-tag.qat"
+        },
+        {
+          "comment": "{else if (…)}",
+          "match": "(\\{)\\s*(else)\\s+(if)\\s*(\\()((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*)(\\))\\s*(\\})",
+          "name": "meta.block-tag.qat",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.embedded.begin.qat"
+            },
+            "2": {
+              "name": "keyword.control.conditional.qat"
+            },
+            "3": {
+              "name": "keyword.control.conditional.qat"
+            },
+            "4": {
+              "name": "meta.brace.round.tsx"
+            },
+            "5": {
+              "patterns": [
+                {
+                  "include": "source.tsx#expression"
+                }
+              ]
+            },
+            "6": {
+              "name": "meta.brace.round.tsx"
+            },
+            "7": {
+              "name": "punctuation.section.embedded.end.qat"
+            }
+          }
+        },
+        {
+          "comment": "{catch (err)} {catch (err, retry)}",
+          "match": "(\\{)\\s*(catch)\\s*(\\()([^()]*)(\\))\\s*(\\})",
+          "name": "meta.block-tag.qat",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.embedded.begin.qat"
+            },
+            "2": {
+              "name": "keyword.control.trycatch.qat"
+            },
+            "3": {
+              "name": "meta.brace.round.tsx"
+            },
+            "4": {
+              "patterns": [
+                {
+                  "match": "[$_[:alpha:]][$_[:alnum:]]*",
+                  "name": "variable.parameter.qat"
+                },
+                {
+                  "match": ",",
+                  "name": "punctuation.separator.parameter.qat"
+                }
+              ]
+            },
+            "5": {
+              "name": "meta.brace.round.tsx"
+            },
+            "6": {
+              "name": "punctuation.section.embedded.end.qat"
+            }
+          }
+        },
+        {
+          "comment": "{case …} (an expression without braces or a colon)",
+          "match": "(\\{)\\s*(case)\\s+([^{}:]+?)\\s*(\\})",
+          "name": "meta.block-tag.qat",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.embedded.begin.qat"
+            },
+            "2": {
+              "name": "keyword.control.switch.qat"
+            },
+            "3": {
+              "patterns": [
+                {
+                  "include": "source.tsx#expression"
+                }
+              ]
+            },
+            "4": {
+              "name": "punctuation.section.embedded.end.qat"
+            }
+          }
+        },
+        {
+          "comment": "{else}",
+          "match": "(\\{)\\s*(else)\\s*(\\})",
+          "name": "meta.block-tag.qat",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.embedded.begin.qat"
+            },
+            "2": {
+              "name": "keyword.control.conditional.qat"
+            },
+            "3": {
+              "name": "punctuation.section.embedded.end.qat"
+            }
+          }
+        },
+        {
+          "comment": "{default}",
+          "match": "(\\{)\\s*(default)\\s*(\\})",
+          "name": "meta.block-tag.qat",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.embedded.begin.qat"
+            },
+            "2": {
+              "name": "keyword.control.switch.qat"
+            },
+            "3": {
+              "name": "punctuation.section.embedded.end.qat"
+            }
+          }
+        },
+        {
+          "comment": "{catch}",
+          "match": "(\\{)\\s*(catch)\\s*(\\})",
+          "name": "meta.block-tag.qat",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.embedded.begin.qat"
+            },
+            "2": {
+              "name": "keyword.control.trycatch.qat"
+            },
+            "3": {
+              "name": "punctuation.section.embedded.end.qat"
+            }
+          }
+        }
+      ]
+    },
+    "root-block": {
+      "comment": "a block in script code (a component root): from its opening tag to its closing tag, the content is JSX children",
+      "patterns": [
+        {
+          "comment": "{if (…)} … {/if}",
+          "begin": "(\\{)\\s*(if)\\s*(\\()((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*)(\\))\\s*(\\})",
+          "beginCaptures": {
+            "0": {
+              "name": "meta.block-tag.qat"
+            },
+            "1": {
+              "name": "punctuation.section.embedded.begin.qat"
+            },
+            "2": {
+              "name": "keyword.control.conditional.qat"
+            },
+            "3": {
+              "name": "meta.brace.round.tsx"
+            },
+            "4": {
+              "patterns": [
+                {
+                  "include": "source.tsx#expression"
+                }
+              ]
+            },
+            "5": {
+              "name": "meta.brace.round.tsx"
+            },
+            "6": {
+              "name": "punctuation.section.embedded.end.qat"
+            }
+          },
+          "end": "(\\{)\\s*(/)(if)\\s*(\\})",
+          "endCaptures": {
+            "0": {
+              "name": "meta.block-tag.close.qat"
+            },
+            "1": {
+              "name": "punctuation.section.embedded.begin.qat"
+            },
+            "2": {
+              "name": "punctuation.definition.block-tag.close.qat"
+            },
+            "3": {
+              "name": "keyword.control.conditional.qat"
+            },
+            "4": {
+              "name": "punctuation.section.embedded.end.qat"
+            }
+          },
+          "contentName": "meta.block.children.qat",
+          "patterns": [
+            {
+              "include": "#root-block"
+            },
+            {
+              "include": "#block-middle"
+            },
+            {
+              "comment": "{/if}",
+              "match": "(\\{)\\s*(/)(if)\\s*(\\})",
+              "name": "meta.block-tag.close.qat",
+              "captures": {
+                "1": {
+                  "name": "punctuation.section.embedded.begin.qat"
+                },
+                "2": {
+                  "name": "punctuation.definition.block-tag.close.qat"
+                },
+                "3": {
+                  "name": "keyword.control.conditional.qat"
+                },
+                "4": {
+                  "name": "punctuation.section.embedded.end.qat"
+                }
+              }
+            },
+            {
+              "comment": "{/for}",
+              "match": "(\\{)\\s*(/)(for)\\s*(\\})",
+              "name": "meta.block-tag.close.qat",
+              "captures": {
+                "1": {
+                  "name": "punctuation.section.embedded.begin.qat"
+                },
+                "2": {
+                  "name": "punctuation.definition.block-tag.close.qat"
+                },
+                "3": {
+                  "name": "keyword.control.loop.qat"
+                },
+                "4": {
+                  "name": "punctuation.section.embedded.end.qat"
+                }
+              }
+            },
+            {
+              "comment": "{/switch}",
+              "match": "(\\{)\\s*(/)(switch)\\s*(\\})",
+              "name": "meta.block-tag.close.qat",
+              "captures": {
+                "1": {
+                  "name": "punctuation.section.embedded.begin.qat"
+                },
+                "2": {
+                  "name": "punctuation.definition.block-tag.close.qat"
+                },
+                "3": {
+                  "name": "keyword.control.switch.qat"
+                },
+                "4": {
+                  "name": "punctuation.section.embedded.end.qat"
+                }
+              }
+            },
+            {
+              "comment": "{/try}",
+              "match": "(\\{)\\s*(/)(try)\\s*(\\})",
+              "name": "meta.block-tag.close.qat",
+              "captures": {
+                "1": {
+                  "name": "punctuation.section.embedded.begin.qat"
+                },
+                "2": {
+                  "name": "punctuation.definition.block-tag.close.qat"
+                },
+                "3": {
+                  "name": "keyword.control.trycatch.qat"
+                },
+                "4": {
+                  "name": "punctuation.section.embedded.end.qat"
+                }
+              }
+            },
+            {
+              "include": "source.tsx#jsx-children"
+            }
+          ]
+        },
+        {
+          "comment": "{for (const item of list)} {for (const [i, item] of entries(list))} … {/for}",
+          "begin": "(\\{)\\s*(for)\\s*(\\()((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*)(\\))\\s*(\\})",
+          "beginCaptures": {
+            "0": {
+              "name": "meta.block-tag.qat"
+            },
+            "1": {
+              "name": "punctuation.section.embedded.begin.qat"
+            },
+            "2": {
+              "name": "keyword.control.loop.qat"
+            },
+            "3": {
+              "name": "meta.brace.round.tsx"
+            },
+            "4": {
+              "patterns": [
+                {
+                  "include": "source.tsx#var-expr"
+                },
+                {
+                  "include": "source.tsx#expression"
+                }
+              ]
+            },
+            "5": {
+              "name": "meta.brace.round.tsx"
+            },
+            "6": {
+              "name": "punctuation.section.embedded.end.qat"
+            }
+          },
+          "end": "(\\{)\\s*(/)(for)\\s*(\\})",
+          "endCaptures": {
+            "0": {
+              "name": "meta.block-tag.close.qat"
+            },
+            "1": {
+              "name": "punctuation.section.embedded.begin.qat"
+            },
+            "2": {
+              "name": "punctuation.definition.block-tag.close.qat"
+            },
+            "3": {
+              "name": "keyword.control.loop.qat"
+            },
+            "4": {
+              "name": "punctuation.section.embedded.end.qat"
+            }
+          },
+          "contentName": "meta.block.children.qat",
+          "patterns": [
+            {
+              "include": "#root-block"
+            },
+            {
+              "include": "#block-middle"
+            },
+            {
+              "comment": "{/if}",
+              "match": "(\\{)\\s*(/)(if)\\s*(\\})",
+              "name": "meta.block-tag.close.qat",
+              "captures": {
+                "1": {
+                  "name": "punctuation.section.embedded.begin.qat"
+                },
+                "2": {
+                  "name": "punctuation.definition.block-tag.close.qat"
+                },
+                "3": {
+                  "name": "keyword.control.conditional.qat"
+                },
+                "4": {
+                  "name": "punctuation.section.embedded.end.qat"
+                }
+              }
+            },
+            {
+              "comment": "{/for}",
+              "match": "(\\{)\\s*(/)(for)\\s*(\\})",
+              "name": "meta.block-tag.close.qat",
+              "captures": {
+                "1": {
+                  "name": "punctuation.section.embedded.begin.qat"
+                },
+                "2": {
+                  "name": "punctuation.definition.block-tag.close.qat"
+                },
+                "3": {
+                  "name": "keyword.control.loop.qat"
+                },
+                "4": {
+                  "name": "punctuation.section.embedded.end.qat"
+                }
+              }
+            },
+            {
+              "comment": "{/switch}",
+              "match": "(\\{)\\s*(/)(switch)\\s*(\\})",
+              "name": "meta.block-tag.close.qat",
+              "captures": {
+                "1": {
+                  "name": "punctuation.section.embedded.begin.qat"
+                },
+                "2": {
+                  "name": "punctuation.definition.block-tag.close.qat"
+                },
+                "3": {
+                  "name": "keyword.control.switch.qat"
+                },
+                "4": {
+                  "name": "punctuation.section.embedded.end.qat"
+                }
+              }
+            },
+            {
+              "comment": "{/try}",
+              "match": "(\\{)\\s*(/)(try)\\s*(\\})",
+              "name": "meta.block-tag.close.qat",
+              "captures": {
+                "1": {
+                  "name": "punctuation.section.embedded.begin.qat"
+                },
+                "2": {
+                  "name": "punctuation.definition.block-tag.close.qat"
+                },
+                "3": {
+                  "name": "keyword.control.trycatch.qat"
+                },
+                "4": {
+                  "name": "punctuation.section.embedded.end.qat"
+                }
+              }
+            },
+            {
+              "include": "source.tsx#jsx-children"
+            }
+          ]
+        },
+        {
+          "comment": "{switch (…)} … {/switch}",
+          "begin": "(\\{)\\s*(switch)\\s*(\\()((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*)(\\))\\s*(\\})",
+          "beginCaptures": {
+            "0": {
+              "name": "meta.block-tag.qat"
+            },
+            "1": {
+              "name": "punctuation.section.embedded.begin.qat"
+            },
+            "2": {
+              "name": "keyword.control.switch.qat"
+            },
+            "3": {
+              "name": "meta.brace.round.tsx"
+            },
+            "4": {
+              "patterns": [
+                {
+                  "include": "source.tsx#expression"
+                }
+              ]
+            },
+            "5": {
+              "name": "meta.brace.round.tsx"
+            },
+            "6": {
+              "name": "punctuation.section.embedded.end.qat"
+            }
+          },
+          "end": "(\\{)\\s*(/)(switch)\\s*(\\})",
+          "endCaptures": {
+            "0": {
+              "name": "meta.block-tag.close.qat"
+            },
+            "1": {
+              "name": "punctuation.section.embedded.begin.qat"
+            },
+            "2": {
+              "name": "punctuation.definition.block-tag.close.qat"
+            },
+            "3": {
+              "name": "keyword.control.switch.qat"
+            },
+            "4": {
+              "name": "punctuation.section.embedded.end.qat"
+            }
+          },
+          "contentName": "meta.block.children.qat",
+          "patterns": [
+            {
+              "include": "#root-block"
+            },
+            {
+              "include": "#block-middle"
+            },
+            {
+              "comment": "{/if}",
+              "match": "(\\{)\\s*(/)(if)\\s*(\\})",
+              "name": "meta.block-tag.close.qat",
+              "captures": {
+                "1": {
+                  "name": "punctuation.section.embedded.begin.qat"
+                },
+                "2": {
+                  "name": "punctuation.definition.block-tag.close.qat"
+                },
+                "3": {
+                  "name": "keyword.control.conditional.qat"
+                },
+                "4": {
+                  "name": "punctuation.section.embedded.end.qat"
+                }
+              }
+            },
+            {
+              "comment": "{/for}",
+              "match": "(\\{)\\s*(/)(for)\\s*(\\})",
+              "name": "meta.block-tag.close.qat",
+              "captures": {
+                "1": {
+                  "name": "punctuation.section.embedded.begin.qat"
+                },
+                "2": {
+                  "name": "punctuation.definition.block-tag.close.qat"
+                },
+                "3": {
+                  "name": "keyword.control.loop.qat"
+                },
+                "4": {
+                  "name": "punctuation.section.embedded.end.qat"
+                }
+              }
+            },
+            {
+              "comment": "{/switch}",
+              "match": "(\\{)\\s*(/)(switch)\\s*(\\})",
+              "name": "meta.block-tag.close.qat",
+              "captures": {
+                "1": {
+                  "name": "punctuation.section.embedded.begin.qat"
+                },
+                "2": {
+                  "name": "punctuation.definition.block-tag.close.qat"
+                },
+                "3": {
+                  "name": "keyword.control.switch.qat"
+                },
+                "4": {
+                  "name": "punctuation.section.embedded.end.qat"
+                }
+              }
+            },
+            {
+              "comment": "{/try}",
+              "match": "(\\{)\\s*(/)(try)\\s*(\\})",
+              "name": "meta.block-tag.close.qat",
+              "captures": {
+                "1": {
+                  "name": "punctuation.section.embedded.begin.qat"
+                },
+                "2": {
+                  "name": "punctuation.definition.block-tag.close.qat"
+                },
+                "3": {
+                  "name": "keyword.control.trycatch.qat"
+                },
+                "4": {
+                  "name": "punctuation.section.embedded.end.qat"
+                }
+              }
+            },
+            {
+              "include": "source.tsx#jsx-children"
+            }
+          ]
+        },
+        {
+          "comment": "{try} … {/try}",
+          "begin": "(\\{)\\s*(try)\\s*(\\})",
+          "beginCaptures": {
+            "0": {
+              "name": "meta.block-tag.qat"
+            },
+            "1": {
+              "name": "punctuation.section.embedded.begin.qat"
+            },
+            "2": {
+              "name": "keyword.control.trycatch.qat"
+            },
+            "3": {
+              "name": "punctuation.section.embedded.end.qat"
+            }
+          },
+          "end": "(\\{)\\s*(/)(try)\\s*(\\})",
+          "endCaptures": {
+            "0": {
+              "name": "meta.block-tag.close.qat"
+            },
+            "1": {
+              "name": "punctuation.section.embedded.begin.qat"
+            },
+            "2": {
+              "name": "punctuation.definition.block-tag.close.qat"
+            },
+            "3": {
+              "name": "keyword.control.trycatch.qat"
+            },
+            "4": {
+              "name": "punctuation.section.embedded.end.qat"
+            }
+          },
+          "contentName": "meta.block.children.qat",
+          "patterns": [
+            {
+              "include": "#root-block"
+            },
+            {
+              "include": "#block-middle"
+            },
+            {
+              "comment": "{/if}",
+              "match": "(\\{)\\s*(/)(if)\\s*(\\})",
+              "name": "meta.block-tag.close.qat",
+              "captures": {
+                "1": {
+                  "name": "punctuation.section.embedded.begin.qat"
+                },
+                "2": {
+                  "name": "punctuation.definition.block-tag.close.qat"
+                },
+                "3": {
+                  "name": "keyword.control.conditional.qat"
+                },
+                "4": {
+                  "name": "punctuation.section.embedded.end.qat"
+                }
+              }
+            },
+            {
+              "comment": "{/for}",
+              "match": "(\\{)\\s*(/)(for)\\s*(\\})",
+              "name": "meta.block-tag.close.qat",
+              "captures": {
+                "1": {
+                  "name": "punctuation.section.embedded.begin.qat"
+                },
+                "2": {
+                  "name": "punctuation.definition.block-tag.close.qat"
+                },
+                "3": {
+                  "name": "keyword.control.loop.qat"
+                },
+                "4": {
+                  "name": "punctuation.section.embedded.end.qat"
+                }
+              }
+            },
+            {
+              "comment": "{/switch}",
+              "match": "(\\{)\\s*(/)(switch)\\s*(\\})",
+              "name": "meta.block-tag.close.qat",
+              "captures": {
+                "1": {
+                  "name": "punctuation.section.embedded.begin.qat"
+                },
+                "2": {
+                  "name": "punctuation.definition.block-tag.close.qat"
+                },
+                "3": {
+                  "name": "keyword.control.switch.qat"
+                },
+                "4": {
+                  "name": "punctuation.section.embedded.end.qat"
+                }
+              }
+            },
+            {
+              "comment": "{/try}",
+              "match": "(\\{)\\s*(/)(try)\\s*(\\})",
+              "name": "meta.block-tag.close.qat",
+              "captures": {
+                "1": {
+                  "name": "punctuation.section.embedded.begin.qat"
+                },
+                "2": {
+                  "name": "punctuation.definition.block-tag.close.qat"
+                },
+                "3": {
+                  "name": "keyword.control.trycatch.qat"
+                },
+                "4": {
+                  "name": "punctuation.section.embedded.end.qat"
+                }
+              }
+            },
+            {
+              "include": "source.tsx#jsx-children"
+            }
+          ]
+        }
+      ]
+    },
+    "block-middle": {
+      "patterns": [
+        {
+          "comment": "{else if (…)}",
+          "match": "(\\{)\\s*(else)\\s+(if)\\s*(\\()((?:[^()]|\\((?:[^()]|\\([^()]*\\))*\\))*)(\\))\\s*(\\})",
+          "name": "meta.block-tag.qat",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.embedded.begin.qat"
+            },
+            "2": {
+              "name": "keyword.control.conditional.qat"
+            },
+            "3": {
+              "name": "keyword.control.conditional.qat"
+            },
+            "4": {
+              "name": "meta.brace.round.tsx"
+            },
+            "5": {
+              "patterns": [
+                {
+                  "include": "source.tsx#expression"
+                }
+              ]
+            },
+            "6": {
+              "name": "meta.brace.round.tsx"
+            },
+            "7": {
+              "name": "punctuation.section.embedded.end.qat"
+            }
+          }
+        },
+        {
+          "comment": "{catch (err)} {catch (err, retry)}",
+          "match": "(\\{)\\s*(catch)\\s*(\\()([^()]*)(\\))\\s*(\\})",
+          "name": "meta.block-tag.qat",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.embedded.begin.qat"
+            },
+            "2": {
+              "name": "keyword.control.trycatch.qat"
+            },
+            "3": {
+              "name": "meta.brace.round.tsx"
+            },
+            "4": {
+              "patterns": [
+                {
+                  "match": "[$_[:alpha:]][$_[:alnum:]]*",
+                  "name": "variable.parameter.qat"
+                },
+                {
+                  "match": ",",
+                  "name": "punctuation.separator.parameter.qat"
+                }
+              ]
+            },
+            "5": {
+              "name": "meta.brace.round.tsx"
+            },
+            "6": {
+              "name": "punctuation.section.embedded.end.qat"
+            }
+          }
+        },
+        {
+          "comment": "{case …} (an expression without braces or a colon)",
+          "match": "(\\{)\\s*(case)\\s+([^{}:]+?)\\s*(\\})",
+          "name": "meta.block-tag.qat",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.embedded.begin.qat"
+            },
+            "2": {
+              "name": "keyword.control.switch.qat"
+            },
+            "3": {
+              "patterns": [
+                {
+                  "include": "source.tsx#expression"
+                }
+              ]
+            },
+            "4": {
+              "name": "punctuation.section.embedded.end.qat"
+            }
+          }
+        },
+        {
+          "comment": "{else}",
+          "match": "(\\{)\\s*(else)\\s*(\\})",
+          "name": "meta.block-tag.qat",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.embedded.begin.qat"
+            },
+            "2": {
+              "name": "keyword.control.conditional.qat"
+            },
+            "3": {
+              "name": "punctuation.section.embedded.end.qat"
+            }
+          }
+        },
+        {
+          "comment": "{default}",
+          "match": "(\\{)\\s*(default)\\s*(\\})",
+          "name": "meta.block-tag.qat",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.embedded.begin.qat"
+            },
+            "2": {
+              "name": "keyword.control.switch.qat"
+            },
+            "3": {
+              "name": "punctuation.section.embedded.end.qat"
+            }
+          }
+        },
+        {
+          "comment": "{catch}",
+          "match": "(\\{)\\s*(catch)\\s*(\\})",
+          "name": "meta.block-tag.qat",
+          "captures": {
+            "1": {
+              "name": "punctuation.section.embedded.begin.qat"
+            },
+            "2": {
+              "name": "keyword.control.trycatch.qat"
+            },
+            "3": {
+              "name": "punctuation.section.embedded.end.qat"
+            }
+          }
+        }
+      ]
+    },
     "directive": {
-      "comment": "on:click, bind:value, class:active, style:color, transition:fade",
-      "match": "(?<![\\w-])(\\s*)(on|bind|class|style|transition)(:)([\\w-]+)",
+      "comment": "on:click|prevent|stop, bind:value, class:active, style:color, transition:fade (from the whitespace before them, like TSX attribute names)",
+      "patterns": [
+        {
+          "match": "(\\s*)(?<![\\w$.-])(on)(:)([\\w-]+)((?:\\|[\\w-]*)*)",
+          "captures": {
+            "2": {
+              "name": "keyword.other.directive.qat"
+            },
+            "3": {
+              "name": "punctuation.separator.namespace.qat"
+            },
+            "4": {
+              "name": "entity.other.attribute-name.event.qat"
+            },
+            "5": {
+              "patterns": [
+                {
+                  "include": "#modifier"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "comment": "the element bindings",
+          "match": "(\\s*)(?<![\\w$.-])(bind)(:)(value|checked|group|files)(?![\\w-])",
+          "captures": {
+            "2": {
+              "name": "keyword.other.directive.qat"
+            },
+            "3": {
+              "name": "punctuation.separator.namespace.qat"
+            },
+            "4": {
+              "name": "support.constant.binding.qat"
+            }
+          }
+        },
+        {
+          "comment": "a component binding (bind:open → update:open)",
+          "match": "(\\s*)(?<![\\w$.-])(bind)(:)([\\w-]+)",
+          "captures": {
+            "2": {
+              "name": "keyword.other.directive.qat"
+            },
+            "3": {
+              "name": "punctuation.separator.namespace.qat"
+            },
+            "4": {
+              "name": "entity.other.attribute-name.binding.qat"
+            }
+          }
+        },
+        {
+          "match": "(\\s*)(?<![\\w$.-])(class)(:)([\\w-]+)",
+          "captures": {
+            "2": {
+              "name": "keyword.other.directive.qat"
+            },
+            "3": {
+              "name": "punctuation.separator.namespace.qat"
+            },
+            "4": {
+              "name": "entity.other.attribute-name.class.qat"
+            }
+          }
+        },
+        {
+          "match": "(\\s*)(?<![\\w$.-])(style)(:)([\\w-]+)",
+          "captures": {
+            "2": {
+              "name": "keyword.other.directive.qat"
+            },
+            "3": {
+              "name": "punctuation.separator.namespace.qat"
+            },
+            "4": {
+              "name": "support.type.property-name.css.qat"
+            }
+          }
+        },
+        {
+          "match": "(\\s*)(?<![\\w$.-])(transition)(:)([\\w-]+)",
+          "captures": {
+            "2": {
+              "name": "keyword.other.directive.qat"
+            },
+            "3": {
+              "name": "punctuation.separator.namespace.qat"
+            },
+            "4": {
+              "name": "entity.name.function.transition.qat"
+            }
+          }
+        }
+      ]
+    },
+    "modifier": {
+      "comment": "event modifiers; an unknown one is marked invalid (QX-MODIFIER)",
+      "patterns": [
+        {
+          "match": "(\\|)(prevent|stop|once|passive|capture|self)(?![\\w-])",
+          "captures": {
+            "1": {
+              "name": "punctuation.separator.modifier.qat"
+            },
+            "2": {
+              "name": "storage.modifier.event.qat"
+            }
+          }
+        },
+        {
+          "match": "(\\|)([\\w-]*)",
+          "captures": {
+            "1": {
+              "name": "punctuation.separator.modifier.qat"
+            },
+            "2": {
+              "name": "invalid.illegal.modifier.qat"
+            }
+          }
+        }
+      ]
+    },
+    "macro": {
+      "comment": "compiler macros, where they are called (state(…), emits<…>(…))",
+      "match": "(?<![\\w$.])(state|shallow|derived|load|effect|watch|mount|unmount|idle|provide|inject|ref|emits|expose|raw|untrack|batch|entries)(?=\\s*(?:<[^>]*>)?\\s*\\()",
       "captures": {
-        "2": {
-          "name": "keyword.other.directive.qat"
-        },
-        "3": {
-          "name": "punctuation.separator.namespace.qat"
-        },
-        "4": {
-          "name": "entity.other.attribute-name.qat"
+        "1": {
+          "name": "support.function.macro.qat"
         }
       }
     }
