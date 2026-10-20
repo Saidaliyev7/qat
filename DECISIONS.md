@@ -1492,3 +1492,19 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **Official js-framework-benchmark:** the full run on an idle machine comes later. The setup,
     the run script and the smoke results are committed; our own harness stays the CI gate.
   These items are open issues of `phase-6`, not part of its definition of done as delivered.
+- **D151 — Published benchmark numbers come from the official harness.** They come from krausest
+  js-framework-benchmark at a pinned commit (`3ab4ceaf`, 2026-10-17).
+  - **Running it:** `bash benchmarks/official/run.sh` on an idle machine (Node 24, for the Angular
+    CLI). Qat is vendored from `pnpm pack` tarballs and built with `qat compress`.
+  - **The frameworks:** Solid, Svelte 5 (runes), Vue 3, React 19 (`react-hooks`) and Angular 22
+    (`angular-cf-signals-nozone`).
+  - **The table:** it uses the official results app's statistics: median-based factors, the
+    official CPU weights, and the memory and size geometric means shown apart. The default is
+    headless Chrome, and the run records it; `--headed` matches the official setup.
+  - **The CI gate:** `benchmarks/js-framework-benchmark` stays our gate.
+  - **Smoke run** (1 iteration, machine under load; not results): weighted CPU geometric mean Qat
+    1.03, Svelte 1.07, Solid 1.11, Vue 1.21, React 1.51, Angular 1.65. The full run is pending
+    (D150).
+  - **Open issue:** `qat compress` writes root-absolute `/assets/…` URLs, so the harness copy
+    rewrites them to relative ones (`relative-assets.mjs`). A base-path option is a toolchain
+    follow-up.
