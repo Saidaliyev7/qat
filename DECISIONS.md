@@ -1008,3 +1008,28 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
 - **D113 — Typed routes include `remote()` mounts.** `'/pay/**': remote(…)` adds `` `/pay` `` and
   `` `/pay/${string}` `` to `QatRoutes.href` (the remote's pages are typed in the remote; no `to`
   helper). Found while making `examples/federation` check clean; the examples now pass `qat check`.
+
+## 2026-10-20 · Owner review of Phase 5 (source: the owner's Phase 6 message)
+
+- **D114 — Approved: D98 (no Rust in the compiler; worker-thread type checking) and D104–D113.**
+- **D115 — Standing rule: the remedy order for a missed performance target.** First an
+  algorithmic fix (measure, profile, change what the profile names). Then parallelism (a worker
+  pool). Rust only for a hot spot that profiling attributes to our own code, ported alone through
+  napi. Each step is tried and measured before the next one. Phase 5's `qat check` (22 s → 11 s:
+  flattened types, then worker shards) is the reference case.
+- **D116 — Pre-launch: local-only artifacts.** In Phase 6 nothing leaves this machine:
+  - **CI:** the workflows are written for the full matrix (Node 22/24 × TS 6/7 × Linux/Windows) and
+    validated by running each job's steps locally (macOS, and Linux in Docker). Windows stays an
+    open issue until a remote exists.
+  - **`.vsix`:** the release workflow is prepared, not run.
+  - **npm:** nothing is published. Every package is packed into `release/0.9.0-next/`, and the
+    tarballs are installed into a fresh project (`npm create qat` from the local tarball). The
+    provenance workflow is kept ready.
+  - **`SECURITY.md`:** the address is `security@<domain-tbd>`.
+  - **Docs site:** built to `examples/docs/dist/`, served with `qat preview` and measured with
+    Lighthouse there. The deploy workflow is a template with the host unset.
+
+  Publishing is a separate step the owner triggers.
+- **D117 — Node `>=22.12`.** `engines.node` is `>=22.12` in every published package. Tests run on
+  Node 22 and 24, and nothing may require 24. The Angular example moves to Angular 22, now that
+  the machine has Node 24 and Angular 22's CLI (Node ≥ 22.22.3) can run.
