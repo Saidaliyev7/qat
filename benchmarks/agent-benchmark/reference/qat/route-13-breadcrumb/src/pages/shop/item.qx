@@ -1,0 +1,7 @@
+import { params } from '@qat/router'
+import { shop } from '../../shop.js'
+
+export default function Item() {
+  const p = params()
+  return <h1>{shop[p.cat]?.items[p.item] ?? 'No such item'}</h1>
+}

@@ -1,0 +1,10 @@
+import Links from '../components/links.qx'
+
+export default function Home() {
+  return (
+    <main>
+      <h1>Home</h1>
+      <Links />
+    </main>
+  )
+}

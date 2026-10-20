@@ -1,0 +1,10 @@
+export default function Home() {
+  let todos = load(() => fetch('/api/todos').then((r) => r.json()))
+  return (
+    <ul>
+      {for (const t of todos.data ?? [])}
+        <li key={t.id}><a data-testid={`todo-link-${t.id}`} href={`/todos/${t.id}`}>{t.title}</a></li>
+      {/for}
+    </ul>
+  )
+}

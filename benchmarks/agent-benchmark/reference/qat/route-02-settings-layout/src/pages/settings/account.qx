@@ -1,0 +1,10 @@
+export default function Account() {
+  let count = state(0)
+  return (
+    <h1>Account</h1>
+    <p>
+      On this page: <span data-testid="page-count">{count}</span>{' '}
+      <button data-testid="page-inc" on:click={() => count++}>+1</button>
+    </p>
+  )
+}

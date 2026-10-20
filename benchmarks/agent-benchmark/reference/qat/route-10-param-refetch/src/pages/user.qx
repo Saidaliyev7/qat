@@ -1,0 +1,14 @@
+type User = { id: number; name: string; role: string }
+
+export default function UserPage({ data }: { data: User }) {
+  return (
+    <main>
+      <h1>{data.name}</h1>
+      <p data-testid="role">{data.role}</p>
+      <nav>
+        {if (data.id > 1)}<a data-testid="prev" href={`/users/${data.id - 1}`}>Previous</a>{/if}{' '}
+        {if (data.id < 4)}<a data-testid="next" href={`/users/${data.id + 1}`}>Next</a>{/if}
+      </nav>
+    </main>
+  )
+}

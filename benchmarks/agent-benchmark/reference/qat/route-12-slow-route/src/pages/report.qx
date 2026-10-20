@@ -1,0 +1,17 @@
+type Deferred<T> = { loading?: boolean; value?: T; error?: unknown }
+
+export default function Report({ data }: { data: Deferred<{ message: string }> }) {
+  return (
+    <main>
+      <h1>Report</h1>
+      {if (data.loading)}
+        <p data-testid="loading">Loading…</p>
+      {else if (data.error)}
+        <p>Could not load the report.</p>
+      {else}
+        <p data-testid="report">{data.value?.message}</p>
+      {/if}
+      <a data-testid="home" href="/">Home</a>
+    </main>
+  )
+}

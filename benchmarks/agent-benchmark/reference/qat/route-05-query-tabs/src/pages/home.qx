@@ -1,0 +1,24 @@
+import { query } from '@qat/router'
+
+const tabs = [
+  { id: 'overview', name: 'Overview' },
+  { id: 'specs', name: 'Specs' },
+  { id: 'reviews', name: 'Reviews' },
+]
+
+export default function Home() {
+  const tab = query('tab', 'overview')
+  let current = derived(tabs.find((t) => t.id === tab) ?? tabs[0])
+  return (
+    <main>
+      <div role="tablist">
+        {for (const t of tabs)}
+          <button key={t.id} role="tab" data-testid={`tab-${t.id}`} aria-selected={String(t === current)} on:click={() => tab.set(t.id)}>
+            {t.name}
+          </button>
+        {/for}
+      </div>
+      <div role="tabpanel" data-testid="panel">{current.name}</div>
+    </main>
+  )
+}

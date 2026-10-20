@@ -1,0 +1,18 @@
+export default function Step({ data }: { data: number }) {
+  effect(() => {
+    document.title = `Step ${data} of 3`
+  })
+  return (
+    <main>
+      <h1>Step {data}</h1>
+      <label>
+        Note <input data-testid="note" />
+      </label>
+      <nav>
+        {if (data > 1)}<a data-testid="prev" href={`/guide/${data - 1}`}>Previous</a>{/if}{' '}
+        {if (data < 3)}<a data-testid="next" href={`/guide/${data + 1}`}>Next</a>{/if}{' '}
+        <button data-testid="back" on:click={() => history.back()}>Back</button>
+      </nav>
+    </main>
+  )
+}

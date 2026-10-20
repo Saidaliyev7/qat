@@ -1,0 +1,3 @@
+export default function Home() {
+  return <a data-testid="new-todo" href="/todos/new">New todo</a>
+}

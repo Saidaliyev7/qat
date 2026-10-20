@@ -1,0 +1,12 @@
+import { shop } from '../../shop.js'
+
+export default function Shop() {
+  return (
+    <h1>Shop</h1>
+    <ul>
+      {for (const [slug, c] of Object.entries(shop))}
+        <li key={slug}><a data-testid={`cat-${slug}`} href={`/shop/${slug}`}>{c.name}</a></li>
+      {/for}
+    </ul>
+  )
+}

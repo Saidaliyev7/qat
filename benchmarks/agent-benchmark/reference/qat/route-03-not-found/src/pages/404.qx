@@ -1,0 +1,9 @@
+export default function NotFound() {
+  return (
+    <main data-testid="page-404">
+      <h1>Not found</h1>
+      <p>Nothing at <code data-testid="missing-path">{location.pathname}</code>.</p>
+      <a data-testid="home" href="/">Home</a>
+    </main>
+  )
+}

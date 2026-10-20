@@ -1,0 +1,29 @@
+import { query } from '@qat/router'
+
+type Page = { items: { id: number; name: string }[]; page: number; pages: number }
+
+export default function Products() {
+  const page = query('page', 1)
+  const q = query('q', '')
+  // (query() signals are called here: a load's function does not unwrap them as markup does — reported)
+  let products = load<Page>(({ signal }) => fetch(`/api/products?page=${page()}&size=5&q=${encodeURIComponent(q())}`, { signal }).then((r) => r.json()))
+  const search = (text: string) => {
+    q.set(text)
+    page.set(1)
+  }
+  return (
+    <main>
+      <input data-testid="search" aria-label="Search" value={q} on:input={(e) => search(e.currentTarget.value)} />
+      <ul data-testid="products">
+        {for (const p of products.data?.items ?? [])}
+          <li key={p.id}>{p.name}</li>
+        {/for}
+      </ul>
+      <button data-testid="prev" disabled={page <= 1} on:click={() => page.set(page - 1)}>Previous</button>
+      {if (products.data)}
+        <span data-testid="page-info">Page {products.data.page} of {products.data.pages}</span>
+      {/if}
+      <button data-testid="next" disabled={!products.data || page >= products.data.pages} on:click={() => page.set(page + 1)}>Next</button>
+    </main>
+  )
+}

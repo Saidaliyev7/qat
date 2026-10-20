@@ -1,0 +1,6 @@
+import { params } from '@qat/router'
+
+export default function Member() {
+  const p = params()
+  return <h1>{p.name}</h1>
+}

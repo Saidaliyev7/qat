@@ -1,0 +1,25 @@
+export default function Settings() {
+  let count = state(0)
+  return (
+    <div class="settings">
+      <aside>
+        <nav>
+          <a data-testid="nav-profile" href="/settings/profile">Profile</a>
+          <a data-testid="nav-account" href="/settings/account">Account</a>
+        </nav>
+        <p>
+          Clicks: <span data-testid="sidebar-count">{count}</span>{' '}
+          <button data-testid="sidebar-inc" on:click={() => count++}>+1</button>
+        </p>
+      </aside>
+      <section>
+        <qat-outlet />
+      </section>
+    </div>
+  )
+}
+
+<style>
+.settings { display: grid; grid-template-columns: 12rem 1fr; gap: 1rem; }
+nav { display: flex; flex-direction: column; }
+</style>

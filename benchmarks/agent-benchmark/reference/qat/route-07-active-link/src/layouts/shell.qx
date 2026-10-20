@@ -1,0 +1,27 @@
+import routes from '../routes.js'
+
+const links = [
+  { id: 'home', href: '/', name: 'Home' },
+  { id: 'about', href: '/about', name: 'About' },
+  { id: 'team', href: '/team', name: 'Team' },
+] as const
+
+export default function Shell() {
+  let path = derived(routes.route().url.pathname)
+  const isCurrent = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(href + '/'))
+  return (
+    <nav>
+      {for (const l of links)}
+        <a key={l.id} data-testid={`nav-${l.id}`} href={l.href} class:active={isCurrent(l.href)} aria-current={isCurrent(l.href) ? 'page' : undefined}>{l.name}</a>
+      {/for}
+    </nav>
+    <main>
+      <qat-outlet />
+    </main>
+  )
+}
+
+<style>
+nav { display: flex; gap: 0.5rem; }
+.active { font-weight: bold; }
+</style>

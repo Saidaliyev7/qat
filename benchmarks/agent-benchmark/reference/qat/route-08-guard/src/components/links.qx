@@ -1,0 +1,8 @@
+export default function Links() {
+  return (
+    <nav>
+      <a data-testid="to-dashboard" href="/dashboard">Dashboard</a>{' '}
+      <a data-testid="to-login" href="/login">Login</a>
+    </nav>
+  )
+}
