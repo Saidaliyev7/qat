@@ -7,5 +7,6 @@ export default function Home() {
     <a href="#top">hash</a>
     <a href="/userz/7">typo</a>
     <a href={to.users.detail({})}>missing id</a>
+    <a href="/#reviews">a route with a fragment</a> <a href="/?page=2">and a query</a>
   </nav>
 }

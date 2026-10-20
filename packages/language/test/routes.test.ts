@@ -22,6 +22,7 @@ export default function Home() {
     <a href="#top">hash</a>
     <a href="/userz/7">typo</a>
     <a href={to.users.detail({})}>missing id</a>
+    <a href="/#reviews">a route with a fragment</a> <a href="/?page=2">and a query</a>
   </nav>
 }
 `,
@@ -32,7 +33,7 @@ for (const [f, s] of Object.entries(files)) writeFileSync(dir + f, s)
 const ds = (await checkAll(dir)).filter((d) => d.severity === 'error')
 describe('typed routes in qat check', () => {
   it('writes routes.d.ts next to routes.js', () => {
-    expect(readFileSync(dir + 'routes.d.ts', 'utf8')).toContain('href: `/` | `/users/${string}`')
+    expect(readFileSync(dir + 'routes.d.ts', 'utf8')).toContain('type RoutePath = `/` | `/users/${string}`')
   })
   it('reports exactly the bad link and the missing param', () => {
     expect(ds.map((d) => `${d.file}:${d.line}:${d.col} ${d.code}`)).toEqual(['pages/home.qx:8:8 TS2322', 'pages/home.qx:9:30 TS2345'])
