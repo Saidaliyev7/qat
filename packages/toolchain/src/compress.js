@@ -153,7 +153,9 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   }
 
   // federation: the shared packages, built once; qat.json
-  const boot = html && fed && Object.keys(fed.remotes).length
+  // (whenever the shared packages were left out of the bundle, the page needs the import map the
+  // boot builds: a shell with no remotes yet, as `qat init --shell` writes it, too)
+  const boot = html && fed && shared.length
   /** @type {Record<string, any>} */
   let sharedFiles = {}
   if (fed) {

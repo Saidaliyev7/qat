@@ -7,6 +7,7 @@ import { chromium } from 'playwright-core'
 import { afterAll, describe, expect, it } from 'vitest'
 import { compress } from '../src/compress.js'
 import { dev } from '../src/dev.js'
+import { preview } from '../src/preview.js'
 
 const bin = join(process.cwd(), 'packages/toolchain/bin/qat.js')
 const at = (name: string) => join(process.cwd(), 'packages/toolchain/test/.out', name)
@@ -89,4 +90,26 @@ describe('qat init', () => {
       expect(JSON.parse(readFileSync(join(at(name), 'package.json'), 'utf8')).dependencies['@qat/federate']).toBe(range)
     }
   })
+
+  it('a shell with no remotes yet builds a page that boots: the import map of its shared packages comes from the inline boot', async () => {
+    const shell = at('init-shell')
+    await compress({ root: shell, log: null })
+    const html = readFileSync(join(shell, 'dist/index.html'), 'utf8')
+    expect(html).toContain('__qatFederate.federate(')
+    expect(html).not.toMatch(/<script type="module" src=/) // (the boot imports the entry once the map is in)
+    expect(html).not.toContain('modulepreload')
+    const server = await preview({ root: shell, port: 0, log: null })
+    const browser = await chromium.launch({ channel: 'chrome' })
+    try {
+      const page = await browser.newPage()
+      const errors: string[] = []
+      page.on('pageerror', (e) => errors.push(e.message))
+      await page.goto(server.url + '/')
+      expect(await page.locator('h1').textContent()).toBe('init-shell')
+      expect(errors).toEqual([])
+    } finally {
+      await browser.close()
+      await server.close()
+    }
+  }, 30_000)
 })
