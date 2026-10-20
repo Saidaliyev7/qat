@@ -7,7 +7,7 @@ const map = (page) => page.evaluate(() => JSON.parse([...document.querySelectorA
 test('isolation: the Angular remote brings its own Angular; the shell has none', async ({ page }) => {
   await page.goto('/')
   const rating = page.locator('ngwidgets-rating')
-  await expect(rating.locator('.rating')).toHaveAttribute('data-angular', '21.2.25')
+  await expect(rating.locator('.rating')).toHaveAttribute('data-angular', '22.2.3')
   const m = await map(page)
   expect(Object.keys(m.imports).filter((k) => /angular|rxjs|zone/.test(k) && !k.startsWith('@qat/'))).toEqual([])
   expect(m.imports['ngwidgets/Rating']).toMatch(/^http:\/\/localhost:4304\/angular\/browser\/main-\w+\.js$/)

@@ -4,6 +4,9 @@
   "description": "form(schema) for Qat: native constraint validation, reactive values and errors, submit state.",
   "type": "module",
   "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
   "sideEffects": false,
   "exports": {
     ".": {

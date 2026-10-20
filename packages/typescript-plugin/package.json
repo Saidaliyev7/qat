@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "description": "TypeScript server plugin: .ts/.tsx files see .qx imports through their shadow TSX (editors' built-in TypeScript).",
   "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
   "main": "./dist/index.cjs",
   "files": [
     "dist"

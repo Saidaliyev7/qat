@@ -4,6 +4,9 @@
   "description": "The .qx compiler: extended JSX, blocks, macros and scoped styles to readable ESM.",
   "type": "module",
   "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

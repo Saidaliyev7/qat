@@ -4,6 +4,9 @@
   "description": "<Head> for Qat: reactive, deduplicated title, meta and link tags; the deepest mounted wins.",
   "type": "module",
   "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
   "sideEffects": false,
   "exports": {
     ".": {

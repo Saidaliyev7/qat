@@ -4,6 +4,9 @@
   "description": "Async data for Qat: `load()` with a shared keyed cache, stale-while-revalidate, dedupe, retry and optimistic mutate.",
   "type": "module",
   "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
   "sideEffects": false,
   "exports": {
     ".": {

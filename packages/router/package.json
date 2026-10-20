@@ -4,6 +4,9 @@
   "description": "The Qat router: nested layouts, route load with abort and parallel chains, keep, typed routes, prefetch, view transitions.",
   "type": "module",
   "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
   "sideEffects": false,
   "exports": {
     ".": {

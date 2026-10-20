@@ -4,6 +4,9 @@
   "description": "store() for Qat: a convention over signals with named batched actions, persist and devtools.",
   "type": "module",
   "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
   "sideEffects": false,
   "exports": {
     ".": {

@@ -10,6 +10,9 @@
     "./src/deep-collections.ts"
   ],
   "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
   "exports": {
     ".": {
       "types": "./types/index.d.ts",

@@ -4,6 +4,9 @@
   "description": "React remotes in a Qat shell: each exposed React component becomes a Custom Element (props ↔ properties and attributes, events ↔ CustomEvent); the remote ships its own React.",
   "type": "module",
   "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
   "sideEffects": false,
   "exports": {
     ".": {
