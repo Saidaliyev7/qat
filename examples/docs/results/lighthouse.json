@@ -1,5 +1,5 @@
 {
-  "date": "2026-10-20T13:20:49.443Z",
+  "date": "2026-10-20T13:29:11.297Z",
   "lighthouse": "13.5.0",
   "chrome": "Chrome/155.0.0.0",
   "profile": "Lighthouse default: mobile (Moto G Power emulation), simulated throttling (150 ms RTT, 1.6 Mbps, 4× CPU)",
@@ -18,11 +18,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -36,14 +36,15 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
-        "performance: first-contentful-paint (0.99)"
+        "performance: first-contentful-paint (0.99)",
+        "performance: largest-contentful-paint (0.99)"
       ]
     },
     {
@@ -54,11 +55,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -72,11 +73,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -90,11 +91,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -108,11 +109,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -126,11 +127,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -144,11 +145,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -162,11 +163,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -180,11 +181,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -198,11 +199,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -216,11 +217,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -234,11 +235,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -252,11 +253,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -270,14 +271,15 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
-        "LCP": "1.5 s",
+        "FCP": "1.3 s",
+        "LCP": "1.7 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.3 s"
       },
       "misses": [
-        "performance: first-contentful-paint (0.99)"
+        "performance: first-contentful-paint (0.98)",
+        "performance: largest-contentful-paint (0.99)"
       ]
     },
     {
@@ -288,11 +290,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -306,11 +308,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -324,11 +326,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -342,11 +344,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -360,11 +362,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -378,11 +380,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -396,11 +398,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -414,11 +416,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -450,11 +452,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -468,11 +470,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -486,11 +488,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -504,11 +506,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -522,11 +524,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -540,11 +542,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -558,11 +560,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -576,11 +578,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -594,11 +596,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -612,11 +614,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -630,11 +632,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -648,11 +650,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -666,11 +668,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
-        "LCP": "1.5 s",
+        "FCP": "1.2 s",
+        "LCP": "1.4 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -684,14 +686,15 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
-        "LCP": "1.5 s",
+        "FCP": "1.3 s",
+        "LCP": "1.7 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.3 s"
       },
       "misses": [
-        "performance: first-contentful-paint (0.99)"
+        "performance: first-contentful-paint (0.98)",
+        "performance: largest-contentful-paint (0.99)"
       ]
     },
     {
@@ -702,11 +705,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -720,11 +723,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -738,11 +741,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -756,11 +759,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -774,11 +777,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -792,11 +795,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -810,11 +813,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"
@@ -828,11 +831,11 @@
       "best-practices": 100,
       "seo": 100,
       "metrics": {
-        "FCP": "1.1 s",
+        "FCP": "1.2 s",
         "LCP": "1.5 s",
         "TBT": "0 ms",
         "CLS": "0",
-        "SI": "1.1 s"
+        "SI": "1.2 s"
       },
       "misses": [
         "performance: first-contentful-paint (0.99)"

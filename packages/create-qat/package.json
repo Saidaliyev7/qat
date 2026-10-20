@@ -1,6 +1,6 @@
 {
   "name": "create-qat",
-  "version": "0.9.0-next.0",
+  "version": "0.9.0-rc.1",
   "description": "npm create qat my-app: a new Qat app (qat init), with no global install.",
   "type": "module",
   "license": "MIT",

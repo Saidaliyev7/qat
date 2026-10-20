@@ -1,6 +1,6 @@
 {
   "name": "@qat/head",
-  "version": "0.9.0-next.0",
+  "version": "0.9.0-rc.1",
   "description": "<Head> for Qat: reactive, deduplicated title, meta and link tags; the deepest mounted wins.",
   "type": "module",
   "license": "MIT",

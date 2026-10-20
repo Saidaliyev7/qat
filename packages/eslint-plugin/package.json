@@ -1,6 +1,6 @@
 {
   "name": "@qat/eslint-plugin",
-  "version": "0.9.0-next.0",
+  "version": "0.9.0-rc.1",
   "description": "ESLint (flat config) plugin: the Qat compiler's own diagnostics and fix-its as one rule, qat/check, for .qx files and for .tsx/.jsx files that import qat.",
   "type": "module",
   "license": "MIT",

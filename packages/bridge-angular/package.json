@@ -1,6 +1,6 @@
 {
   "name": "@qat/bridge-angular",
-  "version": "0.9.0-next.0",
+  "version": "0.9.0-rc.1",
   "description": "Angular remotes in a Qat shell: each expose is Angular's own Custom Element (@angular/elements) behind the bridge contract (props ↔ properties and attributes, events ↔ CustomEvent); the remote ships its own Angular.",
   "type": "module",
   "license": "MIT",

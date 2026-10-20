@@ -1,6 +1,6 @@
 {
   "name": "@qat/store",
-  "version": "0.9.0-next.0",
+  "version": "0.9.0-rc.1",
   "description": "store() for Qat: a convention over signals with named batched actions, persist and devtools.",
   "type": "module",
   "license": "MIT",

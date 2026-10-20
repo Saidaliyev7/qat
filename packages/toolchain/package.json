@@ -1,6 +1,6 @@
 {
   "name": "@qat/toolchain",
-  "version": "0.9.0-next.0",
+  "version": "0.9.0-rc.1",
   "description": "The qat CLI: dev, compress, preview, check, init, federate, migrate, dts, lsp. Optional: sass-embedded (<style lang=\"scss\">), postcss (<style lang=\"postcss\">), tailwindcss (@apply in <style>).",
   "type": "module",
   "license": "MIT",
