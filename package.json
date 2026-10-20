@@ -121,7 +121,7 @@
       "name": "@qat/vitals",
       "path": "packages/vitals/dist/min/index.js",
       "import": "*",
-      "limit": "610 B",
+      "limit": "650 B",
       "gzip": true,
       "ignore": [
         "qat"

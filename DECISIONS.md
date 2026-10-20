@@ -1699,3 +1699,28 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **CI:** the `vsix` job in `ci.yml` (Linux, macOS) uploads the `.vsix` as the run's artifact.
     `vsix:test` installs the package in a clean VS Code and passes.
   - **Open:** Windows packaging is untested here.
+
+## 2026-10-20 · Phase 7a (source: the owner's Phase 7 message; qat-additions-prompt.md §6.2, §6.2.0, §6.2.1)
+
+- **D164 — `@qat/vitals` is ≤ 650 B (owner; the spec's 300 B cannot hold the four metrics).**
+  - **Measured:** 603 B gzip. The browser API names it cannot avoid (`largest-contentful-paint`,
+    `PerformanceObserver`, `durationThreshold`, `visibilitychange`, `sendBeacon`,
+    `hadRecentInput`, `interactionId`, …) take about 220–290 B by themselves.
+  - **API:** `vitals({ endpoint, router? })`. The endpoint must be same-origin; it is checked at
+    setup and there is no default. Nothing runs until `vitals()` is called.
+  - **Route:** keyed by the route *pattern*, read through the router's `route()` signal passed as
+    `router`. vitals imports no router and stays in layer 1. Without a router, the route is
+    `location.pathname` with numeric and UUID segments written as `:id`.
+  - **Metrics:** TTFB `responseStart`; LCP, the last candidate; CLS, the per-visit sum without
+    input-driven shifts (session windows would cost +46 B); INP, the slowest interaction. A visit
+    ends on a pattern change or when the page is hidden.
+  - **Payload v1:** `{ v: 1, route, TTFB?, LCP?, CLS?, INP? }`, one `text/plain` beacon per visit,
+    identifier-free, never retried. It is the data source for `qat budget` (Phase 8,
+    docs/vitals.md).
+  - **Tests:** examples/vitals-cases.
+- **D165 — The first-party total (D3, 15 kB) measures what a typical app ships (owner).**
+  - **Inside:** the core, router, store, load, form, head and federate.
+  - **Outside:** opt-in packages (`@qat/vitals`, and, as they land, `@qat/resume`,
+    `@qat/form/offline`, `@qat/router/speculate`). Each has its own size-limit budget and is
+    reported apart, as the bridges already are.
+  - **Measured:** 14,538 B with vitals outside (14,982 B with it inside).
