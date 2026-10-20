@@ -1,0 +1,19 @@
+export default function Search() {
+  let query = state("");
+  let results = state<string[]>([]);
+  let trimmed = derived(query.trim().toLowerCase());
+  watch(trimmed, (now, before) => {
+    if (now !== before) results = [];
+  });
+  effect(() => {
+    document.title = trimmed ? "Search: " + trimmed : "Search";
+  });
+  return (
+    <section>
+      <input type="search" bind:value={query} />
+      <p>
+        {results.length} results for “{trimmed}”
+      </p>
+    </section>
+  );
+}

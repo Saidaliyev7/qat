@@ -1,0 +1,10 @@
+export default function Legal() {
+  return (
+    <p>
+      By continuing you agree to our <a href="/terms">terms</a> and{" "}
+      <a href="/privacy">privacy policy</a>. Questions?{" "}
+      <strong>Write to us</strong> any time, we answer within <em>two</em>{" "}
+      working days.
+    </p>
+  );
+}

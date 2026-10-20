@@ -1,0 +1,16 @@
+import { Head } from "@qat/head";
+
+export default function Done() {
+  const order = JSON.parse(sessionStorage.getItem("order") ?? "null");
+  return (
+    <section class="done">
+      <Head>
+        <title>Thank you · Qat Shop</title>
+      </Head>
+      <h1>Thank you</h1>
+      <p class="order">
+        Order {order?.id} is on its way to {order?.email}.
+      </p>
+    </section>
+  );
+}

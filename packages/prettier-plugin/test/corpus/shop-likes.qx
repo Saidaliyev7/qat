@@ -1,0 +1,36 @@
+// A small counter (and the HMR matrix's subject, e2e/hmr.spec.js): state, an effect and a window
+// listener, each counted on `globalThis.__likes` so a test can see that a hot swap leaves exactly one.
+const stats = () =>
+  (globalThis.__likes ??= { mounts: 0, effects: 0, listeners: 0 });
+
+export default function Likes() {
+  let likes = state(0);
+  let label = state("Like");
+  mount(() => {
+    stats().mounts++;
+    const onResize = () => {};
+    stats().listeners++;
+    addEventListener("resize", onResize);
+    return () => (stats().listeners--, removeEventListener("resize", onResize));
+  });
+  effect(() => {
+    likes;
+    stats().effects++;
+    return () => stats().effects--;
+  });
+  return (
+    <p class="likes">
+      <button on:click={() => likes++}>{label}</button>{" "}
+      <span class="count">{likes}</span>
+    </p>
+  );
+}
+
+<style>
+.likes {
+  margin-top: 1rem;
+}
+.count {
+  font-weight: 600;
+}
+</style>

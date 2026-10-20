@@ -1,0 +1,13 @@
+import Feed from "./feed.qx";
+export default function Safe() {
+  return (
+    <main>
+      {try}
+        <Feed />
+      {catch (err, retry)}
+        <p>{err.message}</p>
+        <button on:click={retry}>Try again</button>
+      {/try}
+    </main>
+  );
+}

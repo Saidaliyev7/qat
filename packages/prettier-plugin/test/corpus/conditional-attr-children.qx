@@ -1,0 +1,20 @@
+export default function Link({
+  href,
+  external,
+}: {
+  href: string;
+  external?: boolean;
+}) {
+  return (
+    <a
+      href={href}
+      target={external ? "_blank" : undefined}
+      rel={external ? "noopener noreferrer" : undefined}
+    >
+      {if (external)}
+        <span class="sr-only">(opens in a new tab)</span>
+      {/if}
+      Visit
+    </a>
+  );
+}

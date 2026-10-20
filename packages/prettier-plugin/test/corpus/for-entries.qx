@@ -1,0 +1,15 @@
+export default function Ranking({
+  players,
+}: {
+  players: { name: string; score: number }[];
+}) {
+  return (
+    <ol>
+      {for (const [i, p] of entries(players))}
+        <li key={p.name}>
+          <span class="rank">#{i + 1}</span> {p.name}: {p.score}
+        </li>
+      {/for}
+    </ol>
+  );
+}

@@ -1,0 +1,12 @@
+import Chart from "./chart.qx";
+export default function Panel() {
+  return (
+    <div class="panel">
+      {try}
+        <Chart />
+      {catch (err)}
+        <p class="error">Chart failed: {err.message}</p>
+      {/try}
+    </div>
+  );
+}

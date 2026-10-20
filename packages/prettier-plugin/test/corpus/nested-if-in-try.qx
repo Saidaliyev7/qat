@@ -1,0 +1,20 @@
+import Profile from "./profile.qx";
+export default function Account({ user }: { user?: { name: string } }) {
+  return (
+    <div>
+      {try}
+        {if (user)}
+          <Profile name={user.name} />
+        {else}
+          <a href="/login">Sign in</a>
+        {/if}
+      {catch (err)}
+        {if (err.status === 401)}
+          <p>Session expired</p>
+        {else}
+          <p>{err.message}</p>
+        {/if}
+      {/try}
+    </div>
+  );
+}

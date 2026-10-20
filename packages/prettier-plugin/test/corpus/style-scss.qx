@@ -1,0 +1,29 @@
+export default function Nav({
+  links,
+}: {
+  links: { href: string; text: string }[];
+}) {
+  return (
+    <nav class="nav">
+      {for (const l of links)}
+        <a key={l.href} href={l.href}>
+          {l.text}
+        </a>
+      {/for}
+    </nav>
+  );
+}
+
+<style lang="scss">
+$gap: 0.5rem;
+.nav {
+  display: flex;
+  gap: $gap;
+  a {
+    color: inherit;
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+</style>

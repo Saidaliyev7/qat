@@ -1,0 +1,15 @@
+export default function Form() {
+  let sent = state(0);
+  const submit = () => sent++;
+  return (
+    <form
+      on:submit|prevent={submit}
+      on:keydown|stop={(e) => e.key === "Escape" && (sent = 0)}
+    >
+      <button on:click|once={() => console.log("first click")}>Send</button>
+      <div on:scroll|passive={() => {}} on:click|self|capture={() => {}}>
+        Sent {sent} times
+      </div>
+    </form>
+  );
+}

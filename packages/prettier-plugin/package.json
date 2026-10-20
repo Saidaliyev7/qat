@@ -1,0 +1,32 @@
+{
+  "name": "@qat/prettier-plugin",
+  "version": "0.0.0",
+  "description": "Prettier plugin for .qx files: blocks, directives and <style>, formatted like the rest of your code.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "node build.mjs && tsc -p tsconfig.json --emitDeclarationOnly"
+  },
+  "dependencies": {
+    "@qat/compiler": "workspace:*"
+  },
+  "peerDependencies": {
+    "prettier": "^3.9.10"
+  },
+  "devDependencies": {
+    "prettier": "3.9.10"
+  }
+}

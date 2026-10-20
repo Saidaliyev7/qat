@@ -1,0 +1,16 @@
+type Shape =
+  { kind: "circle"; r: number } | { kind: "rect"; w: number; h: number };
+export default function Area({ shape }: { shape: Shape }) {
+  return (
+    <p>
+      {switch (shape.kind)}
+        {case "circle"}
+          <span class="circle">Circle with radius {shape.r}</span>
+        {case "rect"}
+          <span class="rect">
+            Rectangle {shape.w} × {shape.h}
+          </span>
+      {/switch}
+    </p>
+  );
+}

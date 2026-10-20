@@ -1,0 +1,11 @@
+import Profile from "./profile.qx";
+import Login from "./login.qx";
+export default function Gate({ user }: { user?: string }) {
+  return (
+    {if (user)}
+      <Profile name={user} />
+    {else}
+      <Login />
+    {/if}
+  );
+}

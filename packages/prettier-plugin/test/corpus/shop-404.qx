@@ -1,0 +1,16 @@
+import { Head } from "@qat/head";
+import { to } from "../routes.js";
+
+export default function NotFound() {
+  return (
+    <section class="not-found">
+      <Head>
+        <title>Not found · Qat Shop</title>
+      </Head>
+      <h1>Page not found</h1>
+      <a class="btn" href={to.home()}>
+        Back to the shop
+      </a>
+    </section>
+  );
+}

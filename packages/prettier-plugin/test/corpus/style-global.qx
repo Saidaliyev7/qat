@@ -1,0 +1,16 @@
+export default function Layout({ children }: { children?: () => unknown }) {
+  return <div class="layout">{children}</div>;
+}
+
+<style>
+:global(html, body) {
+  margin: 0;
+  height: 100%;
+}
+.layout :global(.prose) p {
+  line-height: 1.6;
+}
+.layout {
+  min-height: 100vh;
+}
+</style>

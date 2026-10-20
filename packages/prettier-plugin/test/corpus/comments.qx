@@ -1,0 +1,24 @@
+// A component with comments in every place a comment can go.
+/** The label shown when there is nothing to show. */
+const EMPTY = "Nothing";
+
+export default function Commented({ items }: { items: string[] }) {
+  // the count is derived, never stored
+  let count = derived(items.length); // trailing comment
+  /* a block comment */
+  return (
+    <div>
+      {/* a JSX comment */}
+      {if (count)}
+        {/* inside a block */}
+        <ul>
+          {for (const item of items)}
+            <li>{item}</li>
+          {/for}
+        </ul>
+      {else}
+        {EMPTY}
+      {/if}
+    </div>
+  );
+}

@@ -1,0 +1,20 @@
+import { api } from "./api.js";
+export default function Users() {
+  let users = load(() => api.users(), { key: ["users"] });
+  return (
+    <div>
+      {if (users.loading)}
+        <p class="spinner">Loading…</p>
+      {else if (users.error)}
+        <p class="error">{users.error.message}</p>
+      {else}
+        <ul>
+          {for (const u of users.data ?? [])}
+            <li key={u.id}>{u.name}</li>
+          {/for}
+        </ul>
+      {/if}
+      <button on:click={() => users.reload()}>Reload</button>
+    </div>
+  );
+}

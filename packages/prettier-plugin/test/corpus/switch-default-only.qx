@@ -1,0 +1,10 @@
+export default function Fallback({ mode }: { mode: string }) {
+  return (
+    <section>
+      {switch (mode)}
+        {default}
+          <p>Nothing selected</p>
+      {/switch}
+    </section>
+  );
+}

@@ -1,0 +1,85 @@
+// A product: data from the route load (with its category from the layout's), reviews from a keyed
+// load shared with the list's badges and updated optimistically, a quantity kept with `keep`.
+import { Head } from "@qat/head";
+import { api } from "../../api.js";
+import { cart } from "../../stores/cart.js";
+import Tabs from "../../components/tabs.qx";
+
+type Product = { id: string; name: string; price: number; blurb: string };
+
+export default function Detail({
+  data,
+}: {
+  data: { product: Product; category?: { name: string } };
+}) {
+  const p = data.product;
+  let qty = state(1);
+  let tab = state("about");
+  let text = state("");
+  let reviews = load(() => api.reviews(p.id), { key: ["reviews", p.id] });
+  const post = () => {
+    const t = text;
+    text = "";
+    reviews
+      .mutate((list) => [...(list ?? []), { text: t }], api.addReview(p.id, t))
+      ?.catch(() => {});
+  };
+  return (
+    <article class="detail">
+      <Head>
+        <title>{p.name} · Qat Shop</title>
+        <meta name="description" content={p.blurb} />
+      </Head>
+      <h1>{p.name}</h1>
+      <p class="category">{data.category?.name}</p>
+      <p class="price">${p.price}</p>
+      <label>
+        Quantity <input class="qty" type="number" min="1" bind:value={qty} />
+      </label>
+      <button class="add" on:click={() => cart.add(p, qty)}>
+        Add to cart
+      </button>
+      <Tabs bind:value={tab} label="Product">
+        <Tabs.List>
+          <Tabs.Tab id="about">About</Tabs.Tab>
+          <Tabs.Tab id="reviews">Reviews</Tabs.Tab>
+        </Tabs.List>
+        <Tabs.Panel id="about">
+          <p class="blurb">{p.blurb}</p>
+        </Tabs.Panel>
+        <Tabs.Panel id="reviews">
+          {if (reviews.loading)}
+            <p>Loading reviews…</p>
+          {else}
+            <ul class="reviews">
+              {for (const r of reviews.data ?? [])}
+                <li>{r.text}</li>
+              {/for}
+            </ul>
+          {/if}
+          {if (reviews.error)}
+            <p class="error">Your review was not saved.</p>
+          {/if}
+          <form class="review" on:submit|prevent={post}>
+            <input
+              class="review-text"
+              bind:value={text}
+              placeholder="Write a review"
+            />
+            <button>Post</button>
+          </form>
+        </Tabs.Panel>
+      </Tabs>
+      <p class="tab-state">Showing {tab}</p>
+    </article>
+  );
+}
+
+<style>
+.detail h1 {
+  margin-bottom: 0;
+}
+.category {
+  color: var(--muted);
+}
+</style>

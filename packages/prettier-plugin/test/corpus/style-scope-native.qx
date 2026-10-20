@@ -1,0 +1,11 @@
+export default function Quote({ text }: { text: string }) {
+  return <blockquote class="quote">{text}</blockquote>;
+}
+
+<style scope="native">
+.quote {
+  font-style: italic;
+  border-left: 3px solid currentColor;
+  padding-left: 1rem;
+}
+</style>

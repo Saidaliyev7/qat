@@ -1,0 +1,31 @@
+type Group = {
+  name: string;
+  items: { id: number; kind: "a" | "b"; label: string }[];
+};
+export default function Groups({ groups }: { groups: Group[] }) {
+  return (
+    <div class="groups">
+      {for (const g of groups)}
+        <section key={g.name}>
+          <h2>{g.name}</h2>
+          {if (g.items.length)}
+            <ul>
+              {for (const item of g.items)}
+                <li key={item.id}>
+                  {switch (item.kind)}
+                    {case "a"}
+                      <b>{item.label}</b>
+                    {case "b"}
+                      <i>{item.label}</i>
+                  {/switch}
+                </li>
+              {/for}
+            </ul>
+          {else}
+            <p class="empty">No items</p>
+          {/if}
+        </section>
+      {/for}
+    </div>
+  );
+}

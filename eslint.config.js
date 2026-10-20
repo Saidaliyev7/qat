@@ -7,7 +7,7 @@ const LAYERS = [
   ['qat'],
   ['router', 'store', 'load', 'form'],
   ['federate'],
-  ['compiler', 'language', 'toolchain', 'typescript-plugin', 'vscode'],
+  ['compiler', 'language', 'toolchain', 'typescript-plugin', 'vscode', 'prettier-plugin'],
   ['bridge-react', 'bridge-angular', 'ui'],
 ]
 const spec = (pkg) => (pkg === 'qat' ? 'qat' : `@qat/${pkg}`)

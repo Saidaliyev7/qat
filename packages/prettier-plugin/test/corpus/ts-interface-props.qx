@@ -1,0 +1,23 @@
+export interface ButtonProps {
+  /** visual style */
+  variant?: "primary" | "secondary";
+  disabled?: boolean;
+  label: string;
+}
+
+export default function Button({
+  variant = "primary",
+  disabled = false,
+  label,
+}: ButtonProps) {
+  let emit = emits<{ press: MouseEvent }>();
+  return (
+    <button
+      class={"btn btn-" + variant}
+      disabled={disabled}
+      on:click={(e) => emit("press", e)}
+    >
+      {label}
+    </button>
+  );
+}

@@ -1,0 +1,69 @@
+// Checkout: form(schema) on native validation, with the shop's own messages.
+import { Head } from "@qat/head";
+import { form } from "@qat/form";
+import routes, { to } from "../routes.js";
+import { api } from "../api.js";
+import { cart } from "../stores/cart.js";
+
+export default function Checkout() {
+  let f = form({
+    email: {
+      type: "email",
+      required: true,
+      message: {
+        valueMissing: "Enter your email",
+        typeMismatch: "That is not an email address",
+      },
+    },
+    name: { required: true, minLength: 2, message: "Enter your name" },
+    zip: {
+      required: true,
+      pattern: /\d{5}/,
+      message: {
+        valueMissing: "Enter a ZIP code",
+        patternMismatch: "A ZIP code is 5 digits",
+      },
+    },
+  });
+  const place = async (values: { email: string }) => {
+    const order = await api.order(values, cart.items());
+    sessionStorage.setItem("order", JSON.stringify(order));
+    cart.clear();
+    await routes.navigate(to.done());
+  };
+  return (
+    <form class="checkout" novalidate on:submit={f.submit(place)}>
+      <Head>
+        <title>Checkout · Qat Shop</title>
+      </Head>
+      <h1>Checkout</h1>
+      <label>
+        Email <input ref={f.field("email")} />
+      </label>
+      {if (f.errors.email)}
+        <p class="error" data-for="email">
+          {f.errors.email}
+        </p>
+      {/if}
+      <label>
+        Name <input ref={f.field("name")} />
+      </label>
+      {if (f.errors.name)}
+        <p class="error" data-for="name">
+          {f.errors.name}
+        </p>
+      {/if}
+      <label>
+        ZIP <input ref={f.field("zip")} />
+      </label>
+      {if (f.errors.zip)}
+        <p class="error" data-for="zip">
+          {f.errors.zip}
+        </p>
+      {/if}
+      <button class="btn" type="submit" disabled={f.submitting}>
+        Place order
+      </button>
+    </form>
+  );
+}

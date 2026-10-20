@@ -1,0 +1,5 @@
+export default function AutoFocus() {
+  let input: HTMLInputElement | undefined;
+  mount(() => input?.focus());
+  return <input ref={input} type="search" />;
+}

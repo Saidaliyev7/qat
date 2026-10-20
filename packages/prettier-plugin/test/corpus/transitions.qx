@@ -1,0 +1,13 @@
+export default function Toast({ message }: { message: string }) {
+  let open = state(true);
+  return (
+    <div>
+      {if (open)}
+        <p class="toast" transition:fade on:click={() => (open = false)}>
+          {message}
+        </p>
+      {/if}
+      <aside transition:slide={{ duration: 300 }}>details</aside>
+    </div>
+  );
+}

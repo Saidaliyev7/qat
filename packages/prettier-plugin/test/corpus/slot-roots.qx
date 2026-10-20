@@ -1,0 +1,13 @@
+import Card from "./card.qx";
+export default function Usage() {
+  return (
+    <Card
+      header={(
+        <h2>Title</h2>
+        <small>Subtitle</small>
+      )}
+    >
+      <p>Body</p>
+    </Card>
+  );
+}

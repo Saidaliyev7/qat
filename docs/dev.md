@@ -227,3 +227,48 @@ Tailwind CSS v4 and unplugin-icons.
 - Preprocessing runs before scoping, so nesting and mixins are scoped like plain CSS.
 - `qat compress` finishes every stylesheet with Lightning CSS: minified, prefixed for the
   project's `browserslist`.
+
+## Formatting: Prettier
+
+`@qat/prettier-plugin` formats `.qx` files: the code and JSX through Prettier's own TypeScript
+printer (a `.qx` file looks like a `.tsx` file formatted with the same options), blocks indented like
+elements, `on:click|prevent`, `bind:`, `class:`, `style:`, `transition:` and `ref` kept as written,
+and the top-level `<style>` through Prettier's CSS printer (`lang="scss"` and `lang="less"` with
+theirs). Install it next to `prettier` and list it in your Prettier config (your tool's config, not
+Qat's):
+
+```json
+{ "plugins": ["@qat/prettier-plugin"] }
+```
+
+```jsx
+export default function Reviews({ reviews, onPost }) {
+  let text = state("");
+  const post = () => onPost(text);
+  return (
+    <section>
+      {if (reviews.loading)}
+        <p>Loading reviews…</p>
+      {else}
+        <ul class="reviews">
+          {for (const r of reviews.data ?? [])}
+            <li>{r.text}</li>
+          {/for}
+        </ul>
+      {/if}
+      <form on:submit|prevent={post}>
+        <input bind:value={text} />
+      </form>
+    </section>
+  );
+}
+
+<style>
+.reviews {
+  padding: 0;
+}
+</style>
+```
+
+Block heads are formatted on one line; a short block around text stays inline
+(`item{if (n !== 1)}s{/if}`). Details: [`packages/prettier-plugin/README.md`](../packages/prettier-plugin/README.md).

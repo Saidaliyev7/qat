@@ -1,0 +1,10 @@
+export default function Pairs({ map }: { map: Map<string, number> }) {
+  return (
+    <dl>
+      {for (const [key, value] of map)}
+        <dt>{key}</dt>
+        <dd>{value}</dd>
+      {/for}
+    </dl>
+  );
+}
