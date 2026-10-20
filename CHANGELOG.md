@@ -1,9 +1,38 @@
 # Changelog
 
 Every publishable package (`qat`, `@qat/*`, `create-qat`) is released with one version. The
-history below runs from Phase 1 to Phase 6a; each decision it mentions is in
+history below runs from Phase 1 to Phase 6c; each decision it mentions is in
 [DECISIONS.md](./DECISIONS.md) under its number. Numbers are measured and their sources are listed
 in [docs/why.md](./docs/why.md).
+
+## 0.9.0-rc.1 — launch polish (Phase 6c, not yet published)
+
+The first release candidate. It adds six fixes to 0.9.0-next.0, each with a test, and nothing
+else. The tarballs are built and checked locally; nothing is published (D116).
+
+- **`load(() => …)` reads signals as values** (D157). An imported signal, a `query()` signal or a
+  `state` read inside a load's function is unwrapped as in `derived`/`effect`, so
+  `load(() => api.user(id))` refetches when `id` changes and aborts the previous request. This
+  costs no runtime bytes.
+- **`reload()` shows that it is loading** (D158). `loading` is true for the whole reload, retries
+  included, and `pending()` counts it. The previous `data` stays visible; `reload({ clear: true })`
+  clears it.
+- **The router never leaves a rejection unhandled** (D156). A rejecting guard or route `load`
+  (also one that rejects before the page's module arrives) and a skipped view transition go to
+  `onError`, then `console.error`.
+- **Same-document `#hash` links are the browser's** (D156). Skip links and in-page anchors are no
+  longer intercepted, and a hash-only history step does not re-render. `href="/path#id"` to
+  another route is still routed and scrolls to the id.
+- **Route changes are announced** (D159). A visually hidden `aria-live="polite"` region reads the
+  new page's title after each navigation. Focus still moves to the page.
+- **`qat check` is clean on the examples, and CI keeps it so** (D160). There were two rule fixes:
+  block heads keep their signal unwraps in the type-check shadow, and `spellcheck`, `draggable`
+  and `translate` accept their keyword values.
+
+**Sizes:**
+- `@qat/router` is 2,864 B. Its budget was raised to 2.9 kB for the three router fixes (D156).
+- `@qat/load` is 1,182 B (from 1,153 B).
+- The other runtime packages are unchanged.
 
 ## 0.9.0-next.0 — first prerelease (not yet published)
 

@@ -334,7 +334,9 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
   const view = (() => {
     const off = new AbortController()
     const o = { signal: off.signal }
-    live = document.body.appendChild(template('<p aria-live=polite style=position:fixed;clip:rect(0,0,0,0)>')())
+    live = document.body.appendChild(template('<p aria-live=polite>')())
+    // (through the CSSOM, not a style attribute: a strict CSP allows it)
+    ;(live as HTMLElement).style.cssText = 'position:fixed;clip:rect(0,0,0,0)'
     history.scrollRestoration = 'manual'
     addEventListener('click', link, o)
     addEventListener('mouseover', link, o)

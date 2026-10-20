@@ -4,7 +4,8 @@ import { expect, test } from '@playwright/test'
 
 test('the skip link reaches #main with the keyboard only', async ({ page }) => {
   await page.goto('/reactivity')
-  // (the app has replaced the prerendered copy)
+  // (the app has replaced the prerendered copy: the copy alone matches the check below)
+  await page.waitForLoadState('networkidle')
   await page.waitForFunction(() => document.querySelectorAll('#app > header.top').length === 1 && document.querySelectorAll('h1').length === 1 && !!document.querySelector('#app main'))
   await page.evaluate(() => (globalThis.__before = document.querySelector('main h1')))
   await page.keyboard.press('Tab')
