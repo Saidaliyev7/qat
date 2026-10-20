@@ -119,6 +119,20 @@
       "path": "scripts/size/first-party.js",
       "limit": "15 kB",
       "gzip": true
+    },
+    {
+      "name": "@qat/bridge-react (shell side)",
+      "path": "packages/bridge-react/dist/min/index.js",
+      "import": "*",
+      "limit": "1 kB",
+      "gzip": true
+    },
+    {
+      "name": "@qat/bridge-react/remote",
+      "path": "packages/bridge-react/dist/min/remote.js",
+      "import": "*",
+      "limit": "300 B",
+      "gzip": true
     }
   ]
 }

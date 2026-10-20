@@ -816,3 +816,22 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
 - **D92 — Fix found on the way:** CSS of lazy chunks was not in `manifest.json` (and the entry's
   inlined CSS was also written as a file); both fixed with tests. The shop gained a small `Likes`
   counter on the home page (the HMR matrix's subject).
+
+## 2026-10-20 · Owner review of Phase 4 (source: project owner, "Phase 4 accepted")
+
+- **D60–D92 approved.**
+- **D93 — `@qat/bridge-react` budgets:** shell side ≤ 1 kB, remote side ≤ 300 B (size-limit).
+  `bridge-angular` gets the same budgets.
+- **D94 — The compiler stays TypeScript for v1; no Rust port.** Measured: bundling already runs in
+  Rust (Rolldown); the TS compiler builds 10k lines in 0.35–0.5 s and starts `qat dev` in 15 ms,
+  inside the Rust-phase targets. A port would add 15–20k LOC, a second implementation to keep in
+  sync, and weeks before launch, for no measured gain. Rust is reserved for hot spots proven by
+  the Phase 5 scale tests (ported alone, via napi, and only if profiling shows the compiler rather
+  than I/O). The in-browser playground runs the TS compiler directly (no WASM). Messaging: "Rust
+  bundler, TypeScript compiler". This replaces CLAUDE.md §9's Phase 5 plan and §12 Phase 5.
+- **D95 — HMR known limits** (documented in docs/dev.md): the dev import map cannot remap a newer
+  remote `qat` minor; the override token is a switch, not a secret (staging builds only). The
+  hidden kept page showing its previous version is fixed in Phase 5.
+- **D96 — The benchmark is re-run at the end of every phase**, even when the core is unchanged.
+- **Spec gap, still open:** the owner says `qat-main-prompt.md` is in the repository root; it is
+  not on disk (checked 2026-10-20). §12 Phase 6 and the Phase 7–12 roadmap are to be read from it.
