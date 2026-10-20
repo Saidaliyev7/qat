@@ -1793,3 +1793,49 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **`static()`:** cannot be an API name, since `static` is reserved in strict mode. The
     §6.2.0 rule about it is dormant until Phase 10b names that feature.
   - **Typed `href`s** may add `?…` or `#…` to a route path.
+- **D170 — The core is trimmed to the app at build time (§6.2). Its units are modules plus
+  build-time flags.**
+  - **The units:** `dom.ts` is a barrel over `template`, `bind` (attr/prop/class/style), `events`,
+    `content`, `branch`, `list` + `lis`, `render` and `selector`. Algorithms inside a kept module
+    are gated by `__QAT_*__` flags (`src/flags.ts`); `packages/qat/units.json` is the catalogue.
+  - **The builds:** `dist/` and `dist/min/` set every flag to its full value; `dist/units/` leaves
+    them free.
+  - **compress:** a scan pass reads every compiled module's runtime calls (and the arguments that
+    pick an algorithm: `on`'s type and options, `list`'s key and index, `template`'s svg); then
+    the build resolves `qat*` to `dist/units/` with those flags. What the reader cannot follow (a
+    namespace import, a runtime function passed as a value, a computed event type) keeps everything
+    it could reach. `dist/core.json` and `--analyze` show which units were kept and why;
+    `--full-core` turns trimming off. Dev always loads the full core.
+  - **Rejected:** a generated entry alone (it cannot remove algorithms inside kept functions),
+    side-effect registration (it costs bytes in the full core), and shipping `src` (it loses
+    property mangling, ≈ +200 B).
+  - **Sizes:** full core 4,138 → 4,136 B, qat package 6,468 → 6,456 B (the event handlers share
+    one `handle()`).
+  - **Trimmed** (Rolldown, full core 4,060 B by that method):
+
+    | app | trimmed core |
+    |---|---|
+    | static landing page | 1,572 B (target ≤ 2 kB) |
+    | router-cases | 2,080 B |
+    | plugins | 2,179 B |
+    | benchmark | 3,105 B |
+    | ui-gallery | 3,316 B |
+    | shop | 3,650 B |
+    | docs | 3,739 B |
+    | federation shell | 3,765 B |
+
+  - **The shop target (owner):** 3.5 kB becomes 3.65 kB. Its keyed `{for}` keeps the LIS (main
+    §3); dropping the LIS and the fast paths would have reached 3.46 kB at the cost of row moves
+    and the swap/clear fast paths.
+  - **Federation:** `qat federate` writes `uses: [...]` into `qat.json`. A shell trims by the union
+    of its remotes' uses, read at build time; an unreadable remote means the full core. A remote's
+    own shared copy is always full. `checkUnits()` in the inline boot turns a remote that uses a
+    unit the shell trimmed into a `QatFederationError` naming both, before the app starts.
+  - **Tests:** every example's Playwright suite passes on its trimmed build
+    (`scripts/e2e-trimmed.mjs`), and the benchmark apps ship the trimmed core. Rows 03 and 07 read
+    over at 5 runs; at 15–90 runs they are noise (trimmed 1.001 vs full 0.996).
+  - **Open:**
+    - user Rollup plugins run twice (scan pass and build);
+    - export-level units are never trimmed from shared federation copies;
+    - compress (Rolldown) and size-limit (esbuild) measure the core differently (4,060 vs
+      4,136 B).
