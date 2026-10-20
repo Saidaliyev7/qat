@@ -118,6 +118,16 @@
       ]
     },
     {
+      "name": "@qat/vitals",
+      "path": "packages/vitals/dist/min/index.js",
+      "import": "*",
+      "limit": "610 B",
+      "gzip": true,
+      "ignore": [
+        "qat"
+      ]
+    },
+    {
       "name": "all first-party runtime packages (D3)",
       "path": "scripts/size/first-party.js",
       "limit": "15 kB",

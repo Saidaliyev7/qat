@@ -260,6 +260,7 @@ try {
     '@qat/load': ['createLoad', 'pending'],
     '@qat/form': ['form'],
     '@qat/head': ['Head'],
+    '@qat/vitals': ['vitals'],
     '@qat/federate': ['federate', 'remote'],
     '@qat/bridge-react': ['define', 'tagOf'],
     '@qat/bridge-react/island': ['island'],

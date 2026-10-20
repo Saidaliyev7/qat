@@ -5,7 +5,7 @@ import tseslint from 'typescript-eslint'
 
 const LAYERS = [
   ['qat'],
-  ['router', 'store', 'load', 'form'],
+  ['router', 'store', 'load', 'form', 'vitals'],
   ['federate'],
   ['compiler', 'language', 'toolchain', 'typescript-plugin', 'vscode', 'prettier-plugin', 'eslint-plugin', 'create-qat'],
   ['bridge-react', 'bridge-angular', 'ui'],
