@@ -52,6 +52,44 @@ qat compress --out build --mode staging
 
 builds into `build/` with `.env.staging`.
 
+## The core, trimmed to the app
+
+The runtime core is a set of units — the `{for}` reconciler, `{if}`/`{switch}`, the delegated
+event table, each binder, SVG templates, `transition:` leave hooks, `{try}` routing — and
+`qat compress` ships only the ones your app uses. The compiled modules are standard ESM calling
+the public runtime API, so a first pass reads every call (`.qx`, `.tsx`, plain `.js`/`.ts` and
+packages alike) with the arguments that pick an algorithm: `on:`'s event type and modifiers, a
+`{for}`'s `key` and index, an `<svg>` template, `render(…, { onError })`. The build then takes the
+core from `qat/dist/units/` with the units it does not need folded away. Nothing is configured,
+and nothing changes in the compiled code: an algorithm the app uses is the same code as in the
+full core. Anything the reader cannot follow — `import * as q from 'qat'`, a runtime function
+passed around as a value, an event type that is not a literal — keeps everything it could reach.
+`qat dev` always loads the full core.
+
+A static landing page ships 1.6 kB of core; the shop 3.6 kB; the full core is 4.1 kB.
+`--analyze` lists every unit, kept or removed, and why — the syntax, file and line that needed it:
+
+```
+core units — core 3.65 kB gzip (the full core: 4.06 kB)
+  kept     core              every app: signals, effects, ownership, components, templates, `{expr}` content, render()
+  removed  svg               nothing uses an SVG template (`<svg>` root)
+  kept     attr              href={…} at src/layouts/shell.qx:15:26 (+18 more)
+  kept     class             class:selected at src/components/tabs.qx:66:7
+  removed  style             nothing uses `style:prop={…}` / `style={{…}}`
+  kept     events.delegated  on:input at src/pages/products/list.qx:20:105 (+10 more) — table: click, input, keydown
+  kept     events.direct     on:submit at src/pages/products/detail.qx:45:32 (+1 more)
+  kept     list              {for} at src/layouts/catalog.qx:13:11 (+6 more)
+  kept     list.key          {for} with key={…} at src/pages/products/list.qx:24:9 (+1 more)
+  removed  list.index        nothing uses `{for}` with an index (`entries()`)
+  removed  transition        nothing uses `transition:`
+  removed  boundary          nothing uses `{try}…{catch}` or `render(…, { onError })`
+  …
+```
+
+The same, as data, is `dist/core.json`. `qat compress --full-core` ships the whole core. In a
+federation the shell's core serves its remotes too, so it keeps the union of every party's units
+(each `qat.json` declares its `uses`): see [federation](federation.md#core-trimming).
+
 ## Security: SRI, a CSP, the audit
 
 Every build also writes:

@@ -61,9 +61,10 @@ export const isShared = (/** @type {any} */ packages, /** @type {string} */ id) 
  * Build the shared packages, each entry as its own module (other shared specifiers stay imports),
  * into <out>/assets/shared/. Returns the manifest's `shared`: { name: { version, imports } }.
  */
-export async function buildShared(/** @type {string} */ root, /** @type {any} */ packages, /** @type {any} */ outDir, { minify = true } = {}) {
+export async function buildShared(/** @type {string} */ root, /** @type {any} */ packages, /** @type {any} */ outDir, /** @type {{ minify?: boolean, units?: { cat: import('./units.js').Catalogue, trim: import('./units.js').Trim | null } | null }} */ { minify = true, units = null } = {}) {
   if (!packages.length) return {}
   const { rolldown } = await import('rolldown')
+  const { fullDefine, trimmedOf } = await import('./units.js')
   /** @type {Record<string, any>} */
   const input = {}
   /** @type {Record<string, any>} */
@@ -71,7 +72,8 @@ export async function buildShared(/** @type {string} */ root, /** @type {any} */
   for (const p of packages)
     for (const [spec, file] of Object.entries(p.entries)) {
       const key = spec.replace(/^@/, '').replace(/[^\w]+/g, '-')
-      input[key] = file
+      // (qat from dist/units, its unit flags defined: the shell's trimmed core, or the full one)
+      input[key] = (p.name === 'qat' && units?.cat.exports[spec]) || file
       specOf[key] = spec
     }
   const bundle = await rolldown({
@@ -80,7 +82,7 @@ export async function buildShared(/** @type {string} */ root, /** @type {any} */
     platform: 'browser',
     // a shared module imports the other shared ones by name (one instance each on the page)
     external: (id, importer) => !!importer && !id.startsWith('.') && !id.startsWith('/') && isShared(packages, id),
-    transform: { define: { 'import.meta.env.DEV': 'false' } },
+    transform: { define: { ...(units ? (units.trim ? units.trim.define : fullDefine(units.cat)) : {}), 'import.meta.env.DEV': 'false' } },
     preserveEntrySignatures: 'strict',
     logLevel: 'silent',
   })
@@ -92,10 +94,58 @@ export async function buildShared(/** @type {string} */ root, /** @type {any} */
     if (c.type === 'chunk' && c.isEntry) {
       const spec = specOf[c.name]
       const p = packages.find((/** @type {any} */ x) => spec === x.name || spec.startsWith(x.name + '/'))
-      shared[p.name] ??= { version: p.version, imports: {}, ...(p.singleton ? {} : { singleton: false }) }
+      // a trimmed core names the units it left out (the boot refuses a remote that uses one)
+      const trimmed = p.name === 'qat' && units?.trim ? { trimmed: trimmedOf(units.cat, units.trim), ...(units.trim.events ? { events: units.trim.events } : {}) } : {}
+      shared[p.name] ??= { version: p.version, imports: {}, ...(p.singleton ? {} : { singleton: false }), ...trimmed }
       shared[p.name].imports[spec] = 'assets/shared/' + c.fileName
     }
   return shared
+}
+
+/**
+ * Core trimming in a federated build: what the shared packages (all their entries, as built for
+ * the page) use of the runtime.
+ * @returns {Promise<import('./units.js').Finding[]>}
+ */
+export async function scanShared(/** @type {string} */ root, /** @type {any[]} */ packages, /** @type {import('./units.js').Catalogue} */ cat) {
+  const { rolldown } = await import('rolldown')
+  const { trimPlugins } = await import('./units.js')
+  const units = trimPlugins(cat, root)
+  /** @type {Record<string, string>} */
+  const input = {}
+  for (const p of packages) if (p.name !== 'qat') for (const [spec, file] of Object.entries(p.entries)) input[spec.replace(/^@/, '').replace(/[^\w]+/g, '-')] = /** @type {string} */ (file)
+  if (!Object.keys(input).length) return []
+  const b = await rolldown({ input, cwd: root, platform: 'browser', plugins: [units.scan], external: (id, importer) => !!importer && !id.startsWith('.') && !id.startsWith('/') && isShared(packages, id), logLevel: 'silent' })
+  await b.generate({ format: 'esm' })
+  await b.close()
+  return units.findings
+}
+
+/**
+ * A shell's remotes' declared `uses` (their qat.json, read at build time). A remote that cannot be
+ * read, or whose qat.json predates `uses`, is `missing`: the shell then keeps the full core.
+ * @returns {Promise<{ uses: Record<string, string[]>, missing: string[] }>}
+ */
+export async function remoteUses(/** @type {Record<string, string>} */ remotes) {
+  /** @type {Record<string, string[]>} */
+  const uses = {}
+  /** @type {string[]} */
+  const missing = []
+  await Promise.all(
+    Object.entries(remotes).map(async ([name, url]) => {
+      try {
+        const r = await fetch(new URL(String(url)), { signal: AbortSignal.timeout(3000) })
+        if (!r.ok) throw Error(String(r.status))
+        const m = await r.json()
+        if ((m.framework ?? 'qat') !== 'qat') return // (shares no qat: its bridge is a shared package of the shell)
+        if (!Array.isArray(m.uses)) throw Error('no `uses` in its qat.json')
+        uses[name] = m.uses
+      } catch (e) {
+        missing.push(`remote ${name} (${url}): ${/** @type {any} */ (e)?.message ?? e}`)
+      }
+    }),
+  )
+  return { uses, missing }
 }
 
 /** the boot code of @qat/federate as a classic script (it runs before any module) */
@@ -112,14 +162,15 @@ export async function bootCode(/** @type {string} */ root, { env = null } = {}) 
 
 /**
  * index.html of a federated shell: the boot inline in place of the entry's module script; it
- * imports the entry once the import map is in. A boot error (QatFederationError) is shown on the
- * page: the app is not started in an inconsistent state.
+ * imports the entry once the import map is in, after checking the remotes' units against a trimmed
+ * core. A boot error (QatFederationError) is shown on the page: the app is not started in an
+ * inconsistent state.
  */
 export function bootHTML(/** @type {string} */ html, /** @type {any} */ { code, options, entries }) {
   const scripts = [...html.matchAll(/<script\b[^>]*type=["']module["'][^>]*src=["']([^"']+)["'][^>]*><\/script>\s*/gi)]
   // in document order, one after the other (the dev client first: packages look for it)
   const imports = (entries ?? scripts.map((m) => m[1])).reduce((/** @type {any} */ chain, /** @type {any} */ src) => `${chain}.then(function(){return import(${JSON.stringify(src)})})`, '.then(function(){if(globalThis.__qat_env_error)throw globalThis.__qat_env_error})') // (a runtime env error stops the boot)
-  const boot = `<script>${code}\n__qatFederate.federate(${JSON.stringify(options)})${imports}.catch(function(e){console.error(e);document.body.insertAdjacentHTML('afterbegin','<pre data-qat-federation-error style="color:#b00;white-space:pre-wrap">'+String(e&&e.message||e).replace(/</g,'&lt;')+'</pre>')})</script>`
+  const boot = `<script>${code}\n(function(o){return __qatFederate.federate(o).then(function(r){__qatFederate.checkUnits&&__qatFederate.checkUnits(o.shared,r)})})(${JSON.stringify(options)})${imports}.catch(function(e){console.error(e);document.body.insertAdjacentHTML('afterbegin','<pre data-qat-federation-error style="color:#b00;white-space:pre-wrap">'+String(e&&e.message||e).replace(/</g,'&lt;')+'</pre>')})</script>`
   for (const m of scripts) html = html.replace(m[0], '')
   return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, boot + '\n</head>') : boot + html
 }
@@ -135,8 +186,9 @@ export function devManifest(/** @type {string} */ root, /** @type {any} */ cfg, 
 }
 
 /** qat.json */
-export function manifest(/** @type {any} */ cfg, /** @type {any} */ { exposes, shared }) {
-  return { name: cfg.name, framework: cfg.framework, exposes, shared: cfg.framework === 'qat' ? shared : {}, ...(cfg.env?.length && !Object.keys(cfg.remotes ?? {}).length ? { env: cfg.env } : {}) }
+export function manifest(/** @type {any} */ cfg, /** @type {any} */ { exposes, shared, uses }) {
+  // `uses`: the runtime units this party's code needs (core trimming: a shell's core keeps the union)
+  return { name: cfg.name, framework: cfg.framework, exposes, shared: cfg.framework === 'qat' ? shared : {}, ...(cfg.framework === 'qat' && uses ? { uses } : {}), ...(cfg.env?.length && !Object.keys(cfg.remotes ?? {}).length ? { env: cfg.env } : {}) }
 }
 
 /**

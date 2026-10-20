@@ -36,6 +36,8 @@ export interface CompressOptions {
   mode?: string
   sourcemap?: boolean | 'hidden'
   analyze?: boolean
+  /** keep the whole runtime core (no core trimming) */
+  fullCore?: boolean
   log?: Log
 }
 export interface ChunkRow {
@@ -54,6 +56,8 @@ export interface CompressResult {
   outDir: string
   /** each route's initial JavaScript (gzip) and its budget (D133) */
   routes?: { path: string; gzip: number; budget: number | null; files: string[] }[]
+  /** core trimming: the units kept and removed, the delegated event types, what the app `uses`, the core's gzip size trimmed and full (`note`: why it was not trimmed) */
+  core?: { units: string[]; removed: string[]; events: string[] | null; uses: string[]; gzip: number; full: number; note: string | null } | null
 }
 
 export interface PreviewOptions {
