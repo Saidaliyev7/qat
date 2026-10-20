@@ -300,13 +300,15 @@ Secondary entry points (`qat/deep`, `qat/props`, …) are specified in `qat-addi
 
 ### Post-launch roadmap (do not start before Phase 6 ships)
 
-**Phase 7 — Render modes.** Per-route `mode: 'client' | 'server' | 'static' | 'island'` via the renderer interface; string renderer; Declarative Shadow DOM where shadow is opted in; **resume** instead of hydrate (serialize signal state only, never re-create DOM); `qat compress --static` for full SSG; deploy adapters (node, edge, static).
+**Phase 7 — Render modes.** Per-route `mode: 'client' | 'server' | 'static' | 'island'` via the renderer interface; string renderer; Declarative Shadow DOM where shadow is opted in; **resume** instead of hydrate (serialize signal state only, never re-create DOM); `qat compress --static` for full SSG; deploy adapters (node, edge, static); library mode, `import.meta.glob`, worker/server targets; the bundler layer of `qat-additions-prompt.md` §6.2.1 (exact per-route sets, module-level content hashing, incremental `compress`, semantic shaking, audience and locale mechanisms, build regression gate, deterministic and provable output, production chunk view in dev).
 
 **Phase 8 — Devtools.** Browser extension: signal graph with live updates, "which effect touched this node", store time-travel and action log, `load` cache inspector, federation map (remotes, versions, scopes), route table with chunk sizes.
 
 **Phase 9 — Ecosystem.** `qat/ui` complete (dialog, menu, combobox, listbox, tabs, table, date, toast; headless, a11y-tested) installed by copy via `qat add`; `qat/i18n` (compile-time message extraction, ICU); `packages/tanstack-query` adapter; `qat/test` utilities (render, fire, waitFor); starter templates (`qat init --template admin | shop | docs`).
 
 **Phase 10 — Bridges and migration.** `bridge-angular`, `bridge-vue`; `qat migrate` for Angular (components → `.qx`, services → `store()`/`provide`, RxJS → `load`/signals with `// TODO:qat` on streams); federation `framework: 'angular' | 'vue'` manifests.
+
+**Phase 10b — Optimization layer.** `static()` build-time evaluation, cold signals (memory for `keep`/large stores), profile-guided build from local UAT/dev profiles only, `check --suggest`; core trimming and speculative navigation land earlier in Phase 7. Full spec in `qat-additions-prompt.md` §6.2 and §6.5. Nothing here collects user data; any profile is the project's own.
 
 **Phase 11 — Governance.** RFC process in-repo, release channels (`next`, `stable`), semver with Changesets, docs site with versioning, Discord/discussions, flagship production case study with real numbers (traffic, bundle, Lighthouse, device distribution).
 
