@@ -50,4 +50,4 @@ export function page(template: string, p: PageParts): [string, string] {
   return [`${head}<script type="qat/state" id="qat-state">${p.state}</script>${scripts.join('')}`, tail]
 }
 
-export const dataChunk = (id: string | number, json: string) => `<script type="qat/data" id="qat-d${id}">${json}</script>`
+export const dataChunk = (id: string | number, json: string) => `<script type="qat/data" for="${id}" id="qat-d${id}">${json}</script>`

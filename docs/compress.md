@@ -53,6 +53,14 @@ qat compress --out build --mode staging
 
 builds into `build/` with `.env.staging`.
 
+## Server-rendered routes
+
+When a route's `page()` sets a `mode` other than `'client'`, `compress` also writes `dist/server/`:
+`entry.mjs` (a `(request) => Promise<Response>` handler, and a server when run with
+`node dist/server/entry.mjs`), the pages of `'static'` routes rendered at build, and their
+`'static'` load values. The browser build resumes those pages instead of rendering them, and
+`qat preview` serves the build through `entry.mjs`. See [server rendering](server.md).
+
 ## The core, trimmed to the app
 
 The runtime core is a set of units — the `{for}` reconciler, `{if}`/`{switch}`, the delegated

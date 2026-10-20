@@ -209,6 +209,13 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   pool = createCompilePool({ files: countComponents(root) })
   const actual = server.address().port
   log?.(`qat dev on ${scheme}://localhost:${actual} (${ready.toFixed(0)} ms${https ? ', HTTP/2' : ''})`)
+  // routes with `mode` other than 'client' render in the browser here: the same app, without the
+  // server's first paint (Phase 7; `qat compress && qat preview` serves them server-rendered)
+  if (log)
+    import('./server-build.js')
+      .then((s) => s.needsServer(root))
+      .then((s) => s && log(`  server-rendered routes run client-side in qat dev; qat compress && qat preview renders them on the server`))
+      .catch(() => {})
   // --shell: the real shell, with this remote pointed at this server (the shell must accept overrides)
   let shellURL = null
   if (shell) {

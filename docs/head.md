@@ -23,4 +23,5 @@ export default function Product({ data }) {
   the most recently mounted `<Head>` wins — a page's over its layout's — and unmounting restores the
   previous one, or the page's own from `index.html`.
 - A `<Head>` inside a hidden `keep` page drops out until the page is shown again.
-- `head` (exported) lists the mounted heads, for a future string renderer to serialize.
+- On a server-rendered route the winners are written into `<head>`, and the browser's `<Head>`
+  takes them over when the page resumes ([server rendering](server.md)).

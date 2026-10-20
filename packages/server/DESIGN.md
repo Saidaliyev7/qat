@@ -53,8 +53,8 @@ positional id (creation order in the pass) and its fn is wrapped to record its s
 
 | `cache` | server | client on resume |
 |---|---|---|
-| none | run per request, never shared; streamed if still pending | value seeded, no fetch |
-| `'user'` | not run: the skeleton (`loading`) is rendered, so the HTML holds nothing private | runs normally |
+| none / `'user'` | run per request, never shared; streamed if still pending | value seeded, no fetch |
+| `'user'` on a `'static'` route | not run (a build has no user): the skeleton (`loading`) is rendered | runs normally |
 | `'static'` | run once (at build for prerendered URLs, else first request), kept forever | value seeded, no fetch |
 | `'5m'`, `'30s'`, … | fresh within the duration; after it the stale value is served and revalidated in the background | value seeded |
 | `then: 'user'` | the public (`cache`) value is rendered | seeded, then fetched; only its own nodes update |
@@ -71,7 +71,7 @@ winners marked `data-qat-head`, the chain's CSS and modulepreloads, the event-qu
 body with the app, `<script type="qat/state">` (route data, settled loads, the chain's module
 indices, the ids of pending loads — their markers) and the module scripts with `async` (so they run
 before the stream ends). Every load still pending renders its skeleton. Each settles into
-`<script type="qat/data" for="id">[data, error]</script>`, appended in completion order; the
+`<script type="qat/data" for="<id>" id="qat-d<id>">[data] or [null, error]</script>`, appended in completion order; the
 resume runtime resolves the waiting signal when the chunk is parsed. `stream: 'critical'` loads
 block chunk 1: the pass is run, the critical loads awaited, and the pass run again with their
 values (other loads keep their first-pass request: same ids).
@@ -94,11 +94,14 @@ runs of server siblings still to claim:
   dooms it: removed at the end of the pass unless claimed meanwhile. A failed claim clones fresh,
   so a different client value (`persist`, `then: 'user'`) touches only its own nodes.
 
-Serialized: load states, route data, route state (from the URL; the chain's module indices) —
-nothing else. Component state is setup's own and comes back by running setup; no ids are stored
-on nodes; positions are the ids. The router's first navigation is made synchronous on resume: the
-chain's modules are imported before the app (top-level await), route loads answer from the state,
-and `transition()`'s task and view transitions run inline during the pass.
+Serialized: load states, route data, route state (from the URL; the chain's modules) — nothing
+else. Component state is setup's own and comes back by running setup; no ids are stored on nodes;
+positions are the ids. On resume the router's first navigation runs as on the client: the chain's
+modules are preloaded, route loads answer from the state, `transition()`'s task and view
+transitions run inline, and the pass ends in the task after the chain's modules arrive. Content
+made after that await claims what its block removed while it was empty. `@qat/resume/later`
+(prioritized resume, islands) and `@qat/resume/element` (Declarative Shadow DOM) are separate
+entries a build imports only where they are used.
 
 **Prioritized resume** (`page(p, { resume: ['#search'] })`): on the server, components whose DOM
 contains no listed element are deferred (`<!--q:a:b-->`); on the client the component wrapper sees

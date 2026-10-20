@@ -63,7 +63,7 @@ describe('streaming', () => {
     expect(state.p).toEqual([0, 1])
     // then each load as it settles: fast (id 1) before slow (id 0), then the closing tags
     const rest = got.slice(1).map((c) => c.text).join('')
-    const order = [...rest.matchAll(/<script type="qat\/data" id="qat-d(\d+)">(.*?)<\/script>/g)].map((m) => [m[1], JSON.parse(m[2])])
+    const order = [...rest.matchAll(/<script type="qat\/data" for="(\d+)" id="qat-d\d+">(.*?)<\/script>/g)].map((m) => [m[1], JSON.parse(m[2])])
     expect(order).toEqual([['1', ['fast data']], ['0', ['slow data']]])
     expect(rest.endsWith('</body></html>')).toBe(true)
     expect(Date.now() - t0).toBeGreaterThanOrEqual(85)

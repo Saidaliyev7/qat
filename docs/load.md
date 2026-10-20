@@ -73,6 +73,9 @@ export default function ReviewCount({ id }) {
 | `retry` | `0` | retries after a failure: a count (300 ms × 2ⁿ backoff), or `{ count, delay }` (delay × 2ⁿ) |
 | `refetch` | none | refetch every `ms`, paused while the document is hidden |
 | `refetchOnFocus` | `false` | refetch when the window regains focus |
+| `cache` | none | on a server-rendered route: `'static'`, a duration (`'5m'`) or `'user'` — see [server rendering](server.md) |
+| `then` | none | `'user'`: render the `cache` value on the server, then load the user's own in the browser |
+| `stream` | deferred | `'critical'`: the server waits for it before sending the page |
 
 A shared request is aborted only when its last subscriber is gone.
 
@@ -125,4 +128,5 @@ invalidate(['reviews', '3']) // mark stale and refetch for every live load of th
 ## The cache is per root
 
 The cache is global by default. `provide(LoadCache, createCache())` (from `@qat/load`) gives a tree
-its own — the shape a server renderer needs, where one module serves every request.
+its own. The server renderer does this for every request, so one user's data never reaches another
+(see [server rendering](server.md)).

@@ -48,6 +48,9 @@ render(routes, document.getElementById('app'))
   (see [federation](federation.md)).
 - **Links are plain `<a href>`**: same-origin clicks are routed (no modifier key, no `target`,
   no `download`); `<a data-no-router>` opts out.
+- **Render modes**: `page(p, { mode: 'server' })` renders the route on the server and resumes it in
+  the browser; also `'static'`, `'island'`, and `'client'` (the default). `resume: ['#search']`
+  makes the listed parts interactive first. See [server rendering](server.md).
 
 ## Route data
 
