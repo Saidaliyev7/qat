@@ -9,7 +9,9 @@ import { describe, expect, it } from 'vitest'
 
 const repo = process.cwd() // vitest runs from the repo root
 const read = (f: string) => readFileSync(join(repo, f), 'utf8')
-const publishable = readdirSync(join(repo, 'packages'))
+const publishable = readdirSync(join(repo, 'packages'), { withFileTypes: true })
+  .filter((d) => d.isDirectory()) // (not .DS_Store)
+  .map(({ name: dir }) => dir)
   .map((dir) => ({ dir, pkg: JSON.parse(read(`packages/${dir}/package.json`)) }))
   .filter((p) => !p.pkg.private)
 

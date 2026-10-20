@@ -67,6 +67,12 @@ const browser = {
     // (`qat migrate --ai` talks to the running `qat mcp` over a socket: the CLI's, not the page's)
     b.onResolve({ filter: /^\.\/migrate-ai\.js$/ }, () => ({ path: 'migrate-ai', namespace: 'cli-only' }))
     b.onLoad({ filter: /.*/, namespace: 'cli-only' }, () => ({ contents: "export const proposeAll = () => { throw new Error('qat migrate --ai runs in the CLI') }", loader: 'js' }))
+    // the version, read from package.json now rather than from the disk at run time
+    b.onResolve({ filter: /^\.\/version\.js$/ }, () => ({ path: 'version', namespace: 'version' }))
+    b.onLoad({ filter: /.*/, namespace: 'version' }, () => {
+      const v = JSON.parse(readFileSync(join(import.meta.dirname, 'package.json'), 'utf8')).version
+      return { contents: `export const VERSION = ${JSON.stringify(v)}\nexport const RANGE = ${JSON.stringify('^' + v)}\n`, loader: 'js' }
+    })
   },
 }
 
