@@ -18,7 +18,6 @@ export {
   provide,
   root,
   runWithOwner,
-  selector,
   signal,
   SIG,
   u,
@@ -39,4 +38,5 @@ export {
   template,
   toggleClass,
 } from './dom'
+export { selector } from './selector'
 export { type Renderer, dom, setRenderer } from './renderer'

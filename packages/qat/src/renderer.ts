@@ -29,6 +29,15 @@ import { handleError } from './reactive'
 
 const delegated = new Set<string>()
 
+/** @internal call an event handler; a throw or an async handler's rejection goes to onError (never an unhandled rejection) */
+export function handle(h: (e: Event) => unknown, self: unknown, e: Event) {
+  try {
+    ;(h.call(self, e) as any)?.catch?.((x: unknown) => handleError(x, null))
+  } catch (x) {
+    handleError(x, null)
+  }
+}
+
 /** The one document listener per delegated event type: walks the composed path calling `$$type` handlers. */
 function dispatch(e: Event) {
   let node: any
@@ -36,23 +45,21 @@ function dispatch(e: Event) {
   for (node of e.composedPath()) {
     const h = node['$$' + e.type]
     if (h && !node.disabled) {
-      try {
-        // an async handler's rejection goes to onError too (never an unhandled rejection)
-        h.call(node, e)?.catch?.((x: unknown) => handleError(x, null))
-      } catch (x) {
-        handleError(x, null)
-      }
+      handle(h, node, e)
       if (e.cancelBubble) break
     }
   }
 }
 
-/** The default renderer: real DOM. */
+/**
+ * The default renderer: real DOM. In a trimmed core (`qat compress`) the methods of units the app
+ * does not use are left out (`__QAT_*__` flags; the full core has them all).
+ */
 export const dom: Renderer = {
   template(html, svg) {
     const t = document.createElement('template')
-    t.innerHTML = svg ? `<svg>${html}</svg>` : html
-    const c = svg ? t.content.firstChild! : t.content
+    t.innerHTML = __QAT_SVG__ && svg ? `<svg>${html}</svg>` : html
+    const c = __QAT_SVG__ && svg ? t.content.firstChild! : t.content
     const node = c.childNodes.length === 1 ? c.firstChild! : c
     return () => node.cloneNode(true)
   },
@@ -62,12 +69,12 @@ export const dom: Renderer = {
   insert: (p, n, b) => p.insertBefore(n, b),
   remove: (n) => (n as ChildNode).remove(),
   setText: (n, v) => ((n as Text).data = v),
-  setAttribute: (el, k, v) => (v == null ? el.removeAttribute(k) : el.setAttribute(k, v)),
-  setProperty: (el, k, v) => ((el as any)[k] = v),
-  setClass: (el, k, on) => el.classList.toggle(k, on),
-  setStyle: (el, k, v) => (el as HTMLElement).style[v == null ? 'removeProperty' : 'setProperty'](k, v!),
-  listen: (el, k, fn, o) => el.addEventListener(k, fn, o),
-  delegate: (k) => delegated.has(k) || (delegated.add(k), document.addEventListener(k, dispatch)),
+  setAttribute: __QAT_ATTR__ ? (el, k, v) => (v == null ? el.removeAttribute(k) : el.setAttribute(k, v)) : (undefined as never),
+  setProperty: __QAT_PROP__ || __QAT_LIST__ ? (el, k, v) => ((el as any)[k] = v) : (undefined as never),
+  setClass: __QAT_CLASS__ ? (el, k, on) => el.classList.toggle(k, on) : (undefined as never),
+  setStyle: __QAT_STYLE__ ? (el, k, v) => (el as HTMLElement).style[v == null ? 'removeProperty' : 'setProperty'](k, v!) : (undefined as never),
+  listen: __QAT_LISTEN__ ? (el, k, fn, o) => el.addEventListener(k, fn, o) : (undefined as never),
+  delegate: __QAT_DELEGATE__ ? (k) => delegated.has(k) || (delegated.add(k), document.addEventListener(k, dispatch)) : (undefined as never),
 }
 
 /** @internal the active renderer */
