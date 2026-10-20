@@ -76,6 +76,11 @@ export default function ReviewCount({ id }) {
 
 A shared request is aborted only when its last subscriber is gone.
 
+`stale` also reaches the service worker of a [`qat compress --pwa`](compress.md#offline-and-installable---pwa)
+build, which keeps each load's GET response. If you pass `signal` to `fetch`, as above, a reload
+within `stale` is answered from the worker's cache, and offline the last response is the answer.
+(`signal.qatStale` carries the value. Without `--pwa` nothing reads it.)
+
 ## Optimistic updates: `mutate`
 
 ```jsx
