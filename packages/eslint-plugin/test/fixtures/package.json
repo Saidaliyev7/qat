@@ -1,0 +1,10 @@
+{
+  "name": "eslint-plugin-fixtures",
+  "private": true,
+  "type": "module",
+  "qat": {
+    "lint": {
+      "key-outside-for": "off"
+    }
+  }
+}

@@ -6,6 +6,11 @@
   "private": true,
   "publisher": "qat",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/qat-dev/qat",
+    "directory": "packages/vscode"
+  },
   "engines": {
     "vscode": "^1.90.0"
   },
@@ -36,7 +41,8 @@
         "scopeName": "source.qat",
         "path": "./syntaxes/qat.tmLanguage.json",
         "embeddedLanguages": {
-          "source.css": "css"
+          "source.css": "css",
+          "source.css.scss": "scss"
         }
       }
     ],
@@ -49,15 +55,23 @@
   },
   "scripts": {
     "build": "node build.mjs",
-    "e2e": "node build.mjs && node test/e2e/run.mjs"
+    "e2e": "node build.mjs && node test/e2e/run.mjs",
+    "vsix": "node package.mjs",
+    "vsix:test": "node package.mjs && node test/vsix/install.mjs"
   },
   "dependencies": {
     "@qat/language": "workspace:*",
     "@qat/typescript-plugin": "workspace:*",
+    "oxc-parser": "^0.154.0",
     "vscode-languageclient": "9.0.1"
   },
   "devDependencies": {
     "@types/vscode": "~1.90.0",
-    "qat": "workspace:*"
+    "@vscode/test-electron": "3.1.0",
+    "@vscode/vsce": "4.0.0",
+    "qat": "workspace:*",
+    "tm-grammars": "1.32.22",
+    "vscode-oniguruma": "2.0.1",
+    "vscode-textmate": "9.3.2"
   }
 }

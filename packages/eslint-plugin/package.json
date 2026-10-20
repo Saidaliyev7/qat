@@ -1,0 +1,43 @@
+{
+  "name": "@qat/eslint-plugin",
+  "version": "0.0.0",
+  "description": "ESLint (flat config) plugin: the Qat compiler's own diagnostics and fix-its as one rule, qat/check, for .qx files and for .tsx/.jsx files that import qat.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist"
+  ],
+  "keywords": [
+    "eslint",
+    "eslintplugin",
+    "eslint-plugin",
+    "qat",
+    "qx"
+  ],
+  "scripts": {
+    "build": "node build.mjs && tsc -p tsconfig.json --emitDeclarationOnly"
+  },
+  "dependencies": {
+    "@qat/compiler": "workspace:*"
+  },
+  "peerDependencies": {
+    "eslint": ">=9"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "eslint": "^10.13.0",
+    "eslint-v9": "npm:eslint@9.39.4",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.71.2"
+  }
+}

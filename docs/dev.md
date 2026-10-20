@@ -7,6 +7,17 @@ are the configuration.
 ## A new app
 
 ```sh
+npm create qat my-app
+```
+
+`npm create qat` (or `pnpm create qat`, `yarn create qat`) needs no global install. npm fetches
+`create-qat`, which runs `qat init` from its own `@qat/toolchain` and prints the next steps:
+`cd my-app`, `npm install`, `npm run dev`. With npm, flags go after `--`:
+`npm create qat my-shell -- --shell`, `npm create qat payments -- --remote payments`.
+
+Inside a project that already has `@qat/toolchain`, `qat init` does the same:
+
+```sh
 qat init my-app
 cd my-app
 qat dev
@@ -311,3 +322,21 @@ export default function Reviews({ reviews, onPost }) {
 
 Block heads are formatted on one line; a short block around text stays inline
 (`item{if (n !== 1)}s{/if}`). Details: [`packages/prettier-plugin/README.md`](../packages/prettier-plugin/README.md).
+
+## Linting: ESLint
+
+`@qat/eslint-plugin` reports `qat check`'s compiler diagnostics in ESLint: one rule, `qat/check`,
+for `.qx` files and for `.tsx`/`.jsx` files that import `qat`. Each message has the Qat code
+(`QX-REACT-ATTR: …`) and the diagnostic's position and severity. `eslint --fix` applies the
+compiler's fix-its, and `package.json#qat.lint` applies as in `qat check`.
+
+```js
+// eslint.config.js
+import qat from '@qat/eslint-plugin'
+
+export default [...qat.configs.recommended]
+```
+
+TypeScript errors and the project stylesheet checks (`QX-CLASS-UNKNOWN`, `QX-TOKEN-UNKNOWN`) stay
+in `qat check` and in the editor. The plugin's
+[README](../packages/eslint-plugin/README.md) explains why.

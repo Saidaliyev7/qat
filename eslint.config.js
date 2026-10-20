@@ -7,10 +7,10 @@ const LAYERS = [
   ['qat'],
   ['router', 'store', 'load', 'form'],
   ['federate'],
-  ['compiler', 'language', 'toolchain', 'typescript-plugin', 'vscode', 'prettier-plugin'],
+  ['compiler', 'language', 'toolchain', 'typescript-plugin', 'vscode', 'prettier-plugin', 'eslint-plugin', 'create-qat'],
   ['bridge-react', 'bridge-angular', 'ui'],
 ]
-const spec = (pkg) => (pkg === 'qat' ? 'qat' : `@qat/${pkg}`)
+const spec = (pkg) => (pkg === 'qat' || pkg === 'create-qat' ? pkg : `@qat/${pkg}`)
 const RUNTIME = new Set(LAYERS.slice(0, 3).flat())
 
 const layerRules = LAYERS.flatMap((layer, level) =>
@@ -31,7 +31,7 @@ const layerRules = LAYERS.flatMap((layer, level) =>
 )
 
 export default [
-  { ignores: ['.claude/**', '**/dist/**', '**/node_modules/**', 'benchmarks/**/build/**', '**/test/.*/**', '**/test/e2e/.workspace/**', '**/test/__samples__/**'] },
+  { ignores: ['.claude/**', '**/dist/**', '**/.vscode-test/**', 'packages/eslint-plugin/test/fixtures/**', '**/node_modules/**', 'benchmarks/**/build/**', '**/test/.*/**', '**/test/e2e/.workspace/**', '**/test/__samples__/**'] },
   ...tseslint.configs.recommended,
   {
     rules: {

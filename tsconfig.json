@@ -3,5 +3,6 @@
   "compilerOptions": { "noEmit": true, "types": ["node"] },
   "include": ["packages/*/src", "packages/*/test"],
   // the toolchain is plain JS; its tests exercise behavior (vitest) rather than types
-  "exclude": ["packages/toolchain/test"]
+  // (the ESLint plugin's fixtures are linted, not compiled: they hold deliberate Qat errors)
+  "exclude": ["packages/toolchain/test", "packages/eslint-plugin/test/fixtures"]
 }
