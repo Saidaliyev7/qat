@@ -25,6 +25,13 @@ const ENTRIES: Record<string, string> = {
 
 let n = 0
 
+/**
+ * The runtime compiled modules run against: the sources with the `@qat/load` stand-in (default),
+ * or the built `qat` package with the real `@qat/load` (one module graph: `@qat/load` imports `qat`).
+ */
+export type Runtime = 'src' | 'packages'
+const LOAD_SRC = JSON.stringify(root + 'packages/load/src/index.ts')
+
 export interface Compiled {
   code: string
   diagnostics: Diagnostic[]
@@ -50,7 +57,7 @@ export const codes = (src: string, options?: CompileOptions) => qx(src, options)
  * Compile and import `files` (the first is the entry). Imports of other files in the set
  * (`./child.qx`) and of the runtime entry points are rewritten.
  */
-export async function load(files: string | Record<string, string>, options: CompileOptions = {}): Promise<any> {
+export async function load(files: string | Record<string, string>, options: CompileOptions = {}, runtime: Runtime = 'src'): Promise<any> {
   const set = typeof files === 'string' ? { 'main.qx': files } : files
   // unique per worker and call: parallel test files must not overwrite (or reuse cached) modules
   const id = `${process.pid}-${Date.now().toString(36)}-${++n}`
@@ -60,6 +67,8 @@ export async function load(files: string | Record<string, string>, options: Comp
     const errors = r.diagnostics.filter((d) => d.severity === 'error')
     if (errors.length) throw new Error(`${name}: ` + errors.map((d) => `${d.code} ${d.line}:${d.col} ${d.message}`).join('\n'))
     const code = r.code.replace(/(from |import )'([^']+)'/g, (m, kw, spec) => {
+      if (runtime === 'packages' && (spec === 'qat' || spec.startsWith('qat/'))) return m
+      if (runtime === 'packages' && spec === '@qat/load') return kw + LOAD_SRC
       if (ENTRIES[spec]) return kw + ENTRIES[spec]
       const local = spec.replace(/^\.\//, '')
       if (local in set) return kw + JSON.stringify('./' + outName(local))
@@ -71,8 +80,8 @@ export async function load(files: string | Record<string, string>, options: Comp
 }
 
 /** mount `Comp` with props into a fresh container in document.body */
-export async function mount(Comp: any, props: Record<string, unknown> = {}) {
-  const { render, component } = await import('../../qat/src/index')
+export async function mount(Comp: any, props: Record<string, unknown> = {}, runtime: Runtime = 'src') {
+  const { render, component } = runtime === 'packages' ? await import('qat') : await import('../../qat/src/index')
   const host = document.createElement('div')
   document.body.append(host)
   const dispose = render(() => component(Comp, props) as any, host)
@@ -87,7 +96,7 @@ export async function mount(Comp: any, props: Record<string, unknown> = {}) {
 }
 
 /** compile, import and mount the default export */
-export async function app(src: string | Record<string, string>, props: Record<string, unknown> = {}, options?: CompileOptions) {
-  const mod = await load(src, options)
-  return { mod, ...(await mount(mod.default, props)) }
+export async function app(src: string | Record<string, string>, props: Record<string, unknown> = {}, options?: CompileOptions, runtime: Runtime = 'src') {
+  const mod = await load(src, options, runtime)
+  return { mod, ...(await mount(mod.default, props, runtime)) }
 }

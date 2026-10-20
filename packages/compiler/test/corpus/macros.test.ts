@@ -196,6 +196,80 @@ describe('load', () => {
   })
 })
 
+describe('load: signals in the function read as values (B1, as in derived/effect)', () => {
+  const STORE = `import { signal } from 'qat'\nexport const page = signal(3)\n`
+  it('local state reads as x()', async () => {
+    const src = `export default function A() {
+      let n = state(2)
+      let r = load(() => Promise.resolve('n=' + n))
+      return <p>{r.data}</p>
+    }`
+    expect(qx(src).code).toContain(`createLoad(() => Promise.resolve('n=' + n()))`)
+    const t = await app(src)
+    await vi.waitFor(() => expect(t.text()).toBe('n=2'))
+  })
+  it('an imported signal reads through u()', async () => {
+    const main = `import { page } from './store.js'
+      export default function A() {
+        let r = load(() => Promise.resolve(\`/api/products?page=\${page}\`))
+        return <p>{r.data}</p>
+      }`
+    expect(qx(main).code).toContain('createLoad(() => Promise.resolve(`/api/products?page=${u(page)}`))')
+    const t = await app({ 'main.qx': main, 'store.js': STORE })
+    await vi.waitFor(() => expect(t.text()).toBe('/api/products?page=3'))
+  })
+  it('a local const holding a signal (const page = query(…)) reads through u()', async () => {
+    const { signal } = await import('../../../qat/src/index')
+    g.__query = () => signal(4)
+    const src = `export default function A() {
+      const page = __query('page', 1)
+      let r = load(() => Promise.resolve('page ' + page))
+      return <p>{r.data}</p>
+    }`
+    expect(qx(src).code).toContain(`Promise.resolve('page ' + u(page))`)
+    const t = await app(src)
+    await vi.waitFor(() => expect(t.text()).toBe('page 4'))
+  })
+  it('destructured props read through the props object, with defaults', async () => {
+    const src = `export default function A({ id, opts: { size = 10 } }) {
+      let r = load(() => Promise.resolve(id + '/' + size))
+      return <p>{r.data}</p>
+    }`
+    expect(qx(src).code).toContain(`Promise.resolve(props.id + '/' + (props.opts.size !== undefined ? props.opts.size : 10))`)
+    const t = await app(src, { id: 7, opts: {} })
+    await vi.waitFor(() => expect(t.text()).toBe('7/10'))
+  })
+  it('nested arrows inside the function: outer signals unwrap, their own parameters stay plain', async () => {
+    const main = `import { page } from './store.js'
+      export default function A() {
+        let n = state(10)
+        let r = load(async ({ signal }) => {
+          const xs = await Promise.resolve([1, 2])
+          return xs.map((x) => x * page + n).join(',') + (signal.aborted ? '!' : '')
+        })
+        return <p>{r.data}</p>
+      }`
+    const out = qx(main).code
+    expect(out).toContain('xs.map((x) => x * u(page) + n()).join(\',\') + (signal.aborted')
+    expect(out).not.toMatch(/u\((x|xs|signal)\)/)
+    const t = await app({ 'main.qx': main, 'store.js': STORE })
+    await vi.waitFor(() => expect(t.text()).toBe('13,16'))
+  })
+})
+
+describe('watch: an imported signal as the source reads through u() (B1)', () => {
+  it('basic: watch(page, …) fires on a change of the imported signal', async () => {
+    g.__log = []
+    const t = await app({
+      'main.qx': `import { page } from './store.js'
+        export default function A() { watch(page, (now, before) => __log.push(before + '>' + now)); return <p on:click={() => page.set(5)}>x</p> }`,
+      'store.js': `import { signal } from 'qat'\nexport const page = signal(3)\n`,
+    })
+    t.q('p').click()
+    expect(g.__log).toEqual(['3>5'])
+  })
+})
+
 describe('effect', () => {
   it('basic: runs after mount and on change', async () => {
     g.__log = []
