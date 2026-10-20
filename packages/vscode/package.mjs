@@ -1,0 +1,108 @@
+// `pnpm -C packages/vscode vsix`: dist/qat-vscode-<version>.vsix, self-contained (nothing from the
+// pnpm workspace is resolved at run time). What it holds:
+//   dist/extension.cjs          the client, with vscode-languageclient           (build.mjs)
+//   dist/server/server.mjs      @qat/language's server with the compiler, Volar  (build.mjs)
+//   dist/types/qx-env.d.ts      the macro typings the compiler references
+//   node_modules/oxc-parser (+ @oxc-project/types, the native binding of this platform)
+//   node_modules/@qat/typescript-plugin   one CommonJS file; tsserver loads plugins from the
+//                                         extension's node_modules by package name
+//   node_modules/@qat/compiler            only qx-env.d.ts, which that plugin resolves
+// The native binding makes it a platform package (vsce --target, this machine's platform).
+// The extension is packaged from a staging folder with a package.json that lists only those
+// packages, so vsce's own dependency walk (npm list) finds exactly them.
+import { execFileSync } from 'node:child_process'
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join, relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { build } from 'esbuild'
+import { electronOxc } from './oxc-plugin.mjs'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const require = createRequire(import.meta.url)
+const pkg = JSON.parse(readFileSync(join(here, 'package.json'), 'utf8'))
+const stage = join(here, 'dist/vsix-stage')
+const out = join(here, 'dist', `${pkg.name}-${pkg.version}.vsix`)
+const target = `${process.platform === 'linux' && isMusl() ? 'alpine' : process.platform}-${process.arch}`
+
+function isMusl() {
+  try {
+    return readFileSync('/usr/bin/ldd', 'utf8').includes('musl')
+  } catch {
+    return false
+  }
+}
+const json = (file, value) => (mkdirSync(dirname(file), { recursive: true }), writeFileSync(file, JSON.stringify(value, null, 2) + '\n'))
+const packageDir = (from, name) => dirname(createRequire(join(from, 'package.json')).resolve(`${name}/package.json`))
+
+// 1. the extension and its server
+execFileSync(process.execPath, ['build.mjs'], { cwd: here, stdio: 'inherit' })
+
+rmSync(stage, { recursive: true, force: true })
+mkdirSync(stage, { recursive: true })
+for (const f of ['README.md', 'language-configuration.json', 'syntaxes', 'dist/extension.cjs', 'dist/server', 'dist/types']) cpSync(join(here, f), join(stage, f), { recursive: true })
+
+// 2. node_modules: oxc-parser with this platform's binding
+const modules = join(stage, 'node_modules')
+const oxc = dirname(require.resolve('oxc-parser/package.json'))
+const oxcPkg = JSON.parse(readFileSync(join(oxc, 'package.json'), 'utf8'))
+// (the .wasm files are for browsers and workerd)
+cpSync(oxc, join(modules, 'oxc-parser'), { recursive: true, filter: (src) => !/\.wasm|workerd/.test(relative(oxc, src)) })
+for (const dep of Object.keys(oxcPkg.dependencies ?? {})) cpSync(packageDir(oxc, dep), join(modules, dep), { recursive: true })
+const bindings = Object.keys(oxcPkg.optionalDependencies ?? {}).filter((name) => {
+  try {
+    return !name.includes('wasm') && !!packageDir(oxc, name)
+  } catch {
+    return false
+  }
+})
+if (!bindings.length) throw new Error(`no native oxc-parser binding installed for ${process.platform}-${process.arch}`)
+for (const name of bindings) cpSync(packageDir(oxc, name), join(modules, name), { recursive: true })
+
+// 3. the TypeScript server plugin as one CommonJS file. It is built from the plugin's sources with
+// @qat/language's plugin module only: the package index also has `qat check`'s type checker,
+// which loads `typescript` itself (tsserver gives the plugin its own TypeScript instead)
+const tsPlugin = packageDir(here, '@qat/typescript-plugin')
+const languageSrc = join(dirname(dirname(require.resolve('@qat/language/server'))), 'src')
+await build({
+  entryPoints: [join(tsPlugin, 'src/index.ts')],
+  bundle: true,
+  platform: 'node',
+  format: 'cjs',
+  target: 'node20',
+  outfile: join(modules, '@qat/typescript-plugin/index.cjs'),
+  external: ['typescript', '@qat/compiler/qx-env.d.ts'],
+  plugins: [electronOxc, { name: 'language-plugin-only', setup: (b) => b.onResolve({ filter: /^@qat\/language$/ }, () => ({ path: join(languageSrc, 'plugin.ts') })) }],
+  // the bundled compiler computes a default path from import.meta.url at load; give it one
+  define: { 'import.meta.url': '__qat_url' },
+  banner: { js: "const __qat_url = require('node:url').pathToFileURL(__filename).href;" },
+  logLevel: 'warning',
+})
+const pluginPkg = JSON.parse(readFileSync(join(tsPlugin, 'package.json'), 'utf8'))
+json(join(modules, '@qat/typescript-plugin/package.json'), { name: pluginPkg.name, version: pluginPkg.version, license: pluginPkg.license, main: './index.cjs' })
+const compiler = packageDir(dirname(dirname(require.resolve('@qat/language/server'))), '@qat/compiler')
+const compilerPkg = JSON.parse(readFileSync(join(compiler, 'package.json'), 'utf8'))
+cpSync(join(compiler, 'types/qx-env.d.ts'), join(modules, '@qat/compiler/types/qx-env.d.ts'))
+json(join(modules, '@qat/compiler/package.json'), { name: compilerPkg.name, version: compilerPkg.version, license: compilerPkg.license, exports: { './qx-env.d.ts': './types/qx-env.d.ts' } })
+
+// 4. the manifest: only what VS Code reads, and the packages above as its dependencies
+const version = (dir) => JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).version
+const manifest = { ...pkg }
+for (const k of ['scripts', 'devDependencies', 'dependencies']) delete manifest[k]
+json(join(stage, 'package.json'), {
+  ...manifest,
+  files: ['dist', 'syntaxes', 'language-configuration.json', 'node_modules'],
+  dependencies: {
+    'oxc-parser': oxcPkg.version,
+    '@qat/typescript-plugin': pluginPkg.version,
+    '@qat/compiler': compilerPkg.version,
+    ...Object.fromEntries(bindings.map((name) => [name, version(join(modules, name))])),
+  },
+})
+
+// 5. vsce (dependencies: npm list in the staging folder)
+mkdirSync(dirname(out), { recursive: true })
+rmSync(out, { force: true })
+execFileSync(join(here, 'node_modules/.bin/vsce'), ['package', '--target', target, '--skip-license', '--out', out], { cwd: stage, stdio: 'inherit' })
+if (!existsSync(out)) throw new Error('vsce wrote no ' + out)
+console.log(`${relative(process.cwd(), out)} (${target}): ${(statSync(out).size / 1024).toFixed(0)} kB`)

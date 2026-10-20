@@ -31,3 +31,31 @@ pnpm --filter qat-vscode e2e [path/to/VS Code executable]
 ```
 
 This starts an isolated VS Code instance with its own user-data and extensions folders, so your installed VS Code is not touched. It opens a sample workspace and prints what the editor features returned: diagnostics, completion, hover, definitions into `.qx` (from `.qx` and from `.tsx`) and code actions.
+
+## The .vsix
+
+```sh
+pnpm -C packages/vscode vsix
+pnpm -C packages/vscode vsix:test
+```
+
+`vsix` builds `dist/qat-vscode-<version>.vsix` for this machine's platform. Nothing in it is
+resolved from the pnpm workspace:
+
+- the client
+- the language server, bundled with the compiler and Volar
+- `oxc-parser`, with its native binding. The binding is why it is a platform package.
+- the TypeScript plugin, as one file
+
+TypeScript is VS Code's own. VS Code runs the server and tsserver on Electron's Node. Its V8
+sandbox refuses the large buffer that oxc-parser's raw transfer allocates, so the bundles turn raw
+transfer off inside Electron (`src/oxc-parser.ts`) and parse through JSON instead.
+
+`vsix:test` downloads VS Code (stable, cached in `.vscode-test`). It then does three
+things, with new, empty extensions and user-data folders:
+
+1. Installs the `.vsix` with `code --install-extension` and checks it with `--list-extensions`.
+2. Checks the installed files.
+3. Runs the end-to-end suite against the installed extension.
+
+Nothing is published.

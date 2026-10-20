@@ -8,6 +8,8 @@ allowBuilds:
   '@parcel/watcher': false
   lmdb: false
   msgpackr-extract: false
+  # (vsce's marketplace signing; packaging a .vsix does not need it)
+  '@vscode/vsce-sign': false
 supportedArchitectures:
   os: [ current ]
   cpu: [ current, wasm32 ]

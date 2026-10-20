@@ -31,7 +31,7 @@ const layerRules = LAYERS.flatMap((layer, level) =>
 )
 
 export default [
-  { ignores: ['**/dist/**', 'packages/eslint-plugin/test/fixtures/**', '**/node_modules/**', 'benchmarks/**/build/**', '**/test/.*/**', '**/test/e2e/.workspace/**', '**/test/__samples__/**'] },
+  { ignores: ['**/dist/**', '**/.vscode-test/**', 'packages/eslint-plugin/test/fixtures/**', '**/node_modules/**', 'benchmarks/**/build/**', '**/test/.*/**', '**/test/e2e/.workspace/**', '**/test/__samples__/**'] },
   ...tseslint.configs.recommended,
   {
     rules: {

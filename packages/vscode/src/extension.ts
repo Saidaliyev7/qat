@@ -18,7 +18,8 @@ function tsdk(): string {
 }
 
 export async function activate(context: vscode.ExtensionContext) {
-  const module = require.resolve('@qat/language/server')
+  // the language server bundled with the extension (build.mjs)
+  const module = context.asAbsolutePath('dist/server/server.mjs')
   const server: ServerOptions = {
     run: { module, transport: TransportKind.ipc },
     debug: { module, transport: TransportKind.ipc, options: { execArgv: ['--nolazy', '--inspect=6009'] } },
