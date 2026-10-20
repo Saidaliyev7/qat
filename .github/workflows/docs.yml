@@ -34,9 +34,8 @@ jobs:
         working-directory: .
       # the suites drive the installed Chrome (channel: 'chrome')
       - run: npx playwright install --with-deps chrome
-      # (open: qat check reports type and class diagnostics on the site that do not affect the
-      # build — untyped `emits()` for bind:value on <Editor>, table classes without rules)
-      # - run: node ../../packages/toolchain/bin/qat.js check .
+      # compiler diagnostics + TypeScript on the site (ci.yml runs it on every push as well)
+      - run: node ../../packages/toolchain/bin/qat.js check .
       # qat compress + qat preview + every route rendered to dist/<route>/index.html
       - run: node prerender.mjs
       - run: node verify-prerender.mjs

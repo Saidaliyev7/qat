@@ -4,7 +4,7 @@
 #
 # Matrix (D117, D121): Node 22 and 24 × TypeScript 6 and 7 × Linux and Windows.
 #   TypeScript 6 jobs: the whole pipeline — install, build, typecheck, lint, test, size, and
-#                      `qat check` on examples/shop.
+#                      `qat check` on examples/shop and examples/docs (both must stay clean).
 #   TypeScript 7 jobs: the repository builds with TypeScript 6 whatever the user's version (tsc emits
 #                      the declarations; @qat/language depends on typescript-6), so "TypeScript 7"
 #                      means a user project on TS 7. These jobs build, then
@@ -63,8 +63,13 @@ jobs:
         run: pnpm test
       - if: matrix.typescript == '6'
         run: pnpm size # fails when a bundle budget is exceeded
+      # the examples can never fail `qat check` (compiler diagnostics + TypeScript): errors fail the job
       - if: matrix.typescript == '6'
+        name: qat check examples/shop
         run: node packages/toolchain/bin/qat.js check examples/shop
+      - if: matrix.typescript == '6'
+        name: qat check examples/docs
+        run: node packages/toolchain/bin/qat.js check examples/docs
       # TypeScript 7: a user project on the native compiler (see the top of this file)
       - if: matrix.typescript == '7'
         run: node scripts/ci/ts7.mjs
