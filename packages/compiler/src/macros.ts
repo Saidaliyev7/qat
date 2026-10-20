@@ -12,6 +12,8 @@ const FN = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionE
 /** the dev server's client (HMR runtime): imported only by `hmr` builds, never in dist/ */
 const HOT = '/@qat/hmr.js'
 const DECL_MACROS = new Set(['state', 'shallow', 'derived', 'load', 'emits'])
+/** macros whose first argument is a reactive region (B1): signals read there are read as values */
+const REACTIVE_ARG = new Set(['derived', 'effect', 'watch', 'load'])
 const KNOWN_PURE_CALLEES = new Set(['String', 'Number', 'Boolean', 'structuredClone', 'encodeURIComponent', 'decodeURIComponent', 'parseInt', 'parseFloat', 'isNaN', 'isFinite'])
 const KNOWN_PURE_OBJECTS = new Set(['console', 'JSON', 'Math', 'Array', 'Object', 'Number', 'String', 'Date', 'Intl'])
 const IMPURE_CALLEES = new Set(['fetch', 'alert', 'confirm', 'prompt', 'setTimeout', 'setInterval', 'requestAnimationFrame', 'queueMicrotask'])
@@ -447,7 +449,9 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     else if (n.type === 'QxBranch' && n.test) regions.push([n.test.start, n.test.end])
     else if (n.type === 'QxFor') regions.push([n.iterable.start, n.iterable.end])
     else if (n.type === 'QxSwitch') regions.push([n.discriminant.start, n.discriminant.end])
-    else if (n.type === 'CallExpression' && isMacro(n.callee) && n.arguments[0] && ['derived', 'effect', 'watch'].includes(n.callee.name))
+    // (the first argument: derived's expression, effect's function, watch's source, load's function —
+    // a load refetches when what its function reads changes, so `page` there is read as its value)
+    else if (n.type === 'CallExpression' && n.arguments[0] && REACTIVE_ARG.has(macroName(n.callee) ?? ''))
       regions.push([n.arguments[0].start, n.arguments[0].end])
   })
   const regionOf = (id: Node) => regions.find(([a, b]) => id.start >= a && id.end <= b)

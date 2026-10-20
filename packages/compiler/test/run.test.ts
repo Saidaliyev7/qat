@@ -296,3 +296,89 @@ describe('run: effects and lifecycle macros', () => {
     await vi.waitFor(() => expect(t.text()).toBe('Ada'))
   })
 })
+
+describe('run: load() with the real @qat/load refetches when a signal its function reads changes', () => {
+  const g = globalThis as any
+  /** a fake API: each call is recorded with its AbortSignal and resolved by hand */
+  const api = () => {
+    const calls: { arg: unknown; signal: AbortSignal; resolve: (v: unknown) => void }[] = []
+    g.__api = (arg: unknown, signal: AbortSignal) => new Promise((resolve) => calls.push({ arg, signal, resolve }))
+    return calls
+  }
+  const settle = () => new Promise((r) => setTimeout(r, 10))
+  // (changes come from code, not clicks: two runtime copies in one document would both delegate a click)
+  it('load(() => api.user(id)): a change of the prop id refetches exactly once and aborts the previous request', async () => {
+    const calls = api()
+    const t = await app(
+      {
+        'main.qx': `import User from './user.qx'
+          export default function A() { let id = state(1); globalThis.__next = () => id++; return <div><User id={id} /></div> }`,
+        'user.qx': `export default function User({ id }) {
+          let user = load(({ signal }) => __api(id, signal))
+          return <p>{if (user.loading)}…{else}{user.data}{/if}</p>
+        }`,
+      },
+      {},
+      undefined,
+      'packages',
+    )
+    expect(calls.map((c) => c.arg)).toEqual([1])
+    g.__next()
+    await settle()
+    expect(calls.map((c) => c.arg)).toEqual([1, 2]) // exactly one refetch
+    expect(calls.map((c) => c.signal.aborted)).toEqual([true, false]) // the superseded request is aborted
+    calls[0].resolve('user 1') // a late answer to the aborted request is ignored
+    calls[1].resolve('user 2')
+    await vi.waitFor(() => expect(t.text()).toBe('user 2'))
+    t.dispose()
+  })
+  it('const page = query(…): the signal is read as its value, and a write refetches once', async () => {
+    const calls = api()
+    const { signal } = await import('qat')
+    const page = signal(1)
+    g.__query = () => page
+    const t = await app(
+      `export default function Products() {
+        const page = __query('page', 1)
+        let r = load(({ signal }) => __api(\`/api/products?page=\${page}\`, signal))
+        return <p>{r.data}</p>
+      }`,
+      {},
+      undefined,
+      'packages',
+    )
+    expect(calls.map((c) => c.arg)).toEqual(['/api/products?page=1'])
+    page.set(2)
+    await settle()
+    expect(calls.map((c) => c.arg)).toEqual(['/api/products?page=1', '/api/products?page=2'])
+    expect(calls.map((c) => c.signal.aborted)).toEqual([true, false])
+    calls[1].resolve('two')
+    await vi.waitFor(() => expect(t.text()).toBe('two'))
+    t.dispose()
+  })
+  it('an imported signal: a write refetches once; unmount aborts the request in flight', async () => {
+    const calls = api()
+    const t = await app(
+      {
+        'main.qx': `import { id } from './store.js'
+          export default function A() {
+            let r = load(({ signal }) => __api(id, signal))
+            globalThis.__next = () => id.set(id() + 1)
+            return <p>{r.data}</p>
+          }`,
+        'store.js': `import { signal } from 'qat'\nexport const id = signal(1)\n`,
+      },
+      {},
+      undefined,
+      'packages',
+    )
+    g.__next()
+    await settle()
+    expect(calls.map((c) => [c.arg, c.signal.aborted])).toEqual([
+      [1, true],
+      [2, false],
+    ])
+    t.dispose()
+    expect(calls[1].signal.aborted).toBe(true)
+  })
+})
