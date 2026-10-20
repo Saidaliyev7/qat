@@ -27,3 +27,4 @@ examples/federation/angular-widgets/.angular
 .claude/worktrees
 packages/toolchain/docs
 packages/vscode/.vscode-test
+release

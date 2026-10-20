@@ -4,7 +4,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, watch } from 'node:fs'
 import { createServer, request } from 'node:http'
 import { createSecureServer } from 'node:http2'
-import { extname, join, normalize, resolve } from 'node:path'
+import { extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { envBootHTML, loadEnv, writeEnvTypes } from './env.js'
 import { bootCode, bootHTML, devManifest, readFederation, sharedPackages, shellEnv } from './federation.js'
@@ -12,6 +12,7 @@ import { importMap, moduleFile, scanPackages } from './modules.js'
 import { TransformError, createTransformer, diskCache, envPrelude, isModule } from './transform.js'
 import { matchRoute, moduleSet, preloadHTML } from './preload.js'
 import { createCompilePool } from './compile-pool.js'
+import { fileOfURL, urlPathOf } from './paths.js'
 
 /** @type {Record<string, string>} */
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ico': 'image/x-icon', '.txt': 'text/plain', '.map': 'application/json' }
@@ -96,11 +97,12 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
         // (process.env.NODE_ENV: packages written for bundlers read it; pre-bundled ones get it defined, these too)
         return send200(res, extname(f), extname(f) === '.js' || extname(f) === '.mjs' ? envPrelude(readFileSync(f, 'utf8').replace(/\bprocess\.env\.NODE_ENV\b/g, '"development"'), env.client, env.runtime) : readFileSync(f))
       }
-      let file = normalize(join(root, path))
-      if (!file.startsWith(root)) return notFound(res)
+      // (null: the path leaves the project — `..`, or `%5C..` on Windows)
+      let file = fileOfURL(root, path)
+      if (!file) return notFound(res)
       // public/ is served at the root, as `qat compress` copies it there
-      const pub = normalize(join(root, 'public', path))
-      if (!(existsSync(file) && statSync(file).isFile()) && pub.startsWith(join(root, 'public')) && path !== '/' && path !== '/index.html' && existsSync(pub) && statSync(pub).isFile()) file = pub
+      const pub = fileOfURL(join(root, 'public'), path)
+      if (!(existsSync(file) && statSync(file).isFile()) && pub && path !== '/' && path !== '/index.html' && existsSync(pub) && statSync(pub).isFile()) file = pub
       const isFile = existsSync(file) && statSync(file).isFile()
       if (url.searchParams.has('import') && isFile) return send200(res, '.js', hot.versioned(file, await importModule(file, path)))
       if (isFile && isModule(file)) {
@@ -134,9 +136,9 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       return send200(res, '.html', await plugins.html(page, path))
     } catch (e) {
       if (e instanceof TransformError) {
-        send({ kind: 'error', file: e.file.slice(root.length), diagnostics: e.diagnostics })
+        send({ kind: 'error', file: urlPathOf(root, e.file), diagnostics: e.diagnostics })
         // the module reports the error to the overlay and fails, so the previous version stays running
-        return send200(res, '.js', `import { overlay } from '/@qat/hmr.js'\noverlay(${JSON.stringify({ file: e.file.slice(root.length), diagnostics: e.diagnostics })})\nthrow new Error(${JSON.stringify(e.message)})\n`)
+        return send200(res, '.js', `import { overlay } from '/@qat/hmr.js'\noverlay(${JSON.stringify({ file: urlPathOf(root, e.file), diagnostics: e.diagnostics })})\nthrow new Error(${JSON.stringify(e.message)})\n`)
       }
       res.writeHead(500, { 'content-type': 'text/plain' }).end(String(/** @type {any} */ (e)?.stack ?? e))
     }

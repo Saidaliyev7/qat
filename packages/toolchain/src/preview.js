@@ -2,7 +2,8 @@
 // index.html for any path that is not a file (the router takes it from there).
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
-import { extname, join, normalize, resolve } from 'node:path'
+import { extname, join, resolve } from 'node:path'
+import { fileOfURL } from './paths.js'
 
 /** @type {Record<string, string>} */
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2', '.map': 'application/json', '.ico': 'image/x-icon' }
@@ -13,8 +14,8 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
   if (!existsSync(join(dir, 'index.html')) && !existsSync(join(dir, 'qat.json'))) throw new Error(`qat preview: no ${out}/index.html — run qat compress first`)
   const server = createServer((req, res) => {
     const path = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)
-    let file = normalize(join(dir, path))
-    if (!file.startsWith(dir) || !existsSync(file) || statSync(file).isDirectory()) file = join(dir, 'index.html')
+    let file = fileOfURL(dir, path)
+    if (!file || !existsSync(file) || statSync(file).isDirectory()) file = join(dir, 'index.html')
     // (a federation remote's files are loaded from other origins)
     const cors = { 'access-control-allow-origin': '*' }
     if (!existsSync(file)) return res.writeHead(404, cors).end('not found')

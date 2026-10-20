@@ -3,7 +3,7 @@
 // (esbuild, with splitting so shared code is not duplicated) and cached in node_modules/.qat/deps.
 import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join, relative } from 'node:path'
+import { dirname, join, posix, relative } from 'node:path'
 import { createHash } from 'node:crypto'
 
 /** the directory of package `name` as resolved from `from` (walks up node_modules) */
@@ -94,7 +94,7 @@ export async function importMap(/** @type {string} */ root, pkgs = scanPackages(
   const cache = cjs.length ? await prebundle(root, cjs) : {}
   for (const p of pkgs.values()) {
     if (p.cjs) {
-      for (const sub of Object.keys(p.entries)) imports[join(p.name, sub).replace(/\/\.$/, '')] = cache[join(p.name, sub).replace(/\/\.$/, '')]
+      for (const sub of Object.keys(p.entries)) imports[subpathSpec(p.name, sub)] = cache[subpathSpec(p.name, sub)]
       continue
     }
     for (const [sub, file] of Object.entries(p.entries)) imports[sub === '.' ? p.name : p.name + sub.slice(1)] = `/@modules/${p.name}/${file.replace(/^\.\//, '')}`
@@ -122,7 +122,7 @@ async function prebundle(/** @type {string} */ root, /** @type {any} */ cjs) {
   const map = {}
   for (const p of cjs)
     for (const [sub, file] of Object.entries(p.entries)) {
-      const spec = join(p.name, sub).replace(/\/\.$/, '')
+      const spec = subpathSpec(p.name, sub)
       const abs = join(p.dir, file)
       /** @type {any} */ let names = []
       try {
@@ -159,6 +159,9 @@ async function prebundle(/** @type {string} */ root, /** @type {any} */ cjs) {
   writeFileSync(metaFile, JSON.stringify({ stamp, map }))
   return map
 }
+
+/** `react` + `./jsx-runtime` → `react/jsx-runtime` (an import-map key: `/` on every platform) */
+export const subpathSpec = (/** @type {string} */ name, /** @type {string} */ sub) => posix.join(name, sub).replace(/\/\.$/, '')
 
 /** the file behind /@modules/<name>/<path> */
 export function moduleFile(/** @type {any} */ pkgs, /** @type {string} */ url) {

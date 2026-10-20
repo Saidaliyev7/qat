@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFile, writeFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { servedPath } from './paths.js'
 
 /** import specifiers that are neither relative, absolute nor URLs */
 const BARE = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)(['"])((?![./]|[a-z]+:)[^'"\n]+)\2/g
@@ -168,7 +169,8 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
     return code.replace(BARE, (/** @type {any} */ m, /** @type {any} */ pre, /** @type {any} */ q, /** @type {string} */ spec) => {
       const id = found.get(spec)
       if (!id) return m
-      const url = id.startsWith(root + '/') && existsSync(id.split('?')[0]) ? id.slice(root.length) : '/@id/' + id.replace(/^\0/, '__x00__')
+      const under = servedPath(root, id)
+      const url = under && existsSync(id.split('?')[0]) ? under : '/@id/' + id.replace(/^\0/, '__x00__')
       return `${pre}${q}${url}${q}`
     })
   }

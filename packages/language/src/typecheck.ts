@@ -14,6 +14,7 @@ import ts from './ts'
 import type * as TS from 'typescript'
 import { createQatLanguagePlugin } from './plugin'
 import { nativeEmitDeclarations, nativeTypeDiagnostics, typescriptMajor } from './native'
+import { inside, relativePosix } from './paths'
 
 /** defaults when the project has no tsconfig.json (DECISIONS D30) */
 export const DEFAULT_OPTIONS: TS.CompilerOptions = {
@@ -41,7 +42,8 @@ export interface Project {
 /** read tsconfig.json under `dir` (including .qx files), or fall back to every source under `dir` */
 export function loadProject(dir: string, files?: string[]): Project {
   const config = ts.findConfigFile(dir, ts.sys.fileExists)
-  if (config && dirname(config).startsWith(dir)) {
+  // (TypeScript's paths use `/` on Windows too: `C:/app/tsconfig.json` is inside `C:\app`)
+  if (config && inside(dir, dirname(config))) {
     const parsed = ts.parseJsonConfigFileContent(ts.readConfigFile(config, ts.sys.readFile).config, ts.sys, dirname(config), undefined, config, undefined, QX_EXT)
     return { rootNames: files ?? parsed.fileNames, options: { ...DEFAULT_OPTIONS, ...parsed.options, noEmit: true } }
   }
@@ -87,7 +89,7 @@ export function typeDiagnostics(project: Project, root: string, shard: { only?: 
     const [line, col] = lineCol(text, d.start)
     const [endLine, endCol] = lineCol(text, d.start + (d.length ?? 0))
     out.push({
-      file: relative(root, file),
+      file: relativePosix(root, file),
       line,
       col,
       endLine,
@@ -152,7 +154,7 @@ export async function checkAll(root: string, options: { lint?: Record<string, 'o
   generateRoutes(root)
   const project = loadProject(root, options.files)
   const qx = project.rootNames.filter((f) => /\.qx$|\.[jt]sx$/.test(f) && !/\.d\.ts$/.test(f) && !/\.react\.[jt]sx$/.test(f)) // (React islands: TypeScript checks them, the compiler does not)
-  const sources = Object.fromEntries(qx.map((f) => [relative(root, f), readFileSync(f, 'utf8')]))
+  const sources = Object.fromEntries(qx.map((f) => [relativePosix(root, f), readFileSync(f, 'utf8')]))
   const styles = existsSync(join(root, 'index.html')) ? await projectStyles(root, sources) : undefined
   // TypeScript 7 (native) when the project has it, else the API in worker threads; either starts while the compiler checks
   const typesPending = (typescriptMajor(root) ?? 0) >= 7 ? nativeTypeDiagnostics(project, root) : typeDiagnosticsParallel(project, root)
@@ -182,7 +184,7 @@ export function emitDeclarations(root: string, outDir?: string): string[] {
       ts.sys.writeFile(target, readFileSync(join(emitted.dir, f), 'utf8'))
       written.push(target)
     }
-    return written.map((f) => relative(root, f)).sort()
+    return written.map((f) => relativePosix(root, f)).sort()
   }
   const p = program(project, { noEmit: false, declaration: true, emitDeclarationOnly: true, outDir: out, rootDir: root, declarationDir: out })
   p.emit(undefined, (fileName, text) => {
@@ -190,5 +192,5 @@ export function emitDeclarations(root: string, outDir?: string): string[] {
     ts.sys.writeFile(fileName, text)
     written.push(fileName)
   })
-  return written.map((f) => relative(root, f)).sort()
+  return written.map((f) => relativePosix(root, f)).sort()
 }

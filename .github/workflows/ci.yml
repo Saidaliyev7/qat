@@ -1,11 +1,82 @@
+# CI. Pre-launch (D116) nothing leaves the machine: these jobs are validated by running each one's
+# steps locally (macOS; Linux in Docker, node:22 / node:24). Windows is written for and not yet run:
+# an open issue until a remote exists.
+#
+# Matrix (D117, D121): Node 22 and 24 × TypeScript 6 and 7 × Linux and Windows.
+#   TypeScript 6 jobs: the whole pipeline — install, build, typecheck, lint, test, size, and
+#                      `qat check` on examples/shop.
+#   TypeScript 7 jobs: the repository builds with TypeScript 6 whatever the user's version (tsc emits
+#                      the declarations; @qat/language depends on typescript-6), so "TypeScript 7"
+#                      means a user project on TS 7. These jobs build, then
+#                        - scripts/ci/ts7.mjs: `qat check` on examples/shop with its TypeScript
+#                          pointed at the TS 7.0.2 the lockfile pins (@qat/language's `typescript-7`,
+#                          linked as packages/language/test/ts7.test.ts does, not `pnpm add`: no
+#                          download, no lockfile change, the same TS 7 on every run); the result must
+#                          equal TypeScript 6's, on the shop and on a copy with a type error
+#                        - the @qat/language tests, which hold the TS 7 parity suite (100-file
+#                          corpus: same diagnostics and declarations under 6 and 7)
+#                      and skip what the TS 6 job of the same Node and OS already ran.
+# Plus: the minimum Node (22.12), the shop end to end in Chrome (Linux), and Bun.
 name: ci
 on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   check:
+    name: node ${{ matrix.node }} · ts ${{ matrix.typescript }} · ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node: ['22', '24']
+        typescript: ['6', '7']
+    steps:
+      # (Windows: the sources stay LF — compiler output and snapshots compare bytes — and deep
+      # node_modules paths fit)
+      - if: runner.os == 'Windows'
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.longpaths true
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4 # (the version is package.json's packageManager)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      # TypeScript 6: everything (the tests that open a browser use the runner image's Google Chrome)
+      - if: matrix.typescript == '6'
+        run: pnpm typecheck
+      - if: matrix.typescript == '6'
+        run: pnpm lint # includes layer discipline (eslint.config.js)
+      - if: matrix.typescript == '6'
+        run: pnpm test
+      - if: matrix.typescript == '6'
+        run: pnpm size # fails when a bundle budget is exceeded
+      - if: matrix.typescript == '6'
+        run: node packages/toolchain/bin/qat.js check examples/shop
+      # TypeScript 7: a user project on the native compiler (see the top of this file)
+      - if: matrix.typescript == '7'
+        run: node scripts/ci/ts7.mjs
+      - if: matrix.typescript == '7'
+        run: pnpm exec vitest run packages/language
+
+  minimum-node:
+    # D117: `engines.node` is >=22.12, so the tests run on 22.12 itself. pnpm 11 needs 22.13, so
+    # the install and build run on the latest 22 and the tests on 22.12 (vitest started directly).
+    name: node 22.12 (minimum) · tests
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -15,13 +86,19 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
-      - run: pnpm typecheck
-      - run: pnpm lint # includes layer discipline (eslint.config.js)
-      - run: pnpm test
-      - run: pnpm size # fails when a bundle budget is exceeded
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.12.0
+      - run: node --version
+      - run: node node_modules/vitest/vitest.mjs run
+
   shop:
-    # examples/shop end to end (Phase 3 DoD): typed check, build, Playwright in Chrome, footprint
+    # examples/shop end to end (Phase 3 DoD): typed check, build, Playwright in Chrome, footprint.
+    # Linux only: the browser behaviour does not depend on the OS, and the unit tests above already
+    # open Chrome on Windows.
+    name: shop e2e · node 22 · ubuntu
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -35,3 +112,23 @@ jobs:
       - run: node packages/toolchain/bin/qat.js check examples/shop
       - run: cd examples/shop && node build.js && npx playwright test
       - run: cd examples/shop && node footprint.js
+
+  bun:
+    # the qat CLI under Bun: `qat dev` starts and serves / and a .qx module, `qat compress` builds
+    # the shop (scripts/bun-smoke.mjs). Installed and built with pnpm on Node, run by Bun.
+    name: bun · smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.3
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: node scripts/bun-smoke.mjs

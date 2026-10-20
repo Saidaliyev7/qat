@@ -1,0 +1,133 @@
+# Release. Prepared, never run before launch (D116): publishing is a separate step the owner
+# triggers. Started by hand only (Actions → release → Run workflow).
+#
+#   pack     every publishable package → release/<version>/*.tgz (scripts/release-pack.mjs), after
+#            the full build and tests
+#   vsix     the VS Code extension, one per platform: its .vsix holds oxc's native binding, so each
+#            runner packages its own target (vsce --target; packages/vscode/package.mjs)
+#   github   with `publish`: a GitHub prerelease v<version> with the tarballs and the .vsix files
+#   npm      with `publish`: `npm publish --provenance --tag next` for each tarball; the provenance
+#            attestation needs `id-token: write` (OIDC) and the NPM_TOKEN secret (or npm trusted
+#            publishing set up for this repository and workflow)
+#
+# With `publish` false (the default) the run stops after pack and vsix: the files are the run's
+# artifacts, nothing leaves GitHub.
+name: release
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version for every package (semver; D116: 0.9.0-next)'
+        required: true
+        default: '0.9.0-next'
+        type: string
+      publish:
+        description: 'Publish to npm (dist-tag next) and create the GitHub release'
+        required: false
+        default: false
+        type: boolean
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      VERSION: ${{ inputs.version }} # (through env, not inlined into scripts)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test
+      - run: pnpm size
+      # every package gets VERSION (workspace:* dependencies are written as it), then pnpm pack
+      - run: node scripts/release-pack.mjs "$VERSION" --set-version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-tarballs
+          path: release/${{ inputs.version }}/*.tgz
+          if-no-files-found: error
+
+  vsix:
+    # (windows-x64 is left out until packages/vscode/package.mjs starts vsce through the shell:
+    # node_modules/.bin/vsce is a .cmd there)
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: npm pkg set version="$VERSION"
+        working-directory: packages/vscode
+      - run: pnpm -C packages/vscode vsix
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix-${{ matrix.os }}
+          path: packages/vscode/dist/*.vsix
+          if-no-files-found: error
+
+  github:
+    if: inputs.publish == true
+    needs: [pack, vsix]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # (the release and its files)
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - run: >-
+          gh release create "v$VERSION" files/*.vsix files/*.tgz
+          --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease
+          --title "Qat $VERSION" --notes "Qat $VERSION (npm dist-tag next). The .vsix files are the VS Code extension per platform."
+
+  npm:
+    if: inputs.publish == true
+    needs: [pack, vsix]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: npm # (a protected environment: the owner approves the publish)
+    permissions:
+      contents: read
+      id-token: write # npm provenance (OIDC)
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - run: npm install -g npm@11 # (provenance for a tarball file and trusted publishing need a recent npm)
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-tarballs
+          path: tarballs
+      - name: npm publish --provenance --tag next
+        run: |
+          for t in tarballs/*.tgz; do
+            npm publish "$t" --provenance --tag next --access public
+          done
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

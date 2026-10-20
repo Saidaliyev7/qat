@@ -7,6 +7,7 @@ import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync 
 import { basename, dirname, extname, join, relative, resolve } from 'node:path'
 import { compile, qx2tsx } from '@qat/compiler'
 import { parseSync } from 'oxc-parser'
+import { relativeURL, specifier } from './paths.js'
 
 const HTML_ATTRS = new Set(['disabled', 'type', 'name', 'value', 'id', 'title', 'href', 'checked', 'placeholder', 'required', 'hidden', 'role', 'tabIndex', 'form'])
 const DOM_EVENTS_ON_CHANGE_INPUT = (/** @type {string} */ tag, /** @type {any} */ attrs) => (tag === 'input' && !/^(checkbox|radio|file)$/.test(attrs.type ?? '')) || tag === 'textarea'
@@ -1361,9 +1362,7 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
       if (/\.css$/.test(spec)) return m
       const target = resolveSpec(r.file, spec)
       if (!target) return m
-      let rel = relative(dirname(r.out ?? r.file), target)
-      if (!rel.startsWith('.')) rel = './' + rel
-      return `${pre}${q}${rel}${q}`
+      return `${pre}${q}${specifier(dirname(r.out ?? r.file), target)}${q}`
     })
     // a store import names the store, from the store file
     for (const st of project.stores.values()) r.code = r.code.replace(new RegExp(`import \\{ ${st.name} \\} from ${JSON.stringify(st.spec).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\n?`, 'g'), '')
@@ -1381,10 +1380,7 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
   // <Routes> found: routes.js, with the component that had it as the root layout
   /** @type {any} */ let routesFile = null
   if (project.routes) {
-    const at = (/** @type {any} */ f) => {
-      let rel = relative(root, f)
-      return rel.startsWith('.') ? rel : './' + rel
-    }
+    const at = (/** @type {any} */ f) => specifier(root, f)
     const layout = renamed.get(project.routes.layout) ?? project.routes.layout
     const fileOf = (/** @type {string} */ spec) => at(resolveSpec(project.routes.layout, spec) ?? resolve(dirname(project.routes.layout), spec))
     const pageOf = (/** @type {any} */ e) =>
@@ -1407,10 +1403,10 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
     // (--keep-unconverted: a guard whose value is still to write lets everyone in, and says so once, so the app runs)
     const openGuards = keepUnconverted && project.routes.entries.some((/** @type {any} */ [, e]) => e.guard?.locals.length)
     const warnOnce = openGuards ? `let warned = false\nconst warnOnce = (/** @type {string} */ m) => warned || ((warned = true), console.warn(m))\n` : ''
-    const code = `// Written by qat migrate from the routes in ${relative(root, project.routes.layout)}: that component is the layout\n// (its <qat-outlet /> shows the page); each page is a split point.\nimport { ${usesGuard ? 'guard, ' : ''}layout, page, ${usesRedirect ? 'redirect, ' : ''}router } from '@qat/router'\n${[...guardImports.values()].join('')}${warnOnce}\nexport default router({\n  '/': layout(${project.routes.layoutName === 'default' ? JSON.stringify(at(layout)) : `() => import(${JSON.stringify(at(layout))}).then((m) => m.${project.routes.layoutName})`}, {\n${project.routes.entries.map((/** @type {any} */ [p, e]) => `${e.guard?.locals.length ? `    // TODO:qat: ${e.guard.locals.join(', ')} ${e.guard.locals.length > 1 ? 'are' : 'is'} ${e.guard.of}'s: read the same value here (a store, a module signal) — a guard runs before any component\n` : ''}    ${JSON.stringify(p)}: ${def(e)},`).join('\n')}\n  }),\n})\n`
+    const code = `// Written by qat migrate from the routes in ${relativeURL(root, project.routes.layout)}: that component is the layout\n// (its <qat-outlet /> shows the page); each page is a split point.\nimport { ${usesGuard ? 'guard, ' : ''}layout, page, ${usesRedirect ? 'redirect, ' : ''}router } from '@qat/router'\n${[...guardImports.values()].join('')}${warnOnce}\nexport default router({\n  '/': layout(${project.routes.layoutName === 'default' ? JSON.stringify(at(layout)) : `() => import(${JSON.stringify(at(layout))}).then((m) => m.${project.routes.layoutName})`}, {\n${project.routes.entries.map((/** @type {any} */ [p, e]) => `${e.guard?.locals.length ? `    // TODO:qat: ${e.guard.locals.join(', ')} ${e.guard.locals.length > 1 ? 'are' : 'is'} ${e.guard.of}'s: read the same value here (a store, a module signal) — a guard runs before any component\n` : ''}    ${JSON.stringify(p)}: ${def(e)},`).join('\n')}\n  }),\n})\n`
     routesFile = join(root, 'routes.js')
     results.push({ file: routesFile, out: routesFile, code, constructs: [], todos: [], generated: true })
-    for (const r of results) if (r.code && /render\(routes, /.test(r.code) && !/import routes from/.test(r.code)) r.code = r.code.replace(/^(import .*\n)*/, (/** @type {any} */ m) => m + `import routes from ${JSON.stringify(at(routesFile).replace(/^\.\/(.*)$/, (x, y) => './' + relative(dirname(r.out), join(root, y))))}\n`)
+    for (const r of results) if (r.code && /render\(routes, /.test(r.code) && !/import routes from/.test(r.code)) r.code = r.code.replace(/^(import .*\n)*/, (/** @type {any} */ m) => m + `import routes from ${JSON.stringify(at(routesFile).replace(/^\.\/(.*)$/, (x, y) => './' + relativeURL(dirname(r.out), join(root, y))))}\n`)
     // HashRouter: old /#/x links and bookmarks land on the path /x
     if (project.hashRouter) for (const r of results) if (r.code && /render\(routes, /.test(r.code)) r.code = r.code.replace(/^(\s*)render\(routes, /m, "$1if (location.hash.startsWith('#/')) history.replaceState(null, '', location.hash.slice(1)) // (the app used HashRouter)\n$1render(routes, ")
   }
@@ -1458,9 +1454,7 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
         const t = resolveOriginal(f, spec)
         if (!t) return m
         const target = changed(t) ? (copy(t), reactName(t)) : (renamed.get(t) ?? t)
-        let rel = relative(dirname(reactName(f)), target)
-        if (!rel.startsWith('.')) rel = './' + rel
-        return `${pre}${q}${rel}${q}`
+        return `${pre}${q}${specifier(dirname(reactName(f)), target)}${q}`
       })
       copies.set(f, (hasJSX(original.get(f) ?? '', /\.tsx?$/.test(f) ? 'tsx' : 'jsx') ? '/** @jsxImportSource react */\n' : '') + code)
     }
@@ -1482,8 +1476,7 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
       const components = exported.filter((x) => /^[A-Z]/.test(x.name === 'default' ? x.local : x.name))
       if (!components.length) continue // (a module of hooks or helpers cannot be an island: it stays converted)
       copy(r.file)
-      let rel = relative(dirname(r.out), reactName(r.file))
-      if (!rel.startsWith('.')) rel = './' + rel
+      const rel = specifier(dirname(r.out), reactName(r.file))
       const name = (/** @type {{ name: string, local: string }} */ x) => (x.name === 'default' ? x.local : x.name)
       const lines = [
         `// qat migrate --keep-unconverted: ${components.map(name).join(', ')} ${components.length > 1 ? 'are' : 'is'} still React — ${basename(reactName(r.file))} is the original,`,
@@ -1518,13 +1511,13 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
   const cra = join(dir, 'public/index.html')
   const craEntry = !existsSync(html) && existsSync(cra) && results.find((/** @type {any} */ r) => !r.generated && /render\(/.test(r.code ?? '') && /\bfrom 'qat'/.test(r.code ?? ''))
   if (craEntry) {
-    const moved = readFileSync(cra, 'utf8').replace(/%PUBLIC_URL%/g, '').replace(/<\/body>/i, `  <script type="module" src="/${relative(dir, craEntry.out)}"></script>\n  </body>`)
+    const moved = readFileSync(cra, 'utf8').replace(/%PUBLIC_URL%/g, '').replace(/<\/body>/i, `  <script type="module" src="/${relativeURL(dir, craEntry.out)}"></script>\n  </body>`)
     results.push({ file: cra, out: html, code: moved, constructs: [{ kind: 'create-react-app public/index.html', auto: true, line: 1 }], todos: [], generated: true, moved: true })
   }
   const page = existsSync(html) ? readFileSync(html, 'utf8') : null
   const newPage = page?.replace(/(<script\b[^>]*\bsrc=["'])([^"']+)(["'])/g, (m, a, src, b) => {
     const f = join(dir, src.replace(/^\//, ''))
-    return renamed.has(f) ? a + '/' + relative(dir, renamed.get(f)) + b : m
+    return renamed.has(f) ? a + '/' + relativeURL(dir, renamed.get(f)) + b : m
   })
   if (write)
     for (const r of results) {
