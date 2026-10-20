@@ -1,0 +1,22 @@
+export default function Pill({
+  active,
+  color,
+  size,
+}: {
+  active: boolean;
+  color: string;
+  size: number;
+}) {
+  return (
+    <span
+      class="pill"
+      class:active={active}
+      class:is-large={size > 2}
+      style:color={color}
+      style:font-size={size + "rem"}
+      style={{ padding: "2px 6px" }}
+    >
+      pill
+    </span>
+  );
+}

@@ -1,0 +1,12 @@
+import Widget from "./widget.qx";
+export default function Guarded() {
+  return (
+    <aside>
+      {try}
+        <Widget />
+      {catch}
+        <p>Unavailable</p>
+      {/try}
+    </aside>
+  );
+}

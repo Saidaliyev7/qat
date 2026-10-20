@@ -1,0 +1,12 @@
+export default function Receipt({
+  data,
+}: {
+  data: { id: string; total: number };
+}) {
+  return (
+    <section class="receipt">
+      <h1>Receipt {data.id}</h1>
+      <p>Total ${data.total}</p>
+    </section>
+  );
+}

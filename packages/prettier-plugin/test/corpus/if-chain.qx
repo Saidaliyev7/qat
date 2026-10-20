@@ -1,0 +1,15 @@
+export default function Status({ code }: { code: number }) {
+  return (
+    <div class="status">
+      {if (code >= 500)}
+        <strong class="error">Server error</strong>
+      {else if (code >= 400)}
+        <strong class="warn">Request error</strong>
+      {else if (code >= 300)}
+        <em>Redirect</em>
+      {else}
+        <span>OK</span>
+      {/if}
+    </div>
+  );
+}

@@ -1,0 +1,22 @@
+const Theme = Symbol("theme");
+export default function ThemeRoot({ children }: { children?: () => unknown }) {
+  let dark = state(false);
+  provide(Theme, { dark: () => dark, toggle: () => (dark = !dark) });
+  return (
+    <div class="theme" class:dark={dark}>
+      {children}
+    </div>
+  );
+}
+export function ThemeToggle() {
+  const theme = inject<{ dark(): boolean; toggle(): void }>(Theme);
+  return (
+    <button on:click={theme.toggle}>
+      {if (theme.dark())}
+        Light mode
+      {else}
+        Dark mode
+      {/if}
+    </button>
+  );
+}

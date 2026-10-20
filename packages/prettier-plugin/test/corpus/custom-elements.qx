@@ -1,0 +1,7 @@
+export default function Embed({ src }: { src: string }) {
+  return (
+    <qat-frame src={src} loading="lazy">
+      <qat-spinner slot="loading" size="small" />
+    </qat-frame>
+  );
+}

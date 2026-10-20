@@ -1,0 +1,26 @@
+type Option<T> = { value: T; label: string };
+export default function Select<T extends string | number>({
+  options,
+  value,
+}: {
+  options: Option<T>[];
+  value?: T;
+}) {
+  let emit = emits<{ "update:value": T }>();
+  return (
+    <select
+      on:change={(e) =>
+        emit(
+          "update:value",
+          options[(e.currentTarget as HTMLSelectElement).selectedIndex].value,
+        )
+      }
+    >
+      {for (const o of options)}
+        <option key={o.value} selected={o.value === value}>
+          {o.label}
+        </option>
+      {/for}
+    </select>
+  );
+}

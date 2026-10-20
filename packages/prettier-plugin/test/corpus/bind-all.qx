@@ -1,0 +1,21 @@
+export default function Settings() {
+  let name = state("");
+  let agree = state(false);
+  let color = state("red");
+  let tags = state<string[]>([]);
+  let files = state<FileList | null>(null);
+  return (
+    <fieldset>
+      <input bind:value={name} placeholder="Name" />
+      <input type="checkbox" bind:checked={agree} />
+      <label>
+        <input type="radio" value="red" bind:group={color} /> Red
+      </label>
+      <label>
+        <input type="radio" value="blue" bind:group={color} /> Blue
+      </label>
+      <input type="checkbox" value="new" bind:group={tags} />
+      <input type="file" bind:files={files} />
+    </fieldset>
+  );
+}

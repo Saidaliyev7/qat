@@ -1,0 +1,9 @@
+export default function List({ names }: { names: string[] }) {
+  return (
+    <ul>
+      {for (const name of names)}
+        <li>{name}</li>
+      {/for}
+    </ul>
+  );
+}

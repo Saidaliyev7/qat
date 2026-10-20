@@ -1,0 +1,14 @@
+export default function Greeting({ hour }: { hour: number }) {
+  return (
+    <h1>
+      {if (hour < 12)}
+        Good morning
+      {else if (hour < 18)}
+        Good afternoon
+      {else}
+        Good evening
+      {/if}
+      , friend
+    </h1>
+  );
+}

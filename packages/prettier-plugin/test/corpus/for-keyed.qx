@@ -1,0 +1,12 @@
+type Todo = { id: number; title: string; done: boolean };
+export default function Todos({ todos }: { todos: Todo[] }) {
+  return (
+    <ul class="todos">
+      {for (const todo of todos)}
+        <li key={todo.id} class:done={todo.done}>
+          {todo.title}
+        </li>
+      {/for}
+    </ul>
+  );
+}

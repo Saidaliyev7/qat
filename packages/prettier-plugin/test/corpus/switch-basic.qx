@@ -1,0 +1,11 @@
+export default function Icon({ kind }: { kind: "ok" | "warn" | "error" }) {
+  return (
+    <i class="icon">
+      {switch (kind)}
+        {case "ok"}✓
+        {case "warn"}!
+        {default}✗
+      {/switch}
+    </i>
+  );
+}

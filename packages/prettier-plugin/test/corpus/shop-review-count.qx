@@ -1,0 +1,8 @@
+// A product's review count: the same load key as the product page's reviews, so both share one
+// request and an optimistic review shows here too.
+import { api } from "../api.js";
+
+export default function ReviewCount({ id }: { id: string }) {
+  let reviews = load(() => api.reviews(id), { key: ["reviews", id] });
+  return <span class="badge">{reviews.data?.length ?? 0} reviews</span>;
+}

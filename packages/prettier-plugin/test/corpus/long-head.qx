@@ -1,0 +1,16 @@
+type Item = { name: string; visible: boolean; tags: string[] };
+export default function Filtered({
+  items,
+  query,
+}: {
+  items: Item[];
+  query: string;
+}) {
+  return (
+    <ul>
+      {for (const item of items.filter((i) => i.visible && i.name.toLowerCase().includes(query.toLowerCase())))}
+        <li>{item.name}</li>
+      {/for}
+    </ul>
+  );
+}

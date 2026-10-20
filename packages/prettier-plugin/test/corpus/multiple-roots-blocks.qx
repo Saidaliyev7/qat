@@ -1,0 +1,13 @@
+export default function Page({ items }: { items: string[] }) {
+  return (
+    <h1>Items</h1>
+    {if (items.length === 0)}
+      <p>Nothing here yet.</p>
+    {/if}
+    <ul>
+      {for (const item of items)}
+        <li>{item}</li>
+      {/for}
+    </ul>
+  );
+}

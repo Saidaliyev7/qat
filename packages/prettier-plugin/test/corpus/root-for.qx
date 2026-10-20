@@ -1,0 +1,7 @@
+export default function Cells({ values }: { values: number[] }) {
+  return (
+    {for (const v of values)}
+      <td>{v}</td>
+    {/for}
+  );
+}

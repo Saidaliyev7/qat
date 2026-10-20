@@ -1,0 +1,22 @@
+export default function Card({ title }: { title: string }) {
+  return (
+    <article class="card">
+      <h2 class="card-title">{title}</h2>
+    </article>
+  );
+}
+
+<style>
+.card {
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 1rem;
+}
+.card-title {
+  margin: 0;
+  font-size: 1.25rem;
+}
+.card:hover .card-title {
+  color: var(--accent);
+}
+</style>

@@ -1,0 +1,10 @@
+import Editor from "./editor.qx";
+export default function Host() {
+  let editor: { focus(): void } | undefined;
+  return (
+    <div>
+      <Editor ref={editor} />
+      <button on:click={() => editor?.focus()}>Focus editor</button>
+    </div>
+  );
+}

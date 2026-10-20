@@ -1,0 +1,15 @@
+const Level = { Low: 0, Mid: 1, High: 2 } as const;
+type Level = (typeof Level)[keyof typeof Level];
+type Props = { level: Level; title?: string };
+export default function Meter({ level, title = "Level" }: Props) {
+  const labels: Record<Level, string> = {
+    [Level.Low]: "low",
+    [Level.Mid]: "mid",
+    [Level.High]: "high",
+  };
+  return (
+    <meter title={title} min={0} max={2} value={level}>
+      {labels[level]}
+    </meter>
+  );
+}

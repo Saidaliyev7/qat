@@ -1,0 +1,14 @@
+export default function Placeholder({
+  ready,
+  mode,
+}: {
+  ready: boolean;
+  mode: string;
+}) {
+  return (
+    <div>
+      {if (ready)}{/if}
+      {switch (mode)}{/switch}
+    </div>
+  );
+}

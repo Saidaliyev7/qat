@@ -1,0 +1,57 @@
+// <VirtualList> (fix prompt B8): a windowed list for very large data. Only the rows in view (plus
+// `overscan` on each side) exist in the DOM; rows have a fixed height. Copy it into your app.
+//
+//   <VirtualList items={rows} itemHeight={32} height={480}>{(row, i) => <p>{i}: {row.name}</p>}</VirtualList>
+
+export default function VirtualList<T>({
+  items,
+  itemHeight,
+  height = 400,
+  overscan = 5,
+  children,
+}: {
+  items: T[];
+  itemHeight: number;
+  height?: number;
+  overscan?: number;
+  children: (item: T, index: number) => unknown;
+}) {
+  let top = state(0);
+  let first = derived(Math.max(0, Math.floor(top / itemHeight) - overscan));
+  let last = derived(
+    Math.min(items.length, Math.ceil((top + height) / itemHeight) + overscan),
+  );
+  let rows = derived(
+    items.slice(first, last).map((item, i) => ({ item, index: first + i })),
+  );
+  return (
+    <div
+      class="virtual-list"
+      style={{ height: height + "px", overflowY: "auto", position: "relative" }}
+      on:scroll|passive={(e) => (top = e.currentTarget.scrollTop)}
+    >
+      <div
+        style={{
+          height: items.length * itemHeight + "px",
+          position: "relative",
+        }}
+      >
+        {for (const row of rows)}
+          <div
+            key={row.index}
+            class="virtual-list-row"
+            style={{
+              position: "absolute",
+              top: row.index * itemHeight + "px",
+              left: 0,
+              right: 0,
+              height: itemHeight + "px",
+            }}
+          >
+            {children(row.item, row.index)}
+          </div>
+        {/for}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,35 @@
+// The shell's user signal, through context (Symbol.for: no import of the shell needed), and the
+// env the shell passes (ShellEnv) next to the remote's own (import.meta.env).
+import { ShellEnv, type ShellEnvValues } from "@qat/federate";
+
+export default function Checkout() {
+  const user = inject<() => string>(Symbol.for("shop.user"));
+  const shell = inject<ShellEnvValues>(ShellEnv);
+  let tips = state(0);
+  mount(
+    () =>
+      ((globalThis as any).__checkoutMounts =
+        ((globalThis as any).__checkoutMounts ?? 0) + 1),
+  );
+  return (
+    <section class="checkout">
+      <h1>Checkout</h1>
+      <p class="payer">Paying as {user()}</p>
+      <p class="env">
+        <span class="api">{shell.PUBLIC_API_URL}</span>{" "}
+        <span class="key">{import.meta.env.PUBLIC_PAYMENTS_KEY}</span>
+      </p>
+      <p class="tip">
+        <button on:click={() => tips++}>Add tip</button>{" "}
+        <span class="tips">{tips}</span>
+      </p>
+      <a href="/pay/7">See receipt 7</a>
+    </section>
+  );
+}
+
+<style>
+.payer {
+  font-weight: 700;
+}
+</style>

@@ -1,0 +1,19 @@
+export default function Modal({
+  open,
+  as = "h2",
+}: {
+  open: boolean;
+  as?: string;
+}) {
+  return (
+    <div>
+      {if (open)}
+        <Portal to={document.body}>
+          <div class="modal">
+            <Dynamic tag={as}>Dialog</Dynamic>
+          </div>
+        </Portal>
+      {/if}
+    </div>
+  );
+}

@@ -1,0 +1,12 @@
+import Table from "./table.qx";
+type Row = { name: string; email: string };
+export default function People({ rows }: { rows: Row[] }) {
+  return (
+    <Table rows={rows}>
+      {(row: Row) => (
+        <td>{row.name}</td>
+        <td>{row.email}</td>
+      )}
+    </Table>
+  );
+}

@@ -1,0 +1,7 @@
+export default function Cart({ items }: { items: string[] }) {
+  return (
+    <p>
+      You have {items.length} item{if (items.length !== 1)}s{/if} in your cart.
+    </p>
+  );
+}
