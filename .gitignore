@@ -16,6 +16,7 @@ packages/vscode/test/e2e/.workspace
 qat-additions-prompt.md
 packages/language/test/.routes
 examples/shop/dist
+examples/shop/dist-pwa
 examples/shop/test-results
 examples/shop/playwright-report
 examples/shop/src/routes.d.ts

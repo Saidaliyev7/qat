@@ -33,6 +33,7 @@ export default router(
       '/cart': page('./pages/cart.tsx'),
       '/checkout': guard(() => cart.count() > 0, page('./pages/checkout.qx'), { redirect: '/cart' }),
       '/done': page('./pages/done.qx'),
+      '/contact': page('./pages/contact.qx'),
     }, { catch: './pages/error.qx' }),
     '*': page('./pages/404.qx'),
   },

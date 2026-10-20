@@ -27,7 +27,11 @@ describe('qat compress on examples/shop', () => {
     expect(routes).toEqual(expect.arrayContaining(['src/pages/home.qx', 'src/pages/cart.tsx', 'src/pages/checkout.qx', 'src/pages/products/detail.qx', 'src/pages/products/list.qx']))
     const shared = r.chunks.find((c) => c.file.startsWith('qat-'))!
     expect(shared.packages).toEqual(expect.arrayContaining(['qat', '@qat/router', '@qat/store']))
-    for (const c of r.chunks.filter((c) => c !== shared)) expect(c.packages.filter((p) => p === 'qat' || p.startsWith('@qat/'))).toEqual([])
+    // (except an opt-in entry: @qat/form/offline stays with the one page that imports it)
+    for (const c of r.chunks.filter((c) => c !== shared && c.route !== 'src/pages/contact.qx')) expect(c.packages.filter((p) => p === 'qat' || p.startsWith('@qat/'))).toEqual([])
+    const contact = readFileSync(join(dist, 'assets', r.chunks.find((c) => c.route === 'src/pages/contact.qx')!.file), 'utf8')
+    expect(contact).toContain('qat-form') // the offline queue
+    expect(readFileSync(join(dist, 'assets', shared.file), 'utf8')).not.toContain('qat-form')
   })
 
   it('file names carry content hashes; the manifest lists each chunk with its imports and CSS', () => {
