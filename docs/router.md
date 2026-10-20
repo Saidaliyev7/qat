@@ -102,6 +102,14 @@ export default function Shell() {
 - Navigations commit inside `transition()`: the new page is built, then swapped in one batch (and in
   a view transition, where the browser supports them). Scroll is restored on back/forward and
   reset (or moved to the `#hash`) otherwise.
+- **Focus follows the navigation**, so keyboard and screen-reader users land on the new page: after
+  each client-side navigation (links, `navigate()`, back/forward — not the first render) focus moves
+  to the new page's `[autofocus]` element or its `<h1>`, else to the deepest `<qat-outlet>`: the last
+  of these in document order, which is the page's own (a layout's header comes before its outlet).
+  A target that is not focusable gets `tabindex="-1"`; a focusable one keeps its tab order. Focus
+  stays where it is while the user types in a text field that is still on the page (a layout's
+  search box), and `query()` writes never move it (they do not navigate). Screen readers read the
+  focused `<h1>`; the router has no separate live region (it does not fit its 2.7 kB budget).
 - `routes.navigate('/users/7', { replace })` navigates from code; `routes.onNavigate((from, to) =>
   …)` runs before each navigation, and returning `false` cancels it (unsaved changes).
 - `routes.prefetch(href)` warms a route; links do it themselves: modules when a link enters the
