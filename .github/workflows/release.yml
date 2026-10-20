@@ -2,7 +2,9 @@
 # triggers. Started by hand only (Actions → release → Run workflow).
 #
 #   pack     every publishable package → release/<version>/*.tgz (scripts/release-pack.mjs), after
-#            the full build and tests
+#            the full build and tests; then scripts/release-verify.mjs installs the tarballs into a
+#            fresh project outside the checkout (`npm create qat` from the create-qat tarball) and
+#            runs qat check / compress / dev / preview in Chrome: what is published is what was run
 #   vsix     the VS Code extension, one per platform: its .vsix holds oxc's native binding, so each
 #            runner packages its own target (vsce --target; packages/vscode/package.mjs)
 #   github   with `publish`: a GitHub prerelease v<version> with the tarballs and the .vsix files
@@ -17,9 +19,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version for every package (semver; D116: 0.9.0-next)'
+        description: 'Version for every package (semver; the first prerelease is 0.9.0-next.0)'
         required: true
-        default: '0.9.0-next'
+        default: '0.9.0-next.0'
         type: string
       publish:
         description: 'Publish to npm (dist-tag next) and create the GitHub release'
@@ -50,6 +52,8 @@ jobs:
       - run: pnpm size
       # every package gets VERSION (workspace:* dependencies are written as it), then pnpm pack
       - run: node scripts/release-pack.mjs "$VERSION" --set-version
+      # the tarballs in a fresh project, nothing from the workspace (the runner image's Google Chrome)
+      - run: node scripts/release-verify.mjs "$VERSION" --dir "$RUNNER_TEMP"
       - uses: actions/upload-artifact@v4
         with:
           name: npm-tarballs
