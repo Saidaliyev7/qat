@@ -8,6 +8,7 @@ import { basename, dirname, extname, join, relative, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { envBootHTML, envManifest, loadEnv } from './env.js'
 import { REACT_ISLAND, reactJSX } from './transform.js'
+import { relativeURL, toURLPath } from './paths.js'
 import { bootCode, bootHTML, buildShared, compressReact, federateBuilt, shellEnv, isShared, manifest as fedManifest, readFederation, sharedPackages } from './federation.js'
 
 const hash8 = (/** @type {any} */ s) => createHash('sha256').update(s).digest('base64url').slice(0, 8)
@@ -43,7 +44,10 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   if (!html && !Object.keys(fed?.exposes ?? {}).length) throw new Error(`qat compress: ${root} has no index.html (and no exposes in qat.federate.js)`)
   const { scripts, styles } = html ? htmlEntries(html) : { scripts: [], styles: [] }
   const input = Object.fromEntries(scripts.map((s, i) => [basename(s.src).replace(/\.\w+$/, '') + (i ? i : ''), join(root, s.src)]))
-  const pageEntries = new Set(Object.values(input))
+  // (module ids compared with `/` separators: on Windows a plugin's id may use either)
+  const pageEntries = new Set(Object.values(input).map((f) => toURLPath(f)))
+  const isPage = (/** @type {any} */ c) => c.isEntry && !!c.facadeModuleId && pageEntries.has(toURLPath(c.facadeModuleId))
+  const isEntryOf = (/** @type {any} */ c, /** @type {string} */ file) => c.isEntry && !!c.facadeModuleId && toURLPath(c.facadeModuleId) === toURLPath(file)
   for (const [key, e] of Object.entries(fed?.exposes ?? {})) input[key.slice(2).replace(/[^\w]+/g, '-')] = join(root, typeof e === 'string' ? e : e.file)
   const moduleCSS = new Map() // module id → its CSS
   /** @type {any} */ const errors = []
@@ -94,8 +98,8 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       if (!css) return null
       const name = `assets/${chunk.name}-${hash8(css)}.css`
       // (file names are not final yet here: keyed by the chunk's modules)
-      chunkCSS.set(chunkKey(chunk), { name, css, entry: chunk.isEntry && pageEntries.has(chunk.facadeModuleId) })
-      if (chunk.isEntry && pageEntries.has(chunk.facadeModuleId)) return null // inlined into index.html
+      chunkCSS.set(chunkKey(chunk), { name, css, entry: isPage(chunk) })
+      if (isPage(chunk)) return null // inlined into index.html
       // next to the chunk (assets/): right on any route, and from another origin (a remote's expose)
       return `(function(h){if(!document.querySelector('link[href="'+h+'"]')){var l=document.createElement('link');l.rel='stylesheet';l.href=h;document.head.append(l)}})(new URL(${JSON.stringify('./' + basename(name))},import.meta.url).href);\n` + code
     },
@@ -153,7 +157,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     /** @type {Record<string, any>} */
     const exposes = {}
     for (const [key, e] of Object.entries(fed.exposes)) {
-      const c = chunks.find((c) => c.isEntry && c.facadeModuleId === join(root, typeof e === 'string' ? e : e.file))
+      const c = chunks.find((c) => isEntryOf(c, join(root, typeof e === 'string' ? e : e.file)))
       if (!c) throw new Error(`qat federate: expose ${key} was not built`)
       exposes[key] = typeof e === 'string' ? 'assets/' + c.fileName : { ...e, file: 'assets/' + c.fileName }
     }
@@ -164,9 +168,9 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   let page = html ?? ''
   /** @type {Record<string, any>} */
   const manifest = {}
-  for (const c of chunks) manifest[c.facadeModuleId ? relative(root, c.facadeModuleId) : c.fileName] = { file: 'assets/' + c.fileName, imports: c.imports.map((i) => 'assets/' + i), dynamicImports: c.dynamicImports.map((i) => 'assets/' + i), css: cssOf(c)?.entry ? 'inline' : cssOf(c)?.name }
+  for (const c of chunks) manifest[c.facadeModuleId ? relativeURL(root, c.facadeModuleId) : c.fileName] = { file: 'assets/' + c.fileName, imports: c.imports.map((i) => 'assets/' + i), dynamicImports: c.dynamicImports.map((i) => 'assets/' + i), css: cssOf(c)?.entry ? 'inline' : cssOf(c)?.name }
   for (const s of scripts) {
-    const chunk = chunks.find((c) => c.isEntry && c.facadeModuleId === join(root, s.src))
+    const chunk = chunks.find((c) => isEntryOf(c, join(root, s.src)))
     if (!chunk) continue
     // (a federated shell's modules wait for the import map: no preload before it)
     const preload = boot ? '' : chunk.imports.map((i) => `<link rel="modulepreload" href="/assets/${i}">`).join('')
@@ -207,10 +211,10 @@ function sizes(/** @type {any} */ outDir, /** @type {any} */ chunks, /** @type {
   const rows = chunks.map((/** @type {any} */ c) => ({
     file: c.fileName,
     entry: c.isEntry,
-    route: c.facadeModuleId && !c.isEntry ? relative(root, c.facadeModuleId) : null,
+    route: c.facadeModuleId && !c.isEntry ? relativeURL(root, c.facadeModuleId) : null,
     gzip: gz(c.fileName),
     css: cssOf(c)?.entry ? 'inline' : (cssOf(c)?.name ?? null),
-    packages: [...new Set(c.moduleIds.map((/** @type {any} */ m) => /node_modules[\\/]((?:@[^\\/]+[\\/])?[^\\/]+)|packages[\\/]([^\\/]+)[\\/]/.exec(m)).filter(Boolean).map((/** @type {any} */ m) => (m[1] ?? (m[2] === 'qat' ? 'qat' : '@qat/' + m[2])).replace('\\', '/')))],
+    packages: [...new Set(c.moduleIds.map((/** @type {any} */ m) => /node_modules[\\/]((?:@[^\\/]+[\\/])?[^\\/]+)|packages[\\/]([^\\/]+)[\\/]/.exec(m)).filter(Boolean).map((/** @type {any} */ m) => (m[1] ?? (m[2] === 'qat' ? 'qat' : '@qat/' + m[2])).replaceAll('\\', '/')))],
     imports: c.imports,
   }))
   const entry = rows.filter((/** @type {any} */ r) => r.entry)

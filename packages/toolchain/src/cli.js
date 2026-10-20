@@ -2,6 +2,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { check, toJSON } from '@qat/compiler'
+import { relativeURL } from './paths.js'
 
 const IGNORE = new Set(['node_modules', 'dist', '.git'])
 
@@ -228,7 +229,8 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest) 
   if (rest.includes('--no-types')) {
     /** @type {Record<string, any>} */
     const sources = {}
-    for (const f of files(dir)) sources[relative(dir, f)] = readFileSync(f, 'utf8')
+    // (keys with `/`: check() resolves `./x.qx` imports between them)
+    for (const f of files(dir)) sources[relativeURL(dir, f)] = readFileSync(f, 'utf8')
     diagnostics = check(sources, { lint: lintConfig(dir) })
     count = Object.keys(sources).length
   } else {

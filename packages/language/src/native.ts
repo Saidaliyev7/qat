@@ -14,6 +14,7 @@ import { pathToFileURL } from 'node:url'
 import ts from './ts'
 import type * as TS from 'typescript'
 import type { Project } from './typecheck'
+import { relativePosix, toPosix } from './paths'
 
 /** the major version of the TypeScript the project at `root` resolves (null: none installed) */
 export function typescriptMajor(root: string): number | null {
@@ -95,13 +96,14 @@ export async function nativeTypeDiagnostics(project: Project, root: string): Pro
     return shadows.get(p)
   }
   const files = project.rootNames.map((f) => (f.endsWith('.qx') ? f + '.tsx' : f))
-  const config = join(root, '__qat_check__.tsconfig.json')
+  // (with `/`: the native compiler asks for its files by `/`-separated paths on Windows too)
+  const config = toPosix(join(root, '__qat_check__.tsconfig.json'))
   const text = virtualConfig(project, files)
   const api = new API({
     cwd: root,
     fs: {
-      readFile: (p: string) => (p === config ? text : shadowOf(p)?.code),
-      fileExists: (p: string) => (p === config || shadowOf(p) ? true : undefined),
+      readFile: (p: string) => (toPosix(p) === config ? text : shadowOf(p)?.code),
+      fileExists: (p: string) => (toPosix(p) === config || shadowOf(p) ? true : undefined),
     },
   })
   try {
@@ -118,7 +120,7 @@ export async function nativeTypeDiagnostics(project: Project, root: string): Pro
       const source = readFileSync(file, 'utf8')
       const [line, col] = lineCol(source, start)
       const [endLine, endCol] = lineCol(source, end)
-      out.push({ file: relative(root, file), line, col, endLine, endCol, start, end, code: 'TS' + d.code, severity: d.category === 1 ? 'error' : 'warning', message: flatten(d) })
+      out.push({ file: relativePosix(root, file), line, col, endLine, endCol, start, end, code: 'TS' + d.code, severity: d.category === 1 ? 'error' : 'warning', message: flatten(d) })
     }
     return out
   } finally {

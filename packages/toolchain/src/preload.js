@@ -6,6 +6,7 @@
 // a request, never correctness. No bundling: every module is still its own request.
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
+import { urlPathOf } from './paths.js'
 
 /** static `import … from '…'`, `import '…'`, `export … from '…'` (not `import type`) */
 const STATIC = /(?:^|[\n;}])\s*(?:import(?!\s+type\b)\s*(?:[\w$*{}\s,]+?\s*from\s*)?|export\s*(?:\*|\{[^}]*\})\s*from\s*)(['"])([^'"\n]+)\1/g
@@ -39,7 +40,7 @@ export function moduleSet(root, files, map, moduleFile, code = () => null) {
   /** @type {Set<string>} */
   const urls = new Set()
   /** @type {[string, string][]} */
-  const queue = files.filter((f) => existsSync(f)).map((f) => [f, f.slice(root.length)])
+  const queue = files.filter((f) => existsSync(f)).map((f) => [f, urlPathOf(root, f)])
   while (queue.length && urls.size < MAX) {
     const [file, url] = /** @type {[string, string]} */ (queue.shift())
     if (urls.has(url)) continue
@@ -58,7 +59,7 @@ export function moduleSet(root, files, map, moduleFile, code = () => null) {
       if (spec.startsWith('.') || spec.startsWith('/')) {
         const target = spec.startsWith('/') && !spec.startsWith('/@modules/') ? join(root, spec) : spec.startsWith('/@modules/') ? moduleFile(spec) : resolve(dirname(file), spec)
         if (!target || !existsSync(target) || !statSync(target).isFile()) continue
-        const u = spec.startsWith('/@modules/') ? spec : url.startsWith('/@modules/') ? new URL(spec, 'http://x' + url).pathname : target.slice(root.length)
+        const u = spec.startsWith('/@modules/') ? spec : url.startsWith('/@modules/') ? new URL(spec, 'http://x' + url).pathname : urlPathOf(root, target)
         if (!urls.has(u)) queue.push([target, u])
         continue
       }
