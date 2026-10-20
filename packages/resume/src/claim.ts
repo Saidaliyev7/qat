@@ -41,7 +41,7 @@ let doomed = new Set<N>()
 let trash: N[] = []
 let ov: [N, string][] = []
 /** what later.ts plugs in: whether an event's target is not resumed yet, and what runs after the first pass */
-export const H = { b: (_t: N) => false, e: () => {} }
+export const H: { b: (t: N) => boolean; e: () => void } = { b: () => false, e: () => {} }
 /** the route modules the first navigation is importing: the first pass waits for them */
 const waiting: Promise<unknown>[] = []
 const waits = new Map<string, (v: unknown) => void>()

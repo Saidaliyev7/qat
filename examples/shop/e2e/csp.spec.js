@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 
-test.skip(process.env.QAT_SERVER !== 'preview', 'the CSP and SRI are what qat compress writes')
+// (QAT_MODE: the server-rendered build, under the same policy)
+test.skip(process.env.QAT_SERVER !== 'preview' && !process.env.QAT_MODE, 'the CSP and SRI are what qat compress writes')
 
 const dist = join(import.meta.dirname, '../dist')
 const csp = () => JSON.parse(readFileSync(join(dist, 'csp.json'), 'utf8'))

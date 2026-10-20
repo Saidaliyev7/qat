@@ -39,7 +39,14 @@ export function page(template: string, p: PageParts): [string, string] {
   // module scripts move to the end of <body>, async (a module script waits for the end of parsing otherwise)
   const scripts: string[] = []
   html = html.replace(/<script\b(?=[^>]*\btype=["']?module["']?)(?=[^>]*\bsrc=)[^>]*><\/script>/gi, (s) => (scripts.push(s.replace(/<script\b/i, '<script async')), ''))
-  const links = p.css.map((h) => `<link rel="stylesheet" href="${escAttr(h)}">`).join('') + p.preload.map((h) => `<link rel="modulepreload" href="${escAttr(h)}">`).join('')
+  // (a module's integrity, from the build's import map: a preload without it would not be used)
+  let sri: Record<string, string> = {}
+  try {
+    sri = JSON.parse(/<script type="importmap"[^>]*>([\s\S]*?)<\/script>/.exec(html)?.[1] ?? '{}').integrity ?? {}
+  } catch {
+    // (no import map)
+  }
+  const links = p.css.map((h) => `<link rel="stylesheet" href="${escAttr(h)}">`).join('') + p.preload.filter((h) => !html.includes(`href="${h}"`)).map((h) => `<link rel="modulepreload" href="${escAttr(h)}"${sri[h] ? ` integrity="${sri[h]}"` : ''}>`).join('')
   html = html.replace(/<\/head>/i, `<script>${BOOT}</script>${p.head}${links}${p.extra ?? ''}</head>`)
   const re = new RegExp(`(<([\\w-]+)[^>]*\\bid=["']?${p.root}["']?[^>]*>)\\s*(</\\2>)`, 'i')
   if (!re.test(html)) html = html.replace(/<body([^>]*)>/i, (b) => `${b}<div id="${p.root}"></div>`)

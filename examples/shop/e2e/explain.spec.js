@@ -29,7 +29,7 @@ test('dev: explain(element) and explain()', async ({ page }) => {
 })
 
 test('build: no __qat, and no trace of explain in dist/', async ({ page }) => {
-  test.skip(process.env.QAT_SERVER !== 'preview', 'what qat compress wrote')
+  test.skip(process.env.QAT_SERVER !== 'preview' && !process.env.QAT_MODE, 'what qat compress wrote')
   await page.goto('/products/1')
   await expect(page.locator('.detail h1')).toHaveText('Kettle')
   expect(await page.evaluate(() => typeof globalThis.__qat)).toBe('undefined')
