@@ -6,12 +6,13 @@
 import { type ParserOptions, parseSync, rawTransferSupported } from 'oxc-parser'
 
 // oxc's raw transfer: the AST is read from the parser's memory instead of a JSON string (about
-// twice as fast to deserialize); not in the browser build (WASM)
+// twice as fast to deserialize); not in the browser build (WASM), not in Electron
 /** oxc's options with its experimental ones (not in its types yet) */
 export type OxcOptions = ParserOptions & { experimentalRawTransfer?: boolean }
 export const RAW = (() => {
   try {
-    return rawTransferSupported()
+    // (not in Electron — VS Code's language server and tsserver: its V8 refuses the buffer)
+    return !(globalThis as any).process?.versions?.electron && rawTransferSupported()
   } catch {
     return false
   }

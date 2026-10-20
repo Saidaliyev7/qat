@@ -1216,3 +1216,46 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     without `verbatimModuleSyntax`. Previously `import { Props }` could reach the browser and fail.
   - **HMR client:** a component whose result is a function renders it reactively instead of as
     text.
+- **D128 — `@qat/prettier-plugin`: formatting through placeholder TSX.**
+  - **How:** the compiler's scanner finds `.qx` syntax (`layout()` in `@qat/compiler`): block
+    tags, `|modifiers`, adjacent roots and `<style>`. Each becomes TSX of the same width, Prettier's
+    own TypeScript printer formats the result, and the placeholders map back. So the output is
+    what Prettier gives a `.tsx` with the same options, and the plugin reads `.qx` exactly as the
+    compiler does. `prettier` is a peer dependency (`^3.9.10`).
+  - **Canonical layout:**
+    - block content one level inside the tags
+    - `{else}`, `{else if}` and `{catch}` at the level of the opening tag
+    - `{case}` and `{default}` one level inside `{switch}`
+    - heads formatted on one line
+  - **`<style>`:** formatted in place with Prettier's CSS printer (SCSS and Less for `lang`);
+    `sass` is left as written.
+  - **Tests:** a 78-file corpus round-trips byte-identical, and every file compiles. Idempotence
+    holds on 89 inputs under 3 option sets; each output compiles to the same program as its
+    input (the TypeScript ASTs are compared).
+- **D129 — `@qat/eslint-plugin`: a second front end, not a second engine.**
+  - **The rule:** one rule, `qat/check`. It reports the compiler's `check()` diagnostics for a
+    `.qx` (or a `.tsx`/`.jsx` that imports `qat`) and for the components it imports by relative
+    path, so the cross-file checks are covered.
+  - **Fixes and severity:** the compiler's fix-it is the ESLint fix; its other fix-its are
+    suggestions. Severity comes from the diagnostic through a processor, with the rule's level
+    as a ceiling. `qat.lint` from package.json applies.
+  - **Not in ESLint:** TypeScript (190–370 ms a file) and the async stylesheet checks stay in
+    `qat check` and the LSP.
+  - **Tested** on ESLint 9 and 10.
+- **D130 — `npm create qat` is `qat init` without a global install.** `create-qat` depends on
+  `@qat/toolchain`, calls `init()`, passes `--shell`/`--remote <name>` through, and prints the
+  next steps for the package manager that ran it.
+- **D131 — The editor packages.**
+  - **The TextMate grammar** (497 lines) covers blocks in children and as a root, with the heads
+    as TypeScript. It also covers the macros, the directives with their modifiers (an unknown
+    modifier is invalid), and `<style>` as CSS or SCSS. It is tested against the real
+    TSX/CSS/SCSS grammars.
+  - **The `.vsix`** is self-contained and per platform. A staging folder holds the bundled
+    server, the TS plugin as one CommonJS file, and oxc-parser with the host's native binding;
+    `vsce --target` packages it, so the pnpm workspace does not leak into it. darwin-arm64: 1.35 MB.
+  - **`vsix:test`** installs it into a freshly downloaded VS Code 1.142.0 with empty extension and
+    user-data folders. The installed extension then passes the editor e2e suite: diagnostics,
+    fix-its, hover, definitions and completion.
+  - **Electron:** oxc's raw transfer (D119) is off there. VS Code's V8 refuses its buffer, which
+    had silently cost the language server its diagnostics. The compiler checks
+    `process.versions.electron`; the extension's own shim remains as a second guard.
