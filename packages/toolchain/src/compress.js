@@ -92,7 +92,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       } else if (/(^|[\\/])routes\.js$/.test(file)) {
         const bad = checkEnv(code, file, env.names)
         if (bad.length) return fail(file, bad), 'export {}'
-        const compiled = compileRoutes(code, { filename: file, resume: resumable })
+        const compiled = compileRoutes(code, { filename: file, resume: !!resumable })
         routeTables.push({ file, routes: compiled.routes, loaders: compiled.loaders })
         code = compiled.code
       } else if (/\.(m?js|ts)$/.test(file) && !file.includes('node_modules')) {
@@ -106,7 +106,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     },
     // (@qat/resume comes with the toolchain: an app need not depend on it)
     resolveId(/** @type {string} */ id) {
-      return resumable && id === '@qat/resume' ? serverBuild.resumePath() : null
+      return resumable && /^@qat\/resume(\/|$)/.test(id) ? serverBuild.resumePath(id) : null
     },
     // per chunk: its modules' CSS as one hashed file; a lazy chunk loads its own
     renderChunk(/** @type {string} */ code, /** @type {any} */ chunk) {
@@ -264,7 +264,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       if (/\.(css|scss|sass)$/.test(file) || ASSET.test(file)) return { code: 'export default undefined', moduleType: 'js' }
       if (!existsSync(file) || !resolve(file).startsWith(root) || file.includes('node_modules')) return null
       let code = readFileSync(file, 'utf8')
-      if (/\.(qx|tsx|jsx)$/.test(file) || /\.qx\.(ts|js)$/.test(file)) code = compile(await preprocessStyle(code, file), { filename: file, env: env.names, extractCss: true, resume: true }).code
+      if (/\.(qx|tsx|jsx)$/.test(file) || /\.qx\.(ts|js)$/.test(file)) code = compile(await preprocessStyle(code, file), { filename: file, env: env.names, extractCss: true, resume: 'later' }).code
       else if (/(^|[\\/])routes\.js$/.test(file)) code = compileRoutes(code, { filename: file, resume: true }).code
       else if (file.endsWith('.ts')) return { code, moduleType: 'ts' }
       else if (!/\.(m?js)$/.test(file)) return null

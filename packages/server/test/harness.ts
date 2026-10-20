@@ -13,6 +13,8 @@ const dist = (f: string) => JSON.stringify(pkg + 'dist/' + f)
 /** what a server build resolves differently */
 export const SERVER_ALIASES: Record<string, string> = {
   '@qat/resume': dist('resume.js'),
+  '@qat/resume/later': dist('resume.js'),
+  '@qat/resume/element': dist('stubs.js'),
   '@qat/router': JSON.stringify('@qat/router/server'),
   '@qat/head': dist('head.js'),
   'qat/element': dist('element.js'),
@@ -27,7 +29,7 @@ function write(files: Record<string, string>, side: 'server' | 'client', id: str
   for (const [f, src] of Object.entries(files)) {
     let code: string
     if (/\.(qx|tsx)$/.test(f)) {
-      const r = compile(src, { filename: f, resume: true })
+      const r = compile(src, { filename: f, resume: 'later' })
       const errors = r.diagnostics.filter((d) => d.severity === 'error')
       if (errors.length) throw new Error(f + ': ' + errors.map((d) => `${d.code} ${d.message}`).join('\n'))
       code = r.code

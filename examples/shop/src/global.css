@@ -22,3 +22,5 @@ body { margin: 0; }
 .queued { color: var(--accent); }
 .cart-link { font-weight: 600; }
 .review { margin-top: var(--gap); }
+/* touch targets at least 24 x 24 px (WCAG 2.5.8; Lighthouse target-size) */
+.bar a, .featured a, .products a, .lines a, button { display: inline-block; min-height: 24px; min-width: 24px; line-height: 24px; }

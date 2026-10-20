@@ -145,6 +145,51 @@
       "gzip": true
     },
     {
+      "name": "@qat/resume (server-rendered routes only; outside the first-party total, D165)",
+      "path": "packages/resume/dist/min/index.js",
+      "import": "*",
+      "limit": "2.5 kB",
+      "gzip": true,
+      "ignore": [
+        "qat",
+        "@qat/load"
+      ]
+    },
+    {
+      "name": "@qat/resume + /later (prioritized resume, islands)",
+      "path": "scripts/size/resume-later.js",
+      "limit": "3.1 kB",
+      "gzip": true,
+      "ignore": [
+        "qat",
+        "@qat/load"
+      ]
+    },
+    {
+      "name": "@qat/resume/element (Declarative Shadow DOM), over @qat/resume",
+      "path": "packages/resume/dist/min/element.js",
+      "import": "*",
+      "limit": "2.55 kB",
+      "gzip": true,
+      "ignore": [
+        "qat",
+        "@qat/load"
+      ]
+    },
+    {
+      "name": "@qat/server (server-only: never shipped to the browser)",
+      "path": "packages/server/dist/min/index.js",
+      "import": "*",
+      "limit": "8 kB",
+      "gzip": true,
+      "ignore": [
+        "qat",
+        "@qat/load",
+        "@qat/router",
+        "@qat/router/server"
+      ]
+    },
+    {
       "name": "@qat/bridge-react (shell side)",
       "path": "packages/bridge-react/dist/min/index.js",
       "import": "*",

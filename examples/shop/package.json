@@ -7,7 +7,8 @@
     "build": "node build.js",
     "serve": "node serve.js",
     "check": "qat check .",
-    "e2e": "node build.js && playwright test"
+    "e2e": "node build.js && playwright test",
+    "lighthouse": "node lighthouse.mjs"
   },
   "dependencies": {
     "qat": "workspace:*",
@@ -23,6 +24,7 @@
     "@qat/compiler": "workspace:*",
     "@qat/toolchain": "workspace:*",
     "esbuild": "^0.28.2",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "lighthouse": "13.5.0"
   }
 }

@@ -783,8 +783,9 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     const kids = items(ctx, el.children)
     if (kids.length) current.push(...childrenProps(kids, el))
     flush()
-    // (a resumable build, Phase 7: components the server left for later are claimed by @qat/resume)
-    const cc = ctx.options.resume ? ctx.use('@qat/resume', 'component') : ctx.core('component')
+    // (a resumable build with prioritized resume or islands, Phase 7: components the server left for
+    // later are claimed by @qat/resume/later)
+    const cc = ctx.options.resume === 'later' ? ctx.use('@qat/resume/later', 'component') : ctx.core('component')
     let props: Code
     if (!groups.length) props = [gen('{}', el.start)]
     else if (groups.length === 1 && !el.openingElement.attributes.some((a: Node) => a.type === 'JSXSpreadAttribute')) props = groups[0]

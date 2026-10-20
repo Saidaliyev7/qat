@@ -68,7 +68,12 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     if (s.type === 'ImportDeclaration' && AUTO.has(String(s.source.value)))
       ctx.error('QX-ENTRY-IMPORT', s, { entry: String(s.source.value) }, [{ message: 'remove the import', edits: [{ start: s.start, end: s.end, text: '' }] }])
   // define() is a compiler global in .qx: it imports qat/element
-  for (const [id] of info.refs) if (id.type === 'Identifier' && ctx.target(id) === 'define') p.replace(id, ctx.use(ENTRY.element, 'define'))
+  for (const [id] of info.refs)
+    if (id.type === 'Identifier' && ctx.target(id) === 'define') {
+      p.replace(id, ctx.use(ENTRY.element, 'define'))
+      // (a resumable build: an element's declarative shadow root is claimed when it upgrades)
+      if (ctx.options.resume) ctx.sideEffectImports.add('@qat/resume/element')
+    }
   // scheduling (B8): defer(), transition(), transition.pending, chunked() come from qat/schedule
   for (const [id] of info.refs) {
     const t = id.type === 'Identifier' ? ctx.target(id) : null
@@ -685,7 +690,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     if (c.meta.props.length && c.meta.name !== 'default') after.push(`${c.meta.name}.props = ${JSON.stringify(c.meta.props)}`)
     // a resumable build (Phase 7): `qp` marks a pure component — no state, handlers, effects,
     // loads, context or children, and no reactive reads but its props — which island mode never resumes
-    if (ctx.options.resume && c.meta.name !== 'default') {
+    if (ctx.options.resume === 'later' && c.meta.name !== 'default') {
       const text = ctx.src.slice(c.fn.start, c.fn.end)
       const impure =
         /\b(state|derived|load|effect|watch|mount|unmount|idle|provide|inject|emit|expose|static|query|params)\s*[(<]|\b(on|bind|class|style|transition):|\bref=|\bchildren\b|\bslots\b/.test(text) ||

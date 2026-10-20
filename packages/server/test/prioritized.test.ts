@@ -96,6 +96,7 @@ describe('prioritized resume', () => {
     expect(html).not.toContain('<!--q:')
     ;(globalThis as any).__setups = []
     await resume(html, f.client)
+    await tick(30)
     expect((globalThis as any).__setups).toEqual(['page', 'search', 'card a', 'card b', 'card c', 'badge'])
   })
 })

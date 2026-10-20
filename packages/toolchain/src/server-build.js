@@ -24,10 +24,16 @@ export async function routeTablesOf(/** @type {string} */ root) {
 /** the default mode (QAT_MODE, for tests and trials; else 'client') */
 export const defaultMode = () => (MODES.includes(String(process.env.QAT_MODE)) ? String(process.env.QAT_MODE) : 'client')
 
-/** does any route of the app render on the server? */
+/**
+ * Does any route of the app render on the server? `'later'` when a page also resumes in parts
+ * (`resume: [...]`, or island mode): its components then come through @qat/resume/later.
+ * @returns {Promise<false | true | 'later'>}
+ */
 export async function needsServer(/** @type {string} */ root) {
-  if (defaultMode() !== 'client') return true
-  return (await routeTablesOf(root)).some((t) => t.routes.some((/** @type {any} */ r) => r.mode && r.mode !== 'client'))
+  const routes = (await routeTablesOf(root)).flatMap((t) => t.routes)
+  const mode = (/** @type {any} */ r) => r.mode ?? defaultMode()
+  if (!routes.some((r) => mode(r) !== 'client') && defaultMode() === 'client') return false
+  return routes.some((r) => mode(r) === 'island' || (r.resume && mode(r) !== 'client')) || defaultMode() === 'island' ? 'later' : true
 }
 
 const here = (/** @type {string} */ spec) => fileURLToPath(import.meta.resolve(spec))
@@ -36,6 +42,8 @@ const here = (/** @type {string} */ spec) => fileURLToPath(import.meta.resolve(s
 export function serverAliases() {
   return {
     '@qat/resume': here('@qat/server/resume'),
+    '@qat/resume/later': here('@qat/server/resume'),
+    '@qat/resume/element': here('@qat/server/stubs'),
     '@qat/head': here('@qat/server/head'),
     'qat/element': here('@qat/server/element'),
     'qat/style': here('@qat/server/stubs'),
@@ -44,7 +52,7 @@ export function serverAliases() {
     '@qat/server/node': here('@qat/server/node'),
   }
 }
-export const resumePath = () => here('@qat/resume')
+export const resumePath = (/** @type {string} */ entry = '@qat/resume') => here(entry)
 
 /**
  * Build dist/server/ for `root`'s app. `compileModule` is compress's own transform for one file

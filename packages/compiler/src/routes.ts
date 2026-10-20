@@ -28,6 +28,8 @@ export interface RouteInfo {
   budget?: number
   /** `page(p, { mode })`, when written as a string (absent: the default, `'client'`) */
   mode?: string
+  /** `page(p, { resume: [...] })` is written (prioritized resume) */
+  resume?: boolean
 }
 
 /** the render modes of `page(p, { mode })` (additions §6.2.0); the default is `'client'` */
@@ -159,7 +161,7 @@ export function compileRoutes(source: string, options: { filename?: string; resu
         .map((s) => s.replace(/[^\w$]+(\w)/g, (_, c) => c.toUpperCase()).replace(/^(\d)/, '_$1'))
       const budgetNode = option(opts, 'budget')
       const budget = budgetNode?.type === 'Literal' ? parseSize(budgetNode.value) : null
-      routes.push({ path, file: String(first.value), name, params: [...path.matchAll(/:(\w+)/g)].map((m) => m[1]), layouts, ...(budget !== null ? { budget } : {}), ...(mode !== null ? { mode } : {}) })
+      routes.push({ path, file: String(first.value), name, params: [...path.matchAll(/:(\w+)/g)].map((m) => m[1]), layouts, ...(budget !== null ? { budget } : {}), ...(mode !== null ? { mode } : {}), ...(option(opts, 'resume') ? { resume: true } : {}) })
     }
   }
 

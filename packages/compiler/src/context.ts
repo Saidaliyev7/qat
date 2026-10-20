@@ -64,8 +64,12 @@ export interface CompileOptions {
   styles?: import('./styles').ProjectStyles
   /** reads a file imported by the module (`.css` with `{ scope: 'component' }`); default: node:fs */
   readFile?: (path: string) => string | undefined
-  /** a build with server-rendered routes (Phase 7): components are created through `@qat/resume` */
-  resume?: boolean
+  /**
+   * a build with server-rendered routes (Phase 7): `define()` brings `@qat/resume/element`; with
+   * `'later'` (a page with `resume: [...]`, or island mode) components are created through
+   * `@qat/resume/later` and pure ones are marked (`Comp.qp`)
+   */
+  resume?: boolean | 'later'
   /**
    * also return the file's server/client boundary facts (`meta.boundary`: browser APIs and where
    * they run, interactive syntax, module-scope state, load cache policies), for the render-mode
