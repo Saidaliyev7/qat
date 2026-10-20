@@ -1451,3 +1451,33 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   `typescript` package. D121's `ts.ts` resolved it at import, so the installed extension's server
   crashed on start: no diagnostics, while completion through the TS plugin still worked.
   `vsix:test`, run again after the Phase 6a merges, caught it, and it passes now.
+- **D145 — One version for every package, read from the toolchain (2026-10-20).** Every
+  publishable package carries the same version (0.9.0-next.0). `qat init`, `npm create qat` and
+  `qat migrate --write-package` write `^<toolchain version>` for every Qat package; before this
+  they wrote `^0.0.0`. Changesets enforces it with one fixed group (`qat`, `@qat/*`,
+  `create-qat`), in prerelease mode with the tag `next`.
+- **D146 — The release gate is an install into a fresh project.** No tarball is published unless
+  `scripts/release-verify.mjs` passed on it in the same workflow run. The script installs the 16
+  tarballs through `create-qat` into a directory outside the checkout, then runs check, compress,
+  dev and preview in Chrome. The packs are in `release/0.9.0-next.0/` (1,292 kB packed in all);
+  nothing is published (D116).
+- **D147 — The boot follows the externals.** `qat compress` inlines the federation boot whenever
+  shared packages are left out of the bundle. Before this, it was inlined only when the shell had
+  remotes, so a shell with no remotes yet built a page that could not load `qat`.
+- **D148 — License headers cost nothing.** Runtime sources carry
+  `// SPDX-License-Identifier: MIT`. It is not a legal comment, so the minified output is
+  byte-identical (checked by sha256). Every package ships `LICENSE`. A test checks the header.
+- **D149 — The Agent Benchmark is agent-agnostic, and the operator drives the agent.**
+  - `scripts/run.mjs` prepares the run folders and scores them; the agent works in between.
+  - `scripts/drive.sh` is the Claude Code driver, and the operator starts it in a terminal. Each
+    run is one headless `--restricted` session in its folder, so its file tools are confined to
+    the folder and settings files are ignored. Each session has a cost cap and a time cap.
+  - `scripts/audit.mjs` checks the transcripts for any read of hidden material.
+  - In-session subagents were rejected for the measurement. A probe showed they receive this
+    repository's CLAUDE.md (the Qat spec) and start inside the repository. React runs would then
+    see the Qat spec, the AGENTS.md ablation would be meaningless, and the hidden tests would be
+    within reach.
+  - Having the build session launch headless agents itself was blocked by the session's safety
+    classifier. The owner chose to run the driver.
+  - Batches are additive, so runs can start before every task is written. The ablation's 20
+    tasks (every fifth by id) are chosen once all 100 exist.
