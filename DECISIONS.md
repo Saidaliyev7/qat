@@ -835,3 +835,10 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
 - **D96 — The benchmark is re-run at the end of every phase**, even when the core is unchanged.
 - **Spec gap, still open:** the owner says `qat-main-prompt.md` is in the repository root; it is
   not on disk (checked 2026-10-20). §12 Phase 6 and the Phase 7–12 roadmap are to be read from it.
+- **D97 — `@qat/load` "+3 B" explained: no change.** The minified `load` built from the `phase-3b`
+  tree is byte-identical to today's (`cmp`), with the same esbuild 0.28.2; the one build-script
+  change since (the `import.meta.env.DEV` define, D87) does not touch it. The file measures
+  1,154 B in size-limit (its gzip) and 1,152 B in `scripts/size-packages.js` (gzip level 9). The
+  1,151 B in D59 was written in the same commit as the code and was measured on an intermediate
+  state of that commit, before its last edit. Reports use size-limit's figure from now on:
+  **1,154 B**, unchanged since phase-3b.
