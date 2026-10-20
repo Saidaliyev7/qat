@@ -43,7 +43,7 @@ What happens depends on what changed:
 |---|---|---|
 | only the `<style>` of a `.qx` | its stylesheet is replaced; nothing re-renders | all kept |
 | a component's JSX or setup | each live instance is re-created in place under the same owner; its old effects, `watch`es, loads and listeners are disposed first; `mount` runs again | kept by name (below) |
-| a component's props, `emits` or `expose`, or a component added or removed | the nearest parent instance re-renders | the parent's kept, the child's reset |
+| a component's props, `emits` or `expose`, or a component added or removed | the nearest parent instance re-renders; a route page (no parent instance) re-renders in place at the outlet | the parent's kept, the child's reset |
 | a `.js`/`.ts` module | it re-executes up the import graph to the first module that can take it (a component module, a store module, `routes.js`) | module `signal`s and `store`s kept; a store's actions and derived values are swapped; `persist` is not re-read |
 | `routes.js` | the table is swapped and the URL matched again; levels whose definition is unchanged keep their instance (`keep` pages too) | kept where matched |
 | a stylesheet | replaced | all kept |
@@ -51,9 +51,16 @@ What happens depends on what changed:
 | a syntax error | the overlay; the previous version keeps running | kept |
 | an error while swapping | the overlay, then a full reload when you close it | reset |
 
+A `keep` page that is hidden when its component changes shows the new version when it is shown
+again, with its state.
+
 State is kept **by name** and initializer kind: `let n = state(0)` survives an edit while it is
 still called `n` and still starts from a number. A renamed or retyped variable starts over, and a
 toast names it. This is best effort — never rely on it in tests.
+
+Known limits: in [federation](federation.md#developing-a-remote), the shell's dev import map cannot
+remap a remote's newer `qat` minor (versions are still checked); the override token is a switch,
+not a secret (set it in staging builds only).
 
 ```sh
 qat dev --no-hmr

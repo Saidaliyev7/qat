@@ -55,7 +55,16 @@ const own = {
       rec.impl = impl
       rec.sig = sig
       Object.assign(rec.wrapper, impl)
-      queued.push(() => (changed ? rerender(parentsOf(rec)) : rerender([...rec.instances])))
+      queued.push(() => {
+        if (!changed) return rerender([...rec.instances])
+        // a new signature: the nearest parent re-renders; an instance without one (a route page)
+        // re-renders in place at the outlet, its own state reset
+        const parents = new Set()
+        const own = []
+        for (const i of rec.instances) i.parent ? parents.add(i.parent) : own.push(i)
+        rerender([...parents])
+        if (own.length) rerender(own, { reset: true }), toast(`${name}: signature changed, re-created`)
+      })
       return rec.wrapper
     }
     rec = { impl, sig, instances: new Set() }
@@ -72,6 +81,7 @@ const own = {
             return component((p) => {
               const r = run(inst, p)
               const nodes = nodesOf(after ? after(r) : r)
+              inst.nodes = nodes
               place?.(nodes) // in the document before this render's mount hooks run
               return nodes
             }, props)
@@ -161,13 +171,6 @@ function keyed(key, tag, make) {
   return entry.value
 }
 
-/** the nearest instance above each instance (a signature change re-renders the parent) */
-function parentsOf(rec) {
-  const out = new Set()
-  for (const i of rec.instances) i.parent ? out.add(i.parent) : (location.reload(), out.clear())
-  return [...out]
-}
-
 /** what a render produced, as nodes (fragments opened) */
 function nodesOf(v, out = []) {
   if (v == null || v === false || v === true) return out
@@ -182,18 +185,57 @@ function nodesOf(v, out = []) {
  * the normal unmount path), its DOM removed, and setup runs again with the new implementation.
  * An instance that is not in the document (a kept page away) keeps its version.
  */
-function rerender(instances) {
+function rerender(instances, { reset = false } = {}) {
   const focused = document.activeElement?.id
   const scroll = [scrollX, scrollY]
   for (const inst of instances) {
+    swapped.add(inst)
+    if (reset) inst.states = new Map()
     const parent = inst.start.parentNode
-    if (!parent) continue
+    // not in the document (a kept page while another is shown): re-rendered when it is shown again
+    if (!parent || !inst.start.isConnected) {
+      inst.stale = true
+      watchReattach()
+      continue
+    }
+    inst.stale = false
     inst.dispose()
     while (inst.start.nextSibling && inst.start.nextSibling !== inst.end) inst.start.nextSibling.remove()
     inst.render((nodes) => nodes.forEach((n) => parent.insertBefore(n, inst.end)))
   }
+  if (swapped.size) watchReattach()
   if (focused) document.getElementById(focused)?.focus()
   scrollTo(...scroll)
+}
+
+/**
+ * Instances swapped at least once. A `keep` cache re-inserts the nodes it saved when it hid the
+ * page; when such an instance is back in the document, its markers must hold its current nodes —
+ * or, if it was swapped while hidden, a new render.
+ */
+const swapped = new Set()
+let observer = null
+function watchReattach() {
+  observer ??= new MutationObserver(() => {
+    for (const inst of swapped) {
+      if (!inst.rec.instances.has(inst)) {
+        swapped.delete(inst)
+        continue
+      }
+      if (!inst.start.isConnected) continue
+      if (inst.stale) {
+        rerender([inst])
+        continue
+      }
+      const between = []
+      for (let n = inst.start.nextSibling; n && n !== inst.end; n = n.nextSibling) between.push(n)
+      if (between.length !== inst.nodes.length || between.some((n, i) => n !== inst.nodes[i])) {
+        between.forEach((n) => n.remove())
+        inst.nodes.forEach((n) => inst.end.parentNode.insertBefore(n, inst.end))
+      }
+    }
+  })
+  observer.observe(document.documentElement, { childList: true, subtree: true })
 }
 
 // ---------------------------------------------------------------- overlay and toast

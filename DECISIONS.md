@@ -924,3 +924,13 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   reported as having no equivalent. Audit verdicts revised: `redux`/`@reduxjs/toolkit` work as is
   (framework-independent; `@qat/store` noted), `@testing-library/react` → `@testing-library/dom`,
   `@types/x` follows `x`.
+
+## 2026-10-20 · Phase 5 HMR polish (source: the owner's Phase 5 message, item 4)
+
+- **D104 — Hidden kept pages and route-page signatures.** A swap of an instance not in the
+  document marks it stale; the dev client (a MutationObserver, dev only) re-renders it when its
+  markers are back, and from then on makes sure a `keep` cache re-inserting the nodes it saved
+  gets the instance's current nodes instead. A signature change of a component without a parent
+  instance — a route page — re-renders that instance in place at the outlet (the router passes
+  the same props), its own state reset and a toast saying so, instead of a full reload; the
+  "outlet as the parent" fit in the day. Both in the shop's HMR matrix (now 10 tests).
