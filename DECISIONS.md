@@ -1508,3 +1508,23 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **Open issue:** `qat compress` writes root-absolute `/assets/…` URLs, so the harness copy
     rewrites them to relative ones (`relative-assets.mjs`). A base-path option is a toolchain
     follow-up.
+- **D152 — The launch recording is measured live.** `launch/record.mjs` runs the story in a temp
+  dir: create → compress, then the React checkout built with Vite, then `qat migrate` →
+  compress, then commit and push to a local bare repository. Every number on screen comes from
+  that run. The session is replayed as a terminal page and recorded by Playwright to
+  `launch/out/qat-demo.webm` (43 s, 1.6 MB).
+  - **Measured** (gzip, every JS/CSS/HTML file):
+
+    | step | size | Lighthouse (mobile) | migrate coverage |
+    |---|---|---|---|
+    | new app | 6.4 kB | — | — |
+    | React checkout | 104.0 kB | 100 | — |
+    | after migrate | 12.0 kB | 100 | 97% (118/122) |
+
+  - **The video shows no Lighthouse win,** because both builds score 100. It shows the bytes
+    instead (8.6× smaller) and a slightly better LCP (1.51 → 1.36 s).
+  - **Open issues:**
+    - `qat migrate --write-package` removes `vite` and `@vitejs/plugin-react` from package.json
+      but leaves `vite.config.js`. Harmless, since `qat compress` ignores it.
+    - `qat preview` does not compress responses (`vite preview` does), so the Lighthouse
+      comparison favours React.
