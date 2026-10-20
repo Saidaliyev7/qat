@@ -1033,3 +1033,23 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
 - **D117 — Node `>=22.12`.** `engines.node` is `>=22.12` in every published package. Tests run on
   Node 22 and 24, and nothing may require 24. The Angular example moves to Angular 22, now that
   the machine has Node 24 and Angular 22's CLI (Node ≥ 22.22.3) can run.
+
+## 2026-10-20 · Phase 6 decisions carried out before 6a (source: the owner's Phase 6 message)
+
+- **D118 — The playground compiler: the parser's WASM in its own file, the compiler loaded on the
+  first edit.**
+  - **Files:** `dist/browser/qat-compiler.js` is 367 kB (100 kB gzip); `dist/browser/oxc-parser.wasm`
+    is 1,471 kB (485 kB gzip), exported as `@qat/compiler/browser/oxc-parser.wasm`. They replace
+    one 2.33 MB file (774 kB gzip) with the WASM inlined as base64, which gzip could not undo.
+  - **Loading the parser:** the parser is compiled while it downloads, with
+    `WebAssembly.compileStreaming(fetch(url))`, and the compiled module is handed to oxc's runtime.
+    The runtime instantiates it itself with its own imports, so `instantiateStreaming` cannot be
+    called directly; `compileStreaming` is the streaming half of it. The browser caches the file
+    and its compiled code. A server that does not send `application/wasm` gets the buffered path.
+  - **Override:** `globalThis.__QAT_PARSER_WASM__` (a URL, bytes or a `WebAssembly.Module`) points
+    the compiler at the parser elsewhere; the Node test uses it to hand over the bytes.
+  - **Page:** `examples/playground` serves the sample's output compiled into the page and loads the
+    compiler on the editor's first focus or edit.
+  - **Measured** (Chrome, cold cache, gzip on the wire): the page is 4.4 kB before the first edit.
+    The first compile comes 37 ms after the first edit unthrottled, and 704 ms on Fast 4G
+    (9 Mbps, 60 ms). A second visit takes both files from the cache (tested).

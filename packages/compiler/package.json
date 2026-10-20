@@ -14,6 +14,7 @@
     },
     "./qx-env.d.ts": "./types/qx-env.d.ts",
     "./package.json": "./package.json",
+    "./browser/oxc-parser.wasm": "./dist/browser/oxc-parser.wasm",
     "./browser": {
       "default": "./dist/browser/qat-compiler.js"
     }

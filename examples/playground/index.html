@@ -18,46 +18,56 @@
     </style>
   </head>
   <body>
-    <header><strong>Qat playground engine</strong> <span id="status">loading the compiler…</span></header>
+    <header><strong>Qat playground engine</strong> <span id="status">edit to compile in the page</span></header>
     <main>
-      <textarea id="source" spellcheck="false" aria-label=".qx source"></textarea>
-      <pre id="output" aria-label="compiled output"></pre>
+      <textarea id="source" spellcheck="false" aria-label=".qx source">export default function Counter() {
+  let count = state(0)
+  let double = derived(count * 2)
+  return (
+    &lt;button on:click={() =&gt; count++}&gt;
+      {count} × 2 = {double}
+    &lt;/button&gt;
+  )
+}
+
+&lt;style&gt;
+button { font: inherit; }
+&lt;/style&gt;
+</textarea>
+      <pre id="output" aria-label="compiled output"><!--sample-output--></pre>
     </main>
     <ul id="diagnostics" aria-label="diagnostics"></ul>
     <script type="module">
-      // the compiler in the page: no server round trip (the Phase 6 playground builds on this)
-      const t0 = performance.now()
-      const { compile } = await import('./qat-compiler.js')
-      const loaded = performance.now() - t0
+      // The sample's output comes with the page (serve.js compiles it); the compiler (100 kB gzip)
+      // and the parser's .wasm (485 kB gzip) load when you start editing: on focus, so that the
+      // first keystroke usually finds them ready.
       const source = document.getElementById('source')
       const output = document.getElementById('output')
       const list = document.getElementById('diagnostics')
       const status = document.getElementById('status')
-      source.value = `export default function Counter() {
-  let count = state(0)
-  let double = derived(count * 2)
-  return (
-    <button on:click={() => count++}>
-      {count} × 2 = {double}
-    </button>
-  )
-}
-
-<style>
-button { font: inherit; }
-</style>
-`
-      function run() {
+      let compiler
+      const load = () => (compiler ??= (async () => {
+        const t0 = performance.now()
+        const m = await import('./qat-compiler.js')
+        globalThis.__playground = { ...globalThis.__playground, loaded: performance.now() - t0 }
+        return m
+      })())
+      let firstInput = 0
+      async function run() {
+        firstInput ||= performance.now()
+        const { compile } = await load()
         const t = performance.now()
         const r = compile(source.value, { filename: 'playground.qx' })
         const ms = performance.now() - t
         output.textContent = r.code || '(no output: fix the errors below)'
         list.replaceChildren(...r.diagnostics.map((d) => Object.assign(document.createElement('li'), { className: d.severity, textContent: `${d.line}:${d.col} ${d.code} ${d.message}` })))
-        status.textContent = `compiler loaded in ${loaded.toFixed(0)} ms · compiled in ${ms.toFixed(1)} ms`
-        globalThis.__playground = { loaded, ms, diagnostics: r.diagnostics.map((d) => d.code) }
+        const p = (globalThis.__playground ??= {})
+        p.firstCompile ??= performance.now() - firstInput
+        Object.assign(p, { ms, diagnostics: r.diagnostics.map((d) => d.code) })
+        status.textContent = `compiled in the page in ${ms.toFixed(1)} ms (first compile ${p.firstCompile.toFixed(0)} ms after the first edit)`
       }
+      source.addEventListener('focus', load, { once: true })
       source.addEventListener('input', run)
-      run()
     </script>
   </body>
 </html>
