@@ -1,0 +1,41 @@
+// The docs layout, inside the site layout: the page (<qat-outlet />), its table of contents (h2/h3,
+// from the build's page index) and the previous/next pages in reading order.
+import { params } from '@qat/router'
+import { pages } from '~docs'
+import { t } from '../i18n/index.js'
+
+const hrefOf = (slug) => (slug === 'README' ? '/' : '/' + slug)
+
+export default function DocLayout() {
+  const p = params()
+  let at = derived(pages.findIndex((x) => x.slug === (p.slug ?? 'README')))
+  let current = derived(pages[at])
+  let prev = derived(at > 0 ? pages[at - 1] : null)
+  let next = derived(at >= 0 && at < pages.length - 1 ? pages[at + 1] : null)
+
+  return (
+    <div class="doc">
+      <div class="doc-main">
+        <qat-outlet />
+        <nav class="pager" aria-label={t.prev + ' / ' + t.next} lang={t.lang}>
+          {if (prev)}
+            <a class="prev" href={hrefOf(prev.slug)} rel="prev"><span>← {t.prev}</span><strong>{t.nav[prev.slug] ?? prev.title}</strong></a>
+          {/if}
+          {if (next)}
+            <a class="next" href={hrefOf(next.slug)} rel="next"><span>{t.next} →</span><strong>{t.nav[next.slug] ?? next.title}</strong></a>
+          {/if}
+        </nav>
+      </div>
+      {if (current && current.toc.length)}
+        <aside class="toc" aria-labelledby="toc-title">
+          <h2 id="toc-title" lang={t.lang}>{t.toc}</h2>
+          <ul>
+            {for (const h of current.toc)}
+              <li class:sub={h.level === 3}><a href={'#' + h.id}>{h.text}</a></li>
+            {/for}
+          </ul>
+        </aside>
+      {/if}
+    </div>
+  )
+}

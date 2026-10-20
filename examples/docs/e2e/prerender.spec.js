@@ -1,0 +1,39 @@
+// Every prerendered route serves meaningful HTML without JavaScript, and becomes the app with it
+// (verify-prerender.mjs checks the same in depth: no layout shift, no errors, live navigation).
+import { readFileSync } from 'node:fs'
+import { expect, test } from '@playwright/test'
+import { fileOf, routes } from '../prerender.mjs'
+
+const list = routes()
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false })
+  for (const route of list)
+    test(`${route} is a page`, async ({ page }) => {
+      const res = await page.goto(route)
+      expect(res.status()).toBe(200)
+      const h1 = await page.locator('h1').first().textContent()
+      expect(h1.trim().length).toBeGreaterThan(1)
+      expect((await page.locator('main').first().innerText()).length).toBeGreaterThan(200)
+      expect(await page.title()).toMatch(/Qat/)
+      expect(await page.locator('meta[name="description"]').getAttribute('content')).toMatch(/\w{4}/)
+      // the navigation works as plain links
+      expect(await page.locator('nav.sidebar a').count()).toBe(22)
+      const html = readFileSync(fileOf(route), 'utf8')
+      expect(html).toContain('<h1')
+    })
+})
+
+test('with JavaScript, a prerendered page becomes the app in place (one copy, no shift)', async ({ page }) => {
+  await page.addInitScript(() => {
+    globalThis.__cls = 0
+    new PerformanceObserver((l) => l.getEntries().forEach((e) => (globalThis.__cls += e.value))).observe({ type: 'layout-shift', buffered: true })
+  })
+  await page.goto('/federation#developing-a-remote')
+  await page.waitForFunction(() => document.querySelectorAll('h1').length === 1 && document.querySelectorAll('header.top').length === 1)
+  await page.waitForLoadState('networkidle')
+  expect(await page.evaluate(() => globalThis.__cls)).toBeLessThan(0.01)
+  await expect(page.locator('#developing-a-remote')).toBeAttached()
+  await page.locator('button.theme').click() // live
+  await expect(page.locator('button.theme')).toHaveAttribute('data-theme-mode', 'light')
+})

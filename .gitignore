@@ -32,3 +32,8 @@ examples/ui-gallery/src/ui
 examples/ui-gallery/dist
 examples/ui-gallery/test-results
 examples/ui-gallery/playwright-report
+examples/docs/dist
+examples/docs/dist-fixture
+examples/docs/test-results
+examples/docs/playwright-report
+examples/docs/src/routes.d.ts

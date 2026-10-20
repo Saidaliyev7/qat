@@ -1,0 +1,120 @@
+// The Agent Benchmark leaderboard, from data/agents.json (benchmarks/agent-benchmark/scripts/
+// report.mjs writes it; shape: data/README.md). Until a model has run: "results pending".
+import { Head } from '@qat/head'
+import data from '~docs/data/agents'
+import { agentsView, pp } from '../data/views.js'
+import { fmt, t } from '../i18n/index.js'
+
+const rate = (r) => (r == null ? '—' : r.toFixed(1) + '%')
+
+export default function Agents() {
+  const view = agentsView(data)
+  return (
+    <Head>
+      <title>Agent benchmark · Qat</title>
+      <meta name="description" content="How often coding agents get the same tasks right in React and in Qat: pass rates, failure categories and the AGENTS.md ablation." />
+    </Head>
+    <section class="data-page" aria-labelledby="agents-title">
+      <h1 id="agents-title" lang={t.lang}>{t.agents.title}</h1>
+      <p class="lead" lang={t.lang}>{t.agents.intro}</p>
+      <dl class="meta">
+        <dt lang={t.lang}>{t.agents.harness}</dt>
+        <dd>{if (/^https?:/.test(view.harness))}<a href={view.harness}>{view.harness}</a>{else}<code class="repo" title="in the repository">{view.harness}</code>{/if}</dd>
+        <dt lang={t.lang}>{t.agents.method}</dt>
+        <dd>{if (/^https?:/.test(view.method))}<a href={view.method}>{view.method}</a>{else}<code class="repo" title="in the repository">{view.method}</code>{/if}</dd>
+        {if (view.tasks)}<dt lang={t.lang}>{t.bench.test}</dt><dd lang={t.lang}>{fmt(t.agents.tasks, { n: view.tasks })}</dd>{/if}
+        {if (view.generated)}<dt lang={t.lang}>{t.agents.generated}</dt><dd>{view.generated}</dd>{/if}
+      </dl>
+      {if (view.pending)}
+        <div class="pending" role="status" lang={t.lang}>
+          <h2>{t.agents.pending}</h2>
+          <p>{t.agents.pendingBody}</p>
+        </div>
+      {else}
+        <h2 id="leaderboard" lang={t.lang}>{t.agents.leaderboard}</h2>
+        <div class="table" tabindex="0">
+          <table class="board">
+            <thead lang={t.lang}>
+              <tr><th scope="col">{t.agents.rank}</th><th scope="col">{t.agents.model}</th><th scope="col">Qat</th><th scope="col">React</th><th scope="col">{t.agents.delta}</th></tr>
+            </thead>
+            <tbody>
+              {for (const r of view.board)}
+                <tr key={r.model}>
+                  <td>{r.rank}</td>
+                  <th scope="row">{r.label}{if (r.agent)}<span class="description">{r.agent}</span>{/if}</th>
+                  <td class="own"><span class="bar"><span class="bar-fill qat" style:width={(r.qat ?? 0) + '%'} /></span>{rate(r.qat)}</td>
+                  <td><span class="bar"><span class="bar-fill react" style:width={(r.react ?? 0) + '%'} /></span>{rate(r.react)}</td>
+                  <td class:up={r.delta > 0} class:down={r.delta < 0}>{pp(r.delta)}</td>
+                </tr>
+              {/for}
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="failures" lang={t.lang}>{t.agents.failures}</h2>
+        <div class="table" tabindex="0">
+          <table class="failures">
+            <thead>
+              <tr>
+                <th scope="col" lang={t.lang}>{t.agents.model}</th>
+                <th scope="col" lang={t.lang}>{t.agents.framework}</th>
+                <th scope="col" lang={t.lang}>{t.agents.passed}</th>
+                {for (const c of view.failureCategories)}<th scope="col">{c}</th>{/for}
+              </tr>
+            </thead>
+            <tbody>
+              {for (const f of view.failures)}
+                <tr key={f.model + '/' + f.fw}>
+                  <th scope="row">{f.model}</th>
+                  <td class:own={f.fw === 'qat'}>{f.fw === 'qat' ? 'Qat' : 'React'}</td>
+                  <td>{f.pass + '/' + f.total}</td>
+                  {for (const n of f.counts)}<td class:zero={n === 0}>{n}</td>{/for}
+                </tr>
+              {/for}
+            </tbody>
+          </table>
+        </div>
+
+        <h2 id="categories" lang={t.lang}>{t.agents.perCategory}</h2>
+        <div class="table" tabindex="0">
+          <table class="per-category">
+            <thead>
+              <tr>
+                <th scope="col" lang={t.lang}>{t.agents.category}</th>
+                {for (const r of view.board)}
+                  <th scope="col">{r.label + ' · Qat'}</th>
+                  <th scope="col">{r.label + ' · React'}</th>
+                {/for}
+              </tr>
+            </thead>
+            <tbody>
+              {for (const c of view.perCategory)}
+                <tr key={c.id}>
+                  <th scope="row">{c.id}<span class="description" lang={t.lang}>{fmt(t.agents.tasks, { n: c.tasks })}</span></th>
+                  {for (const cell of c.cells)}<td>{cell ? cell.pass + '/' + cell.total : '—'}</td>{/for}
+                </tr>
+              {/for}
+            </tbody>
+          </table>
+        </div>
+
+        {if (view.ablation.length)}
+          <h2 id="ablation" lang={t.lang}>{t.agents.ablation}</h2>
+          <p lang={t.lang}>{fmt(t.agents.ablationIntro, { n: view.ablationTasks })}</p>
+          <div class="table" tabindex="0">
+            <table class="ablation">
+              <thead lang={t.lang}>
+                <tr><th scope="col">{t.agents.model}</th><th scope="col">{t.agents.withAgents}</th><th scope="col">{t.agents.withoutAgents}</th><th scope="col">Δ</th></tr>
+              </thead>
+              <tbody>
+                {for (const a of view.ablation)}
+                  <tr key={a.model}><th scope="row">{a.model}</th><td>{rate(a.with)}</td><td>{rate(a.without)}</td><td>{pp(a.delta)}</td></tr>
+                {/for}
+              </tbody>
+            </table>
+          </div>
+        {/if}
+      {/if}
+    </section>
+  )
+}

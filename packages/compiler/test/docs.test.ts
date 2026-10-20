@@ -1,11 +1,15 @@
 // Every ```jsx example in the docs compiles without errors (the docs cannot drift from the language).
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { parseSync } from 'oxc-parser'
 import { compile, compileRoutes } from '../src/index'
 
 const root = process.cwd() + '/'
-const DOCS = ['docs/README.md', 'docs/reactivity.md', 'docs/tsx.md', 'docs/components.md', 'docs/state.md', 'docs/load.md', 'docs/router.md', 'docs/form.md', 'docs/head.md', 'docs/styling.md', 'docs/dev.md', 'docs/compress.md', 'docs/federation.md', 'docs/migrate.md', 'docs/security.md']
+const DOCS = ['docs/README.md', 'docs/reactivity.md', 'docs/tsx.md', 'docs/components.md', 'docs/state.md', 'docs/load.md', 'docs/router.md', 'docs/form.md', 'docs/head.md', 'docs/styling.md', 'docs/dev.md', 'docs/compress.md', 'docs/federation.md', 'docs/migrate.md', 'docs/security.md', 'docs/runtime.md', 'docs/browsers.md', 'docs/scale.md']
+// (the docs site, examples/docs, renders every docs/*.md: each one is listed here)
+it('every page of docs/ is in the list', () => {
+  expect(readdirSync(root + 'docs').filter((f) => f.endsWith('.md')).map((f) => 'docs/' + f).sort()).toEqual([...DOCS].sort())
+})
 for (const doc of DOCS) {
   const md = readFileSync(root + doc, 'utf8')
   // ```jsx blocks are .qx; ```tsx blocks are the standard .tsx surface; ```js blocks plain modules
