@@ -1,0 +1,48 @@
+// Contact: an offline form (@qat/form/offline). It sends itself to /api/messages; without network a
+// message is queued in IndexedDB and sent, in order, when the network returns. The opening hours
+// are a `load` with a `stale` policy, which a `qat compress --pwa` build also keeps for offline use.
+// (The shop has no backend: its e2e tests play /api/messages.)
+import { Head } from '@qat/head'
+import { form } from '@qat/form/offline'
+
+export default function Contact() {
+  let sent = state<string[]>([])
+  let failed = state<string[]>([])
+  let hours = load(({ signal }) => fetch('/hours.json', { signal }).then((r) => r.json() as Promise<{ open: string }>), { key: 'hours', stale: 60_000 })
+  let f = form(
+    {
+      email: { type: 'email', required: true, message: 'Enter your email' },
+      message: { required: true, minLength: 2, message: 'Write a message' },
+    },
+    {
+      action: '/api/messages',
+      offline: true,
+      onSubmitted: (_reply, values) => (sent = [...sent, values.message]),
+      onFailed: (e, values) => (failed = [...failed, `${values.message}: ${e.status} ${e.message}`]),
+    },
+  )
+  return (
+    <section class="contact">
+      <Head><title>Contact · Qat Shop</title></Head>
+      <h1>Contact us</h1>
+      {if (hours.data)}<p class="hours">Open {hours.data.open}</p>{/if}
+      <form novalidate on:submit={f.submit()}>
+        <label>Email <input ref={f.field('email')} /></label>
+        {if (f.errors.email)}<p class="error" data-for="email">{f.errors.email}</p>{/if}
+        <label>Message <textarea ref={f.field('message')} /></label>
+        {if (f.errors.message)}<p class="error" data-for="message">{f.errors.message}</p>{/if}
+        <button class="btn" type="submit" disabled={f.submitting}>Send</button>
+      </form>
+      {if (f.queued)}<p class="queued" role="status">{f.queued} queued: sent when you are back online</p>{/if}
+      {if (f.error)}<p class="error conflict" role="alert">{f.error}</p>{/if}
+      <ul class="sent">{for (const m of sent)}<li>{m}</li>{/for}</ul>
+      <ul class="failed">{for (const m of failed)}<li>{m}</li>{/for}</ul>
+    </section>
+  )
+}
+
+<style>
+  .hours { color: var(--muted); }
+  .conflict { font-weight: 600; }
+  .sent, .failed { padding-left: 1rem; }
+</style>

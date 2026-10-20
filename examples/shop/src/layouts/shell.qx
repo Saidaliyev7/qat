@@ -16,6 +16,7 @@ export default function Shell() {
         <nav>
           <a href={to.products.list()}>Products</a>
           <a class="cart-link" href={to.cart()}>Cart ({cart.count})</a>
+          <a href={to.contact()}>Contact</a>
         </nav>
       </header>
       <main>
