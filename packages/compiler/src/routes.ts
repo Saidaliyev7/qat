@@ -24,6 +24,15 @@ export interface RouteInfo {
   params: string[]
   /** the layout module specifiers above the page, outermost first (what renders with it) */
   layouts: string[]
+  /** `page(p, { budget })`: the route's initial JavaScript limit in bytes (gzip), for `qat compress` */
+  budget?: number
+}
+
+/** '30kb', '1.5 kB', '900b', or a number of bytes → bytes (null: not a size) */
+export function parseSize(v: unknown): number | null {
+  if (typeof v === 'number') return v
+  const m = /^\s*([\d.]+)\s*(k|m)?i?b?\s*$/i.exec(String(v))
+  return m ? Math.round(Number(m[1]) * (m[2]?.toLowerCase() === 'm' ? 1e6 : m[2] ? 1e3 : 1)) : null
 }
 
 export interface RoutesResult {
@@ -70,7 +79,9 @@ export function compileRoutes(source: string, options: { filename?: string } = {
         .replace(/\.(qx|[jt]sx?)$/, '')
         .split('/')
         .map((s) => s.replace(/[^\w$]+(\w)/g, (_, c) => c.toUpperCase()).replace(/^(\d)/, '_$1'))
-      routes.push({ path, file: spec, name, params: [...path.matchAll(/:(\w+)/g)].map((m) => m[1]), layouts })
+      const budgetNode = opts?.type === 'ObjectExpression' ? opts.properties.find((p: Node) => p.type === 'Property' && (p.key.name ?? p.key.value) === 'budget')?.value : null
+      const budget = budgetNode?.type === 'Literal' ? parseSize(budgetNode.value) : null
+      routes.push({ path, file: spec, name, params: [...path.matchAll(/:(\w+)/g)].map((m) => m[1]), layouts, ...(budget !== null ? { budget } : {}) })
     }
   }
 

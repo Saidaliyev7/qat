@@ -41,6 +41,11 @@ export interface PageOptions {
   prefetch?: boolean
   /** render at once: `data` is `{ loading: true }`, then `{ value }` or `{ error }` */
   defer?: boolean
+  /**
+   * the most this route's initial JavaScript may weigh, gzip ('30kb', '1.5 kB', or bytes):
+   * `qat compress` fails beyond it and `--analyze` shows it. Read at build time only.
+   */
+  budget?: string | number
 }
 export interface Route {
   /** the matched pattern, e.g. '/users/:id' */

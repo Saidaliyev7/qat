@@ -28,6 +28,8 @@ scoped the same way; a plain `import './x.css'` is global.
 - **Variants**: `class:size={value}` with a string sets `size-<value>` (replacing the previous one);
   `true` sets the bare `size`; `null`, `undefined`, `false` and `''` set none.
 - `style:color={c}` sets one property; `style={{ color, marginTop: 4 }}` and `style="…"` work too.
+  All of them set styles through the CSSOM, never as an inline `style` attribute, so a strict
+  Content-Security-Policy (`style-src` without `'unsafe-inline'`) allows them.
 
 ## Checked at compile time
 

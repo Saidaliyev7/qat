@@ -52,6 +52,8 @@ export interface CompressResult {
   initial: number
   ms: number
   outDir: string
+  /** each route's initial JavaScript (gzip) and its budget (D133) */
+  routes?: { path: string; gzip: number; budget: number | null; files: string[] }[]
 }
 
 export interface PreviewOptions {

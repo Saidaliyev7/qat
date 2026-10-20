@@ -1259,3 +1259,31 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **Electron:** oxc's raw transfer (D119) is off there. VS Code's V8 refuses its buffer, which
     had silently cost the language server its diagnostics. The compiler checks
     `process.versions.electron`; the extension's own shim remains as a second guard.
+- **D132 — `qat compress` writes SRI, `csp.json` and `audit.json` (`src/secure.js`).**
+  - **SRI:** `integrity` (sha384) goes on every script, stylesheet and module-preload link that
+    index.html references to `/assets/…`. The other `.js` files go into an import-map `integrity`
+    section, placed before any module load, which covers lazily imported routes. Federated shells
+    get no such section: their import map is built at boot, so the page's own references only.
+  - **`csp.json`:** `policy`/`directives`: `'self'`, the sha256 of each inline script (import map
+    included, JSON excluded) and of each inline style, `object-src 'none'`, `base-uri`,
+    `form-action 'self'`, `frame-ancestors 'none'`, remote origins for a federated shell, and
+    never `unsafe-*`. `nonce` is the same policy with `'nonce-__QAT_CSP_NONCE__'`, which every
+    inline script and style in index.html carries. Filling `#qat-env` (JSON) changes no hash.
+  - **`audit.json`:** every package in the bundle from the chunks' module ids (the nearest
+    package.json), with version, license, chunks and module count.
+  - **Tested:** the shop's e2e suite runs the build under its own policy, sent as a real header,
+    through a whole purchase with zero violations, and a tampered lazy chunk is refused.
+- **D133 — Route budgets.** `page(p, { budget: '30kb' })` (types only in the router: 0 B) is read
+  by the route compiler (`RouteInfo.budget`, in bytes; `parseSize` reads `kb`/`kB`/`mb`/bytes).
+  `qat compress` counts a route's initial JS as gzip of the closure of static imports from the
+  entry chunks, the route's layouts and its page chunk. Over budget, the build throws, naming the
+  route, the sizes and the files. `--analyze` prints every route with its budget.
+- **D134 — Styles through the CSSOM, never an inline `style` attribute.** A strict `style-src`
+  blocks inline style attributes: `setAttribute('style')` is refused, and a template's style
+  attribute is reported as a violation. So the compiler emits:
+  - for a static `style="…"` (or a static string expression): `el.style.cssText = '…'`, outside
+    the template
+  - for a dynamic `style={…}` (string or object): `prop(el.style, 'cssText', …)`
+  - for a static `style={{…}}` property: `setProperty`, as before
+
+  This changes compiled output only; the runtime is untouched.

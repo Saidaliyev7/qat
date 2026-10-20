@@ -25,7 +25,7 @@ export { DIAGNOSTICS, RESERVED, ENTRY, toJSON, hash }
 export { check, type CheckOptions } from './check'
 export { qx2tsx, QX_ENV, type Shadow, type CodeMapping } from './qx2tsx'
 export { isTsx, TSX_TARGETS } from './tsx'
-export { compileRoutes, type RouteInfo, type RoutesResult } from './routes'
+export { compileRoutes, parseSize, type RouteInfo, type RoutesResult } from './routes'
 export { indexCSS, type CssIndex, type ProjectStyles } from './styles'
 export { checkEnv, envUses, type EnvNames } from './env'
 export { summary as graphSummary, type ComponentGraph, type Reactive, type Reader, type ReaderKind } from './graph'

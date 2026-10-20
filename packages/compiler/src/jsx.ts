@@ -512,6 +512,13 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       }
       // static
       if (!value) return ' ' + name
+      // style: through the CSSOM, never an inline style attribute — a strict CSP (style-src without
+      // 'unsafe-inline') blocks those, in markup and in setAttribute alike (D134)
+      const styleText = name === 'style' ? (value.type === 'Literal' ? decodeEntities(String(value.value)) : expr ? staticText(expr, ctx) : null) : null
+      if (styleText !== null) {
+        op((el) => [gen(`${el}.style.cssText = ${quote(styleText)}`, a.start)])
+        return ''
+      }
       if (value.type === 'Literal') return ` ${name}="${escAttr(decodeEntities(String(value.value)))}"`
       if (!expr) return ''
       const lit = staticText(expr, ctx)
@@ -611,9 +618,9 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
   function styleAttr(el: string, expr: Node): Code {
     const v = ctx.uid('v')
     return [
-      gen(`${ctx.core('attr')}(${el}, 'style', () => {\n    const ${v} = `, expr.start),
+      gen(`${ctx.core('prop')}(${el}.style, 'cssText', () => {\n    const ${v} = `, expr.start),
       ...p.print(expr),
-      gen(`\n    return ${v} && typeof ${v} === 'object' ? Object.entries(${v}).map(([k, x]) => (k.startsWith('--') ? k : k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())) + ': ' + x).join('; ') : ${v}\n  })`, expr.end),
+      gen(`\n    return ${v} && typeof ${v} === 'object' ? Object.entries(${v}).map(([k, x]) => (k.startsWith('--') ? k : k.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase())) + ': ' + x).join('; ') : (${v} ?? '')\n  })`, expr.end),
     ]
   }
 

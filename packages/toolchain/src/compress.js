@@ -8,6 +8,7 @@ import { basename, dirname, extname, join, relative, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { envBootHTML, envManifest, loadEnv } from './env.js'
 import { REACT_ISLAND, reactJSX } from './transform.js'
+import { addIntegrity, addNonce, auditOf, cspOf } from './secure.js'
 import { bootCode, bootHTML, buildShared, compressReact, federateBuilt, shellEnv, isShared, manifest as fedManifest, readFederation, sharedPackages } from './federation.js'
 
 const hash8 = (/** @type {any} */ s) => createHash('sha256').update(s).digest('base64url').slice(0, 8)
@@ -46,6 +47,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   const pageEntries = new Set(Object.values(input))
   for (const [key, e] of Object.entries(fed?.exposes ?? {})) input[key.slice(2).replace(/[^\w]+/g, '-')] = join(root, typeof e === 'string' ? e : e.file)
   const moduleCSS = new Map() // module id → its CSS
+  /** @type {{ file: string, routes: any[] }[]} */ const routeTables = [] // (route budgets, D133)
   /** @type {any} */ const errors = []
   const fail = (/** @type {string} */ file, /** @type {any} */ ds) => errors.push(...ds.map((/** @type {any} */ d) => `${relative(root, file)}:${d.line}:${d.col} ${d.code} ${d.message}`))
 
@@ -80,7 +82,9 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       } else if (/(^|[\\/])routes\.js$/.test(file)) {
         const bad = checkEnv(code, file, env.names)
         if (bad.length) return fail(file, bad), 'export {}'
-        code = compileRoutes(code, { filename: file }).code
+        const compiled = compileRoutes(code, { filename: file })
+        routeTables.push({ file, routes: compiled.routes })
+        code = compiled.code
       } else if (/\.(m?js|ts)$/.test(file) && !file.includes('node_modules')) {
         const bad = checkEnv(code, file, env.names)
         if (bad.length) return fail(file, bad), 'export {}'
@@ -187,7 +191,15 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     page = bootHTML(page, { code: await bootCode(root), options: { name: fed.name, remotes: fed.remotes, shared: own, env: shellEnv(fed, env), ...(fed.overrides ? { overrides: fed.overrides } : {}) } })
   }
   if (html && env.runtime.length) page = envBootHTML(page, env, { loader: !boot })
-  if (html) writeFileSync(join(outDir, 'index.html'), await user.html(page, '/'))
+  if (html) {
+    // SRI on what the page loads (and an integrity map for lazy chunks), the nonce placeholder on
+    // inline scripts and styles, and the CSP that allows exactly those (D132)
+    const final = addIntegrity(addNonce(await user.html(page, '/')), outDir, { importMap: !boot })
+    writeFileSync(join(outDir, 'index.html'), final)
+    writeFileSync(join(outDir, 'csp.json'), JSON.stringify(cspOf(final, { remotes: boot ? Object.values(fed.remotes).map(String) : [] }), null, 2) + '\n')
+  }
+  // every package in the bundle, its version and license
+  writeFileSync(join(outDir, 'audit.json'), JSON.stringify(auditOf(chunks, root), null, 2) + '\n')
   // every variable the browser sees, and where it comes from (deploy tooling fills the runtime ones)
   writeFileSync(join(outDir, 'env.json'), JSON.stringify(envManifest(env), null, 2) + '\n')
   writeFileSync(join(outDir, 'manifest.json'), JSON.stringify(manifest, null, 2))
@@ -195,10 +207,13 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   if (existsSync(join(root, 'public'))) copyDir(join(root, 'public'), outDir)
 
   const report = sizes(outDir, chunks, cssOf, manifest, root)
+  const routeSizes = budgets(report, chunks, routeTables, root)
   const ms = performance.now() - t0
   log?.(`qat compress → ${relative(root, outDir) || '.'}/ in ${(ms / 1000).toFixed(2)} s: ${chunks.length} chunks, initial JS ${(report.initial / 1000).toFixed(2)} kB gzip`)
-  if (analyze) log?.(analysis(report))
-  return { ...report, ms, outDir }
+  if (analyze) log?.(analysis(report, routeSizes))
+  const over = routeSizes.filter((r) => r.budget != null && r.gzip > r.budget)
+  if (over.length) throw new Error(`qat compress: over budget:\n${over.map((r) => `  ${r.path}: ${(r.gzip / 1000).toFixed(2)} kB of ${(Number(r.budget) / 1000).toFixed(2)} kB (page(…, { budget })) — ${r.files.length} files: ${r.files.join(', ')}`).join('\n')}`)
+  return { ...report, routes: routeSizes, ms, outDir }
 }
 
 /** gzip sizes per chunk, the initial route's JS, and which packages each chunk holds */
@@ -220,11 +235,40 @@ function sizes(/** @type {any} */ outDir, /** @type {any} */ chunks, /** @type {
   return { chunks: rows, initial }
 }
 
-function analysis(/** @type {any} */ { chunks, initial }) {
+/**
+ * Each route's initial JavaScript (D133): the entry's chunks, its layouts' and its page's, with
+ * what they import statically — what the browser loads to show it — and its `budget`, if any.
+ * @returns {{ path: string, gzip: number, budget: number | null, files: string[] }[]}
+ */
+function budgets(/** @type {any} */ report, /** @type {any[]} */ chunks, /** @type {{ file: string, routes: any[] }[]} */ tables, /** @type {string} */ root) {
+  const gz = new Map(report.chunks.map((/** @type {any} */ r) => [r.file, r.gzip]))
+  const byFile = new Map(chunks.map((c) => [c.fileName, c]))
+  const byModule = new Map(chunks.filter((c) => c.facadeModuleId).map((c) => [c.facadeModuleId, c]))
+  const closure = (/** @type {string[]} */ files, /** @type {Set<string>} */ out = new Set()) => {
+    for (const f of files) if (!out.has(f)) out.add(f), closure(byFile.get(f)?.imports ?? [], out)
+    return out
+  }
+  const entry = chunks.filter((c) => c.isEntry && !c.facadeModuleId?.includes('routes.js')).map((c) => c.fileName)
+  const rows = []
+  for (const t of tables)
+    for (const r of t.routes) {
+      const modules = [...(r.layouts ?? []), r.file].map((spec) => byModule.get(join(dirname(t.file), spec)))
+      const files = [...closure([...entry, ...modules.filter(Boolean).map((c) => c.fileName)])]
+      rows.push({ path: r.path, gzip: files.reduce((n, f) => n + (Number(gz.get(f)) || 0), 0), budget: r.budget ?? null, files })
+    }
+  void root
+  return rows
+}
+
+function analysis(/** @type {any} */ { chunks, initial }, /** @type {{ path: string, gzip: number, budget: number | null }[]} */ routes = []) {
   const lines = ['', 'chunk                                  gzip   route / packages']
   for (const c of [...chunks].sort((a, b) => b.gzip - a.gzip))
     lines.push(`${c.file.padEnd(38)} ${(c.gzip / 1000).toFixed(2).padStart(5)} kB  ${c.entry ? '(entry)' : c.route ?? '(shared)'}${c.packages.length ? '  ← ' + c.packages.join(', ') : ''}`)
   lines.push(`initial route JS: ${(initial / 1000).toFixed(2)} kB gzip`)
+  if (routes.length) {
+    lines.push('', 'route                          initial JS   budget')
+    for (const r of routes) lines.push(`${r.path.padEnd(30)} ${(r.gzip / 1000).toFixed(2).padStart(7)} kB   ${r.budget == null ? '—' : `${(r.budget / 1000).toFixed(2)} kB ${r.gzip > r.budget ? 'OVER' : 'ok'}`}`)
+  }
   return lines.join('\n')
 }
 

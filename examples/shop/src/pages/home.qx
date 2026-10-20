@@ -15,10 +15,10 @@ export default function Home({ data }: { data: { id: string; name: string; price
         </Tabs.List>
         <Tabs.Panel id="featured">
           <ul class="featured">
-            {for (const p of data)}<li><a href={to.products.detail({ id: p.id })}>{p.name}</a> <span class="price">${p.price}</span></li>{/for}
+            {for (const p of data)}<li><a href={to.products.detail({ id: p.id })}>{p.name}</a> <span class="price" style={p.price > 30 ? 'font-weight: 700' : ''}>${p.price}</span></li>{/for}
           </ul>
         </Tabs.Panel>
-        <Tabs.Panel id="about"><p>A small shop built with Qat.</p></Tabs.Panel>
+        <Tabs.Panel id="about"><p style="letter-spacing: 0.02em">A small shop built with Qat.</p></Tabs.Panel>
         <Tabs.Panel id="shipping"><p>Free over $50.</p></Tabs.Panel>
       </Tabs>
       <Likes />

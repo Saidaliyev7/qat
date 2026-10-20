@@ -1,0 +1,132 @@
+// `qat compress`, security outputs (additions §6.1, D132):
+// - `integrity` (SRI, sha384) on every script and stylesheet/preload link index.html references,
+//   and an import map `integrity` section for the chunks loaded later (lazy routes);
+// - dist/csp.json: a strict Content-Security-Policy for the build — 'self' plus the hashes of
+//   each inline script (bootstraps, the import map) and inline style (the entry route's critical
+//   CSS), and the same policy with a nonce placeholder for servers that set one per response;
+// - dist/audit.json: every package in the bundle, its version and license, and the chunks it is in.
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
+import { dirname, join, relative, sep } from 'node:path'
+
+export const NONCE = '__QAT_CSP_NONCE__'
+const digest = (/** @type {string} */ alg, /** @type {string | Buffer} */ data) => `${alg}-${createHash(alg).update(data).digest('base64')}`
+
+/**
+ * SRI on the page's own references, and an integrity map for the other chunks (lazily imported).
+ * @param {string} html
+ * @param {string} outDir
+ * @param {{ importMap?: boolean }} [options] false for a federated shell (its import map is built at boot)
+ */
+export function addIntegrity(html, outDir, { importMap = true } = {}) {
+  /** @type {Set<string>} */
+  const referenced = new Set()
+  const sri = (/** @type {string} */ url) => {
+    const file = join(outDir, url.replace(/^\//, ''))
+    if (!url.startsWith('/') || !existsSync(file)) return null
+    referenced.add(url)
+    return digest('sha384', readFileSync(file))
+  }
+  html = html.replace(/<(script|link)\b([^>]*?)\s(src|href)="([^"]+)"([^>]*)>/g, (m, tag, a, attr, url, b) => {
+    if (/\bintegrity=/.test(m) || (tag === 'link' && !/\brel="(stylesheet|modulepreload)"/.test(m))) return m
+    const h = sri(url)
+    return h ? `<${tag}${a} ${attr}="${url}"${b} integrity="${h}">` : m
+  })
+  if (!importMap) return html
+  /** @type {Record<string, string>} */
+  const integrity = {}
+  const assets = join(outDir, 'assets')
+  const walk = (/** @type {string} */ d) => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const p = join(d, e.name)
+      if (e.isDirectory()) walk(p)
+      else if (e.name.endsWith('.js')) {
+        const url = '/' + relative(outDir, p).split(sep).join('/')
+        if (!referenced.has(url)) integrity[url] = digest('sha384', readFileSync(p))
+      }
+    }
+  }
+  if (existsSync(assets)) walk(assets)
+  if (!Object.keys(integrity).length) return html
+  // (before any module script: an import map after one would be ignored)
+  const map = `<script type="importmap">${JSON.stringify({ integrity })}</script>`
+  return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (h) => h + map) : map + html
+}
+
+/** the inline scripts and styles of a page that a CSP must allow: their contents, as they are */
+function inline(/** @type {string} */ html) {
+  const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(([, attrs]) => !/\bsrc=/.test(attrs) && !/type=["']application\/json["']/.test(attrs)).map(([, attrs, body]) => ({ type: /importmap/.test(attrs) ? 'import map' : 'script', body }))
+  const styles = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)].map(([, body]) => ({ type: 'style', body }))
+  return [...scripts, ...styles]
+}
+
+/** each inline script and style gets the nonce placeholder (a server that sets nonces replaces it per response) */
+export const addNonce = (/** @type {string} */ html) => html.replace(/<(script|style)\b(?![^>]*\bsrc=)(?![^>]*application\/json)([^>]*)>/gi, (m, tag, a) => (/\bnonce=/.test(a) ? m : `<${tag}${a} nonce="${NONCE}">`))
+
+/**
+ * dist/csp.json for the page: a hash-based policy (one artifact, every deployment: the hashes do
+ * not change when #qat-env is filled — it is JSON, not script) and a nonce-based variant.
+ * @param {string} html the final index.html
+ * @param {{ remotes?: string[] }} [options] federation remotes' origins (their modules and styles)
+ */
+export function cspOf(html, { remotes = [] } = {}) {
+  const items = inline(html).map((i) => ({ type: i.type, sha256: digest('sha256', i.body) }))
+  const origins = [...new Set(remotes.map((u) => new URL(u).origin))]
+  const scripts = items.filter((i) => i.type !== 'style').map((i) => `'${i.sha256}'`)
+  const styles = items.filter((i) => i.type === 'style').map((i) => `'${i.sha256}'`)
+  /** @type {(s: string[], st: string[]) => Record<string, string[]>} */
+  const directives = (s, st) => ({
+    'default-src': ["'self'"],
+    'script-src': ["'self'", ...origins, ...s],
+    'style-src': ["'self'", ...origins, ...st],
+    'img-src': ["'self'", 'data:'],
+    'font-src': ["'self'"],
+    'connect-src': ["'self'", ...origins],
+    'object-src': ["'none'"],
+    'base-uri': ["'self'"],
+    'form-action': ["'self'"],
+    'frame-ancestors': ["'none'"],
+  })
+  const policy = (/** @type {Record<string, string[]>} */ d) =>
+    Object.entries(d)
+      .map(([k, v]) => `${k} ${v.join(' ')}`)
+      .join('; ')
+  const hashed = directives(scripts, styles)
+  const nonced = directives([`'nonce-${NONCE}'`], [`'nonce-${NONCE}'`])
+  return {
+    policy: policy(hashed),
+    directives: hashed,
+    inline: items,
+    nonce: { placeholder: NONCE, policy: policy(nonced), how: `replace ${NONCE} in index.html and in this policy with a fresh random value for each response` },
+    note: 'Add the origins of your API to connect-src, and of images and fonts you load from elsewhere to img-src / font-src.',
+  }
+}
+
+/**
+ * dist/audit.json: the packages in the bundle (from the chunks' module ids), with version and license.
+ * @param {{ fileName: string, moduleIds: string[] }[]} chunks
+ * @param {string} root
+ */
+export function auditOf(chunks, root) {
+  /** @type {Map<string, { name: string, version: string, license: string | null, chunks: Set<string>, modules: number }>} */
+  const found = new Map()
+  for (const c of chunks)
+    for (const id of c.moduleIds) {
+      const file = id.split('?')[0].replace(/^\0/, '')
+      if (!existsSync(file)) continue
+      // the nearest package.json above the module (node_modules or a workspace package)
+      let d = dirname(realpathSync(file))
+      while (d !== dirname(d) && !existsSync(join(d, 'package.json'))) d = dirname(d)
+      if (d === root || !existsSync(join(d, 'package.json'))) continue
+      const pkg = JSON.parse(readFileSync(join(d, 'package.json'), 'utf8'))
+      if (!pkg.name || d === realpathSync(root)) continue
+      const key = pkg.name + '@' + pkg.version
+      const row = found.get(key) ?? { name: pkg.name, version: pkg.version, license: typeof pkg.license === 'string' ? pkg.license : (pkg.license?.type ?? null), chunks: new Set(), modules: 0 }
+      row.chunks.add(c.fileName)
+      row.modules++
+      found.set(key, row)
+    }
+  return {
+    packages: [...found.values()].sort((a, b) => a.name.localeCompare(b.name)).map((r) => ({ ...r, chunks: [...r.chunks].sort() })),
+  }
+}

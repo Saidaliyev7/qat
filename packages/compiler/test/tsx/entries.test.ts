@@ -79,3 +79,15 @@ describe('imports used only as types go, as TypeScript removes them (no verbatim
     expect(r.code).toContain("from './side'")
   })
 })
+
+describe('style goes through the CSSOM, never an inline style attribute (a strict CSP blocks those, D134)', () => {
+  it('static style="…" leaves the template for style.cssText; a string expression sets cssText too', () => {
+    for (const f of ['c.qx', 'c.tsx']) {
+      const r = compile('export default function C(p: { s: string }) {\n  return <p style="color: red; margin: 0"><b style={p.s}>x</b></p>\n}\n', { filename: f })
+      expect(r.diagnostics.filter((d) => d.severity === 'error')).toEqual([])
+      expect(r.code).not.toMatch(/template\([^)]*style=/)
+      expect(r.code).toContain(`.style.cssText = 'color: red; margin: 0'`)
+      expect(r.code).toMatch(/prop\(_b\$1\.style, 'cssText', \(\) => \{/)
+    }
+  })
+})
