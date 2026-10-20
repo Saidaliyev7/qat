@@ -60,8 +60,11 @@ export interface ScanResult {
   styles: StyleBlock[]
   modifiers: Map<number, Modifier>
   diagnostics: Diagnostic[]
+  /** synthetic fragments around blocks that are a component's result (`return ({if (x)}…{/if})`) */
+  rootBlocks: Set<number>
 }
 
+const ROOT_BLOCK = /^\{\s*(?:(?:if|for|switch)\s*\(|try\s*\})/
 const OPEN: Record<string, BlockKind> = { if: 'if', for: 'for', switch: 'switch', try: 'try' }
 const CLOSE_OF: Record<string, BlockKind> = { if: '/if', for: '/for', switch: '/switch', try: '/try' }
 const KIND_OF_CLOSE: Record<string, string> = { '/if': 'if', '/for': 'for', '/switch': 'switch', '/try': 'try' }
@@ -80,6 +83,7 @@ export function scan(src: string, file = 'input.qx'): ScanResult {
   const styles: StyleBlock[] = []
   const modifiers = new Map<number, Modifier>()
   const diagnostics: Diagnostic[] = []
+  const rootBlocks = new Set<number>()
   let i = 0
   const n = src.length
   /** last significant JS token: '' (start), an operator/punctuator char, 'word:<w>', 'value' */
@@ -144,6 +148,13 @@ export function scan(src: string, file = 'input.qx'): ScanResult {
           continue
         }
       }
+      // a block as the result: `return ({if (x)}…{/if})`, `() => {for (…)}…{/for}`
+      if (c === '{' && (prev === '(' || prev === '=>' || prev === ',' || prev === 'word:return') && isRootBlock(i)) {
+        rootBlock()
+        adjacentRoots()
+        prev = 'value'
+        continue
+      }
       if (c === '(' || c === '[' || c === '{') {
         stack.push(c === '(' ? ')' : c === '[' ? ']' : '}')
         prev = c
@@ -193,7 +204,8 @@ export function scan(src: string, file = 'input.qx'): ScanResult {
     for (;;) {
       let k = i
       while (k < n && /\s/.test(src[k])) k++
-      if (src[k] !== '<' || !(isIdStart(src[k + 1] || '') || src[k + 1] === '>')) return
+      const block = src[k] === '{' && isRootBlock(k)
+      if (!block && (src[k] !== '<' || !(isIdStart(src[k + 1] || '') || src[k + 1] === '>'))) return
       if (k === i) {
         error('QX-ADJACENT-ROOTS', k, k + 1)
         return
@@ -207,8 +219,59 @@ export function scan(src: string, file = 'input.qx'): ScanResult {
         out[w < k ? w : i] = ','
       }
       i = k
-      jsxElement()
+      if (block) rootBlock()
+      else jsxElement()
     }
+  }
+
+  /** `{if (…)}`, `{for (…)}`, `{switch (…)}`, `{try}` at k — not a function body (`{ if (x) return }`) */
+  function isRootBlock(k: number): boolean {
+    const m = ROOT_BLOCK.exec(src.slice(k, k + 12))
+    if (!m) return false
+    if (/try\s*\}$/.test(m[0])) return true
+    // the head's closing parenthesis must be followed by the tag's `}`
+    let j = k + m[0].length
+    let depth = 1
+    for (; j < n && depth; j++) {
+      const c = src[j]
+      if (c === '"' || c === "'" || c === '`') {
+        const q = c
+        for (j++; j < n && src[j] !== q; j++) if (src[j] === '\\') j++
+      } else if (c === '(') depth++
+      else if (c === ')') depth--
+    }
+    while (j < n && /\s/.test(src[j])) j++
+    return src[j] === '}'
+  }
+
+  /**
+   * A block outside JSX children: scanned as the children of a synthetic fragment, written over
+   * the block's own tags so offsets stay the same — `{if (x)}` → `<>{0   }`, `{/if}` → `{}</>`
+   * (closing placeholders may be empty containers). Codegen renders the fragment's content.
+   */
+  function rootBlock() {
+    const s = i
+    const first = blocks.size
+    children('', s, true)
+    const tags = [...blocks.values()].slice(first)
+    const open = tags[0]
+    const close = tags.findLast((t) => t.kind.startsWith('/'))
+    if (!open || open.start !== s || !close || open.end - open.start < 5) return
+    out[s] = '<'
+    out[s + 1] = '>'
+    out[s + 2] = '{'
+    out[s + 3] = '0'
+    for (let k = s + 4; k < open.end - 1; k++) if (out[k] !== '\n' && out[k] !== '\r') out[k] = ' '
+    blocks.delete(s)
+    blocks.set(s + 2, { ...open, start: s + 2 })
+    const at = close.start
+    for (let k = at; k < close.end; k++) if (out[k] !== '\n' && out[k] !== '\r') out[k] = ' '
+    out[at] = '{'
+    out[close.end - 4] = '}'
+    out[close.end - 3] = '<'
+    out[close.end - 2] = '/'
+    out[close.end - 1] = '>'
+    rootBlocks.add(s)
   }
 
   function string(q: string) {
@@ -346,7 +409,7 @@ export function scan(src: string, file = 'input.qx'): ScanResult {
     return m ? m[1] : ''
   }
 
-  function children(parent: string, parentStart: number) {
+  function children(parent: string, parentStart: number, root = false) {
     interface Open {
       kind: string
       tag: BlockTag
@@ -426,8 +489,11 @@ export function scan(src: string, file = 'input.qx'): ScanResult {
             }
           } else stack.pop()
         }
+        // a root block ends with its own closing tag
+        if (root && !stack.length) return
         continue
       }
+      if (root && !stack.length) return
       i++ // JSX text
     }
     for (const o of stack) error('QX-BLOCK-UNCLOSED', o.tag.start, o.tag.end, { kind: o.kind, close: '{/' + o.kind + '}' })
@@ -521,7 +587,7 @@ export function scan(src: string, file = 'input.qx'): ScanResult {
   }
 
   js(null, true)
-  return { code: out.join(''), blocks, styles, modifiers, diagnostics }
+  return { code: out.join(''), blocks, styles, modifiers, diagnostics, rootBlocks }
 }
 
 export function lineOf(src: string, at: number): number {

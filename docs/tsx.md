@@ -44,6 +44,11 @@ import. Your `tsconfig.json` needs `"jsx": "preserve"` and `"jsxImportSource": "
 | `<style>…</style>` | `import './card.css' with { scope: 'component' }` |
 | `return <h1/> <p/>` | `return [<h1/>, <p/>]` |
 
+`<If>`, `<For>`, `<Switch>` and `<Try>` can also be the whole result of a component
+(`return <If when={user()} fallback={<Login />}><Profile /></If>`) — the reactive form of React's
+early return — or one of several results in an array; anywhere else outside JSX children they are
+an error (`QX-CONTROL-ROOT`).
+
 Two rules follow from "a reactive read is always a call":
 
 - **A keyed `<For>` item is an accessor.** With `key`, a row is matched by its key and its item can be

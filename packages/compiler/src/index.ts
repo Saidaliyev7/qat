@@ -49,7 +49,7 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
   const file = options.filename ?? 'input.qx'
   // .tsx/.jsx (additions §3): standard TSX, no .qx syntax to scan
   const tsx = isTsx(file)
-  const scanned: ScanResult = tsx ? { code: source, blocks: new Map(), styles: [], modifiers: new Map(), diagnostics: [] } : scan(source, file)
+  const scanned: ScanResult = tsx ? { code: source, blocks: new Map(), styles: [], modifiers: new Map(), diagnostics: [], rootBlocks: new Set() } : scan(source, file)
   const parsed = parse(source, scanned, file)
   const early = [...scanned.diagnostics, ...parsed.diagnostics]
   const empty: CompileResult['meta'] = { components: [], imports: [], usages: [] }

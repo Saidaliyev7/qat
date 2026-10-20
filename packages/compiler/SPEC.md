@@ -127,7 +127,9 @@ it as the element's whole content. `{/* comment */}` is ignored.
 
 ## 5. Blocks
 
-Inside JSX children only:
+Inside JSX children, or as (part of) a component's result — `return ({if (user)}<Profile />{else}<Login />{/if})`,
+`return (<h1 /> {for (const x of xs)}<li>{x}</li>{/for})`; the block's output is then the result
+(what an early return does in React, reactively):
 
 ```
 {if (cond)} … {else if (cond)} … {else} … {/if}

@@ -872,3 +872,17 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   diagnostics equal the Node build's (test). `examples/playground` is the page (editor, output,
   diagnostics as you type; Playwright). pnpm installs the wasm32 binding through
   `supportedArchitectures` in pnpm-workspace.yaml.
+
+## 2026-10-20 · Phase 5 language addition found by the external migrate (source: the owner's Phase 5 message, item 3)
+
+- **D100 — A block can be a component's result.** React apps return early (`if (!user) return
+  <Login />`) and return conditionals at the root; after migrate those became a root `<If>`/`{if}`,
+  which the compiler rejected (`QX-CONTROL-ROOT`, a parse error in `.qx`). Now `return <If …>` in
+  `.tsx` and `return ({if (…)}…{/if})` in `.qx` (also `{for}`, `{switch}`, `{try}`, and next to
+  other roots) render the block as the result: `branch(…)`/`list(…)` is what the component returns.
+  `.qx` mechanics (offsets kept): the scanner writes a synthetic fragment over the block's own
+  tags — `{if (x)}` → `<>{0   }`, `{/if}` → `{}</>` (a closing placeholder may be an empty
+  container) — recognized only where an expression starts (after `return`, `(`, `=>`, `,`) and only
+  when the head is followed by the tag's `}` (a function body `{ if (x) … }` is not a block). The
+  shadow types the block the same way (narrowing works). Anywhere else outside JSX children a
+  control component is still `QX-CONTROL-ROOT`. No runtime change.

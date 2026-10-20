@@ -156,12 +156,31 @@ export function lowerControlFlow(program: Node, src: string, file: string, tsx: 
       if (Array.isArray(list)) for (let i = 0; i < list.length; i++) if (list[i].type === 'JSXElement' && kind(list[i])) list[i] = lower(list[i])
     }
   })
-  // control-flow components outside JSX children (a component returning <If> directly)
+  // control flow as a component's whole result (`return <If when={…}>…</If>`, React's early
+  // returns after migrate): the block itself is the result. Elsewhere outside JSX children (an
+  // argument, a variable) it is an error: a block renders in place.
   walk(program, (n) => {
     for (const k of Object.keys(n)) {
       const v = n[k]
-      if (v && typeof v === 'object' && !Array.isArray(v) && v.type === 'JSXElement' && kind(v) && n.type !== 'JSXElement') {
-        diagnostics.push(diag('QX-CONTROL-ROOT', src, file, v.start, v.openingElement.end, { name: kind(v)! }))
+      const list = Array.isArray(v) && n.type === 'ArrayExpression' ? v : null
+      for (const [i, x] of list ? list.entries() : [[-1, v] as const]) {
+        if (!x || typeof x !== 'object' || x.type !== 'JSXElement' || !kind(x) || n.type === 'JSXElement') continue
+        const result = n.type === 'ReturnStatement' || n.type === 'ParenthesizedExpression' || n.type === 'ArrayExpression' || (n.type === 'ArrowFunctionExpression' && k === 'body')
+        if (!result) {
+          diagnostics.push(diag('QX-CONTROL-ROOT', src, file, x.start, x.openingElement.end, { name: kind(x)! }))
+          continue
+        }
+        const lowered = lower(x)
+        // the lowered block's own children may hold control components too
+        walk(lowered, (m) => {
+          if (!HOLDERS.has(m.type)) return
+          for (const key of ['children', 'handler']) {
+            const kids = m[key]
+            if (Array.isArray(kids)) for (let j = 0; j < kids.length; j++) if (kids[j].type === 'JSXElement' && kind(kids[j])) kids[j] = lower(kids[j])
+          }
+        })
+        if (list) list[i] = lowered
+        else n[k] = lowered
       }
     }
   })

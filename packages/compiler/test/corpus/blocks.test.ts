@@ -239,3 +239,44 @@ describe('block errors (locations)', () => {
     expect(d.col).toBeGreaterThan(14)
   })
 })
+
+describe('a block as the result (React early returns, Phase 5)', () => {
+  it('{if}…{else} returned: the branch switches in place', async () => {
+    const t = await app(`export default function A() {
+  let ready = state(false)
+  return (
+    {if (ready)}
+      <p on:click={() => (ready = false)}>ready</p>
+    {else}
+      <button on:click={() => (ready = true)}>load</button>
+    {/if}
+  )
+}`)
+    expect(t.text()).toBe('load')
+    t.q('button').click()
+    expect(t.text()).toBe('ready')
+    t.q('p').click()
+    expect(t.text()).toBe('load')
+  })
+  it('a {for} after a root element, from an arrow component', async () => {
+    const t = await app(`export default function L() {
+  let xs = state([1, 2])
+  return (
+    <h1 on:click={() => xs.push(3)}>n</h1>
+    {for (const x of xs)}<i>{x}</i>{/for}
+  )
+}`)
+    expect(t.text()).toBe('n12')
+    t.q('h1').click()
+    expect(t.text()).toBe('n123')
+  })
+  it('{try} returned', async () => {
+    const t = await app(`export default function T() {
+  return ({try}<p>{JSON.parse('{')}</p>{catch (e)}<b>bad</b>{/try})
+}`)
+    expect(t.text()).toBe('bad')
+  })
+  it('a block anywhere else in JS is still an error', () => {
+    expect(codes(`export default function A() { const v = {if (1)}x{/if}; return <p /> }`).length).toBeGreaterThan(0)
+  })
+})

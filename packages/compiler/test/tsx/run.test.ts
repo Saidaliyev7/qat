@@ -34,6 +34,28 @@ export default function C() {
     t.q('h1').click()
     expect(t.text()).toBe('24')
   })
+  it('control flow as the whole result (an early return after migrate): the branch switches in place', async () => {
+    const t = await tsx(`import { state, If } from 'qat'
+export default function C() {
+  const ready = state(false)
+  return <If when={ready()} fallback={<button on:click={() => ready.set(true)}>load</button>}><p on:click={() => ready.set(false)}>ready</p></If>
+}`)
+    expect(t.text()).toBe('load')
+    t.q('button').click()
+    expect(t.text()).toBe('ready')
+    t.q('p').click()
+    expect(t.text()).toBe('load')
+  })
+  it('a list as one of several results', async () => {
+    const t = await tsx(`import { state, For } from 'qat'
+export default function C() {
+  const xs = state([1, 2])
+  return [<h1 on:click={() => xs().push(3)}>n</h1>, <For each={xs()}>{(n) => <i>{n}</i>}</For>]
+}`)
+    expect(t.text()).toBe('n12')
+    t.q('h1').click()
+    expect(t.text()).toBe('n123')
+  })
   it('deep state: field writes and pushes update the DOM', async () => {
     const t = await tsx(`import { state, For } from 'qat'
 export default function C() {
@@ -135,8 +157,9 @@ describe('.tsx: diagnostics', () => {
   it('a keyed <For> item must be an identifier (it is an accessor)', () => {
     expect(diags(`import { For } from 'qat'\nexport default function C() { return <ul><For each={[{ id: 1 }]} key={(r) => r.id}>{({ id }) => <li>{id}</li>}</For></ul> }`)).toEqual(['QX-CONTROL-PROPS'])
   })
-  it('a control-flow component as the root', () => {
-    expect(diags(`import { If } from 'qat'\nexport default function C() { return <If when={1}>x</If> }`)).toContain('QX-CONTROL-ROOT')
+  it('a control-flow component as the result is fine; anywhere else outside JSX children it is an error', () => {
+    expect(diags(`import { If } from 'qat'\nexport default function C() { return <If when={1}>x</If> }`)).toEqual([])
+    expect(diags(`import { If } from 'qat'\nexport default function C() { const v = <If when={1}>x</If>; return <p>{v}</p> }`)).toContain('QX-CONTROL-ROOT')
   })
   it('withModifiers needs a literal list', () => {
     expect(diags(`import { withModifiers } from 'qat'\nconst m = ['prevent'] as const\nexport default function C() { return <a on:click={withModifiers(() => 1, m)}>x</a> }`)).toEqual(['QX-TSX-MODIFIERS'])

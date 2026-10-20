@@ -735,6 +735,11 @@ export function returnsJSX(fn: Node): boolean {
     switch (e.type) {
       case 'JSXElement':
       case 'JSXFragment':
+      // (.tsx: <If>/<For>/<Switch>/<Try> as the result, lowered to blocks)
+      case 'QxIf':
+      case 'QxFor':
+      case 'QxSwitch':
+      case 'QxTry':
         return true
       case 'ParenthesizedExpression':
         return isJSX(e.expression)

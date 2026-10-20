@@ -255,9 +255,13 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         return out
       })
     } else if ((n.type === 'JSXElement' || n.type === 'JSXFragment') && isRoot(n)) p.replace(n, () => root(n))
+    // a block as a component's result (.tsx `return <If …>`): the block node is the result
+    else if (BLOCKS.has(n.type) && isRoot(n)) p.replace(n, () => block(n))
   })
 
   function root(n: Node): Code {
+    // a block that is the result (`return ({if (x)}…{/if})`): its synthetic fragment renders its content
+    if (n.type === 'JSXFragment' && ctx.scanned.rootBlocks?.has(n.start)) return content(items(ctx, n.children), n)
     if (n.type === 'JSXFragment') {
       ctx.error('QX-FRAGMENT', { start: n.start, end: n.start + 2 })
       return [gen('null', n.start)]

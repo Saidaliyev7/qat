@@ -1,0 +1,57 @@
+{
+ "to": "tsx",
+ "constructs": 281,
+ "auto": 245,
+ "coverage": 0.8718861209964412,
+ "unresolved": [
+  [
+   "React.FormEvent type",
+   7
+  ],
+  [
+   "<Route> (React component, undefined after migrate)",
+   6
+  ],
+  [
+   "React.ChangeEvent type",
+   5
+  ],
+  [
+   "<Redirect> (React component, undefined after migrate)",
+   3
+  ],
+  [
+   "compile error QX-CONTROL-ROOT",
+   3
+  ],
+  [
+   ".map(…)",
+   3
+  ],
+  [
+   "compile error QX-SPREAD-ELEMENT",
+   3
+  ],
+  [
+   "JSX .map()",
+   2
+  ],
+  [
+   "React.KeyboardEvent type",
+   1
+  ],
+  [
+   "NavLink",
+   1
+  ],
+  [
+   "compile error QX-MACRO-PLACEMENT",
+   1
+  ],
+  [
+   "hook useLocation",
+   1
+  ]
+ ],
+ "tests": 18
+}

@@ -113,7 +113,14 @@ function parseAt(src: string, offset: number, pre: string, text: string, post: s
 
 function restructure(program: Node, src: string, scanned: ScanResult, file: string, diagnostics: Diagnostic[]) {
   const tagAt = (n: Node): BlockTag | undefined =>
-    n.type === 'JSXExpressionContainer' && n.expression?.type === 'Literal' && n.expression.value === 0 ? scanned.blocks.get(n.start) : undefined
+    n.type !== 'JSXExpressionContainer'
+      ? undefined
+      : n.expression?.type === 'Literal' && n.expression.value === 0
+        ? scanned.blocks.get(n.start)
+        : // (a root block's closing tag is an empty container: scan.ts rootBlock)
+          n.expression?.type === 'JSXEmptyExpression' && scanned.blocks.get(n.start)?.kind.startsWith('/')
+          ? scanned.blocks.get(n.start)
+          : undefined
 
   const expr = (tag: BlockTag): Node | null => {
     const stmt = parseAt(src, tag.headStart, '(', src.slice(tag.headStart, tag.headEnd), ')', file, diagnostics)

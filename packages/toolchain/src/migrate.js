@@ -5,6 +5,7 @@
 // `--audit` classifies the dependencies instead.
 import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, extname, join, relative, resolve } from 'node:path'
+import { compile, qx2tsx } from '@qat/compiler'
 import { parseSync } from 'oxc-parser'
 
 const HTML_ATTRS = new Set(['disabled', 'type', 'name', 'value', 'id', 'title', 'href', 'checked', 'placeholder', 'required', 'hidden', 'role', 'tabIndex', 'form'])
@@ -892,7 +893,7 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
 
   // ---------------------------------------------------------------- run
   let code = emit(ast)
-  const isJSX = /<[A-Za-z]/.test(source) && (usesReact || styled.size || /\bimport\b[^\n]*\bfrom ['"]react/.test(source) || /\.(jsx|tsx)$/.test(file))
+  const isJSX = hasJSX(source, lang)
   if (!usesReact && !styled.size && !constructs.length) return null
   // imports
   const head = []
@@ -920,12 +921,73 @@ export function convert(source, { file, to = 'tsx', project = { stores: new Map(
   code = [...(top.length ? [...top, ''] : []), ...(notes.length || styledNotes.length ? [...notes, ...styledNotes, ''] : []), rest, ''].join('\n')
   if (css && !T) code += `\n<style>\n${css}\n</style>\n`
   // (the output decides: a file whose JSX is gone, main.jsx, is plain JS now)
-  const jsxLeft = isJSX && /<\/?[A-Za-z][\w.:-]*[\s/>]/.test(code.replace(/(['"`])(?:\\.|(?!\1).)*\1/g, '""'))
+  const jsxLeft = (styled.size && !T) || hasJSX(code, lang)
   const ext = jsxLeft ? (T ? '.tsx' : '.qx') : extname(file).replace('x', '')
   return { code, css: T ? css : null, ext, constructs, todos }
 }
 
 // ---------------------------------------------------------------- the project
+
+/** does `code` contain JSX? (parsed: a generic `<T>` is not JSX) */
+function hasJSX(code, lang) {
+  let found = false
+  try {
+    walk(parseSync('x.' + (lang === 'tsx' ? 'tsx' : 'jsx'), code.replace(/^<style>[\s\S]*?<\/style>\s*$/m, ''), { lang }).program, (n) => {
+      if (found) return false
+      if (n.type === 'JSXElement' || n.type === 'JSXFragment') found = true
+    })
+  } catch {}
+  return found
+}
+
+/** tests stay as they are (they use the React testing tools); migrate reports them */
+const isTest = (f) => /\.(test|spec)\.[jt]sx?$|(^|[\\/])(setupTests\.[jt]s|__tests__[\\/])/.test(f)
+
+/**
+ * What is still React in a converted file — counted against coverage, so constructs migrate does
+ * not know (react-redux hooks, class components, React types…) are not silently left out.
+ */
+const REACT_PKG = /^(react|react-dom|react-dom\/client|react-redux|react-router|react-router-dom|@reduxjs\/toolkit\/query\/react|@tanstack\/react-query|react-query|styled-components|@emotion\/(react|styled)|react-hook-form|react-helmet(-async)?|@testing-library\/react)$|^react-/
+const QAT_NAMES = new Set(['state', 'derived', 'effect', 'mount', 'unmount', 'inject', 'provide', 'load', 'watch', 'If', 'For', 'Switch', 'Case', 'Default', 'Try', 'Show', 'navigate', 'params', 'query', 'store', 'render', 'signal', 'computed', 'onMount', 'onCleanup', 'createLoad'])
+export function residual(code, ext, hooks = new Set()) {
+  const out = []
+  let program
+  try {
+    const text = ext === '.qx' ? qx2tsxSync(code) : code
+    program = parseSync('x' + (ext === '.qx' ? '.tsx' : ext.replace(/^\.js$/, '.jsx')), text, { lang: ext === '.ts' ? 'ts' : ext === '.js' ? 'jsx' : 'tsx' }).program
+  } catch {
+    return out
+  }
+  const declared = new Set()
+  walk(program, (n, par) => {
+    if (n.type === 'ImportSpecifier' || n.type === 'ImportDefaultSpecifier' || n.type === 'ImportNamespaceSpecifier') declared.add(n.local.name)
+    if ((n.type === 'FunctionDeclaration' || n.type === 'ClassDeclaration' || n.type === 'FunctionExpression') && n.id) declared.add(n.id.name)
+    if (n.type === 'VariableDeclarator') walk(n.id, (x) => void (x.type === 'Identifier' && declared.add(x.name)))
+    if (n.type === 'TSTypeAliasDeclaration' || n.type === 'TSInterfaceDeclaration' || n.type === 'TSEnumDeclaration') declared.add(n.id.name)
+    void par
+  })
+  const add = (kind) => out.push({ kind, auto: false, line: 0, residual: true })
+  walk(program, (n, par) => {
+    if (n.type === 'ImportDeclaration' && REACT_PKG.test(n.source.value)) add(`import from ${n.source.value}`)
+    if (n.type === 'TSQualifiedName' && n.left.name === 'React') add(`React.${n.right.name} type`)
+    if (n.type === 'MemberExpression' && n.object.name === 'React' && !n.computed) add(`React.${n.property.name}`)
+    if (n.type === 'CallExpression' && n.callee.type === 'Identifier' && /^use[A-Z]/.test(n.callee.name) && !hooks.has(n.callee.name) && !declared.has(n.callee.name)) add(`hook ${n.callee.name}`)
+    if (n.type === 'ClassDeclaration' && n.superClass && /Component$/.test(n.superClass.type === 'MemberExpression' ? n.superClass.property.name : n.superClass.name ?? '')) add('class component')
+    if (n.type === 'JSXOpeningElement' && n.name.type === 'JSXIdentifier') {
+      const tag = n.name.name
+      if (/^[a-z]/.test(tag))
+        for (const a of n.attributes) {
+          const name = a.type === 'JSXAttribute' && a.name.type === 'JSXIdentifier' ? a.name.name : null
+          if (name === 'className' || name === 'htmlFor' || (name && /^on[A-Z]/.test(name))) add(`JSX ${/^on[A-Z]/.test(name) ? 'onEvent' : name} on an element`)
+        }
+      else if (!declared.has(tag) && !QAT_NAMES.has(tag)) add(`<${tag}> (React component, undefined after migrate)`)
+    }
+    if (n.type === 'JSXExpressionContainer' && n.expression.type === 'CallExpression' && n.expression.callee.type === 'MemberExpression' && n.expression.callee.property.name === 'map') add('JSX .map()')
+    void par
+  })
+  return out
+}
+const qx2tsxSync = (code) => qx2tsx(code, { filename: 'x.qx' }).code
 
 const SOURCE = /\.(jsx|tsx|js|ts)$/
 function sources(dir, out = []) {
@@ -942,7 +1004,9 @@ function sources(dir, out = []) {
 export function migrateProject(dir, { to = 'tsx', write = true } = {}) {
   dir = resolve(dir)
   const root = existsSync(join(dir, 'src')) ? join(dir, 'src') : dir
-  const files = sources(root)
+  const found = sources(root)
+  const tests = found.filter(isTest)
+  const files = found.filter((f) => !isTest(f))
   const project = { stores: new Map(), contexts: new Map(), hooks: new Set() }
   // the project's own hooks (functions named use…)
   for (const f of files) {
@@ -969,7 +1033,10 @@ export function migrateProject(dir, { to = 'tsx', write = true } = {}) {
     }
     const out = r ? f.replace(/\.\w+$/, r.ext) : f
     renamed.set(f, out)
-    results.push({ file: f, out, ...(r ?? { code: readFileSync(f, 'utf8'), constructs: [], todos: [] }) })
+    const res = r ?? { code: readFileSync(f, 'utf8'), constructs: [], todos: [] }
+    // what is still React, counted against coverage
+    res.constructs = [...res.constructs, ...residual(res.code, extname(out), project.hooks)]
+    results.push({ file: f, out, ...res })
   }
   // relative imports: the new file names, with extensions (the browser needs them)
   const resolveSpec = (from, spec) => {
@@ -989,6 +1056,16 @@ export function migrateProject(dir, { to = 'tsx', write = true } = {}) {
     })
     // a store import names the store, from the store file
     for (const st of project.stores.values()) r.code = r.code.replace(new RegExp(`import \\{ ${st.name} \\} from ${JSON.stringify(st.spec).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\n?`, 'g'), '')
+  }
+  // an output the compiler rejects is not converted: each error counts against coverage
+  for (const r of results) {
+    if (!r.code || !r.out || !/\.(tsx|qx)$/.test(r.out)) continue
+    let ds = []
+    try {
+      ds = compile(r.code, { filename: r.out, readFile: (p) => (results.find((x) => x.out === p)?.css ?? readFileSync(p, 'utf8')) }).diagnostics.filter((d) => d.severity === 'error')
+    } catch {}
+    r.constructs.push(...ds.map((d) => ({ kind: `compile error ${d.code}`, auto: false, line: d.line, residual: true })))
+    r.errors = ds.map((d) => `${d.line}:${d.col} ${d.code} ${d.message}`)
   }
   // <Routes> found: routes.js, with the component that had it as the root layout
   let routesFile = null
@@ -1021,9 +1098,13 @@ export function migrateProject(dir, { to = 'tsx', write = true } = {}) {
   if (write && newPage && newPage !== page) writeFileSync(html, newPage)
   const all = results.flatMap((r) => r.constructs)
   const auto = all.filter((c) => c.auto).length
+  const unresolved = {}
+  for (const c of all) if (!c.auto) unresolved[c.kind] = (unresolved[c.kind] ?? 0) + 1
   return {
     to,
-    files: results.map((r) => ({ file: relative(dir, r.file), out: r.out && relative(dir, r.out), constructs: r.constructs.length, auto: r.constructs.filter((c) => c.auto).length, todos: r.todos, error: r.error, code: r.code })),
+    tests: tests.map((f) => relative(dir, f)),
+    unresolved: Object.entries(unresolved).sort((a, b) => b[1] - a[1]),
+    files: results.map((r) => ({ file: relative(dir, r.file), out: r.out && relative(dir, r.out), constructs: r.constructs.length, auto: r.constructs.filter((c) => c.auto).length, todos: r.todos, errors: r.errors ?? [], error: r.error, code: r.code })),
     constructs: all.length,
     auto,
     coverage: all.length ? auto / all.length : 1,
@@ -1110,6 +1191,8 @@ export async function migrate(dir, { to = 'tsx', audit: onlyAudit = false, json 
   else {
     for (const f of report.files) if (f.constructs || f.error) log(`${f.file} → ${f.out ?? f.file}: ${f.error ? 'error: ' + f.error : `${f.auto}/${f.constructs} automatic${f.todos.length ? `, ${f.todos.length} TODO:qat` : ''}`}`)
     log(`${report.auto} of ${report.constructs} React constructs converted automatically (${Math.round(report.coverage * 100)}%), target ${to}${dry ? ' (dry run: nothing written)' : ''}`)
+    if (report.tests.length) log(`${report.tests.length} test files left as they are (React testing tools): ${report.tests.slice(0, 3).join(', ')}${report.tests.length > 3 ? ', …' : ''}`)
+    if (report.unresolved.length) log('left by hand, by kind:\n' + report.unresolved.slice(0, 10).map(([k, n]) => `  ${String(n).padStart(4)}  ${k}`).join('\n'))
   }
   return report.files.some((f) => f.error) ? 1 : 0
 }

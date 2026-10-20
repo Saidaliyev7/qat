@@ -114,7 +114,16 @@ export function qx2tsx(source: string, options: { filename?: string; env?: strin
     // blocks as statements
     const tag = (n: { start: number }) => scanned.blocks.get(n.start) as BlockTag
     const head = (t: BlockTag): Part => ({ from: t.headStart, to: t.headEnd })
-    const close = (t: BlockTag | undefined, text: string) => t && replace(t.start, t.end, [text])
+    // a block that is a component's result sits in a synthetic fragment (scan.ts rootBlock): `<>` over
+    // its first two characters, `</>` after the closing tag's text
+    const rootEnds = new Set<number>()
+    walk(program, (n) => {
+      if (n.type === 'JSXFragment' && scanned.rootBlocks?.has(n.start)) {
+        replace(n.start, n.start + 2, ['<>'])
+        rootEnds.add(n.end)
+      }
+    })
+    const close = (t: BlockTag | undefined, text: string) => t && replace(t.start, t.end, [text + (rootEnds.has(t.end) ? '</>' : '')])
     walk(program, (n) => {
       if (n.type === 'QxIf') {
         n.branches.forEach((b: Node, i: number) => {
@@ -151,7 +160,7 @@ export function qx2tsx(source: string, options: { filename?: string; env?: strin
           replace(ct.start, ct.end, parts)
           close(closingTag(scanned.blocks, n), '</>; } return __qx_block })()}')
         } else close(closingTag(scanned.blocks, n), '</>; } catch {} return __qx_block })()}')
-      } else if (n.type === 'SequenceExpression' && n.expressions.every((e: Node) => e.type === 'JSXElement')) {
+      } else if (n.type === 'SequenceExpression' && n.expressions.every((e: Node) => e.type === 'JSXElement' || (e.type === 'JSXFragment' && scanned.rootBlocks?.has(e.start)))) {
         // adjacent roots: an array (the scanner turned one whitespace char between roots into ',')
         insert(n.start, '[', -(n.end - n.start))
         insert(n.end, ']', n.end - n.start)
