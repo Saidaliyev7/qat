@@ -89,7 +89,7 @@ export function form<S extends Schema>(schema: S, options: { initial?: Partial<V
       msg = typeof custom === 'string' && el.validity.customError ? custom : typeof m === 'string' ? m : m?.[flag as keyof typeof m] || el.validationMessage || 'invalid'
     }
     messages[name] = msg
-    el.setAttribute('aria-invalid', String(!!msg))
+    el.setAttribute('aria-invalid', String(!!(msg || forced[name]))) // a server error (setError) counts too
   }
 
   const self: Form<S> = {

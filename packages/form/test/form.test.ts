@@ -80,9 +80,9 @@ describe('form()', () => {
     })(e)
     expect([e.defaultPrevented, during, f.submitting, got]).toEqual([true, true, false, { email: 'a@b.co' }])
     f.setError('email', 'Taken')
-    expect([f.errors.email, f.valid]).toEqual(['Taken', false])
+    expect([f.errors.email, f.valid, el.getAttribute('aria-invalid')]).toEqual(['Taken', false, 'true'])
     type(el, 'c@d.co') // editing clears a server error
-    expect(f.errors.email).toBe('')
+    expect([f.errors.email, el.getAttribute('aria-invalid')]).toEqual(['', 'false'])
     f.reset()
     expect([el.value, f.touched.email]).toEqual(['', false])
   })
