@@ -29,8 +29,8 @@ let start: N = null
 let lastFrag: N = null
 /** list row markers passed, in order (each row takes the oldest) */
 const rows: N[] = []
-const tried = new WeakSet<N>()
-const mine = new WeakSet<N>()
+let tried = new WeakSet<N>()
+let mine = new WeakSet<N>()
 /**
  * What a block removed while claiming: gone at the end of the pass, unless inserted again (a block
  * clears its range, then puts its new content in: the same claimed nodes) or, for a server node
@@ -90,8 +90,8 @@ export const run = (): Run => {
   return f.r[f.i]
 }
 export const take = (n: N) => (mine.add(n), (run().n = n.nextSibling), n)
-/** close the frames up to the one `n` opened */
-const close = (n: N) => {
+/** close the frames up to the one `n` opened (delta.ts swaps in one that also sweeps what they left) */
+let close = (n: N) => {
   const i = F.findIndex((f) => f.o == n)
   if (i >= 0) F.length = i
 }
@@ -139,18 +139,21 @@ export const frag = (k: N[] = []): N => {
 }
 
 function put(p: N, n: N, b: N) {
-  if (mine.has(n)) return doomed.delete(n), close(n), p.k?.push(n)
+  const k = p.k
+  // (what a fragment records keeps the DOM's order: before `b`, else last)
+  const at = () => k?.splice(k.includes(b) ? k.indexOf(b) : k.length, 0, n)
+  if (mine.has(n)) return doomed.delete(n), close(n), at()
   if (n.k) {
     close(n)
     // a claimed range comes back whole: what lies between its markers too
     const a = n.k[0]
     const z = n.k[n.k.length - 1]
     if (mine.has(a) && mine.has(z)) for (let x = a; x && x != z; x = x.nextSibling) mine.has(x) && doomed.delete(x)
-    if (p.k) return n.k.forEach((x: N) => put(p, x, null))
+    if (k) return n.k.forEach((x: N) => put(p, x, b))
     // a fresh node goes before the next claimed one, else before `b`
     return n.k.forEach((x: N, i: number) => put(p, x, n.k.slice(i + 1).find((y: N) => mine.has(y)) ?? b))
   }
-  if (p.k) p.k.push(n)
+  at()
   dom.insert(p, n, b)
 }
 
@@ -332,11 +335,26 @@ if (S) {
   claim.insert = (p, n, b) => (ins(p, n, b), p == root && ((claim.insert = ins), endMain()))
 }
 
+/**
+ * (delta.ts) a claim pass over the DOM already on the page: nothing claimed yet, `nodes` first in
+ * line (doomed: claimed by what the pass renders, else removed at its end), `c` closing frames
+ */
+export function begin(nodes: N[], c: typeof close) {
+  mine = new WeakSet()
+  tried = new WeakSet()
+  doomed = new Set(nodes)
+  F = []
+  trash = []
+  rows.length = ln = lastOp = 0
+  claiming = true
+  close = c
+}
+
 /** (later.ts) the load counter, and a protocol comment to drop at the end of the pass */
 export const setLoads = (n: number) => (ln = n)
 export const drop = (...n: N[]) => trash.push(...n)
 export const claimingNow = () => claiming
-export { S, replay, mine }
+export { S, replay, mine, claim, finish, F, doomed }
 
 /** a route's module loader (numbered for the server); the first pass waits for what it loads */
 export const route =

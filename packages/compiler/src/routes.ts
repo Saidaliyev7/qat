@@ -84,7 +84,7 @@ const ROUTE_FNS = new Set(['page', 'layout', 'guard', 'remote'])
  * `__qat_route(n, () => import(…))` and each route `load` `__qat_load(n, …)`, numbered in source
  * order, so the server and `@qat/resume` agree on which module and data belong to which route.
  */
-export function compileRoutes(source: string, options: { filename?: string; resume?: boolean } = {}): RoutesResult {
+export function compileRoutes(source: string, options: { filename?: string; resume?: boolean; mode?: string } = {}): RoutesResult {
   const file = options.filename ?? 'routes.js'
   const r = parseSync(file, source, { lang: /\.ts$/.test(file) ? 'ts' : 'js', experimentalRawTransfer: RAW } as OxcOptions)
   const edits: [number, number, string][] = []
@@ -95,6 +95,9 @@ export function compileRoutes(source: string, options: { filename?: string; resu
   const mounts: string[] = []
   const lazies: Node[] = []
   const loads: [Node, Node][] = []
+  /** (resume) each numbered page/layout: where its load wrapper goes, and the page's delta path */
+  const levels: { first: Node; load?: Node; opts?: Node; after: Node; to?: string }[] = []
+  const at: { router?: Node } = {}
   const lazy = (n: Node | undefined) => {
     if (n?.type === 'Literal' && typeof n.value === 'string') {
       lazies.push(n)
@@ -143,6 +146,17 @@ export function compileRoutes(source: string, options: { filename?: string; resu
     const ran = [...above.sites.runs, ...runs(option(opts, 'load'))]
     const load = option(opts, 'load')
     if (load && first?.type === 'Literal') loads.push([first, load])
+    // (resume) a page that may navigate by delta: rendered on the server, not kept, not speculated
+    if (first?.type === 'Literal' && (fn === 'page' || fn === 'layout')) {
+      const m = option(opts, 'mode')
+      const mode = m?.type === 'Literal' ? m.value : options.mode
+      const off = (k: string) => {
+        const v = option(opts, k)
+        return v !== undefined && !(v.type === 'Literal' && v.value === false)
+      }
+      const to = fn !== 'page' ? undefined : mode !== 'client' && mode !== undefined && path !== '*' && !path.includes('*') && !off('keep') && !off('speculate') ? path : ''
+      levels.push({ first, load, opts, after: fn === 'layout' ? second : first, to })
+    }
     if (fn === 'layout' && second?.type === 'ObjectExpression')
       return table(second, path, {
         layouts: first?.type === 'Literal' ? [...above.layouts, String(first.value)] : above.layouts,
@@ -168,7 +182,7 @@ export function compileRoutes(source: string, options: { filename?: string; resu
   const walk = (n: any) => {
     if (!n || typeof n !== 'object') return
     if (Array.isArray(n)) return n.forEach(walk)
-    if (n.type === 'CallExpression' && n.callee.type === 'Identifier' && n.callee.name === 'router' && n.arguments[0]?.type === 'ObjectExpression') return table(n.arguments[0], '')
+    if (n.type === 'CallExpression' && n.callee.type === 'Identifier' && n.callee.name === 'router' && n.arguments[0]?.type === 'ObjectExpression') return (at.router = n), table(n.arguments[0], '')
     // a table on its own (a lazy child table, a federation remote's routes): `export default { … }`
     if (n.type === 'ExportDefaultDeclaration' && n.declaration.type === 'ObjectExpression') return table(n.declaration, '')
     for (const k in n) if (k !== 'parent' && typeof n[k] === 'object') walk(n[k])
@@ -181,16 +195,26 @@ export function compileRoutes(source: string, options: { filename?: string; resu
     const imp = `() => import(${source.slice(n.start, n.end)})`
     edits.push([n.start, n.end, options.resume ? `__qat_route(${num.get(n)}, ${imp})` : imp])
   }
+  // (resume) every numbered level gets a load wrapper (`__qat_load(n, load, path)`), so that a
+  // navigation asks the server for a delta once for the whole chain (@qat/resume/delta); the page's
+  // `path` says it may (its pattern) or may not ('') navigate by delta
   if (options.resume)
-    for (const [page, load] of loads) {
-      edits.push([load.start, load.start, `__qat_load(${num.get(page)}, `])
-      edits.push([load.end, load.end, ')'])
+    for (const l of levels) {
+      const n = num.get(l.first)
+      const to = l.to === undefined ? '' : `, ${l.to ? JSON.stringify(l.to) : 0}`
+      if (l.load) {
+        edits.push([l.load.start, l.load.start, `__qat_load(${n}, `])
+        edits.push([l.load.end, l.load.end, `${to})`])
+      } else if (l.opts?.type === 'ObjectExpression') edits.push([l.opts.start + 1, l.opts.start + 1, ` load: __qat_load(${n}, undefined${to}),`])
+      else if (!l.opts && l.after) edits.push([l.after.end, l.after.end, `, { load: __qat_load(${n}, undefined${to}) }`])
     }
+  if (options.resume && at.router) edits.push([at.router.start, at.router.start, '__qat_app('], [at.router.end, at.router.end, ')'])
 
   let code = source
   // (from the end; at one position, a closing edit goes after an opening one)
-  for (const [s, e, t] of edits.sort((a, b) => b[0] - a[0] || (a[2] === ')' ? -1 : 1))) code = code.slice(0, s) + t + code.slice(e)
-  if (options.resume) code = `import { route as __qat_route, routeLoad as __qat_load } from '@qat/resume'\n` + code
+  const closing = (t: string) => t.endsWith(')') && !t.startsWith('__qat')
+  for (const [s, e, t] of edits.sort((a, b) => b[0] - a[0] || (closing(a[2]) ? -1 : 1))) code = code.slice(0, s) + t + code.slice(e)
+  if (options.resume) code = `import { app as __qat_app, route as __qat_route, routeLoad as __qat_load } from '@qat/resume/delta'\n` + code
 
   // to.* helpers: a tree of functions building paths
   const tree: any = {}

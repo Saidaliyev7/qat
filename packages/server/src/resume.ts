@@ -43,3 +43,5 @@ export function component<P, R>(Comp: (props: P) => R, props: P): R {
 
 export const route = <T extends () => unknown>(n: number, loader: T): T => Object.assign(() => loader(), { qn: n }) as unknown as T
 export const routeLoad = <T>(_n: number, load: T): T => load
+/** `@qat/resume/delta`'s router hook: nothing to do on the server */
+export const app = <T>(r: T): T => r

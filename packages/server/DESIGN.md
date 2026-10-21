@@ -123,3 +123,31 @@ Adapter interface: `createHandler({ dir })` → `(request: Request) => Promise<R
 `serveStatic(dir)` → `(request) => Promise<Response | null>`; `@qat/server/node` turns it into an
 `http` server (`node dist/server/entry.mjs`). `qat compress` writes `dist/server/` next to the
 client build when any route is not `client`; `qat dev` serves every route client-side.
+
+## 7. Delta navigation (`@qat/resume/delta`)
+
+A client-side navigation between server-rendered routes is one request. In a resumable build every
+level of the route table gets a load wrapper (`__qat_load(n, load, path)`; `path` is the page's
+pattern when it may navigate by delta: rendered on the server, not `keep`, not `speculate`). The
+wrappers of one navigation (or hover prefetch) share one `fetch(url, { headers: { accept:
+'application/qat-delta', 'x-qat-from': <the page shown>, 'x-qat-have': 'n:hash,…' } })`.
+
+The server (`deltaResponse`) resolves the route, renders the pass as for a full page (the
+per-signal cache applies; the loads of the pass are waited for, ≤ 2 s), and answers
+`{ v: 1, d, k?, r?, h?, l }`: `d` the route data by loader number, minus what the client has (the
+hash of the value's JSON matches); `k` the first level whose instance changes (the router's own
+rule: a layout keeps its instance, a page gets one per key); `r: 1` when that level has the same
+definition (`/users/1` → `/users/2`), else `h`, the level's HTML in the protocol of §1 (dropped
+over 24,000 characters); `l` the loads of level `k`'s subtree by position, counted from its start
+(the router marks each level's start, `res.on(i)`). 204 when there is no delta.
+
+The commit is a claim pass inside the router's own transition: `@qat/resume/delta` owns
+`scheduler.postTask` and runs the task of the navigation it fetched for (the location is its URL,
+the page shown is its `x-qat-from`) with claiming on, in place, inside the view transition. The
+pass starts from the DOM of level `k` (`r`) or from the parsed `h` inserted before it; the old
+nodes of a different definition are never reused. So that any DOM is claimable again, the claim
+renderer tags the comments it makes (`[` `]` `|`, as the server), claims a bare text node, writes an
+attribute only when it changes, and removes a direct listener with its owner. During a delta pass:
+a frame a template or a range opens ends in a stop (content past it is never claimed), a text that
+is all of a range or element is left to the core's in-place update, frames sweep what they leave
+unclaimed (what the pass made is kept), and `value`/`checked` are written as the new instance says.

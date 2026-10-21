@@ -14,6 +14,7 @@ const dist = (f: string) => JSON.stringify(pkg + 'dist/' + f)
 export const SERVER_ALIASES: Record<string, string> = {
   '@qat/resume': dist('resume.js'),
   '@qat/resume/later': dist('resume.js'),
+  '@qat/resume/delta': dist('resume.js'),
   '@qat/resume/element': dist('stubs.js'),
   '@qat/router': JSON.stringify('@qat/router/server'),
   '@qat/head': dist('head.js'),
@@ -33,7 +34,7 @@ function write(files: Record<string, string>, side: 'server' | 'client', id: str
       const errors = r.diagnostics.filter((d) => d.severity === 'error')
       if (errors.length) throw new Error(f + ': ' + errors.map((d) => `${d.code} ${d.message}`).join('\n'))
       code = r.code
-    } else if (/routes\.js$/.test(f)) code = compileRoutes(src, { filename: f, resume: true }).code
+    } else if (/routes\.js$/.test(f)) code = compileRoutes(src, { filename: f, resume: true, mode: 'server' }).code
     else code = src
     code = code.replace(/(from |import |import\()(['"])([^'"]+)\2/g, (m, kw, _q, spec) => {
       if (side === 'server' && SERVER_ALIASES[spec]) return kw + SERVER_ALIASES[spec]

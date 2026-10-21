@@ -51,6 +51,21 @@ export default function Product({ id }) {
 `resume: ['#search']` makes the listed parts interactive first; the rest resumes in idle slices,
 its interactive elements `aria-busy` meanwhile, with clicks and keys replayed when ready.
 
+## Navigating between server routes
+
+After the first page, a link to another server-rendered page does not make the browser load the
+data itself. It asks the server once, with `Accept: application/qat-delta`, for what changed:
+
+- the route data the browser does not have yet (a layout's unchanged list is not sent again);
+- the loads of the part that renders anew;
+- that part's HTML, when the page around it changes (another layout).
+
+`/users/1` → `/users/2` keeps every node of the page and changes only the texts and attributes
+whose values changed: about 260 bytes in the example. The navigation still runs in a view
+transition. Pages that are `keep`, or that `speculate`, do not ask; a page the server cannot
+render (an error, a redirect) answers 204, and the browser renders as it always does. A response
+holding a per-user or uncached value is `private, no-store`.
+
 ## Deploying
 
 `qat compress` writes `dist/server/entry.mjs` when a route is not `'client'`. It exports

@@ -92,7 +92,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       } else if (/(^|[\\/])routes\.js$/.test(file)) {
         const bad = checkEnv(code, file, env.names)
         if (bad.length) return fail(file, bad), 'export {}'
-        const compiled = compileRoutes(code, { filename: file, resume: !!resumable })
+        const compiled = compileRoutes(code, { filename: file, resume: !!resumable, mode: resumable ? serverBuild.defaultMode() : undefined })
         routeTables.push({ file, routes: compiled.routes, loaders: compiled.loaders })
         code = compiled.code
       } else if (/\.(m?js|ts)$/.test(file) && !file.includes('node_modules')) {
@@ -265,7 +265,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       if (!existsSync(file) || !resolve(file).startsWith(root) || file.includes('node_modules')) return null
       let code = readFileSync(file, 'utf8')
       if (/\.(qx|tsx|jsx)$/.test(file) || /\.qx\.(ts|js)$/.test(file)) code = compile(await preprocessStyle(code, file), { filename: file, env: env.names, extractCss: true, resume: 'later' }).code
-      else if (/(^|[\\/])routes\.js$/.test(file)) code = compileRoutes(code, { filename: file, resume: true }).code
+      else if (/(^|[\\/])routes\.js$/.test(file)) code = compileRoutes(code, { filename: file, resume: true, mode: serverBuild.defaultMode() }).code
       else if (file.endsWith('.ts')) return { code, moduleType: 'ts' }
       else if (!/\.(m?js)$/.test(file)) return null
       return { code, moduleType: 'js' }

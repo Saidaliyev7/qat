@@ -43,6 +43,7 @@ export function serverAliases() {
   return {
     '@qat/resume': here('@qat/server/resume'),
     '@qat/resume/later': here('@qat/server/resume'),
+    '@qat/resume/delta': here('@qat/server/resume'),
     '@qat/resume/element': here('@qat/server/stubs'),
     '@qat/head': here('@qat/server/head'),
     'qat/element': here('@qat/server/element'),

@@ -1,0 +1,12 @@
+// The server of a test, in its own thread: its own module graph (its own `qat`, its renderer), as
+// a server process would be. Messages: { id, url, headers } → { id, status, headers, body }.
+import { parentPort, workerData } from 'node:worker_threads'
+
+const { createHandler } = await import('@qat/server')
+const app = (await import(workerData.entry)).default
+const handler = createHandler({ app, template: workerData.template, mode: 'server' })
+parentPort.on('message', async ({ id, url, headers }) => {
+  const res = await handler(new Request(url, { headers }))
+  parentPort.postMessage({ id, status: res.status, headers: Object.fromEntries(res.headers), body: res.status === 204 ? '' : await res.text() })
+})
+parentPort.postMessage('ready')
