@@ -123,3 +123,25 @@ Adapter interface: `createHandler({ dir })` → `(request: Request) => Promise<R
 `serveStatic(dir)` → `(request) => Promise<Response | null>`; `@qat/server/node` turns it into an
 `http` server (`node dist/server/entry.mjs`). `qat compress` writes `dist/server/` next to the
 client build when any route is not `client`; `qat dev` serves every route client-side.
+
+## 7. Progressive forms (`@qat/server/form`)
+
+A `form(schema)` on a server-rendered route works without JavaScript; one schema and one handler
+serve both sides. `@qat/form` reports each form a pass creates to a hook (`serverForms`, ~25 B in
+the browser; nothing runs there) with its schema, state and field elements, and keeps the handler
+`f.submit(handler)` was given. Positions are the ids, as for loads: the n-th form of the pass.
+
+- **Markup** (after the pass): `method="post"` and `action="<page>?qat-form=<n>"` on the field's
+  `<form>`, and `name`, `type` and the current value on each field (the constraint attributes are
+  `field()`'s own, set on both sides). On resume these are extra attributes the claim keeps.
+- **POST `?qat-form=n`:** a cross-site `Origin` is 403, a body that is not a form 415. Then:
+  1. A pass with the posted values. When it ends the fields exist, and each is validated from its
+     element's attributes (the schema's plus the markup's: what the browser validates), following
+     HTML's constraint validation (`validity()`, tested row by row against Chrome's), plus the
+     schema's `validate`.
+  2. Valid: the handler runs with the plain values (numbers, booleans). `navigate(to)` reports
+     through `navigateHook` of `@qat/router/server`, scoped to this request with
+     `AsyncLocalStorage`, and becomes a 303 to `to`. `f.setError()` errors go to 3. Otherwise
+     the answer is a 303 to the page without `qat-form` (POST/redirect/GET).
+  3. Invalid: the page is rendered again (422), the form starting with the posted values, the
+     messages and `attempted` set, so `f.errors` renders as after a submit in the browser.

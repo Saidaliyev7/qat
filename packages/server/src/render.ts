@@ -71,6 +71,7 @@ export function pass(ctx: Context, app: () => Content): SNode {
   const prev = current()
   setCurrent(ctx)
   ctx.n = 0
+  ctx.forms = []
   ctx.head = []
   ctx.instances = []
   ctx.stack = []

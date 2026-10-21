@@ -53,7 +53,17 @@ export interface Context {
   /** called when a load settles */
   settled?: (id: number) => void
   dispose?: () => void
+  /** the forms of the pass, in creation order (their ids), when `@qat/server/form` is loaded */
+  forms?: any[]
+  /** a form posted without JavaScript: its id, its data, and the errors its handler set */
+  sub?: { id: number; data: FormData; errors: Record<string, string>; messages?: Record<string, string>; values?: Record<string, unknown> }
 }
+
+/**
+ * What `@qat/server/form` plugs in (progressive forms): `post` answers a form's native POST, `done`
+ * writes the forms' attributes into a pass's markup before it is serialized.
+ */
+export const ext: { post?: (request: Request, url: URL, render: (sub?: Context['sub']) => Promise<Response>, pass: (ctx: Context) => Promise<unknown>) => Promise<Response>; done?: (ctx: Context) => void } = {}
 
 let cur: Context | null = null
 export const current = () => cur

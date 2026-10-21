@@ -86,7 +86,14 @@ export function query<T extends string | number>(name: string, fallback: T): Sig
   return s
 }
 
-export const navigate = (): Promise<void> => Promise.resolve()
+/**
+ * Nothing to do while rendering; a form's submit handler run on the server (a progressive form
+ * posted without JavaScript, `@qat/server/form`) navigates by redirecting: the hook says where.
+ */
+let went: ((to: string) => void) | undefined
+export const navigate = (to?: string): Promise<void> => (to && went?.(to), Promise.resolve())
+/** (@qat/server/form) where `navigate(to)` reports, while a handler runs on the server */
+export const navigateHook = (fn: typeof went) => void (went = fn)
 
 const modOf = async (l: Loader) => {
   const m: any = await l()

@@ -12,7 +12,9 @@
     "./dist/render.js",
     "./dist/**/chunk-*.js",
     "./src/element.ts",
-    "./src/render.ts"
+    "./src/render.ts",
+    "./dist/form.js",
+    "./src/form.ts"
   ],
   "exports": {
     ".": {
@@ -38,6 +40,10 @@
     "./stubs": {
       "types": "./dist/stubs.d.ts",
       "default": "./dist/stubs.js"
+    },
+    "./form": {
+      "types": "./dist/form.d.ts",
+      "default": "./dist/form.js"
     }
   },
   "files": [
@@ -51,7 +57,8 @@
   "peerDependencies": {
     "qat": "workspace:*",
     "@qat/load": "workspace:*",
-    "@qat/router": "workspace:*"
+    "@qat/router": "workspace:*",
+    "@qat/form": "workspace:*"
   },
   "devDependencies": {
     "qat": "workspace:*",
@@ -60,6 +67,12 @@
     "@qat/head": "workspace:*",
     "@qat/store": "workspace:*",
     "@qat/resume": "workspace:*",
-    "@qat/compiler": "workspace:*"
+    "@qat/compiler": "workspace:*",
+    "@qat/form": "workspace:*"
+  },
+  "peerDependenciesMeta": {
+    "@qat/form": {
+      "optional": true
+    }
   }
 }

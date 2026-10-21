@@ -397,6 +397,9 @@ importers:
 
   examples/ssr:
     dependencies:
+      '@qat/form':
+        specifier: workspace:*
+        version: link:../../packages/form
       '@qat/head':
         specifier: workspace:*
         version: link:../../packages/head
@@ -663,6 +666,9 @@ importers:
       '@qat/compiler':
         specifier: workspace:*
         version: link:../compiler
+      '@qat/form':
+        specifier: workspace:*
+        version: link:../form
       '@qat/head':
         specifier: workspace:*
         version: link:../head

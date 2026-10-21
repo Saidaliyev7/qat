@@ -6,7 +6,7 @@
  */
 import { component } from 'qat'
 import { type Router, pageOf, peek, resolve } from '@qat/router/server'
-import { context } from './context'
+import { type Context, context, ext } from './context'
 import { type PageParts, dataChunk, page } from './document'
 import { headHTML, winners } from './head'
 import { appHTML, json, markRanges, pass, renderApp, settledOf, stateOf } from './render'
@@ -60,6 +60,17 @@ export function createHandler(o: HandlerOptions): Handler {
     const opts = res ? pageOf(res) : undefined
     const mode: Mode = opts?.mode ?? o.mode ?? (res ? 'client' : 'server')
     if (mode === 'client') return html(o.template)
+    // a form posted without JavaScript (@qat/server/form): validated, handled, redirected or re-rendered
+    if (request.method === 'POST' && ext.post)
+      return ext.post(
+        request,
+        url,
+        async (sub) => {
+          const r = await renderPage(o, request, url, res, mode, root, sub)
+          return html(r.stream, sub ? 422 : r.status)
+        },
+        (ctx) => ((ctx.route = res), (ctx.mode = mode), renderApp(ctx, viewOf(o.app))),
+      )
     if (mode === 'static' && done.has(url.pathname)) return html(done.get(url.pathname)!, res?.status)
     const r = await renderPage(o, request, url, res, mode, root)
     if (mode !== 'static') return html(r.stream, r.status)
@@ -70,12 +81,14 @@ export function createHandler(o: HandlerOptions): Handler {
 }
 
 /** render one request: the page as a stream (the first chunk at once, then each pending load) */
-export async function renderPage(o: HandlerOptions, request: Request | undefined, url: URL, res: Awaited<ReturnType<typeof resolve>> | null, mode: Mode, root = 'app') {
+const viewOf = (app: HandlerOptions['app']) => (isRouter(app) ? (app as unknown as () => any) : () => component(app as any, {}))
+
+export async function renderPage(o: HandlerOptions, request: Request | undefined, url: URL, res: Awaited<ReturnType<typeof resolve>> | null, mode: Mode, root = 'app', sub?: Context['sub']) {
   const ctx = context(url, request)
   ctx.route = res
   ctx.mode = mode
-  const app = o.app
-  const view = isRouter(app) ? (app as unknown as () => any) : () => component(app as any, {})
+  ctx.sub = sub
+  const view = viewOf(o.app)
   let el = await renderApp(ctx, view)
   // static: every load settled first (the page is complete once and for all; a load revealed by
   // another's data is waited for in the next pass)
@@ -88,6 +101,7 @@ export async function renderPage(o: HandlerOptions, request: Request | undefined
   }
   const opts = res ? pageOf(res) : undefined
   if (opts?.resume?.length || mode === 'island') markRanges(ctx, el, { resume: opts?.resume, island: mode === 'island' })
+  ext.done?.(ctx)
   const modules: [number, string][] = []
   const css: string[] = []
   const preload = new Set<string>()

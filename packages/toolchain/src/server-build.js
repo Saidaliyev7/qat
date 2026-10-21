@@ -50,6 +50,7 @@ export function serverAliases() {
     'qat/portal': here('@qat/server/stubs'),
     '@qat/server': here('@qat/server'),
     '@qat/server/node': here('@qat/server/node'),
+    '@qat/server/form': here('@qat/server/form'),
   }
 }
 export const resumePath = (/** @type {string} */ entry = '@qat/resume') => here(entry)
@@ -82,7 +83,10 @@ export async function buildServer(o) {
   const aliases = serverAliases()
   const routesFile = table?.file ?? join(root, 'src/routes.js')
   const ENTRY = '\0qat-server-entry'
-  const entry = `import routes from ${JSON.stringify(routesFile)}
+  // progressive forms (@qat/server/form): an app using @qat/form answers its forms' native posts
+  const pkg = existsSync(join(root, 'package.json')) ? JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) : {}
+  const forms = !!{ ...pkg.dependencies, ...pkg.devDependencies }['@qat/form']
+  const entry = `${forms ? "import '@qat/server/form'\n" : ''}import routes from ${JSON.stringify(routesFile)}
 import { createHandler } from '@qat/server'
 export { dumpCache } from '@qat/server'
 import { listen, serveStatic } from '@qat/server/node'
