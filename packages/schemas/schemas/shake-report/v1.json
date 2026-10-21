@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qat.dev/schema/shake-report/v1.json",
+  "title": "shake.json (what semantic shaking kept and dropped)",
+  "description": "Per library that declares qat.shake.json: every call of its exports the build reaches (each argument a constant `{ value }`, `{ undefined: true }`, or null when it is not a constant; `args` null when the export is used as a value), and every flag, kept or dropped, what it gates and the call sites (up to five) that kept it. Written by `qat compress` into dist/.",
+  "type": "object",
+  "required": ["$schema", "version", "libraries"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "const": "https://qat.dev/schema/shake-report/v1.json" },
+    "version": { "const": 1 },
+    "libraries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "calls", "flags"],
+        "additionalProperties": false,
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "calls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["export", "args", "at"],
+              "additionalProperties": false,
+              "properties": {
+                "export": { "type": "string" },
+                "args": {
+                  "anyOf": [
+                    { "type": "null" },
+                    {
+                      "type": "array",
+                      "items": {
+                        "anyOf": [
+                          { "type": "null" },
+                          { "type": "object", "required": ["value"], "additionalProperties": false, "properties": { "value": {} } },
+                          { "type": "object", "required": ["undefined"], "additionalProperties": false, "properties": { "undefined": { "const": true } } }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                "at": { "$ref": "#/$defs/at" }
+              }
+            }
+          },
+          "flags": {
+            "type": "object",
+            "propertyNames": { "pattern": "^__[A-Z0-9_]+__$" },
+            "additionalProperties": {
+              "type": "object",
+              "required": ["kept", "gates", "why"],
+              "additionalProperties": false,
+              "properties": {
+                "kept": { "type": "boolean" },
+                "gates": { "type": "string" },
+                "why": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["at", "syntax"],
+                    "additionalProperties": false,
+                    "properties": { "at": { "$ref": "#/$defs/at" }, "syntax": { "type": "string" } }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "at": {
+      "type": "object",
+      "required": ["file", "line", "col"],
+      "additionalProperties": false,
+      "properties": { "file": { "type": "string" }, "line": { "type": "integer", "minimum": 1 }, "col": { "type": "integer", "minimum": 0 } }
+    }
+  }
+}
