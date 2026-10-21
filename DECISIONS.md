@@ -1998,3 +1998,37 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - an `import()` of a loaded module costs about 15 ms on normal navigations (a router-core
       cache would cost bytes);
     - headroom is thin: the qat package has 11 B left, `@qat/head` 3 B.
+- **D179 — `qat compress --base <path>` (7b §9) costs no router byte.**
+  - **The setting:** `--base`, else `package.json#qat.base`, else `/`. A base is a same-origin path
+    (`/shop/`) or `./` for relative URLs; anything else is refused with a fix.
+  - **What gets the base:** every URL compress writes. That covers the entry, preloads,
+    stylesheets, import-map SRI keys, the federation boot, the `--pwa` worker scope, manifest and
+    offline page, and the server build. In HTML and CSS, only root-absolute URLs naming a file in
+    `public/` are rewritten.
+  - **The router:** `compileRoutes(…, { base })` prefixes the top-level table keys, `redirect()`
+    literals, guard redirects and the `to.*` helpers, so the router has no base code. A relative
+    build computes the prefix from the routes chunk's URL, on line 1.
+  - **Also new:** `import.meta.env.BASE_URL`; `qat preview` reads the base from the build. A
+    relative base with server-rendered routes is an error.
+  - **Tests:** the shop's suite passes under `/shop/` (preview 30, server 23, static 23).
+  - **The harness:** the official benchmark's `relative-assets.mjs` is deleted; the harness app
+    sets `"qat": { "base": "./" }`.
+  - **Open:**
+    - hand-written `href="/x"` / `fetch('/x')` are not rewritten (use `to.*` and `BASE_URL`);
+    - a relative base cannot serve deep links;
+    - `qat dev` ignores the base.
+- **D180 — The official benchmark has seven frameworks; the two React columns are two builds
+  (D151).**
+  - **The seventh:** the harness's own `react-compiler-hooks` at the pinned commit (React 19.0.0 +
+    babel-plugin-react-compiler 19.0.0-beta, December 2024), unchanged, next to `react-hooks`
+    (React 19.2.0). Every table names the build of each column.
+  - **Installs:** every install the script runs uses `--ignore-scripts`, and all eight `@qat`
+    packages are vendored (the 0.9.0-rc.1 tarball names had broken the earlier vendoring).
+  - **Smoke** (1 iteration, busy machine, not results), weighted CPU geometric mean:
+
+    | Solid | Qat | Svelte | Vue | React Compiler | React hooks | Angular |
+    |---|---|---|---|---|---|---|
+    | 1.09 | 1.14 | 1.14 | 1.14 | 1.44 | 1.48 | 1.75 |
+
+    Size/first paint: Qat 1.00, the smallest.
+  - The full idle-machine run stays the owner's (D155).
