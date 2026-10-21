@@ -1,0 +1,10 @@
+import { to } from '../routes.js'
+
+export default function NotFound() {
+  return (
+    <section>
+      <h1>Not found</h1>
+      <a href={to.home()}>Home</a>
+    </section>
+  )
+}

@@ -1,0 +1,20 @@
+{
+  "name": "bundle-cases",
+  "private": true,
+  "type": "module",
+  "description": "The bundler mechanisms of Phase 7b (additions §6.2.1) against fixtures: audience builds (page(p, { audience })), locale-split message chunks (locales/*.json and a tiny t() helper), semantic shaking (a date formatter that declares qat.shake.json).",
+  "scripts": {
+    "dev": "qat dev",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "qat": "workspace:*",
+    "@qat/router": "workspace:*",
+    "@qat/store": "workspace:*",
+    "tiny-date": "link:vendor/tiny-date"
+  },
+  "devDependencies": {
+    "@qat/toolchain": "workspace:*",
+    "@playwright/test": "1.64.1"
+  }
+}

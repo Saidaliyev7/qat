@@ -57,6 +57,12 @@ export interface PageOptions {
   mode?: 'client' | 'server' | 'static' | 'island'
   /** server modes: these subtrees (CSS selectors) resume first, the rest in idle slices */
   resume?: string[]
+  /**
+   * the audiences that have this route: `qat compress --audience <name>` builds `dist/<name>/`
+   * without the routes that do not name it (their code is absent, not hidden). Without it, every
+   * build has the route. Read at build time only; write it as a list of string literals.
+   */
+  audience?: string[]
 }
 export interface Route {
   /** the matched pattern, e.g. '/users/:id' */

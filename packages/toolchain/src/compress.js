@@ -28,10 +28,10 @@ function htmlEntries(/** @type {string} */ html) {
  * @param {import('./types').CompressOptions} [options]
  * @returns {Promise<import('./types').CompressResult>}
  */
-export async function compress({ root = process.cwd(), out = 'dist', mode = 'production', sourcemap = false, analyze = false, fullCore = false, pwa = false, log = console.log } = {}) {
+export async function compress({ root = process.cwd(), out = 'dist', mode = 'production', sourcemap = false, analyze = false, fullCore = false, pwa = false, audience = null, log = console.log } = {}) {
   const t0 = performance.now()
   root = resolve(root)
-  const outDir = resolve(root, out)
+  const outDir = resolve(root, out, audience ?? '') // (--audience <name>: dist/<name>/)
   const env = loadEnv(root, mode, { command: 'build' })
   const { compile, compileRoutes, checkEnv } = await import('@qat/compiler')
   const { css: processCSS, finish: finish0, preprocessStyle: preprocess } = await import('./css.js')
@@ -93,7 +93,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       } else if (/(^|[\\/])routes\.js$/.test(file)) {
         const bad = checkEnv(code, file, env.names)
         if (bad.length) return fail(file, bad), 'export {}'
-        const compiled = compileRoutes(code, { filename: file, resume: !!resumable })
+        const compiled = compileRoutes(aud ? aud.strip(code, file) : code, { filename: file, resume: !!resumable })
         routeTables.push({ file, routes: compiled.routes, loaders: compiled.loaders })
         code = compiled.code
       } else if (/\.(m?js|ts)$/.test(file) && !file.includes('node_modules')) {
@@ -128,6 +128,10 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   const cssOf = (/** @type {any} */ c) => chunkCSS.get(chunkKey(c))
 
   const preprocessStyle = (/** @type {string} */ code, /** @type {string} */ file) => preprocess(code, file, { root, build: true, plugins: user })
+  // additions §6.2.1: audience builds, semantic shaking (qat.shake.json), locale-split messages (src/bundle/)
+  const aud = audience ? await (await import('./bundle/audience.js')).audienceBuild(root, audience, { compiled, fail }) : null
+  const shake = await (await import('./bundle/shake.js')).shakePlan(root, { compiled })
+  const locale = await (await import('./bundle/locale.js')).localePlan(root, { compiled })
 
   rmSync(outDir, { recursive: true, force: true })
   const { rolldown } = await import('rolldown')
@@ -157,7 +161,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   let trimNote
   const units = cat ? trimPlugins(cat, root, compiled) : null
   if (cat && units) {
-    const probe = await rolldown(options([units.resolve, qat, units.scan]))
+    const probe = await rolldown(options([units.resolve, qat, units.scan, ...(shake ? [shake.scan] : [])]))
     await probe.generate({ format: 'esm' })
     await probe.close()
     if (errors.length) throw new Error('qat compress: \n' + errors.join('\n'))
@@ -174,7 +178,8 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     // a remote (no page of its own) builds its shared copy full: whichever party's copy the boot picks serves everyone
     if (trimNote || (fed && !html)) trimNote ??= 'a remote shares the full core (its qat.json declares what it uses)'
   }
-  const bundle = await rolldown(options([...(units ? [units.resolve] : []), qat], trim && !trimNote ? trim.define : cat ? fullDefine(cat) : {}))
+  if (shake && !(cat && units)) await shake.probe(rolldown, options([qat, shake.scan])), chunkCSS.clear(), (routeTables.length = 0)
+  const bundle = await rolldown(options([...(units ? [units.resolve] : []), qat, ...[aud?.plugin, shake?.apply, locale?.plugin].filter(Boolean)], trim && !trimNote ? trim.define : cat ? fullDefine(cat) : {}))
   if (errors.length) throw new Error('qat compress: \n' + errors.join('\n'))
   const result = await bundle.write({
     dir: join(outDir, 'assets'),
@@ -191,6 +196,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   if (errors.length) throw new Error('qat compress: \n' + errors.join('\n'))
 
   const chunks = result.output.filter((o) => o.type === 'chunk')
+  locale?.write(outDir)
   // (an entry chunk's CSS is inlined into index.html, not written)
   for (const { name, css } of [...chunkCSS.values()].filter((c) => !c.entry)) {
     mkdirSync(dirname(join(outDir, name)), { recursive: true })
@@ -266,7 +272,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       if (!existsSync(file) || !resolve(file).startsWith(root) || file.includes('node_modules')) return null
       let code = readFileSync(file, 'utf8')
       if (/\.(qx|tsx|jsx)$/.test(file) || /\.qx\.(ts|js)$/.test(file)) code = compile(await preprocessStyle(code, file), { filename: file, env: env.names, extractCss: true, resume: 'later' }).code
-      else if (/(^|[\\/])routes\.js$/.test(file)) code = compileRoutes(code, { filename: file, resume: true }).code
+      else if (/(^|[\\/])routes\.js$/.test(file)) code = compileRoutes(aud ? aud.strip(code, file) : code, { filename: file, resume: true }).code
       else if (file.endsWith('.ts')) return { code, moduleType: 'ts' }
       else if (!/\.(m?js)$/.test(file)) return null
       return { code, moduleType: 'js' }
@@ -280,6 +286,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   }
   const report = sizes(outDir, chunks, cssOf, manifest, root)
   const routeSizes = budgets(report, chunks, routeTables, root)
+  const extras = { audience: aud?.write(outDir), shake: shake?.write(outDir), i18n: locale?.manifest(outDir, chunks, routeSizes) }
   // the core's size (the `qat` entry: what the app imports; a federated party's shared copy keeps
   // every export) and the full core's, built the same way
   /** @type {any} */
@@ -299,7 +306,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   if (analyze) log?.(analysis(report, routeSizes) + (cat && trim ? analysisText(cat, trim, { size: core?.gzip, fullSize: core?.full, note: trimNote }) : ''))
   const over = routeSizes.filter((r) => r.budget != null && r.gzip > r.budget)
   if (over.length) throw new Error(`qat compress: over budget:\n${over.map((r) => `  ${r.path}: ${(r.gzip / 1000).toFixed(2)} kB of ${(Number(r.budget) / 1000).toFixed(2)} kB (page(…, { budget })) — ${r.files.length} files: ${r.files.join(', ')}`).join('\n')}`)
-  return { ...report, routes: routeSizes, ms, outDir, core, ...(sw ? { pwa: sw } : {}) }
+  return { ...report, routes: routeSizes, ms, outDir, core, ...(sw ? { pwa: sw } : {}), ...Object.fromEntries(Object.entries(extras).filter(([, v]) => v)) }
 }
 
 /** gzip sizes per chunk, the initial route's JS, and which packages each chunk holds */

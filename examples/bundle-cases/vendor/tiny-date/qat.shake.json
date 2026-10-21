@@ -1,0 +1,21 @@
+{
+  "$schema": "https://qat.dev/schema/shake/v1.json",
+  "version": 1,
+  "flags": {
+    "__TINY_DATE_NAMES__": "month and day names (the MMMM, MMM, EEEE and EEE tokens)",
+    "__TINY_DATE_AZ__": "the az names",
+    "__TINY_DATE_DE__": "the de names"
+  },
+  "calls": {
+    "format": [
+      { "arg": 1, "match": "MMM|EEE", "keep": ["__TINY_DATE_NAMES__"] },
+      { "arg": 2, "equals": "az", "keep": ["__TINY_DATE_AZ__"] },
+      { "arg": 2, "equals": "de", "keep": ["__TINY_DATE_DE__"] }
+    ],
+    "monthName": [
+      { "keep": ["__TINY_DATE_NAMES__"] },
+      { "arg": 1, "equals": "az", "keep": ["__TINY_DATE_AZ__"] },
+      { "arg": 1, "equals": "de", "keep": ["__TINY_DATE_DE__"] }
+    ]
+  }
+}

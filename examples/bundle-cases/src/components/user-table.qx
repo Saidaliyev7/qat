@@ -1,0 +1,23 @@
+import { t } from '../i18n.js'
+import { users as store } from '../stores/admin-users.js'
+
+// the only `transition:` of the app: the runtime's transition unit is in the admin build alone
+export default function UserTable({ users }) {
+  return (
+    <table class="user-table">
+      <caption>{t('admin.users')}</caption>
+      <tbody>
+        {for (const u of users)}
+          <tr key={u.id} transition:fade>
+            <td>{u.name}</td>
+            <td><button on:click={() => store.remove(u.id)}>×</button></td>
+          </tr>
+        {/for}
+      </tbody>
+    </table>
+  )
+}
+
+<style>
+  .user-table { border-collapse: collapse; }
+</style>
