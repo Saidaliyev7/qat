@@ -83,8 +83,10 @@ const ROUTE_FNS = new Set(['page', 'layout', 'guard', 'remote'])
  * `resume` (a build with server-rendered routes, Phase 7): each split point becomes
  * `__qat_route(n, () => import(…))` and each route `load` `__qat_load(n, …)`, numbered in source
  * order, so the server and `@qat/resume` agree on which module and data belong to which route.
+ * `prefix` (a federation remote's own table): the numbers are `'<prefix>:<n>'`. A `remote()` mount
+ * gets `__qat_route` as its fourth argument: resume waits for the remote's table too.
  */
-export function compileRoutes(source: string, options: { filename?: string; resume?: boolean } = {}): RoutesResult {
+export function compileRoutes(source: string, options: { filename?: string; resume?: boolean; prefix?: string } = {}): RoutesResult {
   const file = options.filename ?? 'routes.js'
   const r = parseSync(file, source, { lang: /\.ts$/.test(file) ? 'ts' : 'js', experimentalRawTransfer: RAW } as OxcOptions)
   const edits: [number, number, string][] = []
@@ -133,7 +135,11 @@ export function compileRoutes(source: string, options: { filename?: string; resu
     const [first, second, third] = call.arguments as Node[]
     const fn = call.callee.name
     if (fn === 'guard') return def(second, path, { ...above, sites: { ...above.sites, runs: [...above.sites.runs, ...runs(first)] } })
-    if (fn === 'remote') return void mounts.push(path.replace(/\/\*\*$/, '') || '/')
+    if (fn === 'remote') {
+      // (resume: the remote's table is a module the first pass waits for, like a page's)
+      if (options.resume) edits.push([call.end - 1, call.end - 1, ', undefined'.repeat(Math.max(0, 3 - call.arguments.length)) + ', __qat_route'])
+      return void mounts.push(path.replace(/\/\*\*$/, '') || '/')
+    }
     lazy(first)
     const opts = fn === 'layout' ? third : second
     if (opts?.type === 'ObjectExpression') for (const p of opts.properties) if (p.type === 'Property' && (p.key.name ?? p.key.value) === 'catch') lazy(p.value)
@@ -176,7 +182,9 @@ export function compileRoutes(source: string, options: { filename?: string; resu
   walk(r.program)
 
   lazies.sort((a, b) => a.start - b.start)
-  const num = new Map(lazies.map((n, i) => [n, i]))
+  // (a federation remote's table: its numbers carry its name, `'payments:0'`, so they never meet the
+  // shell's on one page)
+  const num = new Map(lazies.map((n, i) => [n, options.prefix ? JSON.stringify(`${options.prefix}:${i}`) : String(i)]))
   for (const n of lazies) {
     const imp = `() => import(${source.slice(n.start, n.end)})`
     edits.push([n.start, n.end, options.resume ? `__qat_route(${num.get(n)}, ${imp})` : imp])
