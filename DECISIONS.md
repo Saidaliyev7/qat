@@ -1900,3 +1900,20 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
 - **D173 — The docs site's total budgets grow with its pages.** Every `docs/*.md` is a chunk and
   an index entry, so each page past 19 adds 3 kB to the site-JS limit (120 kB at 19) and 2 kB to
   the search-index limit (40 kB). A route's first load (< 60 kB) is the fixed gate.
+
+## 2026-10-21 · Phase 7b (source: the owner's Phase 7b message; additions §6.2.1)
+
+- **D174 — 7a's second wave is built inside 7b (owner).** 7a was accepted before its second wave
+  ran: speculative navigation, the edge and static adapters with `qat compress --static` (and the
+  docs site's switch to it), progressive forms and federation SSR. They are built alongside 7b's
+  items, and `phase-7` is tagged only when all of them are done.
+- **D175 — The config policy (7b §11): there is no config file.**
+  - **Behaviour options live in code:** `router(...)`, `page(...)`, `load(...)`, `federate(...)`.
+  - **Small project settings** live in `package.json#qat`: `adapter`, `base`, `plugins`, `lint`.
+  - **One-off choices are CLI flags:** `--pwa`, `--static`, `--audience`, `--base`, `--lib`,
+    `--compare`, `--sign`, …
+  - **Standard ecosystem files are read as they are:** `.env*`, `browserslist`, `tsconfig.json`,
+    `postcss.config.*`, `qat.federate.js` (the federation manifest, D-federation), `csp.json`
+    (an output), `qat.shake.json` (a library's declaration).
+  - **Rule:** a feature that seems to need `qat.config.*` stops and is reported to the owner
+    instead.
