@@ -2097,3 +2097,12 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - fragments carry no cookies or shell context, and drop the remote's `<Head>`;
     - a redeployed remote is picked up only after a server restart;
     - `AsyncLocalStorage` needs `nodejs_compat` on Workers.
+- **D183 — The docs site's size gates measure code; its content is reported (owner; replaces
+  D173).** Every `docs/*.md` page is its own chunk (`{ slug, title, description, html }`), and a
+  prerendered page's HTML holds its article, so Phase 7's docs growth failed gates meant for code.
+  - **Gated:** the site's code (layouts, router, runtime, search, playground pages) < 45 kB gzip
+    (35.4 kB when set). Each route's first load without its own content (its HTML document and
+    docs chunk) < 60 kB: 33.6–38.9 kB.
+  - **Reported, not gated:** the docs text (104.5 kB over 21 pages), the search index (49.2 kB,
+    loaded on the first search) and each route's own content (7–30 kB).
+  - Lighthouse stays 100 on all 25 pages in both schemes.
