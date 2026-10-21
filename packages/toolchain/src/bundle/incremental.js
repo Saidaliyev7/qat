@@ -36,6 +36,7 @@ export function incremental(root, { read = true } = {}) {
     },
     /**
      * A compile result from the cache, or `make()`'s (stored). Results with errors are not stored.
+     * (The source map is not kept: it only places runtime findings, which are cached alongside.)
      * @template T
      * @param {string} kind
      * @param {string} file
@@ -50,7 +51,7 @@ export function incremental(root, { read = true } = {}) {
       if (hit) return hit
       compiles++
       const r = /** @type {any} */ (make())
-      if (!r.diagnostics?.some((/** @type {any} */ d) => d.severity === 'error')) cache.set(key, kind === 'qx' ? { code: r.code, css: r.css ?? null, map: r.map ?? null, diagnostics: [] } : { code: r.code, routes: r.routes, loaders: r.loaders, diagnostics: [] })
+      if (!r.diagnostics?.some((/** @type {any} */ d) => d.severity === 'error')) cache.set(key, kind === 'qx' ? { code: r.code, css: r.css ?? null, diagnostics: [] } : { code: r.code, routes: r.routes, loaders: r.loaders, diagnostics: [] })
       return r
     },
     /**

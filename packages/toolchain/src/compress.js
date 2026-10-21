@@ -17,6 +17,9 @@ import { chunking } from './bundle/graph.js'
 import { address, plain } from './bundle/address.js'
 import { outputs, writeBundle } from './bundle/output.js'
 import { incremental } from './bundle/incremental.js'
+import { previousReport, regression, writeProof } from './bundle/gate.js'
+import { unitCoster } from './bundle/unit-cost.js'
+import { analyzeRoutes } from './bundle/report.js'
 
 const hash8 = (/** @type {any} */ s) => createHash('sha256').update(s).digest('base64url').slice(0, 8)
 const ASSET = /\.(svg|png|jpe?g|gif|webp|avif|woff2?|ttf|ico|txt)$/
@@ -38,6 +41,8 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   const outDir = resolve(root, out)
   // the incremental cache (node_modules/.qat/compress; --no-cache reads none of it)
   const inc = incremental(root, { read: useCache })
+  // (the report to diff with: --compare, else the last build's, read before this build replaces it)
+  const previous = previousReport(outDir, compare, inc.cache.dir)
   const env = loadEnv(root, mode, { command: 'build' })
   const { compile, compileRoutes, checkEnv } = await import('@qat/compiler')
   const { css: processCSS, finish: finish0, preprocessStyle: preprocess } = await import('./css.js')
@@ -306,16 +311,18 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     const withBoot = cspOf(readFileSync(join(outDir, 'index.html'), 'utf8') + `<script>${BOOT}</script>`, { remotes: [] })
     writeFileSync(join(outDir, 'csp.json'), JSON.stringify({ ...csp, policy: withBoot.policy, directives: withBoot.directives, inline: withBoot.inline }, null, 2) + '\n')
   }
-  const report = sizes(outDir, chunks, cssOf, manifest, root)
+  const report = sizes(outDir, chunks, cssOf, manifest, root, inc.cache.gzip)
   const routeSizes = budgets(report, chunks, routeTables, root)
   // the core's size (the `qat` entry: what the app imports; a federated party's shared copy keeps
   // every export) and the full core's, built the same way
   /** @type {any} */
   let core = null
+  /** @type {string[] | null} */ let coreNames = null
   if (cat && trim) {
     const imported = inc.findings().names
     const names = fed ? null : imported.has('*') ? null : [...imported].filter((n) => cat.names.includes(n))
     const applied = trimNote ? null : trim
+    coreNames = names
     const size = inc.memoCore(coreSize)
     core = { units: [...trim.kept.keys()], removed: applied ? applied.removed : [], events: applied ? applied.events : null, uses: trim.uses, gzip: await size(cat, applied, names), full: await size(cat, null, null), note: trimNote ?? null }
     // (what was kept and why: the input of a later report diff, and what tests read)
@@ -323,21 +330,42 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   }
   // --pwa: the service worker (route-aware precache), app.webmanifest, offline.html
   const sw = pwa && html ? (await import('./pwa.js')).writePWA({ root, outDir, routes: routeSizes, manifest }) : null
-  // what this build did not write is removed; the cache keeps what it used
+  // dist/report.json and the diff with the previous build's (--compare, --fail-on)
+  const gzipOf = new Map(report.chunks.map((/** @type {any} */ c) => [c.file, c.gzip]))
+  const gate = await regression({
+    root,
+    outDir,
+    cacheDir: inc.cache.dir,
+    chunks,
+    routes: routeSizes,
+    css: [...chunkCSS.values()].filter((c) => !c.entry).map((c) => c.name),
+    gzipOf: (f) => gzipOf.get(f) ?? 0,
+    plan: chunker.state.plan,
+    facts: inc.facts,
+    cat: cat && trim ? cat : null,
+    previous,
+    failOn,
+    unitCost: cat && trim ? unitCoster(cat, { findings: () => inc.findings().findings, coreSize: inc.memoCore(coreSize), trim: trimNote ? null : trim, names: coreNames, memo: inc.cache.core }) : undefined,
+  })
+  // what this build did not write is removed; the cache keeps what it used; the proof comes last
   files.prune()
   inc.cache.save()
+  const proof = writeProof(outDir, { root, sign })
   const ms = performance.now() - t0
   log?.(`qat compress → ${relative(root, outDir) || '.'}/ in ${(ms / 1000).toFixed(2)} s: ${chunks.length} chunks, initial JS ${(report.initial / 1000).toFixed(2)} kB gzip${core ? `, core ${(core.gzip / 1000).toFixed(2)} kB of ${(core.full / 1000).toFixed(2)} kB` : ''}`)
   if (sw) log?.(`  --pwa: sw.js ${(sw.gzip / 1000).toFixed(2)} kB gzip, ${sw.precache.length} files precached, ${sw.routes} routes`)
-  if (analyze) log?.(analysis(report, routeSizes) + (cat && trim ? analysisText(cat, trim, { size: core?.gzip, fullSize: core?.full, note: trimNote }) : ''))
+  if (analyze) log?.(analysis(report, routeSizes) + analyzeRoutes(gate.report) + (cat && trim ? analysisText(cat, trim, { size: core?.gzip, fullSize: core?.full, note: trimNote }) : ''))
+  if (gate.text) log?.((previous?.file && compare ? `compared with ${relative(root, previous.file)}:\n` : '') + gate.text)
+  for (const f of gate.failed) log?.(`--fail-on ${f}`)
   const over = routeSizes.filter((r) => r.budget != null && r.gzip > r.budget)
   if (over.length) throw new Error(`qat compress: over budget:\n${over.map((r) => `  ${r.path}: ${(r.gzip / 1000).toFixed(2)} kB of ${(Number(r.budget) / 1000).toFixed(2)} kB (page(…, { budget })) — ${r.files.length} files: ${r.files.join(', ')}`).join('\n')}`)
-  return { ...report, routes: routeSizes, ms, outDir, core, ...(sw ? { pwa: sw } : {}) }
+  return { ...report, routes: routeSizes, ms, outDir, core, report: gate.report, diff: gate.diff, failed: gate.failed, proof, compiled: inc.compiles, ...(sw ? { pwa: sw } : {}) }
 }
 
 /** gzip sizes per chunk, the initial route's JS, and which packages each chunk holds */
-function sizes(/** @type {any} */ outDir, /** @type {any} */ chunks, /** @type {any} */ cssOf, /** @type {any} */ manifest, /** @type {string} */ root) {
-  const gz = (/** @type {string} */ file) => gzipSync(readFileSync(join(outDir, 'assets', file))).length
+function sizes(/** @type {any} */ outDir, /** @type {any} */ chunks, /** @type {any} */ cssOf, /** @type {any} */ manifest, /** @type {string} */ root, /** @type {{ get(k: string): any, set(k: string, v: any): any }} */ memo) {
+  // (by file name: the names carry content hashes)
+  const gz = (/** @type {string} */ file) => memo.get(file) ?? memo.set(file, gzipSync(readFileSync(join(outDir, 'assets', file))).length)
   const rows = chunks.map((/** @type {any} */ c) => ({
     file: c.fileName,
     entry: c.isEntry,

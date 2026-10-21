@@ -1,0 +1,77 @@
+// The end of `qat compress` (additions §6.2.1): dist/report.json, the diff against the previous
+// report and the `--fail-on` verdict, then dist/proof.json. compress.js calls these two; the
+// formats are in report.js and proof.js.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { gzipSync } from 'node:zlib'
+import { stamp } from '@qat/schemas'
+import { decide } from '../units.js'
+import { VERSION } from '../version.js'
+import { diffReports, failures, formatDiff, makeReport } from './report.js'
+import { makeProof } from './proof.js'
+
+/**
+ * The report to compare with: `compare` (a path), else the last build's (dist/report.json, read
+ * before this build replaces it; else the copy the cache keeps). `false`: none.
+ * @param {string} outDir
+ * @param {string | false | undefined} compare
+ * @param {string} cacheDir
+ */
+export function previousReport(outDir, compare, cacheDir) {
+  if (compare === false) return null
+  const files = compare ? [compare] : [join(outDir, 'report.json'), join(cacheDir, 'last-report.json')]
+  for (const f of files) {
+    try {
+      return { file: f, report: JSON.parse(readFileSync(f, 'utf8')) }
+    } catch {
+      if (compare) throw new Error(`qat compress --compare: cannot read ${compare}`)
+    }
+  }
+  return null
+}
+
+/**
+ * Write dist/report.json; diff it with `previous`; the failed `--fail-on` conditions.
+ * @param {{
+ *   root: string, outDir: string, cacheDir: string, chunks: any[], routes: any[], css: string[],
+ *   gzipOf: (file: string) => number, plan: any, facts: Map<string, any>, cat: any,
+ *   previous: { file: string, report: any } | null, failOn: string[],
+ *   unitCost?: (unit: string) => Promise<number | null>,
+ * }} o
+ */
+export async function regression(o) {
+  const cssGzip = (/** @type {string} */ name) => (existsSync(join(o.outDir, name)) ? gzipSync(readFileSync(join(o.outDir, name))).length : 0)
+  const body = makeReport({
+    root: o.root,
+    version: VERSION,
+    chunks: o.chunks,
+    gzipOf: o.gzipOf,
+    bytesOf: (f) => Buffer.byteLength(o.chunks.find((c) => c.fileName === f)?.code ?? ''),
+    css: o.css.map((name) => ({ name, gzip: cssGzip(name) })),
+    routes: o.routes,
+    plan: o.plan,
+    facts: o.facts,
+    units: o.cat ? (findings) => [...decide(o.cat, findings).kept.keys()].sort() : null,
+  })
+  const report = stamp('report', body)
+  const text = JSON.stringify(report, null, 2) + '\n'
+  writeFileSync(join(o.outDir, 'report.json'), text)
+  try {
+    mkdirSync(o.cacheDir, { recursive: true })
+    writeFileSync(join(o.cacheDir, 'last-report.json'), text)
+  } catch {}
+  if (!o.previous) return { report, diff: null, failed: [], text: null }
+  // (the bytes a unit adds, asked only for the units that entered some route)
+  const prevUnits = new Set((o.previous.report.routes ?? []).flatMap((/** @type {any} */ r) => r.units ?? []))
+  /** @type {Map<string, number | null>} */ const costs = new Map()
+  for (const r of report.routes) for (const u of r.units) if (!costs.has(u) && o.unitCost && (!prevUnits.has(u) || o.previous.report.routes?.some((/** @type {any} */ p) => p.path === r.path && !(p.units ?? []).includes(u)))) costs.set(u, await o.unitCost(u))
+  const diff = diffReports(o.previous.report, report, { unitCost: (u) => costs.get(u) ?? null })
+  return { report, diff, failed: failures(diff, o.failOn), text: formatDiff(diff) }
+}
+
+/** dist/proof.json, the last file written (signed with `--sign <key>`) */
+export function writeProof(/** @type {string} */ outDir, /** @type {{ root: string, sign?: string | null }} */ o) {
+  const proof = makeProof(outDir, o)
+  writeFileSync(join(outDir, 'proof.json'), JSON.stringify(proof, null, 2) + '\n')
+  return proof
+}

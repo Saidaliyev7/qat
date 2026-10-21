@@ -91,7 +91,9 @@ export function chunking({ root, sizes = new Map(), small, label }) {
         })
       }
       state.modules = modules
+      const t = performance.now()
       state.plan = plan(modules, { small, label })
+      if (process.env.QAT_DEBUG_PLAN) console.log(`plan: ${modules.length} modules in ${(performance.now() - t).toFixed(0)} ms`), (await import('node:fs')).writeFileSync(process.env.QAT_DEBUG_PLAN, JSON.stringify(modules))
     },
   }
   const codeSplitting = {

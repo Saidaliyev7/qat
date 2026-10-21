@@ -51,41 +51,57 @@ export function plan(list, { small = SMALL, label = defaultLabel } = {}) {
   const roots = [...entries, ...splits]
   const isRoot = new Set(roots)
 
-  // the route set of each module: the roots whose static closure holds it
-  /** @type {Map<string, Set<string>>} */ const reach = new Map(mods.map((m) => [m.id, new Set()]))
-  for (const r of roots) {
+  // the route set of each module: the roots whose static closure holds it (as root indices,
+  // ascending: roots are walked in order)
+  /** @type {Map<string, number[]>} */ const reach = new Map(mods.map((m) => [m.id, []]))
+  roots.forEach((r, ri) => {
     const stack = [r]
     while (stack.length) {
       const id = /** @type {string} */ (stack.pop())
-      const s = /** @type {Set<string>} */ (reach.get(id))
-      if (s.has(r)) continue
-      s.add(r)
+      const s = /** @type {number[]} */ (reach.get(id))
+      if (s[s.length - 1] === ri) continue
+      s.push(ri)
       for (const n of out.get(id) ?? []) stack.push(n)
     }
-  }
+  })
   // which entries can reach each split point (by any import): one that only entry E reaches loads after E
-  /** @type {Map<string, Set<string>>} */ const entriesOf = new Map(splits.map((s) => [s, new Set()]))
-  for (const e of entries) {
+  /** @type {Map<string, Set<number>>} */ const entriesOf = new Map(splits.map((s) => [s, new Set()]))
+  entries.forEach((e, ei) => {
     const seen = new Set()
     const stack = [e]
     while (stack.length) {
       const id = /** @type {string} */ (stack.pop())
       if (seen.has(id)) continue
       seen.add(id)
-      entriesOf.get(id)?.add(e)
-      for (const n of [...(out.get(id) ?? []), ...(dyn.get(id) ?? [])]) stack.push(n)
+      entriesOf.get(id)?.add(ei)
+      for (const n of out.get(id) ?? []) stack.push(n)
+      for (const n of dyn.get(id) ?? []) stack.push(n)
     }
-  }
+  })
+  /** split point index → the one entry that alone reaches it (else -1) */
+  const onlyEntry = roots.map((r) => {
+    const e = entriesOf.get(r)
+    return e?.size === 1 ? [...e][0] : -1
+  })
   /** @type {Map<string, string>} */ const setKey = new Map()
-  /** @type {Map<string, string[]>} */ const sets = new Map()
+  /** @type {Map<string, number[]>} */ const setOf = new Map()
   for (const m of mods) {
-    let s = [.../** @type {Set<string>} */ (reach.get(m.id))]
-    const own = s.filter((r) => entries.includes(r))
-    if (own.length) s = s.filter((r) => entries.includes(r) || !(entriesOf.get(r)?.size === 1 && own.includes([.../** @type {Set<string>} */ (entriesOf.get(r))][0])))
-    s.sort()
-    const key = s.join('\n')
+    let s = /** @type {number[]} */ (reach.get(m.id))
+    // (entries come first among the roots: indices below entries.length)
+    if (s.length && s[0] < entries.length) {
+      const own = new Set(s.filter((r) => r < entries.length))
+      s = s.filter((r) => r < entries.length || !own.has(onlyEntry[r]))
+    }
+    const key = s.join(',')
     setKey.set(m.id, key)
-    sets.set(key, s)
+    if (!setOf.has(key)) setOf.set(key, s)
+  }
+  /** @type {Map<string, string[]>} route set key → its roots (made when asked) */
+  const sets = new Map()
+  const setNamed = (/** @type {string} */ key) => {
+    let v = sets.get(key)
+    if (!v) sets.set(key, (v = (setOf.get(key) ?? []).map((i) => roots[i])))
+    return v
   }
 
   // ------------------------------------------------------------ units (union-find over modules)
@@ -211,7 +227,7 @@ export function plan(list, { small = SMALL, label = defaultLabel } = {}) {
 
   // ------------------------------------------------------------ names and the result
   // (the most shared units name first: the initial set's `qat` is plain `qat`)
-  const setSize = (/** @type {{ head: string }} */ u) => sets.get(/** @type {string} */ (setKey.get(u.head)))?.length ?? 0
+  const setSize = (/** @type {{ head: string }} */ u) => setOf.get(/** @type {string} */ (setKey.get(u.head)))?.length ?? 0
   const list2 = [...units.values()].sort((a, b) => setSize(b) - setSize(a) || b.size - a.size || (a.head < b.head ? -1 : 1))
   /** @type {Unit[]} */ const result = []
   const taken = new Set()
@@ -228,7 +244,7 @@ export function plan(list, { small = SMALL, label = defaultLabel } = {}) {
     const index = result.length
     const modules = [...u.modules].sort()
     for (const id of modules) /** @type {any} */ (placement.get(id)).unit = index
-    result.push({ index, name, root: u.root, head: u.head, modules, set: /** @type {string[]} */ (sets.get(/** @type {string} */ (setKey.get(u.head)))), size: u.size, rule: u.root ? u.rule : u.size >= small ? (u.modules.every((id) => placement.get(id)?.rule === 'package') ? 'package' : 'own') : 'route-set' })
+    result.push({ index, name, root: u.root, head: u.head, modules, set: setNamed(/** @type {string} */ (setKey.get(u.head))), size: u.size, rule: u.root ? u.rule : u.size >= small ? (u.modules.every((id) => placement.get(id)?.rule === 'package') ? 'package' : 'own') : 'route-set' })
   }
   // (the rule of each module of an own chunk: 'own', or 'package' for a package's modules)
   for (const u of result) if (!u.root && u.size >= small) for (const id of u.modules) if (placement.get(id)?.rule !== 'merged') /** @type {any} */ (placement.get(id)).rule = byId.get(id)?.pkg ? 'package' : 'own'

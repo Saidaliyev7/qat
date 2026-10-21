@@ -54,10 +54,16 @@ const USAGE = `usage: qat <command>
           --remote     a federation shell: load that remote from another URL (dev only)
           --shell      a federation remote: open that (production) shell with this remote from here
   compress [dir] [--out dist] [--mode production] [--sourcemap | --sourcemap hidden] [--analyze] [--full-core] [--pwa]
-          the production build (Rolldown): route chunks, hashes, extracted CSS, a preload manifest;
-          the runtime core keeps only the units the app uses (--analyze: which, and why;
-          --full-core: all of them)
+           [--no-cache] [--compare prev/report.json] [--fail-on size,deps,budget] [--sign key.pem]
+          the production build (Rolldown): exact per-route chunk sets, chunks addressed by content
+          through the import map, extracted CSS, preloads; the runtime core keeps only the units the
+          app uses (--analyze: every route's set, the rule that placed each module, the units kept;
+          --full-core: all of them). Incremental (node_modules/.qat/compress; --no-cache: a full
+          build). Writes report.json (diffed with --compare, default the last build's; --fail-on
+          sets the exit code) and proof.json (every file's hash; --sign: signed, ed25519)
           --pwa        a route-aware service worker, an offline page and app.webmanifest
+  compare <prev/report.json> <next/report.json> [--markdown] [--fail-on size,deps,budget]
+          the diff of two builds' report.json (--markdown: for a pull-request comment)
   preview [dir] [--port 4173]
           serve dist/ as it will be deployed
   explain <file> [component] [--json]
@@ -74,7 +80,8 @@ const USAGE = `usage: qat <command>
           --sign       sign qat.json with an ed25519 key (PEM; openssl genpkey -algorithm ed25519)
   verify <file.json> [--key public.pem]
           read a file Qat wrote (any version) against its schema (@qat/schemas), and its signature:
-          by --key when given, else only that it matches the key it names
+          by --key when given, else only that it matches the key it names; for dist/proof.json,
+          also that every file of the build is the one it lists
   migrate <dir> [--to tsx|qx] [--dry] [--json] [--write-package] | migrate <dir> --audit [--json]
           React → Qat in place, with the React → Qat dictionary; what it cannot convert is marked
           // TODO:qat with the original. The default target is standard .tsx (the smaller diff);
@@ -94,7 +101,8 @@ const COMMANDS = {
   dts: { values: ['--out'], flags: [] },
   lsp: { values: [], flags: ['--stdio', '--node-ipc', '--socket'] },
   dev: { values: ['--port', '--proxy', '--mode', '--remote', '--shell', '--token'], flags: ['--no-hmr', '--no-open', '--https', '--force'] },
-  compress: { values: ['--out', '--mode'], flags: ['--analyze', '--sourcemap', '--full-core', '--pwa'] },
+  compress: { values: ['--out', '--mode', '--compare', '--fail-on', '--sign'], flags: ['--analyze', '--sourcemap', '--full-core', '--pwa', '--no-cache'] },
+  compare: { values: ['--fail-on'], flags: ['--markdown'] },
   federate: { values: ['--out', '--mode', '--sign'], flags: ['--analyze', '--full-core'] },
   verify: { values: ['--key'], flags: [] },
   preview: { values: ['--out', '--port'], flags: [] },
@@ -132,8 +140,11 @@ export function parseArgs(args) {
     } else if (spec?.flags.includes(name)) flags.add(name)
     else if (spec) error ??= `qat ${cmd}: unknown option ${a}`
   }
-  if (positional.length > 1 && cmd !== 'migrate' && !(cmd === 'explain' && positional.length === 2)) error ??= `qat ${cmd}: one directory, got ${positional.join(' ')}`
+  if (positional.length > 1 && cmd !== 'migrate' && !(cmd === 'explain' && positional.length === 2) && !(cmd === 'compare' && positional.length === 2)) error ??= `qat ${cmd}: one directory, got ${positional.join(' ')}`
   if (cmd === 'explain' && !positional.length) error ??= 'qat explain: which file? qat explain <file> [component]'
+  if (cmd === 'compare' && positional.length !== 2) error ??= 'qat compare: two reports, qat compare <prev/report.json> <next/report.json>'
+  const fail = values.get('--fail-on')?.at(-1)
+  if (fail && fail.split(',').some((x) => !['size', 'deps', 'budget'].includes(x.trim()))) error ??= `--fail-on: size, deps or budget (comma-separated), got ${fail}`
   return {
     cmd,
     dir: resolve(positional[0] ?? '.'),
@@ -161,8 +172,18 @@ export async function main(args) {
   if (cmd === 'compress') {
     const { compress } = await import('./compress.js')
     const sm = a.flag('--sourcemap') ? (opt('--sourcemap') === 'hidden' ? 'hidden' : true) : false
-    await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core'), pwa: a.flag('--pwa') })
-    return 0
+    const failOn = (opt('--fail-on') ?? '').split(',').map((x) => x.trim()).filter(Boolean)
+    const r = await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core'), pwa: a.flag('--pwa'), cache: !a.flag('--no-cache'), compare: opt('--compare') ? resolve(/** @type {string} */ (opt('--compare'))) : undefined, failOn, sign: opt('--sign') ? resolve(/** @type {string} */ (opt('--sign'))) : null })
+    return r.failed?.length ? 1 : 0
+  }
+  if (cmd === 'compare') {
+    const { diffReports, failures, formatDiff } = await import('./bundle/report.js')
+    const [prev, next] = a.positional.map((f) => JSON.parse(readFileSync(resolve(f), 'utf8')))
+    const d = diffReports(prev, next)
+    console.log(formatDiff(d, { markdown: a.flag('--markdown') }))
+    const failed = failures(d, (opt('--fail-on') ?? '').split(',').map((x) => x.trim()).filter(Boolean))
+    for (const f of failed) console.error(`--fail-on ${f}`)
+    return failed.length ? 1 : 0
   }
   if (cmd === 'explain') {
     const { explainFile, formatExplain } = await import('./explain.js')
@@ -256,14 +277,24 @@ async function verifyCommand(/** @type {string} */ file, /** @type {string | und
   const { verify } = await import('./sign.js')
   const name = relative(process.cwd(), file)
   let json
+  /** @type {any} */ let id
   try {
     json = JSON.parse(readFileSync(file, 'utf8'))
-    const id = identify(json)
+    id = identify(json)
     readManifest(json)
     console.log(`${name}: ${id.name} v${id.version}, valid`)
   } catch (e) {
     console.error(`${name}: ${/** @type {Error} */ (e).message}`)
     return 1
+  }
+  if (id.name === 'proof') {
+    // a build's proof: every file it lists, as it lists it (and the signature, below)
+    const { verifyProof } = await import('./bundle/proof.js')
+    const p = verifyProof(file)
+    const files = p.problems.filter((x) => !x.startsWith('signature:'))
+    for (const x of files) console.error(`${name}: ${x}`)
+    if (files.length) return 1
+    console.log(`${name}: all ${Object.keys(json.files ?? {}).length} files match`)
   }
   if (!json.signature && !key) return 0
   const r = verify(json, key ? resolve(key) : undefined)

@@ -3,14 +3,17 @@
 // Every entry is keyed by the content it was made from and the compiler that made it, so a stale
 // entry can only be unused, never wrong; the folder is safe to delete at any time (the next build
 // is a clean one) and a damaged entry is a miss. What is kept:
-//   t/xx/<key>.json   a module's compile result (code, CSS, source map, route table) or its runtime
-//                     findings (core trimming), keyed by its source and the compile options
-//   state.json        small values keyed by content: minified module sizes, finished CSS, core
-//                     sizes, gzip sizes; and the last build's trim (flags), so a build whose
-//                     modules use the same runtime units needs no scan pass
+// one file, cache.bin (node:v8 serialized; one read per build):
+//   entries   each module's compile result (code, CSS, route table) and its facts (runtime
+//             findings for core trimming, env names, i18n keys), keyed by its source and the
+//             compile options; kept while this build or the one before used them
+//   small maps keyed by content: minified module sizes, finished CSS, core sizes, gzip sizes
+//   trim      the last build's flags, so a build whose modules use the same runtime units needs no
+//             scan pass
 // `--no-cache` reads nothing (a full build) and writes a fresh cache.
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, unlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { deserialize, serialize } from 'node:v8'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -42,25 +45,27 @@ export function fingerprint(/** @type {string} */ root) {
  */
 export function openCache(root, { read = true } = {}) {
   const dir = join(root, 'node_modules', '.qat', 'compress')
+  const file = join(dir, 'cache.bin')
   const fp = fingerprint(root)
   /** @type {any} */
-  let state = { fingerprint: fp, sizes: {}, css: {}, core: {}, gzip: {}, trim: null }
+  let state = { fingerprint: fp, gen: 0, entries: new Map(), sizes: {}, css: {}, core: {}, gzip: {}, trim: null }
   if (read) {
     try {
-      const s = JSON.parse(readFileSync(join(dir, 'state.json'), 'utf8'))
-      if (s.fingerprint === fp) state = { ...state, ...s }
-    } catch {}
+      const s = deserialize(readFileSync(file))
+      if (s?.fingerprint === fp && s.entries instanceof Map) state = { ...state, ...s }
+    } catch {} // (missing or damaged: a clean build)
   }
+  const gen = state.gen + 1
+  /** @type {Map<string, [number, any]>} key → [the build that last used it, value] */
+  const entries = state.entries
   const used = { sizes: new Set(), css: new Set(), core: new Set(), gzip: new Set() }
-  /** @type {Set<string>} entries this build read or wrote (with the last build's, what a sweep keeps) */
-  const live = new Set()
   let hits = 0
   let misses = 0
-  const entry = (/** @type {string} */ key) => join(dir, 't', key.slice(0, 2), key + '.json')
-  /** a small map kept in state.json, trimmed to what this build used */
+  let changed = !read
+  /** a small map, trimmed to what this build used */
   const table = (/** @type {'sizes' | 'css' | 'core' | 'gzip'} */ name) => ({
     get: (/** @type {string} */ k) => (read && k in state[name] ? (used[name].add(k), state[name][k]) : undefined),
-    set: (/** @type {string} */ k, /** @type {any} */ v) => (used[name].add(k), (state[name][k] = v)),
+    set: (/** @type {string} */ k, /** @type {any} */ v) => (used[name].add(k), (changed = true), (state[name][k] = v)),
   })
   return {
     dir,
@@ -69,26 +74,15 @@ export function openCache(root, { read = true } = {}) {
     key: (/** @type {any[]} */ ...parts) => sha(fp + '\0' + parts.map((p) => (typeof p === 'string' ? p : JSON.stringify(p))).join('\0')),
     /** a stored value, or undefined */
     get(/** @type {string} */ key) {
-      if (!read) return (misses++, undefined)
-      try {
-        const v = JSON.parse(readFileSync(entry(key), 'utf8'))
-        hits++
-        live.add(key)
-        return v
-      } catch {
-        misses++
-        return undefined
-      }
+      const e = read ? entries.get(key) : undefined
+      if (!e) return (misses++, undefined)
+      hits++
+      if (e[0] !== gen) (e[0] = gen), (changed = true)
+      return e[1]
     },
     set(/** @type {string} */ key, /** @type {any} */ value) {
-      try {
-        const f = entry(key)
-        mkdirSync(dirname(f), { recursive: true })
-        // (written aside, then renamed: a build stopped halfway leaves no half entry)
-        writeFileSync(f + '.tmp', JSON.stringify(value))
-        renameSync(f + '.tmp', f)
-        live.add(key)
-      } catch {}
+      entries.set(key, [gen, value])
+      changed = true
     },
     sizes: table('sizes'),
     css: table('css'),
@@ -99,21 +93,24 @@ export function openCache(root, { read = true } = {}) {
       return read ? state.trim : null
     },
     set trim(/** @type {any} */ t) {
+      if (JSON.stringify(t) !== JSON.stringify(state.trim)) changed = true
       state.trim = t
     },
     stats: () => ({ hits, misses }),
-    /** write state.json (only what this build used, so it does not grow forever) */
+    /**
+     * Write the cache: entries this build or the one before used (older ones go, so it does not
+     * grow forever), and the small maps as this build used them. Written aside, then renamed: a
+     * build stopped halfway leaves the previous cache.
+     */
     save() {
+      if (!changed && read) return
       try {
         mkdirSync(dir, { recursive: true })
-        /** @type {any} */ const out = { fingerprint: fp, trim: state.trim, live: [...live].sort() }
-        for (const n of /** @type {const} */ (['sizes', 'css', 'core', 'gzip'])) out[n] = Object.fromEntries([...used[n]].sort().map((k) => [k, state[n][k]]))
-        writeFileSync(join(dir, 'state.json.tmp'), JSON.stringify(out))
-        renameSync(join(dir, 'state.json.tmp'), join(dir, 'state.json'))
-        // entries neither this build nor the last one used are removed
-        const keep = new Set([...live, ...(Array.isArray(state.live) ? state.live : [])])
-        const t = join(dir, 't')
-        if (existsSync(t)) for (const d of readdirSync(t)) for (const f of readdirSync(join(t, d))) if (!keep.has(f.replace(/\.json$/, ''))) unlinkSync(join(t, d, f))
+        for (const [k, e] of entries) if (e[0] < gen - 1) entries.delete(k)
+        /** @type {any} */ const out = { fingerprint: fp, gen, trim: state.trim, entries }
+        for (const n of /** @type {const} */ (['sizes', 'css', 'core', 'gzip'])) out[n] = Object.fromEntries([...used[n]].map((k) => [k, state[n][k]]))
+        writeFileSync(file + '.tmp', serialize(out))
+        renameSync(file + '.tmp', file)
       } catch {}
     },
     /** remove everything (tests) */
