@@ -2106,3 +2106,34 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **Reported, not gated:** the docs text (104.5 kB over 21 pages), the search index (49.2 kB,
     loaded on the first search) and each route's own content (7–30 kB).
   - Lighthouse stays 100 on all 25 pages in both schemes.
+- **D184 — Deploy adapters, `qat compress --static`, the sitemap (7a §2; 7b §14).**
+  - **The adapters,** chosen by `package.json#qat.adapter`:
+    - **`node`** (the default): `dist/server/entry.mjs`; env from `process.env` at start.
+    - **`edge`:** `dist/_worker.js` (a Cloudflare module worker over `env.ASSETS`) and
+      `dist/server/fetch.mjs` (generic `{ fetch }`). Both are self-contained with no Node import
+      (tested), and take their env from the platform at the first request.
+    - **`static`:** files only, `--static` implied. `dist/<path>/index.html`, `404.html` from
+      `'*'`, and `200.html` only when a route is left to the browser. Env from the build machine,
+      with missing names logged.
+    - Each adapter fills `#qat-env` before the app's modules run. Pages prerendered at build use
+      the unfilled shell, so no build value ends up in a node or edge page.
+  - **`--static`** prerenders every `'static'` route (and server/island ones under the `static`
+    adapter) complete, with resume state: `createHandler({ prerender })`. Guarded routes and
+    routes with params but no `paths` are skipped, and the reason goes into `dist/static.json`
+    (schema `static` v1). `qat preview` serves a static build the way a static host does.
+  - **Entries:** `page(p, { paths })` (a list or a function) is the one way to declare a route's
+    entries. It is types-only in the router, 0 B at runtime.
+  - **The sitemap:** `sitemap.xml` lists every param-less route plus the `paths` entries, never a
+    guarded route or `'*'`, and only pages that answered 200. The site URL comes from
+    `package.json#qat.site` (owner, D175) or `--site`. A `robots.txt` gets its `Sitemap:` line.
+  - **The docs site** is built by `--static` with the `static` adapter (`mode: 'static'` routes,
+    `paths` for docs pages). Phase 6's headless-Chrome prerender and `boot.js` are gone, which
+    ends D153's no-hydration stopgap. verify-prerender passes on 25 routes, also failing if
+    resume removes a body element; Lighthouse is 100 everywhere.
+  - **Resume fix:** list rows with several root nodes. `@qat/resume` is at its 2,500 B limit
+    after three equivalent rewrites in claim.ts.
+  - **Open:**
+    - the edge build has no progressive-forms or federation preamble (`node:async_hooks`), so
+      no-JS POSTs are not answered on edge;
+    - a federated shell gets no deploy step;
+    - app plugins' emitted assets land in `dist/server` under node and edge.
