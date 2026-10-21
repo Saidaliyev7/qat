@@ -69,7 +69,15 @@ export interface PageOptions {
    * on intent, before any click: it must be idempotent. Default false.
    */
   speculate?: boolean
+  /**
+   * the entries of a route with params: one params object per path that `qat compress --static`
+   * prerenders and `sitemap.xml` lists (`paths: () => posts.map((p) => ({ slug: p.slug }))`). A
+   * route with params and no `paths` is neither prerendered nor listed. Read at build time only.
+   */
+  paths?: PathParams[] | (() => PathParams[] | Promise<PathParams[]>)
 }
+/** one entry of `page(p, { paths })`: a value per param of the route */
+export type PathParams = Record<string, string | number>
 export interface Route {
   /** the matched pattern, e.g. '/users/:id' */
   path: string

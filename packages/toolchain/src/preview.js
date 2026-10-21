@@ -30,6 +30,16 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
   /** gzip once per file version */
   const zipped = new Map()
   const base = existsSync(join(dir, 'index.html')) ? baseOfBuild(readFileSync(join(dir, 'index.html'), 'utf8')) : '/'
+  // a static adapter build (dist/static.json): any other path gets the shell it names (what a
+  // route left to the browser needs), else its 404.html with a 404, as a static host does
+  /** @type {{ shell?: string | null } | null} */
+  let built = null
+  try {
+    built = JSON.parse(readFileSync(join(dir, 'static.json'), 'utf8'))
+  } catch {
+    // (not a --static build)
+  }
+  const fallback = built?.shell ?? (built && existsSync(join(dir, '404.html')) ? '404.html' : 'index.html')
   const server = createServer((req, res) => {
     let path = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)
     if (base !== '/') {
@@ -39,7 +49,8 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
     }
     let file = fileOfURL(dir, path)
     if (file && existsSync(file) && statSync(file).isDirectory()) file = join(file, 'index.html')
-    if (!file || !existsSync(file) || statSync(file).isDirectory()) file = join(dir, 'index.html')
+    let status = 200
+    if (!file || !existsSync(file) || statSync(file).isDirectory()) (file = join(dir, fallback)), (status = fallback === '404.html' ? 404 : 200)
     // (a federation remote's files are loaded from other origins)
     const cors = { 'access-control-allow-origin': '*' }
     if (!existsSync(file)) return res.writeHead(404, cors).end('not found')
@@ -51,7 +62,7 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
       body = zipped.get(key) ?? zipped.set(key, gzipSync(body)).get(key)
       Object.assign(headers, { 'content-encoding': 'gzip' })
     }
-    res.writeHead(200, headers)
+    res.writeHead(status, headers)
     res.end(body)
   })
   await new Promise((r) => server.listen(port, () => r(undefined)))

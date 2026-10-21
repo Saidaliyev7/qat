@@ -38,6 +38,10 @@ export interface CompressOptions {
   analyze?: boolean
   /** a service worker (route-aware precache, offline page), app.webmanifest, offline.html */
   pwa?: boolean
+  /** `--static`: prerender every static route (every server route too under the static adapter) and write sitemap.xml */
+  static?: boolean
+  /** `--site`: the site's base URL for sitemap.xml (else package.json#qat.site) */
+  site?: string | null
   /** keep the whole runtime core (no core trimming) */
   fullCore?: boolean
   /** `--audience <name>`: build into `<out>/<name>/` without the pages whose `audience` does not name it */
@@ -74,6 +78,13 @@ export interface CompressResult {
   shake?: { libraries: { name: string; calls: any[]; flags: Record<string, { kept: boolean; gates: string; why: any[] }> }[] }
   /** locale-split messages (locales/*.json): i18n.json */
   i18n?: { locales: string[]; chunks: Record<string, { keys: number; whole?: string; files: Record<string, string> }>; routes: Record<string, Record<string, string[]>>; missing: Record<string, string[]> }
+  /** the deploy adapter (package.json#qat.adapter) and what it wrote: `--static`'s pages, the sitemap, the edge worker */
+  deploy?: {
+    adapter: 'node' | 'edge' | 'static'
+    static?: { pages: { path: string; file: string; status: number }[]; skipped: { pattern: string; why: string }[]; sitemap: string[] | null; shell: string | null }
+    sitemap?: string[]
+    edge?: { size: number; pages: string[] }
+  }
 }
 
 export interface PreviewOptions {

@@ -29,7 +29,7 @@ function htmlEntries(/** @type {string} */ html) {
  * @param {import('./types').CompressOptions} [options]
  * @returns {Promise<import('./types').CompressResult>}
  */
-export async function compress({ root = process.cwd(), out = 'dist', mode = 'production', sourcemap = false, analyze = false, fullCore = false, pwa = false, audience = null, base: givenBase, lib = false, log = console.log } = {}) {
+export async function compress({ root = process.cwd(), out = 'dist', mode = 'production', sourcemap = false, analyze = false, fullCore = false, pwa = false, audience = null, base: givenBase, lib = false, static: prerenderAll = false, site = null, log = console.log } = {}) {
   // --lib: a package of components (ESM, .d.ts, custom-elements.json), lib.js
   if (lib) return /** @type {any} */ ((await import('./lib.js')).compressLib({ root, out, sourcemap: sourcemap || true, log }))
   const t0 = performance.now()
@@ -306,14 +306,19 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   // public/ is copied as it is
   if (existsSync(join(root, 'public'))) copyDir(join(root, 'public'), outDir)
 
+  /** @type {any} */ let server = null
+  /** @type {any} */ let serverBundle = null
   if (resumable && html) {
-    await serverBuild.buildServer({ root, outDir, tables: routeTables, chunks, cssOf, transform, define, log, base, fed, shellEnv: fed ? shellEnv(fed, env) : undefined })
+    server = await serverBuild.buildServer({ root, outDir, tables: routeTables, chunks, cssOf, transform, define, plugins: user.rollup, env: { names: env.runtime, build: env.client }, log, base, fed, shellEnv: fed ? shellEnv(fed, env) : undefined })
+    serverBundle = { root, transform, define, plugins: user.rollup }
     // the server's pages run the inline event queue: the policy allows it
     const csp = JSON.parse(readFileSync(join(outDir, 'csp.json'), 'utf8'))
     const { BOOT } = await import('@qat/server')
     const withBoot = cspOf(readFileSync(join(outDir, 'index.html'), 'utf8') + `<script>${BOOT}</script>`, { remotes: boot ? Object.values(fed.remotes).map(String) : [], workers: builtWorkers.length > 0 })
     writeFileSync(join(outDir, 'csp.json'), JSON.stringify({ ...csp, policy: withBoot.policy, directives: withBoot.directives, inline: withBoot.inline }, null, 2) + '\n')
   }
+  // the deploy adapter (package.json#qat.adapter) and --static's pages and sitemap (src/adapters/, src/static.js)
+  const deployed = html && !fed ? await (await import('./adapters/index.js')).deploy({ root, outDir, server, tables: routeTables, static: prerenderAll, site, base, mode: serverBuild ? serverBuild.defaultMode() : 'client', env, bundle: serverBundle, log }) : null
   const report = sizes(outDir, chunks, cssOf, manifest, root)
   const routeSizes = budgets(report, chunks, routeTables, root)
   const extras = { audience: aud?.write(outDir), shake: shake?.write(outDir), i18n: locale?.manifest(outDir, chunks, routeSizes) }
@@ -336,7 +341,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   if (analyze) log?.(analysis(report, routeSizes) + (cat && trim ? analysisText(cat, trim, { size: core?.gzip, fullSize: core?.full, note: trimNote }) : ''))
   const over = routeSizes.filter((r) => r.budget != null && r.gzip > r.budget)
   if (over.length) throw new Error(`qat compress: over budget:\n${over.map((r) => `  ${r.path}: ${(r.gzip / 1000).toFixed(2)} kB of ${(Number(r.budget) / 1000).toFixed(2)} kB (page(…, { budget })) — ${r.files.length} files: ${r.files.join(', ')}`).join('\n')}`)
-  return { ...report, routes: routeSizes, ms, outDir, core, ...(sw ? { pwa: sw } : {}), ...Object.fromEntries(Object.entries(extras).filter(([, v]) => v)) }
+  return { ...report, routes: routeSizes, ms, outDir, core, ...(sw ? { pwa: sw } : {}), ...(deployed ? { deploy: deployed } : {}), ...Object.fromEntries(Object.entries(extras).filter(([, v]) => v)) }
 }
 
 /** gzip sizes per chunk, the initial route's JS, and which packages each chunk holds */

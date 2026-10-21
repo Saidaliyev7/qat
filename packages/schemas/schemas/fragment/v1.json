@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qat.dev/schema/fragment/v1.json",
+  "title": "a federation remote's fragment (GET /__qat/fragment)",
+  "description": "What a remote's `fragmentHandler()` (@qat/server/federate) answers a shell rendering it with `remote(…, { ssr: 'fragment' })`: the remote's routes rendered as they go into the shell's outlet (`html`), how many loads its pass created (`n`), its resume state (`l` settled loads by position, `d` route data by loader, `m` the chain's client modules) and its stylesheets. A redirect of the remote's routes is `{ redirect }` instead, with status 409.",
+  "type": "object",
+  "required": ["$schema", "version"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "const": "https://qat.dev/schema/fragment/v1.json" },
+    "version": { "const": 1 },
+    "html": { "type": "string" },
+    "n": { "type": "integer", "minimum": 0 },
+    "l": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[0-9]+$" },
+      "additionalProperties": { "$ref": "#/$defs/settled" }
+    },
+    "d": {
+      "type": "object",
+      "propertyNames": { "pattern": "^([\\w-]+:)?[0-9]+$" },
+      "additionalProperties": { "$ref": "#/$defs/settled" }
+    },
+    "m": {
+      "type": "array",
+      "items": {
+        "type": "array",
+        "minItems": 2,
+        "items": { "type": ["string", "integer"] }
+      }
+    },
+    "css": { "type": "array", "items": { "type": "string" } },
+    "redirect": { "type": "string", "minLength": 1 }
+  },
+  "oneOf": [
+    { "required": ["html", "n", "l", "d", "m", "css"], "properties": { "html": true, "n": true, "l": true, "d": true, "m": true, "css": true } },
+    { "required": ["redirect"], "properties": { "redirect": true } }
+  ],
+  "$defs": {
+    "settled": {
+      "description": "[value] when it resolved, [null, { name, message }] when it failed",
+      "type": "array",
+      "minItems": 1
+    }
+  }
+}

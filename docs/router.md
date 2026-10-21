@@ -50,7 +50,8 @@ render(routes, document.getElementById('app'))
   no `download`); `<a data-no-router>` opts out.
 - **Render modes**: `page(p, { mode: 'server' })` renders the route on the server and resumes it in
   the browser; also `'static'`, `'island'`, and `'client'` (the default). `resume: ['#search']`
-  makes the listed parts interactive first. See [server rendering](server.md).
+  makes the listed parts interactive first; `paths` lists a route's entries for `--static`. See
+  [server rendering](server.md).
 - **Audiences**: `page(p, { audience: ['officer', 'admin'] })` keeps the route only in those
   audiences' builds: `qat compress --audience officer` writes `dist/officer/` without the routes
   that do not name `officer`, and without everything only they reach. A link to such a route from

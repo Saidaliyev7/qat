@@ -54,7 +54,7 @@ const USAGE = `usage: qat <command>
           --remote     a federation shell: load that remote from another URL (dev only)
           --shell      a federation remote: open that (production) shell with this remote from here
   compress [dir] [--out dist] [--mode production] [--sourcemap | --sourcemap hidden] [--analyze] [--full-core] [--pwa] [--audience <name>]
-           [--base /shop/] [--lib]
+           [--base /shop/] [--lib] [--static [--site https://example.com]]
           the production build (Rolldown): route chunks, hashes, extracted CSS, a preload manifest;
           the runtime core keeps only the units the app uses (--analyze: which, and why;
           --full-core: all of them)
@@ -65,6 +65,9 @@ const USAGE = `usage: qat <command>
                        ./ writes relative URLs
           --lib        a package of components: src/index → ESM, .d.ts and custom-elements.json
                        (the Custom Elements Manifest of its define() calls)
+          --static     prerender every static route (every server route under the static adapter)
+                       with its resume state, and sitemap.xml (--site, else package.json#qat.site);
+                       the deploy target is package.json#qat.adapter: node (default), edge, static
   preview [dir] [--port 4173]
           serve dist/ as it will be deployed (under the build's base)
   explain <file> [component] [--json]
@@ -105,7 +108,7 @@ const COMMANDS = {
   dts: { values: ['--out'], flags: [] },
   lsp: { values: [], flags: ['--stdio', '--node-ipc', '--socket'] },
   dev: { values: ['--port', '--proxy', '--mode', '--remote', '--shell', '--token'], flags: ['--no-hmr', '--no-open', '--https', '--force'] },
-  compress: { values: ['--out', '--mode', '--audience', '--base'], flags: ['--analyze', '--sourcemap', '--full-core', '--pwa', '--lib'] },
+  compress: { values: ['--out', '--mode', '--audience', '--base', '--site'], flags: ['--analyze', '--sourcemap', '--full-core', '--pwa', '--lib', '--static'] },
   federate: { values: ['--out', '--mode', '--sign', '--base'], flags: ['--analyze', '--full-core'] },
   verify: { values: ['--key'], flags: [] },
   preview: { values: ['--out', '--port'], flags: [] },
@@ -174,7 +177,7 @@ export async function main(args) {
     const sm = a.flag('--sourcemap') ? (opt('--sourcemap') === 'hidden' ? 'hidden' : true) : false
     // (--audience a --audience b: one build each, dist/a/ and dist/b/)
     for (const audience of all('--audience').length ? all('--audience') : [null])
-      await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core'), pwa: a.flag('--pwa'), audience, base: opt('--base'), lib: a.flag('--lib') })
+      await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core'), pwa: a.flag('--pwa'), audience, base: opt('--base'), lib: a.flag('--lib'), static: a.flag('--static'), site: opt('--site') ?? null })
     return 0
   }
   if (cmd === 'explain') {

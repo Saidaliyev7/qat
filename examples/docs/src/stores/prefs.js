@@ -5,6 +5,9 @@ import { store } from '@qat/store'
 export const THEMES = ['system', 'light', 'dark']
 export const LANGS = ['en', 'az']
 
+// Every route is 'static': rendered once at build, with no visitor, so the pages carry these
+// defaults; each visitor's own values come from localStorage when the page resumes.
+// qat-ignore QX-SERVER-GLOBAL — built once, never per request
 export const prefs = store({
   name: 'prefs',
   state: { theme: 'system', lang: 'en' },

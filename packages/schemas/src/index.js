@@ -20,6 +20,7 @@ import core1 from '../schemas/core/v1.json' with { type: 'json' }
 import csp1 from '../schemas/csp/v1.json' with { type: 'json' }
 import env1 from '../schemas/env/v1.json' with { type: 'json' }
 import explain1 from '../schemas/explain/v1.json' with { type: 'json' }
+import fragment1 from '../schemas/fragment/v1.json' with { type: 'json' }
 import i18n1 from '../schemas/i18n/v1.json' with { type: 'json' }
 import manifest1 from '../schemas/manifest/v1.json' with { type: 'json' }
 import messages1 from '../schemas/messages/v1.json' with { type: 'json' }
@@ -30,6 +31,7 @@ import report1 from '../schemas/report/v1.json' with { type: 'json' }
 import routes1 from '../schemas/routes/v1.json' with { type: 'json' }
 import shake1 from '../schemas/shake/v1.json' with { type: 'json' }
 import shakeReport1 from '../schemas/shake-report/v1.json' with { type: 'json' }
+import static1 from '../schemas/static/v1.json' with { type: 'json' }
 import unused1 from '../schemas/unused/v1.json' with { type: 'json' }
 import variables1 from '../schemas/variables/v1.json' with { type: 'json' }
 import vitals1 from '../schemas/vitals/v1.json' with { type: 'json' }
@@ -43,7 +45,8 @@ export const BASE = 'https://qat.dev/schema/'
  * Every schema by name and version (`SCHEMAS.qat[1]`). The name is the file's (qat.json → `qat`,
  * dist/server/routes.json → `routes`) or the command's (`qat check --json` → `check`); a file
  * whose name says nothing has a name of its own (dist/shake.json → `shake-report`, beside the
- * library's qat.shake.json → `shake`; assets/i18n/*.json → `messages`).
+ * library's qat.shake.json → `shake`; assets/i18n/*.json → `messages`; a federation remote's
+ * `/__qat/fragment` answer → `fragment`).
  * @type {Readonly<Record<string, Readonly<Record<number, any>>>>}
  */
 export const SCHEMAS = Object.freeze({
@@ -68,6 +71,8 @@ export const SCHEMAS = Object.freeze({
   i18n: { 1: i18n1 },
   messages: { 1: messages1 },
   'migrate-config': { 1: migrateConfig1 },
+  static: { 1: static1 },
+  fragment: { 1: fragment1 },
 })
 
 /**
@@ -89,11 +94,11 @@ const WRAPPED = /** @type {Record<string, string>} */ ({ check: 'diagnostics', e
 
 /**
  * Formats written with `$schema` from their first release (compress's bundle files, additions
- * §6.2.1): no unversioned file of them ever existed, so readManifest() refuses one instead of
+ * §6.2.1; `--static`'s static.json and the federation fragment, Phase 7): no unversioned file of them ever existed, so readManifest() refuses one instead of
  * guessing. (`shake` is not among them: a library's author writes qat.shake.json by hand, and one
  * without `$schema` is its v0.)
  */
-const BORN_VERSIONED = new Set(['shake-report', 'audience', 'i18n', 'messages'])
+const BORN_VERSIONED = new Set(['shake-report', 'audience', 'i18n', 'messages', 'static', 'fragment'])
 
 /**
  * Hand-written formats: one without `$schema` is v0 even when it says `"version": 1` (compress

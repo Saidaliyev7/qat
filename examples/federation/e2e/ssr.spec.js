@@ -32,7 +32,7 @@ const serverHTML = async (request, path) => /<div id="app">([\s\S]*?)<\/div>\s*(
 
 test('ssr: import — the shell’s server renders the remote in its own pass; the browser resumes it, nothing rebuilt or refetched', async ({ page, request }) => {
   const html = await serverHTML(request, '/ssr/pay')
-  expect(html).toContain('<h1 q-e7na9z>Checkout</h1>')
+  expect(html).toMatch(/<h1 q-\w+>Checkout<\/h1>/) // (the scope attribute hashes the file's path: it differs per checkout)
   expect(html).toContain('Paying as <!--[--><!--,-->Ada') // the shell's context, in the remote, on the server
   expect(html).toContain('pk_test_payments_51') // the remote's own env
   expect(html).toContain('https://api.shop.example') // what the shell passes (ShellEnv)

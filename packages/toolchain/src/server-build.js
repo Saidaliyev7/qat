@@ -7,6 +7,9 @@
 //   dist/server/pages/       'static' routes without params, rendered at build
 //   dist/server/cache.json   'static' load values, filled at build
 //
+// entry.mjs is the node adapter, and what the build itself renders with (`--static`, the edge
+// adapter's pages): the other adapters (src/adapters/) start from it.
+//
 // A federation remote whose qat.federate.js exposes server entries (`{ client, server }`) gets,
 // instead (buildRemote): each server entry as one ES module with its `qat`/`@qat/*` imports bare
 // (the shell's server binds them to its own: `ssr: 'import'`), and dist/server/entry.mjs, its own
@@ -20,7 +23,7 @@ import { stamp } from '@qat/schemas'
 export const MODES = ['client', 'server', 'static', 'island']
 
 /** a prerendered page's file in dist/, by its URL path ('/' and '/shop/' are an index.html) */
-const PAGE = (/** @type {string} */ p) => 'server/pages' + (p.endsWith('/') ? p + 'index' : p) + '.html'
+export const PAGE = (/** @type {string} */ p) => 'server/pages' + (p.endsWith('/') ? p + 'index' : p) + '.html'
 
 /** the route tables of an app (the routes.js convention), as compileRoutes reads them */
 export async function routeTablesOf(/** @type {string} */ root) {
@@ -100,12 +103,65 @@ const qatDeps = (/** @type {string} */ root) => {
   return Object.keys({ ...pkg.dependencies, ...pkg.devDependencies }).filter((d) => d.startsWith('@qat/'))
 }
 
+/** the adapters' shared run-time module (the runtime env, an edge platform's assets) */
+export const RUNTIME = fileURLToPath(new URL('./adapters/runtime.js', import.meta.url))
+
+/**
+ * @typedef {{ root: string, routesFile: string, transform: (id: string) => Promise<any>, define: Record<string, string>, plugins?: any[] }} ServerBundle
+ */
+
+/**
+ * Bundle a server entry (`code`, a virtual module that may import the app's routes file) with the
+ * server's resolution: browser-only entries swapped for their server versions, `@qat/router` for
+ * `@qat/router/server`, the app's own files through compress's transform, the app's plugins.
+ * @param {ServerBundle & { code: string, dir: string, name: string, platform: 'node' | 'neutral', single?: boolean, fileName?: string }} o
+ */
+export async function bundleServer(o) {
+  const aliases = serverAliases()
+  const ENTRY = '\0qat-server-entry'
+  const { rolldown } = await import('rolldown')
+  const bundle = await rolldown({
+    input: { [o.name]: ENTRY },
+    cwd: o.root,
+    platform: o.platform,
+    plugins: [
+      {
+        name: 'qat-server',
+        resolveId(/** @type {string} */ id, /** @type {string | undefined} */ importer) {
+          if (id === ENTRY) return id
+          if (id in aliases) return /** @type {any} */ (aliases)[id]
+          // (the entry's own router import resolves as the app's does)
+          if (id === '@qat/router/server' && importer === ENTRY) return this.resolve(id, o.routesFile, { skipSelf: true })
+          if (id === '@qat/router' && importer) return this.resolve('@qat/router/server', importer, { skipSelf: true })
+          return null
+        },
+        async load(/** @type {string} */ id) {
+          if (id === ENTRY) return { code: o.code, moduleType: 'js' }
+          return o.transform(id)
+        },
+      },
+      // (the app's plugins: virtual modules such as a docs site's content resolve on the server too)
+      ...(o.plugins ?? []),
+    ],
+    transform: { define: o.define },
+    resolve: { conditionNames: o.platform === 'node' ? ['node', 'import', 'module', 'default'] : ['workerd', 'worker', 'edge-light', 'import', 'module', 'default'], mainFields: ['module', 'main'] },
+    logLevel: 'silent',
+  })
+  const out = await bundle.write({ dir: o.dir, format: 'esm', entryFileNames: o.fileName ?? '[name].mjs', chunkFileNames: '[name]-[hash].mjs', ...(o.single ? { codeSplitting: false } : {}) })
+  await bundle.close()
+  return out
+}
+
 /**
  * Build dist/server/ for `root`'s app. `compileModule` is compress's own transform for one file
  * (with `resume: true`); `client` describes the client build (chunks, CSS of each chunk). A
  * federated shell (`fed`) renders its remotes as their `remote(…, { ssr })` says. `base` (--base,
  * base.js): an absolute one ('/shop/'); the route table is prefixed with it already.
- * @param {{ root: string, outDir: string, tables: { file: string, loaders?: string[] }[], chunks: any[], cssOf: (c: any) => any, transform: (id: string) => Promise<any>, define: Record<string, string>, log?: ((s: string) => void) | null, fed?: any, shellEnv?: Record<string, unknown>, base?: string }} o
+ *
+ * entry.mjs is the node adapter, and what the build itself renders with (`--static`, the edge
+ * adapter's pages): besides `handler` it exports `options`, `shell`, `routes`, `entries` and
+ * `createHandler`. The other adapters (src/adapters/) start from it.
+ * @param {{ root: string, outDir: string, tables: { file: string, loaders?: string[] }[], chunks: any[], cssOf: (c: any) => any, transform: (id: string) => Promise<any>, define: Record<string, string>, plugins?: any[], env?: { names: string[], build: Record<string, unknown> }, log?: ((s: string) => void) | null, fed?: any, shellEnv?: Record<string, unknown>, base?: string }} o
  */
 export async function buildServer(o) {
   const { root, outDir, tables, chunks, cssOf, base = '/' } = o
@@ -113,9 +169,8 @@ export async function buildServer(o) {
   mkdirSync(join(serverDir, 'pages'), { recursive: true })
   const table = tables.find((t) => t.loaders)
   const modules = moduleMap(table, chunks, cssOf, base)
-  const aliases = serverAliases()
   const routesFile = table?.file ?? join(root, 'src/routes.js')
-  const ENTRY = '\0qat-server-entry'
+  const env = o.env ?? { names: [], build: {} }
   // progressive forms (@qat/server/form): an app using @qat/form answers its forms' native posts
   const deps = qatDeps(root)
   const forms = deps.includes('@qat/form')
@@ -128,12 +183,18 @@ ${more.map((d, i) => `import * as __s${i} from ${JSON.stringify(d)}\nshare(${JSO
 configure(${JSON.stringify({ remotes: o.fed.remotes, env: o.shellEnv ?? {} })})
 `
     : ''
-  const entry = `${forms ? "import '@qat/server/form'\n" : ''}${federation}import routes from ${JSON.stringify(routesFile)}
-import { createHandler } from '@qat/server'
-export { dumpCache } from '@qat/server'
+  // the node adapter: the runtime env from process.env, set before the app's modules run (they
+  // are imported after it); `options`, `shell` and `entries` are what a build renders with
+  const entry = `${forms ? "import '@qat/server/form'\n" : ''}${federation}import { createHandler } from '@qat/server'
+export { createHandler, dumpCache } from '@qat/server'
+export { entries } from '@qat/router/server'
 import { listen, serveStatic } from '@qat/server/node'
+import { fillEnv, setEnv } from ${JSON.stringify(RUNTIME)}
 import { existsSync, readFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+const env = setEnv(${JSON.stringify(env)}, process.env)
+const { default: routes } = await import(${JSON.stringify(routesFile)})
+export { routes }
 const dist = fileURLToPath(new URL('..', import.meta.url))
 const read = (f) => readFileSync(dist + f, 'utf8')
 const meta = JSON.parse(read('server/routes.json'))
@@ -147,44 +208,22 @@ const assets = base === '/' ? files : (request) => {
   url.pathname = url.pathname.slice(base.length - 1)
   return files(new Request(url, request))
 }
-export const handler = createHandler({
+// (the shell as built: what the build renders its pages into; the deployment fills #qat-env)
+export const shell = read('index.html')
+export const options = {
   app: routes,
-  template: read('index.html'),
+  template: fillEnv(shell, env),
   modules: meta.modules,
   mode: process.env.QAT_MODE || meta.mode,
   // (cache.json v1 holds the values under entries; v0, unversioned, was the map itself)
   cache: existsSync(dist + 'server/cache.json') ? ((c) => (c.version ? c.entries : c))(JSON.parse(read('server/cache.json'))) : undefined,
-  pages: Object.fromEntries((meta.pages ?? []).map((p) => [p, read(page(p))])),
+  pages: Object.fromEntries((meta.pages ?? []).map((p) => [p, fillEnv(read(page(p)), env)])),
   assets,${fed ? '\n  preload: false, // (the boot injects the import map the modules need)' : ''}
-})
+}
+export const handler = createHandler(options)
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) listen(handler).then(({ url }) => console.log('qat server on ' + url))
 `
-  const { rolldown } = await import('rolldown')
-  const bundle = await rolldown({
-    input: { entry: ENTRY },
-    cwd: root,
-    platform: 'node',
-    plugins: [
-      {
-        name: 'qat-server',
-        resolveId(/** @type {string} */ id, /** @type {string | undefined} */ importer) {
-          if (id === ENTRY) return id
-          if (id in aliases) return /** @type {any} */ (aliases)[id]
-          if (id === '@qat/router' && importer) return this.resolve('@qat/router/server', importer, { skipSelf: true })
-          return null
-        },
-        async load(/** @type {string} */ id) {
-          if (id === ENTRY) return { code: entry, moduleType: 'js' }
-          return o.transform(id)
-        },
-      },
-    ],
-    transform: { define: o.define },
-    resolve: { conditionNames: ['node', 'import', 'module', 'default'] },
-    logLevel: 'silent',
-  })
-  await bundle.write({ dir: serverDir, format: 'esm', entryFileNames: '[name].mjs', chunkFileNames: '[name]-[hash].mjs' })
-  await bundle.close()
+  await bundleServer({ root, routesFile, transform: o.transform, define: o.define, plugins: o.plugins, code: entry, dir: serverDir, name: 'entry', platform: 'node' })
 
   // 'static' routes without params: rendered now; their 'static' loads cached for the server
   const mode = defaultMode()
@@ -193,21 +232,28 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   writeFileSync(join(serverDir, 'routes.json'), JSON.stringify(stamp('routes', meta), null, 2))
   if (statics.length || mode === 'static') {
     const mod = await import(pathToFileURL(join(serverDir, 'entry.mjs')).href + '?build=' + Date.now())
+    // (pages are rendered into the shell as built: the deployment fills their #qat-env)
+    const build = mod.createHandler({ ...mod.options, template: mod.shell, pages: {} })
     for (const r of statics) {
       // (the path the browser asks for: under the base, the route table's own prefix)
       const path = base === '/' ? r.path : base.slice(0, -1) + (r.path === '/' ? '/' : r.path)
-      const res = await mod.handler(new Request('http://localhost' + path))
+      const res = await build(new Request('http://localhost' + path))
       if (res.status !== 200) continue
-      const file = join(outDir, PAGE(path))
-      mkdirSync(dirname(file), { recursive: true })
-      writeFileSync(file, await res.text())
+      writePage(serverDir, path, await res.text())
       meta.pages.push(path)
     }
     writeFileSync(join(serverDir, 'cache.json'), JSON.stringify(stamp('cache', mod.dumpCache())))
     writeFileSync(join(serverDir, 'routes.json'), JSON.stringify(stamp('routes', meta), null, 2))
   }
   o.log?.(`  server: dist/server/entry.mjs (${Object.keys(modules).length} route modules${meta.pages.length ? `, ${meta.pages.length} static pages` : ''}; default mode ${mode})`)
-  return { modules, pages: meta.pages }
+  return { modules, pages: meta.pages, routesFile }
+}
+
+/** a prerendered page of the server (dist/server/pages/<path>.html; '/' and '/shop/' are an index.html) */
+export function writePage(/** @type {string} */ serverDir, /** @type {string} */ path, /** @type {string} */ html) {
+  const file = join(dirname(serverDir), PAGE(path))
+  mkdirSync(dirname(file), { recursive: true })
+  writeFileSync(file, html)
 }
 
 /**
@@ -224,7 +270,6 @@ export async function buildRemote(o) {
   const serverDir = join(outDir, 'server')
   mkdirSync(serverDir, { recursive: true })
   const { rolldown } = await import('rolldown')
-  const aliases = serverAliases()
   const servers = Object.entries(fed.exposes).filter(([, e]) => e && typeof e === 'object' && e.server)
   /** @type {Record<string, any>} */
   const out = {}
@@ -252,7 +297,6 @@ export async function buildRemote(o) {
     out[key] = { client: o.client[key], server: 'server/' + /** @type {any} */ (chunk).fileName, fragment: '__qat/fragment', modules: mods }
   }
   // its own server: the fragment endpoint and its files
-  const ENTRY = '\0qat-remote-entry'
   const entry = `${servers.map(([, e], i) => `import __r${i} from ${JSON.stringify(resolve(root, /** @type {any} */ (e).server))}`).join('\n')}
 import { fragmentHandler } from '@qat/server/federate'
 import { listen, serveStatic } from '@qat/server/node'
@@ -266,32 +310,8 @@ const files = serveStatic(dist, (p) => p === '/server/entry.mjs')
 export const handler = async (request) => (await fragments(request)) ?? (await files(request)) ?? new Response('Not Found', { status: 404 })
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) listen(handler).then(({ url }) => console.log('qat remote server on ' + url))
 `
-  const bundle = await rolldown({
-    input: { entry: ENTRY },
-    cwd: root,
-    platform: 'node',
-    plugins: [
-      {
-        name: 'qat-remote-entry',
-        resolveId(/** @type {string} */ id, /** @type {string | undefined} */ importer) {
-          if (id === ENTRY) return id
-          if (id in aliases) return /** @type {any} */ (aliases)[id]
-          if (id === '@qat/router' && importer) return this.resolve('@qat/router/server', importer, { skipSelf: true })
-          return null
-        },
-        async load(/** @type {string} */ id) {
-          if (id === ENTRY) return { code: entry, moduleType: 'js' }
-          return o.transform(id)
-        },
-      },
-    ],
-    transform: { define: o.define },
-    resolve: { conditionNames: ['node', 'import', 'module', 'default'] },
-    logLevel: 'silent',
-  })
   // (one file: the rest of dist/server/ is what shells may fetch)
-  await bundle.write({ dir: serverDir, format: 'esm', entryFileNames: '[name].mjs', codeSplitting: false })
-  await bundle.close()
-  writeFileSync(join(serverDir, 'routes.json'), JSON.stringify(stamp('routes', { modules }), null, 2))
+  await bundleServer({ root, routesFile: join(root, 'src/routes.js'), transform: o.transform, define: o.define, code: entry, dir: serverDir, name: 'entry', platform: 'node', single: true })
+  writeFileSync(join(serverDir, 'routes.json'), JSON.stringify(stamp('routes', { modules, mode: 'server', pages: [] }), null, 2))
   return out
 }

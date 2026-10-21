@@ -1,8 +1,9 @@
-// Verifies the prerendered dist/ (node prerender.mjs first): for every route,
+// Verifies the prerendered dist/ (`qat compress --static`: node prerender.mjs first): for every route,
 //   - the file exists, with the page's own <title>, meta description, h1 and the app's module script,
 //     and no URL of the server it was rendered on
 //   - without JavaScript it is the page: its h1, its content, the sidebar's links
-//   - with JavaScript it becomes the app: one copy of the page (the static one is gone), no layout
+//   - with JavaScript it becomes the app by resuming: one copy of the page, no element of the body
+//     removed (the server's nodes are kept; a docs article's HTML is its own binding), no layout
 //     shift, no console error, and client-side navigation works from it
 //
 //   node verify-prerender.mjs     exits 1 on the first failure
@@ -20,10 +21,10 @@ export async function verify({ log = console.log } = {}) {
     const file = fileOf(route)
     if (!existsSync(file)) fail(route, `no ${file}: run node prerender.mjs`)
     const html = readFileSync(file, 'utf8')
-    if ((html.match(/<title>/g) ?? []).length !== 1) fail(route, 'not exactly one <title>')
+    if ((html.match(/<title[\s>]/g) ?? []).length !== 1) fail(route, 'not exactly one <title>')
     if (!/<meta name="description" content="[^"]{20,}"/.test(html)) fail(route, 'no meta description')
     if (!/<h1[\s>]/.test(html)) fail(route, 'no <h1>')
-    if (!/<script type="module" src="\/assets\/main-[\w-]+\.js"/.test(html)) fail(route, 'no module script')
+    if (!/<script (async )?type="module" src="\/assets\/main-[\w-]+\.js"/.test(html)) fail(route, 'no module script')
     if (/(href|src)="https?:\/\/localhost/.test(html)) fail(route, 'a URL of the prerender server is left in it')
   }
   const server = await startPreview()
@@ -50,14 +51,21 @@ export async function verify({ log = console.log } = {}) {
       await b.addInitScript(() => {
         globalThis.__cls = 0
         new PerformanceObserver((l) => l.getEntries().forEach((e) => !e.hadRecentInput && (globalThis.__cls += e.value))).observe({ type: 'layout-shift', buffered: true })
+        // (resume keeps the server's nodes: what the browser removes from the body is recorded; a
+        // docs article's content is set again by its own innerHTML binding, and <Head> moves the head's)
+        globalThis.__removed = []
+        new MutationObserver((l) => l.forEach((m) => m.target.closest?.('head, article.prose') || m.removedNodes.forEach((n) => n.nodeType === 1 && globalThis.__removed.push(n.tagName)))).observe(document, { childList: true, subtree: true })
       })
       await b.goto(server.url + route, { waitUntil: 'networkidle' })
-      // the app has rendered when the static copy is gone: one header, one h1, one main
-      await b.waitForFunction(() => document.querySelectorAll('#app > header.top').length === 1 && document.querySelectorAll('h1').length === 1, null, { timeout: 10_000 }).catch(() => fail(route, 'with JavaScript: the static copy was not replaced by the app'))
+      // one copy of the page: one header, one h1
+      await b.waitForFunction(() => document.querySelectorAll('#app > header.top').length === 1 && document.querySelectorAll('h1').length === 1, null, { timeout: 10_000 }).catch(() => fail(route, 'with JavaScript: not one copy of the page'))
       const after = (await b.locator('h1').textContent())?.trim()
       if (after !== h1) fail(route, `the app's h1 ${JSON.stringify(after)} is not the prerendered ${JSON.stringify(h1)}`)
       const cls = await b.evaluate(() => globalThis.__cls)
       if (cls > 0.01) fail(route, `layout shift ${cls.toFixed(3)} while the app took over`)
+      // resumed, not rebuilt: the page's own elements are the server's
+      const removed = await b.evaluate(() => globalThis.__removed)
+      if (removed.length) fail(route, `the browser rebuilt the page (removed: ${removed.join(', ')})`)
       if (errors.length) fail(route, `console errors: ${errors.join('; ')}`)
       // the app is live: a sidebar link navigates without loading a page
       await b.evaluate(() => (globalThis.__same = true))
@@ -73,7 +81,7 @@ export async function verify({ log = console.log } = {}) {
     await browser.close()
     await server.close()
   }
-  log?.(`verify-prerender: ${results.length} routes ok (HTML without JavaScript; the app takes over with no layout shift, no errors; client-side navigation)`)
+  log?.(`verify-prerender: ${results.length} routes ok (HTML without JavaScript; resumed in place: no element rebuilt, no layout shift, no errors; client-side navigation)`)
   return results
 }
 

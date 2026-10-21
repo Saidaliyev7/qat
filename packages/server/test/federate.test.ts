@@ -157,7 +157,7 @@ describe('federation on the server', () => {
     expect(await handler(new Request('http://remote/qat.json'))).toBeNull()
     const res = await handler(new Request('http://remote/__qat/fragment?expose=./routes&path=/7', { headers: { 'qat-shell-env': JSON.stringify({ PUBLIC_API_URL: 'https://api.example' }) } }))
     const body = await res!.json()
-    expect(body).toMatchObject({ $schema: 'https://qat.dev/schemas/fragment.v1.json', version: 1, n: 1, l: { 0: ['Gold'] }, d: { 1: [{ id: '7' }] } })
+    expect(body).toMatchObject({ $schema: 'https://qat.dev/schema/fragment/v1.json', version: 1, n: 1, l: { 0: ['Gold'] }, d: { 1: [{ id: '7' }] } })
     // what the shell's <qat-outlet> holds: the page, its load settled, what the shell passed (ShellEnv)
     expect(body.html).toMatch(/^<p class="profile">.*Gold.*7.*https:\/\/api\.example.*<\/p>$/)
     expect((await handler(new Request('http://remote/__qat/fragment?expose=./nope')))!.status).toBe(404)

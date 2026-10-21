@@ -288,6 +288,8 @@ Every JSON file and `--json` output Qat writes starts with its schema and versio
 | `dist/env.json`, `csp.json`, `audit.json`, `core.json`, `manifest.json` | `qat compress` | `env`, `csp`, `audit`, `core`, `manifest` |
 | `dist/report.json`, `dist/proof.json` | `qat compress` | `report`, `proof` |
 | `dist/server/routes.json`, `dist/server/cache.json` | `qat compress` (server routes) | `routes`, `cache` |
+| `dist/static.json` | `qat compress --static` | `static` |
+| `GET /__qat/fragment` | a federation remote's server | `fragment` |
 | `qat check --json`, `check --unused --json`, `explain --json`, `env --json` | the CLI | `check`, `unused`, `explain`, `variables` |
 | `qat migrate --config … --json` | the CLI | `migrate-config` |
 | `dist/custom-elements.json` (`--lib`) | `qat compress --lib` | the standard [Custom Elements Manifest](https://github.com/webcomponents/custom-elements-manifest) (its own `$schema` and `schemaVersion`) |

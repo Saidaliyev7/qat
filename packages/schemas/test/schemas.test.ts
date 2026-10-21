@@ -51,6 +51,14 @@ const BODIES: Record<string, unknown> = {
     missing: { az: ['home.today'] },
   },
   messages: { locale: 'az', messages: { 'home.title': 'Xoş gəlmisiniz', 'home.count': 3 } },
+  static: {
+    adapter: 'static',
+    pages: [{ path: '/', file: 'index.html', status: 200 }, { path: '/blog/a', file: 'blog/a/index.html', status: 200 }, { path: '*', file: '404.html', status: 404 }],
+    skipped: [{ pattern: '/account', why: 'a guard runs before it' }],
+    shell: '200.html',
+    sitemap: 'sitemap.xml',
+  },
+  fragment: { html: '<p>Gold</p><!---->', n: 1, l: { 0: [['Gold']] }, d: { 'account:1': [{ id: '7' }] }, m: [['account:1', 'assets/detail-1.js']], css: ['assets/detail-1.css'] },
 }
 
 describe('the schemas', () => {
@@ -126,6 +134,17 @@ describe('the validator agrees with Ajv', () => {
   samples.push(['i18n', { ...i18n, missing: { az: [] } }])
   samples.push(['i18n', { ...i18n, routes: { '/': { 'not a locale': [] } } }])
   samples.push(['i18n', { ...i18n, chunks: { 'assets/a.js': { keys: 1.5, files: {} } } }])
+  const st = stamp('static', BODIES.static) as any
+  samples.push(['static', { ...st, adapter: 'vercel' }])
+  samples.push(['static', { ...st, pages: [{ path: 'blog', file: 'blog/index.html', status: 200 }] }])
+  samples.push(['static', { ...st, shell: null, sitemap: null }])
+  samples.push(['static', { ...st, skipped: [{ pattern: '/x' }] }])
+  const frag = stamp('fragment', BODIES.fragment) as any
+  samples.push(['fragment', stamp('fragment', { redirect: '/login' })])
+  samples.push(['fragment', { ...frag, redirect: '/login' }])
+  samples.push(['fragment', { ...frag, l: { a: [1] } }])
+  samples.push(['fragment', { ...frag, n: -1 }])
+  samples.push(['fragment', { ...frag, m: [['x']] }])
   const messages = stamp('messages', BODIES.messages) as any
   samples.push(['messages', { ...messages, locale: 'az_AZ' }])
   samples.push(['messages', { ...messages, messages: { nested: { key: 'x' } } }])
