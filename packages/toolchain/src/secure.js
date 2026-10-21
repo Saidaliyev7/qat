@@ -17,18 +17,28 @@ const digest = (/** @type {string} */ alg, /** @type {string | Buffer} */ data) 
  * SRI on the page's own references, and an integrity map for the other chunks (lazily imported).
  * @param {string} html
  * @param {string} outDir
- * @param {{ importMap?: boolean, imports?: Record<string, string> | null }} [options] `importMap` false for a
- *   federated shell (its import map is built at boot); `imports`, the chunks' stable URLs → their
- *   content-addressed files (they go into the same import map)
+ * @param {{ importMap?: boolean, imports?: Record<string, string> | null, known?: { get(k: string): any, set(k: string, v: any): any } }} [options]
+ *   `importMap` false for a federated shell (its import map is built at boot); `imports`, the
+ *   chunks' stable URLs → their content-addressed files (they go into the same import map);
+ *   `known`, hashes of content-addressed files already computed (by name)
  */
-export function addIntegrity(html, outDir, { importMap = true, imports = null } = {}) {
+export function addIntegrity(html, outDir, { importMap = true, imports = null, known } = {}) {
+  /** sha384 of a file, remembered by name when the name carries the content's hash */
+  const sri384 = (/** @type {string} */ path) => {
+    const named = known && /-[\w-]{8}\.js$/.test(path) ? 'sri:' + path.slice(path.lastIndexOf('/') + 1) : null
+    const hit = named && known?.get(named)
+    if (hit) return hit
+    const v = digest('sha384', readFileSync(path))
+    if (named) known?.set(named, v)
+    return v
+  }
   /** @type {Set<string>} */
   const referenced = new Set()
   const sri = (/** @type {string} */ url) => {
     const file = join(outDir, url.replace(/^\//, ''))
     if (!url.startsWith('/') || !existsSync(file)) return null
     referenced.add(url)
-    return digest('sha384', readFileSync(file))
+    return sri384(file)
   }
   html = html.replace(/<(script|link)\b([^>]*?)\s(src|href)="([^"]+)"([^>]*)>/g, (m, tag, a, attr, url, b) => {
     if (/\bintegrity=/.test(m) || (tag === 'link' && !/\brel="(stylesheet|modulepreload)"/.test(m))) return m
@@ -47,7 +57,7 @@ export function addIntegrity(html, outDir, { importMap = true, imports = null } 
       if (e.isDirectory()) walk(p)
       else if (e.name.endsWith('.js')) {
         const url = '/' + relative(outDir, p).split(sep).join('/')
-        if (!referenced.has(url)) integrity[url] = digest('sha384', readFileSync(p))
+        if (!referenced.has(url)) integrity[url] = sri384(p)
       }
     }
   }

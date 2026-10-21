@@ -16,7 +16,13 @@ import { dirname, join } from 'node:path'
 import { toURLPath } from '../paths.js'
 import { moduleLabel } from './graph.js'
 
-export const stableName = (/** @type {string} */ file) => file.replace(/-[\w-]{8}(\.js)$/, '$1')
+/** @type {Map<string, string>} */ const stable = new Map()
+/** a chunk's stable name (its import map key) from its file name: `tabs-Ab3dE9xY.js` → `tabs.js` */
+export const stableName = (/** @type {string} */ file) => {
+  let v = stable.get(file)
+  if (v === undefined) stable.set(file, (v = file.replace(/-[\w-]{8}(\.js)$/, '$1')))
+  return v
+}
 
 /** name@version of the package a module is in (the nearest package.json with a name), or null for the app */
 function dependencyOf(/** @type {string} */ root) {
@@ -62,7 +68,6 @@ function dependencyOf(/** @type {string} */ root) {
 export function makeReport(o) {
   const rel = moduleLabel(o.root)
   const dep = dependencyOf(o.root)
-  const byFile = new Map(o.chunks.map((c) => [c.fileName, c]))
   /** @type {any} */ const modules = {}
   if (o.plan)
     for (const c of o.chunks)
@@ -78,22 +83,33 @@ export function makeReport(o) {
   const chunks = o.chunks
     .map((c) => ({ name: stableName(c.fileName), file: 'assets/' + c.fileName, gzip: o.gzipOf(c.fileName), bytes: o.bytesOf(c.fileName), rule: ruleOf(c), modules: c.moduleIds.filter((id) => !id.startsWith('\0')).length }))
     .sort((a, b) => (a.name < b.name ? -1 : 1))
-  const routes = o.routes.map((r) => {
-    const mods = r.files.flatMap((f) => byFile.get(f)?.moduleIds ?? [])
-    const facts = mods.map((id) => o.facts.get(id)).filter(Boolean)
-    const uniq = (/** @type {string[]} */ a) => [...new Set(a)].sort()
-    return {
-      path: r.path,
-      chunks: r.files.map(stableName).sort(),
-      gzip: r.gzip,
-      budget: r.budget,
-      over: r.budget != null && r.gzip > r.budget,
-      units: o.units ? o.units(facts.flatMap((f) => /** @type {any} */ (f).findings)) : [],
-      dependencies: uniq(/** @type {string[]} */ (mods.map(dep).filter(Boolean))),
-      i18n: uniq(facts.flatMap((f) => /** @type {any} */ (f).i18n)),
-      env: uniq(facts.flatMap((f) => /** @type {any} */ (f).env)),
-    }
-  })
+  // (what each chunk holds, once: a route is the union of its chunks)
+  /** @type {Map<string, { units: Set<string>, deps: Set<string>, i18n: Set<string>, env: Set<string> }>} */ const per = new Map()
+  for (const c of o.chunks) {
+    const facts = c.moduleIds.map((id) => o.facts.get(id)).filter(Boolean)
+    per.set(c.fileName, {
+      units: new Set(o.units ? o.units(facts.flatMap((f) => /** @type {any} */ (f).findings)) : []),
+      deps: new Set(/** @type {string[]} */ (c.moduleIds.map(dep).filter(Boolean))),
+      i18n: new Set(facts.flatMap((f) => /** @type {any} */ (f).i18n)),
+      env: new Set(facts.flatMap((f) => /** @type {any} */ (f).env)),
+    })
+  }
+  const union = (/** @type {string[]} */ files, /** @type {'units' | 'deps' | 'i18n' | 'env'} */ k) => {
+    const out = new Set()
+    for (const f of files) for (const x of per.get(f)?.[k] ?? []) out.add(x)
+    return /** @type {string[]} */ ([...out].sort())
+  }
+  const routes = o.routes.map((r) => ({
+    path: r.path,
+    chunks: r.files.map(stableName).sort(),
+    gzip: r.gzip,
+    budget: r.budget,
+    over: r.budget != null && r.gzip > r.budget,
+    units: union(r.files, 'units'),
+    dependencies: union(r.files, 'deps'),
+    i18n: union(r.files, 'i18n'),
+    env: union(r.files, 'env'),
+  }))
   return {
     toolchain: o.version,
     totals: { js: chunks.reduce((n, c) => n + c.gzip, 0), css: o.css.reduce((n, c) => n + c.gzip, 0), chunks: chunks.length, routes: routes.length },

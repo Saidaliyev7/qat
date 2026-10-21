@@ -97,9 +97,10 @@ export function sizer(/** @type {Map<string, number>} */ cache = new Map()) {
 /**
  * The plugin that reads the graph when Rolldown's build phase ends and makes the plan, and the
  * code-splitting option that applies it. `state.plan` and `state.modules` are set for the caller.
- * @param {{ root: string, sizes?: Map<string, number>, small?: number, label?: (id: string) => string }} o
+ * @param {{ root: string, sizes?: Map<string, number>, small?: number, label?: (id: string) => string, cache?: { key: (...p: any[]) => string, get: (k: string) => any, set: (k: string, v: any) => void } }} o
+ *   `cache`: the incremental cache (a graph seen before gets its plan back)
  */
-export function chunking({ root, sizes = new Map(), small, label }) {
+export function chunking({ root, sizes = new Map(), small, label, cache }) {
   const pkgOf = packageOf(root)
   const size = sizer(sizes)
   /** @type {{ plan: import('./plan.js').Plan | null, modules: import('./plan.js').PlanModule[] }} */
@@ -124,9 +125,12 @@ export function chunking({ root, sizes = new Map(), small, label }) {
         })
       }
       state.modules = modules
-      const t = performance.now()
-      state.plan = plan(modules, { small, label })
-      if (process.env.QAT_DEBUG_PLAN) console.log(`plan: ${modules.length} modules in ${(performance.now() - t).toFixed(0)} ms`), (await import('node:fs')).writeFileSync(process.env.QAT_DEBUG_PLAN, JSON.stringify(modules))
+      // (the same graph as last time: the same plan, from the cache)
+      const key = cache?.key('plan', small ?? null, modules)
+      const hit = key ? cache?.get(key) : null
+      const made = hit ? { ...hit, nameOf: (/** @type {string} */ id) => hit.units[hit.placement.get(id)?.unit]?.name ?? null } : plan(modules, { small, label })
+      state.plan = made
+      if (key && !hit) cache?.set(key, { units: made.units, placement: made.placement, sets: new Map() })
     },
   }
   const codeSplitting = {

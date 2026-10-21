@@ -41,16 +41,25 @@ export function previousReport(outDir, compare, cacheDir) {
  *   gzipOf: (file: string) => number, plan: any, facts: Map<string, any>, cat: any,
  *   previous: { file: string, report: any } | null, failOn: string[],
  *   unitCost?: (unit: string) => Promise<number | null>,
+ *   known?: { get(k: string): any, set(k: string, v: any): any },
  * }} o
  */
 export async function regression(o) {
-  const cssGzip = (/** @type {string} */ name) => (existsSync(join(o.outDir, name)) ? gzipSync(readFileSync(join(o.outDir, name))).length : 0)
+  const byName = new Map(o.chunks.map((c) => [c.fileName, c]))
+  // (by name: a stylesheet's name carries its content's hash)
+  const cssGzip = (/** @type {string} */ name) => {
+    const hit = o.known?.get('gz:' + name)
+    if (hit !== undefined) return hit
+    const n = existsSync(join(o.outDir, name)) ? gzipSync(readFileSync(join(o.outDir, name))).length : 0
+    o.known?.set('gz:' + name, n)
+    return n
+  }
   const body = makeReport({
     root: o.root,
     version: VERSION,
     chunks: o.chunks,
     gzipOf: o.gzipOf,
-    bytesOf: (f) => Buffer.byteLength(o.chunks.find((c) => c.fileName === f)?.code ?? ''),
+    bytesOf: (f) => Buffer.byteLength(byName.get(f)?.code ?? ''),
     css: o.css.map((name) => ({ name, gzip: cssGzip(name) })),
     routes: o.routes,
     plan: o.plan,
@@ -68,13 +77,14 @@ export async function regression(o) {
   // (the bytes a unit adds, asked only for the units that entered some route)
   const prevUnits = new Set((o.previous.report.routes ?? []).flatMap((/** @type {any} */ r) => r.units ?? []))
   /** @type {Map<string, number | null>} */ const costs = new Map()
-  for (const r of report.routes) for (const u of r.units) if (!costs.has(u) && o.unitCost && (!prevUnits.has(u) || o.previous.report.routes?.some((/** @type {any} */ p) => p.path === r.path && !(p.units ?? []).includes(u)))) costs.set(u, await o.unitCost(u))
+  const before = new Map((o.previous.report.routes ?? []).map((/** @type {any} */ p) => [p.path, new Set(p.units ?? [])]))
+  for (const r of report.routes) for (const u of r.units) if (!costs.has(u) && o.unitCost && (!prevUnits.has(u) || before.get(r.path)?.has(u) === false)) costs.set(u, await o.unitCost(u))
   const diff = diffReports(o.previous.report, report, { unitCost: (u) => costs.get(u) ?? null })
   return { report, diff, failed: failures(diff, o.failOn), text: formatDiff(diff) }
 }
 
 /** dist/proof.json, the last file written (signed with `--sign <key>`) */
-export function writeProof(/** @type {string} */ outDir, /** @type {{ root: string, sign?: string | null }} */ o) {
+export function writeProof(/** @type {string} */ outDir, /** @type {{ root: string, sign?: string | null, known?: { get(k: string): any, set(k: string, v: any): any } }} */ o) {
   const proof = makeProof(outDir, o)
   writeFileSync(join(outDir, 'proof.json'), JSON.stringify(proof, null, 2) + '\n')
   return proof

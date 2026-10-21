@@ -13,7 +13,7 @@ import { relativeURL, toURLPath } from './paths.js'
 import { stamp } from '@qat/schemas'
 import { bootCode, bootHTML, buildShared, compressReact, federateBuilt, shellEnv, isShared, manifest as fedManifest, readFederation, remoteUses, scanShared, sharedPackages } from './federation.js'
 import { analysisText, catalogue, coreSize, decide, fullDefine, trimPlugins, usesFindings } from './units.js'
-import { chunking } from './bundle/graph.js'
+import { chunking, verify } from './bundle/graph.js'
 import { address, plain } from './bundle/address.js'
 import { outputs, writeBundle } from './bundle/output.js'
 import { incremental } from './bundle/incremental.js'
@@ -197,7 +197,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   }
   // exact per-route chunk sets (bundle/plan.js) and, outside a federation (whose import map is
   // built at boot), chunks addressed through the import map (bundle/address.js)
-  const chunker = chunking({ root, sizes: /** @type {any} */ (inc.sizes()) })
+  const chunker = chunking({ root, sizes: /** @type {any} */ (inc.sizes()), cache: inc.cache })
   const addressed = !fed
   const build = async (/** @type {Record<string, string>} */ flags) => {
     chunkCSS.clear()
@@ -222,7 +222,9 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     if (JSON.stringify(trim.define) !== JSON.stringify(reuse.define)) result = await build(trim.define)
   }
   if (cat && trim && !fed) inc.cache.trim = { version: cat.version, define: trim.define }
-  if (process.env.QAT_DEBUG_PLAN) console.log((await import('./bundle/graph.js')).verify(/** @type {any} */ (chunker.state.plan), /** @type {any} */ (result.output.filter((o) => o.type === 'chunk'))))
+  // (the chunks are the plan: any difference is said, never silent)
+  const unplanned = chunker.state.plan ? verify(chunker.state.plan, result.output.filter((o) => o.type === 'chunk')) : []
+  if (unplanned.length) log?.(`qat compress: Rolldown's chunks differ from the plan (bundle/plan.js):\n  ${unplanned.join('\n  ')}`)
   const importMap = addressed ? address(result.output).imports : null
   writeBundle(files, join(outDir, 'assets'), result.output)
 
@@ -282,7 +284,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     // SRI on what the page loads (and an integrity map for lazy chunks), the nonce placeholder on
     // inline scripts and styles, and the CSP that allows exactly those (D132)
     if (pwa) page = (await import('./pwa.js')).pwaPage(page) // (--pwa: the manifest link and the worker's registration)
-    const final = addIntegrity(addNonce(await user.html(page, '/')), outDir, { importMap: !boot, imports: importMap })
+    const final = addIntegrity(addNonce(await user.html(page, '/')), outDir, { importMap: !boot, imports: importMap, known: inc.cache.gzip })
     writeFileSync(join(outDir, 'index.html'), final)
     writeFileSync(join(outDir, 'csp.json'), JSON.stringify(cspOf(final, { remotes: boot ? Object.values(fed.remotes).map(String) : [] }), null, 2) + '\n')
   }
@@ -348,12 +350,13 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     cat: cat && trim ? cat : null,
     previous,
     failOn,
+    known: inc.cache.gzip,
     unitCost: cat && trim ? unitCoster(cat, { findings: () => inc.findings().findings, coreSize: inc.memoCore(coreSize), trim: trimNote ? null : trim, names: coreNames, memo: inc.cache.core }) : undefined,
   })
   // what this build did not write is removed; the cache keeps what it used; the proof comes last
   files.prune()
+  const proof = writeProof(outDir, { root, sign, known: inc.cache.gzip })
   inc.cache.save()
-  const proof = writeProof(outDir, { root, sign })
   const ms = performance.now() - t0
   log?.(`qat compress → ${relative(root, outDir) || '.'}/ in ${(ms / 1000).toFixed(2)} s: ${chunks.length} chunks, initial JS ${(report.initial / 1000).toFixed(2)} kB gzip${core ? `, core ${(core.gzip / 1000).toFixed(2)} kB of ${(core.full / 1000).toFixed(2)} kB` : ''}`)
   if (sw) log?.(`  --pwa: sw.js ${(sw.gzip / 1000).toFixed(2)} kB gzip, ${sw.precache.length} files precached, ${sw.routes} routes`)
@@ -394,8 +397,19 @@ function budgets(/** @type {any} */ report, /** @type {any[]} */ chunks, /** @ty
   const gz = new Map(report.chunks.map((/** @type {any} */ r) => [r.file, r.gzip]))
   const byFile = new Map(chunks.map((c) => [c.fileName, c]))
   const byModule = new Map(chunks.filter((c) => c.facadeModuleId).map((c) => [c.facadeModuleId, c]))
-  const closure = (/** @type {string[]} */ files, /** @type {Set<string>} */ out = new Set()) => {
-    for (const f of files) if (!out.has(f)) out.add(f), closure(byFile.get(f)?.imports ?? [], out)
+  /** @type {Map<string, Set<string>>} (each file's closure once: a thousand routes share most of theirs) */
+  const memo = new Map()
+  const one = (/** @type {string} */ f) => {
+    let s = memo.get(f)
+    if (!s) {
+      memo.set(f, (s = new Set([f])))
+      for (const i of byFile.get(f)?.imports ?? []) for (const x of one(i)) s.add(x)
+    }
+    return s
+  }
+  const closure = (/** @type {string[]} */ files) => {
+    const out = new Set()
+    for (const f of files) for (const x of one(f)) out.add(x)
     return out
   }
   const entry = chunks.filter((c) => c.isEntry && !c.facadeModuleId?.includes('routes.js')).map((c) => c.fileName)
