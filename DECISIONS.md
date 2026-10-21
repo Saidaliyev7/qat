@@ -2137,3 +2137,83 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
       no-JS POSTs are not answered on edge;
     - a federated shell gets no deploy step;
     - app plugins' emitted assets land in `dist/server` under node and edge.
+- **D185 — The compress core (§6.2.1): exact route sets, content addressing, incremental and
+  provable builds.**
+  - **Per-route sets** replace the shared-chunk heuristic. Modules are grouped by route-set
+    intersection; one under 3 kB minified is merged into its most common requester of the same
+    set; `page()`/`lazy()` targets stay separate. `--analyze` shows each route's set and the rule
+    that placed each module. A Playwright test checks that the network loads exactly a route's set
+    and that every chunk of it is preloaded.
+  - **Content addressing through the import map:** chunks import each other by module id, the map
+    names the hashed files, so an edit re-addresses only the chunks containing it. On the scale
+    app a returning visitor re-downloads after one edit:
+
+    | edit | before | after |
+    |---|---|---|
+    | a leaf component | 99.4 % | **0.11 %** (1 file, 1.4 kB) |
+    | the shared header | 99.4 % | **0.12 %** |
+    | a store | 99.4 % | **0.12 %** |
+
+    The price: `index.html` carries the map (81 kB gzip vs 61 kB), and total JS is +9 % (smaller
+    chunks compress less well).
+  - **Incremental `compress`:** a cache in `node_modules/.qat/compress`, keyed by content hash and
+    compiler version, safe to delete; `--no-cache` turns it off. On the scale app:
+
+    | build | time |
+    |---|---|
+    | clean | 3.17 s (3.06 s before 7b) |
+    | nothing changed | 0.63 s |
+    | one component changed | 0.69 s (0.57 s in a warm process) |
+
+    **The < 0.5 s target is missed.** The hot spot: Rolldown links and minifies all 1,106 chunks
+    again (about 0.29 s), and SRI, sizes, budgets, report.json and proof.json over 1,000 routes
+    take another about 0.28 s.
+  - **Deterministic output:** no timestamps, fixed order, content-only hashes, relative paths, and
+    server bundles without debug regions. `scripts/ci/deterministic.mjs` builds twice in two fresh
+    directories and diffs (empty), and CI does it on Linux and macOS and diffs across them.
+  - **`dist/proof.json`:** the commit, the toolchain versions, the lockfile hash and every file's
+    hash. `--sign key.pem` signs it with ed25519 (sign.js, D176); `qat verify` checks it.
+  - **`dist/report.json`:** per route its set, sizes, runtime units, dependencies, i18n keys and
+    env names. `--compare` (default: the last build's report) prints the diff, and
+    `qat compare a b [--markdown]` diffs two reports. `--fail-on size|deps|budget` sets the exit
+    code. A GitHub Action template posts the diff (template only).
+  - **The dev overlay** and `__qat.explain()` show the current route's production set and size,
+    updated on HMR.
+  - **`--stream`** is deferred: the adapters write a finished `dist/`, and nothing consumes chunks
+    route by route.
+  - **Merge fix:** with per-route sets an entry's static imports are separate chunks. Their CSS is
+    the first paint's, inlined into `index.html`; it had become a JS-loaded file.
+- **D186 — Delta navigation, SSR at scale, and the resume and SEO diagnostics (7b §8, §14, §15).**
+  - **Delta navigation:** after the first page, a link to another server-rendered page asks once
+    with `Accept: application/qat-delta`. The server sends the route data the browser lacks, the
+    loads of the part that renders anew, and that part's HTML when the layout changes. The browser
+    applies it through the claim pass, and the view transition still runs.
+    - `/users/1` → `/users/2` is about 260 B and touches only the changed texts and attributes.
+    - Pages that cannot render answer 204 and fall back to a client render; `keep` and
+      `speculate` pages never ask. A response with a per-user or uncached value is
+      `private, no-store`.
+    - **Packaging:** opt-in entries `@qat/resume/delta` (with resume 3,044 B) and the server-only
+      `@qat/server/delta`. The node handler is wrapped by `withDelta` and `withSeedCheck`.
+  - **The diagnostics:**
+    - `QX-RESUME-LARGE-SEED`: a route's serialized seeds over 50 kB; it suggests deferred
+      streaming, chunking or `cache: 'user'`.
+    - `QX-RESUME-STRUCTURE`: a `cache: 'user'` load drives a structural `{if}`/`{switch}`, which
+      must then render client-side.
+    - `QX-SEO-CLIENT-ONLY`: crawler-invisible client-only content on a server or static route; it
+      suggests server content or `stream: 'critical'`.
+    - **Fixed on the way:** a load settled between the markup and the state went into the seed
+      while the HTML showed its skeleton; it now streams.
+  - **SSR at scale** (103k-line app; Node 22; Chrome median of 3):
+
+    | metric | server | island | target |
+    |---|---|---|---|
+    | render, typical route, p50 / p95 | 13.1 / **26.4 ms** | 11.8 / **18.5 ms** | p95 < 50 ms ✔ |
+    | resume, largest route, one pass | 64 ms | 83 ms | |
+    | resume with `resume: ['.search']`, first pass | **19.5 ms** | **17.9 ms** | < 100 ms ✔ |
+    | first interactive element at 4× CPU, one pass / prioritized | 366 / 177 ms | 363 / 171 ms | |
+    | seed of the largest route, `/big` → after the warning's remedy | 200 kB → **9.7 kB** | same | ≤ 50 kB ✔ |
+    | memory per request, 100 concurrent | ~1.1 MB | ~1.35 MB | |
+
+    At 4× CPU the prioritized first pass waits for the route's 300-component module graph to
+    arrive and run. That is the hot spot; splitting the header into a lazy chunk would be the
+    remedy, not done.
