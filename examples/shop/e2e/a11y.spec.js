@@ -2,7 +2,7 @@
 // page's <Head> title is announced (a polite live region), focus moves to the page, and axe finds
 // no violations.
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test.js'
 
 const axe = async (page) => (await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(' ')}`)
 
