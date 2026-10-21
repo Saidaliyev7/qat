@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
 // Fix prompt B8: defer, transition, chunked.
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { computed, effect, list, root, signal, template } from '../src'
-import { chunked, defer, transition } from '../src/schedule'
+import { component, computed, effect, list, onCleanup, onMount, root, signal, template } from '../src'
+import { chunked, defer, hold, transition } from '../src/schedule'
 
 /** a controllable scheduler.postTask: tasks run only when the test says so */
 let tasks: (() => void)[] = []
@@ -93,5 +93,40 @@ describe('chunked', () => {
   it('a list no longer than one chunk is returned as is', () => {
     const xs = [1, 2]
     expect(chunked(xs, 10)).toBe(xs)
+  })
+})
+
+describe('hold (the detached build)', () => {
+  it('setup and bindings run now; mount hooks and effects wait for the commit, children first', () => {
+    const log: string[] = []
+    const n = signal(1)
+    const Child = () => (onMount(() => void log.push('child mount')), template('<i>c</i>')())
+    const Page = () => {
+      log.push('setup')
+      onMount(() => void log.push('page mount'))
+      effect(() => void log.push('effect ' + n()))
+      onCleanup(() => log.push('cleanup'))
+      const p = template('<p></p>')() as Element
+      p.append(component(Child, {}) as Node)
+      return p
+    }
+    let stop!: () => void
+    const [node, commit] = root((d) => ((stop = d), hold(() => component(Page, {}))))
+    expect(log).toEqual(['setup'])
+    expect((node as Element).outerHTML).toBe('<p><i>c</i></p>')
+    commit()
+    expect(log).toEqual(['setup', 'child mount', 'page mount', 'effect 1'])
+    n.set(2)
+    expect(log.at(-1)).toBe('effect 2')
+    stop()
+    expect(log.at(-1)).toBe('cleanup')
+  })
+  it('an abandoned build is disposed without its mount hooks or effects ever running', () => {
+    const log: string[] = []
+    root((d) => {
+      hold(() => component(() => (onMount(() => void log.push('mount')), effect(() => void log.push('effect')), onCleanup(() => log.push('cleanup')), template('<p></p>')()), {}))
+      d()
+    })
+    expect(log).toEqual(['cleanup'])
   })
 })
