@@ -43,6 +43,78 @@ export default function Signup() {
 - `f.valid`, `f.touched[name]`, `f.setError(name, message)` (server errors, cleared when the field
   is edited), `f.reset()`.
 
+## Progressive forms: they work without JavaScript
+
+On a server-rendered route (`page(p, { mode: 'server' })`, also `'static'` and `'island'`; see
+[server rendering](server.md)), the same `form(schema)` also works with JavaScript disabled, failed
+or still loading. You write nothing extra: no endpoint, no second schema, no server handler:
+
+```jsx
+// apply.qx (routes.js: '/apply': page('./pages/apply.qx', { mode: 'server' }))
+import { form } from '@qat/form'
+import { navigate } from '@qat/router'
+import { applications } from '../applications.js'
+
+export default function Apply() {
+  let f = form({
+    name: { required: true, minLength: 2, message: { valueMissing: 'Enter your full name' } },
+    age: { type: 'number', min: 18, required: true, message: { rangeUnderflow: 'You must be 18 or over' } },
+    consent: { type: 'checkbox', required: true, message: 'Confirm that the details are correct' },
+  })
+  const save = async (values) => {
+    const id = await applications.add(values)
+    navigate(`/apply/done?id=${id}`)
+  }
+  return (
+    <form novalidate on:submit={f.submit(save)}>
+      <label>Full name <input ref={f.field('name')} /></label>
+      {if (f.errors.name)}<p class="error">{f.errors.name}</p>{/if}
+      <label>Age <input ref={f.field('age')} /></label>
+      {if (f.errors.age)}<p class="error">{f.errors.age}</p>{/if}
+      <label><input ref={f.field('consent')} /> The details are correct</label>
+      {if (f.errors.consent)}<p class="error">{f.errors.consent}</p>{/if}
+      <button>Apply</button>
+    </form>
+  )
+}
+```
+
+- **The markup.** The server writes what the browser's own submit needs:
+  `method="post" action="/apply?qat-form=0"` on the `<form>` (the number is the form's position on
+  the page), and `name`, `type`, the schema's constraint attributes and the current value on each
+  field.
+- **Without JavaScript**, the browser posts the form to that URL. The server renders the page with
+  the posted values and validates them with the same schema: the browser's constraint-validation
+  rules (`required`, `type`, `pattern`, `minLength`, `min`/`max`/`step`, …) and your `validate`
+  functions.
+  - **Invalid:** the page comes back (status 422) with `f.errors` filled, the values as typed,
+    and `aria-invalid` on the fields. The messages are your schema's `message`s. Without one, the
+    server uses Chrome's English message, while the browser shows its own localized one; give
+    `message` for the same words on both sides.
+  - **Valid:** **your `f.submit(handler)` handler runs on the server.** `navigate(to)` in it is
+    the redirect (303), and `f.setError(name, message)` sends the page back with that error.
+    Without either, the answer is a 303 back to the page (POST/redirect/GET), so a reload never
+    submits twice. The handler gets the same plain values as in the browser: numbers for
+    `type: 'number'`, booleans for checkboxes.
+  - **A post from another site** (its `Origin` is not the page's) is refused with 403.
+- **With JavaScript**, the page resumes and the same nodes become the reactive form: errors as
+  the user types, focus on the first invalid field, and the handler runs in the browser with no
+  page load. What the user typed before the page resumed is kept. A submit made before then is
+  queued and replayed once the form has resumed.
+- **One handler, both sides.** The handler runs wherever the submit happens, so write it to run
+  in both places: call your API through a module (`applications.add`), as a route `load` does,
+  not `window` or `localStorage`. `navigate()` and `f.setError()` work in both places.
+
+**This is the default for public-sector forms** and for any form that must work for everyone:
+render its route on the server and the form needs no JavaScript, as progressive enhancement
+(the GOV.UK Service Manual's rule for public services) asks. The one exception is `@qat/form/offline`: it sends its
+submissions itself, so its route stays `'client'`.
+
+The validation rules are tested to agree with Chrome's own, row by row, from one table
+(`packages/server/test/form-validity.cases.js`). The server side is `@qat/server/form`: a server
+build includes it when the app depends on `@qat/form`, and the browser gets none of it. The form
+core grows by 65 B for it (1.21 kB).
+
 ## Offline forms
 
 `@qat/form/offline` is a `form(schema, options)` that sends itself. With `offline: true`, a
@@ -95,5 +167,5 @@ export default function Contact() {
   IndexedDB store (`idbQueue`) with any `{ add, all, delete }`, for tests.
 - Without `offline: true`, a network failure is `onFailed({ status: 0, … })`.
 
-The entry is separate: an app that does not import it pays nothing. The form core is 1.14 kB;
-`@qat/form/offline` adds about 0.95 kB.
+The entry is separate: an app that does not import it pays nothing. The form core is 1.21 kB;
+`@qat/form/offline` adds about 0.94 kB.

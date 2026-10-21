@@ -2,7 +2,7 @@
   "name": "ssr",
   "private": true,
   "type": "module",
-  "description": "Render modes in a browser (Phase 7a): prioritized resume on a throttled CPU, Declarative Shadow DOM claimed on upgrade, streamed data, server nodes kept.",
+  "description": "Render modes in a browser (Phase 7a): prioritized resume on a throttled CPU, Declarative Shadow DOM claimed on upgrade, streamed data, server nodes kept, a progressive form that works without JavaScript.",
   "scripts": {
     "dev": "qat dev",
     "e2e": "playwright test"
@@ -11,7 +11,8 @@
     "qat": "workspace:*",
     "@qat/router": "workspace:*",
     "@qat/load": "workspace:*",
-    "@qat/head": "workspace:*"
+    "@qat/head": "workspace:*",
+    "@qat/form": "workspace:*"
   },
   "devDependencies": {
     "@qat/toolchain": "workspace:*",

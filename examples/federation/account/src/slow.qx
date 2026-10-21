@@ -1,0 +1,8 @@
+export default function Slow({ data }: { data: { note: string } }) {
+  return (
+    <section class="slow">
+      <h1>Statements</h1>
+      <p class="note">{data.note}</p>
+    </section>
+  )
+}

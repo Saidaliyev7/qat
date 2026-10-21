@@ -1,0 +1,21 @@
+// Where the permit form's handler navigates: the application it filed, by reference number.
+import { Head } from '@qat/head'
+
+export default function Applied(props: { data: { name: string; permit: string; age: number } | null }) {
+  return (
+    <main>
+      <Head><title>Application received</title></Head>
+      {if (props.data)}
+        <h1>Application received</h1>
+        <p class="receipt">Thank you, {props.data.name}: your {props.data.permit} permit application (age {props.data.age}) is filed.</p>
+      {else}
+        <h1>No such application</h1>
+      {/if}
+      <p><a href="/apply">Apply again</a></p>
+    </main>
+  )
+}
+
+<style>
+  .receipt { font-weight: 600; }
+</style>

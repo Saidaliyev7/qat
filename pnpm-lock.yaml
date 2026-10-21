@@ -223,6 +223,12 @@ importers:
 
   examples/federation/account:
     dependencies:
+      '@qat/load':
+        specifier: workspace:*
+        version: link:../../../packages/load
+      '@qat/resume':
+        specifier: workspace:*
+        version: link:../../../packages/resume
       '@qat/router':
         specifier: workspace:*
         version: link:../../../packages/router
@@ -282,6 +288,9 @@ importers:
       '@qat/federate':
         specifier: workspace:*
         version: link:../../../packages/federate
+      '@qat/resume':
+        specifier: workspace:*
+        version: link:../../../packages/resume
       '@qat/router':
         specifier: workspace:*
         version: link:../../../packages/router
@@ -304,6 +313,12 @@ importers:
       '@qat/federate':
         specifier: workspace:*
         version: link:../../../packages/federate
+      '@qat/load':
+        specifier: workspace:*
+        version: link:../../../packages/load
+      '@qat/resume':
+        specifier: workspace:*
+        version: link:../../../packages/resume
       '@qat/router':
         specifier: workspace:*
         version: link:../../../packages/router
@@ -470,6 +485,9 @@ importers:
 
   examples/ssr:
     dependencies:
+      '@qat/form':
+        specifier: workspace:*
+        version: link:../../packages/form
       '@qat/head':
         specifier: workspace:*
         version: link:../../packages/head
@@ -742,6 +760,9 @@ importers:
       '@qat/compiler':
         specifier: workspace:*
         version: link:../compiler
+      '@qat/form':
+        specifier: workspace:*
+        version: link:../form
       '@qat/head':
         specifier: workspace:*
         version: link:../head

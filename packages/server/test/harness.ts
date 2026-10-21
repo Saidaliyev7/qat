@@ -20,6 +20,7 @@ export const SERVER_ALIASES: Record<string, string> = {
   'qat/element': dist('element.js'),
   'qat/style': dist('stubs.js'),
   'qat/portal': dist('stubs.js'),
+  '@qat/federate': dist('federate.js'),
 }
 
 let n = 0

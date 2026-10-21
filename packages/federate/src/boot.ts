@@ -26,7 +26,17 @@ export interface Shared {
 }
 
 export interface Expose {
-  file: string
+  /** the module (a framework remote's component, or a Qat remote's client entry when there is no `client`) */
+  file?: string
+  /**
+   * A Qat remote with server rendering (additions §6.2.0): its client entry, its server entry (an
+   * ES module the shell's server imports, its qat/@qat imports bare), the path of its own
+   * fragment endpoint, and its route modules by loader number (`'payments:0'`).
+   */
+  client?: string
+  server?: string
+  fragment?: string
+  modules?: Record<string, { file: string; imports?: string[]; css?: string[] }>
   /** a framework remote's component: its props (properties, kebab-case attributes) and events */
   props?: string[]
   events?: string[]
@@ -130,7 +140,7 @@ const newer = (a: string, b: string) => {
   return false
 }
 const forced = (name: string) => name === 'qat' || name.startsWith('qat/') || name.startsWith('@qat/')
-const exposeFile = (e: string | Expose) => (typeof e === 'string' ? e : e.file)
+const exposeFile = (e: string | Expose) => (typeof e === 'string' ? e : (e.file ?? e.client)!)
 
 /**
  * The import map for a shell and its remotes (pure: what `federate()` injects).
@@ -244,6 +254,8 @@ export async function federate(options: FederateOptions): Promise<{ remotes: Rec
   await Promise.all(
     Object.entries(urls).map(async ([name, href]) => {
       const url = new URL(href, location.href).href
+      // (in the configured order, whichever answers first: messages name the remotes in that order)
+      remotes[name] = 0 as any
       try {
         const r = await fetch(url)
         if (!r.ok) throw Error(`${url}: ${r.status}`)

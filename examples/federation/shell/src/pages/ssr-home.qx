@@ -1,0 +1,17 @@
+// The server-rendered home: a shell page, and a React remote's widget, which only the browser
+// renders (a framework remote is client-only: its Custom Element upgrades after boot).
+export default function SsrHome() {
+  let stars = state(4)
+  return (
+    <section class="home">
+      <h1>Home (server-rendered)</h1>
+      <widgets-rating value={stars} max={5} on:rate={(e) => (stars = e.detail)} />
+      <p class="stars">Rated {stars} of 5</p>
+    </section>
+  )
+}
+
+<style>
+.home { padding: 1rem 0; }
+.stars { color: #555; }
+</style>

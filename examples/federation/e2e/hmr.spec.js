@@ -80,7 +80,7 @@ test('add an expose to the remote: a full reload, and the overlay says why', asy
   await openPay(page)
   await page.waitForLoadState('networkidle')
   const reloaded = page.waitForEvent('load')
-  edit('payments/qat.federate.js', (s) => s.replace("exposes: { './routes': './src/routes.js' }", "exposes: { './routes': './src/routes.js', './receipt': './src/pages/receipt.qx' }"))
+  edit('payments/qat.federate.js', (s) => s.replace("exposes: { './routes': { client: './src/routes.js', server: './src/routes.js' } }", "exposes: { './routes': { client: './src/routes.js', server: './src/routes.js' }, './receipt': './src/pages/receipt.qx' }"))
   await reloaded
   const overlay = page.locator('qat-overlay')
   await expect(overlay).toBeAttached()
