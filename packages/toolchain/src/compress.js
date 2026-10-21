@@ -12,6 +12,10 @@ import { addIntegrity, addNonce, auditOf, cspOf } from './secure.js'
 import { relativeURL, toURLPath } from './paths.js'
 import { bootCode, bootHTML, buildShared, compressReact, federateBuilt, shellEnv, isShared, manifest as fedManifest, readFederation, remoteUses, scanShared, sharedPackages } from './federation.js'
 import { analysisText, catalogue, coreSize, decide, fullDefine, trimPlugins, usesFindings } from './units.js'
+import { chunking } from './bundle/graph.js'
+import { address, plain } from './bundle/address.js'
+import { outputs, writeBundle } from './bundle/output.js'
+import { incremental } from './bundle/incremental.js'
 
 const hash8 = (/** @type {any} */ s) => createHash('sha256').update(s).digest('base64url').slice(0, 8)
 const ASSET = /\.(svg|png|jpe?g|gif|webp|avif|woff2?|ttf|ico|txt)$/
@@ -27,14 +31,16 @@ function htmlEntries(/** @type {string} */ html) {
  * @param {import('./types').CompressOptions} [options]
  * @returns {Promise<import('./types').CompressResult>}
  */
-export async function compress({ root = process.cwd(), out = 'dist', mode = 'production', sourcemap = false, analyze = false, fullCore = false, pwa = false, log = console.log } = {}) {
+export async function compress({ root = process.cwd(), out = 'dist', mode = 'production', sourcemap = false, analyze = false, fullCore = false, pwa = false, cache: useCache = true, compare, failOn = [], sign = null, log = console.log } = {}) {
   const t0 = performance.now()
   root = resolve(root)
   const outDir = resolve(root, out)
+  // the incremental cache (node_modules/.qat/compress; --no-cache reads none of it)
+  const inc = incremental(root, { read: useCache })
   const env = loadEnv(root, mode, { command: 'build' })
   const { compile, compileRoutes, checkEnv } = await import('@qat/compiler')
   const { css: processCSS, finish: finish0, preprocessStyle: preprocess } = await import('./css.js')
-  const finishCSS = (/** @type {string} */ text) => finish0(text, root)
+  const finishCSS = inc.memoCSS((/** @type {string} */ text) => finish0(text, root))
   const { createPlugins } = await import('./plugins.js')
   const user = await createPlugins(root, { command: 'build', mode, env: env.client })
   // federation (qat.federate.js): exposes are entries too; shared packages stay imports (built apart)
@@ -83,7 +89,9 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       if (/\.(qx|tsx|jsx)$/.test(file) || /\.qx\.(ts|js)$/.test(file)) {
         // (compiled once: the core-trimming scan pass and the build share it)
         /** @type {import('@qat/compiler').CompileResult} */
-        const r = compiled.get(file) ?? compile(await preprocessStyle(code, file), { filename: file, env: env.names, extractCss: true, resume: resumable })
+        // (and kept across builds: the incremental cache, keyed by the source)
+        const pre = compiled.has(file) ? '' : await preprocessStyle(code, file)
+        const r = compiled.get(file) ?? inc.compile('qx', file, pre, { env: env.names, resume: resumable }, () => compile(pre, { filename: file, env: env.names, extractCss: true, resume: resumable }))
         compiled.set(file, r)
         const bad = r.diagnostics.filter((d) => d.severity === 'error')
         if (bad.length) return fail(file, bad), 'export {}'
@@ -92,7 +100,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       } else if (/(^|[\\/])routes\.js$/.test(file)) {
         const bad = checkEnv(code, file, env.names)
         if (bad.length) return fail(file, bad), 'export {}'
-        const compiled = compileRoutes(code, { filename: file, resume: !!resumable })
+        const compiled = inc.compile('routes', file, code, { resume: !!resumable }, () => compileRoutes(code, { filename: file, resume: !!resumable }))
         routeTables.push({ file, routes: compiled.routes, loaders: compiled.loaders })
         code = compiled.code
       } else if (/\.(m?js|ts)$/.test(file) && !file.includes('node_modules')) {
@@ -128,7 +136,8 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
 
   const preprocessStyle = (/** @type {string} */ code, /** @type {string} */ file) => preprocess(code, file, { root, build: true, plugins: user })
 
-  rmSync(outDir, { recursive: true, force: true })
+  // (dist/ is updated in place: unchanged files stay, what this build does not produce goes)
+  const files = outputs(outDir, { clean: !useCache })
   const { rolldown } = await import('rolldown')
   // build-time values inlined; runtime ones (and the whole object) read from the page (#qat-env)
   /** @type {Record<string, string>} */
@@ -155,14 +164,19 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   /** @type {string | undefined} */
   let trimNote
   const units = cat ? trimPlugins(cat, root, compiled) : null
-  if (cat && units) {
-    const probe = await rolldown(options([units.resolve, qat, units.scan]))
+  // (each module's findings, env names and i18n keys: units.js's reader, cached per module)
+  const facts = inc.plugin(cat, compiled)
+  // the last build's trim, when nothing says it cannot hold: the scan pass is skipped, and the
+  // build below checks it against this build's findings (a mismatch builds again)
+  const reuse = cat && units && !fed && inc.cache.trim?.version === cat.version ? inc.cache.trim : null
+  if (cat && units && !reuse) {
+    const probe = await rolldown(options([units.resolve, qat, facts]))
     await probe.generate({ format: 'esm' })
     await probe.close()
     if (errors.length) throw new Error('qat compress: \n' + errors.join('\n'))
     chunkCSS.clear()
     routeTables.length = 0
-    const findings = [...units.findings]
+    const findings = inc.findings().findings
     if (fed && shared.length) findings.push(...(await scanShared(root, shared, cat)))
     if (fed && html && Object.keys(fed.remotes).length) {
       const r = await remoteUses(fed.remotes)
@@ -173,28 +187,42 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     // a remote (no page of its own) builds its shared copy full: whichever party's copy the boot picks serves everyone
     if (trimNote || (fed && !html)) trimNote ??= 'a remote shares the full core (its qat.json declares what it uses)'
   }
-  const bundle = await rolldown(options([...(units ? [units.resolve] : []), qat], trim && !trimNote ? trim.define : cat ? fullDefine(cat) : {}))
-  if (errors.length) throw new Error('qat compress: \n' + errors.join('\n'))
-  const result = await bundle.write({
-    dir: join(outDir, 'assets'),
-    format: 'esm',
-    minify: true,
-    sourcemap: sourcemap === 'hidden' ? 'hidden' : !!sourcemap,
-    entryFileNames: '[name]-[hash].js',
-    chunkFileNames: '[name]-[hash].js',
-    assetFileNames: '[name]-[hash][extname]',
-    // (an opt-in entry stays with the routes that import it: @qat/form/offline is not every route's)
-    codeSplitting: { groups: [{ name: 'qat', test: /^(?!.*[\\/]form[\\/]dist[\\/]offline\.js$).*(?:[\\/]node_modules[\\/](qat|@qat)[\\/]|[\\/]packages[\\/](qat|router|store|load|form|head|resume)[\\/])/ }] },
-  })
-  await bundle.close()
-  if (errors.length) throw new Error('qat compress: \n' + errors.join('\n'))
+  // exact per-route chunk sets (bundle/plan.js) and, outside a federation (whose import map is
+  // built at boot), chunks addressed through the import map (bundle/address.js)
+  const chunker = chunking({ root, sizes: /** @type {any} */ (inc.sizes()) })
+  const addressed = !fed
+  const build = async (/** @type {Record<string, string>} */ flags) => {
+    chunkCSS.clear()
+    routeTables.length = 0
+    const bundle = await rolldown(options([...(units ? [units.resolve] : []), qat, facts, chunker.plugin], flags))
+    const output = await bundle.generate({
+      format: 'esm',
+      minify: true,
+      sourcemap: sourcemap === 'hidden' ? 'hidden' : !!sourcemap,
+      entryFileNames: addressed ? '[name].js' : '[name]-[hash].js',
+      chunkFileNames: addressed ? '[name].js' : '[name]-[hash].js',
+      assetFileNames: '[name]-[hash][extname]',
+      codeSplitting: chunker.codeSplitting,
+    })
+    await bundle.close()
+    if (errors.length) throw new Error('qat compress: \n' + errors.join('\n'))
+    return { output: plain(output.output) }
+  }
+  let result = await build(reuse ? reuse.define : trim && !trimNote ? trim.define : cat ? fullDefine(cat) : {})
+  if (reuse && cat) {
+    trim = decide(cat, inc.findings().findings)
+    if (JSON.stringify(trim.define) !== JSON.stringify(reuse.define)) result = await build(trim.define)
+  }
+  if (cat && trim && !fed) inc.cache.trim = { version: cat.version, define: trim.define }
+  if (process.env.QAT_DEBUG_PLAN) console.log((await import('./bundle/graph.js')).verify(/** @type {any} */ (chunker.state.plan), /** @type {any} */ (result.output.filter((o) => o.type === 'chunk'))))
+  const importMap = addressed ? address(result.output).imports : null
+  writeBundle(files, join(outDir, 'assets'), result.output)
 
   const chunks = result.output.filter((o) => o.type === 'chunk')
   // (an entry chunk's CSS is inlined into index.html, not written)
-  for (const { name, css } of [...chunkCSS.values()].filter((c) => !c.entry)) {
-    mkdirSync(dirname(join(outDir, name)), { recursive: true })
-    writeFileSync(join(outDir, name), await finishCSS(css))
-  }
+  for (const { name, css } of [...chunkCSS.values()].filter((c) => !c.entry)) files.write(join(outDir, name), await finishCSS(css))
+  // (what an earlier build left in assets/ goes before the integrity map lists the files)
+  files.prune(join(outDir, 'assets'))
 
   // federation: the shared packages, built once; qat.json
   // (whenever the shared packages were left out of the bundle, the page needs the import map the
@@ -245,7 +273,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     // SRI on what the page loads (and an integrity map for lazy chunks), the nonce placeholder on
     // inline scripts and styles, and the CSP that allows exactly those (D132)
     if (pwa) page = (await import('./pwa.js')).pwaPage(page) // (--pwa: the manifest link and the worker's registration)
-    const final = addIntegrity(addNonce(await user.html(page, '/')), outDir, { importMap: !boot })
+    const final = addIntegrity(addNonce(await user.html(page, '/')), outDir, { importMap: !boot, imports: importMap })
     writeFileSync(join(outDir, 'index.html'), final)
     writeFileSync(join(outDir, 'csp.json'), JSON.stringify(cspOf(final, { remotes: boot ? Object.values(fed.remotes).map(String) : [] }), null, 2) + '\n')
   }
@@ -284,14 +312,19 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   /** @type {any} */
   let core = null
   if (cat && trim) {
-    const names = fed ? null : units?.names.has('*') ? null : [...(units?.names ?? [])].filter((n) => cat.names.includes(n))
+    const imported = inc.findings().names
+    const names = fed ? null : imported.has('*') ? null : [...imported].filter((n) => cat.names.includes(n))
     const applied = trimNote ? null : trim
-    core = { units: [...trim.kept.keys()], removed: applied ? applied.removed : [], events: applied ? applied.events : null, uses: trim.uses, gzip: await coreSize(cat, applied, names), full: await coreSize(cat, null, null), note: trimNote ?? null }
+    const size = inc.memoCore(coreSize)
+    core = { units: [...trim.kept.keys()], removed: applied ? applied.removed : [], events: applied ? applied.events : null, uses: trim.uses, gzip: await size(cat, applied, names), full: await size(cat, null, null), note: trimNote ?? null }
     // (what was kept and why: the input of a later report diff, and what tests read)
     writeFileSync(join(outDir, 'core.json'), JSON.stringify({ ...core, why: Object.fromEntries([...trim.kept].map(([u, fs]) => [u, fs.slice(0, 3).map((f) => ({ ...f.at, syntax: f.syntax }))])) }, null, 2) + '\n')
   }
   // --pwa: the service worker (route-aware precache), app.webmanifest, offline.html
   const sw = pwa && html ? (await import('./pwa.js')).writePWA({ root, outDir, routes: routeSizes, manifest }) : null
+  // what this build did not write is removed; the cache keeps what it used
+  files.prune()
+  inc.cache.save()
   const ms = performance.now() - t0
   log?.(`qat compress → ${relative(root, outDir) || '.'}/ in ${(ms / 1000).toFixed(2)} s: ${chunks.length} chunks, initial JS ${(report.initial / 1000).toFixed(2)} kB gzip${core ? `, core ${(core.gzip / 1000).toFixed(2)} kB of ${(core.full / 1000).toFixed(2)} kB` : ''}`)
   if (sw) log?.(`  --pwa: sw.js ${(sw.gzip / 1000).toFixed(2)} kB gzip, ${sw.precache.length} files precached, ${sw.routes} routes`)

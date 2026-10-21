@@ -1,0 +1,125 @@
+// The module graph of a `qat compress` build, read from Rolldown when its build phase ends, and the
+// chunk plan made from it (plan.js) handed to Rolldown's code splitting: every module gets the
+// chunk the plan names (`null` leaves a root's own modules with the root).
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { toURLPath } from '../paths.js'
+import { plan } from './plan.js'
+
+/** the package a module belongs to (the nearest package.json's name; null for the app's own files) */
+export function packageOf(/** @type {string} */ root) {
+  /** @type {Map<string, string | null>} */ const byDir = new Map()
+  const rootDir = toURLPath(root)
+  const of = (/** @type {string} */ dir) => {
+    if (byDir.has(dir)) return /** @type {string | null} */ (byDir.get(dir))
+    let name = null
+    if (dir === rootDir || dirname(dir) === dir) name = null
+    else if (existsSync(join(dir, 'package.json'))) {
+      try {
+        name = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).name ?? null
+      } catch {}
+      // (a package.json without a name, as some subfolders have, does not end the walk)
+      if (!name) name = of(dirname(dir))
+    } else name = of(dirname(dir))
+    byDir.set(dir, name)
+    return name
+  }
+  return (/** @type {string} */ id) => {
+    if (id.startsWith('\0') || !/^([a-zA-Z]:)?[\\/]/.test(id)) return null
+    const file = toURLPath(id.split('?')[0])
+    // (an app's own files under root are not a package, even with a nested package.json)
+    if (!file.includes('/node_modules/') && file.startsWith(rootDir + '/')) return null
+    return of(dirname(file))
+  }
+}
+
+/** qat and the @qat/* packages are one package for chunking: they are released and cached together */
+export const vendorKey = (/** @type {string | null} */ pkg) => (pkg && (pkg === 'qat' || pkg.startsWith('@qat/')) ? 'qat' : pkg)
+
+/**
+ * Minified size of one module's code, alone (before tree shaking): what the 3 kB rule compares.
+ * Cached by content (the incremental cache keeps it across builds).
+ */
+export function sizer(/** @type {Map<string, number>} */ cache = new Map()) {
+  /** @type {any} */ let utils
+  return async (/** @type {string} */ id, /** @type {string} */ code) => {
+    const key = createHash('sha1').update(code).digest('base64url')
+    const hit = cache.get(key)
+    if (hit !== undefined) return hit
+    utils ??= await import('rolldown/utils')
+    let n
+    try {
+      let js = code
+      if (/\.(m|c)?tsx?$/.test(id.split('?')[0])) js = utils.transformSync(id.split('?')[0], code).code
+      n = utils.minifySync('m.js', js, { compress: true, mangle: true }).code.length
+    } catch {
+      n = code.length
+    }
+    cache.set(key, n)
+    return n
+  }
+}
+
+/**
+ * The plugin that reads the graph when Rolldown's build phase ends and makes the plan, and the
+ * code-splitting option that applies it. `state.plan` and `state.modules` are set for the caller.
+ * @param {{ root: string, sizes?: Map<string, number>, small?: number, label?: (id: string) => string }} o
+ */
+export function chunking({ root, sizes = new Map(), small, label }) {
+  const pkgOf = packageOf(root)
+  const size = sizer(sizes)
+  /** @type {{ plan: import('./plan.js').Plan | null, modules: import('./plan.js').PlanModule[] }} */
+  const state = { plan: null, modules: [] }
+  const plugin = {
+    name: 'qat:chunks',
+    /** @this {any} */
+    async buildEnd(/** @type {any} */ error) {
+      if (error) return
+      /** @type {import('./plan.js').PlanModule[]} */ const modules = []
+      for (const id of [...this.getModuleIds()].sort()) {
+        const info = this.getModuleInfo(id)
+        if (!info || info.isExternal || id.startsWith('\0')) continue
+        modules.push({
+          id,
+          size: info.code == null ? 0 : await size(id, info.code),
+          imports: info.importedIds.filter((/** @type {string} */ i) => !i.startsWith('\0')),
+          dynamicImports: info.dynamicallyImportedIds.filter((/** @type {string} */ i) => !i.startsWith('\0')),
+          entry: info.isEntry,
+          pkg: vendorKey(pkgOf(id)),
+          package: pkgOf(id),
+        })
+      }
+      state.modules = modules
+      state.plan = plan(modules, { small, label })
+    },
+  }
+  const codeSplitting = {
+    includeDependenciesRecursively: false,
+    groups: [{ name: (/** @type {string} */ id) => state.plan?.nameOf(id) ?? null }],
+  }
+  return { state, plugin, codeSplitting }
+}
+
+/**
+ * Did Rolldown place every module as planned? Each unit is one chunk and each chunk one unit;
+ * the result lists the exceptions (an empty list: the chunks are the plan).
+ * @param {import('./plan.js').Plan} p
+ * @param {{ fileName: string, moduleIds: string[] }[]} chunks
+ */
+export function verify(p, chunks) {
+  /** @type {Map<number, Set<string>>} */ const where = new Map()
+  /** @type {string[]} */ const problems = []
+  for (const c of chunks) {
+    const units = new Set()
+    for (const id of c.moduleIds) {
+      const at = p.placement.get(id)
+      if (!at) continue
+      units.add(at.unit)
+      where.set(at.unit, (where.get(at.unit) ?? new Set()).add(c.fileName))
+    }
+    if (units.size > 1) problems.push(`${c.fileName} holds ${units.size} planned chunks: ${[...units].map((u) => p.units[u].name ?? p.units[u].root).join(', ')}`)
+  }
+  for (const [u, files] of where) if (files.size > 1) problems.push(`${p.units[u].name ?? p.units[u].root} is split over ${[...files].join(', ')}`)
+  return problems
+}

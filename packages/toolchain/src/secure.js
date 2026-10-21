@@ -16,9 +16,11 @@ const digest = (/** @type {string} */ alg, /** @type {string | Buffer} */ data) 
  * SRI on the page's own references, and an integrity map for the other chunks (lazily imported).
  * @param {string} html
  * @param {string} outDir
- * @param {{ importMap?: boolean }} [options] false for a federated shell (its import map is built at boot)
+ * @param {{ importMap?: boolean, imports?: Record<string, string> | null }} [options] `importMap` false for a
+ *   federated shell (its import map is built at boot); `imports`, the chunks' stable URLs → their
+ *   content-addressed files (they go into the same import map)
  */
-export function addIntegrity(html, outDir, { importMap = true } = {}) {
+export function addIntegrity(html, outDir, { importMap = true, imports = null } = {}) {
   /** @type {Set<string>} */
   const referenced = new Set()
   const sri = (/** @type {string} */ url) => {
@@ -49,10 +51,10 @@ export function addIntegrity(html, outDir, { importMap = true } = {}) {
     }
   }
   if (existsSync(assets)) walk(assets)
-  if (!Object.keys(integrity).length) return html
+  if (!Object.keys(integrity).length && !imports) return html
   // (before any module script: an import map after one would be ignored; after <meta charset>,
   // which must come within the first 1024 bytes)
-  const map = `<script type="importmap">${JSON.stringify({ integrity })}</script>`
+  const map = `<script type="importmap">${JSON.stringify(imports ? { imports, integrity } : { integrity })}</script>`
   const charset = /<head[^>]*>\s*<meta\s+charset=["']?[\w-]+["']?\s*\/?>/i
   if (charset.test(html)) return html.replace(charset, (h) => h + map)
   return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (h) => h + map) : map + html
