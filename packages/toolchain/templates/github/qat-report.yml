@@ -1,0 +1,55 @@
+# The build regression gate as a pull-request comment (Qat, additions §6.2.1). A template: copy it
+# to .github/workflows/qat-report.yml in your app's repository. No configuration: it builds the
+# pull request's base and its head with `qat compress`, compares their report.json and posts the
+# diff — size per route, runtime units a change brings in ("this change brings `portal` into 12
+# routes, +80 B each"), new dependencies, budgets crossed, i18n keys lost — as one comment, updated
+# on each push. `--fail-on` makes the job fail too (remove it to only comment).
+#
+# Assumes the app is at the repository's root (APP below otherwise) and pnpm (npm and yarn work
+# the same: `npx qat …`).
+name: qat report
+on:
+  pull_request:
+permissions:
+  contents: read
+  pull-requests: write
+env:
+  APP: .
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # the base: its report.json
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec qat compress "$APP" --no-cache --out "$RUNNER_TEMP/base"
+      # the head: built and compared with the base
+      - uses: actions/checkout@v4
+        with:
+          clean: false
+      - run: pnpm install --frozen-lockfile
+      - id: compress
+        run: pnpm exec qat compress "$APP" --no-cache --compare "$RUNNER_TEMP/base/report.json" --fail-on budget
+      - if: always() && steps.compress.outcome != 'skipped'
+        run: pnpm exec qat compare "$RUNNER_TEMP/base/report.json" "$APP/dist/report.json" --markdown > "$RUNNER_TEMP/qat-report.md"
+      # one comment per pull request, replaced on each push
+      - if: always() && steps.compress.outcome != 'skipped'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('node:fs')
+            const body = '<!-- qat-report -->\n' + fs.readFileSync(process.env.RUNNER_TEMP + '/qat-report.md', 'utf8')
+            const { owner, repo } = context.repo
+            const issue_number = context.payload.pull_request.number
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number })
+            const mine = comments.find((c) => c.body?.startsWith('<!-- qat-report -->'))
+            if (mine) await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body })
+            else await github.rest.issues.createComment({ owner, repo, issue_number, body })

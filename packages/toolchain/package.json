@@ -15,6 +15,7 @@
     "dist",
     "docs",
     "src",
+    "templates",
     "LICENSE"
   ],
   "scripts": {
