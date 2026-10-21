@@ -1,6 +1,6 @@
 // Every emitted file validates (Phase 7b, @qat/schemas): the shop (client, server and static
-// modes), the SSR example, the federation example (Qat, React and Angular remotes and the shell)
-// and the docs site are built, and every JSON file in their outputs is either Qat's — then it
+// modes), the SSR example, the federation example (Qat, React and Angular remotes and the shell),
+// the docs site and the bundle cases (in full, and as two audience builds) are built, and every JSON file in their outputs is either Qat's — then it
 // starts with `$schema` and `version` and validates against that schema — or the app's own,
 // named below with the reason. The CLI's --json outputs and the dev qat.json are checked too, and
 // the readers take the old unversioned form as well as the new one.
@@ -30,7 +30,12 @@ const QAT: [RegExp, string][] = [
   [/^proof\.json$/, 'proof'],
   [/^server\/routes\.json$/, 'routes'],
   [/^server\/cache\.json$/, 'cache'],
+  [/^shake\.json$/, 'shake-report'],
+  [/^i18n\.json$/, 'i18n'],
+  [/^assets\/i18n\/[\w-]+\.[\w-]+-[\w-]{8}\.json$/, 'messages'],
 ]
+/** an audience build's files: dist/<name>/… is a whole build, plus its audience.json */
+const AUDIENCE: [RegExp, string] = [/^audience\.json$/, 'audience']
 /** the app's own JSON files: [output, path pattern, why it is not Qat's] */
 const OWN: [string, RegExp, string][] = [
   ['docs', /^assets\/search-[\w-]+\.json$/, "the docs site's search index, emitted by its own plugin (plugins/docs.js)"],
@@ -92,6 +97,11 @@ beforeAll(async () => {
     spawn(process.execPath, [bin, 'federate', join(fed, 'shell'), '--out', shellOut], { stdio: 'pipe' }).on('exit', (code) => (code ? reject(new Error('qat federate shell: ' + code)) : resolve(code))),
   )
   builds['federation-shell'] = [shellOut, join(fed, 'shell')]
+  // the bundle cases: in full, and `--audience officer --audience admin` (dist/officer/, dist/admin/)
+  const cases = join(examples, 'bundle-cases')
+  build('bundle-cases', cases)
+  qat(['compress', cases, '--out', join(out, 'bundle-cases-audiences'), '--audience', 'officer', '--audience', 'admin'])
+  for (const a of ['officer', 'admin']) builds['bundle-cases-' + a] = [join(out, 'bundle-cases-audiences', a), cases]
 }, 300_000)
 
 afterAll(() => {
@@ -100,7 +110,7 @@ afterAll(() => {
 
 describe('every JSON file in the outputs', () => {
   it('was built: the shop in three modes, the SSR example, the docs site, four remotes and the shell', () => {
-    expect(Object.keys(builds).sort()).toEqual(['docs', 'federation-account', 'federation-angular-widgets', 'federation-payments', 'federation-shell', 'federation-widgets', 'shop-client', 'shop-server', 'shop-static', 'ssr'])
+    expect(Object.keys(builds).sort()).toEqual(['bundle-cases', 'bundle-cases-admin', 'bundle-cases-officer', 'docs', 'federation-account', 'federation-angular-widgets', 'federation-payments', 'federation-shell', 'federation-widgets', 'shop-client', 'shop-server', 'shop-static', 'ssr'])
   })
 
   it("is Qat's and validates against its schema, or is the app's own (named)", () => {
@@ -108,7 +118,7 @@ describe('every JSON file in the outputs', () => {
     const unknown: string[] = []
     for (const [name, [dir, app]] of Object.entries(builds))
       for (const file of jsonFiles(dir)) {
-        const schema = QAT.find(([re]) => re.test(file))?.[1]
+        const schema = [...QAT, ...(name.startsWith('bundle-cases-') ? [AUDIENCE] : [])].find(([re]) => re.test(file))?.[1]
         if (!schema) {
           // copied from the app's public/ as it is, or listed as the app's own
           if (existsSync(join(app, 'public', file)) || OWN.some(([o, re]) => o === name && re.test(file))) continue
@@ -124,7 +134,18 @@ describe('every JSON file in the outputs', () => {
       }
     expect(unknown).toEqual([])
     // every Qat format these builds write (report and proof arrive with the bundler's 7b items)
-    for (const s of ['qat', 'env', 'csp', 'audit', 'core', 'manifest', 'routes', 'cache']) expect([s, seen[s] > 0]).toEqual([s, true])
+    for (const s of ['qat', 'env', 'csp', 'audit', 'core', 'manifest', 'routes', 'cache', 'shake-report', 'i18n', 'messages', 'audience']) expect([s, seen[s] > 0]).toEqual([s, true])
+    // (each audience build has its audience.json; ten message files per full build: five chunks × two locales)
+    expect(seen.audience).toBe(2)
+    expect(seen.messages).toBe(10 + 8 + 10)
+  })
+
+  it("the bundle cases' library declaration (vendor/tiny-date/qat.shake.json) validates", () => {
+    const json = JSON.parse(readFileSync(join(examples, 'bundle-cases/vendor/tiny-date/qat.shake.json'), 'utf8'))
+    expect(Object.keys(json).slice(0, 2)).toEqual(['$schema', 'version'])
+    expect(json.$schema).toBe('https://qat.dev/schema/shake/v1.json')
+    expect(validate(json)).toEqual([])
+    expect(readManifest(json)).toEqual(json)
   })
 
   it('the shell read its remotes’ v1 qat.json: its core is trimmed to their uses', () => {

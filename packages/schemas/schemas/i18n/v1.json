@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qat.dev/schema/i18n/v1.json",
+  "title": "i18n.json (the locale-split message files)",
+  "description": "The message files of the build (additions §6.2.1), from the dictionaries in locales/<locale>.json: per chunk, how many keys it asks for, why it got the whole dictionary (`whole`, when a key was not a literal) and its file per locale; per route and locale, the files the route loads (a server negotiates the locale from Accept-Language and can preload them); per locale, the keys asked for that it lacks. Paths are relative to dist/. Written by `qat compress`.",
+  "type": "object",
+  "required": ["$schema", "version", "locales", "chunks", "routes", "missing"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "const": "https://qat.dev/schema/i18n/v1.json" },
+    "version": { "const": 1 },
+    "locales": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/locale" } },
+    "chunks": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["keys", "files"],
+        "additionalProperties": false,
+        "properties": {
+          "keys": { "type": "integer", "minimum": 0 },
+          "whole": { "type": "string" },
+          "files": { "type": "object", "propertyNames": { "$ref": "#/$defs/locale" }, "additionalProperties": { "type": "string" } }
+        }
+      }
+    },
+    "routes": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": { "$ref": "#/$defs/locale" },
+        "additionalProperties": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "missing": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/locale" },
+      "additionalProperties": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+    }
+  },
+  "$defs": {
+    "locale": { "type": "string", "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]+)*$" }
+  }
+}

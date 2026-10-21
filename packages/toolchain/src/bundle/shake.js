@@ -32,6 +32,7 @@
 // `dist/shake.json` records each flag, kept or dropped, and the call sites that decided it.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
+import { stamp } from '@qat/schemas'
 import { packageDir } from '../modules.js'
 import { toURLPath } from '../paths.js'
 
@@ -178,15 +179,13 @@ export async function shakePlan(root, { compiled }) {
     /** dist/shake.json: each library's flags, kept or dropped, and what decided it */
     write(/** @type {string} */ outDir) {
       const d = decided ?? decide()
-      const report = {
-        $schema: 'https://qat.dev/schema/shake-report/v1.json',
-        version: 1,
+      const report = stamp('shake-report', {
         libraries: libs.map((l) => ({
           name: l.name,
           calls: uses.filter((u) => u.lib === l.name).map((u) => ({ export: u.call.name, args: u.call.args && u.call.args.map((/** @type {any} */ a) => (a ? (a.value === undefined ? { undefined: true } : { value: a.value }) : null)), at: { file: u.file, ...lineCol(u.src, u.call.start) } })),
           flags: Object.fromEntries([...(d.get(l.name) ?? [])].map(([f, x]) => [f, { kept: x.kept, gates: l.manifest.flags[f], why: x.why }])),
         })),
-      }
+      })
       writeFileSync(join(outDir, 'shake.json'), JSON.stringify(report, null, 2) + '\n')
       return report
     },

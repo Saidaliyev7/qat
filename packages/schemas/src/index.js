@@ -12,6 +12,7 @@
  * Node, browsers and bundlers alike: the schemas are JSON modules, there are no dependencies.
  */
 import { validateSchema } from './validate.js'
+import audience1 from '../schemas/audience/v1.json' with { type: 'json' }
 import audit1 from '../schemas/audit/v1.json' with { type: 'json' }
 import cache1 from '../schemas/cache/v1.json' with { type: 'json' }
 import check1 from '../schemas/check/v1.json' with { type: 'json' }
@@ -19,11 +20,15 @@ import core1 from '../schemas/core/v1.json' with { type: 'json' }
 import csp1 from '../schemas/csp/v1.json' with { type: 'json' }
 import env1 from '../schemas/env/v1.json' with { type: 'json' }
 import explain1 from '../schemas/explain/v1.json' with { type: 'json' }
+import i18n1 from '../schemas/i18n/v1.json' with { type: 'json' }
 import manifest1 from '../schemas/manifest/v1.json' with { type: 'json' }
+import messages1 from '../schemas/messages/v1.json' with { type: 'json' }
 import proof1 from '../schemas/proof/v1.json' with { type: 'json' }
 import qat1 from '../schemas/qat/v1.json' with { type: 'json' }
 import report1 from '../schemas/report/v1.json' with { type: 'json' }
 import routes1 from '../schemas/routes/v1.json' with { type: 'json' }
+import shake1 from '../schemas/shake/v1.json' with { type: 'json' }
+import shakeReport1 from '../schemas/shake-report/v1.json' with { type: 'json' }
 import unused1 from '../schemas/unused/v1.json' with { type: 'json' }
 import variables1 from '../schemas/variables/v1.json' with { type: 'json' }
 import vitals1 from '../schemas/vitals/v1.json' with { type: 'json' }
@@ -35,7 +40,9 @@ export const BASE = 'https://qat.dev/schema/'
 
 /**
  * Every schema by name and version (`SCHEMAS.qat[1]`). The name is the file's (qat.json → `qat`,
- * dist/server/routes.json → `routes`) or the command's (`qat check --json` → `check`).
+ * dist/server/routes.json → `routes`) or the command's (`qat check --json` → `check`); a file
+ * whose name says nothing has a name of its own (dist/shake.json → `shake-report`, beside the
+ * library's qat.shake.json → `shake`; assets/i18n/*.json → `messages`).
  * @type {Readonly<Record<string, Readonly<Record<number, any>>>>}
  */
 export const SCHEMAS = Object.freeze({
@@ -54,6 +61,11 @@ export const SCHEMAS = Object.freeze({
   explain: { 1: explain1 },
   variables: { 1: variables1 },
   vitals: { 1: vitals1 },
+  shake: { 1: shake1 },
+  'shake-report': { 1: shakeReport1 },
+  audience: { 1: audience1 },
+  i18n: { 1: i18n1 },
+  messages: { 1: messages1 },
 })
 
 /**
@@ -72,6 +84,20 @@ export const CURRENT = Object.freeze(Object.fromEntries(Object.entries(SCHEMAS).
  * `version` never mix with data (a load's cache key, a diagnostic).
  */
 const WRAPPED = /** @type {Record<string, string>} */ ({ check: 'diagnostics', explain: 'components', variables: 'variables', cache: 'entries' })
+
+/**
+ * Formats written with `$schema` from their first release (compress's bundle files, additions
+ * §6.2.1): no unversioned file of them ever existed, so readManifest() refuses one instead of
+ * guessing. (`shake` is not among them: a library's author writes qat.shake.json by hand, and one
+ * without `$schema` is its v0.)
+ */
+const BORN_VERSIONED = new Set(['shake-report', 'audience', 'i18n', 'messages'])
+
+/**
+ * Hand-written formats: one without `$schema` is v0 even when it says `"version": 1` (compress
+ * reads it so), unless the version is newer than this reader.
+ */
+const HANDWRITTEN = new Set(['shake'])
 
 /**
  * Upgrade steps: `UPGRADES[name][n]` turns version n into n + 1. v0 → v1 is the default step
@@ -143,6 +169,7 @@ export function identify(json, name) {
   const n = name ?? guess(o)
   if (!n) throw new QatSchemaError('which format is this? pass its name: readManifest(json, name)')
   if (n === 'vitals' && o && typeof o.v === 'number') return { name: n, version: o.v }
+  if (HANDWRITTEN.has(n)) return { name: n, version: o && Number.isInteger(o.version) && o.version > CURRENT[n] ? o.version : 0 }
   return { name: n, version: o && typeof o === 'object' && !Array.isArray(o) && Number.isInteger(o.version) && n !== 'env' && n !== 'manifest' ? o.version : 0 }
 }
 
@@ -162,6 +189,7 @@ export function readManifest(json, name) {
   if (!(id.name in SCHEMAS)) throw new QatSchemaError(`no schema ${id.name}`)
   const current = CURRENT[id.name]
   if (id.version > current) throw new QatSchemaError(`${id.name} v${id.version} is newer than this @qat/schemas reads (v${current}): update @qat/schemas`)
+  if (id.version === 0 && BORN_VERSIONED.has(id.name)) throw new QatSchemaError(`${id.name} has carried $schema since v1: a file without it is not one`)
   const out = id.name === 'vitals' ? { $schema: schemaURL('vitals', id.version), version: id.version, ...omit(json) } : upgrade(id.name, id.version, json)
   const errors = validateSchema(schemaOf(id.name, current), out)
   if (errors.length) throw new QatSchemaError(`${id.name} v${id.version}: not valid`, errors)
@@ -225,6 +253,7 @@ function guess(/** @type {any} */ o) {
   if ('units' in o && 'full' in o) return 'core'
   if ('modules' in o && 'mode' in o) return 'routes'
   if ('v' in o && 'route' in o) return 'vitals'
+  if (o.flags && typeof o.flags === 'object' && !Array.isArray(o.flags) && Object.keys(o.flags).every((f) => /^__[A-Z0-9_]+__$/.test(f))) return 'shake'
   if (Array.isArray(o.packages)) return o.packages.some((/** @type {any} */ p) => 'unused' in p) ? 'unused' : 'audit'
   const values = Object.values(o)
   if (!values.length || !values.every((x) => x && typeof x === 'object')) return undefined

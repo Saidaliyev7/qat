@@ -24,6 +24,33 @@ const V0: Record<string, unknown> = {
   unused: { packages: [{ name: 'app', unused: [{ kind: 'component', name: 'Old', file: 'src/old.qx', line: 1, confidence: 'certain', reason: 'r' }] }] },
   explain: [{ name: 'App', line: 2, reactive: [{ name: 's', kind: 'state', readers: [{ kind: 'text' }] }] }],
   variables: [{ name: 'PUBLIC_TITLE', value: 'Shop', source: '.env', public: true }],
+  // (hand-written by a library's author: one without $schema is v0, even with "version": 1)
+  shake: { flags: { __TINY_DATE_NAMES__: 'names', __TINY_DATE_AZ__: 'az' }, calls: { format: [{ arg: 1, match: 'MMM|EEE', keep: ['__TINY_DATE_NAMES__'] }, { arg: 2, equals: ['az'], keep: ['__TINY_DATE_AZ__'] }], monthName: [{ keep: ['__TINY_DATE_NAMES__'] }] } },
+}
+
+/** the bundle files of compress (additions §6.2.1): stamped from their first release, so no v0 exists; their bodies */
+const BODIES: Record<string, unknown> = {
+  'shake-report': {
+    libraries: [
+      {
+        name: 'tiny-date',
+        calls: [
+          { export: 'format', args: [null, { value: 'd MMMM yyyy' }, { value: 'az' }], at: { file: 'src/pages/about.qx', line: 9, col: 33 } },
+          { export: 'format', args: [null, { undefined: true }], at: { file: 'src/pages/home.qx', line: 8, col: 55 } },
+          { export: 'monthName', args: null, at: { file: 'src/a.js', line: 1, col: 1 } },
+        ],
+        flags: { __TINY_DATE_AZ__: { kept: true, gates: 'az', why: [{ at: { file: 'src/pages/about.qx', line: 9, col: 33 }, syntax: '`format` with "az"' }] }, __TINY_DATE_DE__: { kept: false, gates: 'de', why: [] } },
+      },
+    ],
+  },
+  audience: { audience: 'officer', tables: [{ table: 'src/routes.js', routes: ['/', '/reports', '*'], removed: 1 }] },
+  i18n: {
+    locales: ['az', 'en'],
+    chunks: { 'assets/home-1.js': { keys: 2, files: { az: 'assets/i18n/home.az-1.json', en: 'assets/i18n/home.en-1.json' } }, 'assets/x-1.js': { keys: 9, whole: 't() with a key that is not a literal in src/x.qx', files: { az: 'a', en: 'b' } } },
+    routes: { '/': { az: ['assets/i18n/home.az-1.json'], en: ['assets/i18n/home.en-1.json'] } },
+    missing: { az: ['home.today'] },
+  },
+  messages: { locale: 'az', messages: { 'home.title': 'Xoş gəlmisiniz', 'home.count': 3 } },
 }
 
 describe('the schemas', () => {
@@ -63,6 +90,46 @@ describe('the validator agrees with Ajv', () => {
       samples.push([name, { ...good, [first]: 42 }])
     }
   }
+  for (const [name, body] of Object.entries(BODIES)) {
+    const good = stamp(name as any, body) as any
+    samples.push([name, good])
+    samples.push([name, { ...good, version: 2 }])
+    samples.push([name, { ...good, extra: 1 }])
+    for (const k of schemaOf(name).required.filter((k: string) => k !== '$schema' && k !== 'version')) {
+      const rest = { ...good }
+      delete rest[k]
+      samples.push([name, rest])
+      samples.push([name, { ...good, [k]: 42 }])
+    }
+  }
+  const shake = stamp('shake', V0.shake) as any
+  samples.push(['shake', { ...shake, flags: { tinyDate: 'x' } }])
+  samples.push(['shake', { ...shake, calls: { format: [{ arg: 1 }] } }])
+  samples.push(['shake', { ...shake, calls: { format: [{ arg: -1, keep: ['__A__'] }] } }])
+  samples.push(['shake', { ...shake, calls: { format: [{ keep: [] }] } }])
+  samples.push(['shake', { ...shake, calls: { format: [{ keep: ['__A__'], equals: [1] }] } }])
+  samples.push(['shake', { ...shake, calls: { format: [{ keep: ['__A__'], typo: 1 }] } }])
+  const report = stamp('shake-report', BODIES['shake-report']) as any
+  const lib = report.libraries[0]
+  samples.push(['shake-report', { ...report, libraries: [{ ...lib, calls: [{ ...lib.calls[0], args: [{ value: 1, undefined: true }] }] }] }])
+  samples.push(['shake-report', { ...report, libraries: [{ ...lib, calls: [{ ...lib.calls[0], args: [{ undefined: false }] }] }] }])
+  samples.push(['shake-report', { ...report, libraries: [{ ...lib, calls: [{ ...lib.calls[0], at: { file: 'a', line: 0, col: 1 } }] }] }])
+  samples.push(['shake-report', { ...report, libraries: [{ ...lib, flags: { __A__: { kept: 'yes', gates: 'a', why: [] } } }] }])
+  samples.push(['shake-report', { ...report, libraries: [{ ...lib, flags: { a: { kept: true, gates: 'a', why: [] } } }] }])
+  const aud = stamp('audience', BODIES.audience) as any
+  samples.push(['audience', { ...aud, audience: 'not a name' }])
+  samples.push(['audience', { ...aud, tables: [{ ...aud.tables[0], removed: -1 }] }])
+  samples.push(['audience', { ...aud, tables: [{ ...aud.tables[0], removedPaths: ['/admin'] }] }])
+  const i18n = stamp('i18n', BODIES.i18n) as any
+  samples.push(['i18n', { ...i18n, locales: [] }])
+  samples.push(['i18n', { ...i18n, locales: ['english'] }])
+  samples.push(['i18n', { ...i18n, missing: { az: [] } }])
+  samples.push(['i18n', { ...i18n, routes: { '/': { 'not a locale': [] } } }])
+  samples.push(['i18n', { ...i18n, chunks: { 'assets/a.js': { keys: 1.5, files: {} } } }])
+  const messages = stamp('messages', BODIES.messages) as any
+  samples.push(['messages', { ...messages, locale: 'az_AZ' }])
+  samples.push(['messages', { ...messages, messages: { nested: { key: 'x' } } }])
+  samples.push(['messages', { ...messages, messages: { list: ['a', 'b'], none: null, yes: true } }])
   samples.push(['env', { ...stamp('env', V0.env), 'bad name': { source: 'x' } }])
   samples.push(['cache', { ...stamp('cache', V0.cache), extra: 1 }])
   samples.push(['qat', { ...stamp('qat', V0.qat), exposes: { routes: 'x.js' } }])
@@ -103,6 +170,13 @@ describe('stamp(): what emitters write', () => {
   it('every v0 sample, stamped, is valid', () => {
     for (const [name, body] of Object.entries(V0)) expect([name, validate(stamp(name as any, body))]).toEqual([name, []])
   })
+  it('the bundle files, stamped, are valid, $schema and version first', () => {
+    for (const [name, body] of Object.entries(BODIES)) {
+      const json = stamp(name as any, body)
+      expect([name, validate(json)]).toEqual([name, []])
+      expect(Object.keys(json).slice(0, 2)).toEqual(['$schema', 'version'])
+    }
+  })
 })
 
 describe('readManifest(): older versions are always readable', () => {
@@ -118,6 +192,22 @@ describe('readManifest(): older versions are always readable', () => {
       expect(readManifest(JSON.stringify(v1), name)).toEqual(v1)
     })
   }
+
+  for (const [name, body] of Object.entries(BODIES))
+    it(`${name}: v1 is the file itself; an unversioned one is refused (it was stamped from its first release)`, () => {
+      const v1 = stamp(name as any, body)
+      expect(readManifest(structuredClone(v1))).toEqual(v1)
+      expect(readManifest(JSON.stringify(v1), name)).toEqual(v1)
+      expect(() => readManifest(structuredClone(body), name)).toThrow(new RegExp(`${name} has carried \\$schema since v1`))
+    })
+
+  it('shake (hand-written): a declaration without $schema is v0 even when it says "version": 1; a newer version is refused', () => {
+    const v1 = stamp('shake', V0.shake)
+    expect(identify({ version: 1, ...(V0.shake as object) }, 'shake')).toEqual({ name: 'shake', version: 0 })
+    expect(readManifest({ version: 1, ...(V0.shake as object) })).toEqual(v1)
+    expect(() => readManifest({ version: 2, ...(V0.shake as object) }, 'shake')).toThrow(/shake v2 is newer/)
+    expect(() => readManifest({ flags: { __A__: 'a' }, calls: { f: [{ keep: ['__A__'], arg: 'x' }] } })).toThrow(/shake v0: not valid/)
+  })
 
   it('a v0 file of a distinct shape needs no name: its shape says which', () => {
     for (const [name, body] of Object.entries(V0)) expect([name, identify(body)]).toEqual([name, { name, version: 0 }])
