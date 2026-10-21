@@ -44,6 +44,14 @@ export interface CompressOptions {
   site?: string | null
   /** keep the whole runtime core (no core trimming) */
   fullCore?: boolean
+  /** read the incremental cache (node_modules/.qat/compress); false: a full build (--no-cache) */
+  cache?: boolean
+  /** the report.json to diff with (default: the last build's); false: none */
+  compare?: string | false
+  /** what makes `failed` non-empty (the CLI's exit code): a route grew, a new dependency, a route over budget */
+  failOn?: ('size' | 'deps' | 'budget')[] | string[]
+  /** an ed25519 private key (PEM text or file) that signs proof.json */
+  sign?: string | null
   /** `--audience <name>`: build into `<out>/<name>/` without the pages whose `audience` does not name it */
   audience?: string | null
   /** the path the app is served from: '/shop/', or './' for relative URLs (default: package.json#qat.base, else '/') */
@@ -72,6 +80,16 @@ export interface CompressResult {
   pwa?: { precache: string[]; routes: number; bytes: number; gzip: number }
   /** core trimming: the units kept and removed, the delegated event types, what the app `uses`, the core's gzip size trimmed and full (`note`: why it was not trimmed) */
   core?: { units: string[]; removed: string[]; events: string[] | null; uses: string[]; gzip: number; full: number; note: string | null } | null
+  /** dist/report.json as written (bundle/report.js) */
+  report?: any
+  /** the diff with the previous report, when there was one */
+  diff?: any
+  /** the --fail-on conditions met */
+  failed?: string[]
+  /** dist/proof.json as written */
+  proof?: any
+  /** how many modules this build compiled (the others came from the incremental cache) */
+  compiled?: number
   /** --audience: audience.json (the audience; per table, the routes it has and how many were removed) */
   audience?: { audience: string; tables: { table: string; routes: string[]; removed: number }[] }
   /** semantic shaking (libraries with qat.shake.json): shake.json */

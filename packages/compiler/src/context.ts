@@ -48,6 +48,11 @@ export interface ComponentMeta {
 export interface CompileOptions {
   /** used in diagnostics, the source map and the style hash */
   filename?: string
+  /**
+   * what the style hash (the `q-…` scope attribute) is made from, instead of `filename`: `qat
+   * compress` gives the path relative to the app, so a build does not depend on where the app is
+   */
+  scopeKey?: string
   /** also return the components' reactive graph (`meta.graph`: `qat explain`, inlay hints) */
   graph?: boolean
   /** dev build: extra runtime checks (children inserted once) */

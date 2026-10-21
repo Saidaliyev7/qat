@@ -18,10 +18,22 @@ const digest = (/** @type {string} */ alg, /** @type {string | Buffer} */ data) 
  * SRI on the page's own references, and an integrity map for the other chunks (lazily imported).
  * @param {string} html
  * @param {string} outDir
- * @param {{ importMap?: boolean, base?: string }} [options] `importMap` false for a federated shell
- *   (its import map is built at boot); `base`: the build's (base.js), which the URLs start with
+ * @param {{ importMap?: boolean, base?: string, imports?: Record<string, string> | null, known?: { get(k: string): any, set(k: string, v: any): any } }} [options]
+ *   `importMap` false for a federated shell (its import map is built at boot); `base`: the
+ *   build's (base.js), which the URLs start with; `imports`, the chunks' stable URLs → their
+ *   content-addressed files (they go into the same import map); `known`, hashes of
+ *   content-addressed files already computed (by name)
  */
-export function addIntegrity(html, outDir, { importMap = true, base = '/' } = {}) {
+export function addIntegrity(html, outDir, { importMap = true, base = '/', imports = null, known } = {}) {
+  /** sha384 of a file, remembered by name when the name carries the content's hash */
+  const sri384 = (/** @type {string} */ path) => {
+    const named = known && /-[\w-]{8}\.js$/.test(path) ? 'sri:' + path.slice(path.lastIndexOf('/') + 1) : null
+    const hit = named && known?.get(named)
+    if (hit) return hit
+    const v = digest('sha384', readFileSync(path))
+    if (named) known?.set(named, v)
+    return v
+  }
   /** @type {Set<string>} */
   const referenced = new Set()
   const sri = (/** @type {string} */ url) => {
@@ -29,7 +41,7 @@ export function addIntegrity(html, outDir, { importMap = true, base = '/' } = {}
     const file = rel && join(outDir, rel)
     if (!file || !existsSync(file)) return null
     referenced.add(url)
-    return digest('sha384', readFileSync(file))
+    return sri384(file)
   }
   html = html.replace(/<(script|link)\b([^>]*?)\s(src|href)="([^"]+)"([^>]*)>/g, (m, tag, a, attr, url, b) => {
     if (/\bintegrity=/.test(m) || (tag === 'link' && !/\brel="(stylesheet|modulepreload)"/.test(m))) return m
@@ -48,15 +60,15 @@ export function addIntegrity(html, outDir, { importMap = true, base = '/' } = {}
       if (e.isDirectory()) walk(p)
       else if (e.name.endsWith('.js')) {
         const url = urlOf(base, relative(outDir, p).split(sep).join('/'))
-        if (!referenced.has(url)) integrity[url] = digest('sha384', readFileSync(p))
+        if (!referenced.has(url)) integrity[url] = sri384(p)
       }
     }
   }
   if (existsSync(assets)) walk(assets)
-  if (!Object.keys(integrity).length) return html
+  if (!Object.keys(integrity).length && !imports) return html
   // (before any module script: an import map after one would be ignored; after <meta charset>,
   // which must come within the first 1024 bytes)
-  const map = `<script type="importmap">${JSON.stringify({ integrity })}</script>`
+  const map = `<script type="importmap">${JSON.stringify(imports ? { imports, integrity } : { integrity })}</script>`
   const charset = /<head[^>]*>\s*<meta\s+charset=["']?[\w-]+["']?\s*\/?>/i
   if (charset.test(html)) return html.replace(charset, (h) => h + map)
   return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (h) => h + map) : map + html
@@ -120,16 +132,24 @@ export function cspOf(html, { remotes = [], workers = false } = {}) {
 export function auditOf(chunks, root) {
   /** @type {Map<string, { name: string, version: string, license: string | null, chunks: Set<string>, modules: number }>} */
   const found = new Map()
+  const realRoot = realpathSync(root)
+  /** @type {Map<string, any>} folder → the package.json above it (read once per folder) */
+  const above = new Map()
+  const packageAbove = (/** @type {string} */ dir) => {
+    if (above.has(dir)) return above.get(dir)
+    let d = dir
+    while (d !== dirname(d) && !existsSync(join(d, 'package.json'))) d = dirname(d)
+    const v = d === root || d === realRoot || !existsSync(join(d, 'package.json')) ? null : JSON.parse(readFileSync(join(d, 'package.json'), 'utf8'))
+    above.set(dir, v)
+    return v
+  }
   for (const c of chunks)
     for (const id of c.moduleIds) {
       const file = id.split('?')[0].replace(/^\0/, '')
       if (!existsSync(file)) continue
       // the nearest package.json above the module (node_modules or a workspace package)
-      let d = dirname(realpathSync(file))
-      while (d !== dirname(d) && !existsSync(join(d, 'package.json'))) d = dirname(d)
-      if (d === root || !existsSync(join(d, 'package.json'))) continue
-      const pkg = JSON.parse(readFileSync(join(d, 'package.json'), 'utf8'))
-      if (!pkg.name || d === realpathSync(root)) continue
+      const pkg = packageAbove(dirname(realpathSync(file)))
+      if (!pkg?.name) continue
       const key = pkg.name + '@' + pkg.version
       const row = found.get(key) ?? { name: pkg.name, version: pkg.version, license: typeof pkg.license === 'string' ? pkg.license : (pkg.license?.type ?? null), chunks: new Set(), modules: 0 }
       row.chunks.add(c.fileName)

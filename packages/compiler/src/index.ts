@@ -113,7 +113,7 @@ function compileFile(source: string, options: CompileOptions): CompileResult {
   /** the file's own stylesheet, for the class/token checks, and where its offsets are reported */
   let local: { text: string; at: (o: number, n: number) => { start: number; end: number } } | null = null
   // the scope attribute depends on the component's path, not its extension: card.qx and card.tsx agree
-  const scopeAttr = () => 'q-' + hash(file.replace(/\.(qx|[jt]sx)$/, ''))
+  const scopeAttr = () => 'q-' + hash((options.scopeKey ?? file).replace(/\.(qx|[jt]sx)$/, ''))
   if (scanned.styles.length) {
     const st = scanned.styles[0]
     ctx.scopeAttr = scopeAttr()

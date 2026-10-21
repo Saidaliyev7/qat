@@ -22,13 +22,21 @@ beforeAll(async () => {
 }, 30_000)
 
 describe('qat compress on examples/shop', () => {
-  it('every page() is its own chunk; qat and @qat/* are one shared chunk', () => {
+  it('every page() is its own chunk; what every route needs of qat and @qat/* is one chunk, the rest goes with the routes that use it', () => {
     const routes = r.chunks.filter((c) => c.route?.includes('pages/')).map((c) => c.route)
     expect(routes).toEqual(expect.arrayContaining(['src/pages/home.qx', 'src/pages/cart.tsx', 'src/pages/checkout.qx', 'src/pages/products/detail.qx', 'src/pages/products/list.qx']))
     const shared = r.chunks.find((c) => c.file.startsWith('qat-'))!
     expect(shared.packages).toEqual(expect.arrayContaining(['qat', '@qat/router', '@qat/store']))
-    // (except an opt-in entry: @qat/form/offline stays with the one page that imports it)
-    for (const c of r.chunks.filter((c) => c !== shared && c.route !== 'src/pages/contact.qx')) expect(c.packages.filter((p) => p === 'qat' || p.startsWith('@qat/'))).toEqual([])
+    // (exact route sets: @qat/form only for the two routes with a form, never in the initial chunk)
+    expect(shared.packages).not.toContain('@qat/form')
+    const form = r.chunks.find((c) => c.file.startsWith('form-'))!
+    expect(form.packages).toEqual(['@qat/form'])
+    const sets = Object.fromEntries(r.report.routes.map((x: any) => [x.path, x.chunks]))
+    expect(sets['/checkout']).toContain('form.js')
+    expect(sets['/contact']).toContain('form.js')
+    expect(sets['/']).not.toContain('form.js')
+    // (an opt-in entry, @qat/form/offline, is merged into the one page that imports it)
+    for (const c of r.chunks.filter((c) => c !== shared && c !== form && c.route !== 'src/pages/contact.qx' && c.packages.length)) expect(c.packages.length).toBe(1)
     const contact = readFileSync(join(dist, 'assets', r.chunks.find((c) => c.route === 'src/pages/contact.qx')!.file), 'utf8')
     expect(contact).toContain('qat-form') // the offline queue
     expect(readFileSync(join(dist, 'assets', shared.file), 'utf8')).not.toContain('qat-form')

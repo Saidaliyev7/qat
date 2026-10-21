@@ -16,7 +16,8 @@
 #                        - the @qat/language tests, which hold the TS 7 parity suite (100-file
 #                          corpus: same diagnostics and declarations under 6 and 7)
 #                      and skip what the TS 6 job of the same Node and OS already ran.
-# Plus: the minimum Node (22.12), the shop end to end in Chrome (Linux), and Bun.
+# Plus: the minimum Node (22.12), the shop end to end in Chrome (Linux), Bun, and deterministic
+# output (two fresh directories per OS, then Linux against macOS).
 name: ci
 on:
   push:
@@ -130,6 +131,53 @@ jobs:
       # Phase 7b's bundler mechanisms: locale-split messages per route and locale, an audience build (dist/officer/)
       - run: node packages/toolchain/bin/qat.js check examples/bundle-cases
       - run: cd examples/bundle-cases && npx playwright test
+
+  deterministic:
+    # Deterministic output (Phase 7b, additions §6.2.1): on each OS, the shop is built twice in two
+    # fresh directories with `qat compress --no-cache` (client, and server-rendered with prerendered
+    # pages) and the two dist/ folders must be byte for byte equal (scripts/ci/deterministic.mjs);
+    # the outputs are kept, and the next job diffs Linux against macOS.
+    name: deterministic · ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: node scripts/ci/deterministic.mjs examples/shop --out det/shop
+      - run: QAT_MODE=static node scripts/ci/deterministic.mjs examples/shop --out det/shop-static
+      - run: node scripts/ci/deterministic.mjs examples/router-cases --out det/router-cases
+      - uses: actions/upload-artifact@v4
+        with:
+          name: det-${{ matrix.os }}
+          path: det
+          if-no-files-found: error
+
+  deterministic-across-os:
+    # the same source and toolchain on Linux and macOS: the same bytes
+    name: deterministic · linux = macos
+    needs: deterministic
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: det-ubuntu-latest
+          path: linux
+      - uses: actions/download-artifact@v4
+        with:
+          name: det-macos-latest
+          path: macos
+      - run: diff -r linux macos && echo "linux and macos builds are identical"
 
   vsix:
     # the VS Code extension is packaged on every run (packages/vscode/package.mjs: vsce package in a

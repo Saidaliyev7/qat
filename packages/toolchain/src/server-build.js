@@ -145,6 +145,8 @@ export async function bundleServer(o) {
     ],
     transform: { define: o.define },
     resolve: { conditionNames: o.platform === 'node' ? ['node', 'import', 'module', 'default'] : ['workerd', 'worker', 'edge-light', 'import', 'module', 'default'], mainFields: ['module', 'main'] },
+    // (no `//#region <path>` comments: their paths depend on where the app is, and the build must not)
+    experimental: { attachDebugInfo: 'none' },
     logLevel: 'silent',
   })
   const out = await bundle.write({ dir: o.dir, format: 'esm', entryFileNames: o.fileName ?? '[name].mjs', chunkFileNames: '[name]-[hash].mjs', ...(o.single ? { codeSplitting: false } : {}) })
@@ -289,6 +291,7 @@ export async function buildRemote(o) {
       external: (/** @type {string} */ id) => /^(qat|@qat\/[\w-]+)(\/|$)/.test(id),
       plugins: [{ name: 'qat-remote-server', load: (/** @type {string} */ id) => o.transform(id) }],
       transform: { define: o.define },
+      experimental: { attachDebugInfo: 'none' },
       logLevel: 'silent',
     })
     const w = await bundle.write({ dir: serverDir, format: 'esm', entryFileNames: '[name]-[hash].mjs', codeSplitting: false })

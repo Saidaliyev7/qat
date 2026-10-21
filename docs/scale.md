@@ -44,6 +44,39 @@ The first start on a fresh machine still misses the target: about 130 ms of comp
 rendering 300 components, and the rest is module evaluation. That stays an open issue; dev is not
 bundled.
 
+## Compress
+
+Phase 7b (`benchmarks/scale/compress.mjs`; medians of 5 on the same laptop, while other builds ran
+on it). The scale app ships 1,106 chunks: 1,000 pages, about 100 chunks of components (each
+component under 3 kB is merged into its most common requester of the same route set, so the
+300-component tree becomes subtrees of 3–8 kB), the runtime, the route table.
+
+**What a returning visitor downloads again after one edit** (gzip; every file whose name is new):
+
+| edit | before (chunk-level hashes) | after (content addressing through the import map) |
+|---|---|---|
+| a leaf component (`c299.qx`) | 1,003 files, 1,250 kB = **99.4 %** | 1 file, 1.4 kB = **0.11 %** |
+| the shared header (`c0.qx`, every page) | 1,003 files, 1,250 kB = 99.4 % | 1 file, 1.6 kB = 0.12 % |
+| the store (`session.js`) | 1,003 files, 1,251 kB = 99.4 % | 1 file, 1.6 kB = 0.12 % |
+
+Before, every chunk named its imports by their hashes, so one change re-addressed every importer up
+to the entry. The price: index.html carries the import map (81 kB gzip instead of 61 kB; it is
+the one file always downloaded), and all the JavaScript is 1,371 kB instead of 1,257 kB gzip
+(+9 %: smaller chunks compress a little less well, and each dynamic import names its route's set).
+
+**Incremental builds** (the time `compress` reports; the process adds about 60 ms):
+
+| build | measured | target |
+|---|---|---|
+| clean (`--no-cache`) | 3.17 s (3.06 s before 7b) | unchanged |
+| nothing changed | 0.63 s | — |
+| one component changed | 0.69 s (0.57 s in a warm process) | < 0.5 s (**missed**) |
+
+What remains in a one-file build: Rolldown links and minifies all 1,106 chunks again (about
+0.29 s with the load hooks feeding it 1,313 cached modules), and the rest — writing what changed,
+SRI, sizes, the route budgets, report.json and proof.json over 1,000 routes, reading and writing
+the cache — about 0.28 s; the process's own start, imports and a cold JIT add 0.06–0.12 s.
+
 ## The one miss, and why there is no Rust port
 
 `qat check` first measured **22 s**. A CPU profile put 70% of it in TypeScript's checker (relating

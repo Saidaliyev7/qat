@@ -1,0 +1,230 @@
+// `qat compress`, Phase 7b (additions §6.2.1), on copies of examples/shop:
+// - the chunks Rolldown writes are the plan's (exact per-route sets);
+// - module-level content addressing: chunks import stable names, the import map maps them to
+//   hashed files, and an edit re-addresses only the chunk that holds the module;
+// - incremental: the cache in node_modules/.qat/compress, --no-cache, safe to delete or damage;
+// - deterministic: two fresh directories, the same bytes; proof.json and its verification;
+// - report.json and the diff of a sample change, --fail-on.
+import { execFileSync } from 'node:child_process'
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { validate } from '@qat/schemas'
+import { compress } from '../src/compress.js'
+import { verify } from '../src/bundle/graph.js'
+import { diffReports, formatDiff } from '../src/bundle/report.js'
+import { verifyProof } from '../src/bundle/proof.js'
+import { keygen } from '../src/sign.js'
+import { buildTwice } from '../../../scripts/ci/deterministic.mjs'
+
+const repo = join(import.meta.dirname, '../../..')
+const shop = join(repo, 'examples/shop')
+const tmp = join(import.meta.dirname, '.out/bundle')
+const bin = join(import.meta.dirname, '../bin/qat.js')
+
+/** a copy of the shop (its node_modules linked) that a test may edit */
+function copy(name: string) {
+  const to = join(tmp, name)
+  rmSync(to, { recursive: true, force: true })
+  mkdirSync(to, { recursive: true })
+  for (const e of readdirSync(shop)) if (!['node_modules', 'dist', 'test-results', '.out', 'playwright-report'].includes(e)) cpSync(join(shop, e), join(to, e), { recursive: true })
+  symlinkSync(join(shop, 'node_modules'), join(to, 'node_modules'), 'dir')
+  return to
+}
+const edit = (file: string, from: string, to: string) => {
+  const text = readFileSync(file, 'utf8')
+  expect(text).toContain(from)
+  writeFileSync(file, text.replace(from, to))
+}
+const assets = (root: string) => new Set(readdirSync(join(root, 'dist/assets')).filter((f) => f.endsWith('.js')))
+
+let app: string
+let first: Awaited<ReturnType<typeof compress>>
+beforeAll(async () => {
+  app = copy('shop')
+  first = await compress({ root: app, cache: false, log: null })
+}, 60_000)
+afterAll(() => rmSync(tmp, { recursive: true, force: true }))
+
+describe('exact per-route sets', () => {
+  it('every module is placed by a rule, and the report says which', () => {
+    // (compress keeps the plan on the result's report: every module with its chunk and rule)
+    const modules = first.report.modules
+    expect(Object.keys(modules).length).toBeGreaterThan(30)
+    expect(new Set(Object.values(modules).map((m: any) => m.rule))).toEqual(new Set(['entry', 'split', 'own', 'merged', 'route-set', 'package']))
+  })
+
+  it('verify() reports a chunk holding two units or a unit split over two chunks', () => {
+    const p: any = { units: [{ name: 'a' }, { name: 'b' }], placement: new Map([['x', { unit: 0 }], ['y', { unit: 1 }], ['z', { unit: 0 }]]) }
+    expect(verify(p, [{ fileName: 'a.js', moduleIds: ['x', 'z'] }, { fileName: 'b.js', moduleIds: ['y'] }])).toEqual([])
+    expect(verify(p, [{ fileName: 'a.js', moduleIds: ['x', 'y'] }, { fileName: 'c.js', moduleIds: ['z'] }]).length).toBe(2)
+  })
+
+  it('each route lists its set; no route loads the form package but the two with a form', () => {
+    const sets = Object.fromEntries(first.report.routes.map((r: any) => [r.path, r.chunks]))
+    for (const [path, chunks] of Object.entries(sets) as [string, string[]][]) expect(chunks.includes('form.js'), path).toBe(path === '/checkout' || path === '/contact')
+  })
+})
+
+describe('module-level content addressing', () => {
+  it('chunks import each other by stable names; the import map maps each to its hashed file', () => {
+    const html = readFileSync(join(app, 'dist/index.html'), 'utf8')
+    const map = JSON.parse(/<script type="importmap"[^>]*>(.*?)<\/script>/.exec(html)![1])
+    const files = assets(app)
+    for (const [from, to] of Object.entries(map.imports) as [string, string][]) {
+      expect(from).toMatch(/^\/assets\/[\w.-]+\.js$/)
+      expect(to).toMatch(/^\/assets\/[\w.-]+-[\w-]{8}\.js$/)
+      expect(files.has(to.slice('/assets/'.length))).toBe(true)
+      expect(map.integrity[to] ?? new RegExp(`${to}" integrity="sha384-`).exec(html)?.[0]).toBeTruthy()
+    }
+    // no chunk names another chunk by its hashed name
+    const hashed = [...files]
+    for (const f of hashed) {
+      const code = readFileSync(join(app, 'dist/assets', f), 'utf8')
+      for (const other of hashed) if (other !== f) expect(code.includes(other), `${f} names ${other}`).toBe(false)
+    }
+  })
+
+  it('a leaf component edit re-addresses only the chunk that holds it', async () => {
+    const before = assets(app)
+    edit(join(app, 'src/components/review-count.qx'), '0} reviews<', '0} opinions<')
+    await compress({ root: app, log: null })
+    const after = assets(app)
+    const fresh = [...after].filter((f) => !before.has(f))
+    expect(fresh.length).toBe(1)
+    expect(fresh[0]).toMatch(/^list-/) // (review-count.qx is merged into the products list page)
+    edit(join(app, 'src/components/review-count.qx'), '0} opinions<', '0} reviews<')
+    await compress({ root: app, log: null })
+    expect(assets(app)).toEqual(before)
+  })
+
+  it('a dynamic import preloads its set through the import map', () => {
+    const routes = [...assets(app)].find((f) => f.startsWith('routes-'))!
+    const code = readFileSync(join(app, 'dist/assets', routes), 'utf8')
+    expect(code).toMatch(/__qatP\(\[[\d,]+\],\(\)=>import\(`\.\/home\.js`\)\)/)
+    expect(code).toContain('function __qatP(d,f){const t=[')
+    expect(code).toContain('import.meta.resolve(')
+  })
+})
+
+describe('incremental compress', () => {
+  it('a build with no change compiles nothing; a one-file change compiles that file', async () => {
+    const none = await compress({ root: app, log: null })
+    expect(none.compiled).toBe(0)
+    edit(join(app, 'src/pages/done.qx'), 'Thank', 'Thanks again, thank')
+    const one = await compress({ root: app, log: null })
+    expect(one.compiled).toBe(1)
+    edit(join(app, 'src/pages/done.qx'), 'Thanks again, thank', 'Thank')
+    await compress({ root: app, log: null })
+  }, 30_000)
+
+  it('--no-cache is a full build with the same output', async () => {
+    const cached = readFileSync(join(app, 'dist/proof.json'), 'utf8')
+    const full = await compress({ root: app, cache: false, log: null })
+    expect(full.compiled).toBeGreaterThan(10)
+    const files = (t: string) => JSON.parse(t).files
+    const now = files(readFileSync(join(app, 'dist/proof.json'), 'utf8'))
+    const was = files(cached)
+    expect(Object.keys(now).filter((f) => now[f] !== was[f])).toEqual([])
+    expect(readFileSync(join(app, 'dist/proof.json'), 'utf8')).toBe(cached)
+  }, 30_000)
+
+  it('the cache is safe to delete, or to damage, at any time', async () => {
+    const proof = readFileSync(join(app, 'dist/proof.json'), 'utf8')
+    rmSync(join(app, 'node_modules/.qat/compress'), { recursive: true, force: true })
+    // (node_modules is the shop's, linked: its cache folder is the one removed)
+    const a = await compress({ root: app, log: null })
+    expect(a.compiled).toBeGreaterThan(10)
+    expect(readFileSync(join(app, 'dist/proof.json'), 'utf8')).toBe(proof)
+    writeFileSync(join(app, 'node_modules/.qat/compress/cache.bin'), 'not a cache')
+    await compress({ root: app, log: null })
+    expect(readFileSync(join(app, 'dist/proof.json'), 'utf8')).toBe(proof)
+    // and a dist/ with a stale file is cleaned
+    writeFileSync(join(app, 'dist/assets/stale-AAAAAAAA.js'), 'old')
+    await compress({ root: app, log: null })
+    expect(existsSync(join(app, 'dist/assets/stale-AAAAAAAA.js'))).toBe(false)
+  }, 60_000)
+})
+
+describe('deterministic output', () => {
+  it('two fresh directories, the same bytes (client, and server-rendered with prerendered pages)', () => {
+    const client = buildTwice(shop)
+    expect(client.problems).toEqual([])
+    const before = process.env.QAT_MODE
+    process.env.QAT_MODE = 'static'
+    try {
+      const statics = buildTwice(shop)
+      expect(statics.problems).toEqual([])
+      expect(statics.files).toBeGreaterThan(client.files)
+    } finally {
+      if (before === undefined) delete process.env.QAT_MODE
+      else process.env.QAT_MODE = before
+    }
+  }, 180_000)
+
+  it('proof.json lists every file; verifyProof finds a change, an addition, a removal; --sign signs it', async () => {
+    const dist = join(app, 'dist')
+    const proof = JSON.parse(readFileSync(join(dist, 'proof.json'), 'utf8'))
+    expect(validate(proof, 'proof')).toEqual([])
+    expect(proof.files['index.html']).toMatch(/^sha256-/)
+    expect(proof.toolchain.name).toBe('@qat/toolchain')
+    expect(verifyProof(dist)).toEqual({ valid: true, problems: [], signed: null })
+    const html = readFileSync(join(dist, 'index.html'), 'utf8')
+    writeFileSync(join(dist, 'index.html'), html + '<!-- x -->')
+    writeFileSync(join(dist, 'extra.txt'), 'x')
+    const r = verifyProof(dist)
+    expect(r.valid).toBe(false)
+    expect(r.problems).toEqual(['extra.txt: not in the proof (added after the build)', 'index.html: changed since the build'])
+    // signed
+    const keys = keygen()
+    writeFileSync(join(tmp, 'k.pem'), keys.private)
+    writeFileSync(join(tmp, 'k.pub.pem'), keys.public)
+    await compress({ root: app, sign: join(tmp, 'k.pem'), log: null })
+    const signed = JSON.parse(readFileSync(join(dist, 'proof.json'), 'utf8'))
+    expect(signed.signature.alg).toBe('ed25519')
+    expect(verifyProof(dist, { key: join(tmp, 'k.pub.pem') }).valid).toBe(true)
+    expect(verifyProof(dist, { key: keygen().public }).problems).toEqual(['signature: signed by another key'])
+    // the CLI: qat verify dist/proof.json
+    expect(execFileSync(process.execPath, [bin, 'verify', join(dist, 'proof.json'), '--key', join(tmp, 'k.pub.pem')], { encoding: 'utf8' })).toMatch(/files match[\s\S]*signed by/)
+  }, 60_000)
+})
+
+describe('report.json and the regression gate', () => {
+  it('validates; each route has its set, sizes, units, dependencies, env names', () => {
+    const report = JSON.parse(readFileSync(join(app, 'dist/report.json'), 'utf8'))
+    expect(report.$schema).toBe('https://qat.dev/schema/report/v1.json')
+    expect(report.version).toBe(1)
+    expect(validate(report, 'report')).toEqual([])
+    const detail = report.routes.find((r: any) => r.path === '/products/:id')
+    expect(detail.chunks).toEqual(expect.arrayContaining(['main.js', 'qat.js', 'detail.js', 'catalog.js', 'shell.js']))
+    expect(detail.units).toEqual(expect.arrayContaining(['core', 'branch', 'events.direct']))
+    expect(detail.dependencies).toEqual(expect.arrayContaining([expect.stringMatching(/^@qat\/router@/), expect.stringMatching(/^qat@/)]))
+    expect(report.totals.js).toBe(report.chunks.reduce((n: number, c: any) => n + c.gzip, 0))
+  })
+
+  it('a sample change: --compare shows the size delta, the unit it brings and the new dependency; --fail-on sets the verdict', async () => {
+    const prev = join(tmp, 'prev-report.json')
+    cpSync(join(app, 'dist/report.json'), prev)
+    // the cart page starts to use <Portal> and @qat/form
+    const cart = join(app, 'src/pages/cart.tsx')
+    const text = readFileSync(cart, 'utf8')
+    writeFileSync(join(app, 'src/sample.js'), `import { Portal } from 'qat/portal'\nimport { form } from '@qat/form'\nexport const sample = [Portal, form]\n`)
+    writeFileSync(cart, `import { sample } from '../sample.js'\nexport const __sample = sample\n` + text)
+    const r = await compress({ root: app, compare: prev, failOn: ['size', 'deps'], log: null })
+    writeFileSync(cart, text)
+    rmSync(join(app, 'src/sample.js'))
+    expect(r.diff.sizes.find((s: any) => s.path === '/cart').delta).toBeGreaterThan(0)
+    expect(r.diff.units.map((u: any) => u.unit)).toContain('portal')
+    expect(r.diff.units.find((u: any) => u.unit === 'portal').bytes).toBeGreaterThan(0)
+    expect(r.diff.dependencies.map((d: any) => d.dependency.replace(/@[^@]*$/, ''))).toEqual(['@qat/form'])
+    expect(r.failed).toEqual([expect.stringMatching(/^size: /), expect.stringMatching(/^deps: @qat\/form@/)])
+    const md = formatDiff(r.diff, { markdown: true })
+
+    expect(md).toContain('| `/cart` |')
+    expect(md).toMatch(/this change brings `portal` into 1 route, \+[\d.]+ k?B each/)
+    // and an unchanged build: no diff
+    const same = diffReports(r.report, r.report)
+    expect(same.changed).toBe(false)
+    expect(formatDiff(same)).toBe('report: no change from the last build')
+  }, 60_000)
+})

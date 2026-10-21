@@ -1,7 +1,7 @@
 // `window.__qat.explain()` (additions §6.1, D137): in `qat dev`, what rendered an element, its
 // state with the last updates, its props and owners; with no argument, the route, the stores and
 // the load cache. Nothing of it in a build.
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, test } from './test.js'
 
@@ -35,4 +35,29 @@ test('build: no __qat, and no trace of explain in dist/', async ({ page }) => {
   expect(await page.evaluate(() => typeof globalThis.__qat)).toBe('undefined')
   const dir = join(import.meta.dirname, '../dist/assets')
   for (const f of readdirSync(dir).filter((f) => f.endsWith('.js'))) expect(readFileSync(join(dir, f), 'utf8')).not.toMatch(/__qat_dev|explain/)
+})
+
+test('dev: the route’s production size in the overlay and in explain(), again after a hot update', async ({ page }) => {
+  test.skip(process.env.QAT_SERVER !== 'dev', 'the dev client provides it')
+  await page.goto('/products/1')
+  await expect(page.locator('.detail h1')).toHaveText('Kettle')
+  const badge = page.locator('qat-dev-size')
+  await expect(badge).toHaveText(/^this route: \d+\.\d kB in production, \d+ chunks$/)
+  const before = await page.evaluate(() => globalThis.__qat.explain().production)
+  expect(before).toMatchObject({ path: '/products/:id', gzip: expect.any(Number), chunks: expect.any(Number) })
+  expect(before.chunks).toBeGreaterThan(3)
+  // a hot update that adds text to the page: the size follows
+  const file = join(import.meta.dirname, '../src/pages/products/detail.qx')
+  const text = readFileSync(file, 'utf8')
+  const filler = Array.from({ length: 60 }, (_, i) => `word${i * 7919}`).join(' ')
+  try {
+    writeFileSync(file, text.replace('</h1>', `</h1><p class="filler">${filler}</p>`))
+    await expect(page.locator('.filler')).toBeVisible()
+    await expect.poll(() => page.evaluate(() => globalThis.__qat.explain().production.gzip)).toBeGreaterThan(before.gzip)
+  } finally {
+    writeFileSync(file, text)
+  }
+  // a navigation: the next route's view
+  await page.goto('/cart')
+  await expect.poll(() => page.evaluate(() => globalThis.__qat.explain().production?.path)).toBe('/cart')
 })

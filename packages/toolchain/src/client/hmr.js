@@ -235,7 +235,7 @@ function explain(/** @type {Element | undefined} */ el) {
     for (const [key, m] of modules) if (m.tag === 'store' || m.tag === 'signal') state[key] = untrack(() => summary(m.tag === 'store' && typeof m.value === 'function' ? m.value() : m.value))
     /** @type {Record<string, any>} */ const loads = {}
     for (const e of G.__qat_dev_load?.() ?? []) loads[e.key] = { loading: e.loading, error: summary(e.error), data: summary(e.data), age: e.time ? Math.round(Date.now() - e.time) + ' ms' : null }
-    return { url: location.pathname + location.search, route: route ? { path: route.path, params: route.params } : null, state, loads, components: instances().length }
+    return { url: location.pathname + location.search, route: route ? { path: route.path, params: route.params } : null, state, loads, components: instances().length, production: G.__qat_prod ?? null }
   }
   const inst = el && instanceOf(el)
   if (!inst) return null
@@ -251,6 +251,53 @@ function explain(/** @type {Element | undefined} */ el) {
   }
 }
 G.__qat = Object.assign(G.__qat ?? {}, { explain })
+
+// ---------------------------------------------------------------- the production view (dev only)
+
+/**
+ * This route in production (the server computes it from the compiler's graph, no bundling:
+ * bundle/dev-view.js), shown in a corner of the page and in `__qat.explain().production`:
+ * "this route: 14.2 kB in production, budget 15 kB, 6 chunks". Asked again after a navigation and
+ * after each hot update.
+ */
+let prodAsked = 0
+async function production() {
+  const n = ++prodAsked
+  try {
+    const v = await (await fetch(`/@qat/prod?path=${encodeURIComponent(location.pathname)}`)).json()
+    if (n !== prodAsked || v.error) return
+    G.__qat_prod = v
+    badge(v)
+  } catch {}
+}
+/** @type {any} */ let prodBox
+function badge(/** @type {any} */ v) {
+  if (!document.body) return
+  if (!prodBox) {
+    prodBox = document.createElement('qat-dev-size')
+    // (not part of the page: hidden from assistive technology, never in the way of a click)
+    prodBox.setAttribute('aria-hidden', 'true')
+    prodBox.attachShadow({ mode: 'open' }).innerHTML = '<style>:host{position:fixed;left:8px;bottom:8px;z-index:2147483646;pointer-events:none;font:11px/1.4 ui-monospace,monospace;background:rgba(30,30,30,.85);color:#ddd;padding:3px 7px;border-radius:4px}.over{color:#ff8a80}</style><span></span>'
+  }
+  const span = prodBox.shadowRoot.querySelector('span')
+  span.textContent = v.text
+  span.className = v.budget != null && v.gzip > v.budget ? 'over' : ''
+  if (!prodBox.isConnected) document.body.append(prodBox)
+}
+if (!primary && typeof fetch === 'function') {
+  const later = () => setTimeout(production, 50)
+  for (const k of /** @type {const} */ (['pushState', 'replaceState'])) {
+    const f = history[k]
+    history[k] = function (/** @type {any[]} */ ...a) {
+      const before = location.pathname
+      const r = f.apply(this, /** @type {any} */ (a))
+      if (location.pathname !== before) later()
+      return r
+    }
+  }
+  addEventListener('popstate', later)
+  document.readyState === 'complete' ? later() : addEventListener('load', later, { once: true })
+}
 
 /** what a render produced, as nodes (fragments opened) */
 function nodesOf(/** @type {any} */ v, /** @type {any} */ out = []) {
@@ -418,6 +465,7 @@ function connect(/** @type {string} */ url) {
       await apply(msg, origin)
       clearOverlay()
       G.__qat_hmr = { remote: msg.remote ?? null, kind: msg.kind, file: msg.file, sent: msg.t, server: msg.server, received, applied: Date.now() }
+      production()
     } catch (error) {
       // a runtime error during a swap: show it, then reload when dismissed
       afterDismiss = () => location.reload()
