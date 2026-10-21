@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qat.dev/schema/proof/v1.json",
+  "title": "proof.json (what this build is made of)",
+  "description": "The source commit, the toolchain version, the lockfile's hash and every output file's hash (additions §6.2.1, 'Deterministic, provable output'), signed with a project key when `qat compress --sign <key>` is given. Written by `qat compress` into dist/. This schema fixes the envelope, the fields §6.2.1 names and the signature; further fields are allowed.",
+  "type": "object",
+  "required": ["$schema", "version"],
+  "properties": {
+    "$schema": { "const": "https://qat.dev/schema/proof/v1.json" },
+    "version": { "const": 1 },
+    "commit": { "type": ["string", "null"] },
+    "toolchain": { "type": ["string", "object"] },
+    "lockfile": { "type": ["string", "object", "null"] },
+    "files": {
+      "anyOf": [
+        { "type": "object", "additionalProperties": { "type": ["string", "object"] } },
+        { "type": "array", "items": { "type": "object" } }
+      ]
+    },
+    "signature": { "$ref": "#/$defs/signature" }
+  },
+  "$defs": {
+    "signature": {
+      "description": "ed25519 over the canonical JSON of this file without `signature` (keys sorted, no whitespace): see @qat/toolchain's sign.js",
+      "type": "object",
+      "required": ["alg", "key", "value"],
+      "additionalProperties": false,
+      "properties": {
+        "alg": { "const": "ed25519" },
+        "key": { "type": "string", "description": "the public key, raw 32 bytes, base64url" },
+        "value": { "type": "string", "description": "the signature, 64 bytes, base64url" }
+      }
+    }
+  }
+}

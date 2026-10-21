@@ -31,6 +31,10 @@
       "types": "./dist/element.d.ts",
       "default": "./dist/element.js"
     },
+    "./delta": {
+      "types": "./dist/delta.d.ts",
+      "default": "./dist/delta.js"
+    },
     "./resume": {
       "types": "./dist/resume.d.ts",
       "default": "./dist/resume.js"

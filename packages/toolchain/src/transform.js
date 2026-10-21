@@ -91,7 +91,7 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
   const cache = new Map()
   /** compiles in progress: a module the browser asks for twice (a preload, then the import) compiles once */
   const inflight = new Map()
-  const self = { env }
+  const self = { env, /** a module with import.meta.glob was transformed (dev rewrites glob.d.ts) */ onGlobs: /** @type {((file: string) => void) | null} */ (null) }
   let compiler
   const load = async () => (compiler ??= await import('@qat/compiler'))
   /** <style lang="scss|postcss"> / @apply → plain CSS before the compiler scopes it (additions §5.3) */
@@ -120,6 +120,7 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
 
   async function run(/** @type {string} */ file, /** @type {number} */ mtime) {
     let code = readFileSync(file, 'utf8')
+    /** @type {any} */
     let result
     if (plugins) code = (await plugins.load(file)) ?? code
     if (plugins) code = (await plugins.transform(code, file, 'pre')) ?? code
@@ -156,6 +157,20 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
     }
     if (plugins) result.code = (await plugins.transform(result.code, file)) ?? result.code
     if (plugins) result.code = await resolveSpecs(result.code, file)
+    // import.meta.glob → imports; worker URLs → `?worker` (glob.js, workers.js)
+    if (result.code.includes('import.meta.glob')) {
+      const { expandGlobs } = await import('./glob.js')
+      try {
+        const g = await expandGlobs(result.code, file, { root })
+        result.code = g.code
+        result.globs = g.globs
+      } catch (e) {
+        const x = /** @type {any} */ (e)
+        throw new TransformError(file, [{ code: 'QX-GLOB', message: x.message, line: x.line ?? 1, col: x.col ?? 1, severity: 'error' }])
+      }
+      self.onGlobs?.(file)
+    }
+    if (result.code.includes('Worker')) result.code = (await import('./workers.js')).devWorkers(result.code)
     result.code = envPrelude(rewriteImports(result.code), self.env.client, self.env.runtime)
     cache.set(file, { mtime, result })
     return result

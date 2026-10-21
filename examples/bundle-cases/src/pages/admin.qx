@@ -1,0 +1,17 @@
+import { t } from '../i18n.js'
+import { users } from '../stores/admin-users.js'
+import UserTable from '../components/user-table.qx'
+
+export default function Admin() {
+  return (
+    <section class="admin-only-panel">
+      <h1>{t('admin.title')}</h1>
+      <a href="/reports">{t('nav.reports')}</a>
+      <UserTable users={users.list} />
+    </section>
+  )
+}
+
+<style>
+  .admin-only-panel { border: 2px solid crimson; }
+</style>

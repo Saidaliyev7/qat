@@ -57,6 +57,18 @@ export interface PageOptions {
   mode?: 'client' | 'server' | 'static' | 'island'
   /** server modes: these subtrees (CSS selectors) resume first, the rest in idle slices */
   resume?: string[]
+  /**
+   * the audiences that have this route: `qat compress --audience <name>` builds `dist/<name>/`
+   * without the routes that do not name it (their code is absent, not hidden). Without it, every
+   * build has the route. Read at build time only; write it as a list of string literals.
+   */
+  audience?: string[]
+  /**
+   * build this page ahead, detached, on link hover or viewport entry, so the click is a commit
+   * (`@qat/router/speculate`, which the compiler imports for a table that has one). Its `load` runs
+   * on intent, before any click: it must be idempotent. Default false.
+   */
+  speculate?: boolean
 }
 export interface Route {
   /** the matched pattern, e.g. '/users/:id' */

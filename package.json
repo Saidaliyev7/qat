@@ -10,7 +10,7 @@
     "build": "pnpm -r --filter './packages/*' build",
     "test": "vitest run",
     "lint": "eslint packages",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p packages/toolchain/tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p packages/toolchain/tsconfig.json && tsc -p packages/schemas/tsconfig.json",
     "size": "size-limit",
     "bench": "pnpm --filter js-framework-benchmark bench",
     "changeset": "changeset",
@@ -118,6 +118,17 @@
       ]
     },
     {
+      "name": "@qat/router/speculate (speculative navigation; outside the first-party total, D165)",
+      "path": "packages/router/dist/min/speculate.js",
+      "import": "*",
+      "limit": "1.5 kB",
+      "gzip": true,
+      "ignore": [
+        "qat",
+        "qat/schedule"
+      ]
+    },
+    {
       "name": "@qat/federate",
       "path": "packages/federate/dist/min/index.js",
       "import": "*",
@@ -168,7 +179,7 @@
     {
       "name": "@qat/resume + /delta (delta navigation between server-rendered routes)",
       "path": "scripts/size/resume-delta.js",
-      "limit": "3 kB",
+      "limit": "3.1 kB",
       "gzip": true,
       "ignore": [
         "qat",
@@ -190,7 +201,20 @@
       "name": "@qat/server (server-only: never shipped to the browser)",
       "path": "packages/server/dist/min/index.js",
       "import": "*",
-      "limit": "9 kB",
+      "limit": "8 kB",
+      "gzip": true,
+      "ignore": [
+        "qat",
+        "@qat/load",
+        "@qat/router",
+        "@qat/router/server"
+      ]
+    },
+    {
+      "name": "@qat/server/delta (server-only; with the render core it shares with @qat/server)",
+      "path": "packages/server/dist/min/delta.js",
+      "import": "*",
+      "limit": "6.5 kB",
       "gzip": true,
       "ignore": [
         "qat",

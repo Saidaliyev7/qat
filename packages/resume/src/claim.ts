@@ -138,24 +138,24 @@ export const frag = (k: N[] = []): N => {
   return f
 }
 
-function put(p: N, n: N, b: N) {
-  const k = p.k
-  // (what a fragment records keeps the DOM's order: before `b`, else last)
-  const at = () => k?.splice(k.includes(b) ? k.indexOf(b) : k.length, 0, n)
-  if (mine.has(n)) return doomed.delete(n), close(n), at()
+let put = (p: N, n: N, b: N): unknown => {
+  if (mine.has(n)) return doomed.delete(n), close(n), p.k?.push(n)
   if (n.k) {
     close(n)
     // a claimed range comes back whole: what lies between its markers too
     const a = n.k[0]
     const z = n.k[n.k.length - 1]
     if (mine.has(a) && mine.has(z)) for (let x = a; x && x != z; x = x.nextSibling) mine.has(x) && doomed.delete(x)
-    if (k) return n.k.forEach((x: N) => put(p, x, b))
+    if (p.k) return n.k.forEach((x: N) => put(p, x, null))
     // a fresh node goes before the next claimed one, else before `b`
     return n.k.forEach((x: N, i: number) => put(p, x, n.k.slice(i + 1).find((y: N) => mine.has(y)) ?? b))
   }
-  at()
+  if (p.k) p.k.push(n)
   dom.insert(p, n, b)
 }
+
+/** (delta.ts) its own `put` (a fragment's record in DOM order, which fresh content needs) */
+export const setPut = (f: typeof put) => (put = f)
 
 /**
  * The claim renderer: claims while a pass runs, the DOM renderer otherwise. (The one-shot getters a
@@ -354,7 +354,7 @@ export function begin(nodes: N[], c: typeof close) {
 export const setLoads = (n: number) => (ln = n)
 export const drop = (...n: N[]) => trash.push(...n)
 export const claimingNow = () => claiming
-export { S, replay, mine, claim, finish, F, doomed }
+export { S, replay, mine, claim, finish, F, doomed, close }
 
 /** a route's module loader (numbered for the server); the first pass waits for what it loads */
 export const route =

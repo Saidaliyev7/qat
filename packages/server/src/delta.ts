@@ -152,3 +152,13 @@ export async function deltaResponse(o: Options, request: Request, url: URL): Pro
     },
   })
 }
+
+/**
+ * `handler` answering delta requests too (`qat compress`'s server entry wraps its handler with it;
+ * `@qat/server`'s own entry stays as it is).
+ * @example export const handler = withDelta(createHandler(options), options)
+ */
+export const withDelta =
+  (handler: (request: Request) => Promise<Response>, o: Options) =>
+  (request: Request): Promise<Response> =>
+    request.headers.get('accept')?.includes('application/qat-delta') ? deltaResponse(o, request, new URL(request.url)).catch((e) => (console.error(e), none())) : handler(request)

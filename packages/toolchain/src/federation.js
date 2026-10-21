@@ -17,6 +17,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { stamp } from '@qat/schemas'
 import { entriesOf, packageDir } from './modules.js'
 
 /**
@@ -188,7 +189,7 @@ export function devManifest(/** @type {string} */ root, /** @type {any} */ cfg, 
 /** qat.json */
 export function manifest(/** @type {any} */ cfg, /** @type {any} */ { exposes, shared, uses }) {
   // `uses`: the runtime units this party's code needs (core trimming: a shell's core keeps the union)
-  return { name: cfg.name, framework: cfg.framework, exposes, shared: cfg.framework === 'qat' ? shared : {}, ...(cfg.framework === 'qat' && uses ? { uses } : {}), ...(cfg.env?.length && !Object.keys(cfg.remotes ?? {}).length ? { env: cfg.env } : {}) }
+  return stamp('qat', { name: cfg.name, framework: cfg.framework, exposes, shared: cfg.framework === 'qat' ? shared : {}, ...(cfg.framework === 'qat' && uses ? { uses } : {}), ...(cfg.env?.length && !Object.keys(cfg.remotes ?? {}).length ? { env: cfg.env } : {}) })
 }
 
 /**

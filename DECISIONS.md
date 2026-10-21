@@ -1917,3 +1917,151 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     (an output), `qat.shake.json` (a library's declaration).
   - **Rule:** a feature that seems to need `qat.config.*` stops and is reported to the owner
     instead.
+- **D176 — Every machine-readable output carries `$schema` and `version`; the schemas are
+  `@qat/schemas`.**
+  - **The envelope:** `"$schema": "https://qat.dev/schema/<name>/v<n>.json"` and an integer
+    `version`, written first by `stamp()`. Bare arrays and maps move under a key at v1
+    (`check --json` → `diagnostics`, `explain --json` → `components`, `env --json` → `variables`,
+    `cache.json` → `entries`), so the envelope never mixes with data.
+  - **The 15 formats:** `qat.json`, `env.json`, `csp.json`, `audit.json`, `core.json`,
+    `manifest.json`, `server/routes.json`, `server/cache.json`, `report.json`, `proof.json`,
+    `check`, `unused`, `explain`, `variables`, and the vitals beacon. `snapshot` is reserved for
+    Phase 8.
+  - **Older versions are readable forever:** an unversioned file is v0; `readManifest()` upgrades
+    step by step and refuses a newer version; a version is never removed. Readers in the runtime
+    accept both forms.
+  - **Signing:** `packages/toolchain/src/sign.js` signs ed25519 over the canonical JSON, with an
+    in-file `signature`. `qat federate --sign` and `qat verify <file> [--key]` use it. Trust comes
+    only from the key the verifier is given; the federation boot does not verify (byte budget).
+  - **The vitals beacon** carries `$schema` and `version` too, as the owner's list requires:
+    `@qat/vitals` 603 → 635 B (limit 650 B), +56 B per beacon. Earlier `v: 1` beacons stay
+    readable.
+  - **Tests:** every JSON file in the builds of the shop (client, server, static), ssr, docs and
+    federation validates (`schemas-emitted.test.ts`); 114 schema tests check the small validator
+    against Ajv.
+  - **Open:** `qat migrate --json` and the MCP tool results are not versioned. External scripts
+    reading `check --json` as an array break.
+- **D177 — Audience builds, locale-split messages and semantic shaking are compile-time
+  mechanisms (§6.2.1).** No runtime byte was added.
+  - **Compiler facts:** every compile returns `meta.facts`: third-party calls with their
+    constant arguments, `t()` keys, and links. What the reader cannot follow counts as a
+    whole-package use.
+  - **Audience:** `page(p, { audience: [...] })`; `qat compress --audience <name>` → `dist/<name>/`.
+    - Pages the audience lacks are cut from the route table before anything compiles, and a
+      layout goes when all its pages do. What only they reach is absent, not hidden (grep-proven,
+      runtime units included).
+    - `QX-AUDIENCE-LINK` reports a link from shipped code into a cut route; `qat check` reports it
+      per audience and `compress` fails on it. `QX-AUDIENCE-VALUE` reports a non-literal list.
+    - Each audience has its own SRI, CSP and audit files plus `audience.json`, which lists only a
+      count of the removed routes.
+    - An unknown `--audience` name is an error.
+  - **Locales:** by convention `locales/<locale>.json`, with no setting.
+    - Each chunk that asks for keys gets its own message file per locale, registered with its SRI
+      through `__qat_i18n`. A non-literal key gives that chunk the whole dictionary.
+    - `dist/i18n.json` maps routes × locales and lists missing keys (compile errors come with
+      `qat/i18n`, Phase 9). `negotiate()` reads `Accept-Language`.
+    - The test fixture: examples/bundle-cases.
+  - **Shaking:** only libraries with `qat.shake.json`. Its flags are replaced inside that library's
+    files only, and its call rules keep what the app's constant arguments need.
+    `dist/shake.json` explains each flag. A library without the file is untouched.
+  - **Open:**
+    - viewport preloading loads message files early (active locale only);
+    - `@qat/server` does not yet use `i18n.json`;
+    - `--pwa` does not precache message files;
+    - federation's shared packages are not shaken.
+- **D178 — Speculative navigation is an opt-in entry the compiler imports (§6.2).**
+  - **Opt-in:** `page(p, { load, speculate: true })`; the `load` must be idempotent.
+  - **The router core pays 0 B** (2,878 → 2,877). For a table with `speculate: true`, the
+    compiler rewrites `router(table)` to `__qat_speculate(router, table)` from
+    `@qat/router/speculate` (1,444 B, outside the total, D165). Server builds never do this.
+  - **The detached build:** `hold(fn) → [result, commit]` in `qat/schedule` (+33 B to the qat
+    package, 6,489 of 6,500 B; 0 B in the core entry). Setup and bindings run at once; `mount` and
+    effects wait for `commit()`. Rejected: a holdable `mountScope`, which was +22 B in the core.
+  - **Using a held tree:** it is built under its layout's owner, so `inject` works, and used only
+    when the page, the layout instance and the data match at the click. The navigation adopts the
+    prefetch's `load`, so there is never a second load.
+  - **The rules:**
+    - at most 2 held trees, LRU;
+    - dropped after 30 s, when the layout unmounts, or on `saveData`, 2g, `deviceMemory` ≤ 1 GB or
+      critical CPU pressure;
+    - never for `defer`, guarded, `prefetch: false` or non-client routes, so it does not overlap
+      delta navigation;
+    - no events and no effects before the commit.
+  - **`<Head>`** picks its winners at mount (+4 B, 397/400), so a held page's title wins after
+    its commit.
+  - **Measured** (3,000-row page, preview build, median of 7): click → commit 16.5 ms speculated
+    vs 41.6 ms normal; click → paint 64.6 vs 85.4 ms. The commit itself takes about 1 ms vs
+    9–14 ms; the rest is the view transition's frame and the browser's paint.
+  - **Open:**
+    - a page whose layout is not on screen yet is not speculated (that needs the router's private
+      outlet);
+    - an `import()` of a loaded module costs about 15 ms on normal navigations (a router-core
+      cache would cost bytes);
+    - headroom is thin: the qat package has 11 B left, `@qat/head` 3 B.
+- **D179 — `qat compress --base <path>` (7b §9) costs no router byte.**
+  - **The setting:** `--base`, else `package.json#qat.base`, else `/`. A base is a same-origin path
+    (`/shop/`) or `./` for relative URLs; anything else is refused with a fix.
+  - **What gets the base:** every URL compress writes. That covers the entry, preloads,
+    stylesheets, import-map SRI keys, the federation boot, the `--pwa` worker scope, manifest and
+    offline page, and the server build. In HTML and CSS, only root-absolute URLs naming a file in
+    `public/` are rewritten.
+  - **The router:** `compileRoutes(…, { base })` prefixes the top-level table keys, `redirect()`
+    literals, guard redirects and the `to.*` helpers, so the router has no base code. A relative
+    build computes the prefix from the routes chunk's URL, on line 1.
+  - **Also new:** `import.meta.env.BASE_URL`; `qat preview` reads the base from the build. A
+    relative base with server-rendered routes is an error.
+  - **Tests:** the shop's suite passes under `/shop/` (preview 30, server 23, static 23).
+  - **The harness:** the official benchmark's `relative-assets.mjs` is deleted; the harness app
+    sets `"qat": { "base": "./" }`.
+  - **Open:**
+    - hand-written `href="/x"` / `fetch('/x')` are not rewritten (use `to.*` and `BASE_URL`);
+    - a relative base cannot serve deep links;
+    - `qat dev` ignores the base.
+- **D180 — The official benchmark has seven frameworks; the two React columns are two builds
+  (D151).**
+  - **The seventh:** the harness's own `react-compiler-hooks` at the pinned commit (React 19.0.0 +
+    babel-plugin-react-compiler 19.0.0-beta, December 2024), unchanged, next to `react-hooks`
+    (React 19.2.0). Every table names the build of each column.
+  - **Installs:** every install the script runs uses `--ignore-scripts`, and all eight `@qat`
+    packages are vendored (the 0.9.0-rc.1 tarball names had broken the earlier vendoring).
+  - **Smoke** (1 iteration, busy machine, not results), weighted CPU geometric mean:
+
+    | Solid | Qat | Svelte | Vue | React Compiler | React hooks | Angular |
+    |---|---|---|---|---|---|---|
+    | 1.09 | 1.14 | 1.14 | 1.14 | 1.44 | 1.48 | 1.75 |
+
+    Size/first paint: Qat 1.00, the smallest.
+  - The full idle-machine run stays the owner's (D155).
+- **D181 — Toolchain gaps (7b §10), and `migrate --config` (§12).**
+  - **`import.meta.glob`:** a transform-time expansion into plain imports, the same in dev and
+    compress.
+    - The default is lazy; `{ eager }`, `{ import }` and `?raw` are the options.
+    - A non-literal argument is `QX-GLOB`.
+    - It is typed by a generated `glob.d.ts`, written only when used.
+  - **Workers:** `new Worker(new URL(…, import.meta.url))` (and `SharedWorker`) is its own entry, a
+    hashed file with its own copy of qat, since it runs in its own realm.
+    - Its SRI is recorded in `manifest.json` and the import map, and `csp.json` gains
+      `worker-src 'self'`.
+    - In dev a worker has no import map, so its bare imports are resolved on the server.
+  - **The server target** is `dist/server/` (D171), which every adapter starts from.
+  - **`qat compress --lib`:** `src/index` → ESM + `.d.ts` + `custom-elements.json`.
+    - The manifest is the standard Custom Elements Manifest from `define()` (attributes,
+      properties, `emits<…>()` events); its own `$schema`, not a qat.dev one.
+    - Dependencies stay external; each component's `<style>` registers itself.
+    - examples/lib-elements is consumed by a React 19 app (examples/lib-react) through Custom
+      Elements, tested.
+  - **`qat migrate --config webpack.config.js | vite.config.* | react-scripts`:** reads the config
+    statically and never runs it. Each section is mapped, convention (delete it) or MANUAL.
+    - **What it writes:** `index.html`, `package.json#imports` (and the `#name` rewrites), `.env`
+      (PUBLIC_ names), script flags, `qat.base`/`qat.plugins` and `qat.federate.js`.
+    - **The old file** is removed only when nothing is manual. `qat dev` now honours
+      `package.json#imports`.
+    - **Coverage:** Conduit (CRA, `--config react-scripts`) 14/14; a realistic webpack config
+      (examples/migrate/webpack-dashboard) 26/29. Manual: the `@svgr` rule, Sentry's plugin and
+      `performance`.
+  - **Open:**
+    - glob types merge the same relative pattern from two folders;
+    - worker edits are not hot-updated;
+    - `--lib` reads props of `function` components only;
+    - `migrate --config` does not follow mutations after the literal and takes the production
+      branch of a condition.

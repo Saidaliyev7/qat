@@ -140,6 +140,41 @@ importers:
         specifier: ^6.0.3
         version: 6.0.3
 
+  examples/build-targets:
+    dependencies:
+      qat:
+        specifier: workspace:*
+        version: link:../../packages/qat
+    devDependencies:
+      '@playwright/test':
+        specifier: 1.64.1
+        version: 1.64.1
+      '@qat/toolchain':
+        specifier: workspace:*
+        version: link:../../packages/toolchain
+
+  examples/bundle-cases:
+    dependencies:
+      '@qat/router':
+        specifier: workspace:*
+        version: link:../../packages/router
+      '@qat/store':
+        specifier: workspace:*
+        version: link:../../packages/store
+      qat:
+        specifier: workspace:*
+        version: link:../../packages/qat
+      tiny-date:
+        specifier: link:vendor/tiny-date
+        version: link:vendor/tiny-date
+    devDependencies:
+      '@playwright/test':
+        specifier: 1.64.1
+        version: 1.64.1
+      '@qat/toolchain':
+        specifier: workspace:*
+        version: link:../../packages/toolchain
+
   examples/docs:
     dependencies:
       '@qat/head':
@@ -295,6 +330,44 @@ importers:
       '@qat/toolchain':
         specifier: workspace:*
         version: link:../../../packages/toolchain
+
+  examples/lib-elements:
+    dependencies:
+      qat:
+        specifier: workspace:*
+        version: link:../../packages/qat
+    devDependencies:
+      '@qat/toolchain':
+        specifier: workspace:*
+        version: link:../../packages/toolchain
+      typescript:
+        specifier: ^6.0.3
+        version: 6.0.3
+
+  examples/lib-react:
+    dependencies:
+      qat-elements-fixture:
+        specifier: workspace:*
+        version: link:../lib-elements
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
+    devDependencies:
+      '@playwright/test':
+        specifier: 1.64.1
+        version: 1.64.1
+      '@qat/toolchain':
+        specifier: workspace:*
+        version: link:../../packages/toolchain
+      '@vitejs/plugin-react':
+        specifier: 6.1.2
+        version: 6.1.2(vite@8.3.4(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.105.2)(sass@1.105.2)(yaml@2.9.1))
+      vite:
+        specifier: 8.3.4
+        version: 8.3.4(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.105.2)(sass@1.105.2)(yaml@2.9.1)
 
   examples/playground:
     devDependencies:
@@ -658,6 +731,12 @@ importers:
         specifier: workspace:*
         version: link:../qat
 
+  packages/schemas:
+    devDependencies:
+      ajv:
+        specifier: 8.20.0
+        version: 8.20.0
+
   packages/server:
     devDependencies:
       '@qat/compiler':
@@ -699,6 +778,9 @@ importers:
       '@qat/resume':
         specifier: workspace:*
         version: link:../resume
+      '@qat/schemas':
+        specifier: workspace:*
+        version: link:../schemas
       '@qat/server':
         specifier: workspace:*
         version: link:../server

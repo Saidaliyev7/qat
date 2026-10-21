@@ -8,9 +8,14 @@
 //   dist/server/cache.json   'static' load values, filled at build
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
+import { urlOf } from './base.js'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { stamp } from '@qat/schemas'
 
 export const MODES = ['client', 'server', 'static', 'island']
+
+/** a prerendered page's file in dist/, by its URL path ('/' and '/shop/' are an index.html) */
+const PAGE = (/** @type {string} */ p) => 'server/pages' + (p.endsWith('/') ? p + 'index' : p) + '.html'
 
 /** the route tables of an app (the routes.js convention), as compileRoutes reads them */
 export async function routeTablesOf(/** @type {string} */ root) {
@@ -50,6 +55,7 @@ export function serverAliases() {
     'qat/style': here('@qat/server/stubs'),
     'qat/portal': here('@qat/server/stubs'),
     '@qat/server': here('@qat/server'),
+    '@qat/server/delta': here('@qat/server/delta'),
     '@qat/server/node': here('@qat/server/node'),
   }
 }
@@ -58,10 +64,11 @@ export const resumePath = (/** @type {string} */ entry = '@qat/resume') => here(
 /**
  * Build dist/server/ for `root`'s app. `compileModule` is compress's own transform for one file
  * (with `resume: true`); `client` describes the client build (chunks, CSS of each chunk).
- * @param {{ root: string, outDir: string, tables: { file: string, loaders?: string[] }[], chunks: any[], cssOf: (c: any) => any, transform: (id: string) => Promise<any>, define: Record<string, string>, log?: ((s: string) => void) | null }} o
+ * `base` (--base, base.js): an absolute one ('/shop/'); the route table is prefixed with it already.
+ * @param {{ root: string, outDir: string, tables: { file: string, loaders?: string[] }[], chunks: any[], cssOf: (c: any) => any, transform: (id: string) => Promise<any>, define: Record<string, string>, log?: ((s: string) => void) | null, base?: string }} o
  */
 export async function buildServer(o) {
-  const { root, outDir, tables, chunks, cssOf } = o
+  const { root, outDir, tables, chunks, cssOf, base = '/' } = o
   const serverDir = join(outDir, 'server')
   mkdirSync(join(serverDir, 'pages'), { recursive: true })
   // loader number → the client chunk of that module, what it imports, its stylesheet
@@ -78,13 +85,14 @@ export async function buildServer(o) {
     const c = chunks.find((c) => c.facadeModuleId && resolve(c.facadeModuleId) === id)
     if (!c) continue
     const css = cssOf(c)
-    modules[n] = { file: '/assets/' + c.fileName, imports: [...closure(c.imports)].map((i) => '/assets/' + i), css: css && !css.entry ? ['/' + css.name] : [] }
+    modules[n] = { file: urlOf(base, 'assets/' + c.fileName), imports: [...closure(c.imports)].map((i) => urlOf(base, 'assets/' + i)), css: css && !css.entry ? [urlOf(base, css.name)] : [] }
   }
   const aliases = serverAliases()
   const routesFile = table?.file ?? join(root, 'src/routes.js')
   const ENTRY = '\0qat-server-entry'
   const entry = `import routes from ${JSON.stringify(routesFile)}
 import { createHandler } from '@qat/server'
+import { withDelta } from '@qat/server/delta'
 export { dumpCache } from '@qat/server'
 import { listen, serveStatic } from '@qat/server/node'
 import { existsSync, readFileSync } from 'node:fs'
@@ -92,16 +100,27 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const dist = fileURLToPath(new URL('..', import.meta.url))
 const read = (f) => readFileSync(dist + f, 'utf8')
 const meta = JSON.parse(read('server/routes.json'))
-const page = (p) => 'server/pages' + (p === '/' ? '/index' : p) + '.html'
-export const handler = createHandler({
+const page = ${PAGE.toString()}
+// (under a base, a file's URL is the base + its path in dist/)
+const base = ${JSON.stringify(base)}
+const files = serveStatic(dist)
+const assets = base === '/' ? files : (request) => {
+  const url = new URL(request.url)
+  if (!url.pathname.startsWith(base)) return Promise.resolve(null)
+  url.pathname = url.pathname.slice(base.length - 1)
+  return files(new Request(url, request))
+}
+const options = {
   app: routes,
   template: read('index.html'),
   modules: meta.modules,
   mode: process.env.QAT_MODE || meta.mode,
-  cache: existsSync(dist + 'server/cache.json') ? JSON.parse(read('server/cache.json')) : undefined,
+  // (cache.json v1 holds the values under entries; v0, unversioned, was the map itself)
+  cache: existsSync(dist + 'server/cache.json') ? ((c) => (c.version ? c.entries : c))(JSON.parse(read('server/cache.json'))) : undefined,
   pages: Object.fromEntries((meta.pages ?? []).map((p) => [p, read(page(p))])),
-  assets: serveStatic(dist),
-})
+  assets,
+}
+export const handler = withDelta(createHandler(options), options)
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) listen(handler).then(({ url }) => console.log('qat server on ' + url))
 `
   const { rolldown } = await import('rolldown')
@@ -135,19 +154,21 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const mode = defaultMode()
   const statics = tables.flatMap((t) => (/** @type {any} */ (t).routes ?? [])).filter((/** @type {any} */ r) => (r.mode ?? mode) === 'static' && !r.params.length && r.path !== '*')
   const meta = { modules, mode, pages: /** @type {string[]} */ ([]) }
-  writeFileSync(join(serverDir, 'routes.json'), JSON.stringify(meta, null, 2))
+  writeFileSync(join(serverDir, 'routes.json'), JSON.stringify(stamp('routes', meta), null, 2))
   if (statics.length || mode === 'static') {
     const mod = await import(pathToFileURL(join(serverDir, 'entry.mjs')).href + '?build=' + Date.now())
     for (const r of statics) {
-      const res = await mod.handler(new Request('http://localhost' + r.path))
+      // (the path the browser asks for: under the base, the route table's own prefix)
+      const path = base === '/' ? r.path : base.slice(0, -1) + (r.path === '/' ? '/' : r.path)
+      const res = await mod.handler(new Request('http://localhost' + path))
       if (res.status !== 200) continue
-      const file = join(serverDir, 'pages', (r.path === '/' ? '/index' : r.path) + '.html')
+      const file = join(outDir, PAGE(path))
       mkdirSync(dirname(file), { recursive: true })
       writeFileSync(file, await res.text())
-      meta.pages.push(r.path)
+      meta.pages.push(path)
     }
-    writeFileSync(join(serverDir, 'cache.json'), JSON.stringify(mod.dumpCache()))
-    writeFileSync(join(serverDir, 'routes.json'), JSON.stringify(meta, null, 2))
+    writeFileSync(join(serverDir, 'cache.json'), JSON.stringify(stamp('cache', mod.dumpCache())))
+    writeFileSync(join(serverDir, 'routes.json'), JSON.stringify(stamp('routes', meta), null, 2))
   }
   o.log?.(`  server: dist/server/entry.mjs (${Object.keys(modules).length} route modules${meta.pages.length ? `, ${meta.pages.length} static pages` : ''}; default mode ${mode})`)
   return { modules, pages: meta.pages }

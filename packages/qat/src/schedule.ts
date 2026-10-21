@@ -8,7 +8,7 @@
  * between slices; `transition` applies them in one batch, so the DOM they produce is committed at
  * once, and `transition.pending` is true until it has.
  */
-import { type Sig, batch, onCleanup, setWriter, signal, untrack, watch as coreWatch, writeNode } from './reactive'
+import { type Sig, batch, hold, onCleanup, setWriter, signal, untrack, watch as coreWatch, writeNode } from './reactive'
 
 const task = (f: () => void) => {
   const s = (globalThis as any).scheduler
@@ -85,3 +85,12 @@ export function watch<T>(src: () => T, fn: (now: T, before: T) => void, o: { deb
     wait > 0 ? (t = setTimeout(go, wait)) : go()
   })
 }
+
+/**
+ * Build `fn`'s DOM detached, now: setup and bindings run, while its `mount` hooks and effects wait
+ * for the returned commit, called once the nodes are in the document. Used by the router's
+ * speculative navigation (`@qat/router/speculate`); dispose the owner around it to abandon it.
+ * @example const [nodes, commit] = root(() => hold(() => component(Page, props))); insert(…, nodes); commit()
+ */
+export { hold }
+

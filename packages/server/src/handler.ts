@@ -11,7 +11,6 @@ import { type PageParts, dataChunk, page } from './document'
 import { headHTML, winners } from './head'
 import { appHTML, json, markRanges, pass, renderApp, settledOf, stateOf } from './render'
 import { restore } from './cache'
-import { deltaResponse } from './delta'
 
 export type Mode = 'client' | 'server' | 'static' | 'island'
 export type Handler = (request: Request) => Promise<Response>
@@ -54,8 +53,6 @@ export function createHandler(o: HandlerOptions): Handler {
     const asset = await o.assets?.(request)
     if (asset) return asset
     const url = new URL(request.url)
-    // a client-side navigation between server-rendered routes: only what changed (delta.ts)
-    if (request.headers.get('accept')?.includes('application/qat-delta')) return deltaResponse(o, request, url)
     // a 'client' route: the shell, and nothing of it runs here
     if (isRouter(o.app) && (peek(o.app, url)?.mode ?? o.mode ?? 'client') === 'client') return html(o.template)
     const res = isRouter(o.app) ? await resolve(o.app, url, request.signal) : null

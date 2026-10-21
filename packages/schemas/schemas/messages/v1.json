@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qat.dev/schema/messages/v1.json",
+  "title": "assets/i18n/<chunk>.<locale>-<hash>.json (one chunk's messages in one locale)",
+  "description": "The messages one chunk asks for, in one locale, by dotted key (additions §6.2.1; nested objects of the dictionary are flattened): fetched with its SRI hash when the chunk loads, for the active locale only. Written by `qat compress` next to the chunks; listed in i18n.json.",
+  "type": "object",
+  "required": ["$schema", "version", "locale", "messages"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "const": "https://qat.dev/schema/messages/v1.json" },
+    "version": { "const": 1 },
+    "locale": { "type": "string", "pattern": "^[A-Za-z]{2,3}(-[A-Za-z0-9]+)*$" },
+    "messages": { "type": "object", "additionalProperties": { "type": ["string", "number", "boolean", "null", "array"] } }
+  }
+}

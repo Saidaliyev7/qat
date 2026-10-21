@@ -77,7 +77,7 @@ describe('@qat/vitals', () => {
     pageView()
     expect(sent('/v-payload')).toEqual([])
     hide()
-    expect(sent('/v-payload')).toEqual([{ v: 1, route: '/', TTFB: 120, LCP: 1400, CLS: 0.07, INP: 96 }])
+    expect(sent('/v-payload')).toEqual([{ $schema: 'https://qat.dev/schema/vitals/v1.json', version: 1, route: '/', TTFB: 120, LCP: 1400, CLS: 0.07, INP: 96 }])
   })
 
   it('identifier-free: only v, route and metric names, whatever the URL holds', async () => {
@@ -88,7 +88,7 @@ describe('@qat/vitals', () => {
     pageView()
     hide()
     const [body] = sent('/v-private') as Record<string, unknown>[]
-    expect(Object.keys(body).sort()).toEqual(['CLS', 'INP', 'LCP', 'TTFB', 'route', 'v'])
+    expect(Object.keys(body).sort()).toEqual(['$schema', 'CLS', 'INP', 'LCP', 'TTFB', 'route', 'version'])
     expect(body.route).toBe('/users/:id/orders/:id')
     expect(JSON.stringify(body)).not.toMatch(/session|abc|secret|token|\/12|3f2b|localhost/)
   })
@@ -117,12 +117,12 @@ describe('@qat/vitals', () => {
     observer().emit({ interactionId: 1, duration: 200 })
     route.set({ path: '/products/:id' }) // /products/1 → /products/2: the same route
     route.set({ path: '/cart' })
-    expect(sent('/v-router')).toEqual([{ v: 1, route: '/products/:id', TTFB: 50, LCP: 700, INP: 200 }])
+    expect(sent('/v-router')).toEqual([{ $schema: 'https://qat.dev/schema/vitals/v1.json', version: 1, route: '/products/:id', TTFB: 50, LCP: 700, INP: 200 }])
     observer().emit({ value: 0.01, startTime: 9000 })
     hide()
     expect(sent('/v-router')).toEqual([
-      { v: 1, route: '/products/:id', TTFB: 50, LCP: 700, INP: 200 },
-      { v: 1, route: '/cart', CLS: 0.01 },
+      { $schema: 'https://qat.dev/schema/vitals/v1.json', version: 1, route: '/products/:id', TTFB: 50, LCP: 700, INP: 200 },
+      { $schema: 'https://qat.dev/schema/vitals/v1.json', version: 1, route: '/cart', CLS: 0.01 },
     ])
   })
 
@@ -142,8 +142,8 @@ describe('@qat/vitals', () => {
     observer().emit({ interactionId: 5, duration: 32 })
     hide()
     expect(sent('/v-empty')).toEqual([
-      { v: 1, route: '/b', INP: 64 },
-      { v: 1, route: '/b', INP: 32 },
+      { $schema: 'https://qat.dev/schema/vitals/v1.json', version: 1, route: '/b', INP: 64 },
+      { $schema: 'https://qat.dev/schema/vitals/v1.json', version: 1, route: '/b', INP: 32 },
     ])
   })
 })

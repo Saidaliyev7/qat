@@ -3,6 +3,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { check, toJSON } from '@qat/compiler'
 import { relativeURL } from './paths.js'
+import { stamp } from '@qat/schemas'
 
 const IGNORE = new Set(['node_modules', 'dist', '.git'])
 
@@ -40,7 +41,7 @@ const USAGE = `usage: qat <command>
   check [dir] [--json] [--no-types]
           diagnostics for every .qx file: syntax, macros, lints, component protocol, and TypeScript
           (on the tsconfig.json under dir, if any)
-          --json       print [{ file, line, col, code, severity, message, fix? }]
+          --json       print { $schema, version, diagnostics: [{ file, line, col, code, severity, message, fix? }] }
           --no-types   skip TypeScript (no typescript install needed)
           --unused     dead code across the app instead: unreachable components, unread stores
                        and signals, unheard events, unimported exposes, unmatched global CSS
@@ -52,13 +53,20 @@ const USAGE = `usage: qat <command>
           the dev server: per-file transforms, an import map over node_modules, HMR
           --remote     a federation shell: load that remote from another URL (dev only)
           --shell      a federation remote: open that (production) shell with this remote from here
-  compress [dir] [--out dist] [--mode production] [--sourcemap | --sourcemap hidden] [--analyze] [--full-core] [--pwa]
+  compress [dir] [--out dist] [--mode production] [--sourcemap | --sourcemap hidden] [--analyze] [--full-core] [--pwa] [--audience <name>]
+           [--base /shop/] [--lib]
           the production build (Rolldown): route chunks, hashes, extracted CSS, a preload manifest;
           the runtime core keeps only the units the app uses (--analyze: which, and why;
           --full-core: all of them)
           --pwa        a route-aware service worker, an offline page and app.webmanifest
+          --audience <name>   dist/<name>/ without the pages whose page(p, { audience }) does not
+                       name it (repeat it for several builds)
+          --base       the path the app is served from (default: package.json#qat.base, else /);
+                       ./ writes relative URLs
+          --lib        a package of components: src/index → ESM, .d.ts and custom-elements.json
+                       (the Custom Elements Manifest of its define() calls)
   preview [dir] [--port 4173]
-          serve dist/ as it will be deployed
+          serve dist/ as it will be deployed (under the build's base)
   explain <file> [component] [--json]
           a component's reactive graph: each state, derived, load and prop, and what reads it
   mcp     an MCP server on stdio for agents: check, compile, explain, migrate --audit, docs search
@@ -67,9 +75,13 @@ const USAGE = `usage: qat <command>
   init [dir] [--shell | --remote <name>] | init [dir] --agents
           a new app with no config file; --shell / --remote add qat.federate.js (federation);
           --agents writes AGENTS.md and CLAUDE.md (again) into an existing project
-  federate [dir] [--out dist] [--mode production]
+  federate [dir] [--out dist] [--mode production] [--sign key.pem]
           the federated build (qat.federate.js): exposes as entries, shared packages built once,
           and qat.json, the manifest other apps load
+          --sign       sign qat.json with an ed25519 key (PEM; openssl genpkey -algorithm ed25519)
+  verify <file.json> [--key public.pem]
+          read a file Qat wrote (any version) against its schema (@qat/schemas), and its signature:
+          by --key when given, else only that it matches the key it names
   migrate <dir> [--to tsx|qx] [--dry] [--json] [--write-package] | migrate <dir> --audit [--json]
           React → Qat in place, with the React → Qat dictionary; what it cannot convert is marked
           // TODO:qat with the original. The default target is standard .tsx (the smaller diff);
@@ -77,7 +89,11 @@ const USAGE = `usage: qat <command>
           --write-package rewrites package.json from it (replaced packages out, Qat's in)
           --keep-unconverted   what still holds React stays React, mounted as islands: it runs today
           --ai                 each TODO:qat to the agent connected to qat mcp: a proposal as a diff,
-                               applied when you say yes (--yes: without asking), then qat check`
+                               applied when you say yes (--yes: without asking), then qat check
+  migrate <dir> --config <webpack.config.js | vite.config.* | react-scripts> [--dry] [--json]
+          the build config onto Qat's conventions (index.html, package.json#imports, .env, --proxy,
+          qat.federate.js, …): each section mapped or marked manual; the file is removed only when
+          every section mapped`
 
 /**
  * The options each command takes: those with a value, those without, and `--sourcemap` whose
@@ -89,11 +105,12 @@ const COMMANDS = {
   dts: { values: ['--out'], flags: [] },
   lsp: { values: [], flags: ['--stdio', '--node-ipc', '--socket'] },
   dev: { values: ['--port', '--proxy', '--mode', '--remote', '--shell', '--token'], flags: ['--no-hmr', '--no-open', '--https', '--force'] },
-  compress: { values: ['--out', '--mode'], flags: ['--analyze', '--sourcemap', '--full-core', '--pwa'] },
-  federate: { values: ['--out', '--mode'], flags: ['--analyze', '--full-core'] },
+  compress: { values: ['--out', '--mode', '--audience', '--base'], flags: ['--analyze', '--sourcemap', '--full-core', '--pwa', '--lib'] },
+  federate: { values: ['--out', '--mode', '--sign', '--base'], flags: ['--analyze', '--full-core'] },
+  verify: { values: ['--key'], flags: [] },
   preview: { values: ['--out', '--port'], flags: [] },
   init: { values: ['--remote'], flags: ['--shell', '--agents'] },
-  migrate: { values: ['--to'], flags: ['--audit', '--json', '--dry', '--write-package', '--keep-unconverted', '--ai', '--yes'] },
+  migrate: { values: ['--to', '--config'], flags: ['--audit', '--json', '--dry', '--write-package', '--keep-unconverted', '--ai', '--yes'] },
   env: { values: ['--mode'], flags: ['--show', '--json', '--build'] },
   explain: { values: [], flags: ['--json'] },
   mcp: { values: [], flags: [] },
@@ -155,7 +172,9 @@ export async function main(args) {
   if (cmd === 'compress') {
     const { compress } = await import('./compress.js')
     const sm = a.flag('--sourcemap') ? (opt('--sourcemap') === 'hidden' ? 'hidden' : true) : false
-    await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core'), pwa: a.flag('--pwa') })
+    // (--audience a --audience b: one build each, dist/a/ and dist/b/)
+    for (const audience of all('--audience').length ? all('--audience') : [null])
+      await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core'), pwa: a.flag('--pwa'), audience, base: opt('--base'), lib: a.flag('--lib') })
     return 0
   }
   if (cmd === 'explain') {
@@ -163,7 +182,7 @@ export async function main(args) {
     const [file, component] = a.positional
     try {
       const graph = explainFile(file, { component })
-      console.log(a.flag('--json') ? JSON.stringify(graph, null, 2) : formatExplain(graph, file))
+      console.log(a.flag('--json') ? JSON.stringify(stamp('explain', graph), null, 2) : formatExplain(graph, file))
       return 0
     } catch (e) {
       console.error(/** @type {Error} */ (e).message)
@@ -193,10 +212,18 @@ export async function main(args) {
       return 1
     }
     const { compress } = await import('./compress.js')
-    const r = await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core') })
-    console.log(`qat.json → ${relative(process.cwd(), join(r.outDir, 'qat.json'))}`)
+    const r = await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core'), base: opt('--base') })
+    const file = join(r.outDir, 'qat.json')
+    if (opt('--sign')) {
+      const { sign } = await import('./sign.js')
+      const { writeFileSync } = await import('node:fs')
+      const signed = sign(JSON.parse(readFileSync(file, 'utf8')), resolve(/** @type {string} */ (opt('--sign'))))
+      writeFileSync(file, JSON.stringify(signed, null, 2))
+      console.log(`qat.json → ${relative(process.cwd(), file)} (signed by ${signed.signature.key})`)
+    } else console.log(`qat.json → ${relative(process.cwd(), file)}`)
     return 0
   }
+  if (cmd === 'verify') return verifyCommand(dir, opt('--key'))
   if (cmd === 'preview') {
     const { preview } = await import('./preview.js')
     await preview({ root: dir, out: opt('--out') ?? 'dist', port: Number(opt('--port') ?? 4173) })
@@ -221,6 +248,18 @@ export async function main(args) {
     console.log(`${written.length} declaration files`)
     return 0
   }
+  if (cmd === 'migrate' && opt('--config')) {
+    // the build config (webpack, Vite, or CRA's: react-scripts) onto Qat's conventions
+    const { formatConfigReport, migrateConfig } = await import('./migrate-config.js')
+    try {
+      const r = await migrateConfig(dir, { config: /** @type {string} */ (opt('--config')), dry: a.flag('--dry') })
+      console.log(a.flag('--json') ? JSON.stringify(r, null, 2) : formatConfigReport(r))
+      return 0
+    } catch (e) {
+      console.error(/** @type {Error} */ (e).message)
+      return 1
+    }
+  }
   if (cmd === 'migrate') {
     const { migrate } = await import('./migrate.js')
     const to = opt('--to') ?? 'tsx'
@@ -236,13 +275,35 @@ export async function main(args) {
   return cmd ? 1 : 0
 }
 
+/** `qat verify <file> [--key pub.pem]`: its schema (any version, @qat/schemas), then its signature */
+async function verifyCommand(/** @type {string} */ file, /** @type {string | undefined} */ key) {
+  const { readManifest, identify } = await import('@qat/schemas')
+  const { verify } = await import('./sign.js')
+  const name = relative(process.cwd(), file)
+  let json
+  try {
+    json = JSON.parse(readFileSync(file, 'utf8'))
+    const id = identify(json)
+    readManifest(json)
+    console.log(`${name}: ${id.name} v${id.version}, valid`)
+  } catch (e) {
+    console.error(`${name}: ${/** @type {Error} */ (e).message}`)
+    return 1
+  }
+  if (!json.signature && !key) return 0
+  const r = verify(json, key ? resolve(key) : undefined)
+  if (!r.valid) return console.error(`${name}: signature: ${r.reason}`), 1
+  console.log(`${name}: signed by ${r.key}${key ? ' (the key given)' : ' — no --key given: the file matches the key it names, which is not trust'}`)
+  return 0
+}
+
 async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest) {
   const json = rest.includes('--json')
   // --unused: dead code across the app, reported (D140)
   if (rest.includes('--unused')) {
     const { findUnused, formatUnused } = await import('./unused.js')
     const r = findUnused(dir)
-    console.log(json ? JSON.stringify(r, null, 2) : formatUnused(r))
+    console.log(json ? JSON.stringify(stamp('unused', r), null, 2) : formatUnused(r))
     return 0
   }
   let diagnostics
@@ -252,6 +313,8 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest) 
   const { loadEnv, writeEnvTypes } = await import('./env.js')
   const env = existsSync(join(dir, 'package.json')) ? loadEnv(dir, 'development', { command: 'serve' }) : undefined
   if (env) writeEnvTypes(dir, env)
+  // (and import.meta.glob from the files its patterns match now: glob.d.ts, when the app has one)
+  if (env) await (await import('./glob.js')).writeGlobTypes(dir)
   if (rest.includes('--no-types')) {
     /** @type {Record<string, any>} */
     const sources = {}
@@ -272,7 +335,7 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest) 
   // a federation shell: what its remotes expect from it
   const { checkFederationEnv } = await import('./federation.js')
   diagnostics = [...diagnostics, ...(await checkFederationEnv(dir))]
-  if (json) console.log(JSON.stringify(diagnostics.map(toJSON), null, 2))
+  if (json) console.log(JSON.stringify(stamp('check', diagnostics.map(toJSON)), null, 2))
   else {
     for (const d of diagnostics) console.log(`${d.file}:${d.line}:${d.col} ${d.severity} ${d.code} ${d.message}${d.fix ? `\n  fix: ${d.fix.message}` : ''}`)
     const errors = diagnostics.filter((d) => d.severity === 'error').length

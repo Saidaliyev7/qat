@@ -8,6 +8,8 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
+import { stamp } from '@qat/schemas'
+import { fileOf, urlOf } from './base.js'
 
 export const NONCE = '__QAT_CSP_NONCE__'
 const digest = (/** @type {string} */ alg, /** @type {string | Buffer} */ data) => `${alg}-${createHash(alg).update(data).digest('base64')}`
@@ -16,14 +18,16 @@ const digest = (/** @type {string} */ alg, /** @type {string | Buffer} */ data) 
  * SRI on the page's own references, and an integrity map for the other chunks (lazily imported).
  * @param {string} html
  * @param {string} outDir
- * @param {{ importMap?: boolean }} [options] false for a federated shell (its import map is built at boot)
+ * @param {{ importMap?: boolean, base?: string }} [options] `importMap` false for a federated shell
+ *   (its import map is built at boot); `base`: the build's (base.js), which the URLs start with
  */
-export function addIntegrity(html, outDir, { importMap = true } = {}) {
+export function addIntegrity(html, outDir, { importMap = true, base = '/' } = {}) {
   /** @type {Set<string>} */
   const referenced = new Set()
   const sri = (/** @type {string} */ url) => {
-    const file = join(outDir, url.replace(/^\//, ''))
-    if (!url.startsWith('/') || !existsSync(file)) return null
+    const rel = fileOf(base, url)
+    const file = rel && join(outDir, rel)
+    if (!file || !existsSync(file)) return null
     referenced.add(url)
     return digest('sha384', readFileSync(file))
   }
@@ -43,7 +47,7 @@ export function addIntegrity(html, outDir, { importMap = true } = {}) {
       const p = join(d, e.name)
       if (e.isDirectory()) walk(p)
       else if (e.name.endsWith('.js')) {
-        const url = '/' + relative(outDir, p).split(sep).join('/')
+        const url = urlOf(base, relative(outDir, p).split(sep).join('/'))
         if (!referenced.has(url)) integrity[url] = digest('sha384', readFileSync(p))
       }
     }
@@ -72,9 +76,9 @@ export const addNonce = (/** @type {string} */ html) => html.replace(/<(script|s
  * dist/csp.json for the page: a hash-based policy (one artifact, every deployment: the hashes do
  * not change when #qat-env is filled — it is JSON, not script) and a nonce-based variant.
  * @param {string} html the final index.html
- * @param {{ remotes?: string[] }} [options] federation remotes' origins (their modules and styles)
+ * @param {{ remotes?: string[], workers?: boolean }} [options] federation remotes' origins (their modules and styles); `workers`: the build has workers (`worker-src 'self'`)
  */
-export function cspOf(html, { remotes = [] } = {}) {
+export function cspOf(html, { remotes = [], workers = false } = {}) {
   const items = inline(html).map((i) => ({ type: i.type, sha256: digest('sha256', i.body) }))
   const origins = [...new Set(remotes.map((u) => new URL(u).origin))]
   const scripts = items.filter((i) => i.type !== 'style').map((i) => `'${i.sha256}'`)
@@ -87,6 +91,7 @@ export function cspOf(html, { remotes = [] } = {}) {
     'img-src': ["'self'", 'data:'],
     'font-src': ["'self'"],
     'connect-src': ["'self'", ...origins],
+    ...(workers ? { 'worker-src': ["'self'"] } : {}),
     'object-src': ["'none'"],
     'base-uri': ["'self'"],
     'form-action': ["'self'"],
@@ -98,13 +103,13 @@ export function cspOf(html, { remotes = [] } = {}) {
       .join('; ')
   const hashed = directives(scripts, styles)
   const nonced = directives([`'nonce-${NONCE}'`], [`'nonce-${NONCE}'`])
-  return {
+  return stamp('csp', {
     policy: policy(hashed),
     directives: hashed,
     inline: items,
     nonce: { placeholder: NONCE, policy: policy(nonced), how: `replace ${NONCE} in index.html and in this policy with a fresh random value for each response` },
     note: 'Add the origins of your API to connect-src, and of images and fonts you load from elsewhere to img-src / font-src.',
-  }
+  })
 }
 
 /**
@@ -131,7 +136,7 @@ export function auditOf(chunks, root) {
       row.modules++
       found.set(key, row)
     }
-  return {
+  return stamp('audit', {
     packages: [...found.values()].sort((a, b) => a.name.localeCompare(b.name)).map((r) => ({ ...r, chunks: [...r.chunks].sort() })),
-  }
+  })
 }

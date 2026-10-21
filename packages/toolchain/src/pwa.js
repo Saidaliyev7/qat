@@ -14,9 +14,12 @@
 //   unless the page links its own; dist/offline.html (the app's own offline.html wins).
 // The page gains a <link rel=manifest> and one inline classic script; both go through the same SRI,
 // nonce and csp.json steps as the rest of index.html.
+// Under a base (--base, base.js) the worker is registered at <base>sw.js, so its scope is the base;
+// inside it every URL is the base + a path of dist/ (BASE: the worker's own directory when relative).
 import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
+import { fileOf, RELATIVE, urlOf } from './base.js'
 import { gzipSync } from 'node:zlib'
 
 const sha = (/** @type {string} */ alg, /** @type {string | Buffer} */ data) => `${alg}-${createHash(alg).update(data).digest('base64')}`
@@ -37,9 +40,9 @@ const escape = (/** @type {string} */ s) => s.replace(/[&<>"]/g, (c) => `&#${c.c
 export const REGISTER = `if('serviceWorker'in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});const f=fetch;globalThis.fetch=function(r,o){const s=o&&o.signal&&o.signal.qatStale;if(s!=null&&navigator.serviceWorker.controller&&String((o&&o.method)||r.method||'GET').toUpperCase()==='GET'){const h=new Headers(o.headers||(r instanceof Request?r.headers:void 0));h.set('x-qat-stale',String(s));o=Object.assign({},o,{headers:h})}return f(r,o)}}`
 
 /** index.html for a --pwa build: the manifest link (unless the page has one) and the registration */
-export function pwaPage(/** @type {string} */ html) {
-  const link = /<link\b[^>]*\brel=["']?manifest\b/i.test(html) ? '' : '<link rel="manifest" href="/app.webmanifest">'
-  const add = `${link}<script>${REGISTER}</script>`
+export function pwaPage(/** @type {string} */ html, base = '/') {
+  const link = /<link\b[^>]*\brel=["']?manifest\b/i.test(html) ? '' : `<link rel="manifest" href="${urlOf(base, 'app.webmanifest')}">`
+  const add = `${link}<script>${base === '/' ? REGISTER : REGISTER.replace(`register('/sw.js')`, `register(${JSON.stringify(urlOf(base, 'sw.js'))})`)}</script>`
   return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, add + '</head>') : add + html
 }
 
@@ -48,11 +51,12 @@ export const routeRegExp = (/** @type {string} */ path) => '^' + path.replace(/:
 
 /**
  * Write sw.js, app.webmanifest and offline.html into `outDir` (after index.html and public/).
- * @param {{ root: string, outDir: string, routes: { path: string, files: string[] }[], manifest: Record<string, { file: string, css?: string }> }} build
- *   `routes`: compress's route sets (chunk files, relative to assets/); `manifest`: its manifest.json
+ * @param {{ root: string, outDir: string, routes: { path: string, files: string[] }[], manifest: Record<string, { file: string, css?: string }>, base?: string }} build
+ *   `routes`: compress's route sets (chunk files, relative to assets/); `manifest`: its manifest.json;
+ *   `base`: the build's (the paths below are of dist/, `/assets/x.js`; the worker puts them under it)
  * @returns {{ precache: string[], routes: number, bytes: number, gzip: number }}
  */
-export function writePWA({ root, outDir, routes, manifest }) {
+export function writePWA({ root, outDir, routes, manifest, base = '/' }) {
   const html = readFileSync(join(outDir, 'index.html'), 'utf8')
   // (the metadata comes from the app's own index.html: the built one has the generated manifest link)
   const source = readFileSync(join(root, 'index.html'), 'utf8')
@@ -78,11 +82,11 @@ export function writePWA({ root, outDir, routes, manifest }) {
       short_name: meta(source, 'application-name') ?? title,
       ...(description ? { description } : {}),
       ...(lang ? { lang } : {}),
-      start_url: '/',
-      scope: '/',
+      start_url: base,
+      scope: base,
       display: 'standalone',
       ...(theme ? { theme_color: theme, background_color: theme } : {}),
-      icons,
+      icons: icons.map((i) => (/^\/(?!\/)/.test(i.src) ? { ...i, src: urlOf(base, i.src) } : i)),
     }
     writeFileSync(join(outDir, 'app.webmanifest'), JSON.stringify(app, null, 2) + '\n')
   }
@@ -94,7 +98,7 @@ export function writePWA({ root, outDir, routes, manifest }) {
     writeFileSync(
       join(outDir, 'offline.html'),
       `<!doctype html>\n<html lang="${lang ?? 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Offline · ${escape(title)}</title>${theme ? `<meta name="theme-color" content="${escape(theme)}">` : ''}${sheets}</head>` +
-        `<body><main class="offline"><h1>You are offline</h1><p>This page has not been saved for offline use. It opens when you are back online.</p><p><a href="">Try again</a> · <a href="/">Home</a></p></main></body></html>\n`,
+        `<body><main class="offline"><h1>You are offline</h1><p>This page has not been saved for offline use. It opens when you are back online.</p><p><a href="">Try again</a> · <a href="${base}">Home</a></p></main></body></html>\n`,
     )
   }
 
@@ -104,7 +108,7 @@ export function writePWA({ root, outDir, routes, manifest }) {
   const table = routes.map((r) => [routeRegExp(r.path), set(r.files)])
   const entry = routes.find((r) => r.path === '/')
   // (no route table: the entry's chunks, from the page itself)
-  const pageAssets = [...html.matchAll(/\s(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1])
+  const pageAssets = [...html.matchAll(/\s(?:src|href)="([^"]+)"/g)].map((m) => fileOf(base, m[1])).filter((f) => f?.startsWith('assets/')).map((f) => '/' + f)
   const precache = /** @type {string[]} */ ([
     ...new Set(['/', '/offline.html', own ? attr(own, 'href') : '/app.webmanifest', ...icons.map((i) => i.src), ...pageAssets, ...(entry ? set(entry.files) : [])].filter((u) => u && exists(u))),
   ])
@@ -114,7 +118,7 @@ export function writePWA({ root, outDir, routes, manifest }) {
   for (const m of Object.values(manifest)) for (const f of [m.file, m.css && m.css !== 'inline' ? m.css : null]) if (f && existsSync(join(outDir, f))) sri['/' + f] = sha('sha384', readFileSync(join(outDir, f)))
   for (const u of pageAssets) if (exists(u) && /\.(js|css)$/.test(u)) sri[u] ??= sha('sha384', readFileSync(join(outDir, u.slice(1))))
   const version = createHash('sha256').update(JSON.stringify([precache, sri, table, readFileSync(join(outDir, 'index.html'))])).digest('base64url').slice(0, 10)
-  const code = worker({ version, precache, sri, routes: table })
+  const code = worker({ version, precache, sri, routes: table, base })
   writeFileSync(join(outDir, 'sw.js'), code)
   return { precache, routes: table.length, bytes: Buffer.byteLength(code), gzip: gzipSync(code).length }
 }
@@ -122,16 +126,20 @@ export function writePWA({ root, outDir, routes, manifest }) {
 /**
  * The service worker's source: plain, readable, no dependencies. (The queue part must match
  * packages/form/src/offline.ts: database `qat-form` v1, store `queue`, lock and channel `qat-form`.)
- * @param {{ version: string, precache: string[], sri: Record<string, string>, routes: (string | string[])[][] }} data
+ * @param {{ version: string, precache: string[], sri: Record<string, string>, routes: (string | string[])[][], base?: string }} data
  */
-export function worker({ version, precache, sri, routes }) {
+export function worker({ version, precache, sri, routes, base = '/' }) {
   return `// generated by qat compress --pwa
 const VERSION = 'qat-${version}' // this build: precache and assets
 const DATA = 'qat-data' // load responses (kept across builds)
-const PRECACHE = ${JSON.stringify(precache)}
-const SRI = ${JSON.stringify(sri)}
-// [pattern, the files the route needs]: the router's own matching
-const ROUTES = ${JSON.stringify(routes)}.map(([p, files]) => [new RegExp(p), files])
+// the app's base: a file of dist/ (\`/assets/x.js\`) is at BASE + its path
+const BASE = ${base === RELATIVE ? `new URL('./', location).pathname` : JSON.stringify(base)}
+const at = (p) => BASE + p.slice(1)
+const PRECACHE = ${JSON.stringify(precache)}.map(at)
+const SRI = Object.fromEntries(Object.entries(${JSON.stringify(sri)}).map(([u, h]) => [at(u), h]))
+// [pattern, the files the route needs]: the router's own matching, on the path below the base
+const ROUTES = ${JSON.stringify(routes)}.map(([p, files]) => [new RegExp(p), files.map(at)])
+const appPath = (p) => (p.startsWith(BASE) ? p.slice(BASE.length - 1) : p + '/' === BASE ? '/' : null)
 
 const get = (url) => new Request(url, { integrity: SRI[url] || '', cache: 'reload' })
 self.addEventListener('install', (e) =>
@@ -149,7 +157,7 @@ self.addEventListener('fetch', (e) => {
   if (r.mode === 'navigate') return e.respondWith(page(r, url))
   const stale = r.headers.get('x-qat-stale')
   if (stale !== null) return e.respondWith(data(r, Number(stale) || 0))
-  if (url.origin === location.origin && (url.pathname.startsWith('/assets/') || PRECACHE.includes(url.pathname))) e.respondWith(asset(url.pathname))
+  if (url.origin === location.origin && (url.pathname.startsWith(BASE + 'assets/') || PRECACHE.includes(url.pathname))) e.respondWith(asset(url.pathname))
 })
 
 // (a cached response, without the redirect flag a navigation may not be answered with)
@@ -161,15 +169,16 @@ async function page(r, url) {
     if (res.ok && !res.redirected) c.put(url.pathname, res.clone())
     return res
   } catch {
-    const route = ROUTES.find(([re]) => re.test(url.pathname))
+    const path = appPath(url.pathname)
+    const route = path !== null && ROUTES.find(([re]) => re.test(path))
     if (route) {
       const have = await Promise.all(route[1].map((f) => c.match(f)))
-      if (have.every(Boolean)) return plain((await c.match(url.pathname)) || (await c.match('/')))
+      if (have.every(Boolean)) return plain((await c.match(url.pathname)) || (await c.match(BASE)))
     } else {
       const own = await c.match(url.pathname)
       if (own) return plain(own)
     }
-    return plain(await c.match('/offline.html'))
+    return plain(await c.match(at('/offline.html')))
   }
 }
 

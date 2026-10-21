@@ -91,9 +91,12 @@ describe('runtime variables: one build, filled at deploy time', () => {
 
   it('dist/env.json lists every variable with its source, runtime ones as runtime', () => {
     expect(JSON.parse(readFileSync(join(out, 'env.json'), 'utf8'))).toEqual({
+      $schema: 'https://qat.dev/schema/env/v1.json',
+      version: 1,
       MODE: { source: 'qat compress --mode production', value: 'production' },
       DEV: { source: 'qat compress --mode production', value: false },
       PROD: { source: 'qat compress --mode production', value: true },
+      BASE_URL: { source: 'qat compress --mode production', value: '/' },
       PUBLIC_TITLE: { source: '.env.production', value: 'Production title' },
       PUBLIC_LEVEL: { source: '.env.production.local', value: 'env.production.local' },
       PUBLIC_API_URL: { source: 'runtime' },
@@ -175,6 +178,7 @@ describe('qat env', () => {
 MODE            production            qat compress --mode production
 DEV             false                 qat compress --mode production
 PROD            true                  qat compress --mode production
+BASE_URL        /                     qat compress --mode production
 PUBLIC_CI       1                     process env QAT_PUBLIC_CI
 PUBLIC_TITLE    Production title      .env.production
 PUBLIC_LEVEL    env.production.local  .env.production.local
@@ -193,6 +197,7 @@ DATABASE_URL    ••••••                .env  (not public: never reach
         MODE            staging        qat dev --mode staging
         DEV             true           qat dev --mode staging
         PROD            false          qat dev --mode staging
+        BASE_URL        /              qat dev --mode staging
         PUBLIC_TITLE    Staging title  .env.staging
         PUBLIC_LEVEL    env.local      .env.local
         PUBLIC_API_URL  runtime        .env  (supplied at deploy time (#qat-env))

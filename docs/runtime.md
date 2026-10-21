@@ -389,6 +389,21 @@ tab.set(0)
 check(document.querySelector('input').value, 'draft')
 ```
 
+### `hold(fn)` · `defer` · `chunked` — `qat/schedule`
+
+`hold` builds detached: `mount` hooks and effects wait for `commit()`. (`defer`, `chunked`: [Large lists](reactivity.md).)
+
+```js
+import { component, onMount, root, template } from 'qat'
+import { hold } from 'qat/schedule'
+let log = ''
+const [node, commit] = root(() => hold(() => component(() => (onMount(() => (log = 'mount')), template('<p>')()), {})))
+document.body.append(node)
+check(log, '')
+commit()
+check(log, 'mount')
+```
+
 ### `tryCatch(tryFn, catchFn)` — `qat/boundary`
 
 Compiled from `{try}…{catch (err, retry)}…{/try}`. Errors thrown while building `tryFn`, or later by

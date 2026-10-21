@@ -23,6 +23,7 @@ import { envDiagnostics } from './env'
 import { checkA11y } from './a11y'
 import { type BoundaryFacts, boundaryFacts, knownImport } from './boundary'
 import { defaultName } from './modes'
+import { type BundleFacts, bundleFacts } from './facts'
 import type { Node } from './ast'
 
 export { DIAGNOSTICS, RESERVED, ENTRY, toJSON, hash }
@@ -35,6 +36,8 @@ export { checkEnv, envUses, type EnvNames } from './env'
 export { BROWSER_GLOBALS, MODULE_EXTENSIONS, moduleCandidates, moduleEdges, moduleFacts, type BoundaryFacts, type DomUse, type GlobalState, type Interactive, type LoadPolicy, type ModuleEdge, type ServerPlace } from './boundary'
 export { SERVER_MODES, renderModeDiagnostics, routeTables, type RouteTable } from './modes'
 export { RENDER_MODES, type RouteSite } from './routes'
+export { bundleFacts, moduleBundleFacts, type BundleFacts, type CallFact, type Constant, type LinkFact, type MessageFact } from './facts'
+export { audienceDiagnostics, audienceLinkDiagnostic, audienceTable, audienceTables, audienceValueDiagnostics, brokenLink, inAudience, linkTargets, stripAudience, type AudienceInput, type AudiencePage, type AudienceTable } from './audience'
 export { summary as graphSummary, type ComponentGraph, type Reactive, type Reader, type ReaderKind } from './graph'
 export { layout, type QxLayout, type BlockTag, type Modifier, type StyleBlock } from './layout'
 export type { CompileOptions, ComponentMeta, Diagnostic, SourceMap }
@@ -56,6 +59,8 @@ export interface CompileResult {
     graph?: ComponentGraph[]
     /** with `boundary: true`: what matters when a route renders the file on the server (`qat check`) */
     boundary?: BoundaryFacts
+    /** what `qat compress` reads beyond imports: package calls with constant arguments, `t()` keys, links (facts.ts) */
+    facts?: BundleFacts
   }
 }
 
@@ -96,6 +101,7 @@ function compileFile(source: string, options: CompileOptions): CompileResult {
   lowerControlFlow(program, source, file, tsx, early)
   settle()
   const info = analyze(program)
+  const facts = bundleFacts(program)
   // the printer copies from the source with <style> blanked (block tags and modifiers only occur
   // inside JSX, which codegen replaces)
   let printSrc = source
@@ -186,6 +192,7 @@ function compileFile(source: string, options: CompileOptions): CompileResult {
     usages: usagesOf(ctx),
     ...(options.graph ? { graph: reactiveGraph(ctx) } : {}),
     ...(boundary ? { boundary } : {}),
+    facts,
   }
   const failed = diagnostics.some((d) => d.severity === 'error')
   return {

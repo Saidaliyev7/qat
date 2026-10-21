@@ -6,7 +6,7 @@
  *   import routes from './routes.js'
  *   vitals({ endpoint: '/vitals', router: routes })
  *
- * One beacon per route visit, `{ v: 1, route: '/products/:id', TTFB, LCP, CLS, INP }` with the
+ * One beacon per route visit, `{ $schema, version: 1, route: '/products/:id', TTFB, LCP, CLS, INP }` with the
  * metrics that visit measured: the previous route's when the route pattern changes, the current
  * one's when the page is hidden (what follows a return to the page is a new entry). Nothing else is
  * sent: no ids, no URLs.
@@ -16,7 +16,7 @@ import { watch } from 'qat'
 /** what `vitals()` measures: milliseconds, except CLS (a unitless score) */
 export type Metric = 'TTFB' | 'LCP' | 'CLS' | 'INP'
 /** a beacon's body (JSON, sent as text/plain): one route visit; the data source of `qat budget` */
-export type VitalsPayload = { v: 1; route: string } & Partial<Record<Metric, number>>
+export type VitalsPayload = { $schema: 'https://qat.dev/schema/vitals/v1.json'; version: 1; route: string } & Partial<Record<Metric, number>>
 export interface VitalsOptions {
   /** where the beacons go: a relative path (`'/vitals'`) or a URL on the page's own origin */
   endpoint: string
@@ -37,8 +37,8 @@ export function vitals({ endpoint, router }: VitalsOptions): void {
   let visit = {} as VitalsPayload
   /** send the current visit (if it measured anything) and start one for `route` */
   const next = (route: string) => {
-    Object.keys(visit)[2] && navigator.sendBeacon(endpoint, JSON.stringify(visit))
-    visit = { v: 1, route }
+    Object.keys(visit)[3] && navigator.sendBeacon(endpoint, JSON.stringify(visit))
+    visit = { $schema: 'https://qat.dev/schema/vitals/v1.json', version: 1, route }
   }
   next(router ? router.route().path : location.pathname.replace(/\/(\d+|[\da-f-]{36})(?![^/])/gi, '/:id'))
   // one observer for the five entry types, told apart by their fields: TTFB is the navigation's

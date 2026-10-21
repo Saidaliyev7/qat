@@ -132,7 +132,8 @@ pattern when it may navigate by delta: rendered on the server, not `keep`, not `
 wrappers of one navigation (or hover prefetch) share one `fetch(url, { headers: { accept:
 'application/qat-delta', 'x-qat-from': <the page shown>, 'x-qat-have': 'n:hash,…' } })`.
 
-The server (`deltaResponse`) resolves the route, renders the pass as for a full page (the
+The server (`@qat/server/delta`: `withDelta(handler, options)` wraps the handler in `qat compress`'s
+server entry; the base entry is unchanged) resolves the route, renders the pass as for a full page (the
 per-signal cache applies; the loads of the pass are waited for, ≤ 2 s), and answers
 `{ v: 1, d, k?, r?, h?, l }`: `d` the route data by loader number, minus what the client has (the
 hash of the value's JSON matches); `k` the first level whose instance changes (the router's own
@@ -145,9 +146,11 @@ The commit is a claim pass inside the router's own transition: `@qat/resume/delt
 `scheduler.postTask` and runs the task of the navigation it fetched for (the location is its URL,
 the page shown is its `x-qat-from`) with claiming on, in place, inside the view transition. The
 pass starts from the DOM of level `k` (`r`) or from the parsed `h` inserted before it; the old
-nodes of a different definition are never reused. So that any DOM is claimable again, the claim
+nodes of a different definition are never reused (they leave as the pass starts). So that any DOM is claimable again, the claim
 renderer tags the comments it makes (`[` `]` `|`, as the server), claims a bare text node, writes an
 attribute only when it changes, and removes a direct listener with its owner. During a delta pass:
 a frame a template or a range opens ends in a stop (content past it is never claimed), a text that
 is all of a range or element is left to the core's in-place update, frames sweep what they leave
 unclaimed (what the pass made is kept), and `value`/`checked` are written as the new instance says.
+`put` keeps a fragment's record in DOM order (`setPut`; fresh content in a fresh range stays inside
+it). Client: `@qat/resume/delta`, an opt-in entry (D165), 3,021 B with `@qat/resume`.

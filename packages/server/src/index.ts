@@ -21,7 +21,6 @@ export { createHandler, renderPage, type Handler, type HandlerOptions, type Mode
 export { page as pageHTML, BOOT, dataChunk } from './document'
 export { lifetime, store as serverCache, dump as dumpCache, restore as restoreCache } from './cache'
 export { winners as headWinners } from './head'
-export { deltaResponse, levelNodes, hashOf, HTML_MAX } from './delta'
 
 /** the request being rendered (call it in setup: a load's function runs after the pass) */
 export const request = (): Request | undefined => current()?.request

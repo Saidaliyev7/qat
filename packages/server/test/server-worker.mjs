@@ -3,8 +3,10 @@
 import { parentPort, workerData } from 'node:worker_threads'
 
 const { createHandler } = await import('@qat/server')
+const { withDelta } = await import('@qat/server/delta')
 const app = (await import(workerData.entry)).default
-const handler = createHandler({ app, template: workerData.template, mode: 'server' })
+const options = { app, template: workerData.template, mode: 'server' }
+const handler = withDelta(createHandler(options), options)
 parentPort.on('message', async ({ id, url, headers }) => {
   const res = await handler(new Request(url, { headers }))
   parentPort.postMessage({ id, status: res.status, headers: Object.fromEntries(res.headers), body: res.status === 204 ? '' : await res.text() })

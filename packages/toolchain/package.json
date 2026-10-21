@@ -31,7 +31,8 @@
     "ws": "8.22.0",
     "oxc-parser": "0.154.0",
     "@qat/server": "workspace:*",
-    "@qat/resume": "workspace:*"
+    "@qat/resume": "workspace:*",
+    "@qat/schemas": "workspace:*"
   },
   "peerDependencies": {
     "typescript": ">=5.4",

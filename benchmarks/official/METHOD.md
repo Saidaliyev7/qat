@@ -1,7 +1,8 @@
 # Method: the official js-framework-benchmark run
 
 This directory runs the **official** [krausest/js-framework-benchmark](https://github.com/krausest/js-framework-benchmark)
-harness, unchanged, for Qat and five reference frameworks, all keyed, on this machine. Its result is
+harness, unchanged, for Qat and six reference implementations (five frameworks, React in two builds),
+all keyed, on this machine. Its result is
 the number we publish (DECISIONS D5). Our own harness, `benchmarks/js-framework-benchmark`, stays the
 CI gate against SolidJS.
 
@@ -22,15 +23,22 @@ pushes, opens a pull request or publishes. Qat's implementation is not submitted
 
 | name | harness dir | version (package-lock) | why this variant |
 |---|---|---|---|
-| qat | `qat` (ours, copied in) | 0.0.0 (the workspace) | the `.qx` app, built by `qat compress` |
+| qat | `qat` (ours, copied in) | the workspace's (0.9.0-rc.1) | the `.qx` app, built by `qat compress` |
 | solid | `solid` | solid-js 1.9.3 | the only plain Solid one (`solid-store` uses stores) |
 | svelte | `svelte` | svelte 5.42.1 | Svelte 5 with runes (`$state`); `svelte-classic` is the Svelte 4 syntax on Svelte 5 |
 | vue | `vue` | vue 3.5.39 | Vue 3 SFC + vite, the plain keyed variant (not jsx, vapor or pinia) |
-| react | `react-hooks` | react 19.2.0 | hooks, the latest React present |
+| react-hooks | `react-hooks` | react 19.2.0 | the **React hooks build**: `useReducer` + `memo`, no compiler; the latest React present |
+| react-compiler | `react-compiler-hooks` | react 19.0.0, babel-plugin-react-compiler 19.0.0-beta-37ed2a7-20241206 | the **React Compiler build**: the harness's own React Compiler implementation (plain `useState` hooks, no `memo`: the compiler memoizes), webpack + babel with the compiler plugin (`compilationMode: "infer"`) |
 | angular | `angular-cf-signals-nozone` | @angular/core 22.2.2 | the latest Angular present: control flow, signals, zoneless |
 
 The versions are the ones the harness's lockfiles pin; the harness reads them from
 `package-lock.json` (`frameworkVersionFromPackage`), and so does our table.
+
+The two React columns are two builds, and each table names its build (the `build` column of the
+framework list, and `build` in the JSON). They differ in more than the compiler: `react-compiler-hooks`
+pins React 19.0.0 where `react-hooks` has 19.2.0, and its app is written for the compiler (no
+`memo`, `useState`). Both are the harness's own directories at the pinned commit, used as they are:
+the compiler variant was already there, so none was written here.
 
 ## How Qat is built and wired in
 
@@ -45,25 +53,33 @@ The source lives here, at `frameworks/keyed/qat/`, laid out as the harness expec
 - `src/app.qx`, `src/button.qx`, `src/main.js` — the idiomatic `.qx` app of
   `benchmarks/js-framework-benchmark/src/qat-qx` (only the data import path and the `<h1>`
   differ). `src/data.js` is krausest's row generator (ids from 1, the same word lists).
-- `relative-assets.mjs` — see "limits": `qat compress` writes root-absolute `/assets/…` URLs, and
-  the harness serves the page under `/frameworks/keyed/qat/dist/`, so `build-prod` rewrites the
-  page's own `"/assets/` URLs to `"./assets/` after the build. The chunks already import each other
-  relatively.
+- `package.json#qat.base` is `"./"`: the harness serves the page under
+  `/frameworks/keyed/qat/dist/`, so `qat compress` writes relative URLs (`./assets/…`, the import
+  map's integrity keys too; docs/compress.md, "Serving from a subdirectory"). The harness's shared
+  `/css/currentStyle.css` is not a file of the app, so it stays as written.
 
 Qat is not on npm, so `run.mjs` **vendors** it: it runs `pnpm install && pnpm build` in this repo,
-then `pnpm pack` for `packages/qat`, `packages/compiler`, `packages/language` and
-`packages/toolchain` into `frameworks/keyed/qat/vendor/` in the harness checkout. `package.json`
-depends on them as `file:vendor/<name>-0.0.0.tgz` (`qat` a dependency; the compiler, language
-service and `qat` CLI dev dependencies), so `npm install` installs exactly what `npm install qat`
-would once it is published, and the rest (rolldown, oxc-parser, lightningcss, …) comes from npm.
+then `pnpm pack` for `packages/qat`, `compiler`, `language`, `toolchain`, `server`, `resume`, `load`
+and `router` into `frameworks/keyed/qat/vendor/` in the harness checkout, named without their
+version (`vendor/qat-compiler.tgz`). `package.json` depends on them as `file:vendor/<name>.tgz` (`qat`
+a dependency; the rest dev dependencies: the toolchain depends on `@qat/server` and `@qat/resume`,
+and they on `@qat/load` and `@qat/router`), so no `@qat` package ever comes from a registry, `npm
+install` installs what `npm install qat` would once it is published, and the rest (rolldown,
+oxc-parser, lightningcss, …) comes from npm.
 The Qat directory uses `npm install` rather than `npm ci`: the tarballs' integrity hashes change
 with every build, so the lockfile is written at install time (the harness needs it to exist and
-reads the version from it). `build-prod` is `qat compress && node relative-assets.mjs`: Rolldown,
+reads the version from it). `build-prod` is `qat compress`: Rolldown,
 minified, content-hashed, two chunks (`qat` as the shared chunk, the app), SRI and `modulepreload`
 in `index.html`, about 4.9 kB gzip of JS.
 
 To try it by hand in a harness checkout: copy `frameworks/keyed/qat` in, create `vendor/` with
-the four tarballs, then `npm install && npm run build-prod` there.
+the eight tarballs, then `npm install --ignore-scripts && npm run build-prod` there.
+
+**Install scripts:** every install `run.mjs` runs is `--ignore-scripts` — the harness root's
+`npm ci`, each reference implementation's `npm ci` (from its own lockfile) and Qat's `npm install`
+— since the packages are external code. Their code runs only in their own build step
+(`npm run build-prod`). The harness's `npm run install-local` (webdriver-ts, the results app, the
+server) is the harness's own process and runs as it is.
 
 ## How the numbers are computed
 
@@ -73,7 +89,7 @@ As the official results app does (`webdriver-ts-results/src/Common.ts`, `store.t
   paint/commit). Memory: `performance.measureUserAgentSpecificMemory()` after a forced GC, in MB.
   Size: the bytes the page loaded (uncompressed, brotli), in kB, and first paint in ms.
 - Per framework and row: mean, median, 95% confidence interval `1.959964 · sd / √n` (sample sd).
-- `factor` = the framework's **median** / the fastest median among the six (the results app's
+- `factor` = the framework's **median** / the fastest median among the seven (the results app's
   default display mode is the median). Both `mean` and `median` are in the JSON.
 - `geometricMean` = the weighted geometric mean of the CPU factors with the official weights
   (0.643, 0.561, 0.564, 0.193, 0.132, 0.528, 0.564, 0.551, 0.423 for rows 01–09).
@@ -95,14 +111,14 @@ when nothing else is using the CPU.
 On an **idle** machine, with Google Chrome installed, from the repo root:
 
 ```sh
-bash benchmarks/official/run.sh               # clone, install, build all six, run, table
+bash benchmarks/official/run.sh               # clone, install, build all seven, run, table
 ```
 
 `run.sh` runs `run.mjs` with Node 24 through nvm when nvm is installed; without nvm, run
 `node benchmarks/official/run.mjs` with Node ≥ 24.15 (or ≥ 22.22.3). Both take the same options.
 
 This clones the harness at the pinned commit into `$TMPDIR/qat-jfb-3ab4ceaf` (`--dir` to choose),
-installs it, builds all six, runs the benchmark and writes the table. Expect about 35–45 minutes on
+installs it, builds all seven, runs the benchmark and writes the table. Expect about 40–50 minutes on
 the machine above: setup (clone, installs, seven builds) a few minutes, the bench step about 30
 (estimated from the smoke run: 8.4 min at 1 iteration, of which memory is ~5 min and does not
 grow; each further CPU iteration costs ~1.3 s per framework and row). The bench step prints its
@@ -124,7 +140,7 @@ while the harness server runs (`cd <harness> && npm start`).
 | | `benchmarks/official` (this) | `benchmarks/js-framework-benchmark` (CI gate) |
 |---|---|---|
 | Harness | krausest's webdriver-ts, unchanged | our `bench.js` (Playwright) |
-| Frameworks | Qat, Solid, Svelte 5, Vue, React, Angular | Qat (raw API, `.qx`, `.tsx`), Solid |
+| Frameworks | Qat, Solid, Svelte 5, Vue, React (hooks; React Compiler), Angular | Qat (raw API, `.qx`, `.tsx`), Solid |
 | Timed | Chrome trace: the click event to the end of the paint (layout and paint included) | in-page `performance.now()` around the click plus a forced layout; paint excluded |
 | CSS | the real bootstrap 3 (`/css/currentStyle.css`) | a small stand-in |
 | Qat build | `qat compress` (Rolldown, 2 chunks, SRI, modulepreload), from packed tarballs | esbuild, one bundle, from the workspace |
@@ -141,14 +157,14 @@ while the harness server runs (`cd <harness> && npm start`).
   are headed; the harness README notes that paint events may be skipped when the window is hidden.
   `--headed` matches the official setup.
 - Memory and size are 1 sample each (the harness defaults).
-- `relative-assets.mjs` exists because `qat compress` has no base-path option: it assumes the app
-  is served at the origin's root.
 - `qat check` is not run on this copy of the app (it has no node_modules or bootstrap stylesheet
   outside the harness); the same source is checked in the CI bench job
   (`benchmarks/js-framework-benchmark/src/qat-qx`). The harness's own `isKeyed` check (keyed
   behaviour and HTML identical to vanillajs) runs before every bench.
 - `results/smoke-2026-10-20.{md,json}` is a 1-iteration smoke run on a busy machine (load average
-  ~10): it proves the pipeline and is not a result.
+  ~10): it proves the pipeline and is not a result. `results/smoke-2026-10-21.{md,json}` is the
+  same with seven frameworks (both React builds), the relative-URL build and `--ignore-scripts`
+  installs, also on a busy machine: a smoke run, not results.
 - The harness's root `npm ci` fails on an upstream peer conflict in its lint devDependencies
   (eslint 10 vs. eslint-plugin-react); `run.mjs` uses `--legacy-peer-deps` there. It does not touch
   any framework's install.

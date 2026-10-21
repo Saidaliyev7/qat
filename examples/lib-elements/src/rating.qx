@@ -1,0 +1,26 @@
+interface RatingProps {
+  /** the current rating */
+  value?: number
+  /** how many stars */
+  max?: number
+}
+
+/** Stars from 1 to `max`; choosing one emits `rate`. */
+export function Rating({ value = 0, max = 5 }: RatingProps) {
+  let emit = emits<{ rate: [stars: number] }>()
+  const stars = derived(Array.from({ length: Number(max) }, (_, i) => i + 1))
+  return (
+    <div class="rating" role="radiogroup" aria-label="Rating">
+      {for (const s of stars)}
+        <button key={s} class="star" class:on={s <= Number(value)} role="radio" aria-checked={String(s === Number(value))} on:click={() => emit('rate', s)}>★</button>
+      {/for}
+    </div>
+  )
+}
+
+define('qat-rating', Rating)
+
+<style>
+.star { color: #999; background: none; border: 0; font-size: 1.25rem; cursor: pointer; }
+.star.on { color: #c80; }
+</style>

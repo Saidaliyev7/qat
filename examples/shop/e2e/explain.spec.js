@@ -3,7 +3,7 @@
 // the load cache. Nothing of it in a build.
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test.js'
 
 test('dev: explain(element) and explain()', async ({ page }) => {
   test.skip(process.env.QAT_SERVER !== 'dev', 'the dev client provides it')

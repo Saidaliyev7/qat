@@ -12,8 +12,8 @@
  * Without a delta (no server state, a 204, an error, a page that is `keep` or `speculate`, a
  * navigation that is not the one the delta was for) the route loads run as they always do.
  */
-import { onCleanup, untrack } from 'qat'
-import { F, H, S, begin, claim, claimingNow, doomed, finish, isC, mine, peek, routeLoad as first, take } from './claim'
+import { dom, onCleanup, untrack } from 'qat'
+import { F, H, S, begin, claim, claimingNow, close as shut, doomed, finish, isC, mine, peek, routeLoad as first, setPut, take } from './claim'
 
 export { route } from './claim'
 
@@ -79,6 +79,29 @@ claim.setAttribute = (e, k, v) => (v == null ? e.hasAttribute(k) : e.getAttribut
 claim.setProperty = (e: N, k, v) => (delta && (k == 'value' || k == 'checked') ? e[k] !== v && (e[k] = v) : R.setProperty(e, k, v))
 claim.listen = (e, k, f, o) => (R.listen(e, k, f, o), onCleanup(() => e.removeEventListener(k, f, o)))
 
+/**
+ * Inserting while claiming. What a fragment records keeps the DOM's order (before `b`, else last):
+ * fresh content in a fresh range — common once the DOM is the old page's — stays inside it.
+ */
+const put = (p: N, n: N, b: N): unknown => {
+  const k = p.k
+  const at = () => k?.splice(k.includes(b) ? k.indexOf(b) : k.length, 0, n)
+  if (mine.has(n)) return doomed.delete(n), shut(n), at()
+  if (n.k) {
+    shut(n)
+    // a claimed range comes back whole: what lies between its markers too
+    const a = n.k[0]
+    const z = n.k[n.k.length - 1]
+    if (mine.has(a) && mine.has(z)) for (let x = a; x && x != z; x = x.nextSibling) mine.has(x) && doomed.delete(x)
+    if (k) return n.k.forEach((x: N) => put(p, x, b))
+    // a fresh node goes before the next claimed one, else before `b`
+    return n.k.forEach((x: N, i: number) => put(p, x, n.k.slice(i + 1).find((y: N) => mine.has(y)) ?? b))
+  }
+  at()
+  dom.insert(p, n, b)
+}
+setPut(put)
+
 /** closing a frame sweeps what it left unclaimed: a delta's DOM is the old page's, not the new one's */
 const sweep = (f: N) => {
   for (const r of f.r.slice(f.i)) for (let x = r.n; x && x != r.e; x = x.nextSibling) mine.has(x) || born.has(x) || doomed.add(x)
@@ -128,8 +151,9 @@ function commit(d: Delta, f: () => unknown) {
   S.p = []
   begin(nodes, close)
   born = new WeakSet()
-  // (a different definition's DOM is not reused: it is only removed)
-  d.r || old.forEach((n) => mine.add(n))
+  // (a different definition's DOM is not reused: it leaves now, so what mounts in the pass — a
+  // <Head> choosing its winners — no longer sees it)
+  d.r || old.forEach((n) => n.remove())
   delta = 1
   try {
     return f()

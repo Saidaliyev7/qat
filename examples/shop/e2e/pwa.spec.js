@@ -5,7 +5,7 @@
 // offline form cases replay through the worker's Background Sync as well as the `online` event.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { expect, test } from '@playwright/test'
+import { at, BASE, expect, test, under } from './test.js'
 import { compress } from '../../../packages/toolchain/src/compress.js'
 import { preview } from '../../../packages/toolchain/src/preview.js'
 import { conflict, open, queueAndReplay, send, server } from './offline-form.cases.js'
@@ -17,7 +17,7 @@ const dist = join(root, 'dist-pwa')
 const PORT = 4176
 let previewed
 test.beforeAll(async () => {
-  await compress({ root, out: 'dist-pwa', pwa: true, log: null })
+  await compress({ root, out: 'dist-pwa', pwa: true, base: BASE, log: null })
   previewed = await preview({ root, out: 'dist-pwa', port: PORT, log: null })
 })
 test.afterAll(() => previewed?.close())
@@ -29,7 +29,8 @@ async function controlled(page) {
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true)
 }
 const sw = () => readFileSync(join(dist, 'sw.js'), 'utf8')
-const precache = () => JSON.parse(/const PRECACHE = (.*)/.exec(sw())[1])
+// (the paths of dist/: the worker puts them under its base)
+const precache = () => JSON.parse(/const PRECACHE = (\[.*?\])/.exec(sw())[1])
 
 test('--pwa offline: the precached route and a runtime-cached one open, an uncached one gets the offline page', async ({ page, context }) => {
   // the precache is the entry route's set: the shell, the home page, their CSS; not the catalog
@@ -89,9 +90,9 @@ test('--pwa: a load’s GET is answered from the worker’s cache within its sta
 
 test('--pwa: app.webmanifest from index.html (title, description, theme-color, icons)', async ({ page }) => {
   await page.goto('/')
-  await expect(page.locator('link[rel=manifest]')).toHaveAttribute('href', '/app.webmanifest')
-  const manifest = await (await page.request.get('/app.webmanifest')).json()
-  expect(manifest).toMatchObject({ name: 'Qat Shop', description: 'A small shop built with Qat', theme_color: '#2b6cb0', start_url: '/', display: 'standalone', icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml' }] })
+  await expect(page.locator('link[rel=manifest]')).toHaveAttribute('href', at('/app.webmanifest'))
+  const manifest = await (await page.request.get(at('/app.webmanifest'))).json()
+  expect(manifest).toMatchObject({ name: 'Qat Shop', description: 'A small shop built with Qat', theme_color: '#2b6cb0', start_url: BASE, scope: BASE, display: 'standalone', icons: [{ src: at('/icon.svg'), sizes: 'any', type: 'image/svg+xml' }] })
 })
 
 test('--pwa: under the strict csp.json, no violation; a changed chunk is refused by the worker as by the page', async ({ page, context }) => {
@@ -119,7 +120,7 @@ test('--pwa: under the strict csp.json, no violation; a changed chunk is refused
   await controlled(page)
   expect(violations).toEqual([])
   // every script and stylesheet still carries its hash
-  for (const tag of html.match(/<(script|link)\b[^>]*(src|href)="\/assets\/[^"]+"[^>]*>/g) ?? []) expect(tag).toMatch(/integrity="sha384-[\w+/=]+"/)
+  for (const tag of html.match(new RegExp(`<(script|link)\\b[^>]*(src|href)="${BASE}assets/[^"]+"[^>]*>`, 'g')) ?? []) expect(tag).toMatch(/integrity="sha384-[\w+/=]+"/)
   // the changed chunk: refused, never run, never cached
   await page.locator('header a', { hasText: 'Products' }).click()
   await page.waitForTimeout(500)
@@ -152,7 +153,7 @@ test('--pwa offline form: Background Sync — the worker replays the queue in or
   await page.close() // (no page left to hear `online`)
   await context.setOffline(false)
   await expect.poll(() => got, { timeout: 15_000 }).toEqual(['First', 'Second'])
-  const next = await context.newPage()
+  const next = under(await context.newPage())
   await open(next)
   await expect(next.locator('.queued')).toHaveCount(0)
   expect(got).toEqual(['First', 'Second'])
