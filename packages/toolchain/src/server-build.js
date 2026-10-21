@@ -56,6 +56,7 @@ export function serverAliases() {
     'qat/portal': here('@qat/server/stubs'),
     '@qat/server': here('@qat/server'),
     '@qat/server/delta': here('@qat/server/delta'),
+    '@qat/server/seeds': here('@qat/server/seeds'),
     '@qat/server/node': here('@qat/server/node'),
   }
 }
@@ -93,6 +94,7 @@ export async function buildServer(o) {
   const entry = `import routes from ${JSON.stringify(routesFile)}
 import { createHandler } from '@qat/server'
 import { withDelta } from '@qat/server/delta'
+import { withSeedCheck } from '@qat/server/seeds'
 export { dumpCache } from '@qat/server'
 import { listen, serveStatic } from '@qat/server/node'
 import { existsSync, readFileSync } from 'node:fs'
@@ -120,7 +122,8 @@ const options = {
   pages: Object.fromEntries((meta.pages ?? []).map((p) => [p, read(page(p))])),
   assets,
 }
-export const handler = withDelta(createHandler(options), options)
+// (delta navigation, and a warning for pages whose seeds are large: both outside @qat/server's entry)
+export const handler = withSeedCheck(withDelta(createHandler(options), options))
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) listen(handler).then(({ url }) => console.log('qat server on ' + url))
 `
   const { rolldown } = await import('rolldown')

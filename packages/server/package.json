@@ -31,6 +31,10 @@
       "types": "./dist/element.d.ts",
       "default": "./dist/element.js"
     },
+    "./seeds": {
+      "types": "./dist/seeds.d.ts",
+      "default": "./dist/seeds.js"
+    },
     "./delta": {
       "types": "./dist/delta.d.ts",
       "default": "./dist/delta.js"

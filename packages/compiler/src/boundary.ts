@@ -91,6 +91,20 @@ export interface LoadPolicy {
   then: string | null
   /** the `cache` value, for a fix-it */
   cacheAt: { start: number; end: number } | null
+  /** the `stream` option ('critical', 'deferred'; null: not written, the default — deferred) */
+  stream: string | null
+  /** where `stream: 'critical'` goes, for a fix-it */
+  streamFix: { at: number; text: string } | null
+  start: number
+  end: number
+}
+
+/** a component's `state` written in code that runs after mount (`mount`, `idle`, `effect`, `watch`'s callback) */
+export interface AfterMount {
+  component: string
+  name: string
+  /** the function it is written in: 'mount()', 'effect()', … */
+  via: string
   start: number
   end: number
 }
@@ -112,6 +126,8 @@ export interface BoundaryFacts {
   pure?: string[]
   globals: GlobalState[]
   loads: LoadPolicy[]
+  /** state written only once the component is in the browser (what the server never renders) */
+  afterMount?: AfterMount[]
   /** imported names the module reads in code that runs on the server */
   reads: string[]
   /** top-level functions by name → start (a route's `load: loadUsers`) */
@@ -226,7 +242,31 @@ export function boundaryFacts(input: FactsInput): BoundaryFacts {
     const get = (k: string): Node | undefined => (o?.type === 'ObjectExpression' ? o.properties.find((p: Node) => p.type === 'Property' && !p.computed && (p.key.name ?? p.key.value) === k)?.value : undefined)
     const str = (n: Node | undefined) => (n?.type === 'Literal' && typeof n.value === 'string' ? n.value : null)
     const cache = get('cache')
-    return { cache: str(cache), then: str(get('then')), cacheAt: str(cache) !== null ? { start: cache!.start, end: cache!.end } : null }
+    const streamFix = o?.type === 'ObjectExpression' ? { at: o.start + 1, text: " stream: 'critical'," } : !o && call.arguments[0] ? { at: call.arguments[0].end, text: ", { stream: 'critical' }" } : null
+    return { cache: str(cache), then: str(get('then')), cacheAt: str(cache) !== null ? { start: cache!.start, end: cache!.end } : null, stream: str(get('stream')), streamFix }
+  }
+  const afterMount: AfterMount[] = []
+  const AFTER = new Set(['mount', 'idle', 'effect', 'onMount', 'watch'])
+  const MUTATORS = new Set(['push', 'pop', 'shift', 'unshift', 'splice', 'sort', 'reverse', 'fill', 'set', 'add', 'delete', 'clear'])
+  /** the state variables `fn` writes (assignments, updates, mutating calls on them) */
+  const writes = (fn: Node, comp: string, via: string) => {
+    const state = (id: Node | undefined) => {
+      while (id?.type === 'MemberExpression') id = id.object
+      const b = id?.type === 'Identifier' ? info.refs.get(id) : null
+      return b && b.role?.type === 'state' ? b : null
+    }
+    const walk = (n: any): void => {
+      if (!n || typeof n !== 'object') return
+      if (Array.isArray(n)) return n.forEach(walk)
+      let target: Node | undefined
+      if (n.type === 'AssignmentExpression') target = n.left
+      else if (n.type === 'UpdateExpression') target = n.argument
+      else if (n.type === 'CallExpression' && n.callee.type === 'MemberExpression' && !n.callee.computed && MUTATORS.has(n.callee.property.name)) target = n.callee.object
+      const b = target && state(target)
+      if (b && !afterMount.some((w) => w.component === comp && w.name === b.name)) afterMount.push({ component: comp, name: b.name, via, start: target!.start, end: target!.end })
+      for (const k in n) if (k !== 'parent' && k !== 'type' && typeof n[k] === 'object') walk(n[k])
+    }
+    walk(fn)
   }
   const userOnly = (call: Node): true | undefined => {
     const o = optionsOf(call)
@@ -354,6 +394,10 @@ export function boundaryFacts(input: FactsInput): BoundaryFacts {
       case 'CallExpression': {
         const k = known(n.callee)
         if (comp && (k === 'mount' || k === 'idle' || k === 'onMount')) interact(comp, `${k}()`, n.callee)
+        if (comp && k && AFTER.has(k)) {
+          const fn = n.arguments[k === 'watch' ? 1 : 0]
+          if (fn && FUNCTION.has(fn.type)) writes(fn.body, comp, k + '()')
+        }
         if (comp && k === 'load' && parent?.type === 'VariableDeclarator' && parent.id.type === 'Identifier') loads.push({ component: comp, name: parent.id.name, ...optionsOf(n), start: parent.id.start, end: parent.id.end })
         if (k === 'static' && region) {
           for (const c of childNodes(n)) go(c, c === n.callee ? region : FUNCTION.has(c.type) ? region : { place: 'static' })
@@ -423,7 +467,7 @@ export function boundaryFacts(input: FactsInput): BoundaryFacts {
     }
   }
   const reads = info.bindings.filter((b) => b.kind === 'import' && serverReads.has(b)).map((b) => b.name)
-  return { edges: edgesOf(program), dom, interactive: [...interactive.values()], globals, loads, reads, functions }
+  return { edges: edgesOf(program), dom, interactive: [...interactive.values()], globals, loads, afterMount, reads, functions }
 }
 
 /** the boundary facts of a module the compiler does not compile (.js, .ts: stores, the route table) */

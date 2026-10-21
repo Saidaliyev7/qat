@@ -45,11 +45,25 @@ export default function Product({ id }) {
   while one request refreshes it; `'user'` (or none): per request, never shared — on a `'static'`
   route, left to the browser.
 - `then: 'user'`: the server renders the shared value, the browser then loads its own.
-- `stream: 'critical'`: the page waits for it. Otherwise the page goes out at once with the loading
-  state, and the value follows (`<script type="qat/data">`), in the order the loads finish.
+- `stream: 'critical'`: the page waits for it. Otherwise (`stream: 'deferred'`, the default, which
+  may be written out) the page goes out at once with the loading state, and the value follows
+  (`<script type="qat/data">`), in the order the loads finish.
 
 `resume: ['#search']` makes the listed parts interactive first; the rest resumes in idle slices,
 its interactive elements `aria-busy` meanwhile, with clicks and keys replayed when ready.
+
+## What the server does not render
+
+`qat check` warns where a server-rendered page depends on the browser:
+
+| code | when | fix |
+|---|---|---|
+| `QX-SEO-CLIENT-ONLY` | a `cache: 'user'` load shown on a `'static'` route; a deferred load filling the page's headings, `<title>` or `<meta>`; state filled in `mount`/`effect`/`idle` that decides a block or a heading | `cache: 'static', then: 'user'`; `stream: 'critical'` (or write `stream: 'deferred'` to keep it streamed); `load(…)` |
+| `QX-RESUME-STRUCTURE` | a `cache: 'user'` value the server leaves out (a `'static'` route, or `then: 'user'`) decides an `{if}`/`{switch}`: that branch is built after resume, and the page shifts | decide it with data the server renders, or a default of the same shape |
+
+The server build warns (`QX-RESUME-LARGE-SEED`, once per path, on stderr) when a page's seeds —
+the route data and loads the browser parses before it resumes — exceed 50 kB, naming the largest.
+Streamed loads are not seeds; send less, stream it, or leave per-user data to the browser.
 
 ## Navigating between server routes
 
