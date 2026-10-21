@@ -1,8 +1,9 @@
 // Env (Phase 4, Phase 5): variables from, highest first,
 //   .env.<mode>.local > .env.<mode> > .env.local > .env > the process environment (QAT_PUBLIC_X → PUBLIC_X)
-// Only `PUBLIC_` variables reach the browser, as `import.meta.env.NAME`, with MODE, DEV and PROD
-// (DEV/PROD follow the command: `qat dev` is DEV, `qat compress` is PROD, whatever the mode is
-// called). The compiler reports an unknown name (QX-ENV-UNKNOWN) and a non-public one in client code
+// Only `PUBLIC_` variables reach the browser, as `import.meta.env.NAME`, with MODE, DEV, PROD and
+// BASE_URL (DEV/PROD follow the command: `qat dev` is DEV, `qat compress` is PROD, whatever the mode
+// is called; BASE_URL is the path the app is served from: `qat compress --base`, else '/'). The
+// compiler reports an unknown name (QX-ENV-UNKNOWN) and a non-public one in client code
 // (QX-ENV-PRIVATE).
 //
 // `PUBLIC_X=runtime` marks X as supplied at deploy time: `qat compress` does not inline it — the
@@ -33,10 +34,10 @@ export const envFiles = (/** @type {string} */ mode) => ['.env', '.env.local', `
  * All variables of a mode, where each came from, and the browser's `import.meta.env`.
  * @param {string} root
  * @param {string} [mode]
- * @param {{ command?: 'serve' | 'build', processEnv?: Record<string, string | undefined> }} [options]
+ * @param {{ command?: 'serve' | 'build', processEnv?: Record<string, string | undefined>, base?: string }} [options]
  * @returns {import('./types').Env}
  */
-export function loadEnv(root, mode = 'development', { command = mode === 'production' ? 'build' : 'serve', processEnv = process.env } = {}) {
+export function loadEnv(root, mode = 'development', { command = mode === 'production' ? 'build' : 'serve', processEnv = process.env, base = '/' } = {}) {
   /** @type {Record<string, string>} */
   const all = {}
   /** @type {Record<string, string>} */
@@ -47,8 +48,8 @@ export function loadEnv(root, mode = 'development', { command = mode === 'produc
     if (existsSync(join(root, f)))
       for (const [k, v] of Object.entries(parseEnv(readFileSync(join(root, f), 'utf8')))) (all[k] = v), (sources[k] = f)
   /** @type {Record<string, string | boolean>} */
-  const client = { MODE: mode, DEV: command === 'serve', PROD: command === 'build' }
-  sources.MODE = sources.DEV = sources.PROD = command === 'build' ? `qat compress --mode ${mode}` : `qat dev --mode ${mode}`
+  const client = { MODE: mode, DEV: command === 'serve', PROD: command === 'build', BASE_URL: base }
+  sources.MODE = sources.DEV = sources.PROD = sources.BASE_URL = command === 'build' ? `qat compress --mode ${mode}` : `qat dev --mode ${mode}`
   const runtime = []
   for (const [k, v] of Object.entries(all))
     if (k.startsWith('PUBLIC_')) {

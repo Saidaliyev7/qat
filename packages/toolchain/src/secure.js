@@ -8,6 +8,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
+import { fileOf, urlOf } from './base.js'
 
 export const NONCE = '__QAT_CSP_NONCE__'
 const digest = (/** @type {string} */ alg, /** @type {string | Buffer} */ data) => `${alg}-${createHash(alg).update(data).digest('base64')}`
@@ -16,14 +17,16 @@ const digest = (/** @type {string} */ alg, /** @type {string | Buffer} */ data) 
  * SRI on the page's own references, and an integrity map for the other chunks (lazily imported).
  * @param {string} html
  * @param {string} outDir
- * @param {{ importMap?: boolean }} [options] false for a federated shell (its import map is built at boot)
+ * @param {{ importMap?: boolean, base?: string }} [options] `importMap` false for a federated shell
+ *   (its import map is built at boot); `base`: the build's (base.js), which the URLs start with
  */
-export function addIntegrity(html, outDir, { importMap = true } = {}) {
+export function addIntegrity(html, outDir, { importMap = true, base = '/' } = {}) {
   /** @type {Set<string>} */
   const referenced = new Set()
   const sri = (/** @type {string} */ url) => {
-    const file = join(outDir, url.replace(/^\//, ''))
-    if (!url.startsWith('/') || !existsSync(file)) return null
+    const rel = fileOf(base, url)
+    const file = rel && join(outDir, rel)
+    if (!file || !existsSync(file)) return null
     referenced.add(url)
     return digest('sha384', readFileSync(file))
   }
@@ -43,7 +46,7 @@ export function addIntegrity(html, outDir, { importMap = true } = {}) {
       const p = join(d, e.name)
       if (e.isDirectory()) walk(p)
       else if (e.name.endsWith('.js')) {
-        const url = '/' + relative(outDir, p).split(sep).join('/')
+        const url = urlOf(base, relative(outDir, p).split(sep).join('/'))
         if (!referenced.has(url)) integrity[url] = digest('sha384', readFileSync(p))
       }
     }

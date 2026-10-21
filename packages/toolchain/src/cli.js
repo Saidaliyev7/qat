@@ -53,12 +53,15 @@ const USAGE = `usage: qat <command>
           --remote     a federation shell: load that remote from another URL (dev only)
           --shell      a federation remote: open that (production) shell with this remote from here
   compress [dir] [--out dist] [--mode production] [--sourcemap | --sourcemap hidden] [--analyze] [--full-core] [--pwa]
+           [--base /shop/]
           the production build (Rolldown): route chunks, hashes, extracted CSS, a preload manifest;
           the runtime core keeps only the units the app uses (--analyze: which, and why;
           --full-core: all of them)
           --pwa        a route-aware service worker, an offline page and app.webmanifest
+          --base       the path the app is served from (default: package.json#qat.base, else /);
+                       ./ writes relative URLs
   preview [dir] [--port 4173]
-          serve dist/ as it will be deployed
+          serve dist/ as it will be deployed (under the build's base)
   explain <file> [component] [--json]
           a component's reactive graph: each state, derived, load and prop, and what reads it
   mcp     an MCP server on stdio for agents: check, compile, explain, migrate --audit, docs search
@@ -89,8 +92,8 @@ const COMMANDS = {
   dts: { values: ['--out'], flags: [] },
   lsp: { values: [], flags: ['--stdio', '--node-ipc', '--socket'] },
   dev: { values: ['--port', '--proxy', '--mode', '--remote', '--shell', '--token'], flags: ['--no-hmr', '--no-open', '--https', '--force'] },
-  compress: { values: ['--out', '--mode'], flags: ['--analyze', '--sourcemap', '--full-core', '--pwa'] },
-  federate: { values: ['--out', '--mode'], flags: ['--analyze', '--full-core'] },
+  compress: { values: ['--out', '--mode', '--base'], flags: ['--analyze', '--sourcemap', '--full-core', '--pwa'] },
+  federate: { values: ['--out', '--mode', '--base'], flags: ['--analyze', '--full-core'] },
   preview: { values: ['--out', '--port'], flags: [] },
   init: { values: ['--remote'], flags: ['--shell', '--agents'] },
   migrate: { values: ['--to'], flags: ['--audit', '--json', '--dry', '--write-package', '--keep-unconverted', '--ai', '--yes'] },
@@ -155,7 +158,7 @@ export async function main(args) {
   if (cmd === 'compress') {
     const { compress } = await import('./compress.js')
     const sm = a.flag('--sourcemap') ? (opt('--sourcemap') === 'hidden' ? 'hidden' : true) : false
-    await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core'), pwa: a.flag('--pwa') })
+    await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core'), pwa: a.flag('--pwa'), base: opt('--base') })
     return 0
   }
   if (cmd === 'explain') {
@@ -193,7 +196,7 @@ export async function main(args) {
       return 1
     }
     const { compress } = await import('./compress.js')
-    const r = await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core') })
+    const r = await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core'), base: opt('--base') })
     console.log(`qat.json → ${relative(process.cwd(), join(r.outDir, 'qat.json'))}`)
     return 0
   }

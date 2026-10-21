@@ -59,3 +59,38 @@ describe('compileRoutes', () => {
     expect(m.routes.map((x) => x.path)).toEqual(['/'])
   })
 })
+
+describe('compileRoutes with a base (qat compress --base)', () => {
+  it('the top-level keys, redirect literals, guard redirects and to.* get the prefix; the types and routes do not', async () => {
+    const r = compileRoutes(src, { base: '/shop' })
+    expect(r.code).toContain(`"/shop/": page(`)
+    expect(r.code).toContain(`"/shop/users": layout(`)
+    expect(r.code).toContain(`'/:id': page(`) // (a nested key follows its parent)
+    expect(r.code).toContain(`'*': page(`)
+    expect(r.code).toContain(`{ redirect: "/shop/" }`)
+    const mod = await import('data:text/javascript,' + encodeURIComponent(r.code.slice(r.code.indexOf('export const to'))))
+    expect([mod.to.home(), mod.to.users.detail({ id: 7 })]).toEqual(['/shop/', '/shop/users/7'])
+    expect(r.routes.map((x) => x.path)).toEqual(compileRoutes(src).routes.map((x) => x.path))
+    expect(r.dts).toBe(compileRoutes(src).dts)
+  })
+  it("a guard without a redirect gets the base; `throw redirect('/x')` in the module too; other strings stay", () => {
+    const r = compileRoutes(
+      `export default router({ '/a': guard(f, page('./pages/a.qx')), '/b': guard(f, page('./pages/b.qx'), { x: 1 }), '/c': page('./pages/c.qx', { load: () => { throw redirect('/a?x=1') } }) })\nconst other = '/a'\n`,
+      { base: '/s' },
+    )
+    expect(r.code).toContain(`guard(f, page(() => import('./pages/a.qx')), { redirect: "/s/" })`)
+    expect(r.code).toContain(`{ redirect: "/s/", x: 1 }`)
+    expect(r.code).toContain(`throw redirect("/s/a?x=1")`)
+    expect(r.code).toContain(`const other = '/a'`)
+  })
+  it('a lazy child table (`export default { … }`) is not prefixed: it is mounted below a prefixed route', () => {
+    expect(compileRoutes(`export default { '/': page('./pages/x.qx') }`, { base: '/s' }).code).toContain(`'/': page(`)
+  })
+  it('{ code }: the prefix is an expression the browser evaluates, declared on the first line', () => {
+    const r = compileRoutes(src, { base: { code: `B()` } })
+    expect(r.code.split('\n')[0]).toBe(`const __qat_base = B(); import { router, page, layout, guard } from '@qat/router'`)
+    expect(r.code.split('\n').length).toBe(compileRoutes(src).code.split('\n').length)
+    expect(r.code).toContain(`[(__qat_base + "/users")]: layout(`)
+    expect(r.code).toContain('"home": () => `${__qat_base}/`')
+  })
+})

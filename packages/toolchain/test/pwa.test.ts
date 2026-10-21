@@ -58,12 +58,12 @@ describe('qat compress --pwa on examples/shop', () => {
 
   it('precaches the entry route set (shell, home, their CSS), not the other routes; every built file has its SRI', () => {
     const sw = read('sw.js')
-    const pre: string[] = JSON.parse(/const PRECACHE = (.*)/.exec(sw)![1])
+    const pre: string[] = JSON.parse(/const PRECACHE = (\[.*?\])\.map\(at\)/.exec(sw)![1]) // (paths of dist/, under the worker's BASE)
     const home = r.routes!.find((x) => x.path === '/')!
     for (const f of home.files) expect(pre).toContain('/assets/' + f)
     expect(pre).toEqual(expect.arrayContaining(['/', '/offline.html', '/app.webmanifest', '/icon.svg', expect.stringMatching(/^\/assets\/home-.*\.css$/), expect.stringMatching(/^\/assets\/global-.*\.css$/)]))
     expect(pre.filter((u) => /\/assets\/(list|detail|catalog|cart|checkout|done|contact)-/.test(u))).toEqual([])
-    const sri: Record<string, string> = JSON.parse(/const SRI = (.*)/.exec(sw)![1])
+    const sri: Record<string, string> = JSON.parse(/const SRI = Object\.fromEntries\(Object\.entries\((\{.*?\})\)\.map/.exec(sw)![1])
     for (const [url, hash] of Object.entries(sri)) expect(hash).toBe('sha384-' + createHash('sha384').update(readFileSync(join(dist, url))).digest('base64'))
     expect(Object.keys(sri).filter((u) => u.endsWith('.js')).length).toBe(r.chunks.length)
     // the offline page: the app's title and stylesheet, no inline script or style (csp.json covers it)

@@ -11,6 +11,7 @@ import { REACT_ISLAND, reactJSX } from './transform.js'
 import { addIntegrity, addNonce, auditOf, cspOf } from './secure.js'
 import { relativeURL, toURLPath } from './paths.js'
 import { bootCode, bootHTML, buildShared, compressReact, federateBuilt, shellEnv, isShared, manifest as fedManifest, readFederation, remoteUses, scanShared, sharedPackages } from './federation.js'
+import { baseOf, cssURLs, publicURLs, RELATIVE, routeBase, urlOf } from './base.js'
 import { analysisText, catalogue, coreSize, decide, fullDefine, trimPlugins, usesFindings } from './units.js'
 
 const hash8 = (/** @type {any} */ s) => createHash('sha256').update(s).digest('base64url').slice(0, 8)
@@ -27,14 +28,17 @@ function htmlEntries(/** @type {string} */ html) {
  * @param {import('./types').CompressOptions} [options]
  * @returns {Promise<import('./types').CompressResult>}
  */
-export async function compress({ root = process.cwd(), out = 'dist', mode = 'production', sourcemap = false, analyze = false, fullCore = false, pwa = false, log = console.log } = {}) {
+export async function compress({ root = process.cwd(), out = 'dist', mode = 'production', sourcemap = false, analyze = false, fullCore = false, pwa = false, base: givenBase, log = console.log } = {}) {
   const t0 = performance.now()
   root = resolve(root)
   const outDir = resolve(root, out)
-  const env = loadEnv(root, mode, { command: 'build' })
+  // (--base, package.json#qat.base: the path the app is served from; base.js)
+  const base = baseOf(root, givenBase)
+  const env = loadEnv(root, mode, { command: 'build', base })
   const { compile, compileRoutes, checkEnv } = await import('@qat/compiler')
   const { css: processCSS, finish: finish0, preprocessStyle: preprocess } = await import('./css.js')
-  const finishCSS = (/** @type {string} */ text) => finish0(text, root)
+  // (`at`: the stylesheet's directory in dist/, for its public/ URLs under a relative base)
+  const finishCSS = async (/** @type {string} */ text, at = 'assets/') => cssURLs(await finish0(text, root), base, join(root, 'public'), at)
   const { createPlugins } = await import('./plugins.js')
   const user = await createPlugins(root, { command: 'build', mode, env: env.client })
   // federation (qat.federate.js): exposes are entries too; shared packages stay imports (built apart)
@@ -58,6 +62,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   // a route rendered on the server (Phase 7): the client build resumes it, and dist/server/ is built
   const serverBuild = html && !fed && (await import('./server-build.js'))
   const resumable = !!serverBuild && (await serverBuild.needsServer(root))
+  if (resumable && base === RELATIVE) throw new Error('qat compress: a relative base (./) cannot serve server-rendered routes: the server needs the path (--base /shop/)')
 
   const qat = {
     name: 'qat',
@@ -92,7 +97,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       } else if (/(^|[\\/])routes\.js$/.test(file)) {
         const bad = checkEnv(code, file, env.names)
         if (bad.length) return fail(file, bad), 'export {}'
-        const compiled = compileRoutes(code, { filename: file, resume: !!resumable })
+        const compiled = compileRoutes(code, { filename: file, resume: !!resumable, base: routeBase(base) })
         routeTables.push({ file, routes: compiled.routes, loaders: compiled.loaders })
         code = compiled.code
       } else if (/\.(m?js|ts)$/.test(file) && !file.includes('node_modules')) {
@@ -223,9 +228,9 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     const chunk = chunks.find((c) => isEntryOf(c, join(root, s.src)))
     if (!chunk) continue
     // (a federated shell's modules wait for the import map: no preload before it)
-    const preload = boot ? '' : chunk.imports.map((i) => `<link rel="modulepreload" href="/assets/${i}">`).join('')
+    const preload = boot ? '' : chunk.imports.map((i) => `<link rel="modulepreload" href="${urlOf(base, 'assets/' + i)}">`).join('')
     const inline = cssOf(chunk)
-    page = page.replace(s.tag, `${inline ? `<style>${await finishCSS(inline.css)}</style>` : ''}${preload}<script type="module" src="/assets/${chunk.fileName}"></script>`)
+    page = page.replace(s.tag, `${inline ? `<style>${await finishCSS(inline.css, '')}</style>` : ''}${preload}<script type="module" src="${urlOf(base, 'assets/' + chunk.fileName)}"></script>`)
   }
   for (const st of styles) {
     if (/^\w+:/.test(st.href)) continue
@@ -234,18 +239,19 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     const css = await finishCSS(await processCSS(readFileSync(file, 'utf8'), file, { root, build: true, plugins: user }))
     const name = `assets/${basename(file, extname(file))}-${hash8(css)}.css`
     writeFileSync(join(outDir, name), css)
-    page = page.replace(st.tag, st.tag.replace(st.href, '/' + name))
+    page = page.replace(st.tag, st.tag.replace(st.href, urlOf(base, name)))
   }
   if (boot) {
-    const own = Object.fromEntries(Object.entries(sharedFiles).map(([n, s]) => [n, { ...s, imports: Object.fromEntries(Object.entries(s.imports).map(([k, v]) => [k, '/' + v])) }]))
+    const own = Object.fromEntries(Object.entries(sharedFiles).map(([n, s]) => [n, { ...s, imports: Object.fromEntries(Object.entries(s.imports).map(([k, v]) => [k, urlOf(base, v)])) }]))
     page = bootHTML(page, { code: await bootCode(root), options: { name: fed.name, remotes: fed.remotes, shared: own, env: shellEnv(fed, env), ...(fed.overrides ? { overrides: fed.overrides } : {}) } })
   }
   if (html && env.runtime.length) page = envBootHTML(page, env, { loader: !boot })
   if (html) {
     // SRI on what the page loads (and an integrity map for lazy chunks), the nonce placeholder on
     // inline scripts and styles, and the CSP that allows exactly those (D132)
-    if (pwa) page = (await import('./pwa.js')).pwaPage(page) // (--pwa: the manifest link and the worker's registration)
-    const final = addIntegrity(addNonce(await user.html(page, '/')), outDir, { importMap: !boot })
+    if (pwa) page = (await import('./pwa.js')).pwaPage(page, base) // (--pwa: the manifest link and the worker's registration)
+    page = publicURLs(page, base, join(root, 'public'))
+    const final = addIntegrity(addNonce(await user.html(page, '/')), outDir, { importMap: !boot, base })
     writeFileSync(join(outDir, 'index.html'), final)
     writeFileSync(join(outDir, 'csp.json'), JSON.stringify(cspOf(final, { remotes: boot ? Object.values(fed.remotes).map(String) : [] }), null, 2) + '\n')
   }
@@ -265,12 +271,12 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       if (!existsSync(file) || !resolve(file).startsWith(root) || file.includes('node_modules')) return null
       let code = readFileSync(file, 'utf8')
       if (/\.(qx|tsx|jsx)$/.test(file) || /\.qx\.(ts|js)$/.test(file)) code = compile(await preprocessStyle(code, file), { filename: file, env: env.names, extractCss: true, resume: 'later' }).code
-      else if (/(^|[\\/])routes\.js$/.test(file)) code = compileRoutes(code, { filename: file, resume: true }).code
+      else if (/(^|[\\/])routes\.js$/.test(file)) code = compileRoutes(code, { filename: file, resume: true, base: routeBase(base) }).code
       else if (file.endsWith('.ts')) return { code, moduleType: 'ts' }
       else if (!/\.(m?js)$/.test(file)) return null
       return { code, moduleType: 'js' }
     }
-    await serverBuild.buildServer({ root, outDir, tables: routeTables, chunks, cssOf, transform, define, log })
+    await serverBuild.buildServer({ root, outDir, tables: routeTables, chunks, cssOf, transform, define, log, base })
     // the server's pages run the inline event queue: the policy allows it
     const csp = JSON.parse(readFileSync(join(outDir, 'csp.json'), 'utf8'))
     const { BOOT } = await import('@qat/server')
@@ -291,7 +297,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     writeFileSync(join(outDir, 'core.json'), JSON.stringify({ ...core, why: Object.fromEntries([...trim.kept].map(([u, fs]) => [u, fs.slice(0, 3).map((f) => ({ ...f.at, syntax: f.syntax }))])) }, null, 2) + '\n')
   }
   // --pwa: the service worker (route-aware precache), app.webmanifest, offline.html
-  const sw = pwa && html ? (await import('./pwa.js')).writePWA({ root, outDir, routes: routeSizes, manifest }) : null
+  const sw = pwa && html ? (await import('./pwa.js')).writePWA({ root, outDir, routes: routeSizes, manifest, base }) : null
   const ms = performance.now() - t0
   log?.(`qat compress → ${relative(root, outDir) || '.'}/ in ${(ms / 1000).toFixed(2)} s: ${chunks.length} chunks, initial JS ${(report.initial / 1000).toFixed(2)} kB gzip${core ? `, core ${(core.gzip / 1000).toFixed(2)} kB of ${(core.full / 1000).toFixed(2)} kB` : ''}`)
   if (sw) log?.(`  --pwa: sw.js ${(sw.gzip / 1000).toFixed(2)} kB gzip, ${sw.precache.length} files precached, ${sw.routes} routes`)
