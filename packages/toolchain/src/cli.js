@@ -53,8 +53,8 @@ const USAGE = `usage: qat <command>
           the dev server: per-file transforms, an import map over node_modules, HMR
           --remote     a federation shell: load that remote from another URL (dev only)
           --shell      a federation remote: open that (production) shell with this remote from here
-  compress [dir] [--out dist] [--mode production] [--sourcemap | --sourcemap hidden] [--analyze] [--full-core] [--pwa]
-           [--no-cache] [--compare prev/report.json] [--fail-on size,deps,budget] [--sign key.pem]
+  compress [dir] [--out dist] [--mode production] [--sourcemap | --sourcemap hidden] [--analyze] [--full-core] [--pwa] [--audience <name>]
+           [--base /shop/] [--lib] [--no-cache] [--compare prev/report.json] [--fail-on size,deps,budget] [--sign key.pem]
           the production build (Rolldown): exact per-route chunk sets, chunks addressed by content
           through the import map, extracted CSS, preloads; the runtime core keeps only the units the
           app uses (--analyze: every route's set, the rule that placed each module, the units kept;
@@ -62,10 +62,16 @@ const USAGE = `usage: qat <command>
           build). Writes report.json (diffed with --compare, default the last build's; --fail-on
           sets the exit code) and proof.json (every file's hash; --sign: signed, ed25519)
           --pwa        a route-aware service worker, an offline page and app.webmanifest
+          --audience <name>   dist/<name>/ without the pages whose page(p, { audience }) does not
+                       name it (repeat it for several builds)
+          --base       the path the app is served from (default: package.json#qat.base, else /);
+                       ./ writes relative URLs
+          --lib        a package of components: src/index → ESM, .d.ts and custom-elements.json
+                       (the Custom Elements Manifest of its define() calls)
   compare <prev/report.json> <next/report.json> [--markdown] [--fail-on size,deps,budget]
           the diff of two builds' report.json (--markdown: for a pull-request comment)
   preview [dir] [--port 4173]
-          serve dist/ as it will be deployed
+          serve dist/ as it will be deployed (under the build's base)
   explain <file> [component] [--json]
           a component's reactive graph: each state, derived, load and prop, and what reads it
   mcp     an MCP server on stdio for agents: check, compile, explain, migrate --audit, docs search
@@ -89,7 +95,11 @@ const USAGE = `usage: qat <command>
           --write-package rewrites package.json from it (replaced packages out, Qat's in)
           --keep-unconverted   what still holds React stays React, mounted as islands: it runs today
           --ai                 each TODO:qat to the agent connected to qat mcp: a proposal as a diff,
-                               applied when you say yes (--yes: without asking), then qat check`
+                               applied when you say yes (--yes: without asking), then qat check
+  migrate <dir> --config <webpack.config.js | vite.config.* | react-scripts> [--dry] [--json]
+          the build config onto Qat's conventions (index.html, package.json#imports, .env, --proxy,
+          qat.federate.js, …): each section mapped or marked manual; the file is removed only when
+          every section mapped`
 
 /**
  * The options each command takes: those with a value, those without, and `--sourcemap` whose
@@ -101,13 +111,13 @@ const COMMANDS = {
   dts: { values: ['--out'], flags: [] },
   lsp: { values: [], flags: ['--stdio', '--node-ipc', '--socket'] },
   dev: { values: ['--port', '--proxy', '--mode', '--remote', '--shell', '--token'], flags: ['--no-hmr', '--no-open', '--https', '--force'] },
-  compress: { values: ['--out', '--mode', '--compare', '--fail-on', '--sign'], flags: ['--analyze', '--sourcemap', '--full-core', '--pwa', '--no-cache'] },
+  compress: { values: ['--out', '--mode', '--audience', '--base', '--compare', '--fail-on', '--sign'], flags: ['--analyze', '--sourcemap', '--full-core', '--pwa', '--lib', '--no-cache'] },
   compare: { values: ['--fail-on'], flags: ['--markdown'] },
-  federate: { values: ['--out', '--mode', '--sign'], flags: ['--analyze', '--full-core'] },
+  federate: { values: ['--out', '--mode', '--sign', '--base'], flags: ['--analyze', '--full-core'] },
   verify: { values: ['--key'], flags: [] },
   preview: { values: ['--out', '--port'], flags: [] },
   init: { values: ['--remote'], flags: ['--shell', '--agents'] },
-  migrate: { values: ['--to'], flags: ['--audit', '--json', '--dry', '--write-package', '--keep-unconverted', '--ai', '--yes'] },
+  migrate: { values: ['--to', '--config'], flags: ['--audit', '--json', '--dry', '--write-package', '--keep-unconverted', '--ai', '--yes'] },
   env: { values: ['--mode'], flags: ['--show', '--json', '--build'] },
   explain: { values: [], flags: ['--json'] },
   mcp: { values: [], flags: [] },
@@ -173,8 +183,13 @@ export async function main(args) {
     const { compress } = await import('./compress.js')
     const sm = a.flag('--sourcemap') ? (opt('--sourcemap') === 'hidden' ? 'hidden' : true) : false
     const failOn = (opt('--fail-on') ?? '').split(',').map((x) => x.trim()).filter(Boolean)
-    const r = await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core'), pwa: a.flag('--pwa'), cache: !a.flag('--no-cache'), compare: opt('--compare') ? resolve(/** @type {string} */ (opt('--compare'))) : undefined, failOn, sign: opt('--sign') ? resolve(/** @type {string} */ (opt('--sign'))) : null })
-    return r.failed?.length ? 1 : 0
+    let failed = false
+    // (--audience a --audience b: one build each, dist/a/ and dist/b/)
+    for (const audience of all('--audience').length ? all('--audience') : [null]) {
+      const r = await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core'), pwa: a.flag('--pwa'), audience, base: opt('--base'), lib: a.flag('--lib'), cache: !a.flag('--no-cache'), compare: opt('--compare') ? resolve(/** @type {string} */ (opt('--compare'))) : undefined, failOn, sign: opt('--sign') ? resolve(/** @type {string} */ (opt('--sign'))) : null })
+      failed ||= !!r.failed?.length
+    }
+    return failed ? 1 : 0
   }
   if (cmd === 'compare') {
     const { diffReports, failures, formatDiff } = await import('./bundle/report.js')
@@ -220,7 +235,7 @@ export async function main(args) {
       return 1
     }
     const { compress } = await import('./compress.js')
-    const r = await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core') })
+    const r = await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core'), base: opt('--base') })
     const file = join(r.outDir, 'qat.json')
     if (opt('--sign')) {
       const { sign } = await import('./sign.js')
@@ -255,6 +270,18 @@ export async function main(args) {
     for (const f of written) console.log(f)
     console.log(`${written.length} declaration files`)
     return 0
+  }
+  if (cmd === 'migrate' && opt('--config')) {
+    // the build config (webpack, Vite, or CRA's: react-scripts) onto Qat's conventions
+    const { formatConfigReport, migrateConfig } = await import('./migrate-config.js')
+    try {
+      const r = await migrateConfig(dir, { config: /** @type {string} */ (opt('--config')), dry: a.flag('--dry') })
+      console.log(a.flag('--json') ? JSON.stringify(r, null, 2) : formatConfigReport(r))
+      return 0
+    } catch (e) {
+      console.error(/** @type {Error} */ (e).message)
+      return 1
+    }
   }
   if (cmd === 'migrate') {
     const { migrate } = await import('./migrate.js')
@@ -319,6 +346,8 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest) 
   const { loadEnv, writeEnvTypes } = await import('./env.js')
   const env = existsSync(join(dir, 'package.json')) ? loadEnv(dir, 'development', { command: 'serve' }) : undefined
   if (env) writeEnvTypes(dir, env)
+  // (and import.meta.glob from the files its patterns match now: glob.d.ts, when the app has one)
+  if (env) await (await import('./glob.js')).writeGlobTypes(dir)
   if (rest.includes('--no-types')) {
     /** @type {Record<string, any>} */
     const sources = {}

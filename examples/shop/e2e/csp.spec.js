@@ -3,7 +3,7 @@
 // Runs against `qat compress` + `qat preview` (QAT_SERVER=preview).
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { expect, test } from '@playwright/test'
+import { BASE, expect, test } from './test.js'
 
 // (QAT_MODE: the server-rendered build, under the same policy)
 test.skip(process.env.QAT_SERVER !== 'preview' && !process.env.QAT_MODE, 'the CSP and SRI are what qat compress writes')
@@ -61,7 +61,7 @@ test('csp.json: the shop works under its strict policy, with no violation', asyn
 
 test('SRI: every script and stylesheet the page loads carries its hash; a changed chunk is refused', async ({ page }) => {
   const html = readFileSync(join(dist, 'index.html'), 'utf8')
-  for (const tag of html.match(/<(script|link)\b[^>]*(src|href)="\/assets\/[^"]+"[^>]*>/g) ?? []) if (!/rel="(icon|manifest)"/.test(tag)) expect(tag).toMatch(/integrity="sha384-[\w+/=]+"/)
+  for (const tag of html.match(new RegExp(`<(script|link)\\b[^>]*(src|href)="${BASE}assets/[^"]+"[^>]*>`, 'g')) ?? []) if (!/rel="(icon|manifest)"/.test(tag)) expect(tag).toMatch(/integrity="sha384-[\w+/=]+"/)
   // a lazy route chunk, changed on the way: the import map's integrity refuses it
   const map = JSON.parse(/<script type="importmap"[^>]*>(.*?)<\/script>/.exec(html)[1]).integrity
   const products = Object.keys(map).find((u) => /\/assets\/list-/.test(u))

@@ -1,0 +1,5 @@
+.dashboard {
+  display: grid;
+  gap: 1rem;
+  .chart { display: flex; align-items: end; height: 8rem; }
+}

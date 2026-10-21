@@ -28,7 +28,9 @@ Write `mode` as a literal: the build reads it. `QAT_MODE=server qat compress` re
 that way, for a trial. On the server, setup and the markup run; `mount`, `effect` and `idle` do
 not. Use `store.scoped` for per-user state. `throw redirect()` is a 302, `notFound()` a 404,
 `<Head>` goes into `<head>`, `{try}` renders its catch branch, and `define(…, { shadow: true })`
-is written as Declarative Shadow DOM.
+is written as Declarative Shadow DOM. A `form(schema)` works without JavaScript: the browser posts
+it, the server validates it with the same schema and runs its submit handler
+([progressive forms](form.md#progressive-forms-they-work-without-javascript)).
 
 ## `load` on the server
 
@@ -52,6 +54,23 @@ export default function Product({ id }) {
 its interactive elements `aria-busy` meanwhile, with clicks and keys replayed when ready.
 
 ## Deploying
+
+### The server target
+
+`dist/server/` is the server target: what `qat compress` builds for the server, next to the
+browser's `dist/assets/`, when a route is not `'client'`. Every adapter starts from it:
+
+| file | what it is |
+|---|---|
+| `dist/server/entry.mjs` | `handler`, a `(request: Request) => Promise<Response>` that renders the routes and serves `dist/`; run directly, a Node server |
+| `dist/server/routes.json` | each route module's client chunk and stylesheet, the default mode, the prerendered paths |
+| `dist/server/pages/` | the `'static'` routes without params, rendered at build |
+| `dist/server/cache.json` | the `'static'` load values, filled at build |
+
+The handler is the standard `Request → Response` function, so a host adapter is a few lines
+around it (Node's is `@qat/server/node`). The browser-only parts of the app — workers,
+`mount`, handlers — are in the client build only: a worker started by a server-rendered page is
+the client build's own hashed entry ([workers](compress.md#workers)).
 
 `qat compress` writes `dist/server/entry.mjs` when a route is not `'client'`. It exports
 `handler`, a `(request: Request) => Promise<Response>` that also serves `dist/`:

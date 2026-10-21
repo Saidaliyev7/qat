@@ -1,5 +1,5 @@
 // examples/shop end to end (Phase 3 DoD), in Chrome.
-import { expect, test } from '@playwright/test'
+import { expect, test } from './test.js'
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')

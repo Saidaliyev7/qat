@@ -2,11 +2,12 @@
 declare const routes: import('@qat/router').Router
 export default routes
 /** the table's paths (a link may add a query or a fragment: `/long#part`) */
-type RoutePath = `/`
+type RoutePath = `/` | `/slow`
 /** typed links: `to.users.detail({ id })` */
 export declare const to: {
   ".": {
     "profile": () => `/`
+    "slow": () => `/slow`
   }
 }
 declare global {

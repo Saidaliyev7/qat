@@ -1,0 +1,11 @@
+import { format } from 'tiny-date'
+import { t } from '../i18n.js'
+
+export default function Home() {
+  return (
+    <section>
+      <h1>{t('home.title')}</h1>
+      <p>{t('home.today')} <time data-testid="today">{format(new Date(2026, 9, 21), 'yyyy-MM-dd')}</time></p>
+    </section>
+  )
+}

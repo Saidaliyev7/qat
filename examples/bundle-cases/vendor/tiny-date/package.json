@@ -1,0 +1,12 @@
+{
+  "name": "tiny-date",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A fixture library for semantic shaking: a date formatter whose month and day names (per locale) are dropped by `qat compress` when no call needs them (qat.shake.json).",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": false,
+  "exports": {
+    ".": "./index.js"
+  }
+}

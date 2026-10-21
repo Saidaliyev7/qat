@@ -8,7 +8,7 @@ import { form } from '@qat/form/offline'
 export default function Contact() {
   let sent = state<string[]>([])
   let failed = state<string[]>([])
-  let hours = load(({ signal }) => fetch('/hours.json', { signal }).then((r) => r.json() as Promise<{ open: string }>), { key: 'hours', stale: 60_000 })
+  let hours = load(({ signal }) => fetch(import.meta.env.BASE_URL + 'hours.json', { signal }).then((r) => r.json() as Promise<{ open: string }>), { key: 'hours', stale: 60_000 })
   let f = form(
     {
       email: { type: 'email', required: true, message: 'Enter your email' },

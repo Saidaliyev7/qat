@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qat.dev/schema/audience/v1.json",
+  "title": "<audience>/audience.json (an audience build's routes)",
+  "description": "What `qat compress --audience <name>` kept (additions §6.2.1): per route table, the routes this build has and how many it removed. Not the removed paths, nor other audiences' names: nothing of what was removed is in the output. Written into dist/<name>/.",
+  "type": "object",
+  "required": ["$schema", "version", "audience", "tables"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "const": "https://qat.dev/schema/audience/v1.json" },
+    "version": { "const": 1 },
+    "audience": { "type": "string", "pattern": "^[\\w-]+$" },
+    "tables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["table", "routes", "removed"],
+        "additionalProperties": false,
+        "properties": {
+          "table": { "type": "string", "minLength": 1 },
+          "routes": { "type": "array", "items": { "type": "string" } },
+          "removed": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  }
+}

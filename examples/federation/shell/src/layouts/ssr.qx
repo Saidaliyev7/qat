@@ -1,0 +1,30 @@
+// The shell's server-rendered layout: as shell.qx, with the user as per-request state (a module
+// signal would be shared by every request on the server) and a footer whose load comes after the
+// remote's content (its position in the page's state is after the remote's loads).
+import { User } from '../user.js'
+import News from '../components/news.qx'
+
+export default function Ssr() {
+  let user = state('Ada')
+  provide(User, ref(user))
+  return (
+    <div class="shell">
+      <header>
+        <a href="/ssr">Shop</a> <a href="/ssr/pay">Pay</a> <a href="/ssr/account">Account</a>
+        <span class="who">Signed in as {user}</span>
+        <button class="switch" on:click={() => (user = user === 'Ada' ? 'Grace' : 'Ada')}>Switch user</button>
+      </header>
+      <main>
+        <qat-outlet />
+      </main>
+      <News />
+    </div>
+  )
+}
+
+<style>
+header { display: flex; gap: 1rem; align-items: center; }
+.shell { font-family: system-ui, sans-serif; }
+.who { margin-left: auto; }
+.switch { font: inherit; }
+</style>

@@ -48,6 +48,12 @@ export interface CompressOptions {
   failOn?: ('size' | 'deps' | 'budget')[] | string[]
   /** an ed25519 private key (PEM text or file) that signs proof.json */
   sign?: string | null
+  /** `--audience <name>`: build into `<out>/<name>/` without the pages whose `audience` does not name it */
+  audience?: string | null
+  /** the path the app is served from: '/shop/', or './' for relative URLs (default: package.json#qat.base, else '/') */
+  base?: string
+  /** a library: src/index → ESM, .d.ts and custom-elements.json (no index.html) */
+  lib?: boolean
   log?: Log
 }
 export interface ChunkRow {
@@ -80,6 +86,12 @@ export interface CompressResult {
   proof?: any
   /** how many modules this build compiled (the others came from the incremental cache) */
   compiled?: number
+  /** --audience: audience.json (the audience; per table, the routes it has and how many were removed) */
+  audience?: { audience: string; tables: { table: string; routes: string[]; removed: number }[] }
+  /** semantic shaking (libraries with qat.shake.json): shake.json */
+  shake?: { libraries: { name: string; calls: any[]; flags: Record<string, { kept: boolean; gates: string; why: any[] }> }[] }
+  /** locale-split messages (locales/*.json): i18n.json */
+  i18n?: { locales: string[]; chunks: Record<string, { keys: number; whole?: string; files: Record<string, string> }>; routes: Record<string, Record<string, string[]>>; missing: Record<string, string[]> }
 }
 
 export interface PreviewOptions {
@@ -106,7 +118,7 @@ export interface InitOptions {
 
 export interface Env {
   all: Record<string, string>
-  /** what the browser gets inlined (build-time public variables, MODE, DEV, PROD) */
+  /** what the browser gets inlined (build-time public variables, MODE, DEV, PROD, BASE_URL) */
   client: Record<string, string | boolean>
   /** public variables supplied at deploy time (`PUBLIC_X=runtime`) */
   runtime: string[]

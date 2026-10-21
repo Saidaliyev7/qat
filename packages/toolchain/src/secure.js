@@ -9,6 +9,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { stamp } from '@qat/schemas'
+import { fileOf, urlOf } from './base.js'
 
 export const NONCE = '__QAT_CSP_NONCE__'
 const digest = (/** @type {string} */ alg, /** @type {string | Buffer} */ data) => `${alg}-${createHash(alg).update(data).digest('base64')}`
@@ -17,12 +18,13 @@ const digest = (/** @type {string} */ alg, /** @type {string | Buffer} */ data) 
  * SRI on the page's own references, and an integrity map for the other chunks (lazily imported).
  * @param {string} html
  * @param {string} outDir
- * @param {{ importMap?: boolean, imports?: Record<string, string> | null, known?: { get(k: string): any, set(k: string, v: any): any } }} [options]
- *   `importMap` false for a federated shell (its import map is built at boot); `imports`, the
- *   chunks' stable URLs → their content-addressed files (they go into the same import map);
- *   `known`, hashes of content-addressed files already computed (by name)
+ * @param {{ importMap?: boolean, base?: string, imports?: Record<string, string> | null, known?: { get(k: string): any, set(k: string, v: any): any } }} [options]
+ *   `importMap` false for a federated shell (its import map is built at boot); `base`: the
+ *   build's (base.js), which the URLs start with; `imports`, the chunks' stable URLs → their
+ *   content-addressed files (they go into the same import map); `known`, hashes of
+ *   content-addressed files already computed (by name)
  */
-export function addIntegrity(html, outDir, { importMap = true, imports = null, known } = {}) {
+export function addIntegrity(html, outDir, { importMap = true, base = '/', imports = null, known } = {}) {
   /** sha384 of a file, remembered by name when the name carries the content's hash */
   const sri384 = (/** @type {string} */ path) => {
     const named = known && /-[\w-]{8}\.js$/.test(path) ? 'sri:' + path.slice(path.lastIndexOf('/') + 1) : null
@@ -35,8 +37,9 @@ export function addIntegrity(html, outDir, { importMap = true, imports = null, k
   /** @type {Set<string>} */
   const referenced = new Set()
   const sri = (/** @type {string} */ url) => {
-    const file = join(outDir, url.replace(/^\//, ''))
-    if (!url.startsWith('/') || !existsSync(file)) return null
+    const rel = fileOf(base, url)
+    const file = rel && join(outDir, rel)
+    if (!file || !existsSync(file)) return null
     referenced.add(url)
     return sri384(file)
   }
@@ -56,7 +59,7 @@ export function addIntegrity(html, outDir, { importMap = true, imports = null, k
       const p = join(d, e.name)
       if (e.isDirectory()) walk(p)
       else if (e.name.endsWith('.js')) {
-        const url = '/' + relative(outDir, p).split(sep).join('/')
+        const url = urlOf(base, relative(outDir, p).split(sep).join('/'))
         if (!referenced.has(url)) integrity[url] = sri384(p)
       }
     }
@@ -85,9 +88,9 @@ export const addNonce = (/** @type {string} */ html) => html.replace(/<(script|s
  * dist/csp.json for the page: a hash-based policy (one artifact, every deployment: the hashes do
  * not change when #qat-env is filled — it is JSON, not script) and a nonce-based variant.
  * @param {string} html the final index.html
- * @param {{ remotes?: string[] }} [options] federation remotes' origins (their modules and styles)
+ * @param {{ remotes?: string[], workers?: boolean }} [options] federation remotes' origins (their modules and styles); `workers`: the build has workers (`worker-src 'self'`)
  */
-export function cspOf(html, { remotes = [] } = {}) {
+export function cspOf(html, { remotes = [], workers = false } = {}) {
   const items = inline(html).map((i) => ({ type: i.type, sha256: digest('sha256', i.body) }))
   const origins = [...new Set(remotes.map((u) => new URL(u).origin))]
   const scripts = items.filter((i) => i.type !== 'style').map((i) => `'${i.sha256}'`)
@@ -100,6 +103,7 @@ export function cspOf(html, { remotes = [] } = {}) {
     'img-src': ["'self'", 'data:'],
     'font-src': ["'self'"],
     'connect-src': ["'self'", ...origins],
+    ...(workers ? { 'worker-src': ["'self'"] } : {}),
     'object-src': ["'none'"],
     'base-uri': ["'self'"],
     'form-action': ["'self'"],

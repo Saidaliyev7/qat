@@ -176,6 +176,94 @@ qat compress --out build --mode staging
 
 builds into `build/` with `.env.staging`.
 
+## Serving from a subdirectory: `--base`
+
+```sh
+qat compress --base /shop/
+```
+
+builds an app served at `https://example.com/shop/`. The same setting can live in `package.json`,
+as `"qat": { "base": "/shop/" }`; the flag wins. Everything the build writes is then under the base:
+
+- **index.html**: the entry script, its modulepreloads, the stylesheets, the import map (the
+  integrity of each lazy chunk), the federation boot's shared imports, and `src`/`href`s that name
+  a file of `public/` by its root-absolute URL (`/icon.svg` → `/shop/icon.svg`);
+- **CSS**: `url(/…)` naming a file of `public/`;
+- **the router**: the route table is prefixed when compress compiles it. `/` matches `/shop/` (and
+  `/shop`), `to.products.list()` is `/shop/products`, and `redirect('/cart')` written in the
+  route table goes to `/shop/cart`, as does a guard's redirect (default: the base). The router
+  ships no base code. A path outside the base is the `'*'` route;
+- **`--pwa`**: the worker is `/shop/sw.js` with the scope `/shop/`, and the manifest's `start_url`
+  and `scope` are the base;
+- **server-rendered routes**: the server matches below the base, serves `dist/` there and
+  prerenders `'static'` pages at their URLs under it;
+- **`import.meta.env.BASE_URL`**: the base (`/` in `qat dev` and without `--base`), for URLs
+  the build cannot see: `fetch(import.meta.env.BASE_URL + 'hours.json')`.
+
+Chunks already import each other by relative URLs, so they are the same with any base. What is not
+rewritten is a path you write yourself in a component: `<a href="/products">`, `navigate('/done')`
+or `fetch('/data.json')`. Use `to.*` for routes and `BASE_URL` for files, and `qat dev` (which
+serves at `/`) and the build agree.
+
+`--base ./` writes relative URLs (`./assets/main-x.js`), for a page served from a directory whose
+path is not known at build time, such as the official js-framework-benchmark, which serves each
+app at `/frameworks/keyed/<name>/dist/`. The router then reads its prefix in the browser, from the
+URL of the chunk that holds the route table. A relative page only works at its own directory: a
+deep link such as `/shop/products/3` would load `./assets/…` from `/shop/products/`. An app with
+routes uses an absolute base, and server-rendered routes require one.
+
+`qat preview` serves a build under its base (read from `dist/index.html`): `/` redirects to the
+base, and anything else outside it is a 404.
+
+## Sets of modules: `import.meta.glob`
+
+```js
+const pages = import.meta.glob('./pages/*.qx')                                        // lazy
+const icons = import.meta.glob('./icons/*.qx', { eager: true, import: 'default' })   // eager
+const posts = import.meta.glob('./posts/*.md', { query: '?raw', import: 'default' }) // text
+```
+
+A pattern (relative to the file, or `/src/…` from the project; `**`, `{a,b}`, `!` to leave
+files out, an array for several) becomes plain imports when the module is transformed, the same
+in `qat dev` and `qat compress`:
+
+| options | each value | in `dist/` |
+|---|---|---|
+| none | `() => import('./pages/a.qx')` | a chunk per file, loaded when called |
+| `{ eager: true }` | the module (a static import) | in the importer's chunk |
+| `{ import: 'default' }` (or any export) | that export, lazily or eagerly | as above |
+| `{ query: '?raw' }` | the file's text (`{ default: text }`, or the text with `import: 'default'`) | inlined |
+
+Keys are the patterns' own form, sorted. The arguments must be literals (`QX-GLOB` says where
+otherwise). In `qat dev`, adding or removing a matching file re-runs the module that globs it.
+
+The results are typed: `qat dev`, `qat check` and `qat compress` write `glob.d.ts` next to
+`env.d.ts`, with the files each literal pattern matches, so `pages['./pages/a.qx']` is that
+module's type and a key no file has is an error. An app that never calls `import.meta.glob` gets
+no file.
+
+## Workers
+
+```js
+const worker = new Worker(new URL('./workers/search.ts', import.meta.url), { type: 'module' })
+```
+
+is the one way to write a worker, the one the browser understands with no build at all.
+
+- **`qat dev`** serves the worker's modules marked `?worker`. A worker has no import map, so its
+  bare imports (`import { signal } from 'qat'`) are resolved on the server.
+- **`qat compress`** builds each worker as its own entry: one file with everything it imports
+  (a worker is its own realm and shares no chunk with the page), minified, hashed
+  (`assets/search-<hash>.js`), and the URL in the importing chunk rewritten to it. Without
+  `{ type: 'module' }` it is a classic worker, built as an IIFE.
+- **SRI and CSP:** `manifest.json` lists the worker with its format and sha384, which is also in
+  the import map's `integrity` (browsers take no `integrity` for a worker script), and `csp.json`
+  gets `worker-src 'self'`. `SharedWorker` works the same way.
+
+A worker started by a server-rendered route (in `mount`, which runs in the browser only) works the
+same: the server renders the page, the resumed page starts the worker
+([server rendering](server.md#the-server-target)).
+
 ## Server-rendered routes
 
 When a route's `page()` sets a `mode` other than `'client'`, `compress` also writes `dist/server/`:
@@ -324,7 +412,9 @@ Every JSON file and `--json` output Qat writes starts with its schema and versio
 | `dist/report.json`, `dist/proof.json` | `qat compress` | `report`, `proof` |
 | `dist/server/routes.json`, `dist/server/cache.json` | `qat compress` (server routes) | `routes`, `cache` |
 | `qat check --json`, `check --unused --json`, `explain --json`, `env --json` | the CLI | `check`, `unused`, `explain`, `variables` |
-| the `@qat/vitals` beacon | the browser | `vitals` (versioned by its `v`) |
+| `qat migrate --config … --json` | the CLI | `migrate-config` |
+| `dist/custom-elements.json` (`--lib`) | `qat compress --lib` | the standard [Custom Elements Manifest](https://github.com/webcomponents/custom-elements-manifest) (its own `$schema` and `schemaVersion`) |
+| the `@qat/vitals` beacon | the browser | `vitals` |
 
 The schemas ship in `@qat/schemas` (`@qat/schemas/schemas/<name>/v<n>.json`). Read a file through
 `readManifest`: it takes any version ever written, including the unversioned files from before
@@ -341,3 +431,163 @@ validate(JSON.parse(readFileSync('dist/csp.json', 'utf8'))) // [] when valid
 `signature` over the file's canonical JSON. `qat verify dist/qat.json --key public.pem` checks
 the schema and that signature. Make a key with `openssl genpkey -algorithm ed25519 -out key.pem`
 and its public half with `openssl pkey -in key.pem -pubout -out public.pem`.
+
+## Audience builds
+
+One app, a build per audience: a route that only some users may see can be left out of the
+others' builds entirely, instead of being hidden behind a guard.
+
+```js
+// routes.js
+import { layout, page, router } from '@qat/router'
+
+export default router({
+  '/': layout('./layouts/shell.qx', {
+    '/': page('./pages/home.qx'),
+    '/reports': page('./pages/reports.qx', { audience: ['officer', 'admin'] }),
+    '/admin': page('./pages/admin.qx', { audience: ['admin'] }),
+  }),
+  '*': page('./pages/404.qx'),
+})
+```
+
+```sh
+cd ../bundle-cases
+qat compress --audience officer --audience admin
+```
+
+writes `dist/officer/` and `dist/admin/`, one build each (the example is
+`examples/bundle-cases`):
+
+- **Absent, not hidden.** A page whose `audience` does not name the build's audience is cut from
+  the route table before anything is compiled. Nothing only it reaches is ever imported: its
+  components, stores, styles and `t()` keys, its path and its `to` helper, and the runtime units
+  only it used (core trimming reads the same graph). In `dist/officer/` above, a grep for anything
+  of `/admin` (or for the name `admin`) finds nothing; the `audience` lists themselves are dropped
+  from every build. A page without `audience` is in every build; a layout goes when all its pages
+  do. `audience` is read at build time: write it as a list of string literals on `page()`
+  (`QX-AUDIENCE-VALUE` otherwise).
+- **Links are checked.** A link (`<a href>`, `navigate()`, `to.…()`) from code a build ships to a
+  route that build does not have is `QX-AUDIENCE-LINK`: it fails `qat compress --audience` for
+  that build, and `qat check` reports it for every audience the tables name, at the link. Show the
+  link from code only that route's audience reaches (the admin layout, not the shell), or add the
+  audience to the route. It is suppressed like a lint (`// qat-ignore QX-AUDIENCE-LINK`).
+- **Each build is complete:** its own `index.html` with SRI, `csp.json`, `audit.json` (only the
+  packages that build ships) and `audience.json`: the routes it has and how many were removed.
+- `--audience` names one of the audiences the tables name; anything else is an error listing
+  them. Without `--audience`, `qat compress` builds every route, as before.
+
+Phase 9's `@qat/policy` supplies the same mechanism from `can()` instead of route annotations.
+
+## Locale-split messages
+
+With a `locales/` folder at the app root (`locales/en.json`, `locales/az.json`, … flat keys or
+nested objects), `qat compress` splits the dictionaries by chunk instead of shipping one per
+locale. Every call of an imported `t` with a literal key (`t('cart.title')`) is a request for
+that key; a template key takes its static prefix (`` t(`nav.${k}`) `` asks for every `nav.*`
+key); any other argument asks for every key, and that chunk gets the whole dictionary
+(`i18n.json` says why).
+
+- Each chunk that asks for keys gets one file per locale, `assets/i18n/<chunk>.<locale>-<hash>.json`
+  (`{ "$schema", "version": 1, "locale", "messages" }`) with only its keys, and registers them
+  first thing when it runs:
+  `await (globalThis.__qat_i18n ||= []).push([import.meta.url, { en: [url, integrity], … }])`.
+- A helper (the example's `src/i18n.js` is 40 lines; `qat/i18n` will be the first-party one) takes
+  the entries registered before it loaded, then answers each push with a fetch of the active
+  locale's file (with its SRI hash), so a route's chunk runs once its messages are in. A locale
+  change fetches that locale's file of every chunk loaded so far, and nothing more. In `qat dev`
+  there are no chunks: the helper reads `locales/<locale>.json` whole.
+- `dist/i18n.json` lists each chunk's files and, per route and locale, every file the route loads,
+  for a server that picks the locale from `Accept-Language` and preloads them; and the keys a
+  locale lacks. The example's Playwright suite checks that a route fetches only its own files for
+  the active locale and that a switch fetches the others.
+
+## Semantic shaking: `qat.shake.json`
+
+Tree shaking removes unused exports. A library can go further — drop the features its callers
+never select — when it declares how in a `qat.shake.json` next to its `package.json`. The compiler
+tells `qat compress` which functions of which packages are called, with which constant arguments;
+nothing is guessed about a package without the file.
+
+```sh
+qat compress
+```
+
+With the example's date formatter (`vendor/tiny-date`), an app that only calls
+`format(d, 'yyyy-MM-dd')` ships none of its month and day names, and one that also calls
+`format(d, 'd MMMM yyyy', 'az')` ships the English and Azerbaijani names, not the German ones.
+`dist/shake.json` lists every flag, kept or dropped, with the calls that decided it. The
+library's side:
+
+```json
+{
+  "$schema": "https://qat.dev/schema/shake/v1.json",
+  "version": 1,
+  "flags": {
+    "__TINY_DATE_NAMES__": "month and day names (MMMM, MMM, EEEE, EEE)",
+    "__TINY_DATE_AZ__": "the az names"
+  },
+  "calls": {
+    "format": [
+      { "arg": 1, "match": "MMM|EEE", "keep": ["__TINY_DATE_NAMES__"] },
+      { "arg": 2, "equals": "az", "keep": ["__TINY_DATE_AZ__"] }
+    ]
+  }
+}
+```
+
+- **`flags`** are identifiers the library's own modules read as booleans, written to run unbuilt
+  too: `const AZ = typeof __TINY_DATE_AZ__ === 'undefined' || __TINY_DATE_AZ__`. In the library's
+  files (only there), `compress` replaces each with `true` or `false`, and the minifier removes
+  what a `false` gates, its imports included.
+- **`calls`** describe the exports of the package's main entry. A rule keeps its flags when the
+  export is called and argument `arg` (0-based) is not a constant, or is a constant that `equals`
+  (a string or a list) or `match`es (a regular expression); a rule without `arg` keeps them
+  whenever the export is called. A missing argument is `undefined`, which selects nothing.
+- **What the reader cannot follow keeps everything it could reach:** the export passed as a value
+  (`dates.map(format)`), a spread call, the namespace used as an object, a re-export, `require()`
+  or `import()` of the package, an import of a subpath.
+- An invalid file is an error naming it; a package without one is left as it is.
+
+The first-party packages will declare theirs the same way when they exist: `qat/i18n`, its
+plural and number-format rules per locale (`plural(n, 'cart.items')` with a constant key keeps only
+the rules of the locales that have that key); `qat/ui`, which is copied into the app (`qat add`),
+needs none for its components, and would declare its optional parts (`<DatePicker>`'s calendar
+names) as flags on the exports that select them.
+
+## Libraries: `--lib`
+
+```sh
+cd ../lib-elements
+qat compress --lib
+cd ../shop
+```
+
+builds a package of components for other apps, from `src/index.ts` (or `.js`):
+
+- **`dist/index.js`**: ESM, with the package's `dependencies` and `peerDependencies` left as
+  imports (`qat` is the app's), source maps, and each component's `<style>` registering itself:
+  there is no stylesheet to link.
+- **`dist/index.d.ts`**: the declarations of every source (`dist/types/`), components typed with
+  their props and events.
+- **`dist/custom-elements.json`**: the standard Custom Elements Manifest, one entry per
+  `define('tag', Component)` call: the attributes and properties from the component's props (types,
+  defaults and doc comments from its signature; an array or object prop is a property only), and
+  the events from its `emits<…>()`, each a `CustomEvent` with its detail type. Editors, Storybook
+  and documentation tools read it.
+
+```ts
+// counter.qx
+/** A counter that starts at `count` and moves by `step`. */
+export default function Counter({ count = 0, step = 1 }: { count?: number; step?: number }) {
+  let emit = emits<{ change: [value: number] }>()
+  …
+}
+define('qat-counter', Counter)
+```
+
+Any app then uses the elements: in React 19, `<qat-counter count={n} onchange={(e) => setN(e.detail)} />`
+sets the props as properties and listens to the event (examples/lib-react uses
+examples/lib-elements this way, with a Playwright test). Point `package.json` at the outputs:
+`"exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } }` and
+`"customElements": "dist/custom-elements.json"` (compress says when they are missing).

@@ -56,6 +56,10 @@ qat dev --https
   openssl on first use — or put `mkcert`'s there): hundreds of module requests share one connection
   instead of six.
 - **`--proxy /api=http://localhost:3000`** forwards a path prefix (repeatable).
+- **Aliases** are `package.json#imports` (`"#src/*": "./src/*"`), the one place for them: the
+  import map carries them, Rolldown and TypeScript read them as they are.
+- **`import.meta.glob`** and **workers** (`new Worker(new URL('./w.ts', import.meta.url), { type: 'module' })`)
+  work as in the build: see [compress.md](compress.md#sets-of-modules-importmetaglob).
 - **Errors** show in an overlay with the `.qx` location; the page keeps running the last good
   version, and the fix applies without a reload.
 - Cold start on examples/shop: about 15 ms (the target is under 100 ms).
@@ -127,7 +131,8 @@ const res = await fetch(`${import.meta.env.PUBLIC_API_URL}/users`)
   `import.meta.env` is typed.
 - **Mode flags**: `MODE` is the mode's name; `DEV` and `PROD` follow the command, not the name —
   `qat compress --mode staging` is `MODE === 'staging'`, `PROD === true`. `qat compress` inlines
-  build-time values and drops dead branches (`if (import.meta.env.DEV)`).
+  build-time values and drops dead branches (`if (import.meta.env.DEV)`). `BASE_URL` is the path
+  the app is served from: `/`, or `qat compress --base` ([compress](compress.md#serving-from-a-subdirectory---base)).
 - **CI**: a process variable `QAT_PUBLIC_X` gives `PUBLIC_X` when no file does (the prefix keeps
   the machine's own environment out of the browser). `.env.local` and `.env.*.local` are for one
   machine; `qat init` puts them in `.gitignore`.
@@ -209,6 +214,7 @@ qat env — mode production (qat compress); precedence: .env.production.local > 
 MODE            production            qat compress --mode production
 DEV             false                 qat compress --mode production
 PROD            true                  qat compress --mode production
+BASE_URL        /                     qat compress --mode production
 PUBLIC_TITLE    Production title      .env.production
 PUBLIC_API_URL  runtime               .env  (supplied at deploy time (#qat-env))
 DATABASE_URL    ••••••                .env  (not public: never reaches the browser)

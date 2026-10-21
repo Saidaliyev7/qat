@@ -1,0 +1,4 @@
+export default function Beta() {
+  let n = state(0)
+  return <button class="widget" on:click={() => n++}>beta {n}</button>
+}

@@ -6,7 +6,7 @@
  * deepest (latest) mounted `<Head>` wins, and unmounting restores the previous element (or the
  * page's own). `head` holds the stacks, for a future string renderer to serialize.
  */
-import { onCleanup } from 'qat'
+import { onCleanup, onMount } from 'qat'
 
 /** the dedupe key: title, meta by name/property, link by rel + href; undefined: no dedupe */
 const keyOf = (e: Element): string | null | undefined =>
@@ -31,7 +31,8 @@ export function Head(props: { children?: () => unknown }): Node {
   // elements only (whitespace text between them is dropped)
   const entry: [Node, Element[]] = [new Comment(), [props.children?.()].flat(9).filter((n: any) => n?.tagName) as Element[]]
   head.push(entry)
-  queueMicrotask(refresh)
+  // (at mount: once its anchor is in the document, also for a page built ahead, detached)
+  onMount(refresh)
   onCleanup(() => {
     head.splice(head.indexOf(entry), 1)
     entry[1].forEach((e) => e.remove())

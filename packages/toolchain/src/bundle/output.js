@@ -56,6 +56,8 @@ export function outputs(/** @type {string} */ outDir, { clean = false } = {}) {
         for (const e of readdirSync(d, { withFileTypes: true })) {
           const p = join(d, e.name)
           if (e.isDirectory()) {
+            // (another build inside this one's folder — `--audience <name>` writes dist/<name>/ — is its own)
+            if (existsSync(join(p, 'proof.json')) || existsSync(join(p, 'report.json'))) continue
             walk(p)
             if (!readdirSync(p).length) rmSync(p, { recursive: true, force: true })
           } else if (!kept.has(rel(p)) && statSync(p).mtimeMs < since) unlinkSync(p), n++

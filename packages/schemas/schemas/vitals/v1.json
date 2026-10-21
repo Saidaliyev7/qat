@@ -2,9 +2,9 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://qat.dev/schema/vitals/v1.json",
   "title": "The @qat/vitals beacon",
-  "description": "One route visit's field metrics, sent by @qat/vitals with sendBeacon as text/plain JSON (D164): the route pattern and the metrics the visit measured (ms; CLS is a unitless score). The beacon carries its version as `v` (bytes on every visit and in a 650 B package: it has no `$schema`); a collector reads it with readManifest(body, 'vitals'), which adds `$schema` and `version`.",
+  "description": "One route visit's field metrics, sent by @qat/vitals with sendBeacon as text/plain JSON (D164): the route pattern and the metrics the visit measured (ms; CLS is a unitless score). The beacon carries `$schema` and `version` like every Qat output; beacons sent before that carry `v: 1` instead and stay readable (readManifest(body, 'vitals') adds `$schema` and `version`).",
   "type": "object",
-  "required": ["v", "route"],
+  "required": ["route"],
   "additionalProperties": false,
   "properties": {
     "$schema": { "const": "https://qat.dev/schema/vitals/v1.json" },

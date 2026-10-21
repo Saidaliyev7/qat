@@ -1,0 +1,30 @@
+// A page that costs something to build (3,000 rows), and logs when its setup, mount, effect and
+// cleanup run (globalThis.__trace), so the e2e tests can see what speculation runs before the click.
+import { Head } from '@qat/head'
+
+const trace = (s: string) => ((globalThis as any).__trace ??= []).push(s)
+
+export default function Heavy({ data }: { data: { kind: string; id: string; rows: number } }) {
+  const name = data.kind + ' ' + data.id
+  let picked = state(-1)
+  const rows = Array.from({ length: data.rows }, (_, i) => i)
+  trace('setup ' + name)
+  mount(() => {
+    trace('mount ' + name)
+    // the commit (this page is in the document), then the frame that paints it
+    ;(globalThis as any).__mounted = performance.now()
+    requestAnimationFrame(() => ((globalThis as any).__painted = performance.now()))
+  })
+  effect(() => void trace('effect ' + name + ' ' + picked))
+  unmount(() => trace('cleanup ' + name))
+  return (
+    <main>
+      <Head><title>{'Heavy ' + name + ' — router cases'}</title></Head>
+      <h1>Heavy {name}</h1>
+      <a href="/hub">Hub</a>
+      <ul>
+        {for (const i of rows)}<li key={i} class:picked={picked === i}><span>row {i}</span> <button on:click={() => (picked = i)}>pick</button></li>{/for}
+      </ul>
+    </main>
+  )
+}

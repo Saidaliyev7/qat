@@ -153,7 +153,7 @@ describe('qat dev: env', () => {
   it('a module that reads import.meta.env gets the public variables only', async () => {
     const { text } = await get('/src/app.qx')
     const env = JSON.parse(/import\.meta\.env = (\{.*?\});/.exec(text)![1])
-    expect(env).toEqual({ MODE: 'development', DEV: true, PROD: false, PUBLIC_TITLE: 'Dev app' })
+    expect(env).toEqual({ MODE: 'development', DEV: true, PROD: false, BASE_URL: '/', PUBLIC_TITLE: 'Dev app' })
     expect(text).not.toContain('hunter2')
   })
 

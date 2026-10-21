@@ -21,6 +21,7 @@ const ENTRIES: Record<string, string> = {
   'qat/dynamic': src('dynamic.ts'),
   'qat/style': src('style.ts'),
   'qat/keep': src('keep.ts'),
+  'qat/schedule': src('schedule.ts'),
 }
 
 ;(globalThis as any).check = (actual: unknown, expected: unknown) => {

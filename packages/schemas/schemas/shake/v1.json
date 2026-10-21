@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qat.dev/schema/shake/v1.json",
+  "title": "qat.shake.json (a library's semantic shaking declaration)",
+  "description": "What a library lets `qat compress` drop (additions §6.2.1): `flags` are identifiers its own modules read as booleans, each with what it gates; `calls` say, per export of the package's main entry, which call keeps which flags. `arg` is a 0-based argument index: a rule with `equals` (a string or a list of them) or `match` (a regular expression) keeps its flags for a constant argument that equals or matches, or one that is not a constant; a rule without them keeps its flags when the argument is given; a rule without `arg` whenever the export is called. Written by the library's author, in its package; read by `qat compress`. v0 is the same declaration without `$schema`.",
+  "type": "object",
+  "required": ["$schema", "version", "flags"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "const": "https://qat.dev/schema/shake/v1.json" },
+    "version": { "const": 1 },
+    "flags": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/flag" },
+      "additionalProperties": { "type": "string" }
+    },
+    "calls": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["keep"],
+          "additionalProperties": false,
+          "properties": {
+            "arg": { "type": "integer", "minimum": 0 },
+            "equals": { "anyOf": [{ "type": "string" }, { "type": "array", "items": { "type": "string" } }] },
+            "match": { "type": "string" },
+            "keep": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/flag" } }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "flag": { "type": "string", "pattern": "^__[A-Z0-9_]+__$" }
+  }
+}

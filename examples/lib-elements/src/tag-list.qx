@@ -1,0 +1,14 @@
+/** A list of tags (an array, set as a property); each can be removed. */
+export default function TagList({ tags = [] }: { tags?: string[] }) {
+  let emit = emits<{ remove: [tag: string] }>()
+  return (
+    <ul class="tags">
+      {for (const t of tags)}
+        <li key={t} class="tag">
+          {t}
+          <button class="remove" aria-label={'Remove ' + t} on:click={() => emit('remove', t)}>×</button>
+        </li>
+      {/for}
+    </ul>
+  )
+}

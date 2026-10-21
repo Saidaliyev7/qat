@@ -1,9 +1,18 @@
+// The shell's user comes through context in the browser. A fragment rendered by account's own
+// server has no shell around it, so there it is unknown: the browser fills it in on resume (only
+// that text node changes). The plan is a load: rendered by the server, resumed without a fetch.
 export default function Profile() {
   const user = inject<() => string>(Symbol.for('shop.user'))
+  let plan = load(async ({ signal }) => {
+    // (on resume it runs once with an aborted signal, only to learn what it reads)
+    if (!signal.aborted) (globalThis as any).__planRuns = ((globalThis as any).__planRuns ?? 0) + 1
+    return { tier: 'Gold' }
+  })
   return (
     <section class="profile">
       <h1>Account</h1>
-      <p class="name">Profile of {user()}</p>
+      <p class="name">Profile of {user ? user() : 'you'}</p>
+      <p class="plan">Plan: {plan.data?.tier}</p>
     </section>
   )
 }

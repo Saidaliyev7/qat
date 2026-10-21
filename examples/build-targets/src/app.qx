@@ -1,0 +1,40 @@
+// import.meta.glob in its forms, and a module worker.
+import { primes } from './primes.ts'
+
+// eager, each module's default export: the components themselves
+const widgets = import.meta.glob('./widgets/*.qx', { eager: true, import: 'default' })
+// lazy: a function per file, called when the note is opened (`?raw`: the file's text)
+const notes = import.meta.glob('./notes/*.md', { query: '?raw', import: 'default' })
+// lazy modules: loaded on demand, each its own chunk in `qat compress`
+const shapes = import.meta.glob('./shapes/*.ts')
+
+export default function App() {
+  let note = state('')
+  let found = state('')
+  let area = state('')
+  const names = Object.keys(notes)
+  return (
+    <main>
+      <h1>Build targets</h1>
+      <section id="widgets">
+        {for (const [path, Widget] of Object.entries(widgets))}
+          <Widget key={path} />
+        {/for}
+      </section>
+      <section id="notes">
+        {for (const name of names)}
+          <button key={name} class="note" on:click={async () => (note = await notes[name]())}>{name}</button>
+        {/for}
+        <pre id="note">{note}</pre>
+      </section>
+      <section>
+        <button id="area" on:click={async () => (area = String((await shapes['./shapes/square.ts']()).area(3)))}>square of 3</button>
+        <output id="area-out">{area}</output>
+      </section>
+      <section>
+        <button id="primes" on:click={async () => (found = (await primes(30)).join(' '))}>primes under 30</button>
+        <output id="found">{found}</output>
+      </section>
+    </main>
+  )
+}

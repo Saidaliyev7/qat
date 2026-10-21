@@ -1,0 +1,25 @@
+import { to } from '../routes.js'
+import { locale, setLocale, t } from '../i18n.js'
+
+export default function Shell() {
+  return (
+    <div class="shell">
+      <nav>
+        <a href={to.home()}>{t('nav.home')}</a>
+        <a href={to.about()}>{t('nav.about')}</a>
+        <a href="/reports">{t('nav.reports')}</a>
+        <span>{t('nav.language')}: {locale}</span>
+        <button on:click={() => setLocale('en')}>English</button>
+        <button on:click={() => setLocale('az')}>Azərbaycanca</button>
+      </nav>
+      <main>
+        <qat-outlet />
+      </main>
+    </div>
+  )
+}
+
+<style>
+  .shell { font-family: system-ui, sans-serif; }
+  nav { display: flex; gap: 1rem; }
+</style>

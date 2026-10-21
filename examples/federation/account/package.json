@@ -4,7 +4,9 @@
   "type": "module",
   "dependencies": {
     "qat": "workspace:*",
-    "@qat/router": "workspace:*"
+    "@qat/router": "workspace:*",
+    "@qat/resume": "workspace:*",
+    "@qat/load": "workspace:*"
   },
   "devDependencies": {
     "@qat/toolchain": "workspace:*"

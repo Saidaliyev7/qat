@@ -51,6 +51,11 @@ render(routes, document.getElementById('app'))
 - **Render modes**: `page(p, { mode: 'server' })` renders the route on the server and resumes it in
   the browser; also `'static'`, `'island'`, and `'client'` (the default). `resume: ['#search']`
   makes the listed parts interactive first. See [server rendering](server.md).
+- **Audiences**: `page(p, { audience: ['officer', 'admin'] })` keeps the route only in those
+  audiences' builds: `qat compress --audience officer` writes `dist/officer/` without the routes
+  that do not name `officer`, and without everything only they reach. A link to such a route from
+  code another audience's build ships is a compile error. See
+  [audience builds](compress.md#audience-builds).
 
 ## Route data
 
@@ -117,6 +122,14 @@ export default function Shell() {
   …)` runs before each navigation, and returning `false` cancels it (unsaved changes).
 - `routes.prefetch(href)` warms a route; links do it themselves: modules when a link enters the
   viewport, modules and loads on hover. `page(…, { prefetch: false })` opts a route out.
+
+## Speculative navigation
+
+`page(p, { load, speculate: true })` builds the page detached on link hover or viewport entry, once
+its module and data are prefetched and the main thread is idle; the click only inserts it, then runs
+its `mount` and effects. Its `load` runs before any click, so it must be idempotent. At most 2 pages
+are held, each for 30 s, none on `saveData`, 2g or low memory, and only under a layout already
+shown. The compiler then loads `@qat/router/speculate` (1.4 kB).
 
 ## `keep`
 

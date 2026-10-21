@@ -30,6 +30,8 @@ export interface RouteInfo {
   mode?: string
   /** `page(p, { resume: [...] })` is written (prioritized resume) */
   resume?: boolean
+  /** `page(p, { speculate: true })` is written (speculative navigation) */
+  speculate?: boolean
 }
 
 /** the render modes of `page(p, { mode })` (additions §6.2.0); the default is `'client'` */
@@ -83,8 +85,21 @@ const ROUTE_FNS = new Set(['page', 'layout', 'guard', 'remote'])
  * `resume` (a build with server-rendered routes, Phase 7): each split point becomes
  * `__qat_route(n, () => import(…))` and each route `load` `__qat_load(n, …)`, numbered in source
  * order, so the server and `@qat/resume` agree on which module and data belong to which route.
+ *
+ * A table with `page(p, { speculate: true })` is built through `@qat/router/speculate`:
+ * `router(table)` becomes `__qat_speculate(router, table)`, so an app without one never loads it
+ * (`speculate: false`: a server build, which never speculates).
+ *
+ * `base` (`qat compress --base`, 7b §9): the app is served below a path. The top-level table's
+ * keys, `redirect('/…')` literals and guard redirects of the module, and the `to` helpers get
+ * the prefix, so the router matches and links under it with no base code of its own. A string is
+ * the prefix ('/shop'); `{ code }` is an expression the browser evaluates (a relative build).
+ * The types (routes.d.ts) and `routes` stay unprefixed: they describe the app, not a deployment.
+ *
+ * `prefix` (a federation remote's own table): the numbers are `'<prefix>:<n>'`. A `remote()` mount
+ * gets `__qat_route` as its fourth argument: resume waits for the remote's table too.
  */
-export function compileRoutes(source: string, options: { filename?: string; resume?: boolean } = {}): RoutesResult {
+export function compileRoutes(source: string, options: { filename?: string; resume?: boolean; speculate?: boolean; base?: string | { code: string }; prefix?: string } = {}): RoutesResult {
   const file = options.filename ?? 'routes.js'
   const r = parseSync(file, source, { lang: /\.ts$/.test(file) ? 'ts' : 'js', experimentalRawTransfer: RAW } as OxcOptions)
   const edits: [number, number, string][] = []
@@ -95,12 +110,20 @@ export function compileRoutes(source: string, options: { filename?: string; resu
   const mounts: string[] = []
   const lazies: Node[] = []
   const loads: [Node, Node][] = []
+  /** the `router(…)` calls, and whether a page asks for speculation */
+  const calls: Node[] = []
+  let speculated = false
   const lazy = (n: Node | undefined) => {
     if (n?.type === 'Literal' && typeof n.value === 'string') {
       lazies.push(n)
       lazySpecs.push(n.value)
     }
   }
+  const base = options.base || undefined
+  /** a path of the app as the browser sees it: the prefix + the path (an expression) */
+  const prefixed = (path: string) => (typeof base === 'string' ? JSON.stringify(base + path) : `(__qat_base + ${JSON.stringify(path)})`)
+  /** a string literal that is a path of the app (`'/cart'`) */
+  const appPath = (n: Node | undefined) => n?.type === 'Literal' && typeof n.value === 'string' && n.value.startsWith('/') && !n.value.startsWith('//')
   const join = (a: string, b: string) => (b === '*' ? b : (a + b).replace(/\/+/g, '/').replace(/(.)\/$/, '$1'))
   /** a module specifier: a string, or `() => import('…')` written by hand */
   const specOf = (n: Node | undefined): string | null => {
@@ -121,10 +144,12 @@ export function compileRoutes(source: string, options: { filename?: string; resu
     layouts: string[]
     sites: Pick<RouteSite, 'layouts' | 'catches' | 'runs'>
   }
-  const table = (obj: Node, prefix: string, above: Above = { layouts: [], sites: { layouts: [], catches: [], runs: [] } }) => {
+  const table = (obj: Node, prefix: string, above: Above = { layouts: [], sites: { layouts: [], catches: [], runs: [] } }, top = false) => {
     for (const prop of obj.properties as Node[]) {
       if (prop.type !== 'Property') continue
       const key = prop.key.type === 'Literal' ? String(prop.key.value) : prop.key.name
+      // (the top-level table's keys get the base: every route below them follows)
+      if (top && base && !prop.computed && key !== '*') edits.push([prop.key.start, prop.key.end, typeof base === 'string' ? JSON.stringify(base + key) : `[${prefixed(key)}]`])
       def(prop.value, join(prefix, key), above)
     }
   }
@@ -132,8 +157,19 @@ export function compileRoutes(source: string, options: { filename?: string; resu
     if (call?.type !== 'CallExpression' || call.callee.type !== 'Identifier' || !ROUTE_FNS.has(call.callee.name)) return
     const [first, second, third] = call.arguments as Node[]
     const fn = call.callee.name
+    if (fn === 'guard' && base) {
+      // its redirect (default '/') is a path of the app
+      const to = option(third, 'redirect')
+      if (appPath(to)) edits.push([to!.start, to!.end, prefixed(String(to!.value))])
+      else if (!to && third?.type === 'ObjectExpression') edits.push([third.start + 1, third.start + 1, ` redirect: ${prefixed('/')},`])
+      else if (!third && second) edits.push([second.end, second.end, `, { redirect: ${prefixed('/')} }`])
+    }
     if (fn === 'guard') return def(second, path, { ...above, sites: { ...above.sites, runs: [...above.sites.runs, ...runs(first)] } })
-    if (fn === 'remote') return void mounts.push(path.replace(/\/\*\*$/, '') || '/')
+    if (fn === 'remote') {
+      // (resume: the remote's table is a module the first pass waits for, like a page's)
+      if (options.resume) edits.push([call.end - 1, call.end - 1, ', undefined'.repeat(Math.max(0, 3 - call.arguments.length)) + ', __qat_route'])
+      return void mounts.push(path.replace(/\/\*\*$/, '') || '/')
+    }
     lazy(first)
     const opts = fn === 'layout' ? third : second
     if (opts?.type === 'ObjectExpression') for (const p of opts.properties) if (p.type === 'Property' && (p.key.name ?? p.key.value) === 'catch') lazy(p.value)
@@ -149,6 +185,8 @@ export function compileRoutes(source: string, options: { filename?: string; resu
         sites: { layouts: spec !== null ? [...above.sites.layouts, spec] : above.sites.layouts, catches, runs: ran },
       })
     if (fn !== 'page') return
+    const specOpt = option(opts, 'speculate')
+    if (specOpt?.type === 'Literal' && specOpt.value === true) speculated = true
     const modeNode = option(opts, 'mode')
     const mode = modeNode?.type === 'Literal' && typeof modeNode.value === 'string' ? modeNode.value : null
     if (spec !== null) sites.push({ path, file: spec, layouts: above.sites.layouts, catches, mode, modeAt: mode !== null ? { start: modeNode!.start, end: modeNode!.end } : null, runs: ran })
@@ -161,26 +199,40 @@ export function compileRoutes(source: string, options: { filename?: string; resu
         .map((s) => s.replace(/[^\w$]+(\w)/g, (_, c) => c.toUpperCase()).replace(/^(\d)/, '_$1'))
       const budgetNode = option(opts, 'budget')
       const budget = budgetNode?.type === 'Literal' ? parseSize(budgetNode.value) : null
-      routes.push({ path, file: String(first.value), name, params: [...path.matchAll(/:(\w+)/g)].map((m) => m[1]), layouts, ...(budget !== null ? { budget } : {}), ...(mode !== null ? { mode } : {}), ...(option(opts, 'resume') ? { resume: true } : {}) })
+      routes.push({ path, file: String(first.value), name, params: [...path.matchAll(/:(\w+)/g)].map((m) => m[1]), layouts, ...(budget !== null ? { budget } : {}), ...(mode !== null ? { mode } : {}), ...(option(opts, 'resume') ? { resume: true } : {}), ...(specOpt?.type === 'Literal' && specOpt.value === true ? { speculate: true } : {}) })
     }
   }
 
   const walk = (n: any) => {
     if (!n || typeof n !== 'object') return
     if (Array.isArray(n)) return n.forEach(walk)
-    if (n.type === 'CallExpression' && n.callee.type === 'Identifier' && n.callee.name === 'router' && n.arguments[0]?.type === 'ObjectExpression') return table(n.arguments[0], '')
+    if (n.type === 'CallExpression' && n.callee.type === 'Identifier' && n.callee.name === 'router' && n.arguments[0]?.type === 'ObjectExpression') return calls.push(n), table(n.arguments[0], '', undefined, true)
     // a table on its own (a lazy child table, a federation remote's routes): `export default { … }`
     if (n.type === 'ExportDefaultDeclaration' && n.declaration.type === 'ObjectExpression') return table(n.declaration, '')
     for (const k in n) if (k !== 'parent' && typeof n[k] === 'object') walk(n[k])
   }
   walk(r.program)
+  // `throw redirect('/products')` anywhere in the module: a path of the app
+  if (base) {
+    const redirects = (n: any): void => {
+      if (!n || typeof n !== 'object') return
+      if (Array.isArray(n)) return n.forEach(redirects)
+      if (n.type === 'CallExpression' && n.callee.type === 'Identifier' && n.callee.name === 'redirect' && appPath(n.arguments[0])) edits.push([n.arguments[0].start, n.arguments[0].end, prefixed(String(n.arguments[0].value))])
+      for (const k in n) if (k !== 'parent' && typeof n[k] === 'object') redirects(n[k])
+    }
+    redirects(r.program)
+  }
 
   lazies.sort((a, b) => a.start - b.start)
-  const num = new Map(lazies.map((n, i) => [n, i]))
+  // (a federation remote's table: its numbers carry its name, `'payments:0'`, so they never meet the
+  // shell's on one page)
+  const num = new Map(lazies.map((n, i) => [n, options.prefix ? JSON.stringify(`${options.prefix}:${i}`) : String(i)]))
   for (const n of lazies) {
     const imp = `() => import(${source.slice(n.start, n.end)})`
     edits.push([n.start, n.end, options.resume ? `__qat_route(${num.get(n)}, ${imp})` : imp])
   }
+  if (speculated && options.speculate !== false)
+    for (const c of calls) edits.push([c.callee.start, c.callee.end, '__qat_speculate'], [c.arguments[0].start, c.arguments[0].start, `${source.slice(c.callee.start, c.callee.end)}, `])
   if (options.resume)
     for (const [page, load] of loads) {
       edits.push([load.start, load.start, `__qat_load(${num.get(page)}, `])
@@ -191,6 +243,9 @@ export function compileRoutes(source: string, options: { filename?: string; resu
   // (from the end; at one position, a closing edit goes after an opening one)
   for (const [s, e, t] of edits.sort((a, b) => b[0] - a[0] || (a[2] === ')' ? -1 : 1))) code = code.slice(0, s) + t + code.slice(e)
   if (options.resume) code = `import { route as __qat_route, routeLoad as __qat_load } from '@qat/resume'\n` + code
+  if (speculated && options.speculate !== false && calls.length) code = `import { speculate as __qat_speculate } from '@qat/router/speculate'\n` + code
+  // (on the first line: the module's lines stay where they were)
+  if (base && typeof base !== 'string') code = `const __qat_base = ${base.code}; ` + code
 
   // to.* helpers: a tree of functions building paths
   const tree: any = {}
@@ -200,7 +255,7 @@ export function compileRoutes(source: string, options: { filename?: string; resu
     o[rt.name[rt.name.length - 1]] ??= rt // a page file used by two routes is named after the first
   }
   const pathExpr = (rt: RouteInfo) =>
-    '`' + rt.path.replace(/\/\*\*$/, '').replace(/[`$\\]/g, '\\$&').replace(/:(\w+)/g, (_, k) => '${encodeURIComponent(p.' + k + ')}') + '`'
+    '`' + (typeof base === 'string' ? base.replace(/[`$\\]/g, '\\$&') : base ? '${__qat_base}' : '') + rt.path.replace(/\/\*\*$/, '').replace(/[`$\\]/g, '\\$&').replace(/:(\w+)/g, (_, k) => '${encodeURIComponent(p.' + k + ')}') + '`'
   const js = (o: any, depth: number): string => {
     const pad = '  '.repeat(depth)
     return '{\n' + Object.entries(o).map(([k, v]: [string, any]) => `${pad}  ${JSON.stringify(k)}: ${'path' in v ? `(${v.params.length ? 'p' : ''}) => ${pathExpr(v)}` : js(v, depth + 1)},\n`).join('') + pad + '}'

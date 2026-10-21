@@ -7,7 +7,7 @@ import { type Node, walk } from './ast'
 import { type Diagnostic, diag } from './diagnostics'
 
 export interface EnvNames {
-  /** what the browser gets: PUBLIC_* plus MODE, DEV, PROD */
+  /** what the browser gets: PUBLIC_* plus MODE, DEV, PROD, BASE_URL */
   public: string[]
   /** the rest (server-only) */
   private: string[]
