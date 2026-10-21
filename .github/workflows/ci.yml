@@ -123,6 +123,10 @@ jobs:
       - run: cd examples/shop && QAT_MODE=island npx playwright test
       # render modes in Chrome: never rebuild, prioritized resume on a throttled CPU, DSD, streaming
       - run: cd examples/ssr && npx playwright test
+      # import.meta.glob and a module worker, in qat dev and in the build (Phase 7b)
+      - run: cd examples/build-targets && npx playwright test && QAT_SERVER=preview npx playwright test
+      # qat compress --lib: a Qat library used by a React app through its Custom Elements
+      - run: cd examples/lib-react && npx playwright test
       # Phase 7b's bundler mechanisms: locale-split messages per route and locale, an audience build (dist/officer/)
       - run: node packages/toolchain/bin/qat.js check examples/bundle-cases
       - run: cd examples/bundle-cases && npx playwright test
