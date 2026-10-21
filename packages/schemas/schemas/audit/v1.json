@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qat.dev/schema/audit/v1.json",
+  "title": "audit.json (what the bundle contains)",
+  "description": "Every package in the bundle with its version, license, the chunks it is in and how many of its modules. Written by `qat compress`.",
+  "type": "object",
+  "required": ["$schema", "version", "packages"],
+  "properties": {
+    "$schema": { "const": "https://qat.dev/schema/audit/v1.json" },
+    "version": { "const": 1 },
+    "packages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "version", "license", "chunks", "modules"],
+        "properties": {
+          "name": { "type": "string" },
+          "version": { "type": "string" },
+          "license": { "type": ["string", "null"] },
+          "chunks": { "type": "array", "items": { "type": "string" } },
+          "modules": { "type": "integer", "minimum": 0 }
+        }
+      }
+    }
+  }
+}

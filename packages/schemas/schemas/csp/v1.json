@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qat.dev/schema/csp/v1.json",
+  "title": "csp.json (the build's Content-Security-Policy)",
+  "description": "A strict, hash-based policy for dist/index.html (D132): the policy string, its directives, the inline scripts and styles it allows by hash, and a nonce-based variant. Written by `qat compress`.",
+  "type": "object",
+  "required": ["$schema", "version", "policy", "directives", "inline", "nonce"],
+  "properties": {
+    "$schema": { "const": "https://qat.dev/schema/csp/v1.json" },
+    "version": { "const": 1 },
+    "policy": { "type": "string" },
+    "directives": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } },
+    "inline": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["type", "sha256"],
+        "properties": { "type": { "type": "string" }, "sha256": { "type": "string", "pattern": "^sha256-" } }
+      }
+    },
+    "nonce": {
+      "type": "object",
+      "required": ["placeholder", "policy"],
+      "properties": { "placeholder": { "type": "string" }, "policy": { "type": "string" }, "how": { "type": "string" } }
+    },
+    "note": { "type": "string" }
+  }
+}

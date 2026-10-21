@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qat.dev/schema/cache/v1.json",
+  "title": "server/cache.json (the 'static' load values)",
+  "description": "The values of `load(…, { cache: 'static' })` filled at build, by cache key: the value and when it was fetched (ms since the epoch). Written by `qat compress` into dist/server/ and read by dist/server/entry.mjs. v0 was the `entries` map itself.",
+  "type": "object",
+  "required": ["$schema", "version", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "const": "https://qat.dev/schema/cache/v1.json" },
+    "version": { "const": 1 },
+    "entries": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["data", "time"],
+        "properties": { "data": {}, "time": { "type": "number" } }
+      }
+    }
+  }
+}

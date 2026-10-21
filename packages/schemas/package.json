@@ -1,0 +1,27 @@
+{
+  "name": "@qat/schemas",
+  "version": "0.9.0-rc.1",
+  "description": "The JSON Schemas of every machine-readable file Qat writes (qat.json, env.json, csp.json, audit.json, core.json, report.json, proof.json, the server build's files, qat check --json, the vitals beacon), and readManifest(): any version in, the current shape out.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./schemas/*": "./schemas/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "schemas",
+    "LICENSE"
+  ],
+  "devDependencies": {
+    "ajv": "8.20.0"
+  }
+}

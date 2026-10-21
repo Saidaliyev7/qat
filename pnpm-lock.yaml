@@ -658,6 +658,12 @@ importers:
         specifier: workspace:*
         version: link:../qat
 
+  packages/schemas:
+    devDependencies:
+      ajv:
+        specifier: 8.20.0
+        version: 8.20.0
+
   packages/server:
     devDependencies:
       '@qat/compiler':
@@ -699,6 +705,9 @@ importers:
       '@qat/resume':
         specifier: workspace:*
         version: link:../resume
+      '@qat/schemas':
+        specifier: workspace:*
+        version: link:../schemas
       '@qat/server':
         specifier: workspace:*
         version: link:../server

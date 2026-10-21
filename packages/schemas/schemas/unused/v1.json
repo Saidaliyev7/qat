@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qat.dev/schema/unused/v1.json",
+  "title": "qat check --unused --json",
+  "description": "Dead code across the app, per package (D140): unreachable components, unread stores and signals, unheard events, unimported exposes, unmatched global CSS.",
+  "type": "object",
+  "required": ["$schema", "version", "packages"],
+  "properties": {
+    "$schema": { "const": "https://qat.dev/schema/unused/v1.json" },
+    "version": { "const": 1 },
+    "packages": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["unused"],
+        "properties": {
+          "unused": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["kind", "name", "file", "line", "confidence", "reason"],
+              "properties": {
+                "kind": { "type": "string" },
+                "name": { "type": "string" },
+                "file": { "type": "string" },
+                "line": { "type": "integer", "minimum": 0 },
+                "confidence": { "enum": ["certain", "likely"] },
+                "reason": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
