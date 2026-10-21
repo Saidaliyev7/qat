@@ -52,11 +52,13 @@ const USAGE = `usage: qat <command>
           the dev server: per-file transforms, an import map over node_modules, HMR
           --remote     a federation shell: load that remote from another URL (dev only)
           --shell      a federation remote: open that (production) shell with this remote from here
-  compress [dir] [--out dist] [--mode production] [--sourcemap | --sourcemap hidden] [--analyze] [--full-core] [--pwa]
+  compress [dir] [--out dist] [--mode production] [--sourcemap | --sourcemap hidden] [--analyze] [--full-core] [--pwa] [--audience <name>]
           the production build (Rolldown): route chunks, hashes, extracted CSS, a preload manifest;
           the runtime core keeps only the units the app uses (--analyze: which, and why;
           --full-core: all of them)
           --pwa        a route-aware service worker, an offline page and app.webmanifest
+          --audience <name>   dist/<name>/ without the pages whose page(p, { audience }) does not
+                       name it (repeat it for several builds)
   preview [dir] [--port 4173]
           serve dist/ as it will be deployed
   explain <file> [component] [--json]
@@ -89,7 +91,7 @@ const COMMANDS = {
   dts: { values: ['--out'], flags: [] },
   lsp: { values: [], flags: ['--stdio', '--node-ipc', '--socket'] },
   dev: { values: ['--port', '--proxy', '--mode', '--remote', '--shell', '--token'], flags: ['--no-hmr', '--no-open', '--https', '--force'] },
-  compress: { values: ['--out', '--mode'], flags: ['--analyze', '--sourcemap', '--full-core', '--pwa'] },
+  compress: { values: ['--out', '--mode', '--audience'], flags: ['--analyze', '--sourcemap', '--full-core', '--pwa'] },
   federate: { values: ['--out', '--mode'], flags: ['--analyze', '--full-core'] },
   preview: { values: ['--out', '--port'], flags: [] },
   init: { values: ['--remote'], flags: ['--shell', '--agents'] },
@@ -155,7 +157,9 @@ export async function main(args) {
   if (cmd === 'compress') {
     const { compress } = await import('./compress.js')
     const sm = a.flag('--sourcemap') ? (opt('--sourcemap') === 'hidden' ? 'hidden' : true) : false
-    await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core'), pwa: a.flag('--pwa') })
+    // (--audience a --audience b: one build each, dist/a/ and dist/b/)
+    for (const audience of all('--audience').length ? all('--audience') : [null])
+      await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core'), pwa: a.flag('--pwa'), audience })
     return 0
   }
   if (cmd === 'explain') {
