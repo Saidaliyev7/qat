@@ -208,7 +208,9 @@ export function plan(list, { small = SMALL, label = defaultLabel } = {}) {
     for (const id of unit.modules)
       for (const imp of importers.get(id) ?? []) {
         const h = find(imp)
-        if (h === u || setKey.get(imp) !== key) continue
+        // (never into an entry: Rolldown keeps an entry's own chunk to itself in some cases —
+        // a top-level await — so a module merged there could land elsewhere than planned)
+        if (h === u || setKey.get(imp) !== key || byId.get(/** @type {any} */ (units.get(h)).root ?? '')?.entry) continue
         count.set(h, (count.get(h) ?? 0) + 1)
       }
     const candidates = [...count].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))

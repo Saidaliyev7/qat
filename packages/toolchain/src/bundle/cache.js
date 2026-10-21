@@ -38,7 +38,7 @@ export function fingerprint(/** @type {string} */ root) {
   } catch {
     parts.push('compiler?')
   }
-  for (const f of [fileURLToPath(new URL('../units.js', import.meta.url)), join(root, 'package.json'), join(root, '.browserslistrc')]) parts.push(existsSync(f) ? sha(readFileSync(f)) : '-')
+  for (const f of [fileURLToPath(new URL('../units.js', import.meta.url)), fileURLToPath(new URL('./plan.js', import.meta.url)), join(root, 'package.json'), join(root, '.browserslistrc')]) parts.push(existsSync(f) ? sha(readFileSync(f)) : '-')
   return sha(parts.join('\n')).slice(0, 16)
 }
 
