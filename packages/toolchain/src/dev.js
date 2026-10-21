@@ -66,6 +66,11 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
 
   const routes = proxy.map((p) => (typeof p === 'string' ? p.split('=') : [p.path, p.target]))
   let fed = await readFederation(root, env)
+  /** @type {((path: string) => Promise<any>) | null} */ let prod = null
+  const prodViewOf = async () => {
+    const [{ prodView }, compiler] = await Promise.all([import('./bundle/dev-view.js'), import('@qat/compiler')])
+    return prodView({ root, env, compileRoutes: compiler.compileRoutes, compile: async (/** @type {string} */ code, /** @type {any} */ o) => (await pool?.compile(code, o)) ?? compiler.compile(code, o) })
+  }
   let boot
   /** @type {any} */ const middlewares = []
   /** @type {any} */ const handler = async (/** @type {any} */ req, /** @type {any} */ res) => {
@@ -84,6 +89,15 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       if (path === '/qat.json' && (fed = await readFederation(root, env))) {
         const origin = `${scheme}://${req.headers.host ?? req.headers[':authority']}`
         return send200(res, '.json', JSON.stringify(devManifest(root, fed, { origin, imports: map.imports })))
+      }
+      // the production view of a route (bundle/dev-view.js): the dev overlay and __qat.explain() ask for it
+      if (path === '/@qat/prod') {
+        try {
+          const v = await (prod ??= await prodViewOf())(url.searchParams.get('path') ?? '/')
+          return send200(res, '.json', JSON.stringify({ ...v, text: (await import('./bundle/dev-view.js')).viewText(v) }), true)
+        } catch (e) {
+          return send200(res, '.json', JSON.stringify({ error: String(/** @type {any} */ (e)?.message ?? e) }), true)
+        }
       }
       if (path === '/@qat/hmr.js') return send200(res, '.js', readFileSync(CLIENT, 'utf8').replace('__QAT_HMR__', JSON.stringify(hmr && !url.searchParams.has('reload'))))
       if (path.startsWith('/@id/')) {

@@ -1,6 +1,7 @@
 // The end of `qat compress` (additions §6.2.1): dist/report.json, the diff against the previous
 // report and the `--fail-on` verdict, then dist/proof.json. compress.js calls these two; the
 // formats are in report.js and proof.js.
+import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
@@ -9,6 +10,9 @@ import { decide } from '../units.js'
 import { VERSION } from '../version.js'
 import { diffReports, failures, formatDiff, makeReport } from './report.js'
 import { makeProof } from './proof.js'
+
+/** the cache's copy of the last report built into `outDir` (one per output folder: several apps may share a node_modules) */
+export const lastReport = (/** @type {string} */ cacheDir, /** @type {string} */ outDir) => join(cacheDir, `last-report-${createHash('sha256').update(outDir).digest('hex').slice(0, 12)}.json`)
 
 /**
  * The report to compare with: `compare` (a path), else the last build's (dist/report.json, read
@@ -19,7 +23,7 @@ import { makeProof } from './proof.js'
  */
 export function previousReport(outDir, compare, cacheDir) {
   if (compare === false) return null
-  const files = compare ? [compare] : [join(outDir, 'report.json'), join(cacheDir, 'last-report.json')]
+  const files = compare ? [compare] : [join(outDir, 'report.json'), lastReport(cacheDir, outDir)]
   for (const f of files) {
     try {
       return { file: f, report: JSON.parse(readFileSync(f, 'utf8')) }
@@ -58,7 +62,7 @@ export async function regression(o) {
   writeFileSync(join(o.outDir, 'report.json'), text)
   try {
     mkdirSync(o.cacheDir, { recursive: true })
-    writeFileSync(join(o.cacheDir, 'last-report.json'), text)
+    writeFileSync(lastReport(o.cacheDir, o.outDir), text)
   } catch {}
   if (!o.previous) return { report, diff: null, failed: [], text: null }
   // (the bytes a unit adds, asked only for the units that entered some route)
