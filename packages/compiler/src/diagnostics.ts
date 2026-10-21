@@ -126,6 +126,11 @@ export const DIAGNOSTICS: Record<string, [Severity, string]> = {
     'error',
     "`{target}` is cached as '{policy}' (one copy for everyone), and it reads `{source}`, which comes from `{user}`, a cache: 'user' load: one user's data would be served to all ({mode} route `{route}`). Cache `{target}` per user, or stop reading it",
   ],
+  'QX-AUDIENCE-LINK': [
+    'error',
+    "`{link}` leads to `{route}`, a route only the {only} audience has (page(…, { audience })), and this file is part of the {builds} build{s}, where that route does not exist. Show the link only from code the route's audience reaches, or add the audience to the route",
+  ],
+  'QX-AUDIENCE-VALUE': ['error', 'this `audience` cannot be read: {why}'],
 }
 
 /**

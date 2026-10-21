@@ -9,6 +9,8 @@ import { type EnvNames, checkEnv } from './env'
 import { type CompileResult, compile } from './index'
 import { moduleCandidates, moduleEdges } from './boundary'
 import { hasServerRoutes, isRoutesFile, renderModeDiagnostics, routeTables } from './modes'
+import { audienceDiagnostics } from './audience'
+import { moduleBundleFacts } from './facts'
 
 export interface CheckOptions {
   /** package.json#qat.lint */
@@ -81,6 +83,16 @@ export function check(files: Record<string, string>, options: CheckOptions = {})
   if (tables.length) {
     const compiled = new Map([...results].map(([f, r]) => [f, { boundary: r.meta.boundary, graph: r.meta.graph, components: r.meta.components }]))
     out.push(...renderModeDiagnostics({ sources: { ...modules, ...files }, tables, compiled, lint: options.lint }))
+  }
+  // audience builds: a link from what one audience's build ships to a route it does not have
+  if (Object.entries(modules).some(([f, src]) => isRoutesFile(f) && /\baudience\s*:/.test(src))) {
+    const graph = new Map<string, { imports: string[]; facts: import('./facts').BundleFacts | null }>()
+    for (const [f, r] of results) graph.set(f, { imports: [...r.meta.imports.map((i) => i.source), ...(r.meta.facts?.dynamic ?? [])], facts: r.meta.facts ?? null })
+    for (const [f, src] of Object.entries(modules)) {
+      const facts = moduleBundleFacts(f, src)
+      graph.set(f, { imports: [...moduleEdges(f, src).map((e) => e.spec), ...(facts?.dynamic ?? [])], facts })
+    }
+    out.push(...audienceDiagnostics({ sources: { ...modules, ...files }, modules: graph, entries: options.entries ?? [], lint: options.lint }))
   }
   return out.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.start - b.start))
 }
