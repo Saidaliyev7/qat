@@ -2065,3 +2065,34 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - `--lib` reads props of `function` components only;
     - `migrate --config` does not follow mutations after the literal and takes the production
       branch of a condition.
+- **D182 — Progressive forms and federation SSR (§6.2.0; 7a gaps, D174).**
+  - **Progressive forms** add no API.
+    - **The markup:** on a server-rendered route the server writes
+      `method="post" action="<page>?qat-form=<n>"` and each field's `name`/`type`/value.
+    - **The no-JS path:** a native POST re-renders with the posted values and validates each
+      field with HTML's constraint rules plus the schema's `validate` (one shared table of 49
+      cases, checked against Chrome). Invalid → 422 with the errors. Valid → the form's own
+      `f.submit(handler)` runs on the server; `navigate(to)` there becomes a 303, otherwise a 303
+      back to the page. A cross-site `Origin` gets 403.
+    - **With JS** the same nodes resume as the reactive form, keeping what was typed.
+    - **Cost and packaging:** `@qat/form` +65 B (1,205 B); the server side is `@qat/server/form`,
+      server-only. `docs/form.md` names this the default for public-sector forms.
+  - **Federation in SSR** is declared in code: `remote(name, path, { ssr: 'import' | 'fragment',
+    timeout })`. A remote's expose becomes `{ client, server, fragment, modules }` in `qat.json`.
+    - **`'import'`:** the shell's server imports the remote's server module, bound to its own
+      `qat`/`@qat/*` copies.
+    - **`'fragment'`:** an ESI-style `<!--qat:remote:name-->` filled from the remote's
+      `/__qat/fragment` within the timeout (default 1,000 ms).
+    - **Fallback:** a late or failed remote renders in the browser.
+    - **Resume:** a remote's route numbers carry its name (`'payments:0'`).
+    - **Cost:** `@qat/federate` 1,954 B. Server code lives in `@qat/server/federate`.
+    - **Tests:** examples/federation, one remote by import, one by fragment, a timeout fallback,
+      client-only remotes.
+  - **Resume fix:** a defined custom element's children are never claimed (+11 B).
+  - **Open:**
+    - no CSRF token, only the `Origin` check;
+    - form ids are positions;
+    - `@qat/form/offline` routes must stay client (not enforced);
+    - fragments carry no cookies or shell context, and drop the remote's `<Head>`;
+    - a redeployed remote is picked up only after a server restart;
+    - `AsyncLocalStorage` needs `nodejs_compat` on Workers.
