@@ -1909,7 +1909,8 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   items, and `phase-7` is tagged only when all of them are done.
 - **D175 — The config policy (7b §11): there is no config file.**
   - **Behaviour options live in code:** `router(...)`, `page(...)`, `load(...)`, `federate(...)`.
-  - **Small project settings** live in `package.json#qat`: `adapter`, `base`, `plugins`, `lint`.
+  - **Small project settings** live in `package.json#qat`: `adapter`, `base`, `plugins`, `lint`,
+    and `site` (the site's URL for `sitemap.xml`; added by the owner, 2026-10-21).
   - **One-off choices are CLI flags:** `--pwa`, `--static`, `--audience`, `--base`, `--lib`,
     `--compare`, `--sign`, …
   - **Standard ecosystem files are read as they are:** `.env*`, `browserslist`, `tsconfig.json`,
