@@ -23,6 +23,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
+import { stamp } from '@qat/schemas'
 import { toURLPath } from '../paths.js'
 
 const hash8 = (/** @type {string} */ s) => createHash('sha256').update(s).digest('base64url').slice(0, 8)
@@ -127,7 +128,7 @@ export async function localePlan(root, { compiled }) {
         const files = {}
         for (const l of locales) {
           const messages = Object.fromEntries(keys.filter((k) => k in dicts[l]).map((k) => [k, dicts[l][k]]))
-          const text = JSON.stringify({ $schema: 'https://qat.dev/schema/messages/v1.json', version: 1, locale: l, messages })
+          const text = JSON.stringify(stamp('messages', { locale: l, messages }))
           files[l] = { name: `i18n/${chunk.name}.${l}-${hash8(text)}.json`, text, integrity: sri(text) }
         }
         byChunk.set(chunkKey(chunk), { files, keys, why: mine.map((/** @type {any} */ a) => a.why).find(Boolean) ?? null })
@@ -157,14 +158,12 @@ export async function localePlan(root, { compiled }) {
         if (m) perChunk['assets/' + c.fileName] = { keys: m.keys.length, ...(m.why ? { whole: m.why } : {}), files: Object.fromEntries(locales.map((l) => [l, 'assets/' + m.files[l].name])) }
       }
       const used = new Set([...byChunk.values()].flatMap((c) => c.keys))
-      const report = {
-        $schema: 'https://qat.dev/schema/i18n/v1.json',
-        version: 1,
+      const report = stamp('i18n', {
         locales,
         chunks: perChunk,
         routes: Object.fromEntries(routes.map((r) => [r.path, Object.fromEntries(locales.map((l) => [l, r.files.map((f) => perChunk['assets/' + f]?.files[l]).filter(Boolean)]))])),
         missing: Object.fromEntries(locales.map((l) => [l, [...used].filter((k) => !(k in dicts[l])).sort()]).filter(([, ks]) => ks.length)),
-      }
+      })
       writeFileSync(join(outDir, 'i18n.json'), JSON.stringify(report, null, 2) + '\n')
       return report
     },

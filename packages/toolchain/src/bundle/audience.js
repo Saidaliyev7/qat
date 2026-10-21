@@ -12,6 +12,7 @@
 //   their paths, nor the other audiences' names: nothing of what was removed is in the output.)
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
+import { stamp } from '@qat/schemas'
 import { toURLPath } from '../paths.js'
 
 const IGNORE = new Set(['node_modules', 'dist', '.git'])
@@ -80,7 +81,7 @@ export async function audienceBuild(root, audience, { compiled, fail }) {
     },
     /** dist/<name>/audience.json */
     write(/** @type {string} */ outDir) {
-      const report = { $schema: 'https://qat.dev/schema/audience/v1.json', version: 1, audience, tables: cut.map((c) => ({ table: c.table, routes: c.included, removed: c.excluded.length })) }
+      const report = stamp('audience', { audience, tables: cut.map((c) => ({ table: c.table, routes: c.included, removed: c.excluded.length })) })
       writeFileSync(join(outDir, 'audience.json'), JSON.stringify(report, null, 2) + '\n')
       return report
     },
