@@ -76,9 +76,9 @@ export const addNonce = (/** @type {string} */ html) => html.replace(/<(script|s
  * dist/csp.json for the page: a hash-based policy (one artifact, every deployment: the hashes do
  * not change when #qat-env is filled — it is JSON, not script) and a nonce-based variant.
  * @param {string} html the final index.html
- * @param {{ remotes?: string[] }} [options] federation remotes' origins (their modules and styles)
+ * @param {{ remotes?: string[], workers?: boolean }} [options] federation remotes' origins (their modules and styles); `workers`: the build has workers (`worker-src 'self'`)
  */
-export function cspOf(html, { remotes = [] } = {}) {
+export function cspOf(html, { remotes = [], workers = false } = {}) {
   const items = inline(html).map((i) => ({ type: i.type, sha256: digest('sha256', i.body) }))
   const origins = [...new Set(remotes.map((u) => new URL(u).origin))]
   const scripts = items.filter((i) => i.type !== 'style').map((i) => `'${i.sha256}'`)
@@ -91,6 +91,7 @@ export function cspOf(html, { remotes = [] } = {}) {
     'img-src': ["'self'", 'data:'],
     'font-src': ["'self'"],
     'connect-src': ["'self'", ...origins],
+    ...(workers ? { 'worker-src': ["'self'"] } : {}),
     'object-src': ["'none'"],
     'base-uri': ["'self'"],
     'form-action': ["'self'"],

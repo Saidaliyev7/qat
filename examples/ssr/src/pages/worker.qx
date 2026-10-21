@@ -1,0 +1,17 @@
+// A worker on a server-rendered route: the server writes the page (the worker never runs there:
+// `mount` is the browser's), the browser resumes it and starts the worker, built as its own entry.
+export default function WorkerPage() {
+  let total = state<number | null>(null)
+  mount(() => {
+    const w = new Worker(new URL('../workers/sum.ts', import.meta.url), { type: 'module' })
+    w.onmessage = (e: MessageEvent<number>) => (total = e.data)
+    w.postMessage(100)
+    return () => w.terminate()
+  })
+  return (
+    <main>
+      <h1>Worker</h1>
+      <p id="sum">{total === null ? 'adding 1…100 in a worker' : `1 + … + 100 = ${total}`}</p>
+    </main>
+  )
+}

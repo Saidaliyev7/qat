@@ -118,6 +118,44 @@ qat migrate react-checkout --keep-unconverted
   - `qat mcp` must be running for the project: open your agent there, connected as in
     [dev.md](dev.md#for-agents-qat-mcp-qat-explain).
 
+## The build config: `--config`
+
+```sh
+qat migrate webpack-dashboard --config webpack.config.js --dry
+qat migrate webpack-dashboard --config webpack.config.js
+```
+
+Qat has no config file, so a webpack or Vite config (`--config vite.config.ts`) becomes the
+conventions that replace it. Create React App keeps its config inside react-scripts: `--config
+react-scripts` reads its conventions instead (public/index.html, `REACT_APP_*`, `proxy` and
+`homepage` in package.json, a `baseUrl`). The config is read, never run: its syntax is evaluated
+as far as it is literal (strings, objects, `path.resolve(__dirname, …)`, `JSON.stringify(…)`,
+plugin constructors and their options).
+
+| section | becomes |
+|---|---|
+| entry (and HtmlWebpackPlugin's template and title) | `index.html` with the entry's module script |
+| alias | `package.json#imports` (`@` → `#src/*`), and the imports in `src/` rewritten, with their files' extensions |
+| define, EnvironmentPlugin, `REACT_APP_*` | `.env` (`PUBLIC_` names), and the reads rewritten to `import.meta.env.PUBLIC_…` |
+| devServer / server: proxy, port, https | `--proxy /api=…`, `--port`, `--https` in the package's dev script |
+| devtool, output.path, build.outDir, build.sourcemap | `--sourcemap`, `--out` in the compress script |
+| Module Federation (webpack's plugin, Vite's) | `qat.federate.js` |
+| splitChunks, optimization, manualChunks | convention, delete: `page()` boundaries are the chunks |
+| loaders: babel/ts/swc, css/style, postcss, sass, assets | nothing (Qat does it), `postcss.config.*`, `.scss` with sass-embedded |
+| plugins: MiniCssExtract, Copy (public/), ForkTsChecker, BundleAnalyzer, Workbox | nothing, `public/`, `qat check`, `--analyze`, `--pwa` |
+| other Vite plugins | `package.json#qat.plugins` (qat runs Vite plugins) |
+| anything else (svgr, CSS Modules, a rewrite in a proxy, `performance`, unknown plugins) | manual, with what to do |
+
+Each section is reported as `mapped`, `convention` (nothing to write: delete it) or `MANUAL`. The
+old config is removed only when nothing is manual; otherwise it stays, for the rows you finish by
+hand. Run it after the code step (`qat migrate <dir>`): the alias rewrites name the files as they
+are then. `--json` prints the report (schema `migrate-config`).
+
+| config | sections mapped | manual | the file |
+|---|---|---|---|
+| Conduit (CRA, `--config react-scripts`) | 14 of 14 (100%) | — | inside react-scripts (`--write-package` removes the package) |
+| examples/migrate/webpack-dashboard (webpack 5, written for this test) | 26 of 29 (90%) | the SVG rule (`@svgr/webpack`), SentryWebpackPlugin, `performance` | kept |
+
 ## The audit
 
 `--audit` classifies every dependency before you start. On `examples/migrate/react-checkout`:

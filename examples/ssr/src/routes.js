@@ -12,5 +12,7 @@ export default router({
   '/elements': page('./pages/elements.qx', { mode: 'server' }),
   // a load still pending when the page is sent: its skeleton, then its streamed chunk
   '/stream': page('./pages/stream.qx', { mode: 'server' }),
+  // a worker started on resume: the client build gives it its own hashed entry
+  '/worker': page('./pages/worker.qx', { mode: 'server' }),
   '*': page('./pages/404.qx', { mode: 'server' }),
 })

@@ -29,7 +29,9 @@ function htmlEntries(/** @type {string} */ html) {
  * @param {import('./types').CompressOptions} [options]
  * @returns {Promise<import('./types').CompressResult>}
  */
-export async function compress({ root = process.cwd(), out = 'dist', mode = 'production', sourcemap = false, analyze = false, fullCore = false, pwa = false, audience = null, base: givenBase, log = console.log } = {}) {
+export async function compress({ root = process.cwd(), out = 'dist', mode = 'production', sourcemap = false, analyze = false, fullCore = false, pwa = false, audience = null, base: givenBase, lib = false, log = console.log } = {}) {
+  // --lib: a package of components (ESM, .d.ts, custom-elements.json), lib.js
+  if (lib) return /** @type {any} */ ((await import('./lib.js')).compressLib({ root, out, sourcemap: sourcemap || true, log }))
   const t0 = performance.now()
   root = resolve(root)
   const outDir = resolve(root, out, audience ?? '') // (--audience <name>: dist/<name>/)
@@ -145,16 +147,29 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   const define = { 'import.meta.env': env.runtime.length ? 'globalThis.__qat_env' : JSON.stringify(env.client), 'process.env.NODE_ENV': '"production"' } // (a build is production whatever the mode: React's CommonJS reads it)
   for (const [k, v] of Object.entries(env.client)) define['import.meta.env.' + k] = JSON.stringify(v)
   for (const k of env.runtime) define['import.meta.env.' + k] = 'globalThis.__qat_env.' + k
+  // import.meta.glob and workers (glob.js, workers.js): after compress's own load, in every pass
+  const { globPlugin, writeGlobTypes } = await import('./glob.js')
+  const workers = (await import('./workers.js')).workerPlugin({ root, outDir, build: (file, format) => buildWorker(file, format) })
+  const after = [globPlugin({ root }), workers.plugin]
   const options = (/** @type {any[]} */ plugins, /** @type {Record<string, string>} */ more = {}) => ({
     input,
     cwd: root,
-    plugins: [...user.rollup, ...plugins],
+    plugins: [...user.rollup, ...plugins, ...after],
     platform: /** @type {const} */ ('browser'),
     ...(shared.length ? { external: (/** @type {string} */ id) => isShared(shared, id) } : {}),
     transform: { define: { ...define, ...more } },
     resolve: { conditionNames: ['browser', 'import', 'module', 'default'] },
     logLevel: /** @type {const} */ ('silent'),
   })
+
+  // a worker: its own entry, one file with what it imports (its own realm: the full core, no shared packages)
+  const buildWorker = async (/** @type {string} */ file, /** @type {'esm' | 'iife'} */ format) => {
+    const b = await rolldown({ ...options([qat]), input: { worker: file }, external: undefined })
+    const r = await b.generate({ format, minify: true, codeSplitting: false })
+    await b.close()
+    return r.output[0]
+  }
+  if (await writeGlobTypes(root)) log?.('  glob.d.ts: import.meta.glob typed')
 
   // core trimming (additions §6.2): a first pass reads what every module uses of the runtime; the
   // build then gets the core with only those units. A remote shares the shell's core (its qat.json
@@ -231,6 +246,8 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   /** @type {Record<string, any>} */
   const manifest = {}
   for (const c of chunks) manifest[c.facadeModuleId ? relativeURL(root, c.facadeModuleId) : c.fileName] = { file: 'assets/' + c.fileName, imports: c.imports.map((i) => 'assets/' + i), dynamicImports: c.dynamicImports.map((i) => 'assets/' + i), css: cssOf(c)?.entry ? 'inline' : cssOf(c)?.name }
+  const builtWorkers = await workers.list()
+  for (const w of builtWorkers) manifest[w.file] = { file: w.url.slice(1), imports: [], dynamicImports: [], worker: w.format, integrity: w.integrity }
   for (const s of scripts) {
     const chunk = chunks.find((c) => isEntryOf(c, join(root, s.src)))
     if (!chunk) continue
@@ -260,7 +277,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     page = publicURLs(page, base, join(root, 'public'))
     const final = addIntegrity(addNonce(await user.html(page, '/')), outDir, { importMap: !boot, base })
     writeFileSync(join(outDir, 'index.html'), final)
-    writeFileSync(join(outDir, 'csp.json'), JSON.stringify(cspOf(final, { remotes: boot ? Object.values(fed.remotes).map(String) : [] }), null, 2) + '\n')
+    writeFileSync(join(outDir, 'csp.json'), JSON.stringify(cspOf(final, { remotes: boot ? Object.values(fed.remotes).map(String) : [], workers: builtWorkers.length > 0 }), null, 2) + '\n')
   }
   // every package in the bundle, its version and license
   writeFileSync(join(outDir, 'audit.json'), JSON.stringify(auditOf(chunks, root), null, 2) + '\n')
@@ -287,7 +304,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     // the server's pages run the inline event queue: the policy allows it
     const csp = JSON.parse(readFileSync(join(outDir, 'csp.json'), 'utf8'))
     const { BOOT } = await import('@qat/server')
-    const withBoot = cspOf(readFileSync(join(outDir, 'index.html'), 'utf8') + `<script>${BOOT}</script>`, { remotes: [] })
+    const withBoot = cspOf(readFileSync(join(outDir, 'index.html'), 'utf8') + `<script>${BOOT}</script>`, { remotes: [], workers: builtWorkers.length > 0 })
     writeFileSync(join(outDir, 'csp.json'), JSON.stringify({ ...csp, policy: withBoot.policy, directives: withBoot.directives, inline: withBoot.inline }, null, 2) + '\n')
   }
   const report = sizes(outDir, chunks, cssOf, manifest, root)

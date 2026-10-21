@@ -44,6 +44,8 @@ export interface CompressOptions {
   audience?: string | null
   /** the path the app is served from: '/shop/', or './' for relative URLs (default: package.json#qat.base, else '/') */
   base?: string
+  /** a library: src/index → ESM, .d.ts and custom-elements.json (no index.html) */
+  lib?: boolean
   log?: Log
 }
 export interface ChunkRow {
