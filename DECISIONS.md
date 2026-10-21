@@ -2032,3 +2032,36 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
 
     Size/first paint: Qat 1.00, the smallest.
   - The full idle-machine run stays the owner's (D155).
+- **D181 — Toolchain gaps (7b §10), and `migrate --config` (§12).**
+  - **`import.meta.glob`:** a transform-time expansion into plain imports, the same in dev and
+    compress.
+    - The default is lazy; `{ eager }`, `{ import }` and `?raw` are the options.
+    - A non-literal argument is `QX-GLOB`.
+    - It is typed by a generated `glob.d.ts`, written only when used.
+  - **Workers:** `new Worker(new URL(…, import.meta.url))` (and `SharedWorker`) is its own entry, a
+    hashed file with its own copy of qat, since it runs in its own realm.
+    - Its SRI is recorded in `manifest.json` and the import map, and `csp.json` gains
+      `worker-src 'self'`.
+    - In dev a worker has no import map, so its bare imports are resolved on the server.
+  - **The server target** is `dist/server/` (D171), which every adapter starts from.
+  - **`qat compress --lib`:** `src/index` → ESM + `.d.ts` + `custom-elements.json`.
+    - The manifest is the standard Custom Elements Manifest from `define()` (attributes,
+      properties, `emits<…>()` events); its own `$schema`, not a qat.dev one.
+    - Dependencies stay external; each component's `<style>` registers itself.
+    - examples/lib-elements is consumed by a React 19 app (examples/lib-react) through Custom
+      Elements, tested.
+  - **`qat migrate --config webpack.config.js | vite.config.* | react-scripts`:** reads the config
+    statically and never runs it. Each section is mapped, convention (delete it) or MANUAL.
+    - **What it writes:** `index.html`, `package.json#imports` (and the `#name` rewrites), `.env`
+      (PUBLIC_ names), script flags, `qat.base`/`qat.plugins` and `qat.federate.js`.
+    - **The old file** is removed only when nothing is manual. `qat dev` now honours
+      `package.json#imports`.
+    - **Coverage:** Conduit (CRA, `--config react-scripts`) 14/14; a realistic webpack config
+      (examples/migrate/webpack-dashboard) 26/29. Manual: the `@svgr` rule, Sentry's plugin and
+      `performance`.
+  - **Open:**
+    - glob types merge the same relative pattern from two folders;
+    - worker edits are not hot-updated;
+    - `--lib` reads props of `function` components only;
+    - `migrate --config` does not follow mutations after the literal and takes the production
+      branch of a condition.
