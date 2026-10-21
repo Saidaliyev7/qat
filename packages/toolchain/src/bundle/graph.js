@@ -11,7 +11,8 @@ import { plan } from './plan.js'
 export function packageOf(/** @type {string} */ root) {
   /** @type {Map<string, string | null>} */ const byDir = new Map()
   const rootDir = toURLPath(root)
-  const of = (/** @type {string} */ dir) => {
+  /** @type {(dir: string) => string | null} */
+  const of = (dir) => {
     if (byDir.has(dir)) return /** @type {string | null} */ (byDir.get(dir))
     let name = null
     if (dir === rootDir || dirname(dir) === dir) name = null

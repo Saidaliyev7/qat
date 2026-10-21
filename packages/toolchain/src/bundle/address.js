@@ -16,7 +16,10 @@ import { createHash } from 'node:crypto'
 export const preloader = (/** @type {string[]} */ table) =>
   `var __qatT=${JSON.stringify(table)};function __qatP(d,f){for(const i of d){const h=import.meta.resolve(__qatT[i]),s=self.__qatL??=new Set;s.has(h)||(s.add(h),document.head.append(Object.assign(document.createElement("link"),{rel:"modulepreload",href:h})))}return f()}`
 
-/** Rolldown's output items as plain objects (its own have getters only), so they can be rewritten */
+/**
+ * Rolldown's output items as plain objects (its own have getters only), so they can be rewritten
+ * @returns {any[]}
+ */
 export function plain(/** @type {any[]} */ output) {
   return output.map((o) =>
     o.type === 'chunk'

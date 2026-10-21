@@ -3,7 +3,7 @@
 // qat and @qat/* are one shared chunk; minified, content-hashed; CSS extracted per chunk with the
 // entry route's CSS inlined into index.html; a modulepreload manifest; dev-only code stripped.
 import { createHash } from 'node:crypto'
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { basename, dirname, extname, join, relative, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { envBootHTML, envManifest, loadEnv } from './env.js'
@@ -93,10 +93,10 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       if (code === null) return null
       if (REACT_ISLAND.test(file)) return { code: await reactJSX(code, file, false), moduleType: 'js' }
       if (/\.(qx|tsx|jsx)$/.test(file) || /\.qx\.(ts|js)$/.test(file)) {
-        // (compiled once: the core-trimming scan pass and the build share it)
-        /** @type {import('@qat/compiler').CompileResult} */
-        // (and kept across builds: the incremental cache, keyed by the source)
+        // (compiled once: the core-trimming scan pass and the build share it; and kept across
+        // builds: the incremental cache, keyed by the source)
         const pre = compiled.has(file) ? '' : await preprocessStyle(code, file)
+        /** @type {import('@qat/compiler').CompileResult} */
         const r = compiled.get(file) ?? inc.compile('qx', file, pre, { env: env.names, resume: resumable }, () => compile(pre, { filename: file, env: env.names, extractCss: true, resume: resumable }))
         compiled.set(file, r)
         const bad = r.diagnostics.filter((d) => d.severity === 'error')
@@ -106,7 +106,8 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       } else if (/(^|[\\/])routes\.js$/.test(file)) {
         const bad = checkEnv(code, file, env.names)
         if (bad.length) return fail(file, bad), 'export {}'
-        const compiled = inc.compile('routes', file, code, { resume: !!resumable }, () => compileRoutes(code, { filename: file, resume: !!resumable }))
+        const src = code
+        const compiled = inc.compile('routes', file, src, { resume: !!resumable }, () => compileRoutes(src, { filename: file, resume: !!resumable }))
         routeTables.push({ file, routes: compiled.routes, loaders: compiled.loaders })
         code = compiled.code
       } else if (/\.(m?js|ts)$/.test(file) && !file.includes('node_modules')) {
@@ -224,6 +225,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   const importMap = addressed ? address(result.output).imports : null
   writeBundle(files, join(outDir, 'assets'), result.output)
 
+  /** @type {{ fileName: string, name: string, code: string, imports: string[], dynamicImports: string[], moduleIds: string[], facadeModuleId: string | null, isEntry: boolean }[]} */
   const chunks = result.output.filter((o) => o.type === 'chunk')
   // (an entry chunk's CSS is inlined into index.html, not written)
   for (const { name, css } of [...chunkCSS.values()].filter((c) => !c.entry)) files.write(join(outDir, name), await finishCSS(css))

@@ -21,7 +21,8 @@ export const stableName = (/** @type {string} */ file) => file.replace(/-[\w-]{8
 function dependencyOf(/** @type {string} */ root) {
   /** @type {Map<string, string | null>} */ const byDir = new Map()
   const r = toURLPath(root)
-  const of = (/** @type {string} */ dir) => {
+  /** @type {(dir: string) => string | null} */
+  const of = (dir) => {
     if (byDir.has(dir)) return /** @type {string | null} */ (byDir.get(dir))
     let v = null
     if (toURLPath(dir) === r || dirname(dir) === dir) v = null
