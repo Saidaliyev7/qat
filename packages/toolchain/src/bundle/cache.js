@@ -19,6 +19,9 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { VERSION } from '../version.js'
 
+/** the shape of the entries: raised whenever what is stored changes (older caches are then unused) */
+const FORMAT = 2
+
 const sha = (/** @type {string | Buffer} */ s) => createHash('sha256').update(s).digest('base64url')
 
 /**
@@ -27,7 +30,7 @@ const sha = (/** @type {string | Buffer} */ s) => createHash('sha256').update(s)
  * settings that change outputs (package.json, .browserslistrc).
  */
 export function fingerprint(/** @type {string} */ root) {
-  const parts = [VERSION]
+  const parts = [VERSION, 'format ' + FORMAT]
   try {
     const req = createRequire(import.meta.url)
     const main = req.resolve('@qat/compiler')

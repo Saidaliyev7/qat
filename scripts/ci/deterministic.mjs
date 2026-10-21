@@ -53,8 +53,14 @@ function copyApp(/** @type {string} */ app, /** @type {string} */ to) {
 export function buildTwice(app, { keep = false } = {}) {
   const base = mkdtempSync(join(tmpdir(), 'qat-det-'))
   const dirs = [join(base, 'first'), join(base, 'second-copy', 'nested')]
+  // (one snapshot of the app, copied twice: the app may change while the builds run)
+  const source = join(base, 'source')
+  copyApp(app, source)
+  rmSync(join(source, 'node_modules'))
   for (const d of dirs) {
-    copyApp(app, d)
+    copyApp(source, d)
+    rmSync(join(d, 'node_modules'))
+    symlinkSync(join(app, 'node_modules'), join(d, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir')
     execFileSync(process.execPath, [qat, 'compress', d, '--no-cache'], { stdio: 'pipe', env: { ...process.env, QAT_MODE: process.env.QAT_MODE ?? '' } })
   }
   const problems = diffDirs(join(dirs[0], 'dist'), join(dirs[1], 'dist'))

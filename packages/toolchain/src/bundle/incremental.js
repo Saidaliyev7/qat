@@ -51,7 +51,7 @@ export function incremental(root, { read = true } = {}) {
       if (hit) return hit
       compiles++
       const r = /** @type {any} */ (make())
-      if (!r.diagnostics?.some((/** @type {any} */ d) => d.severity === 'error')) cache.set(key, kind === 'qx' ? { code: r.code, css: r.css ?? null, diagnostics: [] } : { code: r.code, routes: r.routes, loaders: r.loaders, diagnostics: [] })
+      if (!r.diagnostics?.some((/** @type {any} */ d) => d.severity === 'error')) cache.set(key, kind === 'qx' ? { code: r.code, css: r.css ?? null, meta: r.meta ?? {}, diagnostics: [] } : { code: r.code, routes: r.routes, loaders: r.loaders, diagnostics: [] })
       return r
     },
     /**

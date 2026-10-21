@@ -102,8 +102,10 @@ and writes only the files whose bytes changed — unchanged chunks keep their na
 no longer produces is removed from `dist/`.
 
 ```sh
-qat compress --no-cache   # a full build (the cache is written again)
+qat compress --no-cache
 ```
+
+is a full build (it writes the cache again).
 
 The cache is safe to delete at any time, and a damaged one is ignored: the next build is a clean
 one, with the same output (tested).
@@ -116,8 +118,8 @@ its dependencies (`name@version`), its i18n keys (literal `t('…')` calls of an
 the env names it reads; per chunk, its file, sizes and rule; per module, its chunk and rule.
 
 ```sh
-qat compress --compare prev/report.json --fail-on size,deps,budget
-qat compare base/report.json dist/report.json --markdown
+qat compress --compare dist/report.json --fail-on size,deps,budget
+qat compare dist/report.json dist/report.json --markdown
 ```
 
 After a build, `compress` prints what changed against `--compare` (by default the last build's
@@ -139,12 +141,16 @@ directories and diffs; CI runs it on both systems and diffs them too).
 the toolchain and compiler versions, the lockfile's SHA-256 and every output file's hash:
 
 ```sh
-qat compress --sign keys/release.pem   # ed25519 (openssl genpkey -algorithm ed25519)
-qat verify dist/proof.json --key keys/release.pub.pem
+qat verify dist/proof.json
 ```
 
-`qat verify` checks every file of the build against the proof (a changed, added or missing file
-fails) and, with `--key`, that the proof was signed by that key.
+checks every file of the build against the proof. With a project key (ed25519:
+`openssl genpkey -algorithm ed25519 -out release.pem`, and its public half), `qat compress --sign
+release.pem` signs the proof and `qat verify dist/proof.json --key release.pub.pem` checks that
+signature too.
+
+A changed, added or missing file fails the check; with `--key`, so does a proof signed by another
+key, or not signed.
 
 ## The production size while you work
 
