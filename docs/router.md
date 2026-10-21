@@ -118,6 +118,14 @@ export default function Shell() {
 - `routes.prefetch(href)` warms a route; links do it themselves: modules when a link enters the
   viewport, modules and loads on hover. `page(…, { prefetch: false })` opts a route out.
 
+## Speculative navigation
+
+`page(p, { load, speculate: true })` builds the page detached on link hover or viewport entry, once
+its module and data are prefetched and the main thread is idle; the click only inserts it, then runs
+its `mount` and effects. Its `load` runs before any click, so it must be idempotent. At most 2 pages
+are held, each for 30 s, none on `saveData`, 2g or low memory, and only under a layout already
+shown. The compiler then loads `@qat/router/speculate` (1.4 kB).
+
 ## `keep`
 
 `keep: true` (≡ `{ max: 5 }`) keeps instances of a page alive when you navigate away: state, form
