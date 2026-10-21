@@ -1,0 +1,10 @@
+// Another layout: navigating here from a user changes the layout (the delta carries its HTML).
+export default function Teams() {
+  return (
+    <div class="teams">
+      <h2>Teams</h2>
+      <a href="/users/4">Back to Donald</a>
+      <qat-outlet />
+    </div>
+  )
+}

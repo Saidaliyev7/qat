@@ -1,0 +1,17 @@
+// A user: route data and a component load, both in the delta of a navigation to another user.
+import { posts } from '../data.js'
+
+export default function User({ data }: { data: { id: number; name: string; email: string; joined: number } }) {
+  let likes = state(0)
+  let notes = load(() => posts(data.id), { key: ['posts', data.id] })
+  return (
+    <article class="user">
+      <h1>{data.name}</h1>
+      <p class="email">Mail: {data.email}</p>
+      <p class="joined">Joined in {data.joined}</p>
+      <p class="about">Every value on this page comes from the server; the markup around them stays.</p>
+      <button class="like" on:click={() => likes++}>likes {likes}</button>
+      {if (notes.loading)}<p class="skeleton">Loading notes…</p>{else}<ul class="notes">{for (const n of notes.data ?? [])}<li key={n.id}>{n.title}</li>{/for}</ul>{/if}
+    </article>
+  )
+}

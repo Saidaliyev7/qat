@@ -1,0 +1,15 @@
+// The users layout: its list is route data the browser keeps across delta navigations.
+export default function Users({ data }: { data: { id: number; name: string }[] }) {
+  let wide = state(false)
+  return (
+    <div class="users">
+      <nav class="people">
+        {for (const u of data)}<a key={u.id} href={`/users/${u.id}`}>{u.name}</a>{/for}
+        <a href="/teams/7">Team 7</a>
+        <a class="broken" href="/users/broken">A broken page</a>
+      </nav>
+      <button class="wide" on:click={() => (wide = !wide)}>{wide ? 'narrow' : 'wide'}</button>
+      <section class="outlet" class:wide={wide}><qat-outlet /></section>
+    </div>
+  )
+}
