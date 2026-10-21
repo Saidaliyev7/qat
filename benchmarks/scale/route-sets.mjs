@@ -35,6 +35,7 @@ const open = async () => {
 const preloaded = (page) => page.evaluate(() => [...document.querySelectorAll('link[rel=modulepreload], script[type=module][src]')].map((l) => new URL(l.href ?? l.src).pathname))
 const check = (label, set, got, pre, already = new Set()) => {
   for (const f of got) if (!set.has(f)) problems.push(`${label}: ${f} loaded, not in the set`)
+  for (const f of new Set(got.filter((x, i) => got.indexOf(x) !== i))) problems.push(`${label}: ${f} requested twice`)
   for (const f of set) if (!already.has(f) && !got.includes(f)) problems.push(`${label}: ${f} in the set, never loaded`)
   for (const f of set) if (!pre.has(f)) problems.push(`${label}: ${f} not preloaded`)
 }

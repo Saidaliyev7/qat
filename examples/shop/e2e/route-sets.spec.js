@@ -3,7 +3,8 @@
 // set — and every chunk of the set is preloaded (a <link rel=modulepreload>, from index.html or
 // added by the preload helper when the route's page is imported), not found one import at a time.
 // The router's viewport prefetch loads other routes' sets on purpose, so it is turned off here
-// (no IntersectionObserver); a navigation then adds only the next route's chunks.
+// (no IntersectionObserver); a navigation then adds only the next route's chunks. And no file is
+// requested twice (a preload the import does not reuse would be).
 // Runs against `qat compress` + `qat preview` (QAT_SERVER=preview).
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -53,6 +54,7 @@ for (const [path, url, ready] of ROUTES)
     await page.waitForLoadState('networkidle')
     const set = setOf(report(), path)
     const got = new Set(requested)
+    expect(requested.filter((f, i) => requested.indexOf(f) !== i), 'requested twice (a preload the import did not reuse)').toEqual([])
     expect([...got].filter((f) => !set.has(f)), 'loaded, not in the route set').toEqual([])
     expect([...set].filter((f) => !got.has(f)), 'in the route set, never loaded').toEqual([])
     const pre = new Set(await preloaded(page))

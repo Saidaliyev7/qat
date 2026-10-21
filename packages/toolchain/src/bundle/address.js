@@ -15,9 +15,11 @@ import { createHash } from 'node:crypto'
 /**
  * The preload helper with the chunk's table of files, appended once to a chunk with dynamic
  * imports: a function declaration, hoisted, so it works while the chunk itself still evaluates.
+ * Each link carries the file's integrity from the import map: a preload fetched without it is not
+ * reused by an import that has one (the browser would fetch the file twice).
  */
 export const preloader = (/** @type {string[]} */ table) =>
-  `function __qatP(d,f){const t=${JSON.stringify(table)};for(const i of d){const h=import.meta.resolve(t[i]),s=self.__qatL??=new Set;s.has(h)||(s.add(h),document.head.append(Object.assign(document.createElement("link"),{rel:"modulepreload",href:h})))}return f()}`
+  `function __qatP(d,f){const t=${JSON.stringify(table)},s=self.__qatL??=new Set,g=self.__qatI??=JSON.parse(document.querySelector("script[type=importmap]")?.textContent||"{}").integrity||{};for(const i of d){const h=import.meta.resolve(t[i]),p=new URL(h).pathname;s.has(h)||(s.add(h),document.head.append(Object.assign(document.createElement("link"),{rel:"modulepreload",href:h,integrity:g[p]||""})))}return f()}`
 
 /**
  * Rolldown's output items as plain objects (its own have getters only), so they can be rewritten
