@@ -12,8 +12,9 @@
 //     modules: { "src/x.qx": { chunk, rule, into? } } }
 // Nothing in it depends on the machine or the time: it is part of the deterministic output.
 import { existsSync, readFileSync } from 'node:fs'
-import { dirname, join, relative } from 'node:path'
+import { dirname, join } from 'node:path'
 import { toURLPath } from '../paths.js'
+import { moduleLabel } from './graph.js'
 
 export const stableName = (/** @type {string} */ file) => file.replace(/-[\w-]{8}(\.js)$/, '$1')
 
@@ -59,7 +60,7 @@ function dependencyOf(/** @type {string} */ root) {
  * }} o
  */
 export function makeReport(o) {
-  const rel = (/** @type {string} */ id) => (id.startsWith('\0') ? id : toURLPath(relative(o.root, id.split('?')[0])))
+  const rel = moduleLabel(o.root)
   const dep = dependencyOf(o.root)
   const byFile = new Map(o.chunks.map((c) => [c.fileName, c]))
   /** @type {any} */ const modules = {}

@@ -35,6 +35,38 @@ export function packageOf(/** @type {string} */ root) {
   }
 }
 
+/**
+ * A module's name in what compress writes (report.json, core.json): its path in the app, or
+ * `<package>/<path in the package>` outside it — never a path that depends on where the app or the
+ * packages are on this machine (the output is the same in any directory).
+ */
+export function moduleLabel(/** @type {string} */ root) {
+  const r = toURLPath(root)
+  /** @type {Map<string, { name: string, dir: string } | null>} */ const byDir = new Map()
+  /** @type {(dir: string) => { name: string, dir: string } | null} */
+  const pkg = (dir) => {
+    if (byDir.has(dir)) return /** @type {any} */ (byDir.get(dir))
+    let v = null
+    if (dirname(dir) !== dir) {
+      try {
+        const name = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).name
+        v = name ? { name, dir: toURLPath(dir) } : pkg(dirname(dir))
+      } catch {
+        v = pkg(dirname(dir))
+      }
+    }
+    byDir.set(dir, v)
+    return v
+  }
+  return (/** @type {string} */ id) => {
+    if (id.startsWith('\0')) return id.slice(1)
+    const file = toURLPath(id.split('?')[0])
+    if (file.startsWith(r + '/') && !file.slice(r.length).includes('/node_modules/')) return file.slice(r.length + 1)
+    const p = pkg(dirname(id.split('?')[0]))
+    return p ? `${p.name}/${file.slice(p.dir.length + 1)}` : file.split('/').slice(-2).join('/')
+  }
+}
+
 /** qat and the @qat/* packages are one package for chunking: they are released and cached together */
 export const vendorKey = (/** @type {string | null} */ pkg) => (pkg && (pkg === 'qat' || pkg.startsWith('@qat/')) ? 'qat' : pkg)
 

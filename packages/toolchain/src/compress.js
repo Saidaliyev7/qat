@@ -3,7 +3,7 @@
 // qat and @qat/* are one shared chunk; minified, content-hashed; CSS extracted per chunk with the
 // entry route's CSS inlined into index.html; a modulepreload manifest; dev-only code stripped.
 import { createHash } from 'node:crypto'
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { basename, dirname, extname, join, relative, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { envBootHTML, envManifest, loadEnv } from './env.js'
@@ -37,7 +37,8 @@ function htmlEntries(/** @type {string} */ html) {
  */
 export async function compress({ root = process.cwd(), out = 'dist', mode = 'production', sourcemap = false, analyze = false, fullCore = false, pwa = false, cache: useCache = true, compare, failOn = [], sign = null, log = console.log } = {}) {
   const t0 = performance.now()
-  root = resolve(root)
+  // (the real path: module ids are real paths, and what the output holds is relative to the app)
+  root = existsSync(resolve(root)) ? realpathSync(resolve(root)) : resolve(root)
   const outDir = resolve(root, out)
   // the incremental cache (node_modules/.qat/compress; --no-cache reads none of it)
   const inc = incremental(root, { read: useCache })
@@ -97,7 +98,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
         // builds: the incremental cache, keyed by the source)
         const pre = compiled.has(file) ? '' : await preprocessStyle(code, file)
         /** @type {import('@qat/compiler').CompileResult} */
-        const r = compiled.get(file) ?? inc.compile('qx', file, pre, { env: env.names, resume: resumable }, () => compile(pre, { filename: file, env: env.names, extractCss: true, resume: resumable }))
+        const r = compiled.get(file) ?? inc.compile('qx', file, pre, { env: env.names, resume: resumable }, () => compile(pre, { filename: file, scopeKey: relativeURL(root, file), env: env.names, extractCss: true, resume: resumable }))
         compiled.set(file, r)
         const bad = r.diagnostics.filter((d) => d.severity === 'error')
         if (bad.length) return fail(file, bad), 'export {}'
@@ -300,7 +301,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       if (/\.(css|scss|sass)$/.test(file) || ASSET.test(file)) return { code: 'export default undefined', moduleType: 'js' }
       if (!existsSync(file) || !resolve(file).startsWith(root) || file.includes('node_modules')) return null
       let code = readFileSync(file, 'utf8')
-      if (/\.(qx|tsx|jsx)$/.test(file) || /\.qx\.(ts|js)$/.test(file)) code = compile(await preprocessStyle(code, file), { filename: file, env: env.names, extractCss: true, resume: 'later' }).code
+      if (/\.(qx|tsx|jsx)$/.test(file) || /\.qx\.(ts|js)$/.test(file)) code = compile(await preprocessStyle(code, file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, extractCss: true, resume: 'later' }).code
       else if (/(^|[\\/])routes\.js$/.test(file)) code = compileRoutes(code, { filename: file, resume: true }).code
       else if (file.endsWith('.ts')) return { code, moduleType: 'ts' }
       else if (!/\.(m?js)$/.test(file)) return null

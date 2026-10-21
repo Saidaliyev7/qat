@@ -6,7 +6,9 @@
 //
 // proof.json v1 ($schema https://qat.dev/schema/proof/v1.json):
 //   { $schema, version: 1,
-//     commit: "<git HEAD>" | null, dirty: boolean | null,
+//     commit: "<git HEAD>" | null,                                  (no "dirty": a working tree
+//                                                                  changes while a build runs, a
+//                                                                  proof must not)
 //     toolchain: { name: "@qat/toolchain", version, compiler },
 //     lockfile: { file: "pnpm-lock.yaml", sha256 } | null,
 //     files: { "<path in dist>": "sha256-<base64>" },             (every file but proof.json, sorted)
@@ -72,7 +74,6 @@ export function makeProof(outDir, { root, sign: key = null, digests = new Map() 
   } catch {}
   const body = stamp('proof', {
     commit,
-    dirty: commit ? !!git(root, ['status', '--porcelain', '--untracked-files=no']) : null,
     toolchain: { name: '@qat/toolchain', version: VERSION, compiler },
     lockfile: lockfile(root),
     files,

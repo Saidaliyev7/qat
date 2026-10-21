@@ -13,22 +13,25 @@ export function unitCoster(cat, o) {
     const d = cat.units[unit]
     if (!d || unit === 'core') return null
     if (d.entry) {
-      const k = `entry:${cat.version}:${d.entry}`
+      const k = `entry:${cat.version}:${d.entry}:${JSON.stringify(o.trim?.define ?? null)}:${o.names}`
       const hit = o.memo.get(k)
       if (hit !== undefined) return hit
+      if (!cat.exports[d.entry]) return null
+      // (the core with the entry, minus the core alone: the code the two share is counted once)
       const { rolldown } = await import('rolldown')
-      const file = cat.exports[d.entry]
-      if (!file) return null
-      const b = await rolldown({
-        input: '\0unit',
-        plugins: [{ name: 'unit', resolveId: (id) => (id === '\0unit' ? id : id === d.entry ? file : id === 'qat' || id.startsWith('qat/') ? { id, external: true } : null), load: (id) => (id === '\0unit' ? `export * from ${JSON.stringify(d.entry)}` : null) }],
-        external: (id) => !id.startsWith('\0') && id !== d.entry && !id.startsWith('.') && !id.startsWith('/'),
-        transform: { define: { ...fullDefine(cat), 'import.meta.env.DEV': 'false' } },
-        logLevel: 'silent',
-      })
-      const out = await b.generate({ format: 'esm', minify: true })
-      await b.close()
-      return o.memo.set(k, gzipSync(out.output.map((c) => (c.type === 'chunk' ? c.code : '')).join('')).length)
+      const size = async (/** @type {string} */ source) => {
+        const b = await rolldown({
+          input: '\0unit',
+          plugins: [{ name: 'unit', resolveId: (id) => (id === '\0unit' ? id : cat.exports[id] ?? null), load: (id) => (id === '\0unit' ? source : null) }],
+          transform: { define: { ...(o.trim?.define ?? fullDefine(cat)), 'import.meta.env.DEV': 'false' } },
+          logLevel: 'silent',
+        })
+        const out = await b.generate({ format: 'esm', minify: true, codeSplitting: false })
+        await b.close()
+        return gzipSync(out.output.map((c) => (c.type === 'chunk' ? c.code : '')).join('')).length
+      }
+      const core = o.names ? `export { ${o.names.join(', ')} } from 'qat'` : `export * from 'qat'`
+      return o.memo.set(k, (await size(`${core}\nexport * as __unit from ${JSON.stringify(d.entry)}`)) - (await size(core)))
     }
     const all = o.findings()
     const without = decide(

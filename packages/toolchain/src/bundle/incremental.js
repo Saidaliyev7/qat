@@ -3,10 +3,10 @@
 // A build re-compiles only the modules whose source changed; when the last build's trim still
 // holds for this one's modules, the scan pass is skipped (compress checks it after the build).
 import { createHash } from 'node:crypto'
-import { relative } from 'node:path'
 import { toURLPath } from '../paths.js'
 import { scanModule } from '../units.js'
 import { openCache } from './cache.js'
+import { moduleLabel } from './graph.js'
 
 /** literal keys of `t('…')` where `t` is imported (i18n, when an app has it) */
 const T_IMPORT = /\bimport\s*\{[^}]*\bt\b[^}]*\}\s*from\s*['"]/
@@ -25,7 +25,7 @@ export function incremental(root, { read = true } = {}) {
   const cache = openCache(root, { read })
   /** @type {Map<string, Facts>} module id → what it uses: runtime units, env names, i18n keys */
   const facts = new Map()
-  const rel = (/** @type {string} */ f) => toURLPath(relative(root, f))
+  const rel = moduleLabel(root)
   let compiles = 0
   return {
     cache,
@@ -90,7 +90,8 @@ export function incremental(root, { read = true } = {}) {
     },
     /** every finding of this build, and what the app imports from the `qat` entry */
     findings() {
-      const all = [...facts.values()]
+      // (in module order, by name: the order Rolldown transforms them in varies from build to build)
+      const all = [...facts].map(([id, f]) => /** @type {[string, Facts]} */ ([rel(id), f])).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)).map(([, f]) => f)
       return { findings: all.flatMap((f) => f.findings), names: new Set(all.flatMap((f) => f.names)) }
     },
     /** `fn(text)`, remembered by the text (finished CSS) */

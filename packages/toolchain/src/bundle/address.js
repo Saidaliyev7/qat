@@ -12,9 +12,12 @@
 // components only after parsing the page, one level at a time.
 import { createHash } from 'node:crypto'
 
-/** the preload helper and the chunk's table, appended once to a chunk with dynamic imports (declarations: hoisted) */
+/**
+ * The preload helper with the chunk's table of files, appended once to a chunk with dynamic
+ * imports: a function declaration, hoisted, so it works while the chunk itself still evaluates.
+ */
 export const preloader = (/** @type {string[]} */ table) =>
-  `var __qatT=${JSON.stringify(table)};function __qatP(d,f){for(const i of d){const h=import.meta.resolve(__qatT[i]),s=self.__qatL??=new Set;s.has(h)||(s.add(h),document.head.append(Object.assign(document.createElement("link"),{rel:"modulepreload",href:h})))}return f()}`
+  `function __qatP(d,f){const t=${JSON.stringify(table)};for(const i of d){const h=import.meta.resolve(t[i]),s=self.__qatL??=new Set;s.has(h)||(s.add(h),document.head.append(Object.assign(document.createElement("link"),{rel:"modulepreload",href:h})))}return f()}`
 
 /**
  * Rolldown's output items as plain objects (its own have getters only), so they can be rewritten

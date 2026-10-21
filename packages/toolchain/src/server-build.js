@@ -127,6 +127,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     ],
     transform: { define: o.define },
     resolve: { conditionNames: ['node', 'import', 'module', 'default'] },
+    // (no `//#region <path>` comments: their paths depend on where the app is, and the build must not)
+    experimental: { attachDebugInfo: 'none' },
     logLevel: 'silent',
   })
   await bundle.write({ dir: serverDir, format: 'esm', entryFileNames: '[name].mjs', chunkFileNames: '[name]-[hash].mjs' })
