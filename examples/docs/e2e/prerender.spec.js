@@ -27,6 +27,20 @@ test.describe('without JavaScript', () => {
     })
 })
 
+test('sitemap.xml lists every route, each one a page; robots.txt points at it', async ({ request }) => {
+  const xml = await (await request.get('/sitemap.xml')).text()
+  const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname)
+  expect(locs.sort()).toEqual([...list].sort())
+  for (const path of locs) expect((await request.get(path)).status(), path).toBe(200)
+  expect(await (await request.get('/robots.txt')).text()).toContain('Sitemap: http://localhost:4196/sitemap.xml')
+})
+
+test('an unknown address is the 404 page with a 404 status (dist/404.html)', async ({ request }) => {
+  const res = await request.get('/no-such/page')
+  expect(res.status()).toBe(404)
+  expect(await res.text()).toContain('<meta name="robots" content="noindex"')
+})
+
 test('with JavaScript, a prerendered page becomes the app in place (one copy, no shift)', async ({ page }) => {
   await page.addInitScript(() => {
     globalThis.__cls = 0

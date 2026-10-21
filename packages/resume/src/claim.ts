@@ -76,11 +76,14 @@ export function peek(): N {
     }
     const r = f.r[f.i]
     if (!r) {
+      // (a row marker still waiting belongs to this frame: the list's last row asks for it next,
+      // not for what follows the list)
+      if (rows[0]?.f == f) return null
       F.pop()
       continue
     }
     // (a list row's start marker: its row's nodes are made before it is, so it waits aside)
-    for (; r.n && r.n != r.e && (mine.has(r.n) || isC(r.n, '|')); r.n = r.n.nextSibling) isC(r.n, '|') && !mine.has(r.n) && !rows.includes(r.n) && rows.push(r.n)
+    for (; r.n && r.n != r.e && (mine.has(r.n) || isC(r.n, '|')); r.n = r.n.nextSibling) isC(r.n, '|') && !mine.has(r.n) && !rows.includes(r.n) && rows.push(r.n) && (r.n.f = f)
     if (r.n && r.n != r.e) return r.n
     f.i++
   }

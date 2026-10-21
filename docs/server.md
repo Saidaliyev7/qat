@@ -72,11 +72,22 @@ around it (Node's is `@qat/server/node`). The browser-only parts of the app — 
 `mount`, handlers — are in the client build only: a worker started by a server-rendered page is
 the client build's own hashed entry ([workers](compress.md#workers)).
 
-`qat compress` writes `dist/server/entry.mjs` when a route is not `'client'`. It exports
-`handler`, a `(request: Request) => Promise<Response>` that also serves `dist/`:
+### Adapters
 
-```sh
-qat compress && node dist/server/entry.mjs   # PORT=3000
-```
+`package.json#qat.adapter` picks the target:
 
-`qat preview` serves the same. `qat dev` renders every route in the browser.
+| `adapter` | `qat compress` writes |
+|---|---|
+| `node` (default) | `dist/server/entry.mjs` (`node` it; `PORT=3000`) |
+| `edge` | `dist/_worker.js` (Cloudflare), `dist/server/fetch.mjs` (`{ fetch }`) |
+| `static` | files only, `dist/<path>/index.html` |
+
+Each fills `#qat-env` ([dev](dev.md#env)): node from `process.env`, edge from `env`, static from
+the build's environment.
+
+`qat compress --static` renders every `'static'` route at build (under `static`, `'server'` ones
+too), with its resume state. A route with params is rendered per entry of
+`paths: () => [{ slug: 'a' }]`. With `package.json#qat.site` (or `--site`) it writes
+`sitemap.xml`: those paths, no guarded route, no `'*'`.
+
+`qat preview` serves each build as its target would. `qat dev` renders every route in the browser.

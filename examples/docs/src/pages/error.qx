@@ -1,10 +1,8 @@
 // A page whose load failed (the site layout's `catch`): the error and a retry.
 import { Head } from '@qat/head'
-import { rendered } from '../boot.js'
 import { t } from '../i18n/index.js'
 
 export default function LoadError({ error, retry }) {
-  mount(rendered)
   return (
     <Head>
       <title>Error · Qat</title>

@@ -86,5 +86,7 @@ export function cssURLs(/** @type {string} */ css, /** @type {string} */ base, /
  */
 export function baseOfBuild(/** @type {string} */ html) {
   const src = /<script\b[^>]*\btype=["']?module["']?[^>]*\bsrc=["']([^"']*?)assets\/[^"']+["']/i.exec(html)?.[1]
+    // (a page with runtime env imports its entry from an inline loader instead)
+    ?? /\bimport\(["']([^"']*?)assets\/[^"']+["']\)/.exec(html)?.[1]
   return src && src.startsWith('/') ? src : '/'
 }

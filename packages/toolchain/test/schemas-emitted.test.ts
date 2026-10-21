@@ -1,6 +1,8 @@
 // Every emitted file validates (Phase 7b, @qat/schemas): the shop (client, server and static
 // modes), the SSR example, the federation example (Qat, React and Angular remotes and the shell),
-// the docs site and the bundle cases (in full, and as two audience builds) are built, and every JSON file in their outputs is either Qat's — then it
+// the docs site (the static adapter), one app under each deploy adapter (node with --static,
+// static, edge) and the bundle cases (in full, and as two audience builds) are built, and every
+// JSON file in their outputs is either Qat's — then it
 // starts with `$schema` and `version` and validates against that schema — or the app's own,
 // named below with the reason. The CLI's --json outputs and the dev qat.json are checked too, and
 // the readers take the old unversioned form as well as the new one.
@@ -33,6 +35,7 @@ const QAT: [RegExp, string][] = [
   [/^shake\.json$/, 'shake-report'],
   [/^i18n\.json$/, 'i18n'],
   [/^assets\/i18n\/[\w-]+\.[\w-]+-[\w-]{8}\.json$/, 'messages'],
+  [/^static\.json$/, 'static'],
 ]
 /** an audience build's files: dist/<name>/… is a whole build, plus its audience.json */
 const AUDIENCE: [RegExp, string] = [/^audience\.json$/, 'audience']
@@ -40,6 +43,14 @@ const AUDIENCE: [RegExp, string] = [/^audience\.json$/, 'audience']
 const OWN: [string, RegExp, string][] = [
   ['docs', /^assets\/search-[\w-]+\.json$/, "the docs site's search index, emitted by its own plugin (plugins/docs.js)"],
 ]
+
+/** a small app with a route of each kind, built under each deploy adapter (package.json#qat.adapter) */
+const DEPLOY: Record<string, string> = {
+  'index.html': '<!doctype html><html><head><title>t</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>',
+  'src/main.js': "import { render } from 'qat'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n",
+  'src/routes.js': "import { page, router } from '@qat/router'\nexport default router({\n  '/': page('./pages/home.qx', { mode: 'static' }),\n  '/now': page('./pages/home.qx', { mode: 'server' }),\n  '/p/:id': page('./pages/home.qx', { mode: 'static', paths: () => [{ id: 'a' }] }),\n  '/app': page('./pages/home.qx'),\n  '*': page('./pages/home.qx', { mode: 'static' }),\n})\n",
+  'src/pages/home.qx': "export default function Home() {\n  let n = load(async () => 42, { cache: 'static' })\n  return <p>{n.data}</p>\n}\n",
+}
 
 const qat = (args: string[], env: Record<string, string> = {}) => execFileSync(process.execPath, [bin, ...args], { encoding: 'utf8', stdio: 'pipe', env: { ...process.env, ...env }, maxBuffer: 64 << 20 })
 /** every .json file under dir, relative, with `/` */
@@ -66,6 +77,14 @@ beforeAll(async () => {
   build('shop-static', shop, [], { QAT_MODE: 'static' })
   build('ssr', join(examples, 'ssr'))
   build('docs', join(examples, 'docs'))
+  // the deploy adapters (under examples/ssr: its node_modules has qat, @qat/router and @qat/load)
+  for (const adapter of ['node', 'static', 'edge']) {
+    const app = join(examples, 'ssr/.out/schemas-deploy-' + adapter)
+    rmSync(app, { recursive: true, force: true })
+    for (const [f, text] of Object.entries(DEPLOY)) mkdirSync(join(app, f, '..'), { recursive: true }), writeFileSync(join(app, f), text)
+    writeFileSync(join(app, 'package.json'), JSON.stringify({ name: 'schemas-deploy', private: true, type: 'module', qat: { adapter, site: 'https://example.test' } }))
+    build('deploy-' + adapter, app, adapter === 'node' ? ['--static'] : [])
+  }
   // federation: the remotes (Qat, React; the Angular one from a stand-in for its CLI's output)
   const fed = join(examples, 'federation')
   for (const app of ['payments', 'account', 'widgets']) build('federation-' + app, join(fed, app), [], {}, 'federate')
@@ -110,7 +129,7 @@ afterAll(() => {
 
 describe('every JSON file in the outputs', () => {
   it('was built: the shop in three modes, the SSR example, the docs site, four remotes and the shell', () => {
-    expect(Object.keys(builds).sort()).toEqual(['bundle-cases', 'bundle-cases-admin', 'bundle-cases-officer', 'docs', 'federation-account', 'federation-angular-widgets', 'federation-payments', 'federation-shell', 'federation-widgets', 'shop-client', 'shop-server', 'shop-static', 'ssr'])
+    expect(Object.keys(builds).sort()).toEqual(['bundle-cases', 'bundle-cases-admin', 'bundle-cases-officer', 'deploy-edge', 'deploy-node', 'deploy-static', 'docs', 'federation-account', 'federation-angular-widgets', 'federation-payments', 'federation-shell', 'federation-widgets', 'shop-client', 'shop-server', 'shop-static', 'ssr'])
   })
 
   it("is Qat's and validates against its schema, or is the app's own (named)", () => {
@@ -134,10 +153,40 @@ describe('every JSON file in the outputs', () => {
       }
     expect(unknown).toEqual([])
     // every Qat format these builds write (report and proof arrive with the bundler's 7b items)
-    for (const s of ['qat', 'env', 'csp', 'audit', 'core', 'manifest', 'routes', 'cache', 'shake-report', 'i18n', 'messages', 'audience']) expect([s, seen[s] > 0]).toEqual([s, true])
+    for (const s of ['qat', 'env', 'csp', 'audit', 'core', 'manifest', 'routes', 'cache', 'shake-report', 'i18n', 'messages', 'audience', 'static']) expect([s, seen[s] > 0]).toEqual([s, true])
+    // (static.json: the docs site, and the node --static and static adapter builds)
+    expect(seen.static).toBe(3)
     // (each audience build has its audience.json; ten message files per full build: five chunks × two locales)
     expect(seen.audience).toBe(2)
     expect(seen.messages).toBe(10 + 8 + 10)
+  })
+
+  it("the deploy adapters' outputs: what each wrote, and the edge worker's JSON inside it", () => {
+    const [node] = builds['deploy-node']
+    expect(JSON.parse(readFileSync(join(node, 'static.json'), 'utf8'))).toMatchObject({ adapter: 'node', shell: null, sitemap: 'sitemap.xml' })
+    expect(existsSync(join(node, 'server/pages/p/a.html'))).toBe(true)
+    const [stat] = builds['deploy-static']
+    expect(existsSync(join(stat, 'server'))).toBe(false)
+    expect(JSON.parse(readFileSync(join(stat, 'static.json'), 'utf8'))).toMatchObject({ adapter: 'static', shell: '200.html' })
+    // the edge build has no static.json (no --static): its server files are bundled into the worker
+    const [edge] = builds['deploy-edge']
+    expect(existsSync(join(edge, '_worker.js'))).toBe(true)
+    expect(existsSync(join(edge, 'static.json'))).toBe(false)
+    const worker = readFileSync(join(edge, '_worker.js'), 'utf8')
+    expect(worker).not.toContain('qat.dev/schemas/')
+  })
+
+  it("a federation remote's fragment (GET /__qat/fragment, ssr: 'fragment') validates, and so does its redirect form", async () => {
+    const [account] = builds['federation-account']
+    const { handler } = await import(pathToFileURL(join(account, 'server/entry.mjs')).href)
+    const res = await handler(new Request('http://localhost/__qat/fragment?expose=./routes&path=/'))
+    expect(res.status).toBe(200)
+    const json = await res.json()
+    expect(Object.keys(json).slice(0, 2)).toEqual(['$schema', 'version'])
+    expect(json.$schema).toBe('https://qat.dev/schema/fragment/v1.json')
+    expect(validate(json)).toEqual([])
+    expect(readManifest(json)).toEqual(json)
+    expect(validate({ $schema: 'https://qat.dev/schema/fragment/v1.json', version: 1, redirect: '/login' })).toEqual([])
   })
 
   it("the bundle cases' library declaration (vendor/tiny-date/qat.shake.json) validates", () => {

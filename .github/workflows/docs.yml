@@ -36,7 +36,7 @@ jobs:
       - run: npx playwright install --with-deps chrome
       # compiler diagnostics + TypeScript on the site (ci.yml runs it on every push as well)
       - run: node ../../packages/toolchain/bin/qat.js check .
-      # qat compress + qat preview + every route rendered to dist/<route>/index.html
+      # qat compress --static: every route rendered at build to dist/<route>/index.html, with resume state
       - run: node prerender.mjs
       - run: node verify-prerender.mjs
       - run: npx playwright test

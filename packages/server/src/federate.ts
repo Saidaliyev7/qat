@@ -339,6 +339,9 @@ export interface FragmentOptions {
  * as they will be in the shell's outlet, every load settled, and their state:
  * `{ $schema, version: 1, html, n, l, d, m, css }`. Null for any other request.
  */
+/** the fragment's `$schema` (@qat/schemas `fragment` v1; written as `stamp()` would, without importing the schemas into the server) */
+const FRAGMENT = 'https://qat.dev/schema/fragment/v1.json'
+
 export function fragmentHandler(o: FragmentOptions) {
   const routers = new Map<string, any>()
   return async (request: Request): Promise<Response | null> => {
@@ -355,7 +358,7 @@ export function fragmentHandler(o: FragmentOptions) {
     }
     const app = routers.get(key) ?? routers.set(key, router({ '/': layout(() => Outlet as any, o.routes[key]) })).get(key)
     const res: Resolution = await resolve(app, target, request.signal)
-    if (res.location) return Response.json({ version: 1, redirect: res.location }, { status: 409 })
+    if (res.location) return Response.json({ $schema: FRAGMENT, version: 1, redirect: res.location }, { status: 409 })
     const ctx: Context = context(target, request)
     ;(ctx as any).shellEnv = env
     ctx.route = res
@@ -381,6 +384,6 @@ export function fragmentHandler(o: FragmentOptions) {
     }
     const st = stateOf(ctx, mods, res)
     ctx.dispose?.()
-    return Response.json({ $schema: 'https://qat.dev/schemas/fragment.v1.json', version: 1, html, n: ctx.n, l: st.l, d: st.d, m: st.m, css }, { headers: { 'cache-control': 'no-store' } })
+    return Response.json({ $schema: FRAGMENT, version: 1, html, n: ctx.n, l: st.l, d: st.d, m: st.m, css }, { headers: { 'cache-control': 'no-store' } })
   }
 }

@@ -67,8 +67,8 @@ export function latest(run) {
   return go
 }
 
-/** the source a link carries in its #src= fragment (base64url UTF-8), or null */
-export function sourceFromHash(hash = location.hash) {
+/** the source a link carries in its #src= fragment (base64url UTF-8), or null (on the server, where there is no fragment, null) */
+export function sourceFromHash(hash = typeof location === 'undefined' ? '' : location.hash) {
   const m = /[#&]src=([\w-]+)/.exec(hash)
   if (!m) return null
   try {

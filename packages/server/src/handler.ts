@@ -32,6 +32,11 @@ export interface HandlerOptions {
   cache?: Record<string, { data: unknown; time: number }>
   /** prerendered pages of 'static' routes, by path */
   pages?: Record<string, string>
+  /**
+   * render for a file, not a request (`qat compress --static`): every non-client route is rendered
+   * complete, as a `'static'` one is (all loads settled; `cache: 'user'` ones left to the browser)
+   */
+  prerender?: boolean
   /** the longest the stream stays open for pending loads (ms; default 10 s) */
   timeout?: number
   /**
@@ -78,7 +83,7 @@ export function createHandler(o: HandlerOptions): Handler {
       )
     if (mode === 'static' && done.has(url.pathname)) return html(done.get(url.pathname)!, res?.status)
     const r = await renderPage(o, request, url, res, mode, root)
-    if (mode !== 'static') return html(r.stream, r.status)
+    if (mode !== 'static' && !o.prerender) return html(r.stream, r.status)
     const text = await new Response(r.stream).text()
     r.status === 200 && done.set(url.pathname, text)
     return html(text, r.status)
@@ -91,13 +96,13 @@ const viewOf = (app: HandlerOptions['app']) => (isRouter(app) ? (app as unknown 
 export async function renderPage(o: HandlerOptions, request: Request | undefined, url: URL, res: Awaited<ReturnType<typeof resolve>> | null, mode: Mode, root = 'app', sub?: Context['sub']) {
   const ctx = context(url, request)
   ctx.route = res
-  ctx.mode = mode
+  ctx.mode = o.prerender ? 'static' : mode
   ctx.sub = sub
   const view = viewOf(o.app)
   let el = await renderApp(ctx, view)
   // static: every load settled first (the page is complete once and for all; a load revealed by
   // another's data is waited for in the next pass)
-  for (let i = 0; mode === 'static' && i < 4; i++) {
+  for (let i = 0; (mode === 'static' || o.prerender) && i < 4; i++) {
     const open = ctx.loads.filter((r) => r.p && !r.done)
     if (!open.length) break
     await Promise.allSettled(open.map((r) => r.p))
