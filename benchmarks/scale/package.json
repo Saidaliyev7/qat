@@ -5,17 +5,20 @@
   "description": "Phase 5 scale test: a generated 100k-line app (1,000 routes, 300 components) and the measurements (dev start, HMR, compress, check, LSP completion).",
   "scripts": {
     "generate": "node generate.js",
-    "measure": "node measure.js"
+    "measure": "node measure.js",
+    "measure:ssr": "node measure-ssr.js"
   },
   "dependencies": {
-    "qat": "workspace:*",
+    "@qat/load": "workspace:*",
     "@qat/router": "workspace:*",
-    "@qat/store": "workspace:*"
+    "@qat/store": "workspace:*",
+    "qat": "workspace:*"
   },
   "devDependencies": {
-    "@qat/toolchain": "workspace:*",
     "@qat/compiler": "workspace:*",
     "@qat/language": "workspace:*",
+    "@qat/server": "workspace:*",
+    "@qat/toolchain": "workspace:*",
     "playwright-core": "1.64.1",
     "typescript": "^6.0.3"
   }

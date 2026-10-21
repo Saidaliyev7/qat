@@ -1,0 +1,258 @@
+{
+  "$schema": "https://qat.dev/schemas/benchmark-result.v1.json",
+  "version": 1,
+  "benchmark": "scale-ssr",
+  "label": "phase-7b",
+  "date": "2026-10-21",
+  "node": "v22.22.0",
+  "modes": {
+    "server": {
+      "render": {
+        "typical": {
+          "routes": 300,
+          "p50": 13.1,
+          "p95": 26.4,
+          "max": 39.1,
+          "cold": 128.2
+        },
+        "largest": {
+          "/p500": {
+            "p50": 17.1,
+            "p95": 29
+          },
+          "/r/p500": {
+            "p50": 14.5,
+            "p95": 26.9
+          },
+          "/big": {
+            "p50": 34.1,
+            "p95": 63.7
+          },
+          "/big/fixed": {
+            "p50": 23.4,
+            "p95": 48
+          }
+        }
+      },
+      "seeds": {
+        "/p500": {
+          "stateBytes": 127,
+          "htmlBytes": 326596,
+          "streamedBytes": 0
+        },
+        "/r/p500": {
+          "stateBytes": 129,
+          "htmlBytes": 355051,
+          "streamedBytes": 0
+        },
+        "/big": {
+          "stateBytes": 200322,
+          "htmlBytes": 868613,
+          "streamedBytes": 0
+        },
+        "/big/fixed": {
+          "stateBytes": 9671,
+          "htmlBytes": 868790,
+          "streamedBytes": 190661
+        }
+      },
+      "warnings": [
+        "[qat] QX-RESUME-LARGE-SEED the route `/big` sends 200 kB of seeds for resume (more than 50 kB): route data #1003 200 kB. Stream what is not needed first (`stream: 'deferred'`), send less (chunk or page the data), or leave per-user data to the browser (`cache: 'user'`)"
+      ],
+      "memory": {
+        "concurrent": 100,
+        "perRequestKB": 1091,
+        "peakHeapMB": 213,
+        "baseHeapMB": 38.7,
+        "peakRssMB": 320.6,
+        "wallMs100": 1393
+      },
+      "resume": {
+        "/p500 @1x": {
+          "firstPass": 64.4,
+          "allResumed": 64.7,
+          "mainAt": 72.5,
+          "runs": 3
+        },
+        "/r/p500 @1x": {
+          "firstPass": 19.5,
+          "allResumed": 95.1,
+          "mainAt": 74.8,
+          "runs": 3
+        },
+        "/big @1x": {
+          "firstPass": 94.3,
+          "allResumed": 94.7,
+          "mainAt": 129.8,
+          "runs": 3
+        },
+        "/big/fixed @1x": {
+          "firstPass": 73.6,
+          "allResumed": 73.8,
+          "mainAt": 133.9,
+          "runs": 3
+        },
+        "/r/big/fixed @1x": {
+          "firstPass": 25.2,
+          "allResumed": 147.5,
+          "mainAt": 124.3,
+          "runs": 3
+        },
+        "/p500 @4x": {
+          "firstPass": 366.3,
+          "allResumed": 367.1,
+          "mainAt": 215.4,
+          "runs": 3
+        },
+        "/r/p500 @4x": {
+          "firstPass": 176.7,
+          "allResumed": 426.3,
+          "mainAt": 234.5,
+          "runs": 3
+        },
+        "/big @4x": {
+          "firstPass": 515.2,
+          "allResumed": 517.2,
+          "mainAt": 449.1,
+          "runs": 3
+        },
+        "/big/fixed @4x": {
+          "firstPass": 440.9,
+          "allResumed": 441.7,
+          "mainAt": 493.6,
+          "runs": 3
+        },
+        "/r/big/fixed @4x": {
+          "firstPass": 234.7,
+          "allResumed": 617.5,
+          "mainAt": 442.1,
+          "runs": 3
+        }
+      }
+    },
+    "island": {
+      "render": {
+        "typical": {
+          "routes": 300,
+          "p50": 11.8,
+          "p95": 18.5,
+          "max": 38.7,
+          "cold": 36.2
+        },
+        "largest": {
+          "/p500": {
+            "p50": 12.3,
+            "p95": 14.3
+          },
+          "/r/p500": {
+            "p50": 14.1,
+            "p95": 19.3
+          },
+          "/big": {
+            "p50": 24.1,
+            "p95": 45.3
+          },
+          "/big/fixed": {
+            "p50": 23.4,
+            "p95": 40.5
+          }
+        }
+      },
+      "seeds": {
+        "/p500": {
+          "stateBytes": 127,
+          "htmlBytes": 326596,
+          "streamedBytes": 0
+        },
+        "/r/p500": {
+          "stateBytes": 129,
+          "htmlBytes": 355051,
+          "streamedBytes": 0
+        },
+        "/big": {
+          "stateBytes": 200322,
+          "htmlBytes": 868613,
+          "streamedBytes": 0
+        },
+        "/big/fixed": {
+          "stateBytes": 9671,
+          "htmlBytes": 868790,
+          "streamedBytes": 190661
+        }
+      },
+      "warnings": [
+        "[qat] QX-RESUME-LARGE-SEED the route `/big` sends 200 kB of seeds for resume (more than 50 kB): route data #1003 200 kB. Stream what is not needed first (`stream: 'deferred'`), send less (chunk or page the data), or leave per-user data to the browser (`cache: 'user'`)"
+      ],
+      "memory": {
+        "concurrent": 100,
+        "perRequestKB": 1350,
+        "peakHeapMB": 217.6,
+        "baseHeapMB": 39.1,
+        "peakRssMB": 330.3,
+        "wallMs100": 1199
+      },
+      "resume": {
+        "/p500 @1x": {
+          "firstPass": 82.5,
+          "allResumed": 82.8,
+          "mainAt": 67.9,
+          "runs": 3
+        },
+        "/r/p500 @1x": {
+          "firstPass": 17.9,
+          "allResumed": 90.5,
+          "mainAt": 71.6,
+          "runs": 3
+        },
+        "/big @1x": {
+          "firstPass": 88.7,
+          "allResumed": 88.9,
+          "mainAt": 122.1,
+          "runs": 3
+        },
+        "/big/fixed @1x": {
+          "firstPass": 69.7,
+          "allResumed": 69.9,
+          "mainAt": 124.4,
+          "runs": 3
+        },
+        "/r/big/fixed @1x": {
+          "firstPass": 52,
+          "allResumed": 144.1,
+          "mainAt": 120.3,
+          "runs": 3
+        },
+        "/p500 @4x": {
+          "firstPass": 362.8,
+          "allResumed": 363.7,
+          "mainAt": 217.9,
+          "runs": 3
+        },
+        "/r/p500 @4x": {
+          "firstPass": 171.4,
+          "allResumed": 448.2,
+          "mainAt": 225.7,
+          "runs": 3
+        },
+        "/big @4x": {
+          "firstPass": 522.6,
+          "allResumed": 524.2,
+          "mainAt": 472.9,
+          "runs": 3
+        },
+        "/big/fixed @4x": {
+          "firstPass": 433.7,
+          "allResumed": 434.3,
+          "mainAt": 439.8,
+          "runs": 3
+        },
+        "/r/big/fixed @4x": {
+          "firstPass": 237.2,
+          "allResumed": 676.4,
+          "mainAt": 471.1,
+          "runs": 3
+        }
+      }
+    }
+  }
+}

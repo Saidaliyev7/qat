@@ -60,3 +60,36 @@ Rust compiler would not have moved it. Two fixes, both in TypeScript:
 Rust (Rolldown); the compiler, `check`, the language server and the browser playground are
 TypeScript. In one line: *Rust bundler, TypeScript compiler.* Rust stays reserved for a hot spot
 that profiling attributes to the compiler itself, ported alone through napi.
+
+## Server rendering at scale (Phase 7b)
+
+The same app rendered on the server (`node generate.js --ssr`, `QAT_MODE=server|island qat
+compress`, `node measure-ssr.js`). Every page renders the header's 300-component tree (about
+330 kB of HTML); `/big` adds 2,000 rows of route data, and `/big/fixed` is the remedy
+`QX-RESUME-LARGE-SEED` suggests (100 rows of route data, the rest a streamed load). `/r/…` are the
+same pages with `resume: ['.search']`. Node 22, the same laptop; Chrome for resume (median of 3).
+
+| | server | island | target |
+|---|---|---|---|
+| server render, typical route (300 routes, p50 / p95) | 13.1 / **26.4 ms** | 11.8 / **18.5 ms** | p95 < 50 ms |
+| server render, `/big` (p50 / p95) | 34.1 / 63.7 ms | 24.1 / 45.3 ms | |
+| resume, largest route (`/p500`), one pass, 1× CPU | 64 ms | 83 ms | |
+| resume, the same with `resume: ['.search']`: first pass, 1× | **19.5 ms** (all resumed: 95 ms) | **17.9 ms** (91 ms) | < 100 ms |
+| resume, `/big` one pass / `/r/big/fixed` first pass, 1× | 94 / 25 ms | 89 / 52 ms | |
+| first interactive element, 4× CPU: `/p500` one pass / prioritized | 366 / **177 ms** | 363 / **171 ms** | |
+| seeds, largest route by data: `/big` → `/big/fixed` | 200 kB → **9.7 kB** (190 kB streamed) | the same | ≤ 50 kB |
+| memory per request, node adapter, 100 concurrent | ~1.1 MB (peak heap 213 MB, RSS 321 MB; 100 pages in 1.4 s) | ~1.35 MB | |
+
+- **Met:** p95 render (26 ms; island 19 ms); the largest route resumes its listed part in about
+  20 ms with prioritization; the seed of the largest route is 9.7 kB once the warning's remedy is
+  applied (`/big` reports `QX-RESUME-LARGE-SEED` — "route data #1003 200 kB").
+- **At 4× CPU** the prioritized first pass is 171–177 ms. The hot spot is not resume: the first
+  pass ends only after the route's modules have arrived and run — the page and the header's
+  300-component module graph — and that is most of it (the one-pass resume of all 300 components
+  adds about 190 ms on top). Splitting the header into a lazy chunk would be the remedy; not done.
+- **Fixed on the way:** a load still pending when the markup was made but settled before the state
+  was written went into the seed while the HTML showed its skeleton (the browser then re-rendered
+  it). It now streams like any deferred load; that is what moved `/big/fixed`'s 190 kB out of its
+  seed.
+- Island mode runs the same components here (every one has state or handlers: none is pure), so it
+  only differs by noise and its markers.
