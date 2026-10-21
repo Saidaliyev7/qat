@@ -59,3 +59,31 @@ describe('compileRoutes', () => {
     expect(m.routes.map((x) => x.path)).toEqual(['/'])
   })
 })
+
+describe('compileRoutes: speculative navigation (additions §6.2)', () => {
+  const spec = `import { router, page } from '@qat/router'
+export default router({
+  '/': page('./pages/home.qx'),
+  '/p/:id': page('./pages/product.qx', { load: ({ params }) => fetch('/api/' + params.id), speculate: true }),
+}, { catch: './pages/error.qx' })
+`
+  it('a table with `speculate: true` is built through @qat/router/speculate', () => {
+    const r = compileRoutes(spec)
+    expect(r.code.startsWith("import { speculate as __qat_speculate } from '@qat/router/speculate'\n")).toBe(true)
+    expect(r.code).toContain("export default __qat_speculate(router, {\n  '/': page(() => import('./pages/home.qx')),")
+    expect(r.routes.map((x) => [x.path, !!x.speculate])).toEqual([
+      ['/', false],
+      ['/p/:id', true],
+    ])
+  })
+  it('without one, or in a server build, the table is unchanged', () => {
+    expect(compileRoutes(src).code).not.toContain('speculate')
+    expect(compileRoutes(spec.replace('speculate: true', 'speculate: false')).code).not.toContain('__qat_speculate')
+    expect(compileRoutes(spec, { speculate: false }).code).not.toContain('__qat_speculate')
+  })
+  it('composes with a resumable build', () => {
+    const r = compileRoutes(spec, { resume: true })
+    expect(r.code).toContain('__qat_speculate(router, {')
+    expect(r.code).toContain("__qat_route(1, () => import('./pages/product.qx'))")
+  })
+})

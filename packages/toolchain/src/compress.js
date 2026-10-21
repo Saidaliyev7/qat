@@ -272,7 +272,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       if (!existsSync(file) || !resolve(file).startsWith(root) || file.includes('node_modules')) return null
       let code = readFileSync(file, 'utf8')
       if (/\.(qx|tsx|jsx)$/.test(file) || /\.qx\.(ts|js)$/.test(file)) code = compile(await preprocessStyle(code, file), { filename: file, env: env.names, extractCss: true, resume: 'later' }).code
-      else if (/(^|[\\/])routes\.js$/.test(file)) code = compileRoutes(aud ? aud.strip(code, file) : code, { filename: file, resume: true }).code
+      else if (/(^|[\\/])routes\.js$/.test(file)) code = compileRoutes(aud ? aud.strip(code, file) : code, { filename: file, resume: true, speculate: false }).code
       else if (file.endsWith('.ts')) return { code, moduleType: 'ts' }
       else if (!/\.(m?js)$/.test(file)) return null
       return { code, moduleType: 'js' }

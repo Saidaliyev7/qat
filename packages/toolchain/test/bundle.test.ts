@@ -195,7 +195,7 @@ describe('audience builds (page(p, { audience }), --audience)', () => {
       text = e.stdout
     }
     expect(code).toBe(1)
-    const ds = JSON.parse(text).filter((d: any) => d.code === 'QX-AUDIENCE-LINK')
+    const ds = JSON.parse(text).diagnostics.filter((d: any) => d.code === 'QX-AUDIENCE-LINK')
     expect(ds).toEqual([expect.objectContaining({ file: 'src/home.qx', line: 2, col: 18, severity: 'error' })])
     expect(ds[0].message).toContain("part of the 'officer' build")
   }, 60_000)

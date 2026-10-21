@@ -63,6 +63,12 @@ export interface PageOptions {
    * build has the route. Read at build time only; write it as a list of string literals.
    */
   audience?: string[]
+  /**
+   * build this page ahead, detached, on link hover or viewport entry, so the click is a commit
+   * (`@qat/router/speculate`, which the compiler imports for a table that has one). Its `load` runs
+   * on intent, before any click: it must be idempotent. Default false.
+   */
+  speculate?: boolean
 }
 export interface Route {
   /** the matched pattern, e.g. '/users/:id' */

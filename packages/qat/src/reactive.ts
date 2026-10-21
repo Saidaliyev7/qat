@@ -480,6 +480,15 @@ export function mountScope<T>(fn: () => T): T {
 }
 
 /**
+ * @internal Build detached (`hold` in qat/schedule; call it outside a mount scope): `fn` runs as
+ * a mount scope whose mount hooks and deferred effects wait for the returned commit.
+ */
+export function hold<T>(fn: () => T): [T, () => void] {
+  let m: (() => void)[], e: Computation[]
+  return [mountScope(() => ((Mounts = m = []), (Effects = e = []), fn())), () => mountScope(() => (Mounts!.push(...m), Effects!.push(...e)))]
+}
+
+/**
  * Create a component instance: runs setup exactly once, untracked, in its own owner.
  * Compiled from `<Comp ... />`.
  * @example component(Counter, { get start() { return n() } })

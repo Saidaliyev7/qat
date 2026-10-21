@@ -30,6 +30,8 @@ export interface RouteInfo {
   mode?: string
   /** `page(p, { resume: [...] })` is written (prioritized resume) */
   resume?: boolean
+  /** `page(p, { speculate: true })` is written (speculative navigation) */
+  speculate?: boolean
 }
 
 /** the render modes of `page(p, { mode })` (additions §6.2.0); the default is `'client'` */
@@ -83,8 +85,12 @@ const ROUTE_FNS = new Set(['page', 'layout', 'guard', 'remote'])
  * `resume` (a build with server-rendered routes, Phase 7): each split point becomes
  * `__qat_route(n, () => import(…))` and each route `load` `__qat_load(n, …)`, numbered in source
  * order, so the server and `@qat/resume` agree on which module and data belong to which route.
+ *
+ * A table with `page(p, { speculate: true })` is built through `@qat/router/speculate`:
+ * `router(table)` becomes `__qat_speculate(router, table)`, so an app without one never loads it
+ * (`speculate: false`: a server build, which never speculates).
  */
-export function compileRoutes(source: string, options: { filename?: string; resume?: boolean } = {}): RoutesResult {
+export function compileRoutes(source: string, options: { filename?: string; resume?: boolean; speculate?: boolean } = {}): RoutesResult {
   const file = options.filename ?? 'routes.js'
   const r = parseSync(file, source, { lang: /\.ts$/.test(file) ? 'ts' : 'js', experimentalRawTransfer: RAW } as OxcOptions)
   const edits: [number, number, string][] = []
@@ -95,6 +101,9 @@ export function compileRoutes(source: string, options: { filename?: string; resu
   const mounts: string[] = []
   const lazies: Node[] = []
   const loads: [Node, Node][] = []
+  /** the `router(…)` calls, and whether a page asks for speculation */
+  const calls: Node[] = []
+  let speculated = false
   const lazy = (n: Node | undefined) => {
     if (n?.type === 'Literal' && typeof n.value === 'string') {
       lazies.push(n)
@@ -149,6 +158,8 @@ export function compileRoutes(source: string, options: { filename?: string; resu
         sites: { layouts: spec !== null ? [...above.sites.layouts, spec] : above.sites.layouts, catches, runs: ran },
       })
     if (fn !== 'page') return
+    const specOpt = option(opts, 'speculate')
+    if (specOpt?.type === 'Literal' && specOpt.value === true) speculated = true
     const modeNode = option(opts, 'mode')
     const mode = modeNode?.type === 'Literal' && typeof modeNode.value === 'string' ? modeNode.value : null
     if (spec !== null) sites.push({ path, file: spec, layouts: above.sites.layouts, catches, mode, modeAt: mode !== null ? { start: modeNode!.start, end: modeNode!.end } : null, runs: ran })
@@ -161,14 +172,14 @@ export function compileRoutes(source: string, options: { filename?: string; resu
         .map((s) => s.replace(/[^\w$]+(\w)/g, (_, c) => c.toUpperCase()).replace(/^(\d)/, '_$1'))
       const budgetNode = option(opts, 'budget')
       const budget = budgetNode?.type === 'Literal' ? parseSize(budgetNode.value) : null
-      routes.push({ path, file: String(first.value), name, params: [...path.matchAll(/:(\w+)/g)].map((m) => m[1]), layouts, ...(budget !== null ? { budget } : {}), ...(mode !== null ? { mode } : {}), ...(option(opts, 'resume') ? { resume: true } : {}) })
+      routes.push({ path, file: String(first.value), name, params: [...path.matchAll(/:(\w+)/g)].map((m) => m[1]), layouts, ...(budget !== null ? { budget } : {}), ...(mode !== null ? { mode } : {}), ...(option(opts, 'resume') ? { resume: true } : {}), ...(specOpt?.type === 'Literal' && specOpt.value === true ? { speculate: true } : {}) })
     }
   }
 
   const walk = (n: any) => {
     if (!n || typeof n !== 'object') return
     if (Array.isArray(n)) return n.forEach(walk)
-    if (n.type === 'CallExpression' && n.callee.type === 'Identifier' && n.callee.name === 'router' && n.arguments[0]?.type === 'ObjectExpression') return table(n.arguments[0], '')
+    if (n.type === 'CallExpression' && n.callee.type === 'Identifier' && n.callee.name === 'router' && n.arguments[0]?.type === 'ObjectExpression') return calls.push(n), table(n.arguments[0], '')
     // a table on its own (a lazy child table, a federation remote's routes): `export default { … }`
     if (n.type === 'ExportDefaultDeclaration' && n.declaration.type === 'ObjectExpression') return table(n.declaration, '')
     for (const k in n) if (k !== 'parent' && typeof n[k] === 'object') walk(n[k])
@@ -181,6 +192,8 @@ export function compileRoutes(source: string, options: { filename?: string; resu
     const imp = `() => import(${source.slice(n.start, n.end)})`
     edits.push([n.start, n.end, options.resume ? `__qat_route(${num.get(n)}, ${imp})` : imp])
   }
+  if (speculated && options.speculate !== false)
+    for (const c of calls) edits.push([c.callee.start, c.callee.end, '__qat_speculate'], [c.arguments[0].start, c.arguments[0].start, `${source.slice(c.callee.start, c.callee.end)}, `])
   if (options.resume)
     for (const [page, load] of loads) {
       edits.push([load.start, load.start, `__qat_load(${num.get(page)}, `])
@@ -191,6 +204,7 @@ export function compileRoutes(source: string, options: { filename?: string; resu
   // (from the end; at one position, a closing edit goes after an opening one)
   for (const [s, e, t] of edits.sort((a, b) => b[0] - a[0] || (a[2] === ')' ? -1 : 1))) code = code.slice(0, s) + t + code.slice(e)
   if (options.resume) code = `import { route as __qat_route, routeLoad as __qat_load } from '@qat/resume'\n` + code
+  if (speculated && options.speculate !== false && calls.length) code = `import { speculate as __qat_speculate } from '@qat/router/speculate'\n` + code
 
   // to.* helpers: a tree of functions building paths
   const tree: any = {}
