@@ -20,7 +20,7 @@ const PAGES: Record<string, { cwd: string; setup?: () => void; fresh?: boolean; 
   'docs/migrate.md': {
     cwd: join(out, 'migrate'),
     fresh: true,
-    setup: () => (rmSync(join(out, 'migrate'), { recursive: true, force: true }), cpSync(join(repo, 'examples/migrate/react-checkout'), join(out, 'migrate/react-checkout'), { recursive: true })),
+    setup: () => (rmSync(join(out, 'migrate'), { recursive: true, force: true }), cpSync(join(repo, 'examples/migrate/react-checkout'), join(out, 'migrate/react-checkout'), { recursive: true }), cpSync(join(repo, 'examples/migrate/webpack-dashboard'), join(out, 'migrate/webpack-dashboard'), { recursive: true })),
   },
   'docs/federation.md': { cwd: join(repo, 'examples/federation') },
 }

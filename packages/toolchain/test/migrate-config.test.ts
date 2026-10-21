@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { migrateConfig } from '../src/migrate-config.js'
 import { ownImports } from '../src/modules.js'
+import { validate } from '@qat/schemas'
 
 const out = join(process.cwd(), 'packages/toolchain/test/.out/migrate-config')
 const fixture = (name: string, files: Record<string, string>) => {
@@ -28,7 +29,9 @@ describe('webpack: examples/migrate/webpack-dashboard', () => {
 
   it('every section a row: 26 of 29 mapped, the 3 manual ones say what to do', async () => {
     const r = await migrateConfig(copy(), { config: 'webpack.config.js', dry: true })
-    expect(r).toMatchObject({ $schema: expect.stringContaining('migrate-config'), version: 1, tool: 'webpack', mapped: 26, total: 29, manual: 3, removed: false, kept: true })
+    expect(r).toMatchObject({ $schema: 'https://qat.dev/schema/migrate-config/v1.json', version: 1, tool: 'webpack', mapped: 26, total: 29, manual: 3, removed: false, kept: true })
+    // (the --json output, as @qat/schemas describes it)
+    expect(validate(JSON.parse(JSON.stringify(r)))).toEqual([])
     expect(r.sections.filter((s) => s.status === 'manual').map((s) => s.section)).toEqual(['module.rules /\\.svg$/', 'plugins SentryWebpackPlugin', 'performance'])
     for (const s of r.sections.filter((s) => s.status === 'manual')) expect(s.note).toBeTruthy()
     expect(statusOf(r, 'optimization')).toBe('convention')

@@ -53,6 +53,55 @@ qat compress --out build --mode staging
 
 builds into `build/` with `.env.staging`.
 
+## Sets of modules: `import.meta.glob`
+
+```js
+const pages = import.meta.glob('./pages/*.qx')                                        // lazy
+const icons = import.meta.glob('./icons/*.qx', { eager: true, import: 'default' })   // eager
+const posts = import.meta.glob('./posts/*.md', { query: '?raw', import: 'default' }) // text
+```
+
+A pattern (relative to the file, or `/src/…` from the project; `**`, `{a,b}`, `!` to leave
+files out, an array for several) becomes plain imports when the module is transformed, the same
+in `qat dev` and `qat compress`:
+
+| options | each value | in `dist/` |
+|---|---|---|
+| none | `() => import('./pages/a.qx')` | a chunk per file, loaded when called |
+| `{ eager: true }` | the module (a static import) | in the importer's chunk |
+| `{ import: 'default' }` (or any export) | that export, lazily or eagerly | as above |
+| `{ query: '?raw' }` | the file's text (`{ default: text }`, or the text with `import: 'default'`) | inlined |
+
+Keys are the patterns' own form, sorted. The arguments must be literals (`QX-GLOB` says where
+otherwise). In `qat dev`, adding or removing a matching file re-runs the module that globs it.
+
+The results are typed: `qat dev`, `qat check` and `qat compress` write `glob.d.ts` next to
+`env.d.ts`, with the files each literal pattern matches, so `pages['./pages/a.qx']` is that
+module's type and a key no file has is an error. An app that never calls `import.meta.glob` gets
+no file.
+
+## Workers
+
+```js
+const worker = new Worker(new URL('./workers/search.ts', import.meta.url), { type: 'module' })
+```
+
+is the one way to write a worker, the one the browser understands with no build at all.
+
+- **`qat dev`** serves the worker's modules marked `?worker`. A worker has no import map, so its
+  bare imports (`import { signal } from 'qat'`) are resolved on the server.
+- **`qat compress`** builds each worker as its own entry: one file with everything it imports
+  (a worker is its own realm and shares no chunk with the page), minified, hashed
+  (`assets/search-<hash>.js`), and the URL in the importing chunk rewritten to it. Without
+  `{ type: 'module' }` it is a classic worker, built as an IIFE.
+- **SRI and CSP:** `manifest.json` lists the worker with its format and sha384, which is also in
+  the import map's `integrity` (browsers take no `integrity` for a worker script), and `csp.json`
+  gets `worker-src 'self'`. `SharedWorker` works the same way.
+
+A worker started by a server-rendered route (in `mount`, which runs in the browser only) works the
+same: the server renders the page, the resumed page starts the worker
+([server rendering](server.md#the-server-target)).
+
 ## Server-rendered routes
 
 When a route's `page()` sets a `mode` other than `'client'`, `compress` also writes `dist/server/`:
@@ -201,6 +250,8 @@ Every JSON file and `--json` output Qat writes starts with its schema and versio
 | `dist/report.json`, `dist/proof.json` | `qat compress` | `report`, `proof` |
 | `dist/server/routes.json`, `dist/server/cache.json` | `qat compress` (server routes) | `routes`, `cache` |
 | `qat check --json`, `check --unused --json`, `explain --json`, `env --json` | the CLI | `check`, `unused`, `explain`, `variables` |
+| `qat migrate --config … --json` | the CLI | `migrate-config` |
+| `dist/custom-elements.json` (`--lib`) | `qat compress --lib` | the standard [Custom Elements Manifest](https://github.com/webcomponents/custom-elements-manifest) (its own `$schema` and `schemaVersion`) |
 | the `@qat/vitals` beacon | the browser | `vitals` |
 
 The schemas ship in `@qat/schemas` (`@qat/schemas/schemas/<name>/v<n>.json`). Read a file through
@@ -341,3 +392,40 @@ plural and number-format rules per locale (`plural(n, 'cart.items')` with a cons
 the rules of the locales that have that key); `qat/ui`, which is copied into the app (`qat add`),
 needs none for its components, and would declare its optional parts (`<DatePicker>`'s calendar
 names) as flags on the exports that select them.
+
+## Libraries: `--lib`
+
+```sh
+cd ../lib-elements
+qat compress --lib
+cd ../shop
+```
+
+builds a package of components for other apps, from `src/index.ts` (or `.js`):
+
+- **`dist/index.js`**: ESM, with the package's `dependencies` and `peerDependencies` left as
+  imports (`qat` is the app's), source maps, and each component's `<style>` registering itself:
+  there is no stylesheet to link.
+- **`dist/index.d.ts`**: the declarations of every source (`dist/types/`), components typed with
+  their props and events.
+- **`dist/custom-elements.json`**: the standard Custom Elements Manifest, one entry per
+  `define('tag', Component)` call: the attributes and properties from the component's props (types,
+  defaults and doc comments from its signature; an array or object prop is a property only), and
+  the events from its `emits<…>()`, each a `CustomEvent` with its detail type. Editors, Storybook
+  and documentation tools read it.
+
+```ts
+// counter.qx
+/** A counter that starts at `count` and moves by `step`. */
+export default function Counter({ count = 0, step = 1 }: { count?: number; step?: number }) {
+  let emit = emits<{ change: [value: number] }>()
+  …
+}
+define('qat-counter', Counter)
+```
+
+Any app then uses the elements: in React 19, `<qat-counter count={n} onchange={(e) => setN(e.detail)} />`
+sets the props as properties and listens to the event (examples/lib-react uses
+examples/lib-elements this way, with a Playwright test). Point `package.json` at the outputs:
+`"exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } }` and
+`"customElements": "dist/custom-elements.json"` (compress says when they are missing).

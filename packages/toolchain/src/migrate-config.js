@@ -19,8 +19,8 @@
 // row is manual; it is never removed otherwise.
 import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
+import { stamp } from '@qat/schemas'
 
-export const SCHEMA = 'https://qat.dev/schemas/migrate-config.v1.json'
 
 const UNKNOWN = Symbol('unknown')
 const PLUGIN = Symbol('plugin')
@@ -36,7 +36,10 @@ const plain = (/** @type {any} */ v) => v != null && typeof v === 'object' && !A
 /** is a value fully known (no unknown part anywhere)? */
 const known = (/** @type {any} */ v) => !isUnknown(v) && !isPlugin(v) && (Array.isArray(v) ? v.every(known) : plain(v) ? Object.values(v).every(known) : true)
 
-/** a value as the report shows it */
+/**
+ * a value as the report shows it
+ * @returns {any}
+ */
 function show(/** @type {any} */ v) {
   if (isUnknown(v)) return `‹${v[UNKNOWN]}›`
   if (isPlugin(v)) return `${v.name}(…)`
@@ -76,7 +79,7 @@ async function readConfig(code, file) {
   let exported = null
   for (const s of program.body) {
     if (s.type === 'ImportDeclaration')
-      for (const sp of s.specifiers) scope.set(sp.local.name, { import: s.source.value, name: sp.type === 'ImportDefaultSpecifier' ? 'default' : sp.type === 'ImportNamespaceSpecifier' ? '*' : (sp.imported.name ?? sp.imported.value) })
+      for (const sp of s.specifiers) scope.set(sp.local.name, { import: s.source.value, name: sp.type === 'ImportDefaultSpecifier' ? 'default' : sp.type === 'ImportNamespaceSpecifier' ? '*' : (/** @type {any} */ (sp.imported).name ?? /** @type {any} */ (sp.imported).value) })
     else if (s.type === 'VariableDeclaration') for (const d of s.declarations) d.init && bind(d.id, d.init)
     else if (s.type === 'FunctionDeclaration' && s.id) scope.set(s.id.name, { node: s })
     else if (s.type === 'ExportDefaultDeclaration') exported = s.declaration
@@ -281,7 +284,6 @@ function loadersOf(/** @type {any} */ rule) {
   return out.map((l) => ({ ...l, name: typeof l.name === 'string' ? l.name : String(show(l.name)) }))
 }
 
-const PROD = (/** @type {any} */ v) => (typeof v === 'string' ? v : isUnknown(v) ? v[UNKNOWN] : '')
 
 /**
  * Map a config. Returns the rows and the changes to write (nothing is written here).
@@ -387,7 +389,7 @@ function mapConfig(root, tool, config) {
     if (plain(o.exposes)) fed.exposes = Object.fromEntries(Object.entries(o.exposes).map(([k, v]) => [k, typeof v === 'string' ? v : (v?.import ?? show(v))]))
     const shared = Array.isArray(o.shared) ? o.shared : plain(o.shared) ? Object.keys(o.shared) : []
     // (qat and @qat/* are always shared singletons; React goes with the migration)
-    const kept = shared.filter((s) => typeof s === 'string' && !/^(react|react-dom|react\/jsx-runtime)$/.test(s))
+    const kept = shared.filter((/** @type {any} */ s) => typeof s === 'string' && !/^(react|react-dom|react\/jsx-runtime)$/.test(s))
     if (kept.length) fed.shared = kept
     out.federation = fed
     row({ section, value: o.name, becomes: 'qat.federate.js', status: notes.length ? 'manual' : 'mapped', ...(notes.length ? { note: notes.join('; ') } : {}) })
@@ -450,7 +452,7 @@ function mapConfig(root, tool, config) {
             else if (k === 'https' || k === 'server') x && x !== 'http' ? (out.dev.push('--https'), row({ section: `devServer.${k}`, value: show(x), becomes: '--https in the dev script', status: 'mapped' })) : row({ section: `devServer.${k}`, value: show(x), becomes: 'nothing', status: 'convention' })
             else if (['historyApiFallback', 'hot', 'liveReload', 'compress', 'open', 'client', 'host', 'allowedHosts', 'headers'].includes(k)) row({ section: `devServer.${k}`, value: show(x), becomes: k === 'historyApiFallback' ? 'nothing: qat dev serves index.html for any other path' : k === 'hot' || k === 'liveReload' ? 'nothing: qat dev has HMR' : 'nothing (qat dev)', status: 'convention' })
             else if (k === 'static' || k === 'contentBase') {
-              const dirs = [].concat(x).map((s) => (typeof s === 'string' ? s : s?.directory)).filter(Boolean)
+              const dirs = /** @type {any[]} */ ([]).concat(x).map((s) => (typeof s === 'string' ? s : s?.directory)).filter(Boolean)
               const pub = dirs.every((s) => rel(resolve(root, s)) === 'public')
               row({ section: `devServer.${k}`, value: show(x), becomes: pub ? 'nothing: public/ is served at the root' : 'manual', status: pub ? 'convention' : 'manual', ...(pub ? {} : { note: 'put those files in public/' }) })
             } else row({ section: `devServer.${k}`, value: show(x), becomes: 'manual', status: 'manual', note: `devServer.${k}: no qat dev equivalent` })
@@ -602,7 +604,7 @@ function mapConfig(root, tool, config) {
       case 'TerserPlugin':
       case 'CssMinimizerPlugin':
       case 'ReactRefreshWebpackPlugin':
-        return row({ section, becomes: { MiniCssExtractPlugin: 'nothing: compress extracts CSS per chunk', CleanWebpackPlugin: 'nothing: compress starts from an empty dist/', HotModuleReplacementPlugin: 'nothing: qat dev has HMR', ReactRefreshWebpackPlugin: 'nothing: qat dev has HMR (state kept)', WebpackManifestPlugin: 'nothing: dist/manifest.json', CompressionPlugin: 'nothing: qat preview and your server compress', TerserPlugin: 'nothing: compress minifies', CssMinimizerPlugin: 'nothing: Lightning CSS minifies' }[name] ?? 'nothing', status: 'convention' })
+        return row({ section, becomes: /** @type {Record<string, string>} */ ({ MiniCssExtractPlugin: 'nothing: compress extracts CSS per chunk', CleanWebpackPlugin: 'nothing: compress starts from an empty dist/', HotModuleReplacementPlugin: 'nothing: qat dev has HMR', ReactRefreshWebpackPlugin: 'nothing: qat dev has HMR (state kept)', WebpackManifestPlugin: 'nothing: dist/manifest.json', CompressionPlugin: 'nothing: qat preview and your server compress', TerserPlugin: 'nothing: compress minifies', CssMinimizerPlugin: 'nothing: Lightning CSS minifies' })[name] ?? 'nothing', status: 'convention' })
       case 'CopyWebpackPlugin':
       case 'CopyPlugin': {
         const pats = plain(opts) && Array.isArray(opts.patterns) ? opts.patterns : []
@@ -659,7 +661,8 @@ function craConfig(root) {
   const entry = ['src/index.tsx', 'src/index.ts', 'src/index.jsx', 'src/index.js'].find((f) => existsSync(join(root, f)))
   out.html.entry = entry ?? null
   out.html.template = existsSync(join(root, 'public/index.html')) ? 'public/index.html' : null
-  rows.push(entry && out.html.template ? { section: 'entry (src/index + public/index.html)', value: entry, becomes: 'index.html (its module script; %PUBLIC_URL% removed)', status: 'mapped' } : { section: 'entry', becomes: 'manual', status: 'manual', note: 'no src/index.* or public/index.html' })
+  // (after migrate's code step, index.html may be at the root already)
+  rows.push(entry && (out.html.template || existsSync(join(root, 'index.html'))) ? { section: 'entry (src/index + public/index.html)', value: entry, becomes: 'index.html (its module script; %PUBLIC_URL% removed)', status: 'mapped' } : { section: 'entry', becomes: 'manual', status: 'manual', note: 'no src/index.* or public/index.html' })
   const hp = typeof pkg.homepage === 'string' ? new URL(pkg.homepage, 'http://x').pathname : null
   if (hp && hp !== '/') out.qat.base = hp.endsWith('/') ? hp : hp + '/'
   rows.push({ section: 'output (build/, hashed names, homepage)', value: pkg.homepage ?? 'build/', becomes: `dist/ with hashed names${out.qat.base ? `; package.json#qat.base ${out.qat.base}` : ''}`, status: out.qat.base ? 'mapped' : 'convention' })
@@ -855,9 +858,7 @@ export async function migrateConfig(dir, { config, dry = false }) {
   // the old config goes only when every section mapped
   const removed = !!file && !manual.length
   if (removed && !dry) rmSync(/** @type {string} */ (file))
-  return {
-    $schema: SCHEMA,
-    version: 1,
+  return stamp('migrate-config', {
     tool,
     config: file ? posix(relative(root, file)) : 'react-scripts (built in)',
     sections: rows,
@@ -871,7 +872,7 @@ export async function migrateConfig(dir, { config, dry = false }) {
     rewritten,
     notes,
     dry,
-  }
+  })
 }
 
 /** the report as text */

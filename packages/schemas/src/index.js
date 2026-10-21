@@ -23,6 +23,7 @@ import explain1 from '../schemas/explain/v1.json' with { type: 'json' }
 import i18n1 from '../schemas/i18n/v1.json' with { type: 'json' }
 import manifest1 from '../schemas/manifest/v1.json' with { type: 'json' }
 import messages1 from '../schemas/messages/v1.json' with { type: 'json' }
+import migrateConfig1 from '../schemas/migrate-config/v1.json' with { type: 'json' }
 import proof1 from '../schemas/proof/v1.json' with { type: 'json' }
 import qat1 from '../schemas/qat/v1.json' with { type: 'json' }
 import report1 from '../schemas/report/v1.json' with { type: 'json' }
@@ -66,6 +67,7 @@ export const SCHEMAS = Object.freeze({
   audience: { 1: audience1 },
   i18n: { 1: i18n1 },
   messages: { 1: messages1 },
+  'migrate-config': { 1: migrateConfig1 },
 })
 
 /**
