@@ -12,16 +12,23 @@
     "includeInBuild": "dist"
   },
   "scripts": {
-    "build-prod": "qat compress && node relative-assets.mjs",
+    "build-prod": "qat compress",
     "dev": "qat dev"
+  },
+  "qat": {
+    "base": "./"
   },
   "license": "MIT",
   "dependencies": {
-    "qat": "file:vendor/qat-0.0.0.tgz"
+    "qat": "file:vendor/qat.tgz"
   },
   "devDependencies": {
-    "@qat/compiler": "file:vendor/qat-compiler-0.0.0.tgz",
-    "@qat/language": "file:vendor/qat-language-0.0.0.tgz",
-    "@qat/toolchain": "file:vendor/qat-toolchain-0.0.0.tgz"
+    "@qat/compiler": "file:vendor/qat-compiler.tgz",
+    "@qat/language": "file:vendor/qat-language.tgz",
+    "@qat/load": "file:vendor/qat-load.tgz",
+    "@qat/resume": "file:vendor/qat-resume.tgz",
+    "@qat/router": "file:vendor/qat-router.tgz",
+    "@qat/server": "file:vendor/qat-server.tgz",
+    "@qat/toolchain": "file:vendor/qat-toolchain.tgz"
   }
 }
