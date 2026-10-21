@@ -3,7 +3,6 @@
 // the content stays English.
 import { groups, pages } from '~docs'
 import routes from '../routes.js'
-import { rendered } from '../boot.js'
 import Search from '../components/search.qx'
 import { fmt, t } from '../i18n/index.js'
 import { LANGS, prefs } from '../stores/prefs.js'
@@ -19,8 +18,6 @@ const hrefOf = (slug: string): `/${string}` => (slug === 'README' ? '/' : `/${sl
 export default function Site() {
   let open = state(false)
   let path = derived(routes.route().url.pathname.replace(/(.)\/$/, '$1'))
-  // the app's first render is in: a prerendered copy of the page goes (boot.js)
-  mount(rendered)
   // the menu (narrow screens) closes when a link is followed
   watch(path, () => (open = false))
 

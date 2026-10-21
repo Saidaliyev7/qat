@@ -1,5 +1,4 @@
 import { effect, render } from 'qat'
-import { takeover } from './boot.js'
 import routes from './routes.js'
 import { prefs } from './stores/prefs.js'
 
@@ -11,5 +10,4 @@ effect(() => {
 })
 
 const app = document.getElementById('app')
-takeover(app)
 render(routes, app)

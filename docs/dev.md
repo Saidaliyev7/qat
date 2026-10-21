@@ -177,8 +177,7 @@ exec nginx -g 'daemon off;'
 (Values go into JSON as they are: one with `"`, `\` or `<` needs escaping, which the edge worker
 below does for you.)
 
-A deploy adapter ([server](server.md#deploying)) fills it itself. By hand, an edge worker
-(Cloudflare Workers, `HTMLRewriter`):
+An edge worker (Cloudflare Workers, `HTMLRewriter`):
 
 ```js
 export default {
