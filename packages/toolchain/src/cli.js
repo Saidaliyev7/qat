@@ -292,6 +292,8 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest) 
   const { loadEnv, writeEnvTypes } = await import('./env.js')
   const env = existsSync(join(dir, 'package.json')) ? loadEnv(dir, 'development', { command: 'serve' }) : undefined
   if (env) writeEnvTypes(dir, env)
+  // (and import.meta.glob from the files its patterns match now: glob.d.ts, when the app has one)
+  if (env) await (await import('./glob.js')).writeGlobTypes(dir)
   if (rest.includes('--no-types')) {
     /** @type {Record<string, any>} */
     const sources = {}

@@ -108,3 +108,17 @@ test('streamed data: the page arrives with the skeleton, the chunk fills the res
   await expect(page.locator('blockquote')).toHaveText('Simplicity is prerequisite for reliability.')
   expect(await page.evaluate(() => globalThis.__runs ?? 0)).toBe(0)
 })
+
+test('a worker on a server-rendered route: the server writes the page, the resumed page starts the worker', async ({ page }) => {
+  const html = await (await page.request.get('/worker')).text()
+  expect(html).toContain('adding 1…100 in a worker')
+  // the client chunk points at the worker's own hashed entry, listed in the manifest with its SRI hash
+  const manifest = await (await page.request.get('/manifest.json')).json()
+  const entry = manifest['src/workers/sum.ts']
+  expect(entry).toMatchObject({ worker: 'esm', file: expect.stringMatching(/^assets\/sum-[\w-]{8}\.js$/), integrity: expect.stringMatching(/^sha384-/) })
+  const workers = []
+  page.on('worker', (w) => workers.push(new URL(w.url()).pathname))
+  await page.goto('/worker')
+  await expect(page.locator('#sum')).toHaveText('1 + … + 100 = 5050')
+  expect(workers).toEqual(['/' + entry.file])
+})

@@ -13,6 +13,13 @@ import { TransformError, createTransformer, diskCache, envPrelude, isModule } fr
 import { matchRoute, moduleSet, preloadHTML } from './preload.js'
 import { createCompilePool } from './compile-pool.js'
 import { fileOfURL, urlPathOf } from './paths.js'
+import { matchesGlob, writeGlobTypes } from './glob.js'
+import { workerModule } from './workers.js'
+
+const debounce = (/** @type {() => void} */ fn, /** @type {number} */ ms) => {
+  /** @type {any} */ let t
+  return () => (clearTimeout(t), (t = setTimeout(fn, ms)))
+}
 
 /** @type {Record<string, string>} */
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ico': 'image/x-icon', '.txt': 'text/plain', '.map': 'application/json' }
@@ -90,12 +97,14 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
         const code = await tx.virtual(path.slice(5).replace(/^__x00__/, '\0') + url.search)
         return code == null ? notFound(res) : send200(res, '.js', code)
       }
-      if (path.startsWith('/@deps/')) return send200(res, '.js', readFileSync(join(root, 'node_modules/.qat/deps', path.slice(7))))
+      // (a worker's modules: `?worker`, bare specifiers resolved here — a worker has no import map)
+      const forWorker = url.searchParams.has('worker') ? (/** @type {string} */ c) => workerModule(c, map) : (/** @type {string} */ c) => c
+      if (path.startsWith('/@deps/')) return send200(res, '.js', forWorker(readFileSync(join(root, 'node_modules/.qat/deps', path.slice(7)), 'utf8')))
       if (path.startsWith('/@modules/')) {
         const f = moduleFile(pkgs, path)
         if (!f || !existsSync(f)) return notFound(res)
         // (process.env.NODE_ENV: packages written for bundlers read it; pre-bundled ones get it defined, these too)
-        return send200(res, extname(f), extname(f) === '.js' || extname(f) === '.mjs' ? envPrelude(readFileSync(f, 'utf8').replace(/\bprocess\.env\.NODE_ENV\b/g, '"development"'), env.client, env.runtime) : readFileSync(f))
+        return send200(res, extname(f), extname(f) === '.js' || extname(f) === '.mjs' ? forWorker(envPrelude(readFileSync(f, 'utf8').replace(/\bprocess\.env\.NODE_ENV\b/g, '"development"'), env.client, env.runtime)) : readFileSync(f))
       }
       // (null: the path leaves the project — `..`, or `%5C..` on Windows)
       let file = fileOfURL(root, path)
@@ -105,6 +114,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       if (!(existsSync(file) && statSync(file).isFile()) && pub && path !== '/' && path !== '/index.html' && existsSync(pub) && statSync(pub).isFile()) file = pub
       const isFile = existsSync(file) && statSync(file).isFile()
       if (url.searchParams.has('import') && isFile) return send200(res, '.js', hot.versioned(file, await importModule(file, path)))
+      if (isFile && isModule(file) && url.searchParams.has('worker')) return send200(res, '.js', workerModule((await tx.transform(file)).code, map), true)
       if (isFile && isModule(file)) {
         const { code } = await tx.transform(file)
         hot.record(file, code)
@@ -178,8 +188,14 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
     return `export default ${JSON.stringify(path)}\n`
   }
 
-  const watcher = watch(root, { recursive: true }, (_, name) => {
-    if (!name || /(^|[\\/])(node_modules|\.git|dist)([\\/]|$)/.test(name) || /routes\.d\.ts$|env\.d\.ts$/.test(name)) return
+  // import.meta.glob: glob.d.ts follows the app's patterns; a file added or removed re-runs the globs it matches
+  const globTypes = debounce(() => void writeGlobTypes(root).catch(() => {}), 50)
+  tx.onGlobs = globTypes
+  const watcher = watch(root, { recursive: true }, (event, name) => {
+    if (!name || /(^|[\\/])(node_modules|\.git|dist)([\\/]|$)/.test(name) || /routes\.d\.ts$|env\.d\.ts$|glob\.d\.ts$/.test(name)) return
+    if (event === 'rename')
+      for (const [f, { result }] of tx.cache)
+        if (result.globs?.length && f !== join(root, name) && matchesGlob(result.globs, f, root, join(root, name))) tx.invalidate(f), hot.change(f), globTypes()
     hot.change(join(root, name))
   })
 

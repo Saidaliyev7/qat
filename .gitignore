@@ -50,3 +50,7 @@ examples/ssr/test-results
 examples/ssr/.probe.mjs
 packages/server/test/.out
 examples/bundle-cases/test-results
+examples/build-targets/test-results
+examples/lib-elements/.out
+examples/lib-react/test-results
+examples/ssr/test-results
