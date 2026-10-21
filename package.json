@@ -118,6 +118,17 @@
       ]
     },
     {
+      "name": "@qat/router/speculate (speculative navigation; outside the first-party total, D165)",
+      "path": "packages/router/dist/min/speculate.js",
+      "import": "*",
+      "limit": "1.5 kB",
+      "gzip": true,
+      "ignore": [
+        "qat",
+        "qat/schedule"
+      ]
+    },
+    {
       "name": "@qat/federate",
       "path": "packages/federate/dist/min/index.js",
       "import": "*",
