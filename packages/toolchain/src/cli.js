@@ -86,7 +86,11 @@ const USAGE = `usage: qat <command>
           --write-package rewrites package.json from it (replaced packages out, Qat's in)
           --keep-unconverted   what still holds React stays React, mounted as islands: it runs today
           --ai                 each TODO:qat to the agent connected to qat mcp: a proposal as a diff,
-                               applied when you say yes (--yes: without asking), then qat check`
+                               applied when you say yes (--yes: without asking), then qat check
+  migrate <dir> --config <webpack.config.js | vite.config.* | react-scripts> [--dry] [--json]
+          the build config onto Qat's conventions (index.html, package.json#imports, .env, --proxy,
+          qat.federate.js, …): each section mapped or marked manual; the file is removed only when
+          every section mapped`
 
 /**
  * The options each command takes: those with a value, those without, and `--sourcemap` whose
@@ -103,7 +107,7 @@ const COMMANDS = {
   verify: { values: ['--key'], flags: [] },
   preview: { values: ['--out', '--port'], flags: [] },
   init: { values: ['--remote'], flags: ['--shell', '--agents'] },
-  migrate: { values: ['--to'], flags: ['--audit', '--json', '--dry', '--write-package', '--keep-unconverted', '--ai', '--yes'] },
+  migrate: { values: ['--to', '--config'], flags: ['--audit', '--json', '--dry', '--write-package', '--keep-unconverted', '--ai', '--yes'] },
   env: { values: ['--mode'], flags: ['--show', '--json', '--build'] },
   explain: { values: [], flags: ['--json'] },
   mcp: { values: [], flags: [] },
@@ -240,6 +244,18 @@ export async function main(args) {
     for (const f of written) console.log(f)
     console.log(`${written.length} declaration files`)
     return 0
+  }
+  if (cmd === 'migrate' && opt('--config')) {
+    // the build config (webpack, Vite, or CRA's: react-scripts) onto Qat's conventions
+    const { formatConfigReport, migrateConfig } = await import('./migrate-config.js')
+    try {
+      const r = await migrateConfig(dir, { config: /** @type {string} */ (opt('--config')), dry: a.flag('--dry') })
+      console.log(a.flag('--json') ? JSON.stringify(r, null, 2) : formatConfigReport(r))
+      return 0
+    } catch (e) {
+      console.error(/** @type {Error} */ (e).message)
+      return 1
+    }
   }
   if (cmd === 'migrate') {
     const { migrate } = await import('./migrate.js')

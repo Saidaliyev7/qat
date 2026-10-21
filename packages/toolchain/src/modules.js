@@ -100,7 +100,33 @@ export async function importMap(/** @type {string} */ root, pkgs = scanPackages(
     for (const [sub, file] of Object.entries(p.entries)) imports[sub === '.' ? p.name : p.name + sub.slice(1)] = `/@modules/${p.name}/${file.replace(/^\.\//, '')}`
     imports[p.name + '/'] = `/@modules/${p.name}/`
   }
+  Object.assign(imports, ownImports(root))
   return { imports }
+}
+
+/**
+ * The app's own aliases, `package.json#imports` (main spec §9: the one place for them), as import
+ * map entries: `"#x": "./src/x.js"` as it is, `"#x/*": "./src/x/*"` as the prefix `#x/`. (A
+ * pattern with text after its `*` has no import-map form; Rolldown resolves every form in compress.)
+ * @param {string} root
+ * @returns {Record<string, string>}
+ */
+export function ownImports(root) {
+  /** @type {Record<string, string>} */
+  const out = {}
+  let map
+  try {
+    map = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).imports
+  } catch {}
+  if (!map || typeof map !== 'object') return out
+  for (const [key, value] of Object.entries(map)) {
+    const t = target(value)
+    if (!key.startsWith('#') || typeof t !== 'string' || !t.startsWith('./')) continue
+    const url = '/' + t.slice(2)
+    if (!key.includes('*')) out[key] = url
+    else if (key.endsWith('/*') && url.endsWith('/*')) out[key.slice(0, -1)] = url.slice(0, -1)
+  }
+  return out
 }
 
 /** CommonJS packages → ESM, once per lockfile state: node_modules/.qat/deps/<name>.js (+ chunks) */
