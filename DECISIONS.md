@@ -1941,3 +1941,31 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     against Ajv.
   - **Open:** `qat migrate --json` and the MCP tool results are not versioned. External scripts
     reading `check --json` as an array break.
+- **D177 — Audience builds, locale-split messages and semantic shaking are compile-time
+  mechanisms (§6.2.1).** No runtime byte was added.
+  - **Compiler facts:** every compile returns `meta.facts`: third-party calls with their
+    constant arguments, `t()` keys, and links. What the reader cannot follow counts as a
+    whole-package use.
+  - **Audience:** `page(p, { audience: [...] })`; `qat compress --audience <name>` → `dist/<name>/`.
+    - Pages the audience lacks are cut from the route table before anything compiles, and a
+      layout goes when all its pages do. What only they reach is absent, not hidden (grep-proven,
+      runtime units included).
+    - `QX-AUDIENCE-LINK` reports a link from shipped code into a cut route; `qat check` reports it
+      per audience and `compress` fails on it. `QX-AUDIENCE-VALUE` reports a non-literal list.
+    - Each audience has its own SRI, CSP and audit files plus `audience.json`, which lists only a
+      count of the removed routes.
+    - An unknown `--audience` name is an error.
+  - **Locales:** by convention `locales/<locale>.json`, with no setting.
+    - Each chunk that asks for keys gets its own message file per locale, registered with its SRI
+      through `__qat_i18n`. A non-literal key gives that chunk the whole dictionary.
+    - `dist/i18n.json` maps routes × locales and lists missing keys (compile errors come with
+      `qat/i18n`, Phase 9). `negotiate()` reads `Accept-Language`.
+    - The test fixture: examples/bundle-cases.
+  - **Shaking:** only libraries with `qat.shake.json`. Its flags are replaced inside that library's
+    files only, and its call rules keep what the app's constant arguments need.
+    `dist/shake.json` explains each flag. A library without the file is untouched.
+  - **Open:**
+    - viewport preloading loads message files early (active locale only);
+    - `@qat/server` does not yet use `i18n.json`;
+    - `--pwa` does not precache message files;
+    - federation's shared packages are not shaken.
