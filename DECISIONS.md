@@ -1969,3 +1969,32 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - `@qat/server` does not yet use `i18n.json`;
     - `--pwa` does not precache message files;
     - federation's shared packages are not shaken.
+- **D178 — Speculative navigation is an opt-in entry the compiler imports (§6.2).**
+  - **Opt-in:** `page(p, { load, speculate: true })`; the `load` must be idempotent.
+  - **The router core pays 0 B** (2,878 → 2,877). For a table with `speculate: true`, the
+    compiler rewrites `router(table)` to `__qat_speculate(router, table)` from
+    `@qat/router/speculate` (1,444 B, outside the total, D165). Server builds never do this.
+  - **The detached build:** `hold(fn) → [result, commit]` in `qat/schedule` (+33 B to the qat
+    package, 6,489 of 6,500 B; 0 B in the core entry). Setup and bindings run at once; `mount` and
+    effects wait for `commit()`. Rejected: a holdable `mountScope`, which was +22 B in the core.
+  - **Using a held tree:** it is built under its layout's owner, so `inject` works, and used only
+    when the page, the layout instance and the data match at the click. The navigation adopts the
+    prefetch's `load`, so there is never a second load.
+  - **The rules:**
+    - at most 2 held trees, LRU;
+    - dropped after 30 s, when the layout unmounts, or on `saveData`, 2g, `deviceMemory` ≤ 1 GB or
+      critical CPU pressure;
+    - never for `defer`, guarded, `prefetch: false` or non-client routes, so it does not overlap
+      delta navigation;
+    - no events and no effects before the commit.
+  - **`<Head>`** picks its winners at mount (+4 B, 397/400), so a held page's title wins after
+    its commit.
+  - **Measured** (3,000-row page, preview build, median of 7): click → commit 16.5 ms speculated
+    vs 41.6 ms normal; click → paint 64.6 vs 85.4 ms. The commit itself takes about 1 ms vs
+    9–14 ms; the rest is the view transition's frame and the browser's paint.
+  - **Open:**
+    - a page whose layout is not on screen yet is not speculated (that needs the router's private
+      outlet);
+    - an `import()` of a loaded module costs about 15 ms on normal navigations (a router-core
+      cache would cost bytes);
+    - headroom is thin: the qat package has 11 B left, `@qat/head` 3 B.
