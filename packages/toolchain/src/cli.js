@@ -53,10 +53,14 @@ const USAGE = `usage: qat <command>
           --remote     a federation shell: load that remote from another URL (dev only)
           --shell      a federation remote: open that (production) shell with this remote from here
   compress [dir] [--out dist] [--mode production] [--sourcemap | --sourcemap hidden] [--analyze] [--full-core] [--pwa]
+           [--static [--site https://example.com]]
           the production build (Rolldown): route chunks, hashes, extracted CSS, a preload manifest;
           the runtime core keeps only the units the app uses (--analyze: which, and why;
           --full-core: all of them)
           --pwa        a route-aware service worker, an offline page and app.webmanifest
+          --static     prerender every static route (every server route under the static adapter)
+                       with its resume state, and sitemap.xml (--site, else package.json#qat.site);
+                       the deploy target is package.json#qat.adapter: node (default), edge, static
   preview [dir] [--port 4173]
           serve dist/ as it will be deployed
   explain <file> [component] [--json]
@@ -89,7 +93,7 @@ const COMMANDS = {
   dts: { values: ['--out'], flags: [] },
   lsp: { values: [], flags: ['--stdio', '--node-ipc', '--socket'] },
   dev: { values: ['--port', '--proxy', '--mode', '--remote', '--shell', '--token'], flags: ['--no-hmr', '--no-open', '--https', '--force'] },
-  compress: { values: ['--out', '--mode'], flags: ['--analyze', '--sourcemap', '--full-core', '--pwa'] },
+  compress: { values: ['--out', '--mode', '--site'], flags: ['--analyze', '--sourcemap', '--full-core', '--pwa', '--static'] },
   federate: { values: ['--out', '--mode'], flags: ['--analyze', '--full-core'] },
   preview: { values: ['--out', '--port'], flags: [] },
   init: { values: ['--remote'], flags: ['--shell', '--agents'] },
@@ -155,7 +159,7 @@ export async function main(args) {
   if (cmd === 'compress') {
     const { compress } = await import('./compress.js')
     const sm = a.flag('--sourcemap') ? (opt('--sourcemap') === 'hidden' ? 'hidden' : true) : false
-    await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core'), pwa: a.flag('--pwa') })
+    await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core'), pwa: a.flag('--pwa'), static: a.flag('--static'), site: opt('--site') ?? null })
     return 0
   }
   if (cmd === 'explain') {

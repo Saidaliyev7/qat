@@ -123,3 +123,10 @@ Adapter interface: `createHandler({ dir })` → `(request: Request) => Promise<R
 `serveStatic(dir)` → `(request) => Promise<Response | null>`; `@qat/server/node` turns it into an
 `http` server (`node dist/server/entry.mjs`). `qat compress` writes `dist/server/` next to the
 client build when any route is not `client`; `qat dev` serves every route client-side.
+
+Deploy adapters (`package.json#qat.adapter`, the toolchain's `src/adapters/`) wrap the same handler:
+`node` (the entry above), `edge` (`dist/_worker.js` and `dist/server/fetch.mjs`: one file each, no
+Node API, the shell, pages and `'static'` values bundled in) and `static` (no server: every route
+rendered to a file with `prerender: true`, which renders a non-client route complete, as a `'static'`
+one). Each sets the runtime env (`#qat-env`, `globalThis.__qat_env`) from its platform before the
+app's modules run.

@@ -49,3 +49,4 @@ packages/server/test/.out
 examples/ssr/test-results
 examples/ssr/.probe.mjs
 packages/server/test/.out
+examples/ssr/.out

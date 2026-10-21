@@ -38,6 +38,10 @@ export interface CompressOptions {
   analyze?: boolean
   /** a service worker (route-aware precache, offline page), app.webmanifest, offline.html */
   pwa?: boolean
+  /** `--static`: prerender every static route (every server route too under the static adapter) and write sitemap.xml */
+  static?: boolean
+  /** `--site`: the site's base URL for sitemap.xml (else package.json#qat.site) */
+  site?: string | null
   /** keep the whole runtime core (no core trimming) */
   fullCore?: boolean
   log?: Log
@@ -62,6 +66,13 @@ export interface CompressResult {
   pwa?: { precache: string[]; routes: number; bytes: number; gzip: number }
   /** core trimming: the units kept and removed, the delegated event types, what the app `uses`, the core's gzip size trimmed and full (`note`: why it was not trimmed) */
   core?: { units: string[]; removed: string[]; events: string[] | null; uses: string[]; gzip: number; full: number; note: string | null } | null
+  /** the deploy adapter (package.json#qat.adapter) and what it wrote: `--static`'s pages, the sitemap, the edge worker */
+  deploy?: {
+    adapter: 'node' | 'edge' | 'static'
+    static?: { pages: { path: string; file: string; status: number }[]; skipped: { pattern: string; why: string }[]; sitemap: string[] | null; shell: string | null }
+    sitemap?: string[]
+    edge?: { size: number; pages: string[] }
+  }
 }
 
 export interface PreviewOptions {

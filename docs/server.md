@@ -53,11 +53,20 @@ its interactive elements `aria-busy` meanwhile, with clicks and keys replayed wh
 
 ## Deploying
 
-`qat compress` writes `dist/server/entry.mjs` when a route is not `'client'`. It exports
-`handler`, a `(request: Request) => Promise<Response>` that also serves `dist/`:
+`package.json#qat.adapter` picks the target:
 
-```sh
-qat compress && node dist/server/entry.mjs   # PORT=3000
-```
+| `adapter` | `qat compress` writes |
+|---|---|
+| `node` (default) | `dist/server/entry.mjs` (`node` it; `PORT=3000`) |
+| `edge` | `dist/_worker.js` (Cloudflare), `dist/server/fetch.mjs` (`{ fetch }`) |
+| `static` | files only, `dist/<path>/index.html` |
 
-`qat preview` serves the same. `qat dev` renders every route in the browser.
+Each fills `#qat-env` ([dev](dev.md#env)): node from `process.env`, edge from `env`, static from
+the build's environment.
+
+`qat compress --static` renders every `'static'` route at build (under `static`, `'server'` ones
+too), with its resume state. A route with params is rendered per entry of
+`paths: () => [{ slug: 'a' }]`. With `package.json#qat.site` (or `--site`) it writes
+`sitemap.xml`: those paths, no guarded route, no `'*'`.
+
+`qat preview` serves each build as its target would. `qat dev` renders every route in the browser.
