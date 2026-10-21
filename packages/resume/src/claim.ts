@@ -113,7 +113,9 @@ function match(ref: N, srv: N, runs: Run[]): boolean {
   c != srv.getAttribute('class') && (c == null ? srv.removeAttribute('class') : srv.setAttribute('class', c))
   let s = srv.firstChild
   let prev: N = null
-  if (!ref.firstChild) return s && runs.push({ n: s, e: null }), true
+  // (a defined custom element's children are its own — a federation remote's widget renders them —
+  // and are never claimed: left as a run, they would hold up the runs after them)
+  if (!ref.firstChild) return s && !customElements.get(srv.localName) && runs.push({ n: s, e: null }), true
   for (let r = ref.firstChild; r; r = r.nextSibling) {
     if (isC(r)) {
       const from = s

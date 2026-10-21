@@ -1,5 +1,6 @@
 // Every route is rendered on the server (mode is written on each page: the table is read at build).
 import { layout, page, router } from '@qat/router'
+import { applications } from './applications.js'
 import { team, user, users } from './data.js'
 
 const size = (query) => ({ n: Math.min(Number(query.get('n') ?? 100), 10000) })
@@ -15,6 +16,9 @@ export default router({
   '/stream': page('./pages/stream.qx', { mode: 'server' }),
   // a worker started on resume: the client build gives it its own hashed entry
   '/worker': page('./pages/worker.qx', { mode: 'server' }),
+  // a progressive form: it works with JavaScript disabled (the server validates and handles it)
+  '/apply': page('./pages/apply.qx', { mode: 'server' }),
+  '/apply/done': page('./pages/applied.qx', { mode: 'server', load: ({ query }) => applications.get(query.get('id')) }),
   // delta navigation: between users (same page, other data), to a team (another layout), and a
   // page whose load fails on the server (no delta: the browser renders it as it always does)
   '/users': layout('./layouts/users.qx', {

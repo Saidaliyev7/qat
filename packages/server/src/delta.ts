@@ -20,7 +20,7 @@
  * route data) makes the response `private, no-store`; the per-signal cache is applied as on a full
  * render, so a `user` value never comes from a shared cache.
  */
-import { type Router, levelOf, pageOf, peek, resolve } from '@qat/router/server'
+import { type Router, levelOf, peek, resolve } from '@qat/router/server'
 import { context } from './context'
 import { COMMENT, ELEMENT, type SNode, serialize } from './dom'
 import { pass, renderApp, settledOf } from './render'
@@ -85,7 +85,7 @@ export async function deltaResponse(o: Options, request: Request, url: URL): Pro
   const mode = opts?.mode ?? o.mode ?? 'client'
   if (mode === 'client' || opts?.speculate || opts?.keep) return none()
   const res = await resolve(app, url, request.signal)
-  if (res.status !== 200 || res.location || pageOf(res) !== opts) return none()
+  if (res.status !== 200 || res.location) return none()
   await Promise.allSettled(res.data)
   const from = request.headers.get('x-qat-from')
   const at = from === null ? null : levelOf(app, new URL(from, url), res)
@@ -114,7 +114,7 @@ export async function deltaResponse(o: Options, request: Request, url: URL): Pro
   const body: Record<string, unknown> = { v: 1 }
   // route data, but what the client already has
   const have = new Map((request.headers.get('x-qat-have') ?? '').split(',').map((x) => x.split(':') as [string, string]))
-  const d: Record<number, unknown> = {}
+  const d: Record<string, unknown> = {}
   let shared = true
   res.levels.forEach((L, i) => {
     const s = res.settled[i]

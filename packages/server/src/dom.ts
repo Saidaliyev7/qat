@@ -419,6 +419,8 @@ export function serialize(node: SNode, raw = false): string {
     node._qe = end
     return s
   }
+  // (markup put in as it is: a federation remote's fragment)
+  if (node._html != null) return node._html
   switch (node.nodeType) {
     case TEXT:
       return raw ? node.data : (node._rt ? '<!--,-->' : '') + escText(node.data)

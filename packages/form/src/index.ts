@@ -64,6 +64,15 @@ type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
 const ATTRS = ['required', 'min', 'max', 'step', 'minLength', 'maxLength', 'pattern'] as const
 const FLAGS = ['valueMissing', 'typeMismatch', 'patternMismatch', 'tooLong', 'tooShort', 'rangeUnderflow', 'rangeOverflow', 'stepMismatch', 'badInput', 'customError'] as const
 
+/**
+ * Progressive forms (additions §6.2.0): `@qat/server/form` is told of each form a server pass
+ * creates — its schema, state and fields — so a submit without JavaScript is validated with the
+ * same schema and handled by the same `submit(handler)` on the server. Nothing runs in the browser.
+ */
+let server: ((...a: any[]) => void) | undefined
+/** (@qat/server/form) */
+export const serverForms = (fn: typeof server) => void (server = fn)
+
 export function form<S extends Schema>(schema: S, options: { initial?: Partial<Values<S>> } = {}): Form<S> {
   const names = Object.keys(schema)
   const initial = () => Object.fromEntries(names.map((k) => [k, options.initial?.[k] ?? schema[k].value ?? (schema[k].type === 'checkbox' ? false : schema[k].type === 'number' ? undefined : '')]))
@@ -106,7 +115,7 @@ export function form<S extends Schema>(schema: S, options: { initial?: Partial<V
       const rule = schema[name]
       els.set(name, el)
       const box = el.type === 'checkbox'
-      if (rule.type && el instanceof HTMLInputElement && !el.getAttribute('type')) el.type = rule.type
+      if (rule.type && el.localName == 'input' && !el.getAttribute('type')) (el as HTMLInputElement).type = rule.type
       el.name ||= name
       for (const a of ATTRS) {
         const v = rule[a]
@@ -119,6 +128,8 @@ export function form<S extends Schema>(schema: S, options: { initial?: Partial<V
         forced[name] = ''
       }
       const onBlur = () => (touched[name] = true)
+      // (resumed: what the user typed before the page resumed is kept)
+      if (box ? (el as HTMLInputElement).checked != (el as HTMLInputElement).defaultChecked : el.value != ((el as HTMLInputElement).defaultValue ?? el.value)) onInput()
       el.addEventListener(box || el.tagName === 'SELECT' ? 'change' : 'input', onInput)
       el.addEventListener('blur', onBlur)
       // values → element, and validity whenever any value changes (rules may compare fields)
@@ -136,7 +147,8 @@ export function form<S extends Schema>(schema: S, options: { initial?: Partial<V
         els.delete(name)
       })
     },
-    submit: (handler) => async (event) => {
+    // (the handler is kept for the server: it runs there when the form is posted without JavaScript)
+    submit: (handler) => (((self as any).qh = handler), async (event) => {
       event?.preventDefault()
       attempted.set(true)
       names.forEach(check)
@@ -148,7 +160,7 @@ export function form<S extends Schema>(schema: S, options: { initial?: Partial<V
       } finally {
         submitting.set(false)
       }
-    },
+    }),
     setError: (name, message) => void (forced[name] = message),
     reset() {
       Object.assign(values, initial())
@@ -156,5 +168,6 @@ export function form<S extends Schema>(schema: S, options: { initial?: Partial<V
       attempted.set(false)
     },
   }
+  server?.(self, schema, values, messages, forced, attempted, els)
   return self
 }

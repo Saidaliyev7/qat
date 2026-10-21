@@ -215,6 +215,65 @@ works like the React one: inputs are properties, outputs are `CustomEvent`s, a s
 as a prop is re-passed when it changes. The remote carries its own Angular (zoneless: about 37 kB
 gzip for one component).
 
+## Server rendering
+
+A shell that [renders on the server](server.md) can render its remotes' routes there too, and the
+browser resumes them like the shell's own: no node is rebuilt, and no load the server ran runs
+again. The remote declares a server entry; the shell says, per mount, how its server renders it:
+
+```js
+// payments/qat.federate.js
+export default {
+  name: 'payments',
+  exposes: { './routes': { client: './src/routes.js', server: './src/routes.js' } },
+}
+```
+
+```js
+// shell/src/routes.js
+export default router({
+  '/': layout('./layouts/shell.qx', {
+    '/': page('./pages/home.qx', { mode: 'server' }),
+    '/pay/**': remote('payments', './routes', { ssr: 'import' }),
+    '/account/**': remote('account', './routes', { ssr: 'fragment', timeout: 1000 }),
+    '/help/**': remote('help', './routes'),
+  }),
+})
+```
+
+- **`ssr: 'import'`: same process.** `qat federate payments` also writes the server entry as one
+  module (`server/routes-<hash>.mjs`, in `qat.json` as `exposes['./routes'].server`). Its `qat`
+  and `@qat/*` imports are bare. The shell's server fetches it once, binds those imports to its
+  own copies, and renders the remote's routes in its own pass, with its context (`provide`,
+  `ShellEnv`). A package of the shell that a remote's server entry imports is shared with
+  `share()` from `@qat/server/federate`; the server build shares the shell's `@qat/*`
+  dependencies.
+- **`ssr: 'fragment'`: the remote's own server, ESI-style.** The shell's pass writes
+  `<!--qat:remote:account-->` where the remote goes and asks the remote's server for that HTML:
+  `GET <remote>/__qat/fragment?expose=./routes&path=/7`. `qat federate` writes that server as
+  `dist/server/entry.mjs`; `node dist/server/entry.mjs` or `qat preview` runs it. The answer
+  (`{ $schema, version: 1, html, n, l, d, m, css }`) is the outlet's content, rendered with every
+  load settled, plus the remote's state. If it arrives within `timeout` (default 1000 ms), it
+  replaces the marker. Otherwise the marker stays, and the browser renders the remote: the client
+  path. The fragment is rendered without the shell around it, so only `ShellEnv` (sent along)
+  reaches it, not the shell's other context. A value that differs in the browser (the signed-in
+  user, say) updates just that node on resume.
+- **Without `ssr`**, the remote's routes are `'client'` routes: the shell's server sends the
+  shell, and the browser renders them, as before. A remote that is down, or whose server entry
+  fails to load, is rendered by the browser for that request; the next request tries again.
+
+**Resume.** A remote with a server entry is built resumable: its route numbers carry its name
+(`'payments:0'`, as HMR keys do), so its modules and route data sit in the page's state next to
+the shell's. Its component loads are positions in the one pass. When the browser will count them
+differently (a fragment, a remote it renders itself), the server shifts the positions after the
+remote, or leaves them to the browser. `@qat/resume` is shared like `qat`: list it in each
+party's dependencies. A shared `@qat/resume` does not stop the core from being trimmed.
+
+`examples/federation` mounts all three below `/ssr` (`e2e/ssr.spec.js`): payments imported, account
+as a fragment (its `/slow` page outlasts the timeout and falls back to the browser), and account
+again at `/ssr/me` without `ssr`. The React widget on `/ssr` is client-only by nature: the server
+writes its element, and React renders inside it.
+
 ## Developing a remote
 
 In dev every app is its own `qat dev`, and HMR crosses apps: the shell page's dev client listens to

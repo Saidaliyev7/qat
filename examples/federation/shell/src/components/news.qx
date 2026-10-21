@@ -1,0 +1,14 @@
+// A shell load rendered after a remote's content: on resume its value comes from the server's
+// state (`__newsRuns` stays unset in the browser), unless the browser rendered the remote itself.
+// (On resume the function runs once with an aborted signal, only to learn what it reads.)
+export default function News() {
+  let news = load(async ({ signal }) => {
+    if (!signal.aborted) (globalThis as any).__newsRuns = ((globalThis as any).__newsRuns ?? 0) + 1
+    return { text: 'Free delivery this week' }
+  })
+  return <footer class="news">{news.data?.text}</footer>
+}
+
+<style>
+.news { color: #555; font-size: 0.875rem; }
+</style>

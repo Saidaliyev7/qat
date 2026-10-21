@@ -5,8 +5,8 @@
  * `'client'` route, or the page rendered and streamed. Node, edge and static adapters wrap it.
  */
 import { component } from 'qat'
-import { type Router, pageOf, peek, resolve } from '@qat/router/server'
-import { context } from './context'
+import { type Router, modeOf, pageOf, peek, resolve } from '@qat/router/server'
+import { type Context, context, ext } from './context'
 import { type PageParts, dataChunk, page } from './document'
 import { headHTML, winners } from './head'
 import { appHTML, json, markRanges, pass, renderApp, settledOf, stateOf } from './render'
@@ -34,6 +34,11 @@ export interface HandlerOptions {
   pages?: Record<string, string>
   /** the longest the stream stays open for pending loads (ms; default 10 s) */
   timeout?: number
+  /**
+   * `<link rel=modulepreload>` for the route's modules (default true). A federated shell turns it
+   * off: its modules import bare names its import map, injected by the boot, resolves later.
+   */
+  preload?: boolean
 }
 
 const isRouter = (a: any): a is Router & { _t?: unknown } => typeof a === 'function' && 'pending' in a && 'navigate' in a
@@ -57,9 +62,20 @@ export function createHandler(o: HandlerOptions): Handler {
     if (isRouter(o.app) && (peek(o.app, url)?.mode ?? o.mode ?? 'client') === 'client') return html(o.template)
     const res = isRouter(o.app) ? await resolve(o.app, url, request.signal) : null
     if (res?.location) return new Response(null, { status: 302, headers: { location: res.location } })
-    const opts = res ? pageOf(res) : undefined
-    const mode: Mode = opts?.mode ?? o.mode ?? (res ? 'client' : 'server')
+    // (a page's own mode, else the nearest layout's: a federation remote mounted with `ssr`)
+    const mode: Mode = (res && modeOf(res)) ?? o.mode ?? (res ? 'client' : 'server')
     if (mode === 'client') return html(o.template)
+    // a form posted without JavaScript (@qat/server/form): validated, handled, redirected or re-rendered
+    if (request.method === 'POST' && ext.post)
+      return ext.post(
+        request,
+        url,
+        async (sub) => {
+          const r = await renderPage(o, request, url, res, mode, root, sub)
+          return html(r.stream, sub ? 422 : r.status)
+        },
+        (ctx) => ((ctx.route = res), (ctx.mode = mode), renderApp(ctx, viewOf(o.app))),
+      )
     if (mode === 'static' && done.has(url.pathname)) return html(done.get(url.pathname)!, res?.status)
     const r = await renderPage(o, request, url, res, mode, root)
     if (mode !== 'static') return html(r.stream, r.status)
@@ -70,12 +86,14 @@ export function createHandler(o: HandlerOptions): Handler {
 }
 
 /** render one request: the page as a stream (the first chunk at once, then each pending load) */
-export async function renderPage(o: HandlerOptions, request: Request | undefined, url: URL, res: Awaited<ReturnType<typeof resolve>> | null, mode: Mode, root = 'app') {
+const viewOf = (app: HandlerOptions['app']) => (isRouter(app) ? (app as unknown as () => any) : () => component(app as any, {}))
+
+export async function renderPage(o: HandlerOptions, request: Request | undefined, url: URL, res: Awaited<ReturnType<typeof resolve>> | null, mode: Mode, root = 'app', sub?: Context['sub']) {
   const ctx = context(url, request)
   ctx.route = res
   ctx.mode = mode
-  const app = o.app
-  const view = isRouter(app) ? (app as unknown as () => any) : () => component(app as any, {})
+  ctx.sub = sub
+  const view = viewOf(o.app)
   let el = await renderApp(ctx, view)
   // static: every load settled first (the page is complete once and for all; a load revealed by
   // another's data is waited for in the next pass)
@@ -88,17 +106,23 @@ export async function renderPage(o: HandlerOptions, request: Request | undefined
   }
   const opts = res ? pageOf(res) : undefined
   if (opts?.resume?.length || mode === 'island') markRanges(ctx, el, { resume: opts?.resume, island: mode === 'island' })
-  const modules: [number, string][] = []
+  ext.done?.(ctx)
+  // (federation: the remotes' fragments, or their positions left to the browser)
+  await ext.remotes?.(ctx)
+  const modules: [number | string, string][] = []
   const css: string[] = []
   const preload = new Set<string>()
   for (const L of res?.levels ?? []) {
-    const m = L.n !== undefined && o.modules?.[L.n]
+    // (a federation remote's route: its module from its qat.json)
+    const m = L.n !== undefined && ((o.modules as any)?.[L.n] ?? ext.module?.(L.n))
     if (!m) continue
     modules.push([L.n!, m.file])
     css.push(...(m.css ?? []))
-    for (const f of [m.file, ...(m.imports ?? [])]) preload.add(f)
+    if (o.preload !== false) for (const f of [m.file, ...(m.imports ?? [])]) preload.add(f)
   }
   const state = stateOf(ctx, modules, res)
+  // (federation: the remotes' state joins the page's, their stylesheets its <head>)
+  ext.state?.(ctx, state, css)
   const parts: PageParts = {
     app: appHTML(el),
     root,
@@ -111,7 +135,7 @@ export async function renderPage(o: HandlerOptions, request: Request | undefined
   ctx.dispose?.()
   const [first, last] = page(o.template, parts)
   const enc = new TextEncoder()
-  const late = ctx.loads.map((r, id) => [r, id] as const).filter(([r]) => r.late)
+  const late = ctx.loads.map((r, n) => [r, ctx.ids ? ctx.ids(n) : n] as const).filter(([r, id]) => r.late && id !== null)
   const deferred = (res?.info ?? []).map((d, i) => [d, i] as const).filter(([d, i]) => d.n !== undefined && d.load && (d.defer || !res!.settled[i]))
   const stream = new ReadableStream<Uint8Array>({
     start(c) {
@@ -129,7 +153,7 @@ export async function renderPage(o: HandlerOptions, request: Request | undefined
       const sent = () => --open || close()
       if (!open) return close()
       // each settles into a data chunk, in completion order
-      for (const [r, id] of late) r.p!.then(() => 0, () => 0).then(() => closed || (c.enqueue(enc.encode(dataChunk(id, json(settledOf(r))))), sent()))
+      for (const [r, id] of late) r.p!.then(() => 0, () => 0).then(() => closed || (c.enqueue(enc.encode(dataChunk(id!, json(settledOf(r))))), sent()))
       for (const [d, i] of deferred)
         res!.data[i]!.then(
           (v) => [v],

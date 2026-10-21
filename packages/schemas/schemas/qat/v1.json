@@ -4,19 +4,74 @@
   "title": "qat.json (federation manifest)",
   "description": "What a federated party publishes: its exposes (built URLs, relative to this file), the shared packages it built once and their versions, the runtime units it uses, and what it expects from a shell. Written by `qat federate` (and `qat compress` with a qat.federate.js); served in dev form by `qat dev`. Read by the @qat/federate boot and by a shell's build. May be signed (`qat federate --sign`).",
   "type": "object",
-  "required": ["$schema", "version", "name", "exposes", "shared"],
+  "required": [
+    "$schema",
+    "version",
+    "name",
+    "exposes",
+    "shared"
+  ],
   "properties": {
-    "$schema": { "const": "https://qat.dev/schema/qat/v1.json" },
-    "version": { "const": 1 },
-    "name": { "type": "string", "minLength": 1 },
-    "framework": { "enum": ["qat", "react", "angular", "vue"] },
+    "$schema": {
+      "const": "https://qat.dev/schema/qat/v1.json"
+    },
+    "version": {
+      "const": 1
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "framework": {
+      "enum": [
+        "qat",
+        "react",
+        "angular",
+        "vue"
+      ]
+    },
     "exposes": {
       "type": "object",
-      "propertyNames": { "pattern": "^\\./" },
+      "propertyNames": {
+        "pattern": "^\\./"
+      },
       "additionalProperties": {
         "anyOf": [
-          { "type": "string" },
-          { "type": "object", "required": ["file"], "properties": { "file": { "type": "string" } } }
+          {
+            "type": "string"
+          },
+          {
+            "type": "object",
+            "required": [
+              "file"
+            ],
+            "properties": {
+              "file": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "client"
+            ],
+            "description": "an expose with a server entry (federation in SSR, D182): the client chunk, the server module shells import, the remote server's fragment endpoint, and the module map of its routes",
+            "properties": {
+              "client": {
+                "type": "string"
+              },
+              "server": {
+                "type": "string"
+              },
+              "fragment": {
+                "type": "string"
+              },
+              "modules": {
+                "type": "object"
+              }
+            }
+          }
         ]
       }
     },
@@ -24,33 +79,88 @@
       "type": "object",
       "additionalProperties": {
         "type": "object",
-        "required": ["version", "imports"],
+        "required": [
+          "version",
+          "imports"
+        ],
         "properties": {
-          "version": { "type": "string" },
-          "imports": { "type": "object", "additionalProperties": { "type": "string" } },
-          "singleton": { "type": "boolean" },
-          "trimmed": { "type": "array", "items": { "type": "string" } },
-          "events": { "type": "array", "items": { "type": "string" } }
+          "version": {
+            "type": "string"
+          },
+          "imports": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "singleton": {
+            "type": "boolean"
+          },
+          "trimmed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
         }
       }
     },
-    "uses": { "type": "array", "items": { "type": "string" } },
-    "env": { "type": "array", "items": { "type": "string" } },
-    "dev": { "const": true },
-    "hmr": { "type": "string" },
-    "imports": { "type": "object", "additionalProperties": { "type": "string" } },
-    "signature": { "$ref": "#/$defs/signature" }
+    "uses": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "env": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "dev": {
+      "const": true
+    },
+    "hmr": {
+      "type": "string"
+    },
+    "imports": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "signature": {
+      "$ref": "#/$defs/signature"
+    }
   },
   "$defs": {
     "signature": {
       "description": "ed25519 over the canonical JSON of this file without `signature` (keys sorted, no whitespace): see @qat/toolchain's sign.js",
       "type": "object",
-      "required": ["alg", "key", "value"],
+      "required": [
+        "alg",
+        "key",
+        "value"
+      ],
       "additionalProperties": false,
       "properties": {
-        "alg": { "const": "ed25519" },
-        "key": { "type": "string", "description": "the public key, raw 32 bytes, base64url" },
-        "value": { "type": "string", "description": "the signature, 64 bytes, base64url" }
+        "alg": {
+          "const": "ed25519"
+        },
+        "key": {
+          "type": "string",
+          "description": "the public key, raw 32 bytes, base64url"
+        },
+        "value": {
+          "type": "string",
+          "description": "the signature, 64 bytes, base64url"
+        }
       }
     }
   }

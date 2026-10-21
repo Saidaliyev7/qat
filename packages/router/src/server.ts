@@ -33,8 +33,8 @@ export interface Level {
   data: unknown
   /** a catch level: its props */
   err?: { error: unknown; retry: () => void }
-  /** the module's loader number (`__qat_route(n, …)` in a resumable build) */
-  n?: number
+  /** the module's loader number (`__qat_route(n, …)` in a resumable build; a remote's: `'payments:0'`) */
+  n?: number | string
 }
 
 /** what a request resolves to */
@@ -47,7 +47,7 @@ export interface Resolution {
   /** the matched chain */
   chain: Def[]
   /** per level of the chain: its module's loader number, whether it has a load, whether it defers */
-  info: { n?: number; load: boolean; defer: boolean }[]
+  info: { n?: number | string; load: boolean; defer: boolean }[]
   /** the route data of the chain, per level: a promise */
   data: (Promise<unknown> | undefined)[]
   /** what each level's load settled to: [value] or [undefined, error] (undefined: still pending) */
@@ -88,7 +88,14 @@ export function query<T extends string | number>(name: string, fallback: T): Sig
   return s
 }
 
-export const navigate = (): Promise<void> => Promise.resolve()
+/**
+ * Nothing to do while rendering; a form's submit handler run on the server (a progressive form
+ * posted without JavaScript, `@qat/server/form`) navigates by redirecting: the hook says where.
+ */
+let went: ((to: string) => void) | undefined
+export const navigate = (to?: string): Promise<void> => (to && went?.(to), Promise.resolve())
+/** (@qat/server/form) where `navigate(to)` reports, while a handler runs on the server */
+export const navigateHook = (fn: typeof went) => void (went = fn)
 
 const modOf = async (l: Loader) => {
   const m: any = await l()
@@ -166,7 +173,7 @@ export async function resolve(routes: Router, url: URL, signal: AbortSignal = ne
   let comps: Comp[] | undefined
   const data: Promise<unknown>[] = []
   const settled: Resolution['settled'] = []
-  const num = (l: unknown) => (l as any)?.qn as number | undefined
+  const num = (l: unknown) => (l as any)?.qn as number | string | undefined
   const info = chain.map((d) => ({ n: num(d._c), load: !!d._o.load, defer: !!d._o.defer }))
   try {
     for (const d of chain) if (d._g && !(await d._g[0]())) throw redirect(d._g[1])
@@ -174,8 +181,16 @@ export async function resolve(routes: Router, url: URL, signal: AbortSignal = ne
     if (d?._k && typeof d._k == 'function') {
       const prefix = m!._path.slice(0, -3)
       const routesList = r._r!
-      routesList.splice(routesList.indexOf(m!), 1, ...flatten((d._k = (await (d._k as any)()).default as Table), prefix, chain))
-      return resolve(routes, url, signal, missing)
+      const k = d._k
+      const mod = await k()
+      routesList.splice(routesList.indexOf(m!), 1, ...flatten((d._k = mod.default as Table), prefix, chain))
+      try {
+        return await resolve(routes, url, signal, missing)
+      } finally {
+        // (a stand-in for this request only, `{ default, once: true }`: a federation remote that
+        // could not be loaded is tried again on the next request)
+        if ((mod as any).once) (d._k = k), (r._r = undefined)
+      }
     }
     const mods = Promise.all(chain.map((d) => modOf(d._c as Loader)))
     chain.forEach((d, i) => (data[i] = (async () => d._o.load?.({ params: p, query: url.searchParams, signal, parent: () => data[i - 1] }))()))
@@ -217,12 +232,18 @@ export function levelOf(routes: Router, from: URL, res: Resolution): { k: number
   return null
 }
 
-/** the options of the page `url` matches, without running anything (its mode decides whether to) */
+/**
+ * The options of the page `url` matches, without running anything (its mode decides whether to).
+ * A page without a `mode` takes its nearest layout's (a federation remote's, mounted with `ssr`),
+ * also while that layout's table is not loaded yet.
+ */
 export function peek(routes: Router, url: URL): PageOptions | undefined {
-  const [m] = match(routes as ServerRouter, url)
-  const d = m?._chain[m._chain.length - 1]
-  return d && !d._k ? d._o : undefined
+  const chain = match(routes as ServerRouter, url)[0]?._chain ?? []
+  const d = chain[chain.length - 1]
+  const mode = modeIn(chain)
+  return d && (d._k ? { mode } : { ...d._o, mode: d._o.mode ?? mode })
 }
+const modeIn = (chain: Def[]) => chain.findLast((x) => x?._o?.mode)?._o.mode
 
 /** Render `fn` with `res` as the current route (the view shows its levels). */
 export function serve<T>(res: Resolution, fn: () => T): T {
@@ -237,3 +258,5 @@ export function serve<T>(res: Resolution, fn: () => T): T {
 
 /** the page level (the last) of a resolution: its options (`mode`, `resume`, …) */
 export const pageOf = (res: Resolution): PageOptions | undefined => res.levels[res.levels.length - 1]?.def._o
+/** the mode a resolution renders in: its page's, else its nearest layout's (a federation remote mounted with `ssr`) */
+export const modeOf = (res: Resolution): PageOptions['mode'] => pageOf(res)?.mode ?? modeIn(res.chain)
