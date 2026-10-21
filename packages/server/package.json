@@ -14,7 +14,9 @@
     "./src/element.ts",
     "./src/render.ts",
     "./dist/form.js",
-    "./src/form.ts"
+    "./src/form.ts",
+    "./dist/federate.js",
+    "./src/federate.ts"
   ],
   "exports": {
     ".": {
@@ -44,6 +46,10 @@
     "./form": {
       "types": "./dist/form.d.ts",
       "default": "./dist/form.js"
+    },
+    "./federate": {
+      "types": "./dist/federate.d.ts",
+      "default": "./dist/federate.js"
     }
   },
   "files": [

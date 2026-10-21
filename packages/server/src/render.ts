@@ -72,6 +72,7 @@ export function pass(ctx: Context, app: () => Content): SNode {
   setCurrent(ctx)
   ctx.n = 0
   ctx.forms = []
+  ctx.remotes = []
   ctx.head = []
   ctx.instances = []
   ctx.stack = []
@@ -190,7 +191,7 @@ export const settledOf = (r: LoadRecord) => (r.done![1] !== undefined ? [null, e
  * What the browser resumes with (DESIGN.md §5): `l` the settled loads by id, `p` the pending ones
  * (their data is streamed), `d` the route data by level loader, `m` the chain's modules.
  */
-export function stateOf(ctx: Context, modules: [number, string][], res: Resolution | null) {
+export function stateOf(ctx: Context, modules: [number | string, string][], res: Resolution | null) {
   const l: Record<number, unknown> = {}
   const p: number[] = []
   ctx.loads.forEach((r, id) => {
@@ -198,8 +199,8 @@ export function stateOf(ctx: Context, modules: [number, string][], res: Resoluti
     if (r.done) l[id] = settledOf(r)
     else if (r.p) p.push(id), (r.late = true)
   })
-  const d: Record<number, unknown> = {}
-  const late: number[] = []
+  const d: Record<number | string, unknown> = {}
+  const late: (number | string)[] = []
   res?.info.forEach((def, i) => {
     const n = def.n
     const r = res.settled[i]

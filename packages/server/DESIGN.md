@@ -145,3 +145,31 @@ the browser; nothing runs there) with its schema, state and field elements, and 
      the answer is a 303 to the page without `qat-form` (POST/redirect/GET).
   3. Invalid: the page is rendered again (422), the form starting with the posted values, the
      messages and `attempted` set, so `f.errors` renders as after a submit in the browser.
+
+## 8. Federation (`@qat/server/federate`)
+
+A server build resolves `@qat/federate` here. `remote(name, path, { ssr, timeout })` is a layout
+with `mode: 'server'` (with `ssr`) or `'client'` (without), so `peek` and `modeOf` decide from the
+mount when the remote's pages set no mode.
+
+- **`'import'`:** the remote's server entry (one module, its `qat`/`@qat/*` imports bare) is
+  fetched once per URL and imported from a `data:` URL. Each bare import is rewritten to a
+  `data:` module re-exporting this server's instance from a registry
+  (`globalThis[Symbol.for('qat.server-shared')]`): one runtime, one renderer, one pass. The
+  remote's `modules` (loader number → client chunk, from its qat.json) feed the page's `m`, CSS
+  and (when not federated) preloads, through `ext.module`. If the entry fails to load, the
+  router's `{ default, once }` stand-in serves this request and the table is tried again on the
+  next one.
+- **`'fragment'`:** the stand-in table renders a `Marker`: the comment `qat:remote:<name>`, its
+  load position `at = ctx.n`, and a request to the remote's `fragmentHandler`. That handler renders
+  `router({ '/': layout(Outlet, table) })` with every load settled and returns the outlet's
+  children plus `n` (its loads) and its `l`, `d` and `m`. Once the pass is over
+  (`ext.remotes`): a fragment that came in time becomes the marker's markup (`SNode._html`);
+  load ids `≥ at` move by `n`, the fragment's ids become `at + i`, and its state is merged
+  (`ext.state`). A late or failed remote keeps its marker, and every id `≥ at` is left to the
+  browser (dropped from `l` and `p`, not streamed), since the browser will create the remote's
+  loads first.
+- **Client side:** `@qat/federate`'s outlet is a template, so a server-rendered outlet is claimed.
+  A resumable `routes.js` gives `remote()` the route wrapper (`__qat_route`) as its fourth
+  argument, so resume's first pass waits for the remote's table as for a page module. The remote's
+  own build numbers its routes `'<name>:<n>'`.
