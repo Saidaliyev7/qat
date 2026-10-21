@@ -11,6 +11,13 @@ describe('plan', () => {
     expect(map.imports).toEqual({ 'pay/routes': 'https://pay.example/v2/assets/routes-1.js' })
   })
 
+  it('qat.json v1 ($schema, version, a signature) and the unversioned v0 give the same map', () => {
+    const shared = { qat: qat('1.2.0', 'shared') }
+    const v0 = plan({ name: 'shell', shared: {}, url: 'https://shop.example/' }, { pay: remote('pay', 'https://pay.example', shared) })
+    const v1 = plan({ name: 'shell', shared: {}, url: 'https://shop.example/' }, { pay: remote('pay', 'https://pay.example', shared, { $schema: 'https://qat.dev/schema/qat/v1.json', version: 1, signature: { alg: 'ed25519', key: 'k', value: 'v' } }) })
+    expect(v1).toEqual(v0)
+  })
+
   it('qat is a singleton: same major → the highest version, loaded once for everyone', () => {
     const map = plan({ name: 'shell', shared: { qat: qat('1.3.0', '/s') }, url: 'https://shop.example/' }, {
       a: remote('a', 'https://a.example', { qat: qat('1.2.0', 'shared') }),

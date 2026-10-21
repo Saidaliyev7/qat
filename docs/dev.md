@@ -222,7 +222,9 @@ qat check --json
 ```
 
 `qat check` reports the compiler's diagnostics (syntax, macros, lints, styles) and TypeScript's, at
-`.qx` locations; `--json` prints `{ file, line, col, code, message, fix? }` for tools and agents.
+`.qx` locations; `--json` prints `{ $schema, version, diagnostics: [{ file, line, col, code,
+severity, message, fix? }] }` for tools and agents (every JSON file and output Qat writes carries
+`$schema` and `version`: see [compress.md](compress.md#machine-readable-files)).
 TypeScript is whichever the project installs:
 
 | Project's TypeScript | `qat check`, `qat dts` | `.qx` in the editor | `.ts`/`.tsx` importing `.qx` |

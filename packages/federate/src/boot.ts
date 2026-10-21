@@ -32,8 +32,17 @@ export interface Expose {
   events?: string[]
 }
 
-/** `qat.json`, written by `qat federate` */
+/**
+ * `qat.json`, written by `qat federate`. The boot reads v1 (with `$schema` and `version`) and the
+ * unversioned v0 alike: it uses only the fields below and ignores the rest (@qat/schemas `qat`).
+ */
 export interface Manifest {
+  /** `https://qat.dev/schema/qat/v1.json` (absent in v0) */
+  $schema?: string
+  /** the format's version, 1 (absent in v0) */
+  version?: number
+  /** `qat federate --sign`: ed25519 over the rest (the boot does not check it; `qat verify` does) */
+  signature?: { alg: 'ed25519'; key: string; value: string }
   name: string
   framework?: 'qat' | 'react' | 'angular' | 'vue'
   /** './routes' → its built file (relative to the manifest) */

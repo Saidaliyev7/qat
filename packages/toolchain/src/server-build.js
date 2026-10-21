@@ -9,6 +9,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
+import { stamp } from '@qat/schemas'
 
 export const MODES = ['client', 'server', 'static', 'island']
 
@@ -97,7 +98,8 @@ export const handler = createHandler({
   template: read('index.html'),
   modules: meta.modules,
   mode: process.env.QAT_MODE || meta.mode,
-  cache: existsSync(dist + 'server/cache.json') ? JSON.parse(read('server/cache.json')) : undefined,
+  // (cache.json v1 holds the values under entries; v0, unversioned, was the map itself)
+  cache: existsSync(dist + 'server/cache.json') ? ((c) => (c.version ? c.entries : c))(JSON.parse(read('server/cache.json'))) : undefined,
   pages: Object.fromEntries((meta.pages ?? []).map((p) => [p, read(page(p))])),
   assets: serveStatic(dist),
 })
@@ -134,7 +136,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const mode = defaultMode()
   const statics = tables.flatMap((t) => (/** @type {any} */ (t).routes ?? [])).filter((/** @type {any} */ r) => (r.mode ?? mode) === 'static' && !r.params.length && r.path !== '*')
   const meta = { modules, mode, pages: /** @type {string[]} */ ([]) }
-  writeFileSync(join(serverDir, 'routes.json'), JSON.stringify(meta, null, 2))
+  writeFileSync(join(serverDir, 'routes.json'), JSON.stringify(stamp('routes', meta), null, 2))
   if (statics.length || mode === 'static') {
     const mod = await import(pathToFileURL(join(serverDir, 'entry.mjs')).href + '?build=' + Date.now())
     for (const r of statics) {
@@ -145,8 +147,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       writeFileSync(file, await res.text())
       meta.pages.push(r.path)
     }
-    writeFileSync(join(serverDir, 'cache.json'), JSON.stringify(mod.dumpCache()))
-    writeFileSync(join(serverDir, 'routes.json'), JSON.stringify(meta, null, 2))
+    writeFileSync(join(serverDir, 'cache.json'), JSON.stringify(stamp('cache', mod.dumpCache())))
+    writeFileSync(join(serverDir, 'routes.json'), JSON.stringify(stamp('routes', meta), null, 2))
   }
   o.log?.(`  server: dist/server/entry.mjs (${Object.keys(modules).length} route modules${meta.pages.length ? `, ${meta.pages.length} static pages` : ''}; default mode ${mode})`)
   return { modules, pages: meta.pages }

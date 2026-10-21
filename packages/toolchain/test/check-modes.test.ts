@@ -96,7 +96,7 @@ describe('qat check --json: render modes', () => {
   it('--no-types: each boundary rule once, at its place, with its fix-it, and exit 1', () => {
     const r = run('check', dir, '--no-types', '--json')
     expect(r.code).toBe(1)
-    const ds = JSON.parse(r.out)
+    const ds = JSON.parse(r.out).diagnostics
     expect(ds.map(line)).toEqual(EXPECTED)
     const by = (code: string) => ds.find((d: any) => d.code === code)
     expect(by('QX-SERVER-DOM').fix.edits[0].text).toBe("mount(() => {\n  document.title = 'Home'\n})")
@@ -110,13 +110,13 @@ describe('qat check --json: render modes', () => {
   it('with TypeScript: the same compiler diagnostics', () => {
     const r = run('check', dir, '--json')
     expect(r.code).toBe(1)
-    expect(JSON.parse(r.out).filter((d: any) => d.code.startsWith('QX-')).map(line)).toEqual(EXPECTED)
+    expect(JSON.parse(r.out).diagnostics.filter((d: any) => d.code.startsWith('QX-')).map(line)).toEqual(EXPECTED)
   }, 30_000)
 
   it('package.json#qat.lint and qat-ignore suppress them', () => {
     write({ 'package.json': JSON.stringify({ name: 'modes-app', private: true, type: 'module', qat: { lint: { 'server-dom': 'off', 'cache-leak': 'warn' } } }) })
     write({ 'src/stores/cart.js': `import { store } from '@qat/store'\n// qat-ignore QX-SERVER-GLOBAL — one process per user (a desktop app)\nexport const cart = store({ state: { count: 0 } })\n` })
-    const ds = JSON.parse(run('check', dir, '--no-types', '--json').out)
+    const ds = JSON.parse(run('check', dir, '--no-types', '--json').out).diagnostics
     expect(ds.map(line)).toEqual([
       'src/pages/deals.qx:3:91 QX-CACHE-LEAK warning',
       'src/pages/home.qx:5:44 QX-ENV-PRIVATE error',

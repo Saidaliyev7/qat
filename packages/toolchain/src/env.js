@@ -10,6 +10,7 @@
 // bootstrap below), so one build is promoted through staging and production unchanged.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { stamp } from '@qat/schemas'
 
 /** parse KEY=VALUE lines (comments, `export`, quotes) */
 export function parseEnv(/** @type {string} */ text) {
@@ -79,7 +80,7 @@ export function envManifest(/** @type {import('./types').Env} */ env) {
   const out = {}
   for (const [k, v] of Object.entries(env.client)) out[k] = { source: env.sources[k] ?? 'qat', value: v }
   for (const k of env.runtime) out[k] = { source: 'runtime' }
-  return out
+  return stamp('env', out)
 }
 
 /** what `<script type="application/json" id="qat-env">` holds: JSON, safe inside a <script> */
@@ -122,7 +123,7 @@ export function printEnv(root, { mode = 'development', build = false, show = fal
     ...env.runtime.map((k) => ({ name: k, value: 'runtime', source: env.sources[k], public: true, note: 'supplied at deploy time (#qat-env)' })),
     ...env.names.private.map((k) => ({ name: k, value: show ? env.all[k] : '••••••', source: env.sources[k], public: false, note: 'not public: never reaches the browser' })),
   ]
-  if (json) return log(JSON.stringify(rows, null, 2))
+  if (json) return log(JSON.stringify(stamp('variables', rows), null, 2))
   log(`qat env — mode ${mode} (${build ? 'qat compress' : 'qat dev'}); precedence: ${[...envFiles(mode)].reverse().join(' > ')} > process env (QAT_PUBLIC_*)`)
   const w = Math.max(...rows.map((r) => r.name.length))
   const vw = Math.max(...rows.map((r) => r.value.length), 5)
