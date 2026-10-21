@@ -2,10 +2,11 @@
 declare const routes: import('@qat/router').Router
 export default routes
 /** the table's paths (a link may add a query or a fragment: `/long#part`) */
-type RoutePath = `/` | `/pay` | `/pay/${string}` | `/account` | `/account/${string}`
+type RoutePath = `/` | `/ssr` | `/pay` | `/pay/${string}` | `/account` | `/account/${string}` | `/ssr/pay` | `/ssr/pay/${string}` | `/ssr/account` | `/ssr/account/${string}` | `/ssr/me` | `/ssr/me/${string}`
 /** typed links: `to.users.detail({ id })` */
 export declare const to: {
   "home": () => `/`
+  "ssrHome": () => `/ssr`
 }
 declare global {
   /** the app's internal links: `<a href>` takes one of these (or an external / hash / query URL) */
