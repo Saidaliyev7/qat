@@ -65,9 +65,12 @@ export async function regression(o) {
     plan: o.plan,
     facts: o.facts,
     units: o.cat ? (findings) => [...decide(o.cat, findings).kept.keys()].sort() : null,
+    known: o.known,
+    unitsKey: o.cat ? o.cat.version : 'none',
   })
   const report = stamp('report', body)
-  const text = JSON.stringify(report, null, 2) + '\n'
+  // (one line: on a large app the report is megabytes, and its readers are programs and `qat compare`)
+  const text = JSON.stringify(report) + '\n'
   writeFileSync(join(o.outDir, 'report.json'), text)
   try {
     mkdirSync(o.cacheDir, { recursive: true })
@@ -84,7 +87,7 @@ export async function regression(o) {
 }
 
 /** dist/proof.json, the last file written (signed with `--sign <key>`) */
-export function writeProof(/** @type {string} */ outDir, /** @type {{ root: string, sign?: string | null, known?: { get(k: string): any, set(k: string, v: any): any } }} */ o) {
+export function writeProof(/** @type {string} */ outDir, /** @type {{ root: string, sign?: string | null, known?: { get(k: string): any, set(k: string, v: any): any }, digests?: Map<string, string> }} */ o) {
   const proof = makeProof(outDir, o)
   writeFileSync(join(outDir, 'proof.json'), JSON.stringify(proof, null, 2) + '\n')
   return proof

@@ -63,6 +63,8 @@ function dependencyOf(/** @type {string} */ root) {
  *   plan: import('./plan.js').Plan | null,
  *   facts: Map<string, import('./incremental.js').Facts>,
  *   units: ((findings: any[]) => string[]) | null,
+ *   known?: { get(k: string): any, set(k: string, v: any): any },
+ *   unitsKey?: string,
  * }} o
  */
 export function makeReport(o) {
@@ -86,13 +88,20 @@ export function makeReport(o) {
   // (what each chunk holds, once: a route is the union of its chunks)
   /** @type {Map<string, { units: Set<string>, deps: Set<string>, i18n: Set<string>, env: Set<string> }>} */ const per = new Map()
   for (const c of o.chunks) {
-    const facts = c.moduleIds.map((id) => o.facts.get(id)).filter(Boolean)
-    per.set(c.fileName, {
-      units: new Set(o.units ? o.units(facts.flatMap((f) => /** @type {any} */ (f).findings)) : []),
-      deps: new Set(/** @type {string[]} */ (c.moduleIds.map(dep).filter(Boolean))),
-      i18n: new Set(facts.flatMap((f) => /** @type {any} */ (f).i18n)),
-      env: new Set(facts.flatMap((f) => /** @type {any} */ (f).env)),
-    })
+    // (remembered by file name, which carries the chunk's content hash)
+    const key = 'chunk-facts:' + c.fileName + ':' + (o.unitsKey ?? !!o.units)
+    let v = o.known?.get(key)
+    if (!v) {
+      const facts = c.moduleIds.map((id) => o.facts.get(id)).filter(Boolean)
+      v = {
+        units: o.units ? o.units(facts.flatMap((f) => /** @type {any} */ (f).findings)) : [],
+        deps: [...new Set(/** @type {string[]} */ (c.moduleIds.map(dep).filter(Boolean)))],
+        i18n: [...new Set(facts.flatMap((f) => /** @type {any} */ (f).i18n))],
+        env: [...new Set(facts.flatMap((f) => /** @type {any} */ (f).env))],
+      }
+      o.known?.set(key, v)
+    }
+    per.set(c.fileName, { units: new Set(v.units), deps: new Set(v.deps), i18n: new Set(v.i18n), env: new Set(v.env) })
   }
   const union = (/** @type {string[]} */ files, /** @type {'units' | 'deps' | 'i18n' | 'env'} */ k) => {
     const out = new Set()

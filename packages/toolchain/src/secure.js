@@ -128,16 +128,24 @@ export function cspOf(html, { remotes = [] } = {}) {
 export function auditOf(chunks, root) {
   /** @type {Map<string, { name: string, version: string, license: string | null, chunks: Set<string>, modules: number }>} */
   const found = new Map()
+  const realRoot = realpathSync(root)
+  /** @type {Map<string, any>} folder → the package.json above it (read once per folder) */
+  const above = new Map()
+  const packageAbove = (/** @type {string} */ dir) => {
+    if (above.has(dir)) return above.get(dir)
+    let d = dir
+    while (d !== dirname(d) && !existsSync(join(d, 'package.json'))) d = dirname(d)
+    const v = d === root || d === realRoot || !existsSync(join(d, 'package.json')) ? null : JSON.parse(readFileSync(join(d, 'package.json'), 'utf8'))
+    above.set(dir, v)
+    return v
+  }
   for (const c of chunks)
     for (const id of c.moduleIds) {
       const file = id.split('?')[0].replace(/^\0/, '')
       if (!existsSync(file)) continue
       // the nearest package.json above the module (node_modules or a workspace package)
-      let d = dirname(realpathSync(file))
-      while (d !== dirname(d) && !existsSync(join(d, 'package.json'))) d = dirname(d)
-      if (d === root || !existsSync(join(d, 'package.json'))) continue
-      const pkg = JSON.parse(readFileSync(join(d, 'package.json'), 'utf8'))
-      if (!pkg.name || d === realpathSync(root)) continue
+      const pkg = packageAbove(dirname(realpathSync(file)))
+      if (!pkg?.name) continue
       const key = pkg.name + '@' + pkg.version
       const row = found.get(key) ?? { name: pkg.name, version: pkg.version, license: typeof pkg.license === 'string' ? pkg.license : (pkg.license?.type ?? null), chunks: new Set(), modules: 0 }
       row.chunks.add(c.fileName)

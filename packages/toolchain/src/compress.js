@@ -144,8 +144,9 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
 
   const preprocessStyle = (/** @type {string} */ code, /** @type {string} */ file) => preprocess(code, file, { root, build: true, plugins: user })
 
-  // (dist/ is updated in place: unchanged files stay, what this build does not produce goes)
-  const files = outputs(outDir, { clean: !useCache })
+  // (dist/ is updated in place, --no-cache too: a file already there with the same bytes stays,
+  // what this build does not produce goes)
+  const files = outputs(outDir)
   const { rolldown } = await import('rolldown')
   // build-time values inlined; runtime ones (and the whole object) read from the page (#qat-env)
   /** @type {Record<string, string>} */
@@ -177,7 +178,8 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   // the last build's trim, when nothing says it cannot hold: the scan pass is skipped, and the
   // build below checks it against this build's findings (a mismatch builds again)
   const reuse = cat && units && !fed && inc.cache.trim?.version === cat.version ? inc.cache.trim : null
-  if (cat && units && !reuse) {
+  const probed = !!(cat && units && !reuse)
+  if (probed && cat && units) {
     const probe = await rolldown(options([units.resolve, qat, facts]))
     await probe.generate({ format: 'esm' })
     await probe.close()
@@ -202,7 +204,8 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   const build = async (/** @type {Record<string, string>} */ flags) => {
     chunkCSS.clear()
     routeTables.length = 0
-    const bundle = await rolldown(options([...(units ? [units.resolve] : []), qat, facts, chunker.plugin], flags))
+    // (the facts were read by the scan pass when there was one: the build reads them only without it)
+    const bundle = await rolldown(options([...(units ? [units.resolve] : []), qat, ...(probed ? [] : [facts]), chunker.plugin], flags))
     const output = await bundle.generate({
       format: 'esm',
       minify: true,
@@ -226,7 +229,8 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   const unplanned = chunker.state.plan ? verify(chunker.state.plan, result.output.filter((o) => o.type === 'chunk')) : []
   if (unplanned.length) log?.(`qat compress: Rolldown's chunks differ from the plan (bundle/plan.js):\n  ${unplanned.join('\n  ')}`)
   const importMap = addressed ? address(result.output).imports : null
-  writeBundle(files, join(outDir, 'assets'), result.output)
+  /** @type {Map<string, string>} sha256 of what was written, for proof.json */ const digests = new Map()
+  await writeBundle(files, join(outDir, 'assets'), result.output, digests)
 
   /** @type {{ fileName: string, name: string, code: string, imports: string[], dynamicImports: string[], moduleIds: string[], facadeModuleId: string | null, isEntry: boolean }[]} */
   const chunks = result.output.filter((o) => o.type === 'chunk')
@@ -355,7 +359,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   })
   // what this build did not write is removed; the cache keeps what it used; the proof comes last
   files.prune()
-  const proof = writeProof(outDir, { root, sign, known: inc.cache.gzip })
+  const proof = writeProof(outDir, { root, sign, known: inc.cache.gzip, digests })
   inc.cache.save()
   const ms = performance.now() - t0
   log?.(`qat compress → ${relative(root, outDir) || '.'}/ in ${(ms / 1000).toFixed(2)} s: ${chunks.length} chunks, initial JS ${(report.initial / 1000).toFixed(2)} kB gzip${core ? `, core ${(core.gzip / 1000).toFixed(2)} kB of ${(core.full / 1000).toFixed(2)} kB` : ''}`)

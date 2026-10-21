@@ -1,0 +1,71 @@
+{
+  "toolchain": "/Users/saidaliyev/Desktop/qat/.claude/worktrees/agent-ae64660c07b5b6987/packages/toolchain/bin/qat.js",
+  "runs": 5,
+  "invalidation": [
+    {
+      "scenario": "leaf component",
+      "file": "src/components/c299.qx",
+      "totalJS": 1370790,
+      "chunks": 1106,
+      "changedFiles": 1,
+      "redownload": 1449,
+      "percent": 0.11,
+      "indexHtml": 81283
+    },
+    {
+      "scenario": "shared component (the header, c0)",
+      "file": "src/components/c0.qx",
+      "totalJS": 1370788,
+      "chunks": 1106,
+      "changedFiles": 1,
+      "redownload": 1636,
+      "percent": 0.12,
+      "indexHtml": 81287
+    },
+    {
+      "scenario": "store",
+      "file": "src/stores/session.js",
+      "totalJS": 1370785,
+      "chunks": 1106,
+      "changedFiles": 1,
+      "redownload": 1633,
+      "percent": 0.12,
+      "indexHtml": 81286
+    }
+  ],
+  "incremental": {
+    "clean": {
+      "ms": 4770,
+      "wall": 4840,
+      "all": [
+        5080,
+        4770,
+        4970,
+        4740,
+        4770
+      ]
+    },
+    "noChange": {
+      "ms": 710,
+      "wall": 780,
+      "all": [
+        710,
+        700,
+        720,
+        750,
+        700
+      ]
+    },
+    "oneFile": {
+      "ms": 800,
+      "wall": 876,
+      "all": [
+        870,
+        820,
+        760,
+        800,
+        770
+      ]
+    }
+  }
+}

@@ -60,12 +60,18 @@ function git(/** @type {string} */ root, /** @type {string[]} */ args) {
 /**
  * The proof of `outDir` (written by compress as its last file).
  * @param {string} outDir
- * @param {{ root: string, sign?: string | null, known?: { get(k: string): any, set(k: string, v: any): any } }} o
- *   `known`: digests of content-addressed files from earlier builds, by name
+ * @param {{ root: string, sign?: string | null, known?: { get(k: string): any, set(k: string, v: any): any }, digests?: Map<string, string> }} o
+ *   `known`: digests of content-addressed files from earlier builds, by name; `digests`: of the
+ *   files this build wrote, by path
  */
-export function makeProof(outDir, { root, sign: key = null, known }) {
+export function makeProof(outDir, { root, sign: key = null, known, digests }) {
   /** @type {Record<string, string>} */ const files = {}
   for (const f of listFiles(outDir)) {
+    const d = digests?.get(f)
+    if (d) {
+      files[f] = d
+      continue
+    }
     // (a file whose name carries its content's hash: its digest is remembered by name)
     const named = known && /-[\w-]{8}\.(js|css)$/.test(f) ? 'sha:' + f : null
     files[f] = (named && known?.get(named)) || digest(readFileSync(join(outDir, f)))

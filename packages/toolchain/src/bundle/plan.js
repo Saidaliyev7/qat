@@ -54,15 +54,29 @@ export function plan(list, { small = SMALL, label = defaultLabel } = {}) {
   // the route set of each module: the roots whose static closure holds it (as root indices,
   // ascending: roots are walked in order)
   /** @type {Map<string, number[]>} */ const reach = new Map(mods.map((m) => [m.id, []]))
-  roots.forEach((r, ri) => {
-    const stack = [r]
+  // (each module's static closure once — a thousand pages share the header's — then each root's)
+  /** @type {Map<string, string[]>} */ const closureOf = new Map()
+  const closure = (/** @type {string} */ start) => {
+    const hit = closureOf.get(start)
+    if (hit) return hit
+    const seen = new Set()
+    const stack = [start]
     while (stack.length) {
       const id = /** @type {string} */ (stack.pop())
-      const s = /** @type {number[]} */ (reach.get(id))
-      if (s[s.length - 1] === ri) continue
-      s.push(ri)
-      for (const n of out.get(id) ?? []) stack.push(n)
+      if (seen.has(id)) continue
+      seen.add(id)
+      const done = id !== start && closureOf.get(id)
+      if (done) for (const x of done) seen.add(x)
+      else for (const n of out.get(id) ?? []) stack.push(n)
     }
+    const list = [...seen]
+    closureOf.set(start, list)
+    return list
+  }
+  // (deepest first, so a module's closure is ready when its importers need it)
+  for (const id of cycles(mods.map((m) => m.id), out).flat()) closure(id)
+  roots.forEach((r, ri) => {
+    for (const id of closure(r)) /** @type {number[]} */ (reach.get(id)).push(ri)
   })
   // which entries can reach each split point (by any import): one that only entry E reaches loads after E
   /** @type {Map<string, Set<number>>} */ const entriesOf = new Map(splits.map((s) => [s, new Set()]))

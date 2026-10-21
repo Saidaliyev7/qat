@@ -8,6 +8,10 @@ measurements the owner's Phase 5 targets name. Results and the decision they led
 node generate.js            # → app/ (deterministic; --routes, --components)
 node measure.js --label x   # dev cold start, HMR leaf/shared, compress, check → results/x.json
 node vscode.mjs             # LSP completion latency in a real VS Code on a 2,000-line .qx
+node compress.mjs --label x # compress (Phase 7b): re-download after an edit (leaf, shared, store),
+                            # incremental timings (clean, no change, one file) → results/x.json
+                            # (--qat <bin/qat.js>: another toolchain, for "before" numbers)
+node route-sets.mjs         # after `qat compress app`: sampled routes against the network in Chrome
 ```
 
 `results/phase-*.json` are kept; other results are ignored.

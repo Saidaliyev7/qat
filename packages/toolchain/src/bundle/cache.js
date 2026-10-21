@@ -62,10 +62,12 @@ export function openCache(root, { read = true } = {}) {
   let hits = 0
   let misses = 0
   let changed = !read
+  // (with --no-cache, what this build itself stores is still found: its scan pass and its build share it)
+  /** @type {Set<string>} */ const fresh = new Set()
   /** a small map, trimmed to what this build used */
   const table = (/** @type {'sizes' | 'css' | 'core' | 'gzip'} */ name) => ({
-    get: (/** @type {string} */ k) => (read && k in state[name] ? (used[name].add(k), state[name][k]) : undefined),
-    set: (/** @type {string} */ k, /** @type {any} */ v) => (used[name].add(k), (changed = true), (state[name][k] = v)),
+    get: (/** @type {string} */ k) => ((read || fresh.has(name + k)) && k in state[name] ? (used[name].add(k), state[name][k]) : undefined),
+    set: (/** @type {string} */ k, /** @type {any} */ v) => (used[name].add(k), fresh.add(name + k), (changed = true), (state[name][k] = v)),
   })
   return {
     dir,
@@ -74,7 +76,7 @@ export function openCache(root, { read = true } = {}) {
     key: (/** @type {any[]} */ ...parts) => sha(fp + '\0' + parts.map((p) => (typeof p === 'string' ? p : JSON.stringify(p))).join('\0')),
     /** a stored value, or undefined */
     get(/** @type {string} */ key) {
-      const e = read ? entries.get(key) : undefined
+      const e = read || fresh.has(key) ? entries.get(key) : undefined
       if (!e) return (misses++, undefined)
       hits++
       if (e[0] !== gen) (e[0] = gen), (changed = true)
@@ -82,6 +84,7 @@ export function openCache(root, { read = true } = {}) {
     },
     set(/** @type {string} */ key, /** @type {any} */ value) {
       entries.set(key, [gen, value])
+      fresh.add(key)
       changed = true
     },
     sizes: table('sizes'),

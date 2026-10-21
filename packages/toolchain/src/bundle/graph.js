@@ -85,7 +85,8 @@ export function sizer(/** @type {Map<string, number>} */ cache = new Map()) {
     try {
       let js = code
       if (/\.(m|c)?tsx?$/.test(id.split('?')[0])) js = utils.transformSync(id.split('?')[0], code).code
-      n = utils.minifySync('m.js', js, { compress: true, mangle: true }).code.length
+      // (the async minify runs on Rolldown's threads: a build's modules are measured in parallel)
+      n = (await utils.minify('m.js', js, { compress: true, mangle: true })).code.length
     } catch {
       n = code.length
     }
@@ -111,12 +112,12 @@ export function chunking({ root, sizes = new Map(), small, label, cache }) {
     async buildEnd(/** @type {any} */ error) {
       if (error) return
       /** @type {import('./plan.js').PlanModule[]} */ const modules = []
-      for (const id of [...this.getModuleIds()].sort()) {
-        const info = this.getModuleInfo(id)
-        if (!info || info.isExternal || id.startsWith('\0')) continue
+      const infos = [...this.getModuleIds()].sort().map((id) => /** @type {[string, any]} */ ([id, this.getModuleInfo(id)])).filter(([id, info]) => info && !info.isExternal && !id.startsWith('\0'))
+      const sizes = await Promise.all(infos.map(([id, info]) => (info.code == null ? 0 : size(id, info.code))))
+      for (const [i, [id, info]] of infos.entries()) {
         modules.push({
           id,
-          size: info.code == null ? 0 : await size(id, info.code),
+          size: sizes[i],
           imports: info.importedIds.filter((/** @type {string} */ i) => !i.startsWith('\0')),
           dynamicImports: info.dynamicallyImportedIds.filter((/** @type {string} */ i) => !i.startsWith('\0')),
           entry: info.isEntry,
