@@ -1,0 +1,21 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qat.dev/schema/env/v1.json",
+  "title": "env.json (the browser's variables)",
+  "description": "Every variable the browser sees, keyed by name: a build-time one with its value and where it came from, a runtime one (`PUBLIC_X=runtime`) as `{ source: 'runtime' }` for deploy tooling to fill into #qat-env. Written by `qat compress` into dist/.",
+  "type": "object",
+  "required": ["$schema", "version"],
+  "properties": {
+    "$schema": { "const": "https://qat.dev/schema/env/v1.json" },
+    "version": { "const": 1 }
+  },
+  "propertyNames": { "pattern": "^(\\$schema|version|[A-Za-z_][A-Za-z0-9_]*)$" },
+  "additionalProperties": {
+    "type": "object",
+    "required": ["source"],
+    "properties": {
+      "source": { "type": "string" },
+      "value": { "type": ["string", "boolean", "number"] }
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qat.dev/schema/routes/v1.json",
+  "title": "server/routes.json (the server build's route modules)",
+  "description": "Route-loader number → the client module of that route, what it imports, its stylesheets; the default render mode; the 'static' paths prerendered at build (D171). Written by `qat compress` into dist/server/ and read by dist/server/entry.mjs.",
+  "type": "object",
+  "required": ["$schema", "version", "modules", "mode", "pages"],
+  "properties": {
+    "$schema": { "const": "https://qat.dev/schema/routes/v1.json" },
+    "version": { "const": 1 },
+    "modules": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[0-9]+$" },
+      "additionalProperties": {
+        "type": "object",
+        "required": ["file", "imports", "css"],
+        "properties": {
+          "file": { "type": "string" },
+          "imports": { "type": "array", "items": { "type": "string" } },
+          "css": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "mode": { "enum": ["client", "server", "static", "island"] },
+    "pages": { "type": "array", "items": { "type": "string", "pattern": "^/" } }
+  }
+}

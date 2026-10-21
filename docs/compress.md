@@ -185,3 +185,36 @@ and CORS headers (a federation remote's files load from other origins).
 
 `qat federate` is `qat compress` for an app with `qat.federate.js`: exposes as entries, the shared
 packages built once, and `qat.json` — see [federation](federation.md).
+
+## Machine-readable files
+
+Every JSON file and `--json` output Qat writes starts with its schema and version:
+
+```json
+{ "$schema": "https://qat.dev/schema/csp/v1.json", "version": 1, "policy": "default-src 'self'; …" }
+```
+
+| File or output | Written by | Schema |
+|---|---|---|
+| `qat.json` | `qat federate`, `qat dev` | `qat` |
+| `dist/env.json`, `csp.json`, `audit.json`, `core.json`, `manifest.json` | `qat compress` | `env`, `csp`, `audit`, `core`, `manifest` |
+| `dist/report.json`, `dist/proof.json` | `qat compress` | `report`, `proof` |
+| `dist/server/routes.json`, `dist/server/cache.json` | `qat compress` (server routes) | `routes`, `cache` |
+| `qat check --json`, `check --unused --json`, `explain --json`, `env --json` | the CLI | `check`, `unused`, `explain`, `variables` |
+| the `@qat/vitals` beacon | the browser | `vitals` (versioned by its `v`) |
+
+The schemas ship in `@qat/schemas` (`@qat/schemas/schemas/<name>/v<n>.json`). Read a file through
+`readManifest`: it takes any version ever written, including the unversioned files from before
+schemas (v0), and returns the current shape, validated. A file from a newer Qat is refused.
+
+```js
+import { readManifest, validate } from '@qat/schemas'
+
+const remote = readManifest(await (await fetch('https://pay.example/qat.json')).json(), 'qat')
+validate(JSON.parse(readFileSync('dist/csp.json', 'utf8'))) // [] when valid
+```
+
+`qat.json` and `proof.json` may be signed (ed25519): `qat federate --sign key.pem` adds a
+`signature` over the file's canonical JSON. `qat verify dist/qat.json --key public.pem` checks
+the schema and that signature. Make a key with `openssl genpkey -algorithm ed25519 -out key.pem`
+and its public half with `openssl pkey -in key.pem -pubout -out public.pem`.

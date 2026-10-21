@@ -268,13 +268,15 @@ try {
   }
   // (a plain .ts module: a .qx file may not import secondary entry points, D21)
   const typesFile = join(app, 'src/release-types.ts')
-  /** `qat check --json` → [exit code, diagnostics] */
+  /** `qat check --json` → [exit code, diagnostics] (v1: `{ $schema, version, diagnostics }`; v0 was the array) */
+  const diagnosticsOf = (/** @type {any} */ j) => (Array.isArray(j) ? j : j.diagnostics)
   const checkJSON = () => {
     try {
-      return [0, JSON.parse(run('npx', ['qat', 'check', '--json'], app) || '[]')]
+      return [0, diagnosticsOf(JSON.parse(run('npx', ['qat', 'check', '--json'], app) || '[]'))]
     } catch (e) {
       const text = String(/** @type {Error} */ (e).message)
-      return [1, JSON.parse(text.slice(text.indexOf('['), text.lastIndexOf(']') + 1) || '[]')]
+      const at = text.indexOf('{\n  "$schema"')
+      return [1, diagnosticsOf(JSON.parse((at >= 0 ? text.slice(at, text.lastIndexOf('}') + 1) : text.slice(text.indexOf('['), text.lastIndexOf(']') + 1)) || '[]'))]
     }
   }
   writeFileSync(typesFile, Object.entries(entries).map(([s, names], i) => `import { ${names.map((n) => `${n} as _${i}_${n}`).join(', ')} } from '${s}'\nvoid [${names.map((n) => `_${i}_${n}`).join(', ')}]\n`).join(''))

@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qat.dev/schema/explain/v1.json",
+  "title": "qat explain --json",
+  "description": "A file's components and their reactive graph: each state, derived, load and prop, and what reads it. v0 was the `components` array itself.",
+  "type": "object",
+  "required": ["$schema", "version", "components"],
+  "properties": {
+    "$schema": { "const": "https://qat.dev/schema/explain/v1.json" },
+    "version": { "const": 1 },
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "line", "reactive"],
+        "properties": {
+          "name": { "type": "string" },
+          "line": { "type": "integer" },
+          "reactive": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["readers"],
+              "properties": { "readers": { "type": "array", "items": { "type": "object", "required": ["kind"], "properties": { "kind": { "type": "string" } } } } }
+            }
+          }
+        }
+      }
+    }
+  }
+}

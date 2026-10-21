@@ -40,7 +40,9 @@ function check(/** @type {string} */ dir) {
     out = /** @type {any} */ (e).stdout
     if (!out) throw e
   }
-  return JSON.parse(out.slice(out.indexOf('[')))
+  // (v1: `{ $schema, version, diagnostics }`; v0 was the array)
+  const json = JSON.parse(out.includes('"$schema"') ? out.slice(out.indexOf('{')) : out.slice(out.indexOf('[')))
+  return (Array.isArray(json) ? json : json.diagnostics)
     .map((/** @type {any} */ d) => `${d.file}:${d.line}:${d.col} ${d.code}`)
     .sort()
 }

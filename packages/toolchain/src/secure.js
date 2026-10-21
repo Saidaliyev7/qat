@@ -8,6 +8,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
+import { stamp } from '@qat/schemas'
 
 export const NONCE = '__QAT_CSP_NONCE__'
 const digest = (/** @type {string} */ alg, /** @type {string | Buffer} */ data) => `${alg}-${createHash(alg).update(data).digest('base64')}`
@@ -100,13 +101,13 @@ export function cspOf(html, { remotes = [] } = {}) {
       .join('; ')
   const hashed = directives(scripts, styles)
   const nonced = directives([`'nonce-${NONCE}'`], [`'nonce-${NONCE}'`])
-  return {
+  return stamp('csp', {
     policy: policy(hashed),
     directives: hashed,
     inline: items,
     nonce: { placeholder: NONCE, policy: policy(nonced), how: `replace ${NONCE} in index.html and in this policy with a fresh random value for each response` },
     note: 'Add the origins of your API to connect-src, and of images and fonts you load from elsewhere to img-src / font-src.',
-  }
+  })
 }
 
 /**
@@ -133,7 +134,7 @@ export function auditOf(chunks, root) {
       row.modules++
       found.set(key, row)
     }
-  return {
+  return stamp('audit', {
     packages: [...found.values()].sort((a, b) => a.name.localeCompare(b.name)).map((r) => ({ ...r, chunks: [...r.chunks].sort() })),
-  }
+  })
 }

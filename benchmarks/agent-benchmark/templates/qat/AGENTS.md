@@ -71,7 +71,7 @@ nodes that read a value, never by re-running the component. Do not write React h
 
 ## Check your work
 
-Run `qat check --json` after every edit. It prints `[{ file, line, col, code, severity, message, fix? }]`:
+Run `qat check --json` after every edit. It prints `{ $schema, version, diagnostics: [{ file, line, col, code, severity, message, fix? }] }`:
 compiler and TypeScript diagnostics at `.qx` locations, each `fix` an edit you can apply. Fix
 every error before you finish. `qat explain <file>` shows what each reactive value updates.
 With MCP: `qat mcp` offers the same as tools (check, compile, explain, docs_search).

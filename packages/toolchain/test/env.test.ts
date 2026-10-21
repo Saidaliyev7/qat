@@ -91,6 +91,8 @@ describe('runtime variables: one build, filled at deploy time', () => {
 
   it('dist/env.json lists every variable with its source, runtime ones as runtime', () => {
     expect(JSON.parse(readFileSync(join(out, 'env.json'), 'utf8'))).toEqual({
+      $schema: 'https://qat.dev/schema/env/v1.json',
+      version: 1,
       MODE: { source: 'qat compress --mode production', value: 'production' },
       DEV: { source: 'qat compress --mode production', value: false },
       PROD: { source: 'qat compress --mode production', value: true },

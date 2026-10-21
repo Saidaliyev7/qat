@@ -22,12 +22,18 @@ describe('qat check', () => {
   it('reports TypeScript and protocol errors at .qx locations and exits 1', () => {
     const r = run('check', dir, '--json')
     expect(r.code).toBe(1)
-    expect(JSON.parse(r.out).map((d: any) => `${d.file}:${d.line}:${d.col} ${d.code}`)).toEqual(['app.qx:4:22 TS2322', 'app.qx:4:28 QX-EVENT-UNDECLARED'])
+    expect(JSON.parse(r.out).diagnostics.map((d: any) => `${d.file}:${d.line}:${d.col} ${d.code}`)).toEqual(['app.qx:4:22 TS2322', 'app.qx:4:28 QX-EVENT-UNDECLARED'])
   })
 
   it('--no-types runs the compiler checks only', () => {
     const r = run('check', dir, '--no-types', '--json')
-    expect(JSON.parse(r.out).map((d: any) => d.code)).toEqual(['QX-EVENT-UNDECLARED'])
+    expect(JSON.parse(r.out).diagnostics.map((d: any) => d.code)).toEqual(['QX-EVENT-UNDECLARED'])
+  })
+
+  it('--json is versioned (@qat/schemas check v1): $schema and version, the diagnostics under their key', () => {
+    const out = JSON.parse(run('check', dir, '--no-types', '--json').out)
+    expect(Object.keys(out)).toEqual(['$schema', 'version', 'diagnostics'])
+    expect(out).toMatchObject({ $schema: 'https://qat.dev/schema/check/v1.json', version: 1 })
   })
 
   it('--json carries the accessibility diagnostics and their fix-its; package.json#qat.lint turns them off', () => {
@@ -38,12 +44,12 @@ describe('qat check', () => {
     writeFileSync(a + 'field.tsx', `import { state } from 'qat'\nexport default function Field() {\n  const v = state('')\n  return <input bind:value={v} />\n}\n`)
     const r = run('check', a, '--json')
     expect(r.code).toBe(0) // warnings only
-    expect(JSON.parse(r.out).map((d: any) => `${d.file}:${d.line}:${d.col} ${d.code} ${d.severity} ${d.fix.edits[0].text}`)).toEqual([
+    expect(JSON.parse(r.out).diagnostics.map((d: any) => `${d.file}:${d.line}:${d.col} ${d.code} ${d.severity} ${d.fix.edits[0].text}`)).toEqual([
       'close.qx:2:11 QX-A11Y-NAME warning  aria-label=""',
       'field.tsx:4:11 QX-A11Y-LABEL warning  aria-label=""',
     ])
     writeFileSync(a + 'package.json', JSON.stringify({ qat: { lint: { 'a11y-name': 'off', 'a11y-label': 'off' } } }))
-    expect(JSON.parse(run('check', a, '--json').out)).toEqual([])
+    expect(JSON.parse(run('check', a, '--json').out).diagnostics).toEqual([])
   }, 30_000) // (two `qat check` processes with TypeScript: about 2 s, over 5 s on a loaded machine)
 
   it('--json carries QX-ARROW-SOURCE (watch/derived given an arrow, D162) with its fix-it', () => {
@@ -53,7 +59,7 @@ describe('qat check', () => {
     writeFileSync(a + 'count.qx', `export default function Count() {\n  let n = state(0)\n  let twice = derived(() => n * 2)\n  watch(() => n, (now) => console.log(now))\n  return <p>{twice}</p>\n}\n`)
     const r = run('check', a, '--no-types', '--json')
     expect(r.code).toBe(1)
-    expect(JSON.parse(r.out).map((d: any) => `${d.file}:${d.line}:${d.col} ${d.code} ${d.severity} ${d.fix.edits[0].text}`)).toEqual([
+    expect(JSON.parse(r.out).diagnostics.map((d: any) => `${d.file}:${d.line}:${d.col} ${d.code} ${d.severity} ${d.fix.edits[0].text}`)).toEqual([
       'count.qx:3:23 QX-ARROW-SOURCE error n * 2',
       'count.qx:4:9 QX-ARROW-SOURCE error n',
     ])

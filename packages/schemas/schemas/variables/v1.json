@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qat.dev/schema/variables/v1.json",
+  "title": "qat env --json",
+  "description": "Every variable of a mode: its value (a secret masked unless --show), the file it came from, whether it reaches the browser. v0 was the `variables` array itself.",
+  "type": "object",
+  "required": ["$schema", "version", "variables"],
+  "properties": {
+    "$schema": { "const": "https://qat.dev/schema/variables/v1.json" },
+    "version": { "const": 1 },
+    "variables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "value", "public"],
+        "properties": {
+          "name": { "type": "string" },
+          "value": { "type": "string" },
+          "source": { "type": "string" },
+          "public": { "type": "boolean" },
+          "note": { "type": "string" }
+        }
+      }
+    }
+  }
+}

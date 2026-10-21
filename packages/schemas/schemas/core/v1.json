@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qat.dev/schema/core/v1.json",
+  "title": "core.json (the runtime core trimmed to the app)",
+  "description": "Which runtime units the build kept and removed, the delegated events, the units the app's code uses, the trimmed and full core sizes (gzip bytes), and why each unit was kept (D170). Written by `qat compress`.",
+  "type": "object",
+  "required": ["$schema", "version", "units", "removed", "uses", "gzip", "full"],
+  "properties": {
+    "$schema": { "const": "https://qat.dev/schema/core/v1.json" },
+    "version": { "const": 1 },
+    "units": { "$ref": "#/$defs/names" },
+    "removed": { "$ref": "#/$defs/names" },
+    "events": { "anyOf": [{ "$ref": "#/$defs/names" }, { "type": "null" }] },
+    "uses": { "$ref": "#/$defs/names" },
+    "gzip": { "type": "integer", "minimum": 0 },
+    "full": { "type": "integer", "minimum": 0 },
+    "note": { "type": ["string", "null"] },
+    "why": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["file", "line", "col"],
+          "properties": { "file": { "type": "string" }, "line": { "type": "integer" }, "col": { "type": "integer" }, "syntax": { "type": "string" } }
+        }
+      }
+    }
+  },
+  "$defs": { "names": { "type": "array", "items": { "type": "string" } } }
+}

@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qat.dev/schema/report/v1.json",
+  "title": "report.json (the build regression report)",
+  "description": "Per route: its chunk set, sizes, runtime units, dependencies, i18n keys and env names (additions §6.2.1, 'Build regression gate'). Written by `qat compress` into dist/; `--compare prev/report.json` diffs two of them. This schema fixes the envelope and the per-route fields §6.2.1 names; further fields are allowed.",
+  "type": "object",
+  "required": ["$schema", "version"],
+  "properties": {
+    "$schema": { "const": "https://qat.dev/schema/report/v1.json" },
+    "version": { "const": 1 },
+    "routes": {
+      "anyOf": [
+        { "type": "object", "additionalProperties": { "$ref": "#/$defs/route" } },
+        { "type": "array", "items": { "$ref": "#/$defs/route" } }
+      ]
+    }
+  },
+  "$defs": {
+    "names": { "type": "array", "items": { "type": "string" } },
+    "route": {
+      "type": "object",
+      "properties": {
+        "path": { "type": "string" },
+        "chunks": { "type": "array" },
+        "units": { "$ref": "#/$defs/names" },
+        "dependencies": { "type": ["array", "object"] },
+        "i18n": { "$ref": "#/$defs/names" },
+        "env": { "$ref": "#/$defs/names" }
+      }
+    }
+  }
+}

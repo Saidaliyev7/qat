@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qat.dev/schema/check/v1.json",
+  "title": "qat check --json",
+  "description": "The diagnostics of `qat check`: compiler, lints, the component protocol, TypeScript and federation. v0 was the `diagnostics` array itself.",
+  "type": "object",
+  "required": ["$schema", "version", "diagnostics"],
+  "properties": {
+    "$schema": { "const": "https://qat.dev/schema/check/v1.json" },
+    "version": { "const": 1 },
+    "diagnostics": { "type": "array", "items": { "$ref": "#/$defs/diagnostic" } }
+  },
+  "$defs": {
+    "diagnostic": {
+      "type": "object",
+      "required": ["file", "line", "col", "code", "severity", "message"],
+      "properties": {
+        "file": { "type": "string" },
+        "line": { "type": "integer", "minimum": 0 },
+        "col": { "type": "integer", "minimum": 0 },
+        "code": { "type": "string", "minLength": 1 },
+        "severity": { "enum": ["error", "warning"] },
+        "message": { "type": "string" },
+        "fix": {
+          "type": "object",
+          "required": ["message"],
+          "properties": {
+            "message": { "type": "string" },
+            "edits": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["line", "col", "endLine", "endCol"],
+                "properties": { "line": { "type": "integer" }, "col": { "type": "integer" }, "endLine": { "type": "integer" }, "endCol": { "type": "integer" } }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
