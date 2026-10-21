@@ -34,7 +34,9 @@ export async function readFederation(root, env = { all: {}, client: {} }) {
   if (!cfg?.name || !/^[a-z][a-z0-9-]*$/.test(cfg.name)) throw new Error(`qat.federate.js: \`name\` must be a lowercase identifier (it becomes the import prefix: ${cfg?.name}/…)`)
   // a remote has no page of its own: what it needs from the deployment comes from the shell (federate({ env }))
   if (Object.keys(cfg.exposes ?? {}).length && env.runtime?.length) throw new Error(`qat.federate.js: a remote cannot have runtime variables (${env.runtime.join(', ')}): the shell passes values with federate({ env }) and the remote reads them with inject(ShellEnv)`)
-  return { framework: 'qat', exposes: {}, remotes: {}, shared: [], env: [], ...cfg }
+  // an expose with a server entry (`{ client, server }`, additions §6.2.0): its client module is the `file`
+  const exposes = Object.fromEntries(Object.entries(cfg.exposes ?? {}).map(([k, e]) => [k, e && typeof e === 'object' && e.client && !e.file ? { ...e, file: e.client } : e]))
+  return { framework: 'qat', remotes: {}, shared: [], env: [], ...cfg, exposes }
 }
 
 /** the packages a party shares: qat, every @qat/* dependency (forced singletons, B7), and `shared` */
@@ -118,7 +120,10 @@ export async function scanShared(/** @type {string} */ root, /** @type {any[]} *
   const b = await rolldown({ input, cwd: root, platform: 'browser', plugins: [units.scan], external: (id, importer) => !!importer && !id.startsWith('.') && !id.startsWith('/') && isShared(packages, id), logLevel: 'silent' })
   await b.generate({ format: 'esm' })
   await b.close()
-  return units.findings
+  // a shared @qat/resume (server-rendered routes) passes the app's own renderer calls to `dom`: it
+  // needs no unit the parties' own code does not already declare
+  const passThrough = /(^|\/)(packages\/resume|@qat\/resume)\/dist\//
+  return units.findings.filter((f) => !(f.unit === '*' && passThrough.test(f.at.file) && /`dom` renderer/.test(f.syntax)))
 }
 
 /**
