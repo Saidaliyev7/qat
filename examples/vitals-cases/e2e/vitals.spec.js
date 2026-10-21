@@ -41,8 +41,8 @@ test('two routes produce two entries keyed by route pattern, identifier-free', a
   for (const b of seen) {
     expect(b.method).toBe('POST')
     expect(b.type).toMatch(/^text\/plain/)
-    expect(b.body.v).toBe(1)
-    for (const k of Object.keys(b.body)) expect(['v', 'route', ...METRICS]).toContain(k)
+    expect([b.body.$schema, b.body.version]).toEqual(['https://qat.dev/schema/vitals/v1.json', 1])
+    for (const k of Object.keys(b.body)) expect(['$schema', 'version', 'route', ...METRICS]).toContain(k)
     for (const m of METRICS) if (m in b.body) expect(typeof b.body[m]).toBe('number')
   }
   expect(seen.map((b) => b.body.route)).toEqual(['/', '/products/:id'])

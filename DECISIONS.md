@@ -1917,3 +1917,27 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     (an output), `qat.shake.json` (a library's declaration).
   - **Rule:** a feature that seems to need `qat.config.*` stops and is reported to the owner
     instead.
+- **D176 — Every machine-readable output carries `$schema` and `version`; the schemas are
+  `@qat/schemas`.**
+  - **The envelope:** `"$schema": "https://qat.dev/schema/<name>/v<n>.json"` and an integer
+    `version`, written first by `stamp()`. Bare arrays and maps move under a key at v1
+    (`check --json` → `diagnostics`, `explain --json` → `components`, `env --json` → `variables`,
+    `cache.json` → `entries`), so the envelope never mixes with data.
+  - **The 15 formats:** `qat.json`, `env.json`, `csp.json`, `audit.json`, `core.json`,
+    `manifest.json`, `server/routes.json`, `server/cache.json`, `report.json`, `proof.json`,
+    `check`, `unused`, `explain`, `variables`, and the vitals beacon. `snapshot` is reserved for
+    Phase 8.
+  - **Older versions are readable forever:** an unversioned file is v0; `readManifest()` upgrades
+    step by step and refuses a newer version; a version is never removed. Readers in the runtime
+    accept both forms.
+  - **Signing:** `packages/toolchain/src/sign.js` signs ed25519 over the canonical JSON, with an
+    in-file `signature`. `qat federate --sign` and `qat verify <file> [--key]` use it. Trust comes
+    only from the key the verifier is given; the federation boot does not verify (byte budget).
+  - **The vitals beacon** carries `$schema` and `version` too, as the owner's list requires:
+    `@qat/vitals` 603 → 635 B (limit 650 B), +56 B per beacon. Earlier `v: 1` beacons stay
+    readable.
+  - **Tests:** every JSON file in the builds of the shop (client, server, static), ssr, docs and
+    federation validates (`schemas-emitted.test.ts`); 114 schema tests check the small validator
+    against Ajv.
+  - **Open:** `qat migrate --json` and the MCP tool results are not versioned. External scripts
+    reading `check --json` as an array break.

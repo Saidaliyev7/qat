@@ -60,12 +60,13 @@ The request is a `POST` to `endpoint`. Its body is one JSON object with `Content
 because `sendBeacon` sends a string that way.
 
 ```json
-{ "v": 1, "route": "/products/:id", "TTFB": 182.4, "LCP": 1210, "CLS": 0.02, "INP": 96 }
+{ "$schema": "https://qat.dev/schema/vitals/v1.json", "version": 1, "route": "/products/:id", "TTFB": 182.4, "LCP": 1210, "CLS": 0.02, "INP": 96 }
 ```
 
 | Key | Type | |
 |---|---|---|
-| `v` | `1` | the format version. A change to this table is a new version. |
+| `$schema` | `https://qat.dev/schema/vitals/v1.json` | the format, as in every Qat output (`@qat/schemas`) |
+| `version` | `1` | the format version. A change to this table is a new version. (Beacons sent before 0.9.0-rc.2 carry `v: 1` instead; `readManifest(body, 'vitals')` reads both.) |
 | `route` | string | the route pattern (`'*'` for the router's not-found route) |
 | `TTFB`, `LCP`, `CLS`, `INP` | number, optional | present when measured during the visit |
 
@@ -91,7 +92,7 @@ export async function handleVitals(req, res) {
   for await (const chunk of req) if ((body += chunk).length > 2048) return res.writeHead(413).end()
   try {
     const e = JSON.parse(body)
-    if (e.v !== 1 || typeof e.route !== 'string') throw new Error('not a v1 entry')
+    if ((e.version ?? e.v) !== 1 || typeof e.route !== 'string') throw new Error('not a v1 entry')
     // keep only the known keys: a row holds nothing but the route, the metrics and the time
     const row = { t: Date.now(), route: e.route.slice(0, 200) }
     for (const m of METRICS) if (Number.isFinite(e[m])) row[m] = e[m]
