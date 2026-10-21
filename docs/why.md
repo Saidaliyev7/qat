@@ -44,12 +44,17 @@ samples per row, median of Qat divided by median of Solid; under 1.00 means Qat 
 (the same file, second block). Every row is within budget.
 
 > **Placeholder — official js-framework-benchmark table.** The in-repo harness is the CI gate, not
-> the published number (DECISIONS.md D5). The official runner's results for Qat and Solid go here
-> once they are run.
+> the published number (DECISIONS.md D5). The official runner's results go here once they are run
+> (`bash benchmarks/official/run.sh`; method: `benchmarks/official/METHOD.md`).
 >
-> | Row | Qat | Solid | Qat / Solid |
-> |---|---|---|---|
-> | *(to be filled from the official run)* | | | |
+> React has two columns, two builds of the benchmark, and every React number says which one it is:
+> the **React hooks build** is the harness's `react-hooks` (React 19.2.0, `useReducer` + `memo`, no
+> compiler); the **React Compiler build** is its `react-compiler-hooks` (React 19.0.0, plain hooks
+> compiled by babel-plugin-react-compiler 19.0.0-beta-37ed2a7-20241206).
+>
+> | Row | Qat | Solid | Svelte | Vue | React (hooks build) | React (Compiler build) | Angular |
+> |---|---|---|---|---|---|---|---|
+> | *(to be filled from the official run)* | | | | | | | |
 
 ## Dev server and HMR
 

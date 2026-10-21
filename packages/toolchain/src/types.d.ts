@@ -42,6 +42,8 @@ export interface CompressOptions {
   fullCore?: boolean
   /** `--audience <name>`: build into `<out>/<name>/` without the pages whose `audience` does not name it */
   audience?: string | null
+  /** the path the app is served from: '/shop/', or './' for relative URLs (default: package.json#qat.base, else '/') */
+  base?: string
   log?: Log
 }
 export interface ChunkRow {
@@ -96,7 +98,7 @@ export interface InitOptions {
 
 export interface Env {
   all: Record<string, string>
-  /** what the browser gets inlined (build-time public variables, MODE, DEV, PROD) */
+  /** what the browser gets inlined (build-time public variables, MODE, DEV, PROD, BASE_URL) */
   client: Record<string, string | boolean>
   /** public variables supplied at deploy time (`PUBLIC_X=runtime`) */
   runtime: string[]

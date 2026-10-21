@@ -53,6 +53,45 @@ qat compress --out build --mode staging
 
 builds into `build/` with `.env.staging`.
 
+## Serving from a subdirectory: `--base`
+
+```sh
+qat compress --base /shop/
+```
+
+builds an app served at `https://example.com/shop/`. The same setting can live in `package.json`,
+as `"qat": { "base": "/shop/" }`; the flag wins. Everything the build writes is then under the base:
+
+- **index.html**: the entry script, its modulepreloads, the stylesheets, the import map (the
+  integrity of each lazy chunk), the federation boot's shared imports, and `src`/`href`s that name
+  a file of `public/` by its root-absolute URL (`/icon.svg` → `/shop/icon.svg`);
+- **CSS**: `url(/…)` naming a file of `public/`;
+- **the router**: the route table is prefixed when compress compiles it. `/` matches `/shop/` (and
+  `/shop`), `to.products.list()` is `/shop/products`, and `redirect('/cart')` written in the
+  route table goes to `/shop/cart`, as does a guard's redirect (default: the base). The router
+  ships no base code. A path outside the base is the `'*'` route;
+- **`--pwa`**: the worker is `/shop/sw.js` with the scope `/shop/`, and the manifest's `start_url`
+  and `scope` are the base;
+- **server-rendered routes**: the server matches below the base, serves `dist/` there and
+  prerenders `'static'` pages at their URLs under it;
+- **`import.meta.env.BASE_URL`**: the base (`/` in `qat dev` and without `--base`), for URLs
+  the build cannot see: `fetch(import.meta.env.BASE_URL + 'hours.json')`.
+
+Chunks already import each other by relative URLs, so they are the same with any base. What is not
+rewritten is a path you write yourself in a component: `<a href="/products">`, `navigate('/done')`
+or `fetch('/data.json')`. Use `to.*` for routes and `BASE_URL` for files, and `qat dev` (which
+serves at `/`) and the build agree.
+
+`--base ./` writes relative URLs (`./assets/main-x.js`), for a page served from a directory whose
+path is not known at build time, such as the official js-framework-benchmark, which serves each
+app at `/frameworks/keyed/<name>/dist/`. The router then reads its prefix in the browser, from the
+URL of the chunk that holds the route table. A relative page only works at its own directory: a
+deep link such as `/shop/products/3` would load `./assets/…` from `/shop/products/`. An app with
+routes uses an absolute base, and server-rendered routes require one.
+
+`qat preview` serves a build under its base (read from `dist/index.html`): `/` redirects to the
+base, and anything else outside it is a 404.
+
 ## Server-rendered routes
 
 When a route's `page()` sets a `mode` other than `'client'`, `compress` also writes `dist/server/`:

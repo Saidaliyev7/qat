@@ -1,7 +1,7 @@
 // @qat/form/offline without a service worker (every server mode): a submission without network is
 // queued in IndexedDB, and the `online` event replays the queue in order. pwa.spec.js runs the same
 // cases with the --pwa service worker.
-import { test } from '@playwright/test'
+import { test } from './test.js'
 import { conflict, queueAndReplay } from './offline-form.cases.js'
 
 test('offline form: offline → two submissions queued (count 2) → online → replayed in order → onSubmitted', async ({ page, context }) => {

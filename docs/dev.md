@@ -127,7 +127,8 @@ const res = await fetch(`${import.meta.env.PUBLIC_API_URL}/users`)
   `import.meta.env` is typed.
 - **Mode flags**: `MODE` is the mode's name; `DEV` and `PROD` follow the command, not the name —
   `qat compress --mode staging` is `MODE === 'staging'`, `PROD === true`. `qat compress` inlines
-  build-time values and drops dead branches (`if (import.meta.env.DEV)`).
+  build-time values and drops dead branches (`if (import.meta.env.DEV)`). `BASE_URL` is the path
+  the app is served from: `/`, or `qat compress --base` ([compress](compress.md#serving-from-a-subdirectory---base)).
 - **CI**: a process variable `QAT_PUBLIC_X` gives `PUBLIC_X` when no file does (the prefix keeps
   the machine's own environment out of the browser). `.env.local` and `.env.*.local` are for one
   machine; `qat init` puts them in `.gitignore`.
@@ -209,6 +210,7 @@ qat env — mode production (qat compress); precedence: .env.production.local > 
 MODE            production            qat compress --mode production
 DEV             false                 qat compress --mode production
 PROD            true                  qat compress --mode production
+BASE_URL        /                     qat compress --mode production
 PUBLIC_TITLE    Production title      .env.production
 PUBLIC_API_URL  runtime               .env  (supplied at deploy time (#qat-env))
 DATABASE_URL    ••••••                .env  (not public: never reaches the browser)

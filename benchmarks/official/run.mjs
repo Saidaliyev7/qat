@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // Reproduces the measured run of the OFFICIAL js-framework-benchmark (krausest) for Qat, SolidJS,
-// Svelte 5, Vue, React and Angular, all keyed, on this machine. See METHOD.md.
+// Svelte 5, Vue, React (two builds: hooks, and React Compiler) and Angular, all keyed, on this
+// machine. See METHOD.md.
 //
 //   bash benchmarks/official/run.sh             the measured run (Node 24 via nvm; or node run.mjs) (harness default iterations)
 //   bash benchmarks/official/run.sh --smoke     1 iteration per benchmark: proves the pipeline
 //
 // Steps: clone the harness at the pinned commit → install it → build Qat (pnpm build, pnpm pack,
-// npm install of the tarballs, `qat compress`) and the 5 reference implementations (npm ci,
-// npm run build-prod) → start the harness server → isKeyed check → benchmarkRunner (CPU, memory,
+// npm install of the tarballs, `qat compress`) and the 6 reference implementations (npm ci,
+// npm run build-prod; every install we run is --ignore-scripts: the packages are not ours) → start the harness server → isKeyed check → benchmarkRunner (CPU, memory,
 // size) → createResultJS (the harness's results.json and results app) → our table:
 // examples/docs/data/benchmark.json and benchmarks/official/results/<date>.md.
 //
@@ -19,7 +20,7 @@
 //   --smoke             1 iteration (CPU, memory); results go to results/smoke-<date>.{md,json}
 //   --count <n>         iterations per benchmark (the harness's --count); default: its own counts
 //   --benchmark <ids>   comma-separated id prefixes (the harness's --benchmark), e.g. 01_,22_
-//   --frameworks <dirs> comma-separated keyed dirs (default: the six below)
+//   --frameworks <dirs> comma-separated keyed dirs (default: the seven below)
 //   --headed            a visible Chrome window (the official published runs are headed)
 //   --chrome <path>     Chrome binary (default: the harness's per-OS default path)
 //   --port <n>          server port (default 8080, the harness's)
@@ -27,7 +28,7 @@
 //   --skip-repo-build   do not run `pnpm install && pnpm build` in this repo first
 //   --table-only        only recompute the table from the harness's existing results
 import { spawn, spawnSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -40,12 +41,20 @@ export const FRAMEWORKS = {
   solid: 'solid',
   svelte: 'svelte', // Svelte 5, runes ($state); `svelte-classic` is the Svelte 4 syntax
   vue: 'vue', // Vue 3, the plain keyed variant (SFC + vite)
-  'react-hooks': 'react',
+  'react-hooks': 'react-hooks', // React 19, hooks (useReducer + memo), no compiler
+  'react-compiler-hooks': 'react-compiler', // React 19 + React Compiler (babel-plugin-react-compiler), plain hooks
   'angular-cf-signals-nozone': 'angular', // control flow + signals, zoneless
+}
+/** what build each name is, for the tables (the two React columns are different builds) */
+export const BUILDS = {
+  'react-hooks': 'React hooks build: useReducer + memo, no compiler (the harness\'s react-hooks)',
+  'react-compiler-hooks': 'React Compiler build: plain hooks compiled by babel-plugin-react-compiler (the harness\'s react-compiler-hooks)',
 }
 /** the official weights of the CPU geometric mean (webdriver-ts-results/src/Common.ts), rows 01–09 */
 const CPU_WEIGHTS = [0.64280248137063, 0.5607178150466176, 0.5643800750716564, 0.1925635870170522, 0.13200612879341714, 0.5277091212292658, 0.5644449600965534, 0.5508359820582848, 0.4225836631419211]
-const QAT_PACKAGES = ['qat', 'compiler', 'language', 'toolchain'] // runtime + what `qat compress` needs
+// runtime + what `qat compress` needs: the toolchain depends on @qat/server and @qat/resume, and they
+// on @qat/load and @qat/router (peers), so every @qat package comes from here, never from a registry
+const QAT_PACKAGES = ['qat', 'compiler', 'language', 'toolchain', 'server', 'resume', 'load', 'router']
 
 const here = import.meta.dirname
 const repo = resolve(here, '../..')
@@ -101,7 +110,7 @@ function installHarness() {
   log('harness: npm ci (root, webdriver-ts, webdriver-ts-results, server)')
   // (the root devDependencies have an upstream peer conflict, eslint 10 vs eslint-plugin-react;
   // they are lint tools only, so the root install accepts it)
-  run('npm', ['ci', '--legacy-peer-deps', '--no-audit', '--no-fund'], harness)
+  run('npm', ['ci', '--legacy-peer-deps', '--ignore-scripts', '--no-audit', '--no-fund'], harness)
   run('npm', ['run', 'install-local'], harness)
 }
 
@@ -119,9 +128,14 @@ function buildQat() {
   // published (`pnpm pack` writes workspace:* as the versions), and installed from the tarballs
   mkdirSync(join(fw, 'vendor'))
   for (const p of QAT_PACKAGES) run('pnpm', ['pack', '--pack-destination', join(fw, 'vendor')], join(repo, 'packages', p))
+  // (named without their version, `vendor/qat-compiler.tgz`: package.json does not change with a release)
+  for (const f of readdirSync(join(fw, 'vendor'))) {
+    const m = /^(.+?)-\d+\.\d+\.\d+(?:-[\w.]+)?\.tgz$/.exec(f)
+    if (m) renameSync(join(fw, 'vendor', f), join(fw, 'vendor', m[1] + '.tgz'))
+  }
   // (npm install, not npm ci: the tarballs' integrity changes with every build, so the lockfile is
   // written here; the harness reads the qat version from it)
-  run('npm', ['install', '--no-audit', '--no-fund'], fw)
+  run('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund'], fw)
   run('npm', ['run', 'build-prod'], fw)
 }
 
@@ -129,7 +143,8 @@ function buildReference(/** @type {string} */ dir) {
   const fw = join(harness, 'frameworks/keyed', dir)
   if (!existsSync(join(fw, 'package.json'))) throw new Error(`the harness has no frameworks/keyed/${dir}`)
   log(`${dir}: npm ci && npm run build-prod`)
-  if (!(flag('--skip-install') && existsSync(join(fw, 'node_modules')))) run('npm', ['ci', '--no-audit', '--no-fund'], fw)
+  // (the harness's lockfile, exactly; no install scripts: external code runs only in its build)
+  if (!(flag('--skip-install') && existsSync(join(fw, 'node_modules')))) run('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], fw)
   run('npm', ['run', 'build-prod'], fw)
 }
 
@@ -257,7 +272,7 @@ export function markdown(/** @type {any} */ data) {
     `- harness: [${h.repo}](https://github.com/${h.repo}) @ \`${h.commit}\`\n- date: ${h.date}\n- machine: ${h.machine}\n- ${h.notes}\n\n` +
     `Cells: median${' ± 95% CI (CPU)'} (factor vs. the fastest). Frameworks sorted by the weighted CPU geometric mean.\n\n` +
     section('cpu', 'Duration (ms)') + '\n' + section('memory', 'Memory (MB)') + '\n' + section('size', 'Size and first paint') +
-    `\n| framework | dir | version |\n|---|---|---|\n${data.frameworks.map((/** @type {any} */ f) => `| ${f.name} | ${f.dir} | ${f.version} |`).join('\n')}\n`
+    `\n| framework | dir | version | build |\n|---|---|---|---|\n${data.frameworks.map((/** @type {any} */ f) => `| ${f.name} | ${f.dir} | ${f.version} | ${f.build ?? ''} |`).join('\n')}\n`
 }
 
 async function computeTable(/** @type {{ started: Date, minutes?: number, load: number[], failed: string[] }} */ info) {
@@ -272,7 +287,7 @@ async function computeTable(/** @type {{ started: Date, minutes?: number, load: 
   const known = await ls()
   const frameworks = dirs.map((d) => {
     const l = known.find((x) => x.type === 'keyed' && x.directory === d)
-    return { name: /** @type {any} */ (FRAMEWORKS)[d] ?? d, version: Object.values(l?.versions ?? {}).join(' + ') || l?.version || '?', dir: `keyed/${d}`, full: l?.frameworkVersionString ?? d }
+    return { name: /** @type {any} */ (FRAMEWORKS)[d] ?? d, version: Object.values(l?.versions ?? {}).join(' + ') || l?.version || '?', dir: `keyed/${d}`, full: l?.frameworkVersionString ?? d, ...(/** @type {any} */ (BUILDS)[d] ? { build: /** @type {any} */ (BUILDS)[d] } : {}) }
   })
   const t = table(raw, benchmarks, frameworks)
   const iterations = count ? `--count ${count} (every CPU and memory benchmark)` : 'the harness defaults (CPU 15 runs, select row 25, memory 1, size 1)'
@@ -293,7 +308,7 @@ async function computeTable(/** @type {{ started: Date, minutes?: number, load: 
       ].join(' '),
     },
     ...(smoke ? { smoke: true } : {}),
-    frameworks: frameworks.map(({ name, version, dir }) => ({ name, version, dir })),
+    frameworks: frameworks.map(({ name, version, dir, build }) => ({ name, version, dir, ...(build ? { build } : {}) })),
     rows: t.rows,
     geometricMean: t.geometricMean,
     geometricMeanByType: t.geometricMeanByType,
