@@ -1,0 +1,14 @@
+{
+  "nav.home": "Home",
+  "nav.about": "About",
+  "nav.reports": "Reports",
+  "nav.language": "Language",
+  "home.title": "Welcome",
+  "home.today": "Today is",
+  "about.title": "About us",
+  "about.body": "A small app that ships only what each route asks for.",
+  "reports.title": "Reports",
+  "admin.title": "Administration",
+  "admin.users": "Users",
+  "unused.key": "Nobody asks for this one"
+}

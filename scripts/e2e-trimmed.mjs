@@ -15,6 +15,8 @@ const SUITES = {
   'router-cases': { env: { QAT_SERVER: 'preview' }, dists: ['dist'] },
   'ui-gallery': { env: { QAT_SERVER: 'preview' }, dists: ['dist'] },
   docs: { env: {}, dists: ['dist'] },
+  // (the full build and the officer audience's: both trimmed, the officer's further)
+  'bundle-cases': { env: {}, dists: ['dist', 'dist/officer'] },
   // (the shell's core is the union of every remote's qat.json `uses`; remotes share it)
   federation: { env: {}, dists: ['shell/dist'] },
   // (the playground runs the browser compiler, not a compress build: nothing to trim)

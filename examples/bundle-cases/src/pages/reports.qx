@@ -1,0 +1,14 @@
+import { t } from '../i18n.js'
+
+// REPORTS_ONLY_MARKER: in the officer and admin builds
+export default function Reports() {
+  const rows = ['REPORTS_ONLY_MARKER', 'Q3']
+  return (
+    <section>
+      <h1>{t('reports.title')}</h1>
+      <ul>
+        {for (const r of rows)}<li>{r}</li>{/for}
+      </ul>
+    </section>
+  )
+}
