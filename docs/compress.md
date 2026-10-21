@@ -7,12 +7,14 @@ qat preview --port 4180
 
 `qat compress` builds `dist/` with Rolldown, from the same compiler output `qat dev` serves:
 
-- **Chunks follow the routes.** Every `page()` (and `remote()`) is a dynamic import, so each page is
-  its own chunk; `qat` and the `@qat/*` packages share one chunk (an opt-in entry,
-  `@qat/form/offline`, stays with the pages that import it); the rest is split by what imports
-  it.
-- **Hashed names** (`home-nD6CNdhW.js`), minified, with `manifest.json` listing every chunk's
-  file, imports and CSS, and `<link rel="modulepreload">` for what the entry imports.
+- **Each route loads exactly what it needs** ([route sets](#exact-route-sets)): every `page()`,
+  `layout()`, `lazy()` and `remote()` is its own chunk, and every other module goes where the
+  routes that use it are — no route downloads code it does not run.
+- **Chunks are addressed by their content through the import map**
+  ([below](#content-addressing)): a chunk imports `./tabs.js`, the page's import map points that at
+  `tabs-Ab3dE9xY.js`, so editing one component changes one file, and the browser keeps the rest.
+  Minified, with `manifest.json` listing every chunk's file, imports and CSS, and
+  `<link rel="modulepreload">` for every chunk the first page needs.
 - **CSS**: each component's `<style>` is extracted; the entry route's CSS is inlined into
   index.html, a lazy route's chunk loads its own file next to it; stylesheets linked from
   index.html are hashed. All of it through Lightning CSS for your `browserslist`.
@@ -21,23 +23,144 @@ qat preview --port 4180
 - **Assets** imported from JS (`import logo from './logo.svg'`) are copied with a hash; `public/`
   is copied as it is.
 
-On examples/shop: 16 chunks in 0.1–0.4 s, 10.7 kB gzip of JavaScript for the first route; a
-generated app of 10,000 lines (100 routes, 103 chunks) builds in 0.35–0.5 s.
+On examples/shop: 20 chunks, 9 kB gzip of JavaScript in the entry's set, 10.3–14.3 kB per route;
+a second build with nothing changed takes 0.07 s. Every build also writes `report.json` and
+`proof.json` ([below](#the-report-and-the-regression-gate)).
 
 ```sh
 qat compress --analyze
 ```
 
-prints each chunk's gzip size, its route and the packages in it:
+prints each chunk's gzip size, then every route's set, then each chunk with the rule that placed
+each of its modules:
 
 ```
-chunk                                  gzip   route / packages
-qat-a6prOKfG.js                         8.89 kB  (shared)  ← qat, @qat/router, @qat/store, @qat/head, @qat/form, @qat/load
-main-GrRjcu4J.js                        1.53 kB  (entry)
-detail-C4Y3S-rt.js                      1.25 kB  src/pages/products/detail.qx
+route sets (each route loads exactly these chunks)
+route                          gzip       chunks
+/                               12.16 kB  7: head, home, main, qat, routes, shell, tabs
+/products/:id                   13.94 kB  10: catalog, detail, head, load, main, qat, routes, shell, tabs, view
+/checkout                       11.92 kB  7: checkout, form, head, main, qat, routes, shell
+
+chunks, and the rule that placed each module (entry · split · own · merged · route-set · package)
+home                             1.17 kB  split
+    merged    src/components/likes.qx  → into src/pages/home.qx
+    split     src/pages/home.qx
+form                             1.13 kB  route-set
+    route-set @qat/form/dist/chunk-5W73D4DT.js
+qat                              7.17 kB  package
+    package   9 modules of qat, @qat/router, @qat/store
 …
-initial route JS: 10.42 kB gzip
 ```
+
+## Exact route sets
+
+A module's *route set* is the set of split points (entries, `page()`, `layout()`, `lazy()`,
+`remote()`) whose static imports reach it. `compress` places every module by one of six rules, in
+this order, and `--analyze` names the one it used:
+
+| rule | what goes there |
+|---|---|
+| `entry` | index.html's module script (or a federation expose): its own chunk |
+| `split` | a `page()`/`layout()`/`lazy()`/`remote()` target: its own chunk |
+| `package` | a package's modules of one route set are one unit (`qat` and `@qat/*` count as one package) |
+| `own` | a module (or unit) of 3 kB or more, minified: its own chunk |
+| `merged` | under 3 kB: merged into its most common requester among the modules of the *same* route set |
+| `route-set` | under 3 kB with no requester of its set: one chunk per route set |
+
+A module the entry loads is loaded on every route, so it counts once (with the entry). Merging
+never adds a module to a route that does not need it (only requesters with the same set qualify),
+modules of one import cycle stay together, and no merge creates a cycle between chunks. The result
+is checked: the build compares Rolldown's chunks with the plan, and the shop's and the scale app's
+Playwright suites check every route against the network — each opened directly loads exactly its
+set, nothing else, every chunk of it preloaded, none fetched twice.
+
+## Content addressing
+
+Chunks import each other by stable names (`import "./tabs.js"`), and index.html's import map maps
+each stable URL to the file named by the hash of that chunk's bytes:
+
+```html
+<script type="importmap">{"imports":{"/assets/tabs.js":"/assets/tabs-Ab3dE9xY.js",…},"integrity":{…}}</script>
+```
+
+A chunk's bytes therefore never contain another chunk's hash: a change to one module re-addresses
+the one chunk that holds it, its importers keep their names, and a returning visitor downloads that
+chunk again and nothing else (the scale app: 0.11 % of its JavaScript after editing a leaf
+component, against 99.4 % before — [scale](scale.md#compress)). When a route's page is imported,
+its whole set is preloaded at once: `import("./p1.js")` is compiled to
+`__qatP([0,3],()=>import("./p1.js"))`, which adds a `<link rel="modulepreload">` (with the file's
+integrity) for each chunk of the set not loaded yet. A federated app keeps hashed file names in its
+chunks' imports (its import map is built at boot, and a remote's chunks load from another origin).
+
+## Incremental builds
+
+`compress` keeps a cache in `node_modules/.qat/compress/` (one file): each module's compile result
+and the runtime facts read from it, keyed by its source and the compiler's version and build. A
+second build compiles only the modules whose source changed, skips the scan pass when the app uses
+the same runtime units as last time (it checks that after the build, and builds again if not),
+and writes only the files whose bytes changed — unchanged chunks keep their names. What the build
+no longer produces is removed from `dist/`.
+
+```sh
+qat compress --no-cache   # a full build (the cache is written again)
+```
+
+The cache is safe to delete at any time, and a damaged one is ignored: the next build is a clean
+one, with the same output (tested).
+
+## The report and the regression gate
+
+Every build writes `dist/report.json` (`$schema: https://qat.dev/schema/report/v1.json`): per
+route, its chunk set, its gzip size and budget, the runtime units its modules use (core trimming),
+its dependencies (`name@version`), its i18n keys (literal `t('…')` calls of an imported `t`) and
+the env names it reads; per chunk, its file, sizes and rule; per module, its chunk and rule.
+
+```sh
+qat compress --compare prev/report.json --fail-on size,deps,budget
+qat compare base/report.json dist/report.json --markdown
+```
+
+After a build, `compress` prints what changed against `--compare` (by default the last build's
+report): size deltas per route, the runtime units a change brings in (“this change brings `portal`
+into 12 routes, +80 B each”), new dependencies, budgets crossed, i18n keys lost. `--fail-on` makes
+the exit code 1 when a route grew (`size`), a dependency is new (`deps`) or a route is over its
+budget (`budget`). `qat compare` diffs two existing reports (`--markdown` for a pull-request
+comment). `node_modules/@qat/toolchain/templates/github/qat-report.yml` is a GitHub Action that builds a pull request's base and head and posts that
+diff as one comment, updated on each push.
+
+## Deterministic, provable output
+
+The same source and the same toolchain write the same bytes, in any directory and on Linux or
+macOS: no timestamps, file and module order fixed, hashes made from content only, every path in
+the output relative to the app (`scripts/ci/deterministic.mjs` builds an app twice in two fresh
+directories and diffs; CI runs it on both systems and diffs them too).
+
+`dist/proof.json` (`$schema: https://qat.dev/schema/proof/v1.json`) records the source commit,
+the toolchain and compiler versions, the lockfile's SHA-256 and every output file's hash:
+
+```sh
+qat compress --sign keys/release.pem   # ed25519 (openssl genpkey -algorithm ed25519)
+qat verify dist/proof.json --key keys/release.pub.pem
+```
+
+`qat verify` checks every file of the build against the proof (a changed, added or missing file
+fails) and, with `--key`, that the proof was signed by that key.
+
+## The production size while you work
+
+`qat dev` shows, in a corner of the page, what the current route costs in production — “this
+route: 13.9 kB in production, budget 15.0 kB, 10 chunks” — and `__qat.explain().production` has
+the details (each chunk, its size and rule). It is computed from the compiler's module graph with
+the same plan as `compress`, without bundling: the app's modules are compiled and measured as
+`compress` would ship them, packages as the last `qat compress` shipped them. It updates after
+each navigation and each hot update.
+
+## Streaming output (deferred)
+
+`compress --stream` (writing each route's chunks as soon as they are final, for adapters that
+upload route by route) is not built. The adapter interface, `createHandler({ app, template, … })`,
+serves a finished `dist/`; nothing consumes a partial one, and chunk names are only final once
+every chunk is hashed. It waits for an adapter that uploads as it goes.
 
 ```sh
 qat compress --sourcemap

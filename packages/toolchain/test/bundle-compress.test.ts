@@ -15,7 +15,6 @@ import { verify } from '../src/bundle/graph.js'
 import { diffReports, formatDiff } from '../src/bundle/report.js'
 import { verifyProof } from '../src/bundle/proof.js'
 import { keygen } from '../src/sign.js'
-// @ts-ignore (a script)
 import { buildTwice } from '../../../scripts/ci/deterministic.mjs'
 
 const repo = join(import.meta.dirname, '../../..')
