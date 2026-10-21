@@ -8,10 +8,11 @@ import { INPUTS } from './inputs'
 
 const root = join(import.meta.dirname, '../../..')
 // (node_modules is not entered: a recursive readdir followed workspace links into other packages'
-// test output, which their tests delete while this one reads — ENOENT, now and then)
+// test output, which their tests delete while this one reads — ENOENT, now and then; nor are build
+// and test outputs — dist, .out, test-results — which other tests write and delete meanwhile)
 const repoFiles = (dir: string, out: string[] = []): string[] => {
   for (const e of readdirSync(join(root, dir), { withFileTypes: true })) {
-    if (e.isDirectory() && e.name !== 'node_modules') repoFiles(join(dir, e.name), out)
+    if (e.isDirectory() && !/^(node_modules|dist|\.out|test-results)$/.test(e.name)) repoFiles(join(dir, e.name), out)
     else if (e.isFile() && e.name.endsWith('.qx')) out.push(join(dir, e.name))
   }
   return out
