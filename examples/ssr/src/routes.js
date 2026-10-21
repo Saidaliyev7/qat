@@ -1,5 +1,6 @@
 // Every route is rendered on the server (mode is written on each page: the table is read at build).
 import { page, router } from '@qat/router'
+import { applications } from './applications.js'
 
 const size = (query) => ({ n: Math.min(Number(query.get('n') ?? 100), 10000) })
 
@@ -12,5 +13,8 @@ export default router({
   '/elements': page('./pages/elements.qx', { mode: 'server' }),
   // a load still pending when the page is sent: its skeleton, then its streamed chunk
   '/stream': page('./pages/stream.qx', { mode: 'server' }),
+  // a progressive form: it works with JavaScript disabled (the server validates and handles it)
+  '/apply': page('./pages/apply.qx', { mode: 'server' }),
+  '/apply/done': page('./pages/applied.qx', { mode: 'server', load: ({ query }) => applications.get(query.get('id')) }),
   '*': page('./pages/404.qx', { mode: 'server' }),
 })
