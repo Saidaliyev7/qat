@@ -1,6 +1,7 @@
 // Every route is rendered on the server (mode is written on each page: the table is read at build).
-import { page, router } from '@qat/router'
+import { layout, page, router } from '@qat/router'
 import { applications } from './applications.js'
+import { team, user, users } from './data.js'
 
 const size = (query) => ({ n: Math.min(Number(query.get('n') ?? 100), 10000) })
 
@@ -18,5 +19,14 @@ export default router({
   // a progressive form: it works with JavaScript disabled (the server validates and handles it)
   '/apply': page('./pages/apply.qx', { mode: 'server' }),
   '/apply/done': page('./pages/applied.qx', { mode: 'server', load: ({ query }) => applications.get(query.get('id')) }),
+  // delta navigation: between users (same page, other data), to a team (another layout), and a
+  // page whose load fails on the server (no delta: the browser renders it as it always does)
+  '/users': layout('./layouts/users.qx', {
+    '/broken': page('./pages/user.qx', { mode: 'server', load: () => Promise.reject(new Error('the server is down')), catch: './pages/oops.qx' }),
+    '/:id': page('./pages/user.qx', { mode: 'server', load: ({ params }) => user(params.id) }),
+  }, { load: () => users() }),
+  '/teams': layout('./layouts/teams.qx', {
+    '/:id': page('./pages/team.qx', { mode: 'server', load: ({ params }) => team(params.id) }),
+  }),
   '*': page('./pages/404.qx', { mode: 'server' }),
 })

@@ -13,13 +13,22 @@
  * - QX-SERVER-GLOBAL: a module-scope `store()`/`signal`/`state` read by code a server-rendered
  *   route runs on the server (a read in a handler or `mount` happens in one user's browser);
  * - QX-CACHE-LEAK: a `cache: 'user'` load whose data flows (reactive graph: derived values, loads,
- *   props) into a load cached for everyone (`'static'` or a duration).
+ *   props) into a load cached for everyone (`'static'` or a duration);
+ * - QX-RESUME-STRUCTURE (a warning): a `cache: 'user'` value the server does not render (a static
+ *   route; `then: 'user'` anywhere) decides an `{if}`/`{switch}`: that branch is built in the browser;
+ * - QX-SEO-CLIENT-ONLY (a warning): content a crawler without JavaScript does not get — a
+ *   `cache: 'user'` load shown on a static route, a deferred load that fills the route page's
+ *   headings, title or meta on a server/island route (fix-it: `stream: 'critical'`), state filled
+ *   in `mount`/`effect`/`idle` that decides a block or fills a heading.
  */
 import { type BoundaryFacts, type LoadPolicy, moduleCandidates, moduleFacts } from './boundary'
 import type { ComponentMeta } from './context'
 import { type Diagnostic, type FixSpec, diag, ignoredAt } from './diagnostics'
 import type { ComponentGraph } from './graph'
 import { RENDER_MODES, type RouteSite, compileRoutes } from './routes'
+
+/** what a crawler reads first: a page's headings, its title and meta (a deferred load there is reported) */
+const HEADLINE = /^<(h[1-6]|title|meta)>$/
 
 /** the modes that render on the server */
 export const SERVER_MODES = new Set(['server', 'static', 'island'])
@@ -209,7 +218,65 @@ export function renderModeDiagnostics(input: ModesInput): Diagnostic[] {
         }
     }
   }
+  // ---- 6. what the server does not render: structure decided in the browser, content crawlers miss
+  for (const { table, site, files } of servers) {
+    const mode = site.mode!
+    const page = resolve(table, site.file)
+    for (const file of files) {
+      const f = facts(file)
+      if (!f) continue
+      for (const l of f.loads) {
+        const shown = outputs(file, l.component, l.name)
+        const userOnly = l.cache === 'user' && l.then === null
+        // the server renders the shared value or nothing: a branch it decides is the browser's
+        if ((userOnly && mode === 'static') || (l.cache === 'user' && l.then === 'user')) {
+          const b = shown.find((o) => o.reader.kind === 'block' && (o.reader.target === '{if}' || o.reader.target === '{switch}'))
+          if (b && once(`structure ${file} ${l.start}`))
+            report('QX-RESUME-STRUCTURE', file, l.start, l.end, { name: l.name, then: l.then ? `, then: '${l.then}'` : '', block: b.reader.target, line: String(b.reader.line), col: String(b.reader.col), mode, route: site.path })
+        }
+        const visible = shown.some((o) => o.reader.kind === 'text' || o.reader.kind === 'block' || o.reader.kind === 'attribute')
+        if (!visible) continue
+        if (userOnly && mode === 'static' && l.cacheAt && once(`seo user ${file} ${l.start}`)) {
+          const q = quote(file, l.cacheAt)
+          report('QX-SEO-CLIENT-ONLY', file, l.start, l.end, { what: `\`${l.name}\` is a cache: 'user' load shown in <${l.component}>`, mode, route: site.path, seen: 'its loading state (a build has no user)', remedy: "Render a shared value on the server and the user's own in the browser: cache: 'static', then: 'user'" }, [
+            { message: "render a shared value on the server (then: 'user')", edits: [{ start: l.cacheAt.start, end: l.cacheAt.end, text: `${q}static${q}, then: ${q}user${q}` }] },
+          ])
+        } else if (mode !== 'static' && file === page && l.cache !== 'user' && l.stream === null && shown.some((o) => HEADLINE.test(o.reader.target)) && once(`seo stream ${file} ${l.start}`))
+          report('QX-SEO-CLIENT-ONLY', file, l.start, l.end, { what: `\`${l.name}\` streams after the page (stream: 'deferred', the default) and fills ${shown.find((o) => HEADLINE.test(o.reader.target))!.reader.target} in <${l.component}>`, mode, route: site.path, seen: 'its loading state', remedy: "If it matters for search, send it with the page: stream: 'critical' (or write stream: 'deferred' to keep it streamed and silence this)" }, l.streamFix ? [{ message: "send it with the page (stream: 'critical')", edits: [{ start: l.streamFix.at, end: l.streamFix.at, text: l.streamFix.text }] }] : [])
+      }
+      for (const w of f.afterMount ?? []) {
+        // (what it decides: a block — a list, a branch — or a heading; a number shown in a <p> is not content)
+        if (!outputs(file, w.component, w.name).some((o) => o.reader.kind === 'block' || HEADLINE.test(o.reader.target))) continue
+        if (once(`seo mount ${file} ${w.start}`))
+          report('QX-SEO-CLIENT-ONLY', file, w.start, w.end, { what: `\`${w.name}\` is filled in ${w.via} and shown in <${w.component}>`, mode, route: site.path, seen: 'its first value only', remedy: "Load it with load(…), which the server renders (stream: 'critical' holds the page for it)" })
+      }
+    }
+  }
   return out
+
+  /** where a value ends up: the DOM positions it reaches through derived values and props */
+  function outputs(file: string, component: string, name: string) {
+    const out: { file: string; reader: { kind: string; target: string; line: number; col: number } }[] = []
+    const seen = new Set<string>()
+    const work: [string, string, string][] = [[file, component, name]]
+    while (work.length) {
+      const [f, c, n] = work.pop()!
+      const key = `${f} ${c} ${n}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      const graph = compiled.get(f)?.graph?.find((g) => g.name === c || (g.name === 'default' && c === componentName(f, g.name)))
+      for (const r of graph?.reactive.filter((x) => x.name === n) ?? [])
+        for (const reader of r.readers) {
+          if (reader.kind === 'text' || reader.kind === 'attribute' || reader.kind === 'block') out.push({ file: f, reader })
+          else if (reader.kind === 'derived') work.push([f, c, reader.target])
+          else if (reader.kind === 'prop') {
+            const child = childComponent(f, reader.target)
+            if (child && reader.name) work.push([child.file, child.name, reader.name])
+          }
+        }
+    }
+    return out
+  }
 
   /** a component's name as the facts record it */
   function componentName(file: string, name: string) {

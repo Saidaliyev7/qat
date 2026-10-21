@@ -119,7 +119,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
         const bad = checkEnv(code, file, env.names)
         if (bad.length) return fail(file, bad), 'export {}'
         const src = aud ? aud.strip(code, file) : code
-        const routeOptions = { resume: !!resumable, base: routeBase(base), prefix }
+        const routeOptions = { resume: !!resumable, mode: resumable ? serverBuild.defaultMode() : undefined, base: routeBase(base), prefix }
         const compiled = inc.compile('routes', file, src, routeOptions, () => compileRoutes(src, { filename: file, ...routeOptions }))
         routeTables.push({ file, routes: compiled.routes, loaders: compiled.loaders })
         code = compiled.code
@@ -291,7 +291,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     if (!existsSync(file) || !resolve(file).startsWith(root) || file.includes('node_modules')) return null
     let code = readFileSync(file, 'utf8')
     if (/\.(qx|tsx|jsx)$/.test(file) || /\.qx\.(ts|js)$/.test(file)) code = compile(await preprocessStyle(code, file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, extractCss: true, resume: 'later' }).code
-    else if (/(^|[\\/])routes\.js$/.test(file)) code = compileRoutes(aud ? aud.strip(code, file) : code, { filename: file, resume: true, speculate: false, base: routeBase(base), prefix }).code
+    else if (/(^|[\\/])routes\.js$/.test(file)) code = compileRoutes(aud ? aud.strip(code, file) : code, { filename: file, resume: true, speculate: false, mode: /** @type {any} */ (serverBuild).defaultMode(), base: routeBase(base), prefix }).code
     else if (file.endsWith('.ts')) return { code, moduleType: 'ts' }
     else if (!/\.(m?js)$/.test(file)) return null
     return { code, moduleType: 'js' }

@@ -126,6 +126,15 @@ export const DIAGNOSTICS: Record<string, [Severity, string]> = {
     'error',
     "`{target}` is cached as '{policy}' (one copy for everyone), and it reads `{source}`, which comes from `{user}`, a cache: 'user' load: one user's data would be served to all ({mode} route `{route}`). Cache `{target}` per user, or stop reading it",
   ],
+  'QX-RESUME-STRUCTURE': [
+    'warning',
+    "`{name}` (cache: 'user'{then}) decides the {block} at {line}:{col}, and the server does not render its value on the {mode} route `{route}`: that branch is built in the browser after resume — the page shifts, and the branch is not in the HTML. Decide the branch with data the server renders, or give it a server-rendered default of the same shape",
+  ],
+  'QX-SEO-CLIENT-ONLY': ['warning', '{what} on the {mode} route `{route}`: crawlers that do not run JavaScript see {seen} instead. {remedy}'],
+  'QX-RESUME-LARGE-SEED': [
+    'warning',
+    "the route `{route}` sends {size} of seeds for resume (more than {max}): {top}. Stream what is not needed first (`stream: 'deferred'`), send less (chunk or page the data), or leave per-user data to the browser (`cache: 'user'`)",
+  ],
   'QX-AUDIENCE-LINK': [
     'error',
     "`{link}` leads to `{route}`, a route only the {only} audience has (page(…, { audience })), and this file is part of the {builds} build{s}, where that route does not exist. Show the link only from code the route's audience reaches, or add the audience to the route",

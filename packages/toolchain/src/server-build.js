@@ -56,6 +56,7 @@ export function serverAliases() {
   return {
     '@qat/resume': here('@qat/server/resume'),
     '@qat/resume/later': here('@qat/server/resume'),
+    '@qat/resume/delta': here('@qat/server/resume'),
     '@qat/resume/element': here('@qat/server/stubs'),
     '@qat/head': here('@qat/server/head'),
     'qat/element': here('@qat/server/element'),
@@ -64,6 +65,8 @@ export function serverAliases() {
     '@qat/server': here('@qat/server'),
     '@qat/server/node': here('@qat/server/node'),
     '@qat/server/form': here('@qat/server/form'),
+    '@qat/server/delta': here('@qat/server/delta'),
+    '@qat/server/seeds': here('@qat/server/seeds'),
     '@qat/server/federate': here('@qat/server/federate'),
     '@qat/federate': here('@qat/server/federate'),
   }
@@ -188,6 +191,8 @@ configure(${JSON.stringify({ remotes: o.fed.remotes, env: o.shellEnv ?? {} })})
   // the node adapter: the runtime env from process.env, set before the app's modules run (they
   // are imported after it); `options`, `shell` and `entries` are what a build renders with
   const entry = `${forms ? "import '@qat/server/form'\n" : ''}${federation}import { createHandler } from '@qat/server'
+import { withDelta } from '@qat/server/delta'
+import { withSeedCheck } from '@qat/server/seeds'
 export { createHandler, dumpCache } from '@qat/server'
 export { entries } from '@qat/router/server'
 import { listen, serveStatic } from '@qat/server/node'
@@ -222,7 +227,8 @@ export const options = {
   pages: Object.fromEntries((meta.pages ?? []).map((p) => [p, fillEnv(read(page(p)), env)])),
   assets,${fed ? '\n  preload: false, // (the boot injects the import map the modules need)' : ''}
 }
-export const handler = createHandler(options)
+// (delta navigation, and a warning for pages whose seeds are large: both outside @qat/server's entry)
+export const handler = withSeedCheck(withDelta(createHandler(options), options))
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) listen(handler).then(({ url }) => console.log('qat server on ' + url))
 `
   await bundleServer({ root, routesFile, transform: o.transform, define: o.define, plugins: o.plugins, code: entry, dir: serverDir, name: 'entry', platform: 'node' })

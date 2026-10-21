@@ -15,3 +15,7 @@ node route-sets.mjs         # after `qat compress app`: sampled routes against t
 ```
 
 `results/phase-*.json` are kept; other results are ignored.
+
+SSR at scale (Phase 7b): `node generate.js --ssr && node measure-ssr.js --label phase-7b` — server
+render, seeds, resume in Chrome and memory per request in server and island modes →
+`results/phase-7b-ssr.json`; the table is in docs/scale.md.

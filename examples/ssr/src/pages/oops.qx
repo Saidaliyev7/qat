@@ -1,0 +1,3 @@
+export default function Oops({ error }: { error: Error }) {
+  return <p class="oops">Could not load: {error.message}</p>
+}

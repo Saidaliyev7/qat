@@ -1,24 +1,29 @@
 // The scale app (Phase 5): 1,000 routes and 300 components, about 100,000 lines of .qx, in
 // benchmarks/scale/app. Deterministic: the same files on every run. Components form a tree
 // (each imports two lower ones); c0 (the header) is shared by every page.
-//   node generate.js [--routes 1000] [--components 300]
+//   node generate.js [--routes 1000] [--components 300] [--ssr]
+// --ssr (Phase 7b, SSR at scale): the same app plus what measure-ssr.js needs — a mark at the app's
+// first script, a `.search` input, prioritized copies of a route (`/r/…`, `resume: ['.search']`),
+// and the largest route by data: `/big` (2,000 rows of route data) and `/big/fixed` (the remedy
+// QX-RESUME-LARGE-SEED suggests: 100 rows of route data, the rest a streamed load).
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 const arg = (n, d) => (process.argv.includes(n) ? Number(process.argv[process.argv.indexOf(n) + 1]) : d)
 const ROUTES = arg('--routes', 1000)
 const COMPONENTS = arg('--components', 300)
+const SSR = process.argv.includes('--ssr')
 const root = join(import.meta.dirname, 'app')
 rmSync(root, { recursive: true, force: true })
 const files = {}
 let lines = 0
 const put = (f, text) => ((files[f] = text), (lines += text.split('\n').length))
 
-put('package.json', JSON.stringify({ name: 'scale-app', private: true, type: 'module', dependencies: { qat: '*', '@qat/router': '*', '@qat/store': '*' } }, null, 2) + '\n')
+put('package.json', JSON.stringify({ name: 'scale-app', private: true, type: 'module', dependencies: { qat: '*', '@qat/router': '*', '@qat/store': '*', ...(SSR ? { '@qat/load': '*' } : {}) } }, null, 2) + '\n')
 put('tsconfig.json', JSON.stringify({ compilerOptions: { strict: true, jsx: 'preserve', jsxImportSource: 'qat', module: 'esnext', moduleResolution: 'bundler', target: 'es2022', noEmit: true, skipLibCheck: true }, include: ['src'] }, null, 2) + '\n')
 put('index.html', '<!doctype html>\n<html lang="en">\n  <head><meta charset="utf-8" /><title>Scale</title><link rel="stylesheet" href="/src/global.css" /></head>\n  <body><div id="app"></div><script type="module" src="/src/main.js"></script></body>\n</html>\n')
 put('src/global.css', ':root { --gap: 8px; font-family: system-ui; }\n')
-put('src/main.js', "import { render } from 'qat'\nimport routes from './routes.js'\n\nrender(routes, document.getElementById('app'))\n")
+put('src/main.js', "import { render } from 'qat'\nimport routes from './routes.js'\n\n" + (SSR ? "performance.mark('qat:main')\n" : '') + "render(routes, document.getElementById('app'))\n")
 put('src/stores/session.js', "import { store } from '@qat/store'\n\nexport const session = store({\n  name: 'session',\n  state: { user: 'Ada', visits: 0 },\n  derived: { greeting: (s) => `Hello, ${s.user}` },\n  actions: {\n    visit(s) {\n      s.visits++\n    },\n  },\n})\n")
 
 const Name = (i) => `C${i}`
@@ -129,7 +134,7 @@ export default function Page${i}({ data }: { data: { n: number } }) {
     <main class="page">
       <C0 label="header" />
       <h1>Page ${i}</h1>
-      <input bind:value={query} placeholder="filter" />
+      <input${SSR ? ' class="search"' : ''} bind:value={query} placeholder="filter" />
       <p class="score">score {score} <button on:click={() => score++}>+</button></p>
       <ul>
         {for (const x of filtered)}<li key={x}>{x}</li>{/for}
@@ -148,7 +153,7 @@ ${unique.filter((k) => k !== 0).map((k) => `      <${Name(k)} label="p${i}.${k}"
 .card { border: 1px solid #ddd; padding: var(--gap); }
 .hot { border-color: #c63; }
 .score { font-weight: 600; }
-</style>
+${SSR ? '.search { width: 12rem; }\n' : ''}</style>
 `,
   )
 }
@@ -156,16 +161,86 @@ ${unique.filter((k) => k !== 0).map((k) => `      <${Name(k)} label="p${i}.${k}"
 put(
   'src/routes.js',
   `// ${ROUTES} routes, each a split point
-import { layout, page, router } from '@qat/router'
+import { layout, page, router } from '@qat/router'${SSR ? "\nimport { rows } from './data.js'" : ''}
 
 export default router({
   '/': layout('./layouts/main.qx', {
     '/': page('./pages/p0.qx', { load: () => ({ n: 0 }) }),
-${Array.from({ length: ROUTES }, (_, i) => `    '/p${i}': page('./pages/p${i}.qx', { load: () => ({ n: ${i} }) }),`).join('\n')}
+${Array.from({ length: ROUTES }, (_, i) => `    '/p${i}': page('./pages/p${i}.qx', { load: () => ({ n: ${i} }) }),`).join('\n')}${
+    SSR
+      ? `
+    '/r/p500': page('./pages/p500.qx', { resume: ['.search'], load: () => ({ n: 500 }) }),
+    '/big': page('./pages/big.qx', { load: () => rows(0, 2000) }),
+    '/big/fixed': page('./pages/big-fixed.qx', { load: () => rows(0, 100) }),
+    '/r/big/fixed': page('./pages/big-fixed.qx', { resume: ['.search'], load: () => rows(0, 100) }),`
+      : ''
+  }
   }),
 })
 `,
 )
+
+if (SSR) {
+  put('src/data.js', `// the largest route's data: deterministic rows (an order table)
+export const rows = (from, to) =>
+  Promise.resolve(Array.from({ length: to - from }, (_, k) => ({ id: from + k, name: 'Customer ' + (from + k), email: 'customer' + (from + k) + '@example.org', total: ((from + k) * 7919) % 100000 / 100, status: ['open', 'paid', 'shipped'][(from + k) % 3] })))
+`)
+  const table = (src) => `      <table class="orders">
+        <tbody>
+          {for (const r of ${src})}<tr key={r.id} class:paid={r.status === 'paid'}><td>{r.name}</td><td>{r.email}</td><td>{r.total}</td><td>{r.status}</td></tr>{/for}
+        </tbody>
+      </table>`
+  const style = `<style>
+.orders { width: 100%; }
+.paid { color: #070; }
+.search { width: 12rem; }
+.more { color: #555; }
+</style>
+`
+  put(
+    'src/pages/big.qx',
+    `// the largest route by data: 2,000 rows of route data (QX-RESUME-LARGE-SEED)
+import C0 from '../components/c0.qx'
+
+export default function Big({ data }: { data: { id: number; name: string; email: string; total: number; status: string }[] }) {
+  let query = state('')
+  return (
+    <main class="page">
+      <C0 label="header" />
+      <h1>Orders</h1>
+      <input class="search" bind:value={query} placeholder="filter" />
+${table('data')}
+    </main>
+  )
+}
+
+${style}`,
+  )
+  put(
+    'src/pages/big-fixed.qx',
+    `// the same page with the remedy: 100 rows of route data, the rest a streamed load (not a seed)
+import C0 from '../components/c0.qx'
+import { rows } from '../data.js'
+
+export default function BigFixed({ data }: { data: { id: number; name: string; email: string; total: number; status: string }[] }) {
+  let query = state('')
+  let more = load(() => rows(100, 2000), { stream: 'deferred' })
+  return (
+    <main class="page">
+      <C0 label="header" />
+      <h1>Orders</h1>
+      <input class="search" bind:value={query} placeholder="filter" />
+${table('data')}
+      {if (more.loading)}<p class="more">Loading more orders…</p>{else}
+${table('more.data ?? []')}
+      {/if}
+    </main>
+  )
+}
+
+${style}`,
+  )
+}
 
 for (const [f, text] of Object.entries(files)) {
   mkdirSync(join(root, f, '..'), { recursive: true })

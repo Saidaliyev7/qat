@@ -35,8 +35,8 @@ export interface LoadOptions {
   cache?: 'static' | 'user' | `${number}${'ms' | 's' | 'm' | 'h' | 'd'}`
   /** `'user'`: render the `cache` value on the server, then load the user's own in the browser */
   then?: 'user'
-  /** `'critical'`: the server waits for this load before sending the page (default: streamed after it) */
-  stream?: 'critical'
+  /** `'critical'`: the server waits for this load before sending the page; `'deferred'` (the default, written out): it streams after the page */
+  stream?: 'critical' | 'deferred'
 }
 
 /**

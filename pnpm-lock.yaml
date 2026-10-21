@@ -114,6 +114,9 @@ importers:
 
   benchmarks/scale:
     dependencies:
+      '@qat/load':
+        specifier: workspace:*
+        version: link:../../packages/load
       '@qat/router':
         specifier: workspace:*
         version: link:../../packages/router
@@ -130,6 +133,9 @@ importers:
       '@qat/language':
         specifier: workspace:*
         version: link:../../packages/language
+      '@qat/server':
+        specifier: workspace:*
+        version: link:../../packages/server
       '@qat/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain

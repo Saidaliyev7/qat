@@ -52,6 +52,8 @@ export interface Resolution {
   data: (Promise<unknown> | undefined)[]
   /** what each level's load settled to: [value] or [undefined, error] (undefined: still pending) */
   settled: ([unknown] | [unknown, unknown] | undefined)[]
+  /** called as level i starts rendering (a delta navigation counts the loads before it) */
+  on?: (i: number) => void
 }
 
 interface Compiled {
@@ -128,6 +130,7 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
     return (
       L &&
       untrack(() => {
+        cur!.on?.(i)
         const props = { get data() { return L.data }, ...L.err }
         return component((p: any) => (L.def._k && !L.err && provide(OUTLET, slot(i + 1)), L.comp(p)), props)
       })
@@ -208,6 +211,25 @@ export async function resolve(routes: Router, url: URL, signal: AbortSignal = ne
     levels.push({ def: chain[k] ?? page(loader as Loader), comp, data: undefined, err: { error: e, retry: () => {} }, n: num(loader) })
     return { status: 500, route: to, chain, info, levels, data, settled }
   }
+}
+
+/**
+ * A delta navigation (`Accept: application/qat-delta`) from the page at `from` to `res`: the first
+ * level that renders anew (`k`), and whether its current DOM can be claimed again (`same`: the same
+ * definition, a new instance — `/users/1` → `/users/2`; a kept page's instance stays its own).
+ * Null: no level renders anew (only route data changes).
+ */
+export function levelOf(routes: Router, from: URL, res: Resolution): { k: number; same: boolean } | null {
+  const [m, p] = match(routes as ServerRouter, from)
+  const prev = m?._chain ?? []
+  const last = res.chain.length - 1
+  const key = (d: Def, params: Record<string, string>, u: URL) => ((d._o.keep as any)?.key ? (d._o.keep as any).key(params) : u.pathname + u.search)
+  for (let i = 0; i <= last; i++) {
+    const d = res.chain[i]
+    if (prev[i] !== d || (i === last && prev.length - 1 !== last)) return { k: i, same: false }
+    if (i === last && key(d, p, from) !== key(d, res.route.params, res.route.url)) return { k: i, same: !d._o.keep }
+  }
+  return null
 }
 
 /**

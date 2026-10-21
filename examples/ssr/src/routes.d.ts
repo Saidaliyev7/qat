@@ -2,14 +2,17 @@
 declare const routes: import('@qat/router').Router
 export default routes
 /** the table's paths (a link may add a query or a fragment: `/long#part`) */
-type RoutePath = `/` | `/plain` | `/elements` | `/stream` | `/apply` | `/apply/done`
+type RoutePath = `/` | `/plain` | `/elements` | `/stream` | `/worker` | `/apply` | `/apply/done` | `/users/broken` | `/users/${string}` | `/teams/${string}`
 /** typed links: `to.users.detail({ id })` */
 export declare const to: {
   "feed": () => `/`
   "elements": () => `/elements`
   "stream": () => `/stream`
+  "worker": () => `/worker`
   "apply": () => `/apply`
   "applied": () => `/apply/done`
+  "user": () => `/users/broken`
+  "team": (p: { id: string | number }) => `/teams/${string}`
 }
 declare global {
   /** the app's internal links: `<a href>` takes one of these (or an external / hash / query URL) */
