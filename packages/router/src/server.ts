@@ -10,9 +10,9 @@
  * level), so the browser can resume them.
  */
 import { type Signal, component, computed, dynamic, provide, signal, untrack } from 'qat'
-import type { Def, LoadArgs, PageOptions, Route, Router, Table } from './index'
+import type { Def, LoadArgs, PageOptions, PathParams, Route, Router, Table } from './index'
 
-export type { Def, LoadArgs, PageOptions, Route, Router, Table }
+export type { Def, LoadArgs, PageOptions, PathParams, Route, Router, Table }
 
 type Comp = (props: any) => unknown
 type Loader = () => unknown
@@ -215,3 +215,38 @@ export function serve<T>(res: Resolution, fn: () => T): T {
 
 /** the page level (the last) of a resolution: its options (`mode`, `resume`, …) */
 export const pageOf = (res: Resolution): PageOptions | undefined => res.levels[res.levels.length - 1]?.def._o
+
+/** a path of the table that a build can enumerate (`entries`) */
+export interface Entry {
+  /** the route's pattern, e.g. '/blog/:slug' */
+  pattern: string
+  /** the page's `mode` (undefined: the default) */
+  mode?: PageOptions['mode']
+  /** a guard runs before it: not rendered without a request, not listed in a sitemap */
+  guarded: boolean
+  /** its concrete paths: the pattern itself without params, else one per `paths` entry */
+  paths: string[]
+}
+
+/**
+ * Every page route of the table with its concrete paths, for `qat compress --static` and the
+ * sitemap: a pattern without params is its own path; a pattern with params has one path per entry
+ * of its page's `paths` option (none without it). `'*'`, remote mounts (`/**`) and lazy child
+ * tables are left out.
+ */
+export async function entries(routes: Router): Promise<Entry[]> {
+  const out: Entry[] = []
+  for (const x of flatten((routes as ServerRouter)._t)) {
+    const d = x._chain[x._chain.length - 1]
+    if (x._path == '*' || x._path.endsWith('/**') || d._k) continue
+    const o = d._o
+    const list: PathParams[] = x._keys.length ? await (typeof o.paths == 'function' ? o.paths() : (o.paths ?? [])) : [{}]
+    const path = (p: PathParams) =>
+      x._path.replace(/:(\w+)/g, (_, k: string) => {
+        if (p[k] == null) throw new Error(`page(…, { paths }) of ${x._path}: an entry has no ${k}`)
+        return encodeURIComponent(String(p[k]))
+      })
+    out.push({ pattern: x._path, mode: o.mode, guarded: x._chain.some((c) => c._g), paths: [...new Set([...list].map(path))] })
+  }
+  return out
+}
