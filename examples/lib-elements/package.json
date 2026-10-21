@@ -1,0 +1,29 @@
+{
+  "name": "qat-elements-fixture",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "A three-component library built with `qat compress --lib` (Phase 7b): ESM, declarations and a Custom Elements Manifest. examples/lib-react uses it from a React app.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./custom-elements.json": "./dist/custom-elements.json"
+  },
+  "types": "dist/index.d.ts",
+  "customElements": "dist/custom-elements.json",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "qat compress --lib"
+  },
+  "dependencies": {
+    "qat": "workspace:*"
+  },
+  "devDependencies": {
+    "@qat/toolchain": "workspace:*",
+    "typescript": "^6.0.3"
+  }
+}

@@ -42,6 +42,8 @@ export interface CompressOptions {
   fullCore?: boolean
   /** `--audience <name>`: build into `<out>/<name>/` without the pages whose `audience` does not name it */
   audience?: string | null
+  /** a library: src/index → ESM, .d.ts and custom-elements.json (no index.html) */
+  lib?: boolean
   log?: Log
 }
 export interface ChunkRow {
