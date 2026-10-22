@@ -1,0 +1,21 @@
+{
+  "name": "devtools-benchmark",
+  "private": true,
+  "type": "module",
+  "description": "Phase 8: what the devtools cost in dev — @qat/devtools (the action log) and the --devtools agent and drawer — on examples/shop and a generated heavy page (the scale app's route: all 300 components). Load to ready, per-event overhead, per-await attribution, memory.",
+  "scripts": {
+    "measure": "node run.mjs"
+  },
+  "dependencies": {
+    "@qat/load": "workspace:*",
+    "@qat/router": "workspace:*",
+    "@qat/store": "workspace:*",
+    "qat": "workspace:*"
+  },
+  "devDependencies": {
+    "@qat/devtools": "workspace:*",
+    "@qat/devtools-panel": "workspace:*",
+    "@qat/toolchain": "workspace:*",
+    "playwright-core": "1.64.1"
+  }
+}

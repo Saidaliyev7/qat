@@ -1,0 +1,30 @@
+# node benchmarks/devtools/profile.mjs <config>: the heavy page's interaction loop under the CPU profiler (self time, top entries), 2026-10-22
+package: 1200 events, 252.2 ms synchronous (210 µs/event); profiled 276.4 ms of JS
+   132.1 ms   47.8 %  querySelectorAll :0
+    22.8 ms    8.2 %  querySelector :0
+    10.6 ms    3.8 %  selector /@modules/@qat/devtools/dist/chunk-KHPRF4ZH.js:278
+    10.3 ms    3.7 %  (anonymous) /@modules/qat/dist/index.js:57
+     7.0 ms    2.5 %  (garbage collector) :0
+     4.5 ms    1.6 %  template /@modules/qat/dist/chunk-4NUU2K3Y.js:29
+     4.1 ms    1.5 %  (anonymous) /@modules/@qat/devtools/dist/chunk-KHPRF4ZH.js:266
+     3.9 ms    1.4 %  (anonymous) :1
+     3.7 ms    1.4 %  (anonymous) /@modules/qat/dist/chunk-4NUU2K3Y.js:90
+     3.7 ms    1.3 %  remove :0
+     3.6 ms    1.3 %  (anonymous) /src/pages/p0.qx:18
+     3.3 ms    1.2 %  insertBefore :0
+     2.8 ms    1.0 %  clone /@modules/@qat/devtools/dist/chunk-KHPRF4ZH.js:76
+
+closed: 1200 events, 269.0 ms synchronous (224 µs/event); profiled 304.7 ms of JS
+   131.9 ms   43.3 %  querySelectorAll :0
+    23.1 ms    7.6 %  querySelector :0
+    17.2 ms    5.6 %  (garbage collector) :0
+    12.5 ms    4.1 %  selector /@modules/@qat/devtools/dist/chunk-KHPRF4ZH.js:278
+    10.0 ms    3.3 %  (anonymous) /@modules/qat/dist/index.js:57
+     4.9 ms    1.6 %  template /@modules/qat/dist/chunk-4NUU2K3Y.js:29
+     4.3 ms    1.4 %  (anonymous) /@modules/qat/dist/chunk-4NUU2K3Y.js:90
+     4.2 ms    1.4 %  (anonymous) /@modules/@qat/devtools/dist/chunk-KHPRF4ZH.js:266
+     4.0 ms    1.3 %  (anonymous) :1
+     3.8 ms    1.3 %  remove :0
+     3.6 ms    1.2 %  wrote /@qat/devtools/drawer.js:245
+     3.5 ms    1.2 %  insertBefore :0
+     3.2 ms    1.1 %  click :0
