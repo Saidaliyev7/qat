@@ -2263,3 +2263,28 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     | head | 397 B |
 
   - CONTRIBUTING states the rule.
+- **D189 — `check --json` compatibility and the `qat upgrade` ledger (A4).**
+  - **The envelope:** `qat check --json` stays v1. `$schema`
+    (`…/schema/check/v1.json`) + `version: 1` is how "every output carries schema/version" is
+    implemented (D176), so there is no separate `schema` field.
+  - **`--json=0`** prints the v0 array with a deprecation notice on stderr, through 0.9.x; it is
+    removed in 0.10.0. CHANGELOG has an Unreleased › Breaking entry.
+  - **The ledger:** `@qat/toolchain/upgrade-ledger.json` (schema `upgrade-ledger` v1, born
+    versioned, shipped in the tarball) gets one append-only entry per breaking change or
+    deprecation. Each entry carries a codemod id `<major.minor>/<id>`, reserved until Phase 11's
+    runner ships it. The first entry is `check-json-envelope`.
+  - **Rule:** no breaking change merges without its ledger entry.
+- **D190 — Windows in CI (A5).**
+  - **The matrix:** `windows-latest` runs check (build, typecheck, lint, test, size), a smoke job
+    (`scripts/ci/smoke.mjs`: dev, one transform, HMR, `compress` of the shop, the LSP suite;
+    everything spawned through `process.execPath`) and vsix. Determinism stays Linux + macOS.
+  - **The conventions:**
+    - every text file is LF (`.gitattributes`);
+    - inside-root checks use `relativeUnder`/`path.relative`, never `startsWith(root + '/')`;
+    - path helpers are tested with `path.win32`;
+    - scripts use `fileURLToPath`/`pathToFileURL`, never `URL.pathname`;
+    - tests link directories with junctions.
+  - **The fixes:** drive-letter case in served paths and package detection; `static.json` and
+    `migrate --json` paths; `import()` of raw paths. 23 windows-paths tests.
+  - **Open until a Windows runner exists:** the full unit suite, vsce's `npm list`, `fs.watch`
+    and HMR timing, Volar's URIs, long pnpm paths, and case-only import differences.
