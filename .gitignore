@@ -56,3 +56,7 @@ examples/lib-react/test-results
 examples/ssr/test-results
 examples/ssr/.out
 .qat
+examples/devtools-cases/.out
+examples/devtools-cases/dist
+examples/devtools-cases/test-results
+examples/devtools-cases/src/routes.d.ts

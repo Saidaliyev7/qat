@@ -1,0 +1,10 @@
+export default function Home() {
+  return (
+    <main>
+      <h1>Home</h1>
+      <nav>
+        <a href="/leak">Leak</a> <a href="/clean">Clean</a> <a href="/signup">Sign up</a>
+      </nav>
+    </main>
+  )
+}

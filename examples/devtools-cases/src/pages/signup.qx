@@ -1,0 +1,26 @@
+// A submit button disabled until the form is valid: the devtools' explain on the button goes
+// disabled → f.valid's reads → the failing field's message → its constraint and validationMessage.
+import { form } from '@qat/form'
+
+export default function Signup() {
+  let f = form({
+    email: { type: 'email', required: true },
+    zip: { required: true, pattern: /\d{5}/ },
+  })
+  let sent = state(false)
+  return (
+    <form class="signup" novalidate on:submit={f.submit(() => (sent = true))}>
+      <h1>Sign up</h1>
+      <label>Email <input ref={f.field('email')} /></label>
+      <label>ZIP <input ref={f.field('zip')} /></label>
+      <button class="send" type="submit" disabled={!f.valid}>Sign up</button>
+      {if (sent)}<p class="sent">Thanks</p>{/if}
+    </form>
+  )
+}
+
+<style>
+  .signup { display: grid; gap: 0.5rem; max-width: 20rem; }
+  .send:disabled { opacity: 0.6; }
+  .sent { color: green; }
+</style>
