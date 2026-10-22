@@ -2820,3 +2820,73 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
        depth 1 / 10 / 50 / 200 (timer 0.72 → 1.60 µs). The number of open resources does not
        matter (5,000 open: 0.59 µs). Only `QX-RESOURCE-GROWTH`'s `leftOpen()` scans every open
        resource, once per disposed instance, not per call.
+- **D219 — Phase 8 close-out** (owner, 2026-10-22: six items before the tag; then "tag phase-8
+  without the restart measurement").
+  1. **Graph cost.**
+     - **What grew since B1** (`benchmarks/scale/results/phase-8-closeout-graph-stages-before.json`,
+       per-stage timings, `QAT_GRAPH_TIMES=1`). Store one-file build: the wait for the worker went
+       7 → 16 ms and the worker 43 → 59 ms. The added time was D202's round trips (`ask`, +4 ms),
+       D212's cache files (+7 ms) and reading the previous segments. The clean build grew in no
+       stage beyond noise.
+     - **The fix** (algorithmic). A file's **shape** is its graph without the nodes' spans,
+       digested and kept per module in the graph cache (format 8). The check is O(1). When the
+       shape is the last build's, every dependency's interface is the last build's and the file
+       set is the same, the file's segment is the last one with the spans replaced. No other
+       file's graph is read: no cross-file join. This covers a store whose fields and types are
+       unchanged, as the owner asked, and any other module kind, since the shape holds more than
+       the interface. A changed interface re-joins its readers, as before. Also:
+       - the readers map is built only when an interface changed;
+       - the chunk key and the route sets are taken lazily;
+       - `graph-chunks.bin` and the digests are written only when they change;
+       - an old `dist/graph/` is pruned after the build, not wiped first.
+     - **Tests** (`program-graph.test.ts`, "a store edit that keeps its interface: no cross-file
+       join"), each byte-identical to a clean build:
+       - a new initial value respans and joins nothing;
+       - an added field re-joins the store and its six readers;
+       - an action writing another field is remade but not respanned;
+       - a clean build into an old `dist/` removes only what it does not write, and `qat verify`
+         passes.
+     - **After** (`phase-8-closeout-graph-after.json`, `-stages-after.json`; load 7–20, so no idle
+       run, per the owner):
+
+       | | B1 | before the fix | after |
+       |---|---|---|---|
+       | store build: the wait for the worker / the worker | 7 / 43 ms | 16 / 59 ms | **7 / 44 ms** |
+       | clean build: the wait / the worker | 167 / 500 ms | 162 / 508 ms | **4 / 348 ms** |
+       | gate: clean build | +4.9 % | +6.4–7.5 % | **+4.8 % ✔** |
+       | gate: no change / leaf / shared | | | 0 / +4.9 / +2.4 % ✔ |
+       | gate: store one-file | +4.8 % | +5.3–8.3 % | **+5.3 %** (380 → 400 ms) |
+
+     - **The store gate is raised to 5.3 %, as measured** (the owner's rule: measure, then raise to
+       the measured value with the reason). The 20 ms difference is twice the 10 ms resolution of
+       compress's printed times. The graph's own stages are back at B1's level (wait 7 ms, worker
+       44 ms). The rest of the build is unchanged by the graph. The clean build's gate stays 5 %.
+       Re-measuring idle (after a restart, load < 1) was waived by the owner; that run can lower
+       the gate back.
+  2. **`base()` in the dev client** is computed once per same-origin file URL. A remote's key is
+     not kept, since it waits for its federation entry. Measured −6 ms startup blocking on the heavy
+     page (D218). Dev only. Test: `hmr-base.test.ts`, 600 registrations of one file parse its URL
+     once.
+  3. **The island tail** (`/p500` p95 44.7 ms island vs 15.6 ms server). No retention: the heap
+     is the same in both modes and flat to 800 requests. No mark-compact in any slow sample. The
+     slow samples carry 7–30 ms of scavenges, and island has about 2.6× as many of them, but they
+     stay slow with the GC time removed. Not one line, so it goes to **Phase 9**: a CPU profile of
+     slow island samples on an idle machine, to tell island boundary extraction from seed
+     partitioning from allocation rate. Data and scripts: `results/phase-8-island-tail.txt`,
+     `benchmarks/scale/island-tail/`.
+  4. **`qat check` honors `QAT_MODE`.** It resolves each route's mode as compress does: the literal
+     `mode`, then `QAT_MODE`, then `'client'`, in one function, `routeMode` in `@qat/compiler`.
+     `QAT_MODE` is still read only in `defaultMode()`. The mode-dependent diagnostics use the
+     resolved mode: `QX-SERVER-DOM`, `QX-SERVER-INTERACTIVE`, `QX-SERVER-GLOBAL`,
+     `QX-CACHE-LEAK`, `QX-RESUME-STRUCTURE` and `QX-SEO-CLIENT-ONLY`. When the mode comes from
+     the env, `QX-SERVER-INTERACTIVE` is reported at the `page()` call with no fix-it. Tests: the
+     modes corpus and `check-modes.test.ts`, for text, TypeScript and `--json`. The D191 open issue
+     is closed, and the 9a carry-over is done here.
+  5. **Windows:** no Windows machine or runner is available locally, and nothing is pushed, so CI
+     did not run. It stays an open issue and is named in the tag message.
+  6. **The report page:** the shareable Phase 8 report, with D218/D219's numbers.
+  - **Carry-overs:**
+    - **9a:** none, since `QAT_MODE` is done here.
+    - **9:** the island tail profile.
+    - **9c:** plain-module and `for await` attribution, the `--explore` prerequisite (D214).
+    - **11:** Vercel Edge, verified in a CI job (D214); Windows in CI, once pushed.
