@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://qat.dev/schema/graph/v1.json",
   "title": "graph.json (the program graph)",
-  "description": "The program graph (additions §6.3): the app's modules, components, signals (state, derived, store fields), loads, forms, effects, template blocks, bound DOM nodes, handlers (with their write and call sets), events, provide/inject, routes, chunks and federation exposes, and the edges between them — [from, kind, to] with kind one of reads, writes, calls, renders, imports, emits, provides, chunk. Ids are `<path from the app>#<declaration>` (the module itself: its path), never positions. `qat compress` writes dist/graph.json and one slice per route (a route slice's `slice` is the route's id and `modules` the modules its chunks hold, each module's part being graph/modules/<path>.json with `slice` the module's path; ids and kinds only); `qat dev` keeps .qat/graph.json. Read it with @qat/graph.",
+  "description": "The program graph (additions §6.3): the app's modules, components, signals (state, derived, store fields), loads, forms, effects, template blocks, bound DOM nodes, handlers (with their write and call sets), events, provide/inject, routes, chunks and federation exposes, and the edges between them — [from, kind, to] with kind one of reads, writes, calls, renders, catches (a route → its `catch:` pages, loaded on an error), imports, emits, provides, chunk (a route → the chunks of what it renders: with their static imports and the entry chunks' (`entry`), its initial set). A route's `budget` is its `page(p, { budget })` in bytes (gzip). Ids are `<path from the app>#<declaration>` (the module itself: its path), never positions. `qat compress` writes dist/graph.json and, for runtime consumers, the slices (D198), each named by its content as the JS chunks are: graph/index.json (`slice: \"index\"`: a route node per route, with its `path` and its slice's `file`); a route slice graph/routes/<route>-<hash>.json (`slice` the route's id: the route and its chunk set, each chunk node's `file` naming its part); and a chunk's part graph/chunks/<chunk>-<hash>.json (`slice` `chunk:<name>`, `modules` the modules it holds: their nodes' ids and kinds and their edges). `qat dev` keeps .qat/graph.json. Value domains (`domain`): `false`/`true`, literal members as written, `null`, `non-null`, a primitive kind (`number`, `string`, `bigint`, `symbol`: every value of it, from a primitive-only type argument, D36), load and form states; or `opaque`. Read it with @qat/graph.",
   "type": "object",
   "required": ["$schema", "version", "nodes", "edges"],
   "additionalProperties": false,
@@ -43,6 +43,9 @@
           "scoped": { "const": true },
           "remote": { "type": "string" },
           "mode": { "type": "string" },
+          "file": { "type": "string", "minLength": 1 },
+          "budget": { "type": "integer", "minimum": 0 },
+          "entry": { "const": true },
           "modules": { "type": "array", "items": { "type": "string" } }
         }
       }

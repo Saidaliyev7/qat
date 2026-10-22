@@ -6,7 +6,7 @@ export interface SchemaError {
 }
 
 /** the formats with a schema */
-export type Name = 'qat' | 'env' | 'csp' | 'audit' | 'core' | 'manifest' | 'routes' | 'cache' | 'report' | 'proof' | 'check' | 'unused' | 'explain' | 'variables' | 'vitals' | 'shake' | 'shake-report' | 'audience' | 'i18n' | 'messages' | 'migrate-config' | 'static' | 'fragment' | 'upgrade-ledger' | 'graph'
+export type Name = 'qat' | 'env' | 'csp' | 'audit' | 'core' | 'manifest' | 'routes' | 'cache' | 'report' | 'proof' | 'check' | 'unused' | 'explain' | 'variables' | 'vitals' | 'shake' | 'shake-report' | 'audience' | 'i18n' | 'messages' | 'migrate-config' | 'static' | 'fragment' | 'upgrade-ledger' | 'graph' | 'budget'
 
 /** where every schema lives: `${BASE}<name>/v<n>.json` */
 export declare const BASE: 'https://qat.dev/schema/'

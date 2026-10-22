@@ -43,6 +43,20 @@ const BODIES: Record<string, unknown> = {
       },
     ],
   },
+  budget: {
+    window: { from: 1758500000000, to: 1760919200000 },
+    source: 'https://shop.example/vitals',
+    field: 'ok',
+    targets: { LCP: 2500, INP: 200, CLS: 0.1 },
+    routes: [
+      { route: 'src/routes.js#/', path: '/', build: { gzip: 12280, limit: 15000, chunks: 7 }, field: { samples: 40, LCP: 1810, INP: 96, CLS: 0.02 }, status: { build: 'ok', field: 'ok', over: [] } },
+      { route: 'src/routes.js#/checkout', path: '/checkout', build: { gzip: 12071, limit: 10000, chunks: 7 }, field: { samples: 0, LCP: null, INP: null, CLS: null }, status: { build: 'over', field: null, over: ['build'] } },
+      { route: 'src/routes.js#/pay/**', path: '/pay/**', build: { gzip: null, limit: null, chunks: 0 }, field: { samples: 3, LCP: 3100, INP: null, CLS: 0 }, status: { build: null, field: 'over', over: ['LCP'] } },
+    ],
+    unmatched: [{ route: '/old', samples: 2 }],
+    skipped: 1,
+    failed: ['build'],
+  },
   audience: { audience: 'officer', tables: [{ table: 'src/routes.js', routes: ['/', '/reports', '*'], removed: 1 }] },
   i18n: {
     locales: ['az', 'en'],

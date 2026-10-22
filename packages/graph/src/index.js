@@ -13,13 +13,13 @@
  *   diff(before, after)                           // nodes and edges added, removed, changed
  *
  * Ids: `<path from the app>#<declaration>` (`src/cart.qx#Cart.count`), the module itself by its
- * path. Edges: `[from, kind, to]`, kind one of reads, writes, calls, renders, imports, emits,
+ * path. Edges: `[from, kind, to]`, kind one of reads, writes, calls, renders, catches, imports, emits,
  * provides, chunk. Containment (a component's signals, a store's fields) is a node's `in`.
  * No dependencies: Node, browsers and bundlers alike.
  */
 import { readManifest } from '@qat/schemas'
 
-/** @typedef {'reads' | 'writes' | 'calls' | 'renders' | 'imports' | 'emits' | 'provides' | 'chunk'} EdgeKind */
+/** @typedef {'reads' | 'writes' | 'calls' | 'renders' | 'catches' | 'imports' | 'emits' | 'provides' | 'chunk'} EdgeKind */
 /** @typedef {{ id: string, kind: string, in?: string, span?: number[], [k: string]: any }} GraphNode */
 /** @typedef {[string, EdgeKind, string]} GraphEdge */
 

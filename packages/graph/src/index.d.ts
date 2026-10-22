@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /** an edge's kind */
-export type EdgeKind = 'reads' | 'writes' | 'calls' | 'renders' | 'imports' | 'emits' | 'provides' | 'chunk'
+export type EdgeKind = 'reads' | 'writes' | 'calls' | 'renders' | 'catches' | 'imports' | 'emits' | 'provides' | 'chunk'
 /** a node: `id` is `<path from the app>#<declaration>`; `in` is what declares it */
 export interface GraphNode {
   id: string

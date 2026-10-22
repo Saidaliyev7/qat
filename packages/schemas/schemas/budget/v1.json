@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qat.dev/schema/budget/v1.json",
+  "title": "qat budget --json (the route budget table)",
+  "description": "One row per route of the program graph (additions §6.3, Phase 8 B4), joining the build — the route's initial chunk set from graph.json's route → chunk edges and the chunks' gzip sizes from report.json, and `page(p, { budget })` — with the field: p75 LCP, INP and CLS over the @qat/vitals rows (D164's payload with the time it arrived, `t`) inside `window`. A null metric or size is missing data, which never fails. `status.over` lists what is over: `build`, or the metrics over their `targets`. `failed` is what `--fail-on build|field|both` found over (a non-empty list: exit code 1). Written by `qat budget --json`; the same object is what `budgetTable()` (@qat/graph/budget) returns for the devtools Routes panel.",
+  "type": "object",
+  "required": ["$schema", "version", "window", "field", "targets", "routes", "unmatched", "skipped", "failed"],
+  "additionalProperties": false,
+  "$defs": {
+    "metric": { "type": ["number", "null"], "minimum": 0 },
+    "status": { "enum": ["ok", "over", null] }
+  },
+  "properties": {
+    "$schema": { "const": "https://qat.dev/schema/budget/v1.json" },
+    "version": { "const": 1 },
+    "window": {
+      "type": "object",
+      "required": ["from", "to"],
+      "additionalProperties": false,
+      "properties": { "from": { "type": "number" }, "to": { "type": "number" } }
+    },
+    "source": { "type": ["string", "null"] },
+    "field": { "enum": ["ok", "missing"] },
+    "targets": {
+      "type": "object",
+      "required": ["LCP", "INP", "CLS"],
+      "additionalProperties": false,
+      "properties": { "LCP": { "type": "number", "minimum": 0 }, "INP": { "type": "number", "minimum": 0 }, "CLS": { "type": "number", "minimum": 0 } }
+    },
+    "routes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["route", "path", "build", "field", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "route": { "type": "string" },
+          "path": { "type": "string" },
+          "build": {
+            "type": "object",
+            "required": ["gzip", "limit", "chunks"],
+            "additionalProperties": false,
+            "properties": { "gzip": { "type": ["integer", "null"], "minimum": 0 }, "limit": { "type": ["integer", "null"], "minimum": 0 }, "chunks": { "type": "integer", "minimum": 0 } }
+          },
+          "field": {
+            "type": "object",
+            "required": ["samples", "LCP", "INP", "CLS"],
+            "additionalProperties": false,
+            "properties": { "samples": { "type": "integer", "minimum": 0 }, "LCP": { "$ref": "#/$defs/metric" }, "INP": { "$ref": "#/$defs/metric" }, "CLS": { "$ref": "#/$defs/metric" } }
+          },
+          "status": {
+            "type": "object",
+            "required": ["build", "field", "over"],
+            "additionalProperties": false,
+            "properties": { "build": { "$ref": "#/$defs/status" }, "field": { "$ref": "#/$defs/status" }, "over": { "type": "array", "items": { "enum": ["build", "LCP", "INP", "CLS"] } } }
+          }
+        }
+      }
+    },
+    "unmatched": {
+      "type": "array",
+      "items": { "type": "object", "required": ["route", "samples"], "additionalProperties": false, "properties": { "route": { "type": "string" }, "samples": { "type": "integer", "minimum": 0 } } }
+    },
+    "skipped": { "type": "integer", "minimum": 0 },
+    "failed": { "type": "array", "items": { "enum": ["build", "field"] } }
+  }
+}
