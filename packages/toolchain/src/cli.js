@@ -81,6 +81,10 @@ const USAGE = `usage: qat <command>
                        leaves to the browser (QX-EDGE-NO-ALS: forms without JavaScript, federation SSR)
   explain <file> [component] [--json]
           a component's reactive graph: each state, derived, load and prop, and what reads it
+  graph [dir] [--route /checkout | --signal checkout.items | --component Cart] [--mermaid] [--json] [--from file]
+          the program graph (dist/graph.json from compress, else .qat/graph.json from dev, else
+          made from the source): a node's neighborhood as a table (--mermaid: a Mermaid graph,
+          --json: the nodes and edges); without a focus, the counts
   mcp     an MCP server on stdio for agents: check, compile, explain, migrate --audit, docs search
   env [dir] [--mode development] [--build] [--show] [--json]
           every variable, its value (secrets masked unless --show) and the file it came from
@@ -129,6 +133,7 @@ const COMMANDS = {
   migrate: { values: ['--to', '--config'], flags: ['--audit', '--json', '--dry', '--write-package', '--keep-unconverted', '--ai', '--yes'] },
   env: { values: ['--mode'], flags: ['--show', '--json', '--build'] },
   explain: { values: [], flags: ['--json'] },
+  graph: { values: ['--route', '--signal', '--component', '--from'], flags: ['--mermaid', '--json'] },
   mcp: { values: [], flags: [] },
 }
 
@@ -222,6 +227,23 @@ export async function main(args) {
     try {
       const graph = explainFile(file, { component })
       console.log(a.flag('--json') ? JSON.stringify(stamp('explain', graph), null, 2) : formatExplain(graph, file))
+      return 0
+    } catch (e) {
+      console.error(/** @type {Error} */ (e).message)
+      return 1
+    }
+  }
+  if (cmd === 'graph') {
+    const { loadGraph, neighborhood, formatMermaid, formatSummary, formatTable } = await import('./graph-cli.js')
+    try {
+      const { graph, source } = await loadGraph(dir, opt('--from'))
+      const q = { route: opt('--route'), signal: opt('--signal'), component: opt('--component') }
+      if (!q.route && !q.signal && !q.component) {
+        console.log(a.flag('--json') ? JSON.stringify(graph.toJSON()) : formatSummary(graph, source))
+        return 0
+      }
+      const n = neighborhood(graph, q)
+      console.log(a.flag('--json') ? JSON.stringify({ $schema: 'https://qat.dev/schema/graph/v1.json', version: 1, nodes: n.nodes, edges: n.edges }, null, 2) : a.flag('--mermaid') ? formatMermaid(n, graph) : formatTable(n, graph))
       return 0
     } catch (e) {
       console.error(/** @type {Error} */ (e).message)

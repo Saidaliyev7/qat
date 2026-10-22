@@ -27,6 +27,8 @@ export interface DevServer {
   shellURL: string | null
   server: import('node:http').Server
   send(msg: unknown): void
+  /** the program graph dev keeps (.qat/graph.json, program-graph.js) */
+  graph: { builder: any; file: string; update(file: string, graph: unknown): void; flush(): void }
   close(): Promise<unknown>
 }
 
@@ -88,6 +90,8 @@ export interface CompressResult {
   failed?: string[]
   /** dist/proof.json as written */
   proof?: any
+  /** the program graph (dist/graph.json): its counts, each route's slice file (dist/graph/…), and the main-thread time spent joining and writing it */
+  graph?: { counts: { nodes: number; edges: number }; slices: Record<string, { file: string }>; ms: number; written: number }
   /** how many modules this build compiled (the others came from the incremental cache) */
   compiled?: number
   /** how many sources this build read (an unchanged one is known by its stat and not read) */

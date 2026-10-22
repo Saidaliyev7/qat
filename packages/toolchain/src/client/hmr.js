@@ -202,6 +202,13 @@ function summary(/** @type {any} */ v, depth = 0) {
   return Object.fromEntries(Object.keys(v).slice(0, 10).map((k) => [k, summary(v[k], depth + 1)]))
 }
 
+/**
+ * A runtime key as the program graph's id (additions §6.3): `/src/cart.qx#Cart` → `src/cart.qx#Cart`
+ * (a federation remote's `payments:/src/…` → `payments:src/…`, as @qat/graph's merge() names it).
+ * So `__qat.explain()` and .qat/graph.json (`@qat/graph`, `qat graph`) join by id.
+ */
+const graphId = (/** @type {string} */ key) => key.replace(/^((?:[\w-]+:)?)\//, '$1')
+
 /** the live instances (every component under the dev wrapper) */
 const instances = () => [...registry.values()].flatMap((/** @type {any} */ r) => [...r.instances])
 const domDepth = (/** @type {Node | null} */ n) => {
@@ -233,21 +240,29 @@ function explain(/** @type {Element | undefined} */ el) {
     /** @type {Record<string, any>} */ const state = {}
     // (a store is read by calling it: its state)
     for (const [key, m] of modules) if (m.tag === 'store' || m.tag === 'signal') state[key] = untrack(() => summary(m.tag === 'store' && typeof m.value === 'function' ? m.value() : m.value))
+    /** each module store and signal's graph id */
+    /** @type {Record<string, string>} */ const ids = {}
+    for (const [key, m] of modules) if (m.tag === 'store' || m.tag === 'signal') ids[key] = graphId(key)
     /** @type {Record<string, any>} */ const loads = {}
     for (const e of G.__qat_dev_load?.() ?? []) loads[e.key] = { loading: e.loading, error: summary(e.error), data: summary(e.data), age: e.time ? Math.round(Date.now() - e.time) + ' ms' : null }
-    return { url: location.pathname + location.search, route: route ? { path: route.path, params: route.params } : null, state, loads, components: instances().length, production: G.__qat_prod ?? null }
+    return { url: location.pathname + location.search, route: route ? { path: route.path, params: route.params } : null, state, ids, loads, components: instances().length, production: G.__qat_prod ?? null }
   }
   const inst = el && instanceOf(el)
   if (!inst) return null
   const chain = []
-  for (let i = inst; i; i = i.parent) chain.push(`${i.rec.name} (${i.rec.file}:${i.rec.line})`)
+  const chainIds = []
+  for (let i = inst; i; i = i.parent) chain.push(`${i.rec.name} (${i.rec.file}:${i.rec.line})`), chainIds.push(graphId(`${i.rec.file}#${i.rec.name}`))
+  const id = graphId(`${inst.rec.file}#${inst.rec.name}`)
   return {
     component: inst.rec.name,
+    /** the component's id in the program graph (.qat/graph.json) */
+    id,
     file: inst.rec.file,
     line: inst.rec.line,
-    signals: [...inst.states].map(([name, e]) => ({ name, kind: e.tag, value: summary(e.value), lastUpdates: e.history ?? [] })),
+    signals: [...inst.states].map(([name, e]) => ({ name, id: `${id}.${name}`, kind: e.tag, value: summary(e.value), lastUpdates: e.history ?? [] })),
     props: inst.props ? Object.fromEntries(Object.keys(inst.props).map((k) => [k, summary(untrack(() => inst.props[k]))])) : {},
     owners: chain,
+    ownerIds: chainIds,
   }
 }
 G.__qat = Object.assign(G.__qat ?? {}, { explain })

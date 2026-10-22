@@ -91,7 +91,13 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
   const cache = new Map()
   /** compiles in progress: a module the browser asks for twice (a preload, then the import) compiles once */
   const inflight = new Map()
-  const self = { env, /** a module with import.meta.glob was transformed (dev rewrites glob.d.ts) */ onGlobs: /** @type {((file: string) => void) | null} */ (null) }
+  const self = {
+    env,
+    /** a module with import.meta.glob was transformed (dev rewrites glob.d.ts) */
+    onGlobs: /** @type {((file: string) => void) | null} */ (null),
+    /** a module was transformed: its program graph (the compile's; null: none), for .qat/graph.json */
+    onProgram: /** @type {((file: string, graph: any) => void) | null} */ (null),
+  }
   let compiler
   const load = async () => (compiler ??= await import('@qat/compiler'))
   /** <style lang="scss|postcss"> / @apply → plain CSS before the compiler scopes it (additions §5.3) */
@@ -128,32 +134,32 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
     if (REACT_ISLAND.test(file)) result = { code: await reactJSX(code, file, true) }
     else if (ext === '.qx' || ext === '.tsx' || ext === '.jsx' || /\.qx\.(ts|js)$/.test(file)) {
       code = await preprocess(code, file)
-      const options = { filename: file, dev: true, hmr, env: self.env.names, lint }
+      const options = { filename: file, dev: true, hmr, env: self.env.names, lint, program: true }
       // compiled before (an earlier run), else in worker threads for a large project (compile-pool.js), else here
       const saved = disk?.get(code, options)
       const r = saved ?? (await pool?.compile(code, options)) ?? (await load()).compile(code, options)
       if (!saved && !r.diagnostics.some((/** @type {any} */ d) => d.severity === 'error')) disk?.set(code, options, { code: r.code, meta: r.meta, css: r.css, diagnostics: r.diagnostics })
       const errors = r.diagnostics.filter((/** @type {any} */ d) => d.severity === 'error')
       if (errors.length) throw new TransformError(file, errors)
-      result = { code: r.code, meta: r.meta, css: r.css, warnings: r.diagnostics.filter((/** @type {any} */ d) => d.severity === 'warning') }
+      result = { code: r.code, meta: r.meta, css: r.css, warnings: r.diagnostics.filter((/** @type {any} */ d) => d.severity === 'warning'), program: r.meta?.program ?? null }
     } else if (/(^|[\\/])routes\.js$/.test(file)) {
       const { compileRoutes, checkEnv } = await load()
       const errs = checkEnv(code, file, self.env.names)
       if (errs.length) throw new TransformError(file, errs)
-      const r = compileRoutes(code, { filename: file, dev: hmr })
+      const r = compileRoutes(code, { filename: file, dev: hmr, program: true })
       writeFileSync(file.replace(/\.js$/, '.d.ts'), r.dts)
-      result = { code: r.code, routes: r.routes }
+      result = { code: r.code, routes: r.routes, program: r.program ?? null }
     } else if (ext === '.ts' || ext === '.mts') {
       const { checkEnv } = await load()
       const errs = checkEnv(code, file, self.env.names)
       if (errs.length) throw new TransformError(file, errs)
       const { transform } = await import('esbuild')
-      result = { code: (await transform(code, { loader: 'ts', format: 'esm', sourcefile: file, sourcemap: 'inline' })).code }
+      result = { code: (await transform(code, { loader: 'ts', format: 'esm', sourcefile: file, sourcemap: 'inline' })).code, program: self.onProgram ? (await load()).moduleGraph(file, code) : null }
     } else {
       const { checkEnv } = await load()
       const errs = checkEnv(code, file, self.env.names)
       if (errs.length) throw new TransformError(file, errs)
-      result = { code: hmr && !file.includes('node_modules') ? instrument(code) : code }
+      result = { code: hmr && !file.includes('node_modules') ? instrument(code) : code, program: self.onProgram && !file.includes('node_modules') ? (await load()).moduleGraph(file, code) : null }
     }
     if (plugins) result.code = (await plugins.transform(result.code, file)) ?? result.code
     if (plugins) result.code = await resolveSpecs(result.code, file)
@@ -173,6 +179,7 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
     if (result.code.includes('Worker')) result.code = (await import('./workers.js')).devWorkers(result.code)
     result.code = envPrelude(rewriteImports(result.code), self.env.client, self.env.runtime)
     cache.set(file, { mtime, result })
+    self.onProgram?.(file, result.program ?? null)
     return result
   }
 

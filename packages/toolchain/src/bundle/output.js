@@ -14,6 +14,7 @@ export function outputs(/** @type {string} */ outDir, { clean = false } = {}) {
   const since = Date.now()
   /** @type {Set<string>} */ const kept = new Set()
   /** @type {Set<string>} folders made */ const dirs = new Set()
+  /** @type {Set<string>} folders (paths in dist) a step keeps itself: prune leaves them alone */ const owned = new Set()
   // (a path under outDir: sliced, not path.relative, which a thousand files feel)
   const prefix = outDir.endsWith(sep) ? outDir : outDir + sep
   const rel = (/** @type {string} */ f) => (f.startsWith(prefix) ? (sep === '/' ? f.slice(prefix.length) : f.slice(prefix.length).split(sep).join('/')) : relative(outDir, f).split(sep).join('/'))
@@ -38,6 +39,18 @@ export function outputs(/** @type {string} */ outDir, { clean = false } = {}) {
       await writeFile(file, data)
       return true
     },
+    /** `file` is this build's as it is (written by an earlier build, known to be unchanged) */
+    keep(/** @type {string} */ file) {
+      kept.add(rel(file))
+    },
+    /** a folder (its path in dist) whose files one step writes, keeps and removes itself (the graph's) */
+    own(/** @type {string} */ path) {
+      owned.add(path)
+    },
+    /** the same, by its path in dist (`/` separators) */
+    keepPath(/** @type {string} */ path) {
+      kept.add(path)
+    },
     /** write `data` to `file` unless the same bytes are there */
     write(/** @type {string} */ file, /** @type {string | Uint8Array} */ data) {
       if (same(file, data)) return kept.add(rel(file)), false
@@ -59,6 +72,7 @@ export function outputs(/** @type {string} */ outDir, { clean = false } = {}) {
         for (const e of readdirSync(d, { withFileTypes: true })) {
           const p = join(d, e.name)
           if (e.isDirectory()) {
+            if (owned.has(at + e.name)) continue
             walk(p, at + e.name + '/')
             if (!readdirSync(p).length) rmSync(p, { recursive: true, force: true })
           } else if (!kept.has(at + e.name) && statSync(p).mtimeMs < since) unlinkSync(p), n++
