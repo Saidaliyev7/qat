@@ -73,6 +73,10 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
 
   const routes = proxy.map((p) => (typeof p === 'string' ? p.split('=') : [p.path, p.target]))
   let fed = await readFederation(root, env)
+  // the program graph (additions §6.3): .qat/graph.json, each file's part replaced on its transform
+  const { devGraph } = await import('./program-graph.js')
+  const graph = devGraph(root, { name: fed && !existsSync(join(root, 'index.html')) ? fed.name : null, remotes: Object.keys(fed?.remotes ?? {}), exposes: fed ? Object.fromEntries(Object.entries(fed.exposes ?? {}).map(([k, e]) => [k, String(typeof e === 'string' ? e : /** @type {any} */ (e).file).replace(/^\.\//, '')])) : undefined })
+  tx.onProgram = (file, g) => graph.update(file, g)
   /** @type {((path: string) => Promise<any>) | null} */ let prod = null
   const prodViewOf = async () => {
     const [{ prodView }, compiler] = await Promise.all([import('./bundle/dev-view.js'), import('@qat/compiler')])
@@ -211,6 +215,8 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       for (const [f, { result }] of tx.cache)
         if (result.globs?.length && f !== join(root, name) && matchesGlob(result.globs, f, root, join(root, name))) tx.invalidate(f), hot.change(f), globTypes()
     hot.change(join(root, name))
+    // (a removed module leaves the graph)
+    if (event === 'rename' && !existsSync(join(root, name))) graph.update(join(root, name), null)
   })
 
   await plugins.configureServer({
@@ -265,7 +271,9 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
     ready,
     server,
     send,
-    close: () => (watcher.close(), hot.close(), pool?.close(), [...clients].forEach((c) => c.terminate()), wss.close(), new Promise((r) => server.close(r))),
+    /** the program graph dev keeps (.qat/graph.json) */
+    graph,
+    close: () => (watcher.close(), hot.close(), pool?.close(), graph.flush(), [...clients].forEach((c) => c.terminate()), wss.close(), new Promise((r) => server.close(r))),
   }
 }
 

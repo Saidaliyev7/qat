@@ -27,12 +27,16 @@ import { sign, verify } from '../sign.js'
 const LOCKFILES = ['pnpm-lock.yaml', 'package-lock.json', 'yarn.lock', 'bun.lock', 'bun.lockb']
 const digest = (/** @type {Buffer} */ b) => 'sha256-' + createHash('sha256').update(b).digest('base64')
 
-/** every file under dir (relative, `/`), sorted, but proof.json at the top */
-function listFiles(/** @type {string} */ dir) {
-  /** @type {string[]} */ const out = []
+/**
+ * every file under dir (relative, `/`), sorted, but proof.json at the top; `owned`: a folder whose
+ * files are known (the graph's: listed by the step that wrote them, not read again)
+ */
+function listFiles(/** @type {string} */ dir, /** @type {{ dir: string, files: string[] } | undefined} */ owned = undefined) {
+  /** @type {string[]} */ const out = owned ? [...owned.files] : []
   // (`at`: the folder's path in dir, built as it walks: no path.relative per file)
   const walk = (/** @type {string} */ d, /** @type {string} */ at) => {
     for (const e of readdirSync(d, { withFileTypes: true })) {
+      if (e.isDirectory() && owned && at + e.name === owned.dir) continue
       if (e.isDirectory()) walk(join(d, e.name), at + e.name + '/')
       else out.push(at + e.name)
     }
@@ -102,13 +106,13 @@ function git(/** @type {string} */ root, /** @type {string[]} */ args) {
 /**
  * The proof of `outDir` (written by compress as its last file).
  * @param {string} outDir
- * @param {{ root: string, sign?: string | null, known?: { get(k: string): any, set(k: string, v: any): any }, digests?: Map<string, string> }} o
+ * @param {{ root: string, sign?: string | null, known?: { get(k: string): any, set(k: string, v: any): any }, digests?: Map<string, string>, owned?: { dir: string, files: string[] } }} o
  *   `known`: digests of content-addressed files from earlier builds, by name; `digests`: of the
- *   files this build wrote, by path
+ *   files this build wrote, by path; `owned`: a folder whose files are listed, not read
  */
-export function makeProof(outDir, { root, sign: key = null, known, digests }) {
+export function makeProof(outDir, { root, sign: key = null, known, digests, owned }) {
   /** @type {Record<string, string>} */ const files = {}
-  for (const f of listFiles(outDir)) {
+  for (const f of listFiles(outDir, owned)) {
     const d = digests?.get(f)
     if (d) {
       files[f] = d

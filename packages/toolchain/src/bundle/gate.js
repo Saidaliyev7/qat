@@ -88,7 +88,7 @@ export async function regression(o) {
 }
 
 /** dist/proof.json, the last file written (signed with `--sign <key>`) */
-export function writeProof(/** @type {string} */ outDir, /** @type {{ root: string, sign?: string | null, known?: { get(k: string): any, set(k: string, v: any): any }, digests?: Map<string, string> }} */ o) {
+export function writeProof(/** @type {string} */ outDir, /** @type {{ root: string, sign?: string | null, known?: { get(k: string): any, set(k: string, v: any): any }, digests?: Map<string, string>, owned?: { dir: string, files: string[] } }} */ o) {
   const proof = makeProof(outDir, o)
   writeFileSync(join(outDir, 'proof.json'), JSON.stringify(proof, null, 2) + '\n')
   return proof

@@ -55,3 +55,4 @@ examples/lib-elements/.out
 examples/lib-react/test-results
 examples/ssr/test-results
 examples/ssr/.out
+.qat

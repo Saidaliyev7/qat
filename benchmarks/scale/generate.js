@@ -1,7 +1,7 @@
 // The scale app (Phase 5): 1,000 routes and 300 components, about 100,000 lines of .qx, in
 // benchmarks/scale/app. Deterministic: the same files on every run. Components form a tree
 // (each imports two lower ones); c0 (the header) is shared by every page.
-//   node generate.js [--routes 1000] [--components 300] [--ssr]
+//   node generate.js [--routes 1000] [--components 300] [--ssr] [--out app]
 // --ssr (Phase 7b, SSR at scale): the same app plus what measure-ssr.js needs — a mark at the app's
 // first script, a `.search` input, prioritized copies of a route (`/r/…`, `resume: ['.search']`),
 // and the largest route by data: `/big` (2,000 rows of route data) and `/big/fixed` (the remedy
@@ -16,7 +16,8 @@ const arg = (n, d) => (process.argv.includes(n) ? Number(process.argv[process.ar
 const ROUTES = arg('--routes', 1000)
 const COMPONENTS = arg('--components', 300)
 const SSR = process.argv.includes('--ssr')
-const root = join(import.meta.dirname, 'app')
+// (--out <name>: another folder here, e.g. a smaller copy for a test; it resolves this folder's packages)
+const root = join(import.meta.dirname, process.argv.includes('--out') ? process.argv[process.argv.indexOf('--out') + 1] : 'app')
 rmSync(root, { recursive: true, force: true })
 const files = {}
 let lines = 0

@@ -81,7 +81,15 @@ export function incremental(root, { read = true } = {}) {
       compiles++
       const r = /** @type {any} */ (make())
       if (!r.diagnostics?.some((/** @type {any} */ d) => d.severity === 'error')) {
-        const v = kind === 'qx' ? { code: r.code, css: r.css ?? null, meta: r.meta ?? {}, diagnostics: [] } : { code: r.code, routes: r.routes, loaders: r.loaders, diagnostics: [] }
+        // (the program graph is kept as its JSON text: read back as a string, parsed only when a
+        // build needs that file's part of the graph again)
+        const program = kind === 'qx' ? r.meta?.program : r.program
+        const meta = kind === 'qx' && r.meta?.program ? { ...r.meta, program: undefined } : r.meta
+        const text = program ? JSON.stringify(program) : null
+        // (the fresh result carries the same text: what the graph's worker is handed)
+        // (and drops the object: the text is what is kept)
+        if (text) Object.defineProperty(r, 'programText', { value: text }), kind === 'qx' ? (r.meta.program = undefined) : (r.program = undefined)
+        const v = kind === 'qx' ? { code: r.code, css: r.css ?? null, meta: meta ?? {}, diagnostics: [], ...(text ? { program: text } : {}) } : { code: r.code, routes: r.routes, loaders: r.loaders, diagnostics: [], ...(text ? { program: text } : {}) }
         cache.set(key, v)
         keys.set(r, key)
       }

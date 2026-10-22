@@ -19,10 +19,23 @@ test('dev: explain(element) and explain()', async ({ page }) => {
   expect(e.props).toHaveProperty('data')
   expect(e.owners[0]).toMatch(/^\w+ \(\/src\/pages\/products\/detail\.qx:\d+\)$/)
   expect(e.owners.length).toBeGreaterThanOrEqual(1)
+  // (the program graph's ids, B1: the runtime view and .qat/graph.json join by them)
+  expect(e.id).toBe(`src/pages/products/detail.qx#${e.component}`)
+  expect(qty.id).toBe(`${e.id}.qty`)
+  expect(e.ownerIds[0]).toBe(e.id)
+  // (.qat/graph.json is written a moment after the transforms)
+  const has = async () => {
+    const r = await page.request.get('/.qat/graph.json')
+    if (!r.ok()) return false
+    const ids = new Set((await r.json()).nodes.map((n) => n.id))
+    return ids.has(e.id) && ids.has(qty.id) && ids.has('src/stores/cart.js#cart')
+  }
+  await expect.poll(has).toBe(true)
   const all = await page.evaluate(() => globalThis.__qat.explain())
   expect(all.route).toEqual({ path: '/products/:id', params: { id: '1' } })
   expect(all.components).toBeGreaterThan(1)
   expect(all.state['/src/stores/cart.js#cart']).toMatchObject({ items: expect.any(Array) })
+  expect(all.ids['/src/stores/cart.js#cart']).toBe('src/stores/cart.js#cart')
   expect(Object.values(all.loads)[0]).toMatchObject({ loading: expect.any(Boolean) })
   // (an element nothing rendered)
   expect(await page.evaluate(() => globalThis.__qat.explain(document.documentElement))).toBeNull()

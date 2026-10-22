@@ -163,7 +163,7 @@ export function edgesOf(program: Node): ModuleEdge[] {
 }
 
 /** parse any module of an app (.qx, .tsx, .js, …); null when it does not parse */
-function parseModule(file: string, source: string): Node | null {
+export function parseModule(file: string, source: string, raw: boolean = RAW): Node | null {
   if (/\.(qx|[jt]sx)$/.test(file) || /\.qx\.[jt]s$/.test(file)) {
     const tsx = isTsx(file)
     const scanned = tsx ? { code: source, blocks: new Map(), styles: [], modifiers: new Map(), diagnostics: [], rootBlocks: new Set<Node>() } : scan(source, file)
@@ -171,7 +171,7 @@ function parseModule(file: string, source: string): Node | null {
     const parsed = parse(source, scanned as any, file)
     return parsed.diagnostics.length ? null : parsed.program
   }
-  const r = parseSync(file, source, { lang: /\.tsx?$/.test(file) ? 'ts' : 'js', experimentalRawTransfer: RAW } as OxcOptions)
+  const r = parseSync(file, source, { lang: /\.tsx?$/.test(file) ? 'ts' : 'js', experimentalRawTransfer: raw } as OxcOptions)
   return r.errors.length ? null : (r.program as unknown as Node)
 }
 

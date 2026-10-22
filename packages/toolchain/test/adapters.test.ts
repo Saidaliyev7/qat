@@ -82,7 +82,11 @@ async function build(root: string, vars: Record<string, string>, options: Record
 
 const SITEMAP = ['https://example.test/', 'https://example.test/app', 'https://example.test/blog/hello', 'https://example.test/blog/second%20post', 'https://example.test/now']
 
-afterAll(() => process.env.QAT_KEEP_OUT || rmSync(base, { recursive: true, force: true }))
+// (only its own folders: schemas-emitted.test.ts builds under examples/ssr/.out too, at the same time)
+afterAll(() => {
+  if (process.env.QAT_KEEP_OUT || !existsSync(base)) return
+  for (const d of readdirSync(base)) if (d.startsWith('deploy-')) rmSync(join(base, d), { recursive: true, force: true })
+})
 
 describe('the node adapter (the default) with --static', () => {
   let root: string

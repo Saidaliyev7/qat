@@ -13,6 +13,7 @@
  */
 import { parseSync } from 'oxc-parser'
 import { type Node, type OxcOptions, RAW } from './ast'
+import { routesGraph } from './program'
 
 export interface RouteInfo {
   /** full pattern, e.g. '/users/:id' */
@@ -58,6 +59,17 @@ export interface RouteSite {
    * a function's position, or the name of a function declared in the module
    */
   runs: ({ start: number; end: number } | { name: string })[]
+  /** where the page's call is written (`page('./x.qx', …)`: the program graph's span) */
+  at?: { start: number; end: number }
+}
+
+/** a federation remote mounted by the table: `'/pay/**': remote('payments', './routes')` */
+export interface RemoteMount {
+  path: string
+  /** the remote's name and the expose it mounts */
+  name: string
+  expose: string
+  at: { start: number; end: number }
 }
 
 /** '30kb', '1.5 kB', '900b', or a number of bytes → bytes (null: not a size) */
@@ -77,6 +89,10 @@ export interface RoutesResult {
   lazy: string[]
   /** with `resume`: the module specifier of each numbered loader (`__qat_route(n, …)`) */
   loaders?: string[]
+  /** the remotes the table mounts */
+  remotes: RemoteMount[]
+  /** with `program`: the table's program graph (program.ts) */
+  program?: import('./program').FileGraph
 }
 
 const ROUTE_FNS = new Set(['page', 'layout', 'guard', 'remote'])
@@ -99,7 +115,7 @@ const ROUTE_FNS = new Set(['page', 'layout', 'guard', 'remote'])
  * `prefix` (a federation remote's own table): the numbers are `'<prefix>:<n>'`. A `remote()` mount
  * gets `__qat_route` as its fourth argument: resume waits for the remote's table too.
  */
-export function compileRoutes(source: string, options: { filename?: string; resume?: boolean; speculate?: boolean; base?: string | { code: string }; prefix?: string; mode?: string } = {}): RoutesResult {
+export function compileRoutes(source: string, options: { filename?: string; resume?: boolean; speculate?: boolean; base?: string | { code: string }; prefix?: string; mode?: string; program?: boolean } = {}): RoutesResult {
   const file = options.filename ?? 'routes.js'
   const r = parseSync(file, source, { lang: /\.ts$/.test(file) ? 'ts' : 'js', experimentalRawTransfer: RAW } as OxcOptions)
   const edits: [number, number, string][] = []
@@ -108,6 +124,7 @@ export function compileRoutes(source: string, options: { filename?: string; resu
   const lazySpecs: string[] = []
   // a federation remote's mount: its own table (typed in the remote) lives below the prefix
   const mounts: string[] = []
+  const remotes: RemoteMount[] = []
   const lazies: Node[] = []
   const loads: [Node, Node][] = []
   /** (resume) each numbered page/layout: where its load wrapper goes, and the page's delta path */
@@ -171,6 +188,7 @@ export function compileRoutes(source: string, options: { filename?: string; resu
     if (fn === 'remote') {
       // (resume: the remote's table is a module the first pass waits for, like a page's)
       if (options.resume) edits.push([call.end - 1, call.end - 1, ', undefined'.repeat(Math.max(0, 3 - call.arguments.length)) + ', __qat_route'])
+      if (first?.type === 'Literal' && second?.type === 'Literal') remotes.push({ path, name: String(first.value), expose: String(second.value), at: { start: call.start, end: call.end } })
       return void mounts.push(path.replace(/\/\*\*$/, '') || '/')
     }
     lazy(first)
@@ -204,7 +222,7 @@ export function compileRoutes(source: string, options: { filename?: string; resu
     if (specOpt?.type === 'Literal' && specOpt.value === true) speculated = true
     const modeNode = option(opts, 'mode')
     const mode = modeNode?.type === 'Literal' && typeof modeNode.value === 'string' ? modeNode.value : null
-    if (spec !== null) sites.push({ path, file: spec, layouts: above.sites.layouts, catches, mode, modeAt: mode !== null ? { start: modeNode!.start, end: modeNode!.end } : null, runs: ran })
+    if (spec !== null) sites.push({ path, file: spec, layouts: above.sites.layouts, catches, mode, modeAt: mode !== null ? { start: modeNode!.start, end: modeNode!.end } : null, runs: ran, at: { start: call.start, end: call.end } })
     const layouts = above.layouts
     if (first?.type === 'Literal' && path !== '*') {
       const name = String(first.value)
@@ -307,5 +325,7 @@ declare global {
   }
 }
 `
-  return { code, dts, routes, sites, lazy: lazySpecs, ...(options.resume ? { loaders: lazies.map((n) => String(n.value)) } : {}) }
+  const out: RoutesResult = { code, dts, routes, sites, lazy: lazySpecs, remotes, ...(options.resume ? { loaders: lazies.map((n) => String(n.value)) } : {}) }
+  if (options.program) out.program = routesGraph(source, out, r.program as unknown as Node)
+  return out
 }
