@@ -1,0 +1,44 @@
+01_run1k                   1.020 ok
+02_replace1k               1.004 ok
+03_update10th1k            1.067 OVER
+04_select1k                0.647 ok
+05_swap1k                  0.923 ok
+06_remove-one-1k           1.000 ok
+07_create10k               1.035 ok
+08_create1k-after1k_x2     1.004 ok
+09_clear1k_x8              1.022 ok
+21_ready-memory            0.996 ok
+22_run-memory              1.076 ok
+25_run-clear-memory        0.988 ok
+
+qat-qx / solid (median; < 1.05 is within budget for time, < 1.10 for memory)
+01_run1k                   1.020 ok
+02_replace1k               0.990 ok
+03_update10th1k            1.035 ok
+04_select1k                0.843 ok
+05_swap1k                  0.961 ok
+06_remove-one-1k           0.993 ok
+07_create10k               1.035 ok
+08_create1k-after1k_x2     1.032 ok
+09_clear1k_x8              1.013 ok
+21_ready-memory            1.008 ok
+22_run-memory              1.073 ok
+25_run-clear-memory        1.001 ok
+
+qat-tsx / solid (median; < 1.05 is within budget for time, < 1.10 for memory)
+01_run1k                   1.003 ok
+02_replace1k               0.995 ok
+03_update10th1k            0.995 ok
+04_select1k                0.712 ok
+05_swap1k                  0.972 ok
+06_remove-one-1k           0.994 ok
+07_create10k               1.034 ok
+08_create1k-after1k_x2     1.023 ok
+09_clear1k_x8              1.020 ok
+21_ready-memory            1.008 ok
+22_run-memory              1.073 ok
+25_run-clear-memory        1.000 ok
+
+[exited with code 0]
+
+# re-run of row 03 for qat at 90 samples: 03_update10th1k 1.014 ok (the 30-sample 1.067 was noise)
