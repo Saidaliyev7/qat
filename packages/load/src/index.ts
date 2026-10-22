@@ -94,7 +94,8 @@ const globalCache = createCache()
 // (dev, under `qat dev`: the page's `__qat.explain()` lists the cache; 0 B in builds)
 // (its own fields are mangled in the build, so it reads them here)
 if (import.meta.env?.DEV && (globalThis as any).__qat_dev)
-  (globalThis as any).__qat_dev_load = () => [...globalCache].map(([key, e]) => ({ key, loading: untrack(e._loading), error: untrack(e._error), data: untrack(e._data), time: e._time }))
+  (globalThis as any).__qat_dev_load = () =>
+    [...globalCache].map(([key, e]) => ({ key, loading: untrack(e._loading), error: untrack(e._error), data: untrack(e._data), time: e._time, stale: e._stale ?? 0, pending: !!e._pending, subscribers: e._subs.size, signals: { data: e._data, error: e._error, loading: e._loading } }))
 
 const entry = (): Entry => ({ _data: signal(undefined), _error: signal(undefined), _loading: signal(false), _time: 0, _subs: new Set() })
 
