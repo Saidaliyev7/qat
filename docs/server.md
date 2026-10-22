@@ -141,6 +141,8 @@ progressive forms, whose per-request context is `AsyncLocalStorage` (`node:async
 
 All of this is tested in workerd, Cloudflare's runtime (`examples/workerd`): the form suite runs
 on the `edge-cloudflare` build, and a shell built for each target renders a remote by fragment.
+Other edge runtimes are not verified. **Vercel Edge** in particular is unverified: its runtime cannot
+be run locally, so nothing here is claimed for it until a CI job runs the same suite there (Phase 11).
 
 - **`edge`** imports no Node API, so it runs on any runtime with `fetch`. On it a form is rendered
   as the browser renders it, with no `method`/`action`/`name` from the server. It works once the

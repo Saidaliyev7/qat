@@ -2674,3 +2674,23 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **The panel** shows "field: N visits from <source>", or why there is no data.
   - **Open:** `qat dev --https` with a `/path` endpoint (self-signed); field data in dev needs a
     `qat compress` first.
+
+## 2026-10-23 · Owner review of the D207 items (source: project owner)
+
+- **D214 — D207's items accepted, with conditions.**
+  - **D210, per-`await` instrumentation, accepted** (the owner is null after an `await`).
+    - It lives only in dev and `--report` builds. A plain `compress` contains none of it, checked
+      by a grep test (`hot.w`/`hot.k`).
+    - Attribution in plain-module store actions and `for await` is a **Phase 9c prerequisite for
+      `--explore`**, recorded there.
+  - **`@qat/devtools` limits accepted** at 7 kB (base and `/hot`) and 8 kB (`/replay`), for the
+    attribution and the load snapshot (D210, D211). It is opt-in and outside the total.
+  - **`--endpoint` stays as built:** a foreign origin in `package.json#qat.vitals` is never
+    contacted; a foreign `--endpoint` flag is read with a warning.
+  - **Open issues resolved:**
+    - workerd is cached in CI keyed by its version, and the edge job runs only when
+      `@qat/server` (or the edge adapters) change;
+    - Vercel Edge is documented as unverified (a Phase 11 job);
+    - the version-transition contract stays docs-only until Phase 11.
+  - **Order:** B6, then the devtools agent's dev-cost measurement, then the quiet-machine
+    re-measurement of every gated number, last. Then the final Phase 8 report.
