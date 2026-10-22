@@ -10,7 +10,7 @@
     "build": "pnpm -r --filter './packages/*' build",
     "test": "vitest run",
     "lint": "eslint packages",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p packages/toolchain/tsconfig.json && tsc -p packages/schemas/tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p packages/toolchain/tsconfig.json && tsc -p packages/schemas/tsconfig.json && tsc -p packages/graph/tsconfig.json",
     "size": "size-limit && node scripts/size/frozen.mjs",
     "bench": "pnpm --filter js-framework-benchmark bench",
     "changeset": "changeset",

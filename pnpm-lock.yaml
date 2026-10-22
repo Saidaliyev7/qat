@@ -673,6 +673,12 @@ importers:
         specifier: workspace:*
         version: link:../qat
 
+  packages/graph:
+    dependencies:
+      '@qat/schemas':
+        specifier: workspace:*
+        version: link:../schemas
+
   packages/head:
     devDependencies:
       qat:
@@ -799,6 +805,9 @@ importers:
       '@qat/compiler':
         specifier: workspace:*
         version: link:../compiler
+      '@qat/graph':
+        specifier: workspace:*
+        version: link:../graph
       '@qat/language':
         specifier: workspace:*
         version: link:../language
