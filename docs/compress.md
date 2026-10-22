@@ -397,6 +397,50 @@ route                          initial JS   budget
 /products/:id                    13.88 kB   30.00 kB ok
 ```
 
+### Build and field side by side: `qat budget`
+
+`qat budget` puts each route's build numbers beside what visitors measured with
+[`@qat/vitals`](vitals.md): p75 LCP, INP and CLS over a window.
+
+```sh
+qat compress
+qat budget --endpoint vitals.ndjson --window 28d --fail-on both
+```
+
+```
+route          build kB  limit  p75 LCP  p75 INP  p75 CLS  target                 status
+/                  8.37      —   1.81 s    96 ms     0.02  2.50 s · 200 ms · 0.1  ok
+/products/:id      9.10  30.00   2.90 s   120 ms     0.02  2.50 s · 200 ms · 0.1  over: LCP
+/checkout          7.00      —        —        —        —  2.50 s · 200 ms · 0.1  —
+
+field: 412 visits in the last 28 days from vitals.ndjson
+```
+
+- **build kB** is the route's initial chunk set, read from `dist/graph.json` (the route's `chunk`
+  edges, what those chunks import, and the entry's chunks), each chunk's size from
+  `dist/report.json`: the same set the budget above checks. **limit** is its `page(…, { budget })`.
+- **The field columns** are the p75 of each metric over the window's rows for the route's pattern
+  that have that metric. `--endpoint` is a URL that answers `GET` with the stored rows (NDJSON or
+  a JSON array; `?since=<ms>` is added) — the endpoint in [vitals.md](vitals.md#an-endpoint-in-node)
+  does — or a local file of them (`vitals.ndjson`). `--window` takes `28d` (the default), `12h`,
+  `2w` or milliseconds.
+- **target** defaults to the "good" thresholds (LCP 2.5 s, INP 200 ms, CLS 0.1);
+  `--target LCP=2000,INP=150` changes any of them.
+- **Missing field data is `—` and never fails**: no `--endpoint`, an endpoint that cannot be read
+  (a warning says why), a route nobody visited, a metric a browser did not report.
+- `--fail-on build` exits 1 when a route is over its limit, `--fail-on field` when a p75 is over
+  its target, `--fail-on both` on either. Without it, `qat budget` only reports. A build it cannot
+  read (no `dist/graph.json`: run `qat compress` first) exits 2.
+- `--json` prints the table (schema `budget` v1). The same object comes from `budgetTable()` in
+  `@qat/graph/budget`, which the devtools Routes panel calls with what it fetched:
+
+```js
+import { budgetTable, budgetText } from '@qat/graph/budget'
+
+const table = budgetTable({ graph, report, rows, window: 28 * 86_400_000 })
+console.log(budgetText(table))
+```
+
 `qat preview` serves `dist/` as it would be deployed: hashed files cached forever, a directory's
 own `index.html` (a prerendered page: `dist/guide/index.html` for `/guide`), `index.html` for any
 other path (the router takes it from there), gzip for text and `.wasm` when the browser accepts it,
@@ -424,6 +468,7 @@ Every JSON file and `--json` output Qat writes starts with its schema and versio
 | `GET /__qat/fragment` | a federation remote's server | `fragment` |
 | `qat check --json`, `check --unused --json`, `explain --json`, `env --json` | the CLI | `check`, `unused`, `explain`, `variables` |
 | `qat migrate --config … --json` | the CLI | `migrate-config` |
+| `qat budget --json`, `budgetTable()` | the CLI, `@qat/graph/budget` | `budget` |
 | `upgrade-ledger.json` (in `@qat/toolchain`) | each release that changes an API; read by `qat upgrade` | `upgrade-ledger` |
 | `dist/custom-elements.json` (`--lib`) | `qat compress --lib` | the standard [Custom Elements Manifest](https://github.com/webcomponents/custom-elements-manifest) (its own `$schema` and `schemaVersion`) |
 | the `@qat/vitals` beacon | the browser | `vitals` |

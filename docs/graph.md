@@ -24,11 +24,15 @@ module `signal`/`computed`), `load`s, `form`s, effects, watches and mounts, temp
 | `reads` | a DOM node, block, derived value, load, effect, watch or child prop → the signal it depends on |
 | `writes` | a handler, effect, mount or store action → the state it assigns |
 | `calls` | a handler → the load it reloads, the form it submits, the action or event it calls |
-| `renders` | a component or route → a component |
+| `renders` | a component or route → a component (a route: its layouts and page) |
+| `catches` | a route → its `catch:` pages (they render on an error, loaded then) |
 | `imports` | a module → a module (a route → a remote's expose) |
 | `emits` | a child's event → the parent's handler for it |
 | `provides` | a `provide` → each `inject` of the same key |
-| `chunk` | a route → the chunks of what it renders (graph.json; a chunk `imports` the chunks it loads) |
+| `chunk` | a route → the chunks of what it renders (graph.json; a chunk `imports` the chunks it loads, and the entry's chunks are `entry: true`: together, the route's initial set) |
+
+A route node carries its `path`, and `budget` when `page(p, { budget })` sets one (bytes, gzip).
+`qat budget` reads both ([compress.md](compress.md#build-and-field-side-by-side-qat-budget)).
 
 Edges across files are resolved: a store field read in five components has five readers, and an
 event emitted three components down reaches the handler at the top.
@@ -40,6 +44,14 @@ that: a local function the handler calls is followed, nothing else.
 members (`state<'grid' | 'list'>`), `['null', 'non-null']`, a `load`'s
 `idle | pending | ready | error`, a `form`'s `pristine | dirty | submitting | submitted | invalid`;
 anything else is `'opaque'`. Nothing at runtime depends on it.
+
+A type argument made only of primitives (the one that makes `state<T>` a plain signal,
+[reactivity.md](reactivity.md)) gives its members as written, with a primitive kind for each
+keyword: `state<number | null>` is `['number', 'null']`, `state<string>` is `['string']`,
+`state<1 | 2 | bigint>` is `['1', '2', 'bigint']`. A kind (`number`, `string`, `bigint`,
+`symbol`) stands for every value of it, and a literal it covers is left out (`'a' | string` is
+`['string']`); `undefined` and `void` are `null`. A type with an object member stays
+`['null', 'non-null']` or `'opaque'`.
 
 ## Ids
 
@@ -64,12 +76,31 @@ screen and the graph join by id.
 
 ## The route slices
 
-`dist/graph/routes/<route>.json` is the subgraph reachable from a route's chunk set, for code
-that runs in production (devtools through `report()`, a version switch): the route and its
-chunks, by name. Each chunk's part, `dist/graph/chunks/<chunk>.json`, holds the ids and kinds of
-what its modules declare and the edges they make, and is shared by every route that loads the
-chunk, as the JavaScript chunks are. A route's slice is at most 2 kB gzipped. `graph.json`
-itself is a dev and CI file; nothing loads it in the browser.
+For code that runs in production (devtools through `report()`, a version switch), `compress`
+writes the graph in small files under `dist/graph/`. `graph.json` itself is a dev and CI file;
+nothing loads it in the browser.
+
+| file | holds |
+|---|---|
+| `graph/index.json` | a node per route: its id, `path` and the `file` of its slice. The one name without a hash, as `index.html` is for the JavaScript |
+| `graph/routes/<route>-<hash>.json` | a route's slice: the route and its initial chunk set, each chunk node's `file` naming its part. At most 2 kB gzipped |
+| `graph/chunks/<chunk>-<hash>.json` | a chunk's part: the ids and kinds of what its modules declare and the edges they make (`modules`: which modules). Shared by every route that loads the chunk, as the JavaScript chunks are |
+
+**Named by content, kept as the JavaScript is.** A part's and a slice's name ends in 8 characters
+of its sha256 (base64url). An edit renames the parts whose modules changed, and the slices that
+name those parts. Everything else keeps its name and its bytes, so a cache keeps it. A build
+removes what the last build wrote under `dist/graph/` and this one no longer names, as it prunes
+`assets/`. `proof.json` lists every file.
+
+**Load lazily.** A runtime consumer fetches only what it needs, when it needs it:
+
+- **The devtools**, when opened: `graph/index.json`, then the current route's slice, then that
+  slice's parts. Another route's slice loads when it is shown. A part already loaded under the
+  same name is the same bytes, so it is not fetched again.
+- **A version transition** (a deployed build replacing the running one): the new build's
+  `graph/index.json` and the current route's new slice. A chunk whose part `file` is the same in
+  the old and the new slice did not change. Only the parts whose names differ are fetched and
+  compared.
 
 ## `qat graph`
 

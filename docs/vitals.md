@@ -72,18 +72,20 @@ because `sendBeacon` sends a string that way.
 
 There are no other keys. The TypeScript type is `VitalsPayload`, exported by `@qat/vitals`.
 
-**The data source for `qat budget`.** `qat budget` (Phase 8) reads these entries back from your
-endpoint. It computes p75 LCP, INP and CLS per `route` over a time window and puts them beside each
-route's build size and `page(…, { budget })`. Store each beacon as a row with the time you received
-it; that time is the only thing your endpoint adds. Compute p75 per metric over the entries that
-have that metric.
+**The data source for `qat budget`.** [`qat budget`](compress.md#build-and-field-side-by-side-qat-budget)
+reads these entries back from your endpoint. It computes p75 LCP, INP and CLS per `route` over a
+time window and puts them beside each route's build size and `page(…, { budget })`. Store each
+beacon as a row with the time you received it (`t`, ms since the epoch); that time is the only
+thing your endpoint adds. The p75 of a metric is over the entries that have that metric. The
+endpoint below answers `GET` with the stored rows, one per line; `qat budget --endpoint` reads
+that, or the file itself.
 
 ## An endpoint in Node
 
 ```js
 // vitals-endpoint.js: node vitals-endpoint.js (or mount the handler in your server)
 import { createServer } from 'node:http'
-import { appendFile } from 'node:fs/promises'
+import { appendFile, readFile } from 'node:fs/promises'
 
 const METRICS = ['TTFB', 'LCP', 'CLS', 'INP']
 
@@ -103,7 +105,21 @@ export async function handleVitals(req, res) {
   }
 }
 
-createServer((req, res) => (req.method === 'POST' && req.url === '/vitals' ? handleVitals(req, res) : res.writeHead(404).end())).listen(3000)
+// for `qat budget --endpoint`: the stored rows since `?since=<ms>` (protect it as you would any
+// internal report)
+export async function readVitals(req, res) {
+  const since = Number(new URL(req.url, 'http://x').searchParams.get('since')) || 0
+  const text = await readFile('vitals.ndjson', 'utf8').catch(() => '')
+  const rows = text.split('\n').filter((l) => l && JSON.parse(l).t >= since)
+  res.writeHead(200, { 'content-type': 'application/x-ndjson' }).end(rows.map((l) => l + '\n').join(''))
+}
+
+createServer((req, res) => {
+  const path = req.url.split('?')[0]
+  if (req.method === 'POST' && path === '/vitals') return handleVitals(req, res)
+  if (req.method === 'GET' && path === '/vitals') return readVitals(req, res)
+  res.writeHead(404).end()
+}).listen(3000)
 ```
 
 In development, `qat dev --proxy /vitals=http://localhost:3000` sends the beacons to it.
