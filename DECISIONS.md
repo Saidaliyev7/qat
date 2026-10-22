@@ -2353,3 +2353,9 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     on the scale app).
   - **Remaining in 0.41 s:** Rolldown scan + render ~0.17 s, cache read ~0.03 s, the edited
     compile ~0.02 s, Rolldown import ~0.02 s.
+- **D194 — Every tool from Phase 8 on reads `graph.json`; none derives structure from source
+  (owner, B1).** The program graph is produced once, from the compiler's own analysis:
+  `dist/graph.json` by `compress`, and `.qat/graph.json` by `dev`, incrementally. Snapshot,
+  replay, repro, budget, the devtools and later tools read it through `@qat/graph`. An edge a tool
+  needs that the graph lacks is added to the compiler's analysis, so the compiler and every tool
+  share it, never re-derived in the tool.
