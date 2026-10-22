@@ -39,6 +39,12 @@ export interface RouteInfo {
 export const RENDER_MODES = ['client', 'server', 'static', 'island'] as const
 
 /**
+ * A page's effective mode, as `qat compress`, `qat check` and the server resolve it: its literal
+ * `mode`, else the app's default (`QAT_MODE`, read by the toolchain), else `'client'`.
+ */
+export const routeMode = (literal: string | null | undefined, fallback?: string | null): string => literal ?? fallback ?? 'client'
+
+/**
  * A page of the table with what the render-mode checks of `qat check` need: every page (the
  * catch-all too), where its `mode` is written, and the functions the route itself runs.
  */

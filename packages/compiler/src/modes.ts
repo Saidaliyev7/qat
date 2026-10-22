@@ -1,6 +1,7 @@
 /**
  * Render modes in `qat check` (additions §6.2.0, §4.2): the server/client boundary as compile
- * errors. A route's mode is read from the table (`page(p, { mode })`), the files it renders are
+ * errors. A route's mode is its effective one (routeMode: the literal `page(p, { mode })`, else the
+ * default `QAT_MODE` gives, else client — as `qat compress` builds it), the files it renders are
  * what the route reaches over imports (the reachability of `qat check --unused`), and each file's
  * facts come from boundary.ts. No directive: the route mode and the compiler decide.
  *
@@ -25,7 +26,7 @@ import { type BoundaryFacts, type LoadPolicy, moduleCandidates, moduleFacts } fr
 import type { ComponentMeta } from './context'
 import { type Diagnostic, type FixSpec, diag, ignoredAt } from './diagnostics'
 import type { ComponentGraph } from './graph'
-import { RENDER_MODES, type RouteSite, compileRoutes } from './routes'
+import { RENDER_MODES, type RouteSite, compileRoutes, routeMode } from './routes'
 
 /** what a crawler reads first: a page's headings, its title and meta (a deferred load there is reported) */
 const HEADLINE = /^<(h[1-6]|title|meta)>$/
@@ -41,11 +42,14 @@ export interface RouteTable {
   sites: RouteSite[]
 }
 
-/** the route tables among `modules` that name a mode (the rest are all client: nothing to check) */
-export function routeTables(modules: Record<string, string>): RouteTable[] {
+/**
+ * the route tables among `modules` that name a mode (the rest are all client: nothing to check);
+ * every table when the default `mode` (QAT_MODE) is not client
+ */
+export function routeTables(modules: Record<string, string>, mode?: string | null): RouteTable[] {
   const out: RouteTable[] = []
   for (const [file, src] of Object.entries(modules)) {
-    if (!isRoutesFile(file) || !/\bmode\s*:/.test(src)) continue
+    if (!isRoutesFile(file) || (routeMode(null, mode) === 'client' && !/\bmode\s*:/.test(src))) continue
     try {
       out.push({ file, sites: compileRoutes(src, { filename: file }).sites })
     } catch {
@@ -55,12 +59,14 @@ export function routeTables(modules: Record<string, string>): RouteTable[] {
   return out
 }
 
-export const hasServerRoutes = (tables: RouteTable[]) => tables.some((t) => t.sites.some((s) => s.mode !== null && SERVER_MODES.has(s.mode)))
+export const hasServerRoutes = (tables: RouteTable[], mode?: string | null) => tables.some((t) => t.sites.some((s) => SERVER_MODES.has(routeMode(s.mode, mode))))
 
 export interface ModesInput {
   /** every module of the app, compiled or not: path → source */
   sources: Record<string, string>
   tables: RouteTable[]
+  /** the mode of a page without a literal one (`QAT_MODE`; absent: client) */
+  mode?: string | null
   /** compiled files (.qx, .tsx, .jsx): their facts, reactive graphs and components */
   compiled: Map<string, { boundary?: BoundaryFacts; graph?: ComponentGraph[]; components: ComponentMeta[] }>
   lint?: Record<string, 'off' | 'warn' | 'error'>
@@ -88,6 +94,7 @@ const PLACE: Record<string, (c: string | null) => string> = {
 
 export function renderModeDiagnostics(input: ModesInput): Diagnostic[] {
   const { sources, tables, compiled, lint } = input
+  const modeOf = (s: RouteSite) => routeMode(s.mode, input.mode)
   const out: Diagnostic[] = []
   const report = (code: string, file: string, start: number, end: number, args: Record<string, string>, fixes: FixSpec[] = []) => {
     const level = lint?.[code.replace(/^QX-/, '').toLowerCase()]
@@ -103,7 +110,7 @@ export function renderModeDiagnostics(input: ModesInput): Diagnostic[] {
   for (const t of tables)
     for (const s of t.sites)
       if (s.mode !== null && !(RENDER_MODES as readonly string[]).includes(s.mode)) report('QX-ROUTE-MODE', t.file, s.modeAt!.start, s.modeAt!.end, { mode: s.mode })
-  if (!hasServerRoutes(tables)) return out
+  if (!hasServerRoutes(tables, input.mode)) return out
 
   // ---- each file's facts (compiled files carry them; the rest are parsed here, once)
   const runsOf = new Map<string, RouteSite['runs']>(tables.map((t) => [t.file, t.sites.flatMap((s) => s.runs)]))
@@ -134,12 +141,12 @@ export function renderModeDiagnostics(input: ModesInput): Diagnostic[] {
   }
   const quote = (file: string, at: { start: number }) => (sources[file][at.start] === '"' ? '"' : sources[file][at.start] === '`' ? '`' : "'")
 
-  const servers = tables.flatMap((t) => t.sites.filter((s) => s.mode !== null && SERVER_MODES.has(s.mode)).map((site) => ({ table: t.file, site, files: reach(t.file, site) })))
+  const servers = tables.flatMap((t) => t.sites.filter((s) => SERVER_MODES.has(modeOf(s))).map((site) => ({ table: t.file, site, files: reach(t.file, site) })))
   const done = new Set<string>()
   const once = (key: string) => !done.has(key) && !!done.add(key)
 
   for (const { table, site, files } of servers) {
-    const mode = site.mode!
+    const mode = modeOf(site)
     const pure = new Set<string>()
     const runStarts = new Set(site.runs.map((r) => ('start' in r ? r.start : facts(table)?.functions[r.name])).filter((x) => x !== undefined))
     for (const file of files) {
@@ -176,11 +183,13 @@ export function renderModeDiagnostics(input: ModesInput): Diagnostic[] {
     }
 
     if (pure.size && once(`pure ${table} ${site.path}`)) {
-      const q = quote(table, site.modeAt!)
       const names = [...pure].sort()
-      report('QX-SERVER-INTERACTIVE', table, site.modeAt!.start, site.modeAt!.end, { mode, route: site.path, count: names.length === 1 ? '1 component' : `${names.length} components`, components: names.join(', ') }, [
-        { message: `render ${site.path} as an island`, edits: [{ start: site.modeAt!.start, end: site.modeAt!.end, text: `${q}island${q}` }] },
-      ])
+      // (at the literal mode, with the fix-it; a mode from QAT_MODE: at the page call, no fix-it)
+      const at = site.modeAt ?? site.at ?? { start: 0, end: 0 }
+      const q = site.modeAt ? quote(table, site.modeAt) : "'"
+      report('QX-SERVER-INTERACTIVE', table, at.start, at.end, { mode, route: site.path, count: names.length === 1 ? '1 component' : `${names.length} components`, components: names.join(', ') }, site.modeAt ? [
+        { message: `render ${site.path} as an island`, edits: [{ start: at.start, end: at.end, text: `${q}island${q}` }] },
+      ] : [])
     }
 
     // ---- 5. user data in a fragment cached for everyone (reactive graph: load → derived → load, props)
@@ -220,7 +229,7 @@ export function renderModeDiagnostics(input: ModesInput): Diagnostic[] {
   }
   // ---- 6. what the server does not render: structure decided in the browser, content crawlers miss
   for (const { table, site, files } of servers) {
-    const mode = site.mode!
+    const mode = modeOf(site)
     const page = resolve(table, site.file)
     for (const file of files) {
       const f = facts(file)
