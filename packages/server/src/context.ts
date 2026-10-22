@@ -50,8 +50,6 @@ export interface Context {
   /** scoped CSS registered by `css()` (when not extracted) */
   css: Map<string, string>
   errors: unknown[]
-  /** per load: still loading when the last pass ended (its value streams) */
-  open?: boolean[]
   /** called when a load settles */
   settled?: (id: number) => void
   dispose?: () => void

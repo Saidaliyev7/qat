@@ -142,6 +142,9 @@ describe('federation on the server', () => {
     const m = await fed.importRemote(`import { signal } from "qat";\nimport { page } from "@qat/router";\nexport const s = signal, p = page;`)
     expect(m.s).toBe(shared.qat.signal)
     expect(m.p).toBe(shared['@qat/router'].page) // (@qat/router is the server's router)
+    // a remote's compiled route table imports its wrappers from @qat/resume/delta: the server's resume
+    const r = await fed.importRemote(`import { route, routeLoad } from "@qat/resume/delta";\nexport { route, routeLoad };`)
+    expect(r.routeLoad).toBe(shared['@qat/resume'].routeLoad)
     await expect(fed.importRemote(`import { x } from "@qat/nope";`)).rejects.toThrow("imports @qat/nope, which this server does not share (share('@qat/nope', …) in the server entry)")
   })
 

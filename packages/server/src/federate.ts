@@ -75,6 +75,7 @@ const SHARED: Record<string, object> = {
   '@qat/router': routerServer,
   '@qat/resume': resume,
   '@qat/resume/later': resume,
+  '@qat/resume/delta': resume,
   '@qat/resume/element': stubs,
   '@qat/head': head,
   'qat/element': element,

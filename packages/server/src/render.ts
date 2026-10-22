@@ -101,9 +101,6 @@ export function pass(ctx: Context, app: () => Content): SNode {
   } finally {
     setCurrent(prev)
   }
-  // (what was still loading when the markup was made: its skeleton is in the HTML, so its value
-  // streams even if it settles before the state is written — a seed would not match the markup)
-  ctx.open = ctx.loads.map((r) => !r.done)
   return el
 }
 
@@ -199,7 +196,7 @@ export function stateOf(ctx: Context, modules: [number | string, string][], res:
   const p: number[] = []
   ctx.loads.forEach((r, id) => {
     if (r.user) return
-    if (r.done && !ctx.open?.[id]) l[id] = settledOf(r)
+    if (r.done) l[id] = settledOf(r)
     else if (r.p) p.push(id), (r.late = true)
   })
   const d: Record<number | string, unknown> = {}

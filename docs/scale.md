@@ -120,9 +120,11 @@ same pages with `resume: ['.search']`. Node 22, the same laptop; Chrome for resu
   pass ends only after the route's modules have arrived and run — the page and the header's
   300-component module graph — and that is most of it (the one-pass resume of all 300 components
   adds about 190 ms on top). Splitting the header into a lazy chunk would be the remedy; not done.
-- **Fixed on the way:** a load still pending when the markup was made but settled before the state
-  was written went into the seed while the HTML showed its skeleton (the browser then re-rendered
-  it). It now streams like any deferred load; that is what moved `/big/fixed`'s 190 kB out of its
-  seed.
+- **Corrected since:** a load still pending when the pass ended but settled before the page is
+  written is a seed, not a streamed chunk. The server's DOM stays reactive until it is serialized,
+  so the HTML already shows its value (texts and blocks alike); streaming it made the browser start
+  on `loading`, against the markup it claims, and rebuild it. `/big/fixed`'s 190 kB rows settle
+  that early, so they are in its markup and in its seed (the figures above predate this); a load
+  that is still pending when the page is written streams as before.
 - Island mode runs the same components here (every one has state or handlers: none is pure), so it
   only differs by noise and its markers.
