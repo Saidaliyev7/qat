@@ -26,6 +26,7 @@ import { type Node, childNodes, parents, walk } from './ast'
 import { edgesOf, knownImport, parseModule } from './boundary'
 import type { Ctx } from './context'
 import { classifier, lineIndex } from './graph'
+import { isPrimitiveType } from './macros'
 import { defaultName } from './modes'
 import type { RoutesResult } from './routes'
 import { type Binding, type ScopeInfo, analyze } from './scope'
@@ -34,7 +35,7 @@ export type NodeKind =
   | 'module' | 'component' | 'prop' | 'state' | 'derived' | 'load' | 'form' | 'store' | 'action'
   | 'effect' | 'watch' | 'mount' | 'unmount' | 'idle' | 'block' | 'dom' | 'handler' | 'event'
   | 'provide' | 'inject' | 'route' | 'chunk' | 'expose' | 'remote'
-export type EdgeKind = 'reads' | 'writes' | 'calls' | 'renders' | 'imports' | 'emits' | 'provides' | 'chunk'
+export type EdgeKind = 'reads' | 'writes' | 'calls' | 'renders' | 'catches' | 'imports' | 'emits' | 'provides' | 'chunk'
 
 /** what another module declares: `import { name } from spec`, then `.path` */
 export interface Ref {
@@ -77,6 +78,8 @@ export interface FileNode {
   remote?: string
   /** route: its render mode, when written */
   mode?: string
+  /** route: `page(p, { budget })`, its initial JavaScript limit in bytes (gzip) */
+  budget?: number
 }
 
 export type FileEdge = [Endpoint, EdgeKind, Endpoint]
@@ -275,24 +278,56 @@ function reads(env: Env, root: Node): Endpoint[] {
   return out
 }
 
-/** a type's value domain: boolean, union members, null | non-null; else opaque */
+/** a primitive keyword type as a domain member: it stands for every value of that kind (D36) */
+const KIND: Record<string, string> = { TSNumberKeyword: 'number', TSStringKeyword: 'string', TSBigIntKeyword: 'bigint', TSSymbolKeyword: 'symbol', TSTemplateLiteralType: 'string' }
+/** a literal type's kind (`'a'` → string, `1` and `-1` → number), to leave out members a kind covers */
+function literalKind(t: Node): string | null {
+  const v = t.literal
+  if (v?.type === 'TemplateLiteral') return 'string'
+  if (v?.type === 'UnaryExpression') return 'number'
+  if (v?.type !== 'Literal') return null
+  return v.bigint !== undefined && v.bigint !== null ? 'bigint' : typeof v.value
+}
+/**
+ * A primitive-only type's domain (D36: the type argument that makes `state<T>` a plain signal):
+ * its members in source order — literals as written, `false`/`true` for boolean, `null` for null,
+ * undefined and void, and a kind (`number`, `string`, `bigint`, `symbol`) for a primitive keyword,
+ * standing for every value of it. A literal its kind covers is left out (`'a' | string` → `string`).
+ */
+function primitiveDomain(t: Node, src: string): Domain {
+  const members: string[] = []
+  /** literal members → their kind */
+  const kindOf = new Map<string, string | null>()
+  const add = (m: string) => members.includes(m) || members.push(m)
+  const visit = (x: Node): void => {
+    if (x.type === 'TSParenthesizedType') return visit(x.typeAnnotation)
+    if (x.type === 'TSUnionType') return (x.types as Node[]).forEach(visit)
+    if (x.type === 'TSBooleanKeyword') return add('false'), void add('true')
+    if (x.type === 'TSNullKeyword' || x.type === 'TSUndefinedKeyword' || x.type === 'TSVoidKeyword') return void add('null')
+    if (x.type === 'TSLiteralType') {
+      const v = x.literal
+      if (v?.type === 'Literal' && typeof v.value === 'boolean') return void add(String(v.value))
+      const text = src.slice(x.start, x.end)
+      kindOf.set(text, literalKind(x))
+      return void add(text)
+    }
+    const k = KIND[x.type]
+    if (k) add(k)
+  }
+  visit(t)
+  const out = members.filter((m) => {
+    const k = kindOf.get(m)
+    return !(k && members.includes(k))
+  })
+  // (`never` holds nothing: there is no member to name)
+  return out.length ? out : 'opaque'
+}
+
+/** a type's value domain: a primitive-only type's members (D36); a union with null or undefined, null | non-null; else opaque */
 function typeDomain(t: Node | undefined, src: string): Domain {
   if (!t) return 'opaque'
-  if (t.type === 'TSBooleanKeyword') return BOOL
-  if (t.type === 'TSLiteralType') return [src.slice(t.start, t.end)]
-  if (t.type === 'TSUnionType') {
-    const members: string[] = []
-    let nullable = false
-    let other = false
-    for (const m of t.types as Node[]) {
-      if (m.type === 'TSNullKeyword' || m.type === 'TSUndefinedKeyword') nullable = true
-      else if (m.type === 'TSLiteralType') members.push(src.slice(m.start, m.end))
-      else if (m.type === 'TSBooleanKeyword') members.push('false', 'true')
-      else other = true
-    }
-    if (other) return nullable ? NULLABLE : 'opaque'
-    return nullable ? [...members, 'null'] : members
-  }
+  if (isPrimitiveType(t)) return primitiveDomain(t, src)
+  if (t.type === 'TSUnionType' && (t.types as Node[]).some((m) => m.type === 'TSNullKeyword' || m.type === 'TSUndefinedKeyword')) return NULLABLE
   return 'opaque'
 }
 const isBoolExpr = (e: Node | null | undefined): boolean => {
@@ -774,11 +809,14 @@ export function routesGraph(source: string, r: Pick<RoutesResult, 'sites' | 'rem
     return x
   }
   for (const s of r.sites) {
-    const node = g.add(s.path, 'route', s.at ?? { start: 0, end: 0 }, s.mode ? { in: '', path: s.path, mode: s.mode } : { in: '', path: s.path })
+    const node = g.add(s.path, 'route', s.at ?? { start: 0, end: 0 }, { in: '', path: s.path, ...(s.mode ? { mode: s.mode } : {}), ...(s.budget !== undefined ? { budget: s.budget } : {}) })
     const own = new Set<string>()
-    for (const list of [s.layouts, [s.file], s.catches])
+    // (what it renders: its layouts and page, the initial set's; its `catch:` pages render only
+    // on an error, loaded then, as a lazy chunk is)
+    for (const list of [s.layouts, [s.file]])
       for (const spec of list)
         if (!own.has(spec)) own.add(spec), g.edges.push([node.id, 'renders', ref(spec)])
+    for (const spec of s.catches) if (!own.has(spec)) own.add(spec), g.edges.push([node.id, 'catches', ref(spec)])
   }
   for (const m of r.remotes ?? []) {
     const node = g.add(m.path, 'route', m.at, { in: '', path: m.path, remote: m.name })

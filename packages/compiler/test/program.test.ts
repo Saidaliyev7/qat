@@ -77,6 +77,36 @@ export default function Cart(props: { label: string }) {
     expect(node(g, 'Cart.total').domain).toBe('opaque')
     expect(node(g, 'Cart.rows').domain).toEqual(['idle', 'pending', 'ready', 'error'])
   })
+  it("a primitive-only type argument (D36's plain signal) gives its primitive kinds; a literal its kind covers is left out", () => {
+    const d = graph(`export function P() {
+  let a = state<number | null>(null)
+  let b = state<number>(0)
+  let c = state<string | undefined>()
+  let e = state<'x' | 'y' | 1 | -2>('x')
+  let f = state<'x' | string>('x')
+  let h = state<boolean | null>(null)
+  let i = state<(1 | 2) | bigint>(1)
+  let j = state<symbol | void>()
+  let k = state<\`id-\${string}\`>('id-1')
+  let l = state<never>()
+  let m = state<{ n: number } | number>(0)
+  let n = state<number[]>([])
+  return <p>{a}{b}{c}{e}{f}{h}{i}{j}{k}{m}{n}</p>
+}`)
+    expect(node(d, 'P.a').domain).toEqual(['number', 'null'])
+    expect(node(d, 'P.b').domain).toEqual(['number'])
+    expect(node(d, 'P.c').domain).toEqual(['string', 'null'])
+    expect(node(d, 'P.e').domain).toEqual(["'x'", "'y'", '1', '-2'])
+    expect(node(d, 'P.f').domain).toEqual(['string'])
+    expect(node(d, 'P.h').domain).toEqual(['false', 'true', 'null'])
+    expect(node(d, 'P.i').domain).toEqual(['1', '2', 'bigint'])
+    expect(node(d, 'P.j').domain).toEqual(['symbol', 'null'])
+    expect(node(d, 'P.k').domain).toEqual(['string'])
+    expect(node(d, 'P.l').domain).toBe('opaque')
+    // (not primitive-only: D36 keeps them deep-capable, and the graph says no more than it knows)
+    expect(node(d, 'P.m').domain).toBe('opaque')
+    expect(node(d, 'P.n').domain).toBe('opaque')
+  })
   it('reads: what depends on each signal (DOM nodes, blocks, derived values, loads, effects, watches)', () => {
     const reads = edges(g, 'reads')
     expect(reads).toContain('Cart.{if} reads Cart.open')
@@ -177,14 +207,18 @@ export const cart = store({
     const r = compileRoutes(`import { layout, page, router } from '@qat/router'
 import { remote } from '@qat/federate'
 export default router({
-  '/': layout('./shell.qx', { '/': page('./home.qx'), '/u/:id': page('./user.qx', { catch: './oops.qx' }) }),
+  '/': layout('./shell.qx', { '/': page('./home.qx'), '/u/:id': page('./user.qx', { catch: './oops.qx', budget: '20kb' }) }),
   '/pay/**': remote('payments', './routes'),
   '*': page('./404.qx'),
 })`, { filename: 'src/routes.js', program: true })
     const g = r.program!
     expect(g.nodes.filter((n) => n.kind === 'route').map((n) => n.id)).toEqual(['/', '/u/:id', '*', '/pay/**'])
     expect(edges(g, 'renders')).toContain('/u/:id renders {"spec":"./user.qx","name":"default"}')
-    expect(edges(g, 'renders')).toContain('/u/:id renders {"spec":"./oops.qx","name":"default"}')
+    // (a `catch:` page renders only on an error: not the initial set's)
+    expect(edges(g, 'renders')).not.toContain('/u/:id renders {"spec":"./oops.qx","name":"default"}')
+    expect(edges(g, 'catches')).toEqual(['/u/:id catches {"spec":"./oops.qx","name":"default"}'])
+    expect(node(g, '/u/:id').budget).toBe(20000)
+    expect(node(g, '/').budget).toBeUndefined()
     expect(edges(g, 'imports')).toEqual(['/pay/** imports {"spec":"remote:payments","name":"./routes"}'])
     expect(node(g, '/pay/**').remote).toBe('payments')
     expect(g.imports).toEqual(expect.arrayContaining([{ spec: './home.qx', dynamic: true }]))

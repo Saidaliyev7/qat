@@ -61,6 +61,8 @@ export interface RouteSite {
   runs: ({ start: number; end: number } | { name: string })[]
   /** where the page's call is written (`page('./x.qx', …)`: the program graph's span) */
   at?: { start: number; end: number }
+  /** `page(p, { budget })` in bytes (gzip): the program graph's route `budget` (`qat budget`) */
+  budget?: number
 }
 
 /** a federation remote mounted by the table: `'/pay/**': remote('payments', './routes')` */
@@ -222,7 +224,9 @@ export function compileRoutes(source: string, options: { filename?: string; resu
     if (specOpt?.type === 'Literal' && specOpt.value === true) speculated = true
     const modeNode = option(opts, 'mode')
     const mode = modeNode?.type === 'Literal' && typeof modeNode.value === 'string' ? modeNode.value : null
-    if (spec !== null) sites.push({ path, file: spec, layouts: above.sites.layouts, catches, mode, modeAt: mode !== null ? { start: modeNode!.start, end: modeNode!.end } : null, runs: ran, at: { start: call.start, end: call.end } })
+    const budgetNode = option(opts, 'budget')
+    const budget = budgetNode?.type === 'Literal' ? parseSize(budgetNode.value) : null
+    if (spec !== null) sites.push({ path, file: spec, layouts: above.sites.layouts, catches, mode, modeAt: mode !== null ? { start: modeNode!.start, end: modeNode!.end } : null, runs: ran, at: { start: call.start, end: call.end }, ...(budget !== null ? { budget } : {}) })
     const layouts = above.layouts
     if (first?.type === 'Literal' && path !== '*') {
       const name = String(first.value)
@@ -230,8 +234,6 @@ export function compileRoutes(source: string, options: { filename?: string; resu
         .replace(/\.(qx|[jt]sx?)$/, '')
         .split('/')
         .map((s) => s.replace(/[^\w$]+(\w)/g, (_, c) => c.toUpperCase()).replace(/^(\d)/, '_$1'))
-      const budgetNode = option(opts, 'budget')
-      const budget = budgetNode?.type === 'Literal' ? parseSize(budgetNode.value) : null
       routes.push({ path, file: String(first.value), name, params: [...path.matchAll(/:(\w+)/g)].map((m) => m[1]), layouts, ...(budget !== null ? { budget } : {}), ...(mode !== null ? { mode } : {}), ...(option(opts, 'resume') ? { resume: true } : {}), ...(specOpt?.type === 'Literal' && specOpt.value === true ? { speculate: true } : {}) })
     }
   }
