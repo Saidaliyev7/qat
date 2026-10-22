@@ -210,9 +210,84 @@ describe('snapshot → restore on examples/shop', () => {
   }, 30_000)
 })
 
+/** the committed bug: a real report() from `qat dev`, recorded by examples/shop/bugs/record.mjs (docs/debug.md) */
+const bugFile = join(shop, 'bugs/cart-checkout.json')
+const recorded = () => JSON.parse(readFileSync(bugFile, 'utf8'))
+
+describe('examples/shop/bugs/cart-checkout.json', () => {
+  it('is a report: snapshot v1 with a sequence v1, eight steps from /products/1 to the submit', () => {
+    const bug = recorded()
+    expect(bug.$schema).toMatch(/\/schema\/snapshot\/v1\.json$/)
+    expect(bug.sequence.$schema).toMatch(/\/schema\/sequence\/v1\.json$/)
+    expect(bug.sequence.url).toBe('/products/1')
+    expect(bug.sequence.steps.map((s: any) => [s.event, s.target])).toEqual([
+      ['input', 'input.qty'],
+      ['click', 'button.add'],
+      ['click', 'a.cart-link'],
+      ['click', 'a.btn'],
+      ['input', 'input[name="email"]'],
+      ['input', 'input[name="name"]'],
+      ['input', 'input[name="zip"]'],
+      ['submit', 'form.checkout'],
+    ])
+    // (the write after `await api.order(…)`, under the submit: D210)
+    expect(bug.sequence.steps[7].writes).toContainEqual({ signal: 'src/stores/cart.js#cart.items', value: [], async: true })
+  })
+
+  it('holds nothing sensitive: example data only, redaction lists present, no password, no order id, no browser version', () => {
+    const bug = recorded()
+    const text = JSON.stringify(bug)
+    expect(Array.isArray(bug.redacted) && Array.isArray(bug.sequence.start.redacted)).toBe(true)
+    // every email address is an RFC 2606 example
+    for (const m of text.matchAll(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g)) expect(m[0]).toMatch(/@example\.(com|org|net)$/)
+    expect(text).not.toMatch(/password|token|secret|authorization|cookie/i)
+    // (the order the backend returned lives in sessionStorage, not in a signal: never in the report)
+    expect(text).not.toMatch(/"A\d{3,}"/)
+    expect(bug.userAgent).not.toMatch(/Chrome\/[1-9]/)
+  })
+
+  it('the restore makes no API call (D211): the start state answers the route loads and the keyed load', async () => {
+    const bug = recorded()
+    delete G.__api
+    const fetched: unknown[] = []
+    const fetch0 = G.fetch
+    G.fetch = (...a: unknown[]) => (fetched.push(a[0]), fetch0(...a))
+    try {
+      const dt = await boot('/products/1', bug.sequence.start)
+      expect(text('.detail h1')).toBe('Kettle')
+      expect(text('.category')).toBe('Kitchen')
+      await wait(() => document.querySelector('.reviews li'))
+      expect(G.__api?.calls ?? []).toEqual([])
+      expect(fetched).toEqual([])
+      // and the steps replay to the recorded end: the order placed, the cart empty, on /done
+      const r = await dt.replay(bug.sequence, { noRestore: true, timing: 'fast' })
+      expect(r).toEqual({ done: 8 })
+      await wait(() => location.pathname === '/done')
+      // (the checkout's form is gone with its page: its values are what the replay wrote)
+      const written = Object.fromEntries(dt.actions().filter((e: any) => e.signal in bug.sequence.expect).map((e: any) => [e.signal, e.value]))
+      expect({ ...written, ...dt.current(Object.keys(bug.sequence.expect)) }).toEqual(bug.sequence.expect)
+      expect(text('a.cart-link')).toBe('Cart (0)')
+      expect(G.__api?.calls ?? []).toEqual([])
+    } finally {
+      G.fetch = fetch0
+    }
+  }, 30_000)
+})
+
 describe('qat repro', () => {
   const dir = join(shop, 'tests')
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
+
+  it('qat repro bugs/cart-checkout.json writes a happy-dom test that passes', async () => {
+    await reproCommand(bugFile, shop, { out: 'tests/repro/cart-checkout.test.ts', log: () => {} })
+    const test = join(dir, 'repro/cart-checkout.test.ts')
+    const code = readFileSync(test, 'utf8')
+    expect(code).toMatch(/^\/\/ @vitest-environment happy-dom\n/)
+    expect(code).toContain('"src/stores/cart.js#cart.items": []')
+    const out = execFileSync(process.execPath, [join(repo, 'node_modules/vitest/vitest.mjs'), 'run', test], { cwd: repo, encoding: 'utf8', env: { ...process.env, CI: '1' } })
+    expect(out).toMatch(/1 passed/)
+    rmSync(dir, { recursive: true, force: true })
+  }, 120_000)
 
   it('a recorded session becomes tests/repro/<n>.test.ts, which runs in Vitest and passes', async () => {
     expect(existsSync(dir)).toBe(false)

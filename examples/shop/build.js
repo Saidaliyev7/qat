@@ -35,7 +35,7 @@ const result = await build({
   chunkNames: 'chunk-[hash]',
   metafile: true,
   plugins: [qat],
-  define: { 'import.meta.env.BASE_URL': '"/"' }, // (qat dev and qat compress set it: the path the app is served from)
+  define: { 'import.meta.env.BASE_URL': '"/"', 'import.meta.env.DEV': 'false' }, // (qat dev and qat compress set it: the path the app is served from)
   logLevel: 'warning',
 })
 mkdirSync('dist/src', { recursive: true })

@@ -1,0 +1,542 @@
+{
+  "$schema": "https://qat.dev/schema/snapshot/v1.json",
+  "version": 1,
+  "t": 1792670937531,
+  "url": "/done",
+  "signals": {
+    "src/stores/cart.js#cart.items": []
+  },
+  "instances": [
+    {
+      "component": "src/pages/products/detail.qx#Detail",
+      "at": "/products/1",
+      "n": 0,
+      "signals": {
+        "src/pages/products/detail.qx#Detail.qty": 2,
+        "src/pages/products/detail.qx#Detail.tab": "about",
+        "src/pages/products/detail.qx#Detail.text": ""
+      }
+    },
+    {
+      "component": "src/components/tabs.qx#Tabs",
+      "at": "/products/1",
+      "n": 0,
+      "signals": {}
+    }
+  ],
+  "loads": [
+    {
+      "key": "[\"reviews\",\"1\"]",
+      "time": 1792670935920,
+      "ids": [
+        "src/pages/products/detail.qx#Detail.reviews"
+      ],
+      "data": [
+        {
+          "text": "Fast and quiet."
+        }
+      ]
+    }
+  ],
+  "routeLoads": [
+    {
+      "id": "src/routes.js#layout:/products",
+      "params": {
+        "id": "1"
+      },
+      "query": "",
+      "time": 1792670935809,
+      "data": [
+        {
+          "id": "kitchen",
+          "name": "Kitchen"
+        },
+        {
+          "id": "home",
+          "name": "Home"
+        },
+        {
+          "id": "office",
+          "name": "Office"
+        }
+      ]
+    },
+    {
+      "id": "src/routes.js#/products/:id",
+      "params": {
+        "id": "1"
+      },
+      "query": "",
+      "time": 1792670935809,
+      "data": {
+        "product": {
+          "id": "1",
+          "name": "Kettle",
+          "price": 40,
+          "category": "kitchen",
+          "blurb": "Boils water, beautifully."
+        },
+        "category": {
+          "id": "kitchen",
+          "name": "Kitchen"
+        }
+      }
+    }
+  ],
+  "router": {
+    "url": "/done",
+    "path": "/done",
+    "params": {},
+    "keep": [
+      "/products/1"
+    ]
+  },
+  "head": {
+    "title": "Thank you · Qat Shop",
+    "meta": [
+      {
+        "name": "viewport",
+        "content": "width=device-width, initial-scale=1"
+      },
+      {
+        "name": "description",
+        "content": "A small shop built with Qat"
+      },
+      {
+        "name": "theme-color",
+        "content": "#2b6cb0"
+      }
+    ],
+    "link": [
+      {
+        "rel": "modulepreload",
+        "href": "/src/main.js"
+      },
+      {
+        "rel": "modulepreload",
+        "href": "/@modules/qat/dist/index.js"
+      },
+      {
+        "rel": "modulepreload",
+        "href": "/src/routes.js"
+      },
+      {
+        "rel": "modulepreload",
+        "href": "/@modules/qat/dist/chunk-BNWERIAG.js"
+      },
+      {
+        "rel": "modulepreload",
+        "href": "/@modules/qat/dist/chunk-4NUU2K3Y.js"
+      },
+      {
+        "rel": "modulepreload",
+        "href": "/@modules/qat/dist/chunk-2MMJ2SZG.js"
+      },
+      {
+        "rel": "modulepreload",
+        "href": "/@modules/@qat/router/dist/index.js"
+      },
+      {
+        "rel": "modulepreload",
+        "href": "/src/api.js"
+      },
+      {
+        "rel": "modulepreload",
+        "href": "/src/stores/cart.js"
+      },
+      {
+        "rel": "modulepreload",
+        "href": "/@modules/qat/dist/schedule.js"
+      },
+      {
+        "rel": "modulepreload",
+        "href": "/@modules/@qat/store/dist/index.js"
+      },
+      {
+        "rel": "modulepreload",
+        "href": "/@modules/qat/dist/deep.js"
+      },
+      {
+        "rel": "modulepreload",
+        "href": "/@modules/qat/dist/chunk-FTJQ475E.js"
+      },
+      {
+        "rel": "modulepreload",
+        "href": "/src/layouts/shell.qx"
+      },
+      {
+        "rel": "modulepreload",
+        "href": "/src/layouts/catalog.qx"
+      },
+      {
+        "rel": "modulepreload",
+        "href": "/src/pages/products/detail.qx"
+      },
+      {
+        "rel": "modulepreload",
+        "href": "/@modules/@qat/head/dist/index.js"
+      },
+      {
+        "rel": "modulepreload",
+        "href": "/src/stores/view.js"
+      },
+      {
+        "rel": "modulepreload",
+        "href": "/src/components/tabs.qx"
+      },
+      {
+        "rel": "icon",
+        "href": "/icon.svg"
+      },
+      {
+        "rel": "stylesheet",
+        "href": "/src/global.css"
+      }
+    ]
+  },
+  "redacted": [],
+  "opaque": [
+    "src/components/tabs.qx#Tabs.tabs"
+  ],
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/0 Safari/537.36",
+  "errors": [],
+  "sequence": {
+    "$schema": "https://qat.dev/schema/sequence/v1.json",
+    "version": 1,
+    "start": {
+      "$schema": "https://qat.dev/schema/snapshot/v1.json",
+      "version": 1,
+      "t": 1792670935953,
+      "url": "/products/1",
+      "signals": {
+        "src/stores/cart.js#cart.items": []
+      },
+      "instances": [
+        {
+          "component": "src/layouts/catalog.qx#Catalog",
+          "at": "/products/1",
+          "n": 0,
+          "signals": {
+            "src/stores/view.js#viewStore.mode": "grid"
+          }
+        },
+        {
+          "component": "src/pages/products/detail.qx#Detail",
+          "at": "/products/1",
+          "n": 0,
+          "signals": {
+            "src/pages/products/detail.qx#Detail.qty": 1,
+            "src/pages/products/detail.qx#Detail.tab": "about",
+            "src/pages/products/detail.qx#Detail.text": ""
+          }
+        },
+        {
+          "component": "src/components/tabs.qx#Tabs",
+          "at": "/products/1",
+          "n": 0,
+          "signals": {}
+        }
+      ],
+      "loads": [
+        {
+          "key": "[\"reviews\",\"1\"]",
+          "time": 1792670935920,
+          "ids": [
+            "src/pages/products/detail.qx#Detail.reviews"
+          ],
+          "data": [
+            {
+              "text": "Fast and quiet."
+            }
+          ]
+        }
+      ],
+      "routeLoads": [
+        {
+          "id": "src/routes.js#layout:/products",
+          "params": {
+            "id": "1"
+          },
+          "query": "",
+          "time": 1792670935809,
+          "data": [
+            {
+              "id": "kitchen",
+              "name": "Kitchen"
+            },
+            {
+              "id": "home",
+              "name": "Home"
+            },
+            {
+              "id": "office",
+              "name": "Office"
+            }
+          ]
+        },
+        {
+          "id": "src/routes.js#/products/:id",
+          "params": {
+            "id": "1"
+          },
+          "query": "",
+          "time": 1792670935809,
+          "data": {
+            "product": {
+              "id": "1",
+              "name": "Kettle",
+              "price": 40,
+              "category": "kitchen",
+              "blurb": "Boils water, beautifully."
+            },
+            "category": {
+              "id": "kitchen",
+              "name": "Kitchen"
+            }
+          }
+        }
+      ],
+      "router": {
+        "url": "/products/1",
+        "path": "/products/:id",
+        "params": {
+          "id": "1"
+        },
+        "keep": []
+      },
+      "head": {
+        "title": "Kettle · Qat Shop",
+        "meta": [
+          {
+            "name": "viewport",
+            "content": "width=device-width, initial-scale=1"
+          },
+          {
+            "name": "description",
+            "content": "Boils water, beautifully."
+          },
+          {
+            "name": "theme-color",
+            "content": "#2b6cb0"
+          }
+        ],
+        "link": [
+          {
+            "rel": "modulepreload",
+            "href": "/src/main.js"
+          },
+          {
+            "rel": "modulepreload",
+            "href": "/@modules/qat/dist/index.js"
+          },
+          {
+            "rel": "modulepreload",
+            "href": "/src/routes.js"
+          },
+          {
+            "rel": "modulepreload",
+            "href": "/@modules/qat/dist/chunk-BNWERIAG.js"
+          },
+          {
+            "rel": "modulepreload",
+            "href": "/@modules/qat/dist/chunk-4NUU2K3Y.js"
+          },
+          {
+            "rel": "modulepreload",
+            "href": "/@modules/qat/dist/chunk-2MMJ2SZG.js"
+          },
+          {
+            "rel": "modulepreload",
+            "href": "/@modules/@qat/router/dist/index.js"
+          },
+          {
+            "rel": "modulepreload",
+            "href": "/src/api.js"
+          },
+          {
+            "rel": "modulepreload",
+            "href": "/src/stores/cart.js"
+          },
+          {
+            "rel": "modulepreload",
+            "href": "/@modules/qat/dist/schedule.js"
+          },
+          {
+            "rel": "modulepreload",
+            "href": "/@modules/@qat/store/dist/index.js"
+          },
+          {
+            "rel": "modulepreload",
+            "href": "/@modules/qat/dist/deep.js"
+          },
+          {
+            "rel": "modulepreload",
+            "href": "/@modules/qat/dist/chunk-FTJQ475E.js"
+          },
+          {
+            "rel": "modulepreload",
+            "href": "/src/layouts/shell.qx"
+          },
+          {
+            "rel": "modulepreload",
+            "href": "/src/layouts/catalog.qx"
+          },
+          {
+            "rel": "modulepreload",
+            "href": "/src/pages/products/detail.qx"
+          },
+          {
+            "rel": "modulepreload",
+            "href": "/@modules/@qat/head/dist/index.js"
+          },
+          {
+            "rel": "modulepreload",
+            "href": "/src/stores/view.js"
+          },
+          {
+            "rel": "modulepreload",
+            "href": "/src/components/tabs.qx"
+          },
+          {
+            "rel": "icon",
+            "href": "/icon.svg"
+          },
+          {
+            "rel": "stylesheet",
+            "href": "/src/global.css"
+          }
+        ]
+      },
+      "redacted": [],
+      "opaque": [
+        "src/components/tabs.qx#Tabs.tabs"
+      ]
+    },
+    "url": "/products/1",
+    "steps": [
+      {
+        "at": 1,
+        "kind": "event",
+        "event": "input",
+        "target": "input.qty",
+        "handler": "src/pages/products/detail.qx#Detail.bind:value<input>",
+        "value": "2",
+        "writes": [
+          {
+            "signal": "src/pages/products/detail.qx#Detail.qty",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "at": 140,
+        "kind": "event",
+        "event": "click",
+        "target": "button.add",
+        "handler": "src/pages/products/detail.qx#Detail.on:click<button>",
+        "writes": [
+          {
+            "signal": "src/stores/cart.js#cart.items",
+            "value": [
+              {
+                "id": "1",
+                "name": "Kettle",
+                "price": 40,
+                "qty": 2
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "at": 215,
+        "kind": "event",
+        "event": "click",
+        "target": "a.cart-link",
+        "writes": [
+          {
+            "signal": "router",
+            "value": "/cart"
+          }
+        ]
+      },
+      {
+        "at": 617,
+        "kind": "event",
+        "event": "click",
+        "target": "a.btn",
+        "writes": [
+          {
+            "signal": "router",
+            "value": "/checkout"
+          }
+        ]
+      },
+      {
+        "at": 700,
+        "kind": "event",
+        "event": "input",
+        "target": "input[name=\"email\"]",
+        "value": "ada@example.com",
+        "writes": [
+          {
+            "signal": "src/pages/checkout.qx#Checkout.f.email",
+            "value": "ada@example.com"
+          }
+        ]
+      },
+      {
+        "at": 713,
+        "kind": "event",
+        "event": "input",
+        "target": "input[name=\"name\"]",
+        "value": "Ada",
+        "writes": [
+          {
+            "signal": "src/pages/checkout.qx#Checkout.f.name",
+            "value": "Ada"
+          }
+        ]
+      },
+      {
+        "at": 717,
+        "kind": "event",
+        "event": "input",
+        "target": "input[name=\"zip\"]",
+        "value": "12345",
+        "writes": [
+          {
+            "signal": "src/pages/checkout.qx#Checkout.f.zip",
+            "value": "12345"
+          }
+        ]
+      },
+      {
+        "at": 972,
+        "kind": "event",
+        "event": "submit",
+        "target": "form.checkout",
+        "handler": "src/pages/checkout.qx#Checkout.on:submit<form>",
+        "writes": [
+          {
+            "signal": "src/stores/cart.js#cart.items",
+            "value": [],
+            "async": true
+          },
+          {
+            "signal": "router",
+            "value": "/done",
+            "async": true
+          }
+        ]
+      }
+    ],
+    "expect": {
+      "src/pages/products/detail.qx#Detail.qty": 2,
+      "src/stores/cart.js#cart.items": [],
+      "src/pages/checkout.qx#Checkout.f.email": "ada@example.com",
+      "src/pages/checkout.qx#Checkout.f.name": "Ada",
+      "src/pages/checkout.qx#Checkout.f.zip": "12345"
+    }
+  }
+}
