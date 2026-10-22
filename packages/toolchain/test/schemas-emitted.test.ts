@@ -12,7 +12,7 @@ import { createServer, type Server } from 'node:http'
 import { join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { readManifest, validate } from '@qat/schemas'
+import { CURRENT, readManifest, validate } from '@qat/schemas'
 import { devManifest } from '../src/federation.js'
 
 const repo = join(import.meta.dirname, '../../..')
@@ -149,7 +149,7 @@ describe('every JSON file in the outputs', () => {
         }
         const json = JSON.parse(readFileSync(join(dir, file), 'utf8'))
         expect([name, file, Object.keys(json).slice(0, 2)]).toEqual([name, file, ['$schema', 'version']])
-        expect([name, file, json.$schema]).toEqual([name, file, `https://qat.dev/schema/${schema}/v1.json`])
+        expect([name, file, json.$schema]).toEqual([name, file, `https://qat.dev/schema/${schema}/v${CURRENT[schema as keyof typeof CURRENT]}.json`])
         expect([name, file, validate(json)]).toEqual([name, file, []])
         expect(readManifest(json)).toEqual(json)
         seen[schema] = (seen[schema] ?? 0) + 1

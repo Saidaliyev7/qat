@@ -19,6 +19,9 @@
  */
 import { readManifest } from '@qat/schemas'
 
+/** the graph's schema, v2 (D207: the slices' index maps chunk → part); v1 is read as the same data */
+const SCHEMA = 'https://qat.dev/schema/graph/v2.json'
+
 /** @typedef {'reads' | 'writes' | 'calls' | 'renders' | 'catches' | 'imports' | 'emits' | 'provides' | 'chunk'} EdgeKind */
 /** @typedef {{ id: string, kind: string, in?: string, span?: number[], [k: string]: any }} GraphNode */
 /** @typedef {[string, EdgeKind, string]} GraphEdge */
@@ -142,7 +145,7 @@ export class Graph {
 
   /** the graph as graph.json holds it */
   toJSON() {
-    return { $schema: 'https://qat.dev/schema/graph/v1.json', version: 1, ...(this.name ? { name: this.name } : {}), ...(this.slice ? { slice: this.slice } : {}), ...(this.counts ? { counts: this.counts } : {}), nodes: this.nodes, edges: this.edges, ...(this.modules ? { modules: this.modules } : {}) }
+    return { $schema: SCHEMA, version: 2, ...(this.name ? { name: this.name } : {}), ...(this.slice ? { slice: this.slice } : {}), ...(this.counts ? { counts: this.counts } : {}), nodes: this.nodes, edges: this.edges, ...(this.modules ? { modules: this.modules } : {}) }
   }
 }
 
@@ -155,7 +158,8 @@ function push(m, k, v) {
 
 /**
  * Read a graph.json (its text or the parsed object). `validate: true` checks it against the
- * schema (@qat/schemas `graph`) first; otherwise only its `$schema` and version.
+ * schema (@qat/schemas `graph`) first; otherwise only its `$schema` and version. v1 and v2 are
+ * read alike (v1 → v2 is the same data).
  * @param {string | object} json
  * @param {{ validate?: boolean }} [o]
  * @returns {Graph}
@@ -163,7 +167,7 @@ function push(m, k, v) {
 export function readGraph(json, { validate = false } = {}) {
   const o = /** @type {any} */ (typeof json === 'string' ? JSON.parse(json) : json)
   if (validate) readManifest(o, 'graph')
-  else if (o?.$schema !== 'https://qat.dev/schema/graph/v1.json') throw new Error(`not a Qat program graph (v1): ${o?.$schema ?? 'no $schema'}`)
+  else if (o?.$schema !== SCHEMA && o?.$schema !== 'https://qat.dev/schema/graph/v1.json') throw new Error(`not a Qat program graph (v1 or v2): ${o?.$schema ?? 'no $schema'}`)
   return new Graph(o)
 }
 

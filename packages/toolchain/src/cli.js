@@ -268,7 +268,7 @@ export async function main(args) {
         return 0
       }
       const n = neighborhood(graph, q)
-      console.log(a.flag('--json') ? JSON.stringify({ $schema: 'https://qat.dev/schema/graph/v1.json', version: 1, nodes: n.nodes, edges: n.edges }, null, 2) : a.flag('--mermaid') ? formatMermaid(n, graph) : formatTable(n, graph))
+      console.log(a.flag('--json') ? JSON.stringify({ $schema: 'https://qat.dev/schema/graph/v2.json', version: 2, nodes: n.nodes, edges: n.edges }, null, 2) : a.flag('--mermaid') ? formatMermaid(n, graph) : formatTable(n, graph))
       return 0
     } catch (e) {
       console.error(/** @type {Error} */ (e).message)

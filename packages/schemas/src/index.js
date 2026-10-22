@@ -23,6 +23,7 @@ import env1 from '../schemas/env/v1.json' with { type: 'json' }
 import explain1 from '../schemas/explain/v1.json' with { type: 'json' }
 import fragment1 from '../schemas/fragment/v1.json' with { type: 'json' }
 import graph1 from '../schemas/graph/v1.json' with { type: 'json' }
+import graph2 from '../schemas/graph/v2.json' with { type: 'json' }
 import i18n1 from '../schemas/i18n/v1.json' with { type: 'json' }
 import manifest1 from '../schemas/manifest/v1.json' with { type: 'json' }
 import messages1 from '../schemas/messages/v1.json' with { type: 'json' }
@@ -80,7 +81,7 @@ export const SCHEMAS = Object.freeze({
   static: { 1: static1 },
   fragment: { 1: fragment1 },
   'upgrade-ledger': { 1: upgradeLedger1 },
-  graph: { 1: graph1 },
+  graph: { 1: graph1, 2: graph2 },
   budget: { 1: budget1 },
   snapshot: { 1: snapshot1 },
   sequence: { 1: sequence1 },
@@ -123,7 +124,12 @@ const HANDWRITTEN = new Set(['shake'])
  * A v2 adds `UPGRADES[name][1]` here and its schema file; v0 and v1 stay readable through the chain.
  * @type {Record<string, Record<number, (json: any, name: string) => any>>}
  */
-const UPGRADES = {}
+const UPGRADES = {
+  // graph v2 (D207): the index maps each chunk to its part's hashed file, and route slices name their
+  // chunks only. A v1 file is the same data (a v1 slice's chunk nodes keep the `file` they had,
+  // which v2 allows and a reader takes when the index has no chunk nodes, as a v1 index has none)
+  graph: { 1: (json) => ({ $schema: schemaURL('graph', 2), version: 2, ...omit(json) }) },
+}
 
 /** An unreadable file: unknown or reserved name, a version newer than this reader, or not valid. */
 export class QatSchemaError extends Error {

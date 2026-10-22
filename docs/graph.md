@@ -82,25 +82,38 @@ nothing loads it in the browser.
 
 | file | holds |
 |---|---|
-| `graph/index.json` | a node per route: its id, `path` and the `file` of its slice. The one name without a hash, as `index.html` is for the JavaScript |
-| `graph/routes/<route>-<hash>.json` | a route's slice: the route and its initial chunk set, each chunk node's `file` naming its part. At most 2 kB gzipped |
+| `graph/index.json` | a node per route (its id, `path` and the `file` of its slice), then a node per chunk (`chunk:<name>` and the `file` of its part): the map from chunk name to hashed part, as the import map is for the JavaScript chunks. The one name without a hash, as `index.html` is for the JavaScript |
+| `graph/routes/<route>-<hash>.json` | a route's slice: the route and its initial chunk set, the chunks by name only. At most 2 kB gzipped |
 | `graph/chunks/<chunk>-<hash>.json` | a chunk's part: the ids and kinds of what its modules declare and the edges they make (`modules`: which modules). Shared by every route that loads the chunk, as the JavaScript chunks are |
 
 **Named by content, kept as the JavaScript is.** A part's and a slice's name ends in 8 characters
-of its sha256 (base64url). An edit renames the parts whose modules changed, and the slices that
-name those parts. Everything else keeps its name and its bytes, so a cache keeps it. A build
-removes what the last build wrote under `dist/graph/` and this one no longer names, as it prunes
-`assets/`. `proof.json` lists every file.
+of its sha256 (base64url). An edit renames the parts whose modules changed and rewrites the
+index, which maps the chunks to them. A slice changes only when its route's chunk set does: a
+structural edit to a component every route shows (a new `state` in the header) writes its part,
+`graph.json` and the index, not a thousand slices. Everything else keeps its name and its bytes,
+so a cache keeps it. A build removes what the last build wrote under `dist/graph/` and this one
+no longer names, as it prunes `assets/`. `proof.json` lists every file.
+
+**Served as `manifest.json` is.** `graph/index.json` is the one file a deploy changes under a
+name it keeps, so it is revalidated on every use: `qat preview` and the node adapter send it
+`cache-control: no-cache` (as they send `manifest.json` and the pages), the service worker of
+`--pwa` does not precache it, and a CDN in front of the app gives it the short TTL (or the purge on
+deploy) it gives `manifest.json`. The parts and slices are hashed: `immutable`, cached for a year,
+as `assets/` is.
 
 **Load lazily.** A runtime consumer fetches only what it needs, when it needs it:
 
-- **The devtools**, when opened: `graph/index.json`, then the current route's slice, then that
-  slice's parts. Another route's slice loads when it is shown. A part already loaded under the
-  same name is the same bytes, so it is not fetched again.
+- **The devtools**, when opened: `graph/index.json`, then the current route's slice, then the
+  parts the index maps that slice's chunks to. Another route's slice loads when it is shown. A
+  part already loaded under the same name is the same bytes, so it is not fetched again.
 - **A version transition** (a deployed build replacing the running one): the new build's
-  `graph/index.json` and the current route's new slice. A chunk whose part `file` is the same in
-  the old and the new slice did not change. Only the parts whose names differ are fetched and
-  compared.
+  `graph/index.json`. A chunk whose part `file` is the same in the old and the new index did not
+  change; the route's slice is fetched again only when its `file` differs (its chunk set changed).
+  Only the parts whose names differ are fetched and compared.
+
+The slices are schema `graph` v2. A v1 build (before D207) has no chunk nodes in its index, and
+its slices' chunk nodes carry their parts' `file`: a reader takes the index's file, else the
+slice's. `readManifest()` reads v1 as v2 (the same data).
 
 ## `qat graph`
 

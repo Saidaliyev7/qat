@@ -69,4 +69,9 @@ describe('@qat/graph', () => {
     expect(() => readGraph({ $schema: 'https://qat.dev/schema/report/v1.json', version: 1 })).toThrow(/not a Qat program graph/)
     expect(() => readGraph({ $schema: SCHEMA, version: 1, nodes: [{ id: 'x', kind: 'nope' }], edges: [] }, { validate: true })).toThrow()
   })
+  it('readGraph: v1 and v2 alike (D207); toJSON writes v2', () => {
+    expect(g.toJSON()).toMatchObject({ $schema: 'https://qat.dev/schema/graph/v2.json', version: 2 })
+    expect(readGraph({ ...g.toJSON(), $schema: SCHEMA, version: 1 }, { validate: true }).toJSON()).toEqual(g.toJSON())
+    expect(readGraph(g.toJSON(), { validate: true }).nodes).toEqual(g.nodes)
+  })
 })

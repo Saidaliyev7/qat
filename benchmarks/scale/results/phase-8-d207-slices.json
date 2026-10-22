@@ -1,0 +1,241 @@
+{
+  "runs": 5,
+  "slices": {
+    "clean": {
+      "ms": 3886,
+      "worker": 553,
+      "written": 2109,
+      "runs": [
+        {
+          "ms": 3419,
+          "worker": 583,
+          "written": 2109
+        },
+        {
+          "ms": 3453,
+          "worker": 537,
+          "written": 2109
+        },
+        {
+          "ms": 3886,
+          "worker": 658,
+          "written": 2109
+        },
+        {
+          "ms": 4558,
+          "worker": 553,
+          "written": 2109
+        },
+        {
+          "ms": 3958,
+          "worker": 508,
+          "written": 2109
+        }
+      ]
+    },
+    "noChange": {
+      "ms": 387,
+      "worker": 0,
+      "written": 0,
+      "runs": [
+        {
+          "ms": 387,
+          "worker": 0,
+          "written": 0
+        },
+        {
+          "ms": 485,
+          "worker": 0,
+          "written": 0
+        },
+        {
+          "ms": 386,
+          "worker": 0,
+          "written": 0
+        },
+        {
+          "ms": 381,
+          "worker": 0,
+          "written": 0
+        },
+        {
+          "ms": 397,
+          "worker": 0,
+          "written": 0
+        }
+      ]
+    },
+    "leaf": {
+      "ms": 386,
+      "worker": 47,
+      "written": 0,
+      "runs": [
+        {
+          "ms": 361,
+          "worker": 50,
+          "written": 0
+        },
+        {
+          "ms": 481,
+          "worker": 49,
+          "written": 0
+        },
+        {
+          "ms": 386,
+          "worker": 47,
+          "written": 0
+        },
+        {
+          "ms": 383,
+          "worker": 44,
+          "written": 0
+        },
+        {
+          "ms": 472,
+          "worker": 47,
+          "written": 0
+        }
+      ]
+    },
+    "shared": {
+      "ms": 374,
+      "worker": 49,
+      "written": 0,
+      "runs": [
+        {
+          "ms": 342,
+          "worker": 44,
+          "written": 0
+        },
+        {
+          "ms": 397,
+          "worker": 49,
+          "written": 0
+        },
+        {
+          "ms": 411,
+          "worker": 49,
+          "written": 0
+        },
+        {
+          "ms": 372,
+          "worker": 47,
+          "written": 0
+        },
+        {
+          "ms": 374,
+          "worker": 49,
+          "written": 0
+        }
+      ]
+    },
+    "structural": {
+      "ms": 548,
+      "worker": 205,
+      "written": 3,
+      "runs": [
+        {
+          "ms": 507,
+          "worker": 196,
+          "written": 3
+        },
+        {
+          "ms": 555,
+          "worker": 207,
+          "written": 3
+        },
+        {
+          "ms": 691,
+          "worker": 240,
+          "written": 3
+        },
+        {
+          "ms": 524,
+          "worker": 195,
+          "written": 3
+        },
+        {
+          "ms": 548,
+          "worker": 205,
+          "written": 3
+        }
+      ]
+    }
+  },
+  "size": {
+    "nodes": 44418,
+    "edges": 62680,
+    "kinds": {
+      "module": 1304,
+      "component": 1301,
+      "prop": 1900,
+      "state": 2902,
+      "derived": 1601,
+      "watch": 300,
+      "handler": 4700,
+      "block": 1601,
+      "dom": 24700,
+      "mount": 1000,
+      "effect": 1000,
+      "route": 1001,
+      "store": 1,
+      "action": 1,
+      "chunk": 1106
+    },
+    "edgeKinds": {
+      "writes": 4401,
+      "renders": 5297,
+      "reads": 39400,
+      "imports": 10580,
+      "calls": 1000,
+      "chunk": 2002
+    },
+    "bytes": 10763326,
+    "routeSlices": {
+      "count": 1001,
+      "min": 401,
+      "median": 406,
+      "max": 407
+    },
+    "chunkParts": {
+      "count": 1106,
+      "median": 635,
+      "max": 17090,
+      "total": 763089
+    },
+    "index": {
+      "gzip": 30996,
+      "routesOnlyGzip": 16475,
+      "chunks": 1106
+    }
+  },
+  "before": {
+    "note": "HEAD before D207 (slices naming hashed parts), same machine, same 5 runs; routeSliceMedianGzip is D200's",
+    "clean": {
+      "ms": 3812,
+      "worker": 589,
+      "written": 2109
+    },
+    "noChange": {
+      "ms": 370,
+      "worker": 0,
+      "written": 0
+    },
+    "leaf": {
+      "ms": 378,
+      "worker": 44,
+      "written": 0
+    },
+    "shared": {
+      "ms": 361,
+      "worker": 44,
+      "written": 0
+    },
+    "structural": {
+      "ms": 658,
+      "worker": 319,
+      "written": 1004
+    },
+    "routeSliceMedianGzip": 1553
+  }
+}

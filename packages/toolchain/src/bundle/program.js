@@ -22,7 +22,7 @@ import { INDEX_FILE, graphBuilder, graphPath, hashedName, partFile, sliceFile, s
 
 const md5 = (/** @type {string} */ t) => createHash('md5').update(t).digest('base64url')
 /** raised when what graph.bin holds changes */
-const FORMAT = 6
+const FORMAT = 7
 
 /**
  * A compile result's program graph as JSON text: the cache's (a cached result holds the text; a
@@ -482,7 +482,8 @@ export async function runGraphJob(job, need = /** @type {((rels: string[]) => Pr
   }
   const state = b.state()
   // the slices (D198): one part per chunk (shared by every route that holds it), one slice per
-  // route naming its parts, and the index naming the slices — the parts and slices named by their
+  // route naming its chunks, and the index naming the slices and the parts (D207, as an import map
+  // names the JS chunks: a renamed part rewrites the index, no slice) — the parts and slices named by their
   // content, as the JS chunks are: an unchanged one keeps its name and is not written again, and
   // what the last build wrote and this one does not name is removed (below), as assets/ is pruned
   const { routes, parts } = await attempt(() => b.slices())
@@ -496,6 +497,7 @@ export async function runGraphJob(job, need = /** @type {((rels: string[]) => Pr
     else write(h.file, text, digests, h.sha)
     return h.file
   }
+  // (a part renamed changes the index, which maps chunk → part, and no slice: slices name chunks only, D207)
   let renamed = !same
   for (const [chunk, s] of parts) {
     const prevFile = lastParts[chunk]
@@ -510,16 +512,20 @@ export async function runGraphJob(job, need = /** @type {((rels: string[]) => Pr
     if (file !== prevFile) renamed = true
   }
   /** @type {Record<string, { file: string }>} */ const slices = {}
-  // (the same chunks, every part under its last name: each slice and the index are the last build's)
-  if (!renamed && last.routes && lastDigests.has(INDEX_FILE)) {
-    for (const [route, file] of Object.entries(/** @type {Record<string, string>} */ (last.routes))) {
+  /** @type {{ route: string, path: string, file: string }[]} */ const entries = []
+  // (the same chunks: each slice is the last build's, whatever its parts' names; a slice holds the
+  // route and its chunk set, by chunk name)
+  const lastRoutes = /** @type {Record<string, string> | undefined} */ (last?.routes)
+  if (same && lastRoutes && cv.routes.every((r) => !routes.has(r.route) || (lastRoutes[r.route] && lastDigests.has(lastRoutes[r.route])))) {
+    for (const r of cv.routes) {
+      if (!routes.has(r.route)) continue
+      const file = lastRoutes[r.route]
       keep(file, /** @type {string} */ (lastDigests.get(file)))
-      slices[route] = { file }
+      slices[r.route] = { file }
+      entries.push({ route: r.route, path: r.path, file })
     }
-    keep(INDEX_FILE, /** @type {string} */ (lastDigests.get(INDEX_FILE)))
   } else {
     /** @type {Set<string>} */ const taken = new Set()
-    /** @type {{ route: string, path: string, file: string }[]} */ const entries = []
     for (const r of cv.routes) {
       const s = routes.get(r.route)
       if (!s) continue
@@ -527,11 +533,15 @@ export async function runGraphJob(job, need = /** @type {((rels: string[]) => Pr
       // (two tables with one path: the second gets a number)
       if (taken.has(name)) name = name.replace(/\.json$/, `.${taken.size}.json`)
       taken.add(name)
-      const file = put(name, s.text(partNames))
+      const file = put(name, s.text())
       slices[r.route] = { file }
       entries.push({ route: r.route, path: r.path, file })
     }
-    const index = sliceIndex(entries, job.name)
+  }
+  // (the index: every slice and every part by its file; unchanged unless a part or a slice was renamed)
+  if (!renamed && same && lastDigests.has(INDEX_FILE)) keep(INDEX_FILE, /** @type {string} */ (lastDigests.get(INDEX_FILE)))
+  else {
+    const index = sliceIndex(entries, job.name, partNames)
     const h = hashedName(INDEX_FILE, index)
     if (lastDigests.get(INDEX_FILE) === h.sha) keep(INDEX_FILE, h.sha)
     else write(INDEX_FILE, index, digests, h.sha)
