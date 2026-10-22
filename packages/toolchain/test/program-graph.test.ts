@@ -252,23 +252,32 @@ describe('compress: dist/graph.json and the route slices', () => {
     for (const s of slices) {
       expect(validate(s.json)).toEqual([])
       expect(s.gzip).toBeLessThanOrEqual(2000)
-      // (each chunk names its part by its hashed file, and the file holds that chunk)
-      for (const n of s.json.nodes.filter((n: any) => n.kind === 'chunk')) {
-        expect(n.file).toMatch(new RegExp(`^graph/chunks/${n.id.slice(6).replace(/[~.]/g, '\\$&')}-[\\w-]{8}\\.json$`))
-        expect(JSON.parse(readFileSync(join(shop, 'dist', n.file), 'utf8')).slice).toBe(n.id)
-      }
+      // (a slice names its chunks only, D207: no hashed file in it)
+      for (const n of s.json.nodes.filter((n: any) => n.kind === 'chunk')) expect(n).toEqual({ id: n.id, kind: 'chunk' })
     }
-    // (the index: every route's slice by its hashed name; the one unhashed file)
+    // (the index, the one unhashed file: every route's slice and every chunk's part by its hashed name)
     const index = JSON.parse(readFileSync(join(shop, 'dist/graph/index.json'), 'utf8'))
     expect(validate(index)).toEqual([])
+    expect(index.$schema).toBe('https://qat.dev/schema/graph/v2.json')
     expect(index.slice).toBe('index')
-    expect(index.nodes.map((n: any) => n.id).sort()).toEqual([...routes].sort())
-    for (const n of index.nodes) {
+    const indexRoutes = index.nodes.filter((n: any) => n.kind === 'route')
+    const indexChunks = index.nodes.filter((n: any) => n.kind === 'chunk')
+    expect(indexRoutes.length + indexChunks.length).toBe(index.nodes.length)
+    expect(indexRoutes.map((n: any) => n.id).sort()).toEqual([...routes].sort())
+    for (const n of indexRoutes) {
       expect(n.file).toMatch(/^graph\/routes\/.+-[\w-]{8}\.json$/)
       expect(JSON.parse(readFileSync(join(shop, 'dist', n.file), 'utf8')).slice).toBe(n.id)
     }
+    // (each chunk to its part's hashed file, and the file holds that chunk; every slice's chunk is in it)
+    expect(indexChunks.map((n: any) => n.file).sort()).toEqual(readdirSync(join(shop, 'dist/graph/chunks')).map((c) => 'graph/chunks/' + c).sort())
+    for (const n of indexChunks) {
+      expect(n.file).toMatch(new RegExp(`^graph/chunks/${n.id.slice(6).replace(/[~.]/g, '\\$&')}-[\\w-]{8}\\.json$`))
+      expect(JSON.parse(readFileSync(join(shop, 'dist', n.file), 'utf8')).slice).toBe(n.id)
+    }
+    const mapped = new Set(indexChunks.map((n: any) => n.id))
+    for (const s of slices) for (const n of s.json.nodes.filter((n: any) => n.kind === 'chunk')) expect(mapped.has(n.id)).toBe(true)
     // (a part's and a slice's name is its content's hash)
-    for (const f of [...readdirSync(join(shop, 'dist/graph/chunks')).map((c) => 'graph/chunks/' + c), ...index.nodes.map((n: any) => n.file)]) {
+    for (const f of [...readdirSync(join(shop, 'dist/graph/chunks')).map((c) => 'graph/chunks/' + c), ...indexRoutes.map((n: any) => n.file)]) {
       const text = readFileSync(join(shop, 'dist', f))
       expect(f.endsWith('-' + createHash('sha256').update(text).digest('base64url').slice(0, 8) + '.json')).toBe(true)
     }
@@ -294,11 +303,14 @@ describe('compress: dist/graph.json and the route slices', () => {
       writeFileSync(f, text)
     }
   })
-  it('parts and slices follow the JS chunks: an edit renames the parts it changes and the slices naming them; the old files are pruned', () => {
+  it('parts follow the JS chunks: an edit renames the parts it changes and rewrites the index, no slice (D207); the old files are pruned', () => {
     qat(['compress', shop])
     const list = (d: string) => readdirSync(join(shop, 'dist/graph', d)).sort()
-    const before = { chunks: list('chunks'), index: JSON.parse(readFileSync(join(shop, 'dist/graph/index.json'), 'utf8')) }
+    const routeFiles = () => (readdirSync(join(shop, 'dist/graph/routes'), { recursive: true }) as string[]).filter((x) => String(x).endsWith('.json')).sort()
+    const stamp = () => Object.fromEntries(routeFiles().map((f) => [f, statSync(join(shop, 'dist/graph/routes', f)).mtimeMs]))
+    const before = { chunks: list('chunks'), index: JSON.parse(readFileSync(join(shop, 'dist/graph/index.json'), 'utf8')), routes: stamp() }
     const sliceOf = (index: any, path: string) => index.nodes.find((n: any) => n.path === path).file
+    const partOf = (index: any, chunk: string) => index.nodes.find((n: any) => n.id === chunk).file
     const f = join(shop, 'src/pages/checkout.qx')
     const text = readFileSync(f, 'utf8')
     writeFileSync(f, text.replace('<h1>Checkout</h1>', '<h1>Checkout</h1>\n      <p class="hint">{f.submitting}</p>'))
@@ -311,18 +323,48 @@ describe('compress: dist/graph.json and the route slices', () => {
       expect(gone).toHaveLength(1)
       expect(added).toHaveLength(1)
       expect(added[0].replace(/-[\w-]{8}\.json$/, '')).toBe(gone[0].replace(/-[\w-]{8}\.json$/, ''))
-      // (the checkout slice names the new part; a route without that chunk keeps its slice)
-      expect(sliceOf(after.index, '/checkout')).not.toBe(sliceOf(before.index, '/checkout'))
-      expect(readFileSync(join(shop, 'dist', sliceOf(after.index, '/checkout')), 'utf8')).toContain('graph/chunks/' + added[0])
+      // (the index maps the chunk to the new part; every slice keeps its name and is not written again)
+      const chunk = 'chunk:' + added[0].replace(/-[\w-]{8}\.json$/, '')
+      expect(partOf(after.index, chunk)).toBe('graph/chunks/' + added[0])
+      expect(partOf(before.index, chunk)).toBe('graph/chunks/' + gone[0])
+      expect(sliceOf(after.index, '/checkout')).toBe(sliceOf(before.index, '/checkout'))
       expect(sliceOf(after.index, '/')).toBe(sliceOf(before.index, '/'))
+      expect(stamp()).toEqual(before.routes)
       // (what the last build wrote and this one does not name is gone, as in assets/; proof.json agrees)
-      expect(existsSync(join(shop, 'dist', sliceOf(before.index, '/checkout')))).toBe(false)
-      const routesNow = readdirSync(join(shop, 'dist/graph/routes'), { recursive: true }).filter((x) => String(x).endsWith('.json')).length
-      expect(routesNow).toBe(after.index.nodes.length)
+      expect(existsSync(join(shop, 'dist/graph/chunks', gone[0]))).toBe(false)
+      expect(routeFiles().length).toBe(after.index.nodes.filter((n: any) => n.kind === 'route').length)
       expect(qat(['verify', join(shop, 'dist/proof.json')])).toMatch(/valid/)
     } finally {
       writeFileSync(f, text)
     }
+  })
+  it('graph/index.json is served as manifest.json is (no-cache, never precached), its parts and slices as the hashed chunks are (D207)', async () => {
+    qat(['compress', shop, '--pwa', '--out', 'dist-pwa'])
+    const dist = join(shop, 'dist-pwa')
+    const index = JSON.parse(readFileSync(join(dist, 'graph/index.json'), 'utf8'))
+    const part = index.nodes.find((n: any) => n.kind === 'chunk').file
+    const slice = index.nodes.find((n: any) => n.kind === 'route').file
+    const { preview } = await import('../src/preview.js')
+    const { serveStatic } = await import('@qat/server/node')
+    const node = serveStatic(dist)
+    const server = await preview({ root: shop, out: 'dist-pwa', port: 0, log: null })
+    try {
+      for (const [path, cache] of [
+        ['/manifest.json', 'no-cache'],
+        ['/graph/index.json', 'no-cache'],
+        ['/' + part, 'public, max-age=31536000, immutable'],
+        ['/' + slice, 'public, max-age=31536000, immutable'],
+      ]) {
+        // (qat preview, and the node adapter's static files)
+        expect([path, (await fetch(server.url + path)).headers.get('cache-control')]).toEqual([path, cache])
+        expect([path, (await node(new Request('http://x' + path)))?.headers.get('cache-control')]).toEqual([path, cache])
+      }
+    } finally {
+      await server.close()
+    }
+    // (the service worker precaches neither, and caches graph/ as it caches manifest.json: not at all)
+    const precache = JSON.parse(/const PRECACHE = (\[.*?\])\.map/.exec(readFileSync(join(dist, 'sw.js'), 'utf8'))![1])
+    expect(precache.filter((u: string) => /manifest\.json|graph/.test(u))).toEqual([])
   })
   it('dev-only code never reaches dist/: no HMR client, no __qat, no .qat path', () => {
     qat(['compress', shop])

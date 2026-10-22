@@ -1,6 +1,9 @@
 // The devtools fixtures (Phase 8 B5) in `qat dev --devtools`: QX-RESOURCE-GROWTH on a page that
 // leaks, none on one that cleans up, and the element-first explain of a disabled submit button
-// down to the failing field's validationMessage.
+// down to the failing field's validationMessage; the Routes tab's field data from package.json#qat.vitals.
+import { execFileSync } from 'node:child_process'
+import { rmSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 
 const panel = (page) => page.locator('qat-devtools [data-qat-devtools]')
@@ -91,4 +94,32 @@ test('Explain, element-first: why is the submit button disabled — the failing 
   await page.locator('input[name=zip]').fill('12345')
   await expect(page.locator('.send')).toBeEnabled()
   await expect(main.locator('[data-why]')).toHaveCount(0)
+})
+
+test('Routes: the budget table’s field data in dev, from package.json#qat.vitals (a local NDJSON file, D207)', async ({ page }) => {
+  // (a build for the build columns, and the rows the vitals endpoint would have stored, an hour old)
+  const root = join(import.meta.dirname, '..')
+  execFileSync(process.execPath, [join(root, '../../packages/toolchain/bin/qat.js'), 'compress', root], { stdio: 'pipe' })
+  const t = Date.now() - 3_600_000
+  const rows = [
+    { t, route: '/leak', LCP: 3200, INP: 240, CLS: 0.01 },
+    { t, route: '/leak', LCP: 2900, INP: 180 },
+    { t, route: '/clean', LCP: 900, INP: 40, CLS: 0 },
+  ]
+  writeFileSync(join(root, 'e2e/.vitals.ndjson'), rows.map((r) => JSON.stringify(r)).join('\n') + '\n')
+  try {
+    await page.goto('/')
+    const main = await tab(page, 'routes')
+    await expect(main).toContainText('from qat budget')
+    await expect(main.locator('[data-field="e2e/.vitals.ndjson"]')).toHaveText('field: 3 visits from e2e/.vitals.ndjson')
+    const budget = main.locator('[data-table="budget"]')
+    await expect(budget.locator('tr[data-row="/leak"]')).toContainText('3.2 s')
+    await expect(budget.locator('tr[data-row="/leak"]')).toContainText('240 ms')
+    await expect(budget.locator('tr[data-row="/leak"]')).toContainText('over')
+    await expect(budget.locator('tr[data-row="/clean"]')).toContainText('900 ms')
+    await expect(budget.locator('tr[data-row="/clean"]')).toContainText('ok')
+    await expect(main.locator('[data-warning="QX-VITALS-FOREIGN-ENDPOINT"]')).toHaveCount(0)
+  } finally {
+    rmSync(join(root, 'e2e/.vitals.ndjson'), { force: true })
+  }
 })

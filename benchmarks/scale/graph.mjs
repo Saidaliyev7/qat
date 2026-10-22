@@ -7,7 +7,8 @@
 //              gate is ≤ 1 ms; and the debounced write of .qat/graph.json that follows (off the
 //              transform's path);
 //   size     — graph.json's nodes and edges, and the route slices' sizes (gzip).
-//   node graph.mjs --base <bin/qat.js of the checkout to compare with> [--runs 5] [--label phase-8-b1] [--only compress|dev|size]
+//   slices   — (--only slices) the files each build writes for the graph and its time, in process (D207)
+//   node graph.mjs --base <bin/qat.js of the checkout to compare with> [--runs 5] [--label phase-8-b1] [--only compress|dev|size|slices]
 import { execFileSync } from 'node:child_process'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -139,4 +140,48 @@ if (!only || only === 'size') {
   out.size = { nodes: g.nodes.length, edges: g.edges.length, kinds, edgeKinds: edges, bytes: readFileSync(join(dist, 'graph.json')).length, routeSlices: { count: gz.length, min: gz[0], median: gz[gz.length >> 1], max: gz[gz.length - 1] }, chunkParts: { count: parts.length, median: parts[parts.length >> 1], max: parts[parts.length - 1], total: parts.reduce((a, b) => a + b, 0) } }
   console.log(`graph.json ${g.nodes.length} nodes, ${g.edges.length} edges, ${(out.size.bytes / 1e6).toFixed(1)} MB; route slices (gzip) median ${out.size.routeSlices.median} B, largest ${out.size.routeSlices.max} B; chunk parts ${parts.length}, median ${out.size.chunkParts.median} B`)
 }
+if (only === 'slices') {
+  // (D207: slices name chunks; the index maps chunk → part) what each build writes under dist/graph/
+  // and graph.json, in process: clean, no change, one file (leaf text, shared text, and the
+  // structural edit D200 measured: a new `state` in the shared header c0), the median of RUNS
+  const { compress } = await import(join(here, '../../packages/toolchain/src/compress.js'))
+  const one = async (flags = {}) => {
+    const r = await compress({ root: app, log: null, ...flags })
+    return { ms: Math.round(r.ms), worker: Math.round(r.graph.worker), written: r.graph.written }
+  }
+  const edit = (file, from, to) => {
+    const f = join(app, file)
+    const text = readFileSync(f, 'utf8')
+    if (!text.includes(from)) throw new Error(`${file} has no ${from}`)
+    writeFileSync(f, text.replace(from, to))
+    return () => writeFileSync(f, text)
+  }
+  const EDITS = [
+    ['leaf', 'src/components/c299.qx', '>Add<', (i) => `>Add one ${i}<`],
+    ['shared', 'src/components/c0.qx', '>Add<', (i) => `>Add one ${i}<`],
+    ['structural', 'src/components/c0.qx', '  let count = state(0)\n', (i) => `  let count = state(0)\n  let extra${i} = state(${i})\n`],
+  ]
+  const r = {}
+  const push = (n, v) => (r[n] ??= []).push(v)
+  await one()
+  for (let i = 0; i < RUNS; i++) {
+    push('clean', await one({ cache: false }))
+    push('noChange', await one())
+    for (const [name, file, from, to] of EDITS) {
+      const undo = edit(file, from, to(i))
+      try {
+        push(name, await one())
+      } finally {
+        undo()
+      }
+      await one()
+    }
+  }
+  out.slices = {}
+  for (const [n, runs] of Object.entries(r)) {
+    out.slices[n] = { ms: median(runs.map((x) => x.ms)), worker: median(runs.map((x) => x.worker)), written: median(runs.map((x) => x.written)), runs }
+    console.log(`compress ${n.padEnd(10)} ${String(out.slices[n].ms).padStart(5)} ms (graph worker ${out.slices[n].worker} ms), graph files written ${out.slices[n].written}`)
+  }
+}
+
 if (label) writeFileSync(join(here, 'results', label + '.json'), JSON.stringify(out, null, 2) + '\n')

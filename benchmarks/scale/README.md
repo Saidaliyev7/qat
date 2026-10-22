@@ -16,6 +16,10 @@ node graph.mjs --base <bin/qat.js> --label x
                             # the program graph's cost (Phase 8 B1): compress against a toolchain
                             # without it (clean, no change, one file: leaf, shared, store), dev's
                             # per-transform cost, graph.json's size and the route slices'
+node graph.mjs --only slices --runs 5 --label x
+                            # what each build writes for the graph (D207: slices name chunks, the
+                            # index maps chunk → part): clean, no change, one file (leaf, shared,
+                            # a new state in the shared header), files written and time
 ```
 
 `results/phase-*.json` are kept; other results are ignored.

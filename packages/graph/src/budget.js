@@ -211,7 +211,7 @@ export function budgetText(t) {
   const L = [line(head), ...rows.map(line)]
   const days = Math.round((t.window.to - t.window.from) / DAY)
   const samples = t.routes.reduce((n, r) => n + r.field.samples, 0)
-  if (t.field === 'missing') L.push('', `field: no data${t.source ? ` from ${t.source}` : ' (no --endpoint)'}: p75 columns are —`)
+  if (t.field === 'missing') L.push('', `field: no data${t.source ? ` from ${t.source}` : ' (no endpoint: --endpoint or package.json#qat.vitals)'}: p75 columns are —`)
   else L.push('', `field: ${samples} visit${samples === 1 ? '' : 's'} in the last ${days} day${days === 1 ? '' : 's'}${t.source ? ` from ${t.source}` : ''}${t.skipped ? `, ${t.skipped} row${t.skipped === 1 ? '' : 's'} outside the window or unreadable` : ''}`)
   if (t.unmatched.length) L.push(`field routes the build does not have: ${t.unmatched.map((u) => `${u.route} (${u.samples})`).join(', ')}`)
   for (const f of t.failed) L.push(`--fail-on: ${f} over budget (${t.routes.filter((r) => r.status[f] === 'over').map((r) => r.path).join(', ')})`)

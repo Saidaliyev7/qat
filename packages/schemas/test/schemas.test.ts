@@ -311,6 +311,25 @@ describe('readManifest(): older versions are always readable', () => {
     expect(() => identify([])).toThrow(QatSchemaError)
   })
 
+  it('graph v1 → v2 (D207) is the same data: graph.json, a v1 route slice (its chunk nodes keep their files) and a v1 index', () => {
+    expect(CURRENT.graph).toBe(2)
+    const v1 = (body: object) => ({ $schema: `${BASE}graph/v1.json`, version: 1, ...body })
+    const full = v1(BODIES.graph as object)
+    expect(validate(full)).toEqual([])
+    expect(readManifest(structuredClone(full))).toEqual({ ...(full as object), $schema: `${BASE}graph/v2.json`, version: 2 })
+    const slice = v1({ slice: 'src/routes.js#/a', nodes: [{ id: 'src/routes.js#/a', kind: 'route' }, { id: 'chunk:a', kind: 'chunk', file: 'graph/chunks/a-AAAAAAAA.json' }], edges: [] })
+    const up = readManifest(structuredClone(slice))
+    expect(up).toMatchObject({ $schema: `${BASE}graph/v2.json`, version: 2, slice: 'src/routes.js#/a' })
+    expect(up.nodes[1].file).toBe('graph/chunks/a-AAAAAAAA.json')
+    const index = v1({ slice: 'index', nodes: [{ id: 'src/routes.js#/a', kind: 'route', path: '/a', file: 'graph/routes/a-BBBBBBBB.json' }], edges: [] })
+    expect(readManifest(structuredClone(index)).nodes).toEqual((index as any).nodes)
+    // (v2's index: the chunk → part map beside the routes; its slices name chunks only)
+    const v2 = stamp('graph', { slice: 'index', nodes: [{ id: 'src/routes.js#/a', kind: 'route', path: '/a', file: 'graph/routes/a-BBBBBBBB.json' }, { id: 'chunk:a', kind: 'chunk', file: 'graph/chunks/a-AAAAAAAA.json' }], edges: [] })
+    expect(v2.$schema).toBe(`${BASE}graph/v2.json`)
+    expect(validate(v2)).toEqual([])
+    expect(() => readManifest({ ...v2, $schema: `${BASE}graph/v3.json`, version: 3 })).toThrow(/graph v3 is newer/)
+  })
+
   it('the vitals beacon is v1 by its `v`; readManifest adds $schema and version', () => {
     const beacon = { v: 1, route: '/products/:id', TTFB: 80, LCP: 1200 }
     expect(identify(beacon)).toEqual({ name: 'vitals', version: 1 })

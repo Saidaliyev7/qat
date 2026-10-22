@@ -216,8 +216,9 @@ export function signalGraph(signals) {
 
 /**
  * Load the graph the panel reads: the full graph when the server has it (`qat dev`:
- * .qat/graph.json; a build: graph.json), else the current route's slice and the chunk parts it
- * names (D198: the devtools load parts when they open, never before).
+ * .qat/graph.json; a build: graph.json), else the current route's slice and the parts of the
+ * chunks it names, by the index's chunk → part map (D207; D198: the devtools load parts when they
+ * open, never before).
  * @param {(path: string) => Promise<any | null>} get JSON by path from the page's origin
  * @param {{ dev: boolean, route?: string | null }} o
  */
@@ -225,14 +226,18 @@ export async function loadGraph(get, { dev, route = null }) {
   const full = await get(dev ? '/.qat/graph.json' : '/graph.json')
   if (full) return { graph: readGraph(full), from: dev ? '.qat/graph.json' : 'graph.json' }
   if (!route) return { graph: null, from: null }
-  // (the slices are named by their content, docs/graph.md: the index names each route's slice, and
-  // a slice's chunk nodes name their parts' files)
+  // (the slices and parts are named by their content, docs/graph.md: the index names each route's
+  // slice and each chunk's part, D207; a slice names its chunks. A v1 index has no chunk nodes: its
+  // slices' chunk nodes carry their parts' files)
   const index = await get('/' + INDEX_FILE)
-  const file = index?.nodes?.find((/** @type {any} */ n) => n.path === route)?.file
+  const file = index?.nodes?.find((/** @type {any} */ n) => n.kind === 'route' && n.path === route)?.file
   const slice = file ? await get('/' + file) : null
   if (!slice) return { graph: null, from: null }
+  /** @type {Map<string, string>} chunk id → its part's file */ const partOf = new Map()
+  for (const n of index.nodes) if (n.kind === 'chunk' && typeof n.file === 'string') partOf.set(n.id, n.file)
   const s = readGraph(slice)
-  const parts = await Promise.all(s.nodes.filter((n) => n.kind === 'chunk' && typeof n.file === 'string').map((n) => get('/' + n.file)))
+  const files = s.nodes.filter((n) => n.kind === 'chunk').map((n) => partOf.get(n.id) ?? (typeof n.file === 'string' ? n.file : null))
+  const parts = await Promise.all(files.filter((f) => f !== null).map((f) => get('/' + f)))
   return { graph: merge(s, ...parts.filter(Boolean).map((p) => readGraph(p))), from: `route slice ${file} + ${parts.filter(Boolean).length} parts` }
 }
 

@@ -567,7 +567,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   for (const f of gate.failed) log?.(`--fail-on ${f}`)
   const over = routeSizes.filter((r) => r.budget != null && r.gzip > r.budget)
   if (over.length) throw new Error(`qat compress: over budget:\n${over.map((r) => `  ${r.path}: ${(r.gzip / 1000).toFixed(2)} kB of ${(Number(r.budget) / 1000).toFixed(2)} kB (page(…, { budget })) — ${r.files.length} files: ${r.files.join(', ')}`).join('\n')}`)
-  return { ...report, routes: routeSizes, ms, outDir, core, graph: { counts: graphDone.counts, slices: graphDone.slices, ms: graph.ms, written: graphDone.written }, report: gate.report, diff: gate.diff, failed: gate.failed, proof, compiled: inc.compiles, read: inc.reads, ...(sw ? { pwa: sw } : {}), ...(deployed ? { deploy: deployed } : {}), ...Object.fromEntries(Object.entries(extras).filter(([, v]) => v)) }
+  return { ...report, routes: routeSizes, ms, outDir, core, graph: { counts: graphDone.counts, slices: graphDone.slices, ms: graph.ms, worker: graphDone.ms, written: graphDone.written }, report: gate.report, diff: gate.diff, failed: gate.failed, proof, compiled: inc.compiles, read: inc.reads, ...(sw ? { pwa: sw } : {}), ...(deployed ? { deploy: deployed } : {}), ...Object.fromEntries(Object.entries(extras).filter(([, v]) => v)) }
 }
 
 /** gzip sizes per chunk, the initial route's JS, and which packages each chunk holds */

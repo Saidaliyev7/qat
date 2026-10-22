@@ -17,11 +17,13 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'no
 import * as nodePath from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { moduleCandidates } from '@qat/compiler'
-import { schemaURL } from '@qat/schemas'
+import { CURRENT, schemaURL } from '@qat/schemas'
 import { relativeUnder } from './paths.js'
 
 const posix = nodePath.posix
 const SCHEMA = schemaURL('graph')
+/** graph v2 (D207): the slices' index maps chunk → part, the route slices name chunks only */
+const VERSION = CURRENT.graph
 
 /** an id: the file's path from the app, `#`, the declaration's local id ('' for the module) */
 export const graphId = (/** @type {string} */ file, /** @type {string} */ local) => (local ? `${file}#${local}` : file)
@@ -450,7 +452,7 @@ export function graphBuilder({ root, name = null, remotes = [], exists, previous
       const parts = order.map((f) => segmentOf(f))
       const s = shared(parts)
       const counts = { nodes: parts.reduce((n, p) => n + p.nodeCount, 0) + s.nodes.length, edges: parts.reduce((n, p) => n + p.edgeCount, 0) + s.edges.length }
-      const head = { $schema: SCHEMA, version: 1, ...(name ? { name } : {}), counts }
+      const head = { $schema: SCHEMA, version: VERSION, ...(name ? { name } : {}), counts }
       const sharedNodes = s.nodes.map((n) => JSON.stringify(n))
       const sharedEdges = s.edges.map((e) => JSON.stringify(e))
       const sharedDigest = digest(JSON.stringify(head) + '\0' + sharedNodes.join('\n') + '\0' + sharedEdges.join('\n'))
@@ -575,23 +577,23 @@ export function graphBuilder({ root, name = null, remotes = [], exists, previous
       return { files: out, order: sortedFiles(), shared: sharedLast }
     },
     /**
-     * The route slices (compress, D198): a route's slice is the route and its chunk set, each chunk
-     * naming its part's file; a chunk's part (its modules' nodes, ids and kinds, and the edges their
-     * syntax makes) is one file every route that holds the chunk shares, as the JavaScript chunks
-     * are. Both are named by their content (`hashedName`), so a route's slice changes exactly when
-     * its set or one of its parts does. No spans: what runtime consumers need. A part's `made`: it
-     * may have changed (a segment in it was made by this build); `text()` makes it, from the
-     * segments' texts (an unchanged module's own graph is not needed for it).
-     * @returns {{ routes: Map<string, { set: string[], text: (parts: Map<string, string>) => string }>, parts: Map<string, { made: boolean, text: () => string }> }}
-     *   a route's `text(parts)`: `parts` maps a chunk's name to its part's file (from dist/)
+     * The route slices (compress, D198): a route's slice is the route and its chunk set, the chunks
+     * by name only (D207: the index maps each name to its part's file, as the import map does for
+     * the JS chunks); a chunk's part (its modules' nodes, ids and kinds, and the edges their syntax
+     * makes) is one file every route that holds the chunk shares, as the JavaScript chunks are.
+     * Both are named by their content (`hashedName`): a route's slice changes exactly when its set
+     * does, a part when its modules' graphs do. No spans: what runtime consumers need. A part's
+     * `made`: it may have changed (a segment in it was made by this build); `text()` makes it, from
+     * the segments' texts (an unchanged module's own graph is not needed for it).
+     * @returns {{ routes: Map<string, { set: string[], text: () => string }>, parts: Map<string, { made: boolean, text: () => string }> }}
      */
     slices() {
-      /** @type {Map<string, { set: string[], text: (parts: Map<string, string>) => string }>} */ const routes = new Map()
+      /** @type {Map<string, { set: string[], text: () => string }>} */ const routes = new Map()
       /** @type {Map<string, { made: boolean, text: () => string }>} */ const parts = new Map()
       for (const c of chunks.chunks) {
         const held = c.modules.filter((m) => files.has(m))
         const segs = held.map((m) => segmentOf(m))
-        const head = { $schema: SCHEMA, version: 1, ...(name ? { name } : {}), slice: `chunk:${c.name}` }
+        const head = { $schema: SCHEMA, version: VERSION, ...(name ? { name } : {}), slice: `chunk:${c.name}` }
         parts.set(c.name, {
           made: segs.some((p) => p.made),
           text: () => {
@@ -604,12 +606,13 @@ export function graphBuilder({ root, name = null, remotes = [], exists, previous
       }
       for (const r of chunks.routes) {
         if (!r.set) continue
-        const head = { $schema: SCHEMA, version: 1, ...(name ? { name } : {}), slice: r.route }
+        const head = { $schema: SCHEMA, version: VERSION, ...(name ? { name } : {}), slice: r.route }
         const set = r.set
-        // (each chunk of the set: a node naming its part; the route → chunk edges are implied, a slice holds its set)
+        // (each chunk of the set by its name: its part's file is the index's; the route → chunk edges
+        // are implied, a slice holds its set)
         routes.set(r.route, {
           set,
-          text: (p) => `${JSON.stringify(head).slice(0, -1)},"nodes":[${[`{"id":${JSON.stringify(r.route)},"kind":"route"}`, ...set.map((c) => `{"id":${JSON.stringify('chunk:' + c)},"kind":"chunk"${p.has(c) ? `,"file":${JSON.stringify(p.get(c))}` : ''}}`)].join(',')}],"edges":[]}\n`,
+          text: () => `${JSON.stringify(head).slice(0, -1)},"nodes":[${[`{"id":${JSON.stringify(r.route)},"kind":"route"}`, ...set.map((c) => `{"id":${JSON.stringify('chunk:' + c)},"kind":"chunk"}`)].join(',')}],"edges":[]}\n`,
         })
       }
       return { routes, parts }
@@ -629,7 +632,10 @@ export function sliceFile(/** @type {string} */ path) {
 /** a chunk's part of the slices, before its content hash (`hashedName`): `graph/chunks/<chunk name>.json` */
 export const partFile = (/** @type {string} */ chunk) => `graph/chunks/${chunk}.json`
 
-/** the slices' index under dist/: each route's slice file (the one unhashed name, as index.html is for the JS chunks) */
+/**
+ * the slices' index under dist/: each route's slice file and each chunk's part file (the one
+ * unhashed name, as index.html is for the JS chunks; served as manifest.json is, `no-cache`)
+ */
 export const INDEX_FILE = 'graph/index.json'
 
 /**
@@ -644,14 +650,18 @@ export function hashedName(file, data) {
 }
 
 /**
- * The slices' index (graph/index.json, schema `graph`, `slice: "index"`): a node per route with its
- * path and its slice's file. A runtime consumer starts here, then loads a route's slice and only
- * the parts it needs.
- * @param {{ route: string, path: string, file: string }[]} entries @param {string | null} [name]
+ * The slices' index (graph/index.json, schema `graph` v2, `slice: "index"`): a node per route with
+ * its path and its slice's file, then a node per chunk with its part's file (D207: the map from
+ * chunk name to hashed part, as the import map is for the JS chunks; in chunk-name order). A
+ * runtime consumer starts here, then loads a route's slice and only the parts it needs.
+ * @param {{ route: string, path: string, file: string }[]} entries
+ * @param {string | null} [name]
+ * @param {Map<string, string>} [parts] chunk name → its part's file
  */
-export function sliceIndex(entries, name = null) {
-  const head = { $schema: SCHEMA, version: 1, ...(name ? { name } : {}), slice: 'index' }
-  return `${JSON.stringify(head).slice(0, -1)},"nodes":[${entries.map((e) => JSON.stringify({ id: e.route, kind: 'route', path: e.path, file: e.file })).join(',\n')}],"edges":[]}\n`
+export function sliceIndex(entries, name = null, parts = new Map()) {
+  const head = { $schema: SCHEMA, version: VERSION, ...(name ? { name } : {}), slice: 'index' }
+  const chunks = [...parts].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([c, file]) => JSON.stringify({ id: 'chunk:' + c, kind: 'chunk', file }))
+  return `${JSON.stringify(head).slice(0, -1)},"nodes":[${[...entries.map((e) => JSON.stringify({ id: e.route, kind: 'route', path: e.path, file: e.file })), ...chunks].join(',\n')}],"edges":[]}\n`
 }
 
 /** gzip size of a text */

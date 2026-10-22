@@ -171,7 +171,34 @@ describe('loading the graph', () => {
     expect(r.graph!.node('src/main.js')).toBeTruthy()
   })
 
-  it('a build without graph.json: the index, the route’s slice and the chunk parts it names, by their hashed files (D198)', async () => {
+  it('a build without graph.json (v2): the index, the route’s slice, and the parts its chunks map to in the index (D207)', async () => {
+    const v2 = { $schema: 'https://qat.dev/schema/graph/v2.json', version: 2 }
+    const files: Record<string, any> = {
+      '/graph/index.json': {
+        ...v2,
+        slice: 'index',
+        nodes: [
+          { id: 'src/routes.js#/', kind: 'route', path: '/', file: 'graph/routes/index-AAAAAAAA.json' },
+          { id: 'src/routes.js#/products/:id', kind: 'route', path: '/products/:id', file: 'graph/routes/products/_id-BBBBBBBB.json' },
+          { id: 'chunk:detail', kind: 'chunk', file: 'graph/chunks/detail-CCCCCCCC.json' },
+          { id: 'chunk:home', kind: 'chunk', file: 'graph/chunks/home-EEEEEEEE.json' },
+          { id: 'chunk:qat', kind: 'chunk', file: 'graph/chunks/qat-DDDDDDDD.json' },
+        ],
+        edges: [],
+      },
+      '/graph/routes/products/_id-BBBBBBBB.json': { ...v2, slice: 'src/routes.js#/products/:id', nodes: [{ id: 'src/routes.js#/products/:id', kind: 'route' }, { id: 'chunk:detail', kind: 'chunk' }, { id: 'chunk:qat', kind: 'chunk' }], edges: [] },
+      '/graph/chunks/detail-CCCCCCCC.json': { ...v2, slice: 'chunk:detail', nodes: [{ id: 'chunk:detail', kind: 'chunk' }, { id: 'src/pages/detail.qx#Detail', kind: 'component' }], edges: [], modules: ['src/pages/detail.qx'] },
+      '/graph/chunks/qat-DDDDDDDD.json': { ...v2, slice: 'chunk:qat', nodes: [{ id: 'chunk:qat', kind: 'chunk' }], edges: [], modules: [] },
+    }
+    const asked: string[] = []
+    const r = await loadGraph(async (p) => (asked.push(p), files[p] ?? null), { dev: false, route: '/products/:id' })
+    // (the home chunk's part is not the route's: never fetched)
+    expect(asked).toEqual(['/graph.json', '/graph/index.json', '/graph/routes/products/_id-BBBBBBBB.json', '/graph/chunks/detail-CCCCCCCC.json', '/graph/chunks/qat-DDDDDDDD.json'])
+    expect(r.graph!.node('src/pages/detail.qx#Detail')).toBeTruthy()
+    expect(r.from).toBe('route slice graph/routes/products/_id-BBBBBBBB.json + 2 parts')
+  })
+
+  it('a v1 build (no chunk nodes in its index): the parts its slice’s chunk nodes name, by their hashed files (D198)', async () => {
     const files: Record<string, any> = {
       '/graph/index.json': { $schema: graph.$schema, version: 1, slice: 'index', nodes: [{ id: 'src/routes.js#/', kind: 'route', path: '/', file: 'graph/routes/index-AAAAAAAA.json' }, { id: 'src/routes.js#/products/:id', kind: 'route', path: '/products/:id', file: 'graph/routes/products/_id-BBBBBBBB.json' }], edges: [] },
       '/graph/routes/products/_id-BBBBBBBB.json': { $schema: graph.$schema, version: 1, slice: 'src/routes.js#/products/:id', nodes: [{ id: 'src/routes.js#/products/:id', kind: 'route' }, { id: 'chunk:detail', kind: 'chunk', file: 'graph/chunks/detail-CCCCCCCC.json' }, { id: 'chunk:qat', kind: 'chunk', file: 'graph/chunks/qat-DDDDDDDD.json' }], edges: [] },

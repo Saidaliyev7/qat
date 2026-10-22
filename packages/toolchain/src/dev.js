@@ -46,16 +46,20 @@ export function injectHTML(/** @type {string} */ html, /** @type {any} */ map, /
 
 /**
  * The devtools' budget table (additions §6.3), from `qat budget`: the
- * seam is `budget.js` exporting `budgetTable({ root })` → `{ route, build, limit, lcp, inp, cls, target,
- * status, over }[]` (null before a build). Without rows, the panel shows the build numbers alone.
+ * seam is `budget.js` exporting `budgetPanel({ root, origin })` → `{ rows: { route, build, limit, lcp,
+ * inp, cls, target, status, over }[] | null, source, samples, error, warnings }` (rows null before a
+ * build), or `budgetTable({ root })` → the rows. The field data comes from package.json#qat.vitals
+ * (D207): a path endpoint is read from this server (`origin`; so `--proxy` reaches the app's
+ * backend), a file from the project. Without rows, the panel shows the build numbers alone.
  */
-async function budgetRows(/** @type {string} */ root) {
+async function budgetRows(/** @type {string} */ root, /** @type {string | null} */ origin) {
   /** @type {any} */ let m = null
   try {
     const seam = './budget.js'
     m = await import(/* @vite-ignore */ seam)
   } catch {}
   try {
+    if (typeof m?.budgetPanel === 'function') return await m.budgetPanel({ root, origin })
     return { rows: typeof m?.budgetTable === 'function' ? await m.budgetTable({ root }) : null }
   } catch (e) {
     return { rows: null, error: String(/** @type {any} */ (e)?.message ?? e) }
@@ -103,6 +107,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   }
 
   const routes = proxy.map((p) => (typeof p === 'string' ? p.split('=') : [p.path, p.target]))
+  /** this server's origin, once it listens (the devtools' budget reads a path endpoint from it) */ let selfOrigin = /** @type {string | null} */ (null)
   let fed = await readFederation(root, env)
   // the program graph (additions §6.3): .qat/graph.json, each file's part replaced on its transform
   const { devGraph } = await import('./program-graph.js')
@@ -147,7 +152,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
         const f = fileOfURL(devtoolsDir(), path.slice('/@qat/devtools'.length))
         return f && existsSync(f) ? send200(res, '.js', readFileSync(f), true) : notFound(res)
       }
-      if (devtools && path === '/@qat/budget') return send200(res, '.json', JSON.stringify(await budgetRows(root)), true)
+      if (devtools && path === '/@qat/budget') return send200(res, '.json', JSON.stringify(await budgetRows(root, selfOrigin)), true)
       if (path.startsWith('/@id/')) {
         const code = await tx.virtual(path.slice(5).replace(/^__x00__/, '\0') + url.search)
         return code == null ? notFound(res) : send200(res, '.js', code)
@@ -281,7 +286,15 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   // a large project compiles in worker threads; they start now, off the path to `ready`
   pool = createCompilePool({ files: countComponents(root) })
   const actual = server.address().port
+  selfOrigin = `${scheme}://localhost:${actual}`
   log?.(`qat dev on ${scheme}://localhost:${actual} (${ready.toFixed(0)} ms${https ? ', HTTP/2' : ''})`)
+  // package.json#qat.vitals on another origin: said once, as qat check and qat budget say it (D207)
+  if (log)
+    import('./budget.js')
+      .then(({ checkVitals }) => {
+        for (const d of checkVitals(root, { origin: selfOrigin })) log(`  ${d.file}:${d.line}:${d.col} ${d.severity} ${d.code} ${d.message}`)
+      })
+      .catch(() => {})
   // routes with `mode` other than 'client' render in the browser here: the same app, without the
   // server's first paint (Phase 7; `qat compress && qat preview` serves them server-rendered)
   if (log)

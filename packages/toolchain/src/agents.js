@@ -42,7 +42,10 @@ ${dictionary()}
 - **Async is \`load\`**, never \`await\` in a component body: \`let user = load(() => api.user(id))\`,
   then \`{if (user.loading)} … {/if}\` and \`user.data\`.
 - **No config files.** Routes are \`src/routes.js\` (\`router({ '/': page('./pages/home.qx') })\`);
-  styles are a \`<style>\` at the end of a \`.qx\` file (scoped to it).
+  styles are a \`<style>\` at the end of a \`.qx\` file (scoped to it). The few project settings live in
+  \`package.json#qat\`: \`adapter\`, \`base\`, \`plugins\`, \`lint\`, \`site\`, and \`vitals: { endpoint, window }\`
+  (where \`qat budget\` and the dev panel read field vitals: a path on the app's own server such as
+  \`/vitals\`, or a local file; another origin is the warning \`QX-VITALS-FOREIGN-ENDPOINT\`).
 
 ## APIs at a glance
 

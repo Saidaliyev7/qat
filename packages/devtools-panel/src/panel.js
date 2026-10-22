@@ -338,7 +338,9 @@ export function mountPanel(host, bridge, { tab = 'explain', interval = 1000 } = 
       /** @type {Record<string, any>} the dev server's production view of each route (dev only) */ const views = {}
       if (!hasChunks) await Promise.all(rows.map(async (r) => (views[r.path] = keep.views?.[r.path] ?? (await bridge.get(`/@qat/prod?path=${encodeURIComponent(samplePath(r.path))}`)))))
       keep.views = views
-      const budget = budgetTable({ rows: await budgetRows(), report, views })
+      const fetched = await budgetRows()
+      const budget = budgetTable({ rows: fetched.rows, report, views })
+      const field = fetched.field
       return h(
         'div',
         null,
@@ -357,19 +359,27 @@ export function mountPanel(host, bridge, { tab = 'explain', interval = 1000 } = 
           : note('qat dev: each route’s chunks as qat compress would ship them (the production view); after a build the chunk table comes from graph.json'),
         h('h3', null, 'Budget'),
         note(`from ${budget.source}`),
+        // (the field data: package.json#qat.vitals, D207)
+        field && budget.source === 'qat budget' ? h('p', { class: 'note', 'data-field': field.source ?? '' }, field.source ? (field.error ? `field: — (${field.error})` : `field: ${field.samples} visit${field.samples === 1 ? '' : 's'} from ${field.source}`) : 'field: no endpoint (package.json#qat.vitals)') : null,
+        ...(field?.warnings ?? []).map((/** @type {any} */ w) => h('p', { class: 'bad', 'data-warning': w.code }, `${w.code}: ${w.message}`)),
         table(['route', 'build', 'limit', 'p75 LCP', 'p75 INP', 'target', 'status'], budget.rows.map((r) => [r.route, kB(r.build), kB(r.limit), r.lcp == null ? '—' : ms(r.lcp), r.inp == null ? '—' : ms(r.inp), r.target ?? '—', h('span', { class: r.status === 'over' ? 'bad' : r.status === 'ok' ? 'ok' : '' }, r.status)]), 'budget'),
       )
     },
   }
 
-  /** the `qat budget` rows: the seam's function, else the dev server's endpoint, else none */
+  /**
+   * the `qat budget` rows: the seam's function, else the dev server's endpoint, else none; with the
+   * field data's source, visits, why it is missing and its warnings when the dev server says
+   * @returns {Promise<{ rows: any[] | null, field: { source: string | null, samples: number, error: string | null, warnings: { code: string, message: string }[] } | null }>}
+   */
   async function budgetRows() {
     try {
-      if (budgetSource) return await budgetSource()
+      if (budgetSource) return { rows: await budgetSource(), field: null }
       const r = await bridge.get('/@qat/budget')
-      return Array.isArray(r?.rows) ? r.rows : null
+      const rows = Array.isArray(r?.rows) ? r.rows : null
+      return { rows, field: rows && 'source' in r ? { source: r.source ?? null, samples: r.samples ?? 0, error: r.error ?? null, warnings: r.warnings ?? [] } : null }
     } catch {
-      return null
+      return { rows: null, field: null }
     }
   }
 

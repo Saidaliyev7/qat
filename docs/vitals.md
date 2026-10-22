@@ -80,6 +80,28 @@ thing your endpoint adds. The p75 of a metric is over the entries that have that
 endpoint below answers `GET` with the stored rows, one per line; `qat budget --endpoint` reads
 that, or the file itself.
 
+## Where `qat budget` and the devtools read it: `package.json#qat.vitals`
+
+```json
+{ "qat": { "site": "https://shop.example/", "vitals": { "endpoint": "/vitals", "window": "28d" } } }
+```
+
+`qat budget` and `qat dev --devtools` (the Routes tab's p75 columns) read the rows from
+`vitals.endpoint` over `vitals.window` (`28d` by default; `12h`, `2w` or milliseconds). The flags
+`--endpoint` and `--window` win over the key. It is a project setting beside `qat.site`, not a
+config file, and it configures no code: `vitals({ endpoint })` in your app is still where the
+beacons go.
+
+- **A path** (`/vitals`) is on the app's own server. `qat budget` reads it from the origin of
+  `qat.site`; `qat dev` reads it from itself, so `qat dev --proxy /vitals=http://localhost:3000`
+  reaches the endpoint below.
+- **A file** (`vitals.ndjson`, `fixtures/vitals.ndjson`) is read from the project: a copy of the
+  stored rows, or a fixture. A file that exists wins over a path of the same name.
+- **A URL** must be on the app's origin (`qat.site`'s; in dev, the dev server's). Any other origin
+  is the warning `QX-VITALS-FOREIGN-ENDPOINT` in `qat check`, `qat budget` and `qat dev`, and Qat
+  does not contact it: field data is read only from the app's own server. (`--endpoint <url>` on
+  the command line is read as asked, with the same warning.)
+
 ## An endpoint in Node
 
 ```js
@@ -122,7 +144,9 @@ createServer((req, res) => {
 }).listen(3000)
 ```
 
-In development, `qat dev --proxy /vitals=http://localhost:3000` sends the beacons to it.
+In development, `qat dev --proxy /vitals=http://localhost:3000` sends the beacons to it, and with
+`"vitals": { "endpoint": "/vitals" }` in `package.json#qat` the devtools' Routes tab shows the
+p75s it has stored (after a `qat compress`, for the build columns).
 
 ## Size
 
