@@ -2444,3 +2444,37 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     primitive-only `state<T>` type argument) now. Type-checker-derived domains are Phase 9c.
   - **Open, Phase 9:** linking `inject()` to the provided value, and verification on a real
     Windows runner.
+- **D199 — The devtools panel (B5).**
+  - **Package:** `@qat/devtools-panel`. One classic-script agent runs in the page and is shared by
+    the in-page drawer (`qat dev --devtools`, Alt+Shift+D) and a Manifest V3 extension
+    (local-only zip). The panel code and the graph parts load only when the drawer opens (D198).
+  - **The seven tabs:**
+    - **Signals:** subscriber counts by kind; cold and large signals marked.
+    - **Explain, element-first:** binding → writing effect → read signals → derived chain → last
+      writer → source span. A disabled form button ends at the failing constraint and its
+      `validationMessage`.
+    - **Resources** per owner.
+    - **Stores:** action log, time travel, edits through `restore(patch(id, value))`.
+    - **Loads:** the cache with key, age, pending, stale.
+    - **Federation:** remotes, shares, scopes, importing routes (from graph edges).
+    - **Routes:** the graph plus the production view in dev, `graph.json` + `report.json` after a
+      build, and a seam for `qat budget`.
+  - **Zero frozen bytes:**
+    - the agent finds the runtime's mangled field names once, by building a three-node graph
+      through the public API;
+    - it wraps `addEventListener`, the timers, the observers, `WebSocket` and `EventSource`;
+    - it counts only what is created under an owner (`getOwner()`), and excludes the runtime's
+      delegation.
+    - `@qat/load` and `@qat/form` gained dev-only hooks; their minified builds are byte-identical.
+  - **`QX-RESOURCE-GROWTH`** is a devtools-time warning: it fires when a component's unmounted
+    instances leave more open resources on three disposals in a row. The shop's six-round
+    navigation shows no growth, and a leaking fixture warns.
+  - **Not in compress:** `compress` contains no panel code unless `--devtools` is passed (a grep
+    test). With the flag, the drawer goes into `assets/qat-devtools/` and the app's chunks are
+    identical.
+  - **Open:**
+    - it depends on the runtime's object layout staying discoverable;
+    - writes after an `await` show `from: call`;
+    - component-local loads are not listed;
+    - the extension is not run in Playwright (branded Chrome refuses `--load-extension`);
+    - the agent's dev cost is not measured.
