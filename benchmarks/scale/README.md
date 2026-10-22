@@ -12,6 +12,10 @@ node compress.mjs --label x # compress (Phase 7b): re-download after an edit (le
                             # incremental timings (clean, no change, one file) → results/x.json
                             # (--qat <bin/qat.js>: another toolchain, for "before" numbers)
 node route-sets.mjs         # after `qat compress app`: sampled routes against the network in Chrome
+node graph.mjs --base <bin/qat.js> --label x
+                            # the program graph's cost (Phase 8 B1): compress against a toolchain
+                            # without it (clean, no change, one file: leaf, shared, store), dev's
+                            # per-transform cost, graph.json's size and the route slices'
 ```
 
 `results/phase-*.json` are kept; other results are ignored.

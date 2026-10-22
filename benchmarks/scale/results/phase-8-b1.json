@@ -1,0 +1,231 @@
+{
+  "runs": 7,
+  "compress": {
+    "clean": {
+      "base": 3090,
+      "graph": 3240,
+      "added": 150,
+      "percent": 4.9,
+      "runs": {
+        "base": [
+          3380,
+          3160,
+          3140,
+          3090,
+          3080,
+          3080,
+          3080
+        ],
+        "graph": [
+          3270,
+          3260,
+          3240,
+          3250,
+          3240,
+          3240,
+          3240
+        ]
+      }
+    },
+    "noChange": {
+      "base": 400,
+      "graph": 410,
+      "added": 10,
+      "percent": 2.5,
+      "runs": {
+        "base": [
+          420,
+          410,
+          410,
+          400,
+          400,
+          400,
+          400
+        ],
+        "graph": [
+          430,
+          410,
+          420,
+          410,
+          410,
+          410,
+          420
+        ]
+      }
+    },
+    "leaf": {
+      "base": 420,
+      "graph": 440,
+      "added": 20,
+      "percent": 4.8,
+      "runs": {
+        "base": [
+          430,
+          430,
+          430,
+          420,
+          420,
+          420,
+          420
+        ],
+        "graph": [
+          450,
+          440,
+          430,
+          430,
+          440,
+          440,
+          440
+        ]
+      }
+    },
+    "shared": {
+      "base": 420,
+      "graph": 440,
+      "added": 20,
+      "percent": 4.8,
+      "runs": {
+        "base": [
+          440,
+          430,
+          430,
+          420,
+          420,
+          420,
+          420
+        ],
+        "graph": [
+          470,
+          450,
+          440,
+          440,
+          440,
+          440,
+          440
+        ]
+      }
+    },
+    "store": {
+      "base": 390,
+      "graph": 410,
+      "added": 20,
+      "percent": 5.1,
+      "runs": {
+        "base": [
+          400,
+          400,
+          400,
+          390,
+          390,
+          390,
+          390
+        ],
+        "graph": [
+          420,
+          420,
+          410,
+          410,
+          420,
+          410,
+          410
+        ]
+      }
+    }
+  },
+  "dev": {
+    "src/components/c0.qx": {
+      "compile": 1.116,
+      "compileWithGraph": 1.183,
+      "update": 0.001,
+      "added": 0.069
+    },
+    "src/components/c150.qx": {
+      "compile": 1.008,
+      "compileWithGraph": 1.064,
+      "update": 0.002,
+      "added": 0.058
+    },
+    "src/components/c299.qx": {
+      "compile": 0.974,
+      "compileWithGraph": 1.02,
+      "update": 0.001,
+      "added": 0.047
+    },
+    "src/pages/p1.qx": {
+      "compile": 0.9,
+      "compileWithGraph": 0.953,
+      "update": 0.001,
+      "added": 0.054
+    },
+    "src/pages/p500.qx": {
+      "compile": 0.896,
+      "compileWithGraph": 0.947,
+      "update": 0.001,
+      "added": 0.053
+    },
+    "src/layouts/main.qx": {
+      "compile": 0.148,
+      "compileWithGraph": 0.153,
+      "update": 0.001,
+      "added": 0.006
+    },
+    "src/stores/session.js": {
+      "compile": 0,
+      "compileWithGraph": 0.051,
+      "update": 0.001,
+      "added": 0.052
+    },
+    "src/routes.js": {
+      "compile": 5.427,
+      "compileWithGraph": 5.928,
+      "update": 0.005,
+      "added": 0.506
+    }
+  },
+  "devWrite": {
+    "ms": 11.2,
+    "bytes": 10370648
+  },
+  "size": {
+    "nodes": 44418,
+    "edges": 62680,
+    "kinds": {
+      "module": 1304,
+      "component": 1301,
+      "prop": 1900,
+      "state": 2902,
+      "derived": 1601,
+      "watch": 300,
+      "handler": 4700,
+      "block": 1601,
+      "dom": 24700,
+      "mount": 1000,
+      "effect": 1000,
+      "route": 1001,
+      "store": 1,
+      "action": 1,
+      "chunk": 1106
+    },
+    "edgeKinds": {
+      "writes": 4401,
+      "renders": 5297,
+      "reads": 39400,
+      "imports": 10580,
+      "calls": 1000,
+      "chunk": 2002
+    },
+    "bytes": 10764317,
+    "routeSlices": {
+      "count": 1001,
+      "min": 402,
+      "median": 408,
+      "max": 409
+    },
+    "chunkParts": {
+      "count": 1106,
+      "median": 635,
+      "max": 17090,
+      "total": 762981
+    }
+  }
+}

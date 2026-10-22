@@ -2,3 +2,4 @@ app/
 results/*.json
 !results/phase-*.json
 app-vscode/
+app-*/
