@@ -1,11 +1,14 @@
 // `qat compress` on the scale app (Phase 7b, additions §6.2.1):
 //   invalidation — after one edit, the JavaScript a returning visitor downloads again (the files
 //                  whose names are new), for a leaf component, the shared header and the store;
-//   incremental  — a clean build, a build with no change, and one after a one-file change.
-//   node compress.mjs [--qat <path to bin/qat.js>] [--runs 5] [--label phase-7b] [--only invalidation|incremental]
+//   incremental  — a clean build, a build with no change, and one after a one-file change (each of
+//                  the three edits; `oneFile` is the leaf component's, the Phase 8 gate);
+//   identity     — after each edit, the incremental dist/ against a clean build's in another folder:
+//                  the same bytes, file for file.
+//   node compress.mjs [--qat <path to bin/qat.js>] [--runs 5] [--label phase-7b] [--only invalidation|incremental|identity]
 // `--qat` measures another toolchain (an older checkout, for the "before" numbers) on the same app.
 import { execFileSync } from 'node:child_process'
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
@@ -68,17 +71,46 @@ if (!only || only === 'invalidation') {
 if (!only || only === 'incremental') {
   const clean = []
   const none = []
-  const one = []
+  const one = SCENARIOS.map(() => [])
   for (let i = 0; i < RUNS; i++) {
     clean.push(build(['--no-cache']))
     none.push(build())
-    const undo = edit('src/components/c299.qx', '>Add<', `>Add ${i}<`)
-    one.push(build())
-    undo()
-    build()
+    for (const [k, [, file, from, to]] of SCENARIOS.entries()) {
+      const undo = edit(file, from, to.replace(/one|Grace/, (w) => `${w} ${i}`))
+      one[k].push(build())
+      undo()
+      build()
+    }
   }
   const s = (a) => ({ ms: median(a.map((x) => x.ms)), wall: median(a.map((x) => x.wall)), all: a.map((x) => x.ms) })
-  out.incremental = { clean: s(clean), noChange: s(none), oneFile: s(one) }
+  out.incremental = { clean: s(clean), noChange: s(none), oneFile: s(one[0]), oneFileShared: s(one[1]), oneFileStore: s(one[2]) }
   for (const [k, v] of Object.entries(out.incremental)) console.log(`${k.padEnd(10)} ${String(v.ms).padStart(6)} ms (compress), ${String(v.wall).padStart(6)} ms (the process)  runs: ${v.all.join(', ')}`)
+}
+if (!only || only === 'identity') {
+  // (the clean build goes to another folder; --no-cache leaves a fresh cache, so each edit starts warm)
+  const other = join(app, 'dist-clean')
+  const list = (d, at = '') => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? list(join(d, e.name), at + e.name + '/') : [at + e.name]))
+  const diff = (a, b) => {
+    const la = new Set(list(a))
+    const lb = new Set(list(b))
+    return [...[...la].filter((f) => !lb.has(f)), ...[...lb].filter((f) => !la.has(f)), ...[...la].filter((f) => lb.has(f) && !readFileSync(join(a, f)).equals(readFileSync(join(b, f))))]
+  }
+  out.identity = []
+  build()
+  for (const [name, file, from, to] of SCENARIOS) {
+    const undo = edit(file, from, to)
+    try {
+      const incremental = build()
+      rmSync(other, { recursive: true, force: true })
+      build(['--no-cache', '--out', 'dist-clean'])
+      const d = diff(join(app, 'dist'), other)
+      out.identity.push({ scenario: name, files: list(other).length, differ: d, incrementalMs: incremental.ms })
+      console.log(`${name.padEnd(36)} ${d.length ? `${d.length} files differ: ${d.slice(0, 5).join(', ')}` : `byte-identical to a clean build (${list(other).length} files)`}`)
+    } finally {
+      undo()
+      rmSync(other, { recursive: true, force: true })
+    }
+    build()
+  }
 }
 if (label) writeFileSync(join(here, 'results', label + '.json'), JSON.stringify(out, null, 2) + '\n')
