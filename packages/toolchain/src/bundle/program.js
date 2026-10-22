@@ -239,11 +239,15 @@ export function graphJob(o) {
       if (m.need) return worker.postMessage({ texts: m.need.map((/** @type {string} */ rel) => [rel, /** @type {any} */ (o.modules.get(/** @type {string} */ (fileOf.get(rel))))?.text() ?? null]) })
       void worker.terminate()
       if (m.error) return reject(new Error('qat compress: the program graph: ' + m.error))
-      for (const [file, sha] of m.files) {
+      // (one string, not a list of pairs: a message of thousands of small arrays costs this thread)
+      for (const l of /** @type {string} */ (m.files).split('\n')) {
+        if (!l) continue
+        const tab = l.indexOf('\t')
+        const file = l.slice(0, tab)
         o.files.keepPath(file)
-        o.digests.set(file, sha)
+        o.digests.set(file, l.slice(tab + 1))
       }
-      resolve(m.result)
+      resolve({ ...m.result, files: /** @type {string} */ (m.files).split('\n').filter((l) => l && l !== 'graph.json' && !l.startsWith('graph.json\t')).map((l) => l.slice(0, l.indexOf('\t'))) })
     })
     worker.once('error', reject)
   })
@@ -266,8 +270,8 @@ const MISSING = Symbol('missing')
 /**
  * The worker's part: join the graphs, write dist/graph.json and the slices, keep graph.bin.
  * @param {GraphJob} job
- * @returns {Promise<{ files: [string, string][], result: { counts: { nodes: number, edges: number }, slices: Record<string, { file: string }>, written: number, ms: number, files: string[] } }>}
- *   `files`: every file of the graph in dist (written or kept) with its sha256
+ * @returns {Promise<{ files: string, result: { counts: { nodes: number, edges: number }, slices: Record<string, { file: string }>, written: number, ms: number } }>}
+ *   `files`: every file of the graph in dist (written or kept) with its sha256, a line each (`path\tsha256-…`)
  */
 export async function runGraphJob(job, need = /** @type {((rels: string[]) => Promise<[string, string | null][]>) | null} */ (null)) {
   const t0 = performance.now()
@@ -420,7 +424,7 @@ export async function runGraphJob(job, need = /** @type {((rels: string[]) => Pr
     writeFileSync(headFile + '.tmp', serialize({ format: FORMAT, fingerprint: fp, graph: graphMeta }))
     renameSync(headFile + '.tmp', headFile)
   } catch {}
-  return { files, result: { counts: built.counts, slices, written, ms: performance.now() - t0, files: [...digests.keys()] } }
+  return { files: files.map(([f, d]) => `${f}\t${d}`).join('\n'), result: { counts: built.counts, slices, written, ms: performance.now() - t0 } }
 }
 
 /** a file's text, or null */
