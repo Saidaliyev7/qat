@@ -137,6 +137,11 @@ jobs:
       # Phase 7b's bundler mechanisms: locale-split messages per route and locale, an audience build (dist/officer/)
       - run: node packages/toolchain/bin/qat.js check examples/bundle-cases
       - run: cd examples/bundle-cases && npx playwright test
+      # the devtools panel (Phase 8 B5) in qat dev --devtools: every tab on the shop and its resource
+      # count across navigation; the fixtures (QX-RESOURCE-GROWTH, explain down to validationMessage)
+      - run: cd examples/shop && npx playwright test -c playwright.devtools.config.js
+      - run: node packages/toolchain/bin/qat.js check examples/devtools-cases
+      - run: cd examples/devtools-cases && npx playwright test
 
   smoke:
     # the qat CLI on each OS (scripts/ci/smoke.mjs, run by Node): `qat dev examples/shop` starts,

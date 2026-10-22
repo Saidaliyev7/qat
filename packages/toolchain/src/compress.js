@@ -3,7 +3,7 @@
 // qat and @qat/* are one shared chunk; minified, content-hashed; CSS extracted per chunk with the
 // entry route's CSS inlined into index.html; a modulepreload manifest; dev-only code stripped.
 import { createHash } from 'node:crypto'
-import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
 import { basename, dirname, extname, join, relative, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { envBootHTML, envManifest, loadEnv } from './env.js'
@@ -26,6 +26,21 @@ import { earlyGraphWorker, graphJob, programOf } from './bundle/program.js'
 const hash8 = (/** @type {any} */ s) => createHash('sha256').update(s).digest('base64url').slice(0, 8)
 const ASSET = /\.(svg|png|jpe?g|gif|webp|avif|woff2?|ttf|ico|txt)$/
 
+/**
+ * `qat compress --devtools`: @qat/devtools-panel's drawer copied to assets/qat-devtools/ and loaded
+ * before the app's first module. Without the flag nothing of the panel or its hooks is in dist/
+ * (test: packages/toolchain/test/devtools-compress.test.ts).
+ */
+async function withDevtools(/** @type {string} */ page, /** @type {string} */ outDir, /** @type {string} */ base) {
+  const { devtoolsDir } = await import('./dev.js')
+  const from = devtoolsDir()
+  const to = join(outDir, 'assets', 'qat-devtools')
+  mkdirSync(to, { recursive: true })
+  for (const f of readdirSync(from)) writeFileSync(join(to, f), readFileSync(join(from, f)))
+  const tag = `<script type="module" src="${urlOf(base, 'assets/qat-devtools/drawer.js')}"></script>`
+  return /<script\b[^>]*type=["']module["']/i.test(page) ? page.replace(/<script\b[^>]*type=["']module["']/i, (m) => tag + m) : page.replace(/<\/head>/i, tag + '</head>')
+}
+
 /** the module scripts and stylesheets of index.html */
 function htmlEntries(/** @type {string} */ html) {
   const scripts = [...html.matchAll(/<script\b[^>]*type=["']module["'][^>]*src=["']([^"']+)["'][^>]*><\/script>/gi)].map((m) => ({ tag: m[0], src: m[1] }))
@@ -37,7 +52,7 @@ function htmlEntries(/** @type {string} */ html) {
  * @param {import('./types').CompressOptions} [options]
  * @returns {Promise<import('./types').CompressResult>}
  */
-export async function compress({ root = process.cwd(), out = 'dist', mode = 'production', sourcemap = false, analyze = false, fullCore = false, pwa = false, audience = null, base: givenBase, lib = false, static: prerenderAll = false, site = null, cache: useCache = true, compare, failOn = [], sign = null, log = console.log } = {}) {
+export async function compress({ root = process.cwd(), out = 'dist', mode = 'production', sourcemap = false, analyze = false, fullCore = false, pwa = false, audience = null, base: givenBase, lib = false, static: prerenderAll = false, site = null, cache: useCache = true, compare, failOn = [], sign = null, devtools = false, log = console.log } = {}) {
   // --lib: a package of components (ESM, .d.ts, custom-elements.json), lib.js
   if (lib) return /** @type {any} */ ((await import('./lib.js')).compressLib({ root, out, sourcemap: sourcemap || true, log }))
   const t0 = performance.now()
@@ -461,6 +476,8 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     page = bootHTML(page, { code: await bootCode(root), options: { name: fed.name, remotes: fed.remotes, shared: own, env: shellEnv(fed, env), ...(fed.overrides ? { overrides: fed.overrides } : {}) } })
   }
   if (html && env.runtime.length) page = envBootHTML(page, env, { loader: !boot })
+  // --devtools (only then): the devtools drawer, before the app's first module
+  if (html && devtools) page = await withDevtools(page, outDir, base)
   if (html) {
     // SRI on what the page loads (and an integrity map for lazy chunks), the nonce placeholder on
     // inline scripts and styles, and the CSP that allows exactly those (D132)

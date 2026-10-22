@@ -1,0 +1,20 @@
+// Leaks on purpose: the interval and the window listener outlive the page (no cleanup returned).
+// Each visit leaves one more of each open: QX-RESOURCE-GROWTH on the third unmount.
+export default function Leak() {
+  let ticks = state(0)
+  mount(() => {
+    setInterval(() => ticks++, 1000)
+    addEventListener('resize', () => ticks++)
+  })
+  return (
+    <main>
+      <h1>Leak</h1>
+      <p class="ticks">{ticks}</p>
+      <a href="/">Home</a>
+    </main>
+  )
+}
+
+<style>
+  .ticks { font-variant-numeric: tabular-nums; }
+</style>

@@ -18,6 +18,8 @@ export interface DevOptions {
   https?: boolean | { key: string | Buffer; cert: string | Buffer }
   /** `--force`: drop the compiled components kept from earlier runs (node_modules/.qat/transform) */
   force?: boolean
+  /** `--devtools`: the devtools drawer on every page (@qat/devtools-panel) */
+  devtools?: boolean
   log?: Log
 }
 export interface DevServer {
@@ -39,6 +41,8 @@ export interface CompressOptions {
   sourcemap?: boolean | 'hidden'
   analyze?: boolean
   /** a service worker (route-aware precache, offline page), app.webmanifest, offline.html */
+  /** `--devtools`: the devtools drawer in the build (assets/qat-devtools/); never without it */
+  devtools?: boolean
   pwa?: boolean
   /** `--static`: prerender every static route (every server route too under the static adapter) and write sitemap.xml */
   static?: boolean

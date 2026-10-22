@@ -25,10 +25,32 @@ const debounce = (/** @type {() => void} */ fn, /** @type {number} */ ms) => {
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ico': 'image/x-icon', '.txt': 'text/plain', '.map': 'application/json' }
 const CLIENT = fileURLToPath(new URL('./client/hmr.js', import.meta.url))
 
+/** the devtools drawer's files (`--devtools`): @qat/devtools-panel's build, dist/page/ */
+export const devtoolsDir = () => join(fileURLToPath(new URL('.', import.meta.resolve('@qat/devtools-panel/package.json'))), 'dist', 'page')
+
 /** the HTML a page gets: the import map before any module, then the dev client */
-export function injectHTML(/** @type {string} */ html, /** @type {any} */ map, /** @type {any} */ { hmr }) {
-  const head = `<script type="importmap">${JSON.stringify(map)}</script>${hmr ? '\n<script type="module" src="/@qat/hmr.js"></script>' : '\n<script type="module" src="/@qat/hmr.js?reload"></script>'}`
+export function injectHTML(/** @type {string} */ html, /** @type {any} */ map, /** @type {any} */ { hmr, devtools = false }) {
+  // (--devtools: the drawer's agent runs after the HMR client and before the app's modules)
+  const head = `<script type="importmap">${JSON.stringify(map)}</script>${hmr ? '\n<script type="module" src="/@qat/hmr.js"></script>' : '\n<script type="module" src="/@qat/hmr.js?reload"></script>'}${devtools ? '\n<script type="module" src="/@qat/devtools/drawer.js"></script>' : ''}`
   return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (/** @type {any} */ m) => m + '\n' + head) : head + html
+}
+
+/**
+ * The devtools' budget table (additions §6.3), from `qat budget` once it is in the toolchain: the
+ * seam is `budget.js` exporting `budgetTable({ root })` → `{ route, build, limit, lcp, inp, target,
+ * status }[]`. Without it, `{ rows: null }`: the panel shows the build numbers alone.
+ */
+async function budgetRows(/** @type {string} */ root) {
+  /** @type {any} */ let m = null
+  try {
+    const seam = './budget.js'
+    m = await import(/* @vite-ignore */ seam)
+  } catch {}
+  try {
+    return { rows: typeof m?.budgetTable === 'function' ? await m.budgetTable({ root }) : null }
+  } catch (e) {
+    return { rows: null, error: String(/** @type {any} */ (e)?.message ?? e) }
+  }
 }
 
 /** `--remote payments=http://localhost:5174` (a base URL gets /qat.json) as the env variable federate() reads */
@@ -38,7 +60,7 @@ const remoteVars = (/** @type {any} */ remotes) => Object.fromEntries(Object.ent
  * @param {import('./types').DevOptions} [options]
  * @returns {Promise<import('./types').DevServer>}
  */
-export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr = true, mode = 'development', remotes = {}, shell = null, token = null, https = false, force = false, log = console.log } = {}) {
+export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr = true, mode = 'development', remotes = {}, shell = null, token = null, https = false, force = false, devtools = false, log = console.log } = {}) {
   const t0 = performance.now()
   root = resolve(root)
   // (--remote overrides win over PUBLIC_QAT_REMOTE_* from the .env files)
@@ -111,6 +133,12 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
         }
       }
       if (path === '/@qat/hmr.js') return send200(res, '.js', readFileSync(CLIENT, 'utf8').replace('__QAT_HMR__', JSON.stringify(hmr && !url.searchParams.has('reload'))))
+      // --devtools: the drawer (agent, then the panel when it opens), and the seam for `qat budget`
+      if (devtools && path.startsWith('/@qat/devtools/')) {
+        const f = fileOfURL(devtoolsDir(), path.slice('/@qat/devtools'.length))
+        return f && existsSync(f) ? send200(res, '.js', readFileSync(f), true) : notFound(res)
+      }
+      if (devtools && path === '/@qat/budget') return send200(res, '.json', JSON.stringify(await budgetRows(root)), true)
       if (path.startsWith('/@id/')) {
         const code = await tx.virtual(path.slice(5).replace(/^__x00__/, '\0') + url.search)
         return code == null ? notFound(res) : send200(res, '.js', code)
@@ -143,7 +171,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       // pages: index.html for anything else (single-page fallback)
       const html = isFile ? file : join(root, 'index.html')
       if (!existsSync(html)) return notFound(res)
-      let page = injectHTML(readFileSync(html, 'utf8'), map, { hmr })
+      let page = injectHTML(readFileSync(html, 'utf8'), map, { hmr, devtools })
       // the first page's modules, all asked for at once (a federated shell's own import map comes later: no hints there)
       if (!(fed && Object.keys(fed.remotes).length)) page = preloadHTML(page, await firstPage(page, path))
       // a federated shell: the boot runs before the app's modules (the shared packages are in the map above)
