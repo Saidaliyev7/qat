@@ -70,6 +70,26 @@ const BODIES: Record<string, unknown> = {
       ['src/routes.js#/a', 'chunk', 'chunk:a'],
     ],
   },
+  snapshot: {
+    t: 1761123456789,
+    url: '/products/1',
+    signals: { 'src/stores/cart.js#cart.items': [{ id: '1', name: 'Kettle', price: 40, qty: 2 }] },
+    instances: [{ component: 'src/pages/products/detail.qx#Detail', at: '/products/1', n: 0, signals: { 'src/pages/products/detail.qx#Detail.qty': 2 } }, { component: 'src/pages/checkout.qx#Checkout', at: '/checkout', n: 0, forms: { 'src/pages/checkout.qx#Checkout.f': { email: 'a@b.c' } } }],
+    loads: [{ key: '["reviews","1"]', data: [{ text: 'Fast and quiet.' }], time: 1761123456000, ids: ['src/pages/products/detail.qx#Detail.reviews'] }],
+    router: { url: '/products/1', path: '/products/:id', params: { id: '1' }, keep: ['/products/2'] },
+    head: { title: 'Kettle · Qat Shop', meta: [{ name: 'description', content: 'Boils water, beautifully.' }], link: [] },
+    redacted: ['src/stores/session.js#session.token'],
+  },
+  sequence: {
+    start: null,
+    url: '/products/1',
+    steps: [
+      { at: 0, kind: 'event', event: 'click', target: 'button.add', handler: 'src/pages/products/detail.qx#Detail.on:click<button>', writes: [{ signal: 'src/stores/cart.js#cart.items', value: [{ id: '1', qty: 1 }] }] },
+      { at: 420, kind: 'navigate', url: '/products', via: 'history' },
+      { at: 900, kind: 'response', load: 'src/pages/products/detail.qx#Detail.reviews', outcome: 'ok' },
+    ],
+    expect: { 'src/stores/cart.js#cart.items': [{ id: '1', qty: 1 }] },
+  },
   fragment: { html: '<p>Gold</p><!---->', n: 1, l: { 0: [['Gold']] }, d: { 'account:1': [{ id: '7' }] }, m: [['account:1', 'assets/detail-1.js']], css: ['assets/detail-1.css'] },
   'upgrade-ledger': {
     entries: [
@@ -94,7 +114,8 @@ describe('the schemas', () => {
   it('one directory per name, one file per version; RESERVED has none', () => {
     expect(readdirSync(dir).sort()).toEqual(Object.keys(SCHEMAS).sort())
     for (const name of Object.keys(SCHEMAS)) expect(readdirSync(join(dir, name)).sort()).toEqual(Object.keys(SCHEMAS[name as keyof typeof SCHEMAS]).map((v) => `v${v}.json`).sort())
-    expect(RESERVED).toEqual(['snapshot'])
+    // (`snapshot`, reserved by D176, exists since Phase 8)
+    expect(RESERVED).toEqual([])
     for (const r of RESERVED) expect(() => schemaOf(r)).toThrow(/reserved/)
   })
 
@@ -286,7 +307,8 @@ describe('readManifest(): older versions are always readable', () => {
 
   it('refuses a file from a newer Qat, a reserved or unknown format, a foreign $schema, invalid data', () => {
     expect(() => readManifest({ ...stamp('qat', V0.qat), $schema: `${BASE}qat/v2.json`, version: 2 })).toThrow(/qat v2 is newer than this @qat\/schemas reads \(v1\)/)
-    expect(() => readManifest({ $schema: `${BASE}snapshot/v1.json`, version: 1 })).toThrow(/snapshot is reserved/)
+    // (snapshot was reserved until Phase 8: now an empty one is merely invalid)
+    expect(() => readManifest({ $schema: `${BASE}snapshot/v1.json`, version: 1 })).toThrow(/snapshot v1: not valid/)
     expect(() => readManifest({ $schema: `${BASE}nope/v1.json`, version: 1 })).toThrow(/no schema nope/)
     expect(() => readManifest({ $schema: 'https://json.schemastore.org/package.json', name: 'x' })).toThrow(/not a Qat schema/)
     expect(() => readManifest(stamp('csp', V0.csp), 'qat')).toThrow(/expected qat, got csp/)

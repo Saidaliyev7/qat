@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qat.dev/schema/sequence/v1.json",
+  "title": "A replayable sequence: report()'s action log, qat replay and qat repro's input, qat check --explore's output",
+  "description": "A start state and the steps after it (Phase 8, additions §6.3). Steps are user events on a target (with the handler that ran, by graph id, and what it wrote), navigations, and — for Phase 9's `qat check --explore`, which emits the same shape — load responses, unmounts and waits. `expect` holds each written signal's value after the last step (summaries, by graph id).",
+  "type": "object",
+  "required": ["$schema", "version", "start", "url", "steps", "expect"],
+  "properties": {
+    "$schema": { "const": "https://qat.dev/schema/sequence/v1.json" },
+    "version": { "const": 1 },
+    "start": {
+      "anyOf": [
+        { "type": "null" },
+        { "type": "object", "required": ["$schema", "version"], "properties": { "$schema": { "const": "https://qat.dev/schema/snapshot/v1.json" }, "version": { "const": 1 } } }
+      ]
+    },
+    "url": { "type": "string" },
+    "truncated": { "const": true },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["at", "kind"],
+        "properties": {
+          "at": { "type": "number", "minimum": 0, "description": "ms after the start" },
+          "kind": { "enum": ["event", "navigate", "response", "unmount", "wait"] },
+          "event": { "type": "string" },
+          "target": { "type": "string", "description": "a CSS selector" },
+          "handler": { "type": "string", "description": "the handler's graph id" },
+          "key": { "type": "string" },
+          "url": { "type": "string" },
+          "via": { "enum": ["history", "code", "link"] },
+          "load": { "type": "string", "description": "response: the load's graph id" },
+          "outcome": { "enum": ["ok", "error", "abort"] },
+          "writes": {
+            "type": "array",
+            "items": { "type": "object", "required": ["signal"], "properties": { "signal": { "type": "string" }, "handler": { "type": "string", "description": "the handler that wrote it, when not the step's" } } }
+          },
+          "error": { "type": "string" }
+        }
+      }
+    },
+    "expect": { "type": "object" }
+  }
+}

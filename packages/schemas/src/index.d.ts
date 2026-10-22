@@ -6,7 +6,7 @@ export interface SchemaError {
 }
 
 /** the formats with a schema */
-export type Name = 'qat' | 'env' | 'csp' | 'audit' | 'core' | 'manifest' | 'routes' | 'cache' | 'report' | 'proof' | 'check' | 'unused' | 'explain' | 'variables' | 'vitals' | 'shake' | 'shake-report' | 'audience' | 'i18n' | 'messages' | 'migrate-config' | 'static' | 'fragment' | 'upgrade-ledger' | 'graph'
+export type Name = 'qat' | 'env' | 'csp' | 'audit' | 'core' | 'manifest' | 'routes' | 'cache' | 'report' | 'proof' | 'check' | 'unused' | 'explain' | 'variables' | 'vitals' | 'shake' | 'shake-report' | 'audience' | 'i18n' | 'messages' | 'migrate-config' | 'static' | 'fragment' | 'upgrade-ledger' | 'graph' | 'snapshot' | 'sequence'
 
 /** where every schema lives: `${BASE}<name>/v<n>.json` */
 export declare const BASE: 'https://qat.dev/schema/'
@@ -14,7 +14,7 @@ export declare const BASE: 'https://qat.dev/schema/'
 export declare const SCHEMAS: Readonly<Record<Name, Readonly<Record<number, any>>>>
 /** the current version of each format */
 export declare const CURRENT: Readonly<Record<Name, number>>
-/** names taken for formats that do not exist yet (`snapshot`: Phase 8) */
+/** names taken for formats that do not exist yet (none since Phase 8's `snapshot`) */
 export declare const RESERVED: readonly string[]
 
 /** an unreadable file: unknown or reserved name, a version newer than this reader, or not valid */
