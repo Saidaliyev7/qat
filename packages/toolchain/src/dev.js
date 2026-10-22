@@ -36,9 +36,9 @@ export function injectHTML(/** @type {string} */ html, /** @type {any} */ map, /
 }
 
 /**
- * The devtools' budget table (additions §6.3), from `qat budget` once it is in the toolchain: the
- * seam is `budget.js` exporting `budgetTable({ root })` → `{ route, build, limit, lcp, inp, target,
- * status }[]`. Without it, `{ rows: null }`: the panel shows the build numbers alone.
+ * The devtools' budget table (additions §6.3), from `qat budget`: the
+ * seam is `budget.js` exporting `budgetTable({ root })` → `{ route, build, limit, lcp, inp, cls, target,
+ * status, over }[]` (null before a build). Without rows, the panel shows the build numbers alone.
  */
 async function budgetRows(/** @type {string} */ root) {
   /** @type {any} */ let m = null

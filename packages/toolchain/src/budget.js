@@ -13,7 +13,7 @@
 // nothing fails for it. No config file (D175): the endpoint and window are flags.
 import { existsSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { DAY, budgetTable, budgetText, parseRows } from '@qat/graph/budget'
+import { DAY, budgetCells, budgetTable as table, budgetText, parseRows } from '@qat/graph/budget'
 
 /**
  * A window (`28d`, `12h`, `2w`, or ms) in ms.
@@ -89,8 +89,32 @@ export async function budget(o = {}) {
   const window = parseWindow(o.window)
   const { rows, error } = await readRows(o.endpoint, root, now - window)
   const targets = typeof o.targets === 'string' ? parseTargets(o.targets) : o.targets
-  const table = budgetTable({ graph, report, rows, now, window, targets, source: o.endpoint ?? null, failOn: o.failOn ?? null })
-  return { table, error }
+  return { table: table({ graph, report, rows, now, window, targets, source: o.endpoint ?? null, failOn: o.failOn ?? null }), error }
+}
+
+/**
+ * The devtools Routes panel's rows (`qat dev --devtools` serves them at `/@qat/budget`): the same
+ * table as `qat budget`, one row per route in the panel's shape — sizes in bytes, p75s in ms, the
+ * target as printed, status `ok`, `over` or `—`. Null when the app has no build to read yet.
+ * @param {Parameters<typeof budget>[0]} [o]
+ * @returns {Promise<{ route: string, build: number | null, limit: number | null, lcp: number | null, inp: number | null, cls: number | null, target: string, status: string, over: string[] }[] | null>}
+ */
+export async function budgetTable(o = {}) {
+  const dist = resolve(o.root ?? process.cwd(), o.out ?? 'dist')
+  if (!existsSync(join(dist, 'graph.json'))) return null
+  const { table } = await budget(o)
+  const { rows } = budgetCells(table)
+  return table.routes.map((r, i) => ({
+    route: r.path,
+    build: r.build.gzip,
+    limit: r.build.limit,
+    lcp: r.field.LCP,
+    inp: r.field.INP,
+    cls: r.field.CLS,
+    target: rows[i][6],
+    status: r.status.over.length ? 'over' : r.status.build || r.status.field ? 'ok' : '—',
+    over: r.status.over,
+  }))
 }
 
 /**

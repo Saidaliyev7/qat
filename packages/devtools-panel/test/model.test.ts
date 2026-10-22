@@ -4,7 +4,7 @@
 // the lazy load of a build's route slice and chunk parts (D198).
 import { describe, expect, it } from 'vitest'
 import { readGraph } from '@qat/graph'
-import { budgetTable, chunkSet, chunkTable, failingConstraint, federationMap, joinExplain, joinSignals, loadGraph, reportSizes, routeTable, samplePath, signalGraph, sliceFile, spanOf } from '../src/model.js'
+import { budgetTable, chunkSet, chunkTable, failingConstraint, federationMap, joinExplain, joinSignals, loadGraph, reportSizes, routeTable, samplePath, signalGraph, spanOf } from '../src/model.js'
 
 const G = (nodes: any[], edges: any[] = []) => readGraph({ $schema: 'https://qat.dev/schema/graph/v1.json', version: 1, nodes, edges })
 
@@ -171,16 +171,17 @@ describe('loading the graph', () => {
     expect(r.graph!.node('src/main.js')).toBeTruthy()
   })
 
-  it('a build without graph.json: the route’s slice and the chunk parts it names (D198)', async () => {
+  it('a build without graph.json: the index, the route’s slice and the chunk parts it names, by their hashed files (D198)', async () => {
     const files: Record<string, any> = {
-      ['/' + sliceFile('/products/:id')]: { $schema: graph.$schema, version: 1, slice: 'src/routes.js#/products/:id', nodes: [{ id: 'src/routes.js#/products/:id', kind: 'route' }, { id: 'chunk:detail', kind: 'chunk' }, { id: 'chunk:qat', kind: 'chunk' }], edges: [] },
-      '/graph/chunks/detail.json': { $schema: graph.$schema, version: 1, slice: 'chunk:detail', nodes: [{ id: 'chunk:detail', kind: 'chunk' }, { id: 'src/pages/detail.qx#Detail', kind: 'component' }], edges: [], modules: ['src/pages/detail.qx'] },
-      '/graph/chunks/qat.json': { $schema: graph.$schema, version: 1, slice: 'chunk:qat', nodes: [{ id: 'chunk:qat', kind: 'chunk' }], edges: [], modules: [] },
+      '/graph/index.json': { $schema: graph.$schema, version: 1, slice: 'index', nodes: [{ id: 'src/routes.js#/', kind: 'route', path: '/', file: 'graph/routes/index-AAAAAAAA.json' }, { id: 'src/routes.js#/products/:id', kind: 'route', path: '/products/:id', file: 'graph/routes/products/_id-BBBBBBBB.json' }], edges: [] },
+      '/graph/routes/products/_id-BBBBBBBB.json': { $schema: graph.$schema, version: 1, slice: 'src/routes.js#/products/:id', nodes: [{ id: 'src/routes.js#/products/:id', kind: 'route' }, { id: 'chunk:detail', kind: 'chunk', file: 'graph/chunks/detail-CCCCCCCC.json' }, { id: 'chunk:qat', kind: 'chunk', file: 'graph/chunks/qat-DDDDDDDD.json' }], edges: [] },
+      '/graph/chunks/detail-CCCCCCCC.json': { $schema: graph.$schema, version: 1, slice: 'chunk:detail', nodes: [{ id: 'chunk:detail', kind: 'chunk' }, { id: 'src/pages/detail.qx#Detail', kind: 'component' }], edges: [], modules: ['src/pages/detail.qx'] },
+      '/graph/chunks/qat-DDDDDDDD.json': { $schema: graph.$schema, version: 1, slice: 'chunk:qat', nodes: [{ id: 'chunk:qat', kind: 'chunk' }], edges: [], modules: [] },
     }
     const asked: string[] = []
     const r = await loadGraph(async (p) => (asked.push(p), files[p] ?? null), { dev: false, route: '/products/:id' })
-    expect(asked).toEqual(['/graph.json', '/graph/routes/products/_id.json', '/graph/chunks/detail.json', '/graph/chunks/qat.json'])
+    expect(asked).toEqual(['/graph.json', '/graph/index.json', '/graph/routes/products/_id-BBBBBBBB.json', '/graph/chunks/detail-CCCCCCCC.json', '/graph/chunks/qat-DDDDDDDD.json'])
     expect(r.graph!.node('src/pages/detail.qx#Detail')).toBeTruthy()
-    expect(r.from).toBe('route slice graph/routes/products/_id.json + 2 parts')
+    expect(r.from).toBe('route slice graph/routes/products/_id-BBBBBBBB.json + 2 parts')
   })
 })

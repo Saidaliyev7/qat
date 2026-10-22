@@ -8,7 +8,7 @@ import { createServer } from 'node:http'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { validate } from '@qat/schemas'
-import { parseTargets, parseWindow } from '../src/budget.js'
+import { budgetTable, parseTargets, parseWindow } from '../src/budget.js'
 
 const repo = join(import.meta.dirname, '../../..')
 const bin = join(import.meta.dirname, '../bin/qat.js')
@@ -140,6 +140,13 @@ describe('qat budget', { timeout: 30_000 }, () => {
     const r = spawnSync(process.execPath, [bin, 'budget', join(out, 'nowhere')], { encoding: 'utf8' })
     expect(r.status).toBe(2)
     expect(r.stderr).toMatch(/run qat compress first/)
+  })
+  it("the devtools seam: budgetTable({ root }) gives the Routes panel the same rows (qat dev's /@qat/budget)", async () => {
+    const rows = await budgetTable({ root: shop, endpoint: 'vitals.ndjson' })
+    const cart = rows!.find((r) => r.route === '/cart')!
+    expect(cart).toMatchObject({ build: expect.any(Number), limit: 30000, lcp: 4100, inp: 90, cls: null, target: '2.50 s · 200 ms · 0.1', status: 'over', over: ['LCP'] })
+    expect(rows!.find((r) => r.route === '/products')!.status).toBe('—')
+    expect(await budgetTable({ root: join(out, 'nowhere') })).toBeNull()
   })
   it('windows and targets as flags', async () => {
     expect(parseWindow(undefined)).toBe(28 * 86_400_000)

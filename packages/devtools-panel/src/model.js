@@ -225,16 +225,16 @@ export async function loadGraph(get, { dev, route = null }) {
   const full = await get(dev ? '/.qat/graph.json' : '/graph.json')
   if (full) return { graph: readGraph(full), from: dev ? '.qat/graph.json' : 'graph.json' }
   if (!route) return { graph: null, from: null }
-  const slice = await get('/' + sliceFile(route))
+  // (the slices are named by their content, docs/graph.md: the index names each route's slice, and
+  // a slice's chunk nodes name their parts' files)
+  const index = await get('/' + INDEX_FILE)
+  const file = index?.nodes?.find((/** @type {any} */ n) => n.path === route)?.file
+  const slice = file ? await get('/' + file) : null
   if (!slice) return { graph: null, from: null }
   const s = readGraph(slice)
-  const parts = await Promise.all(s.nodes.filter((n) => n.kind === 'chunk').map((n) => get('/' + partFile(name(n.id)))))
-  return { graph: merge(s, ...parts.filter(Boolean).map((p) => readGraph(p))), from: `route slice ${sliceFile(route)} + ${parts.filter(Boolean).length} parts` }
+  const parts = await Promise.all(s.nodes.filter((n) => n.kind === 'chunk' && typeof n.file === 'string').map((n) => get('/' + n.file)))
+  return { graph: merge(s, ...parts.filter(Boolean).map((p) => readGraph(p))), from: `route slice ${file} + ${parts.filter(Boolean).length} parts` }
 }
 
-/** (as the toolchain names them: program-graph.js sliceFile / partFile) */
-export function sliceFile(/** @type {string} */ path) {
-  const p = path === '/' ? 'index' : path === '*' ? '_404' : path.replace(/^\//, '').replace(/\*\*?/g, '_all').replace(/:/g, '_').replace(/[^\w/.-]+/g, '_')
-  return `graph/routes/${p}.json`
-}
-export const partFile = (/** @type {string} */ chunk) => `graph/chunks/${chunk}.json`
+/** the slices' index under dist/ (as the toolchain names it: program-graph.js INDEX_FILE) */
+export const INDEX_FILE = 'graph/index.json'
