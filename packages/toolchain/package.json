@@ -16,6 +16,7 @@
     "docs",
     "src",
     "templates",
+    "upgrade-ledger.json",
     "LICENSE"
   ],
   "scripts": {

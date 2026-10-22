@@ -1,5 +1,5 @@
 // `qat check` end to end: the real binary, the compiler's checks and TypeScript together.
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
@@ -34,6 +34,25 @@ describe('qat check', () => {
     const out = JSON.parse(run('check', dir, '--no-types', '--json').out)
     expect(Object.keys(out)).toEqual(['$schema', 'version', 'diagnostics'])
     expect(out).toMatchObject({ $schema: 'https://qat.dev/schema/check/v1.json', version: 1 })
+  })
+
+  it('--json=1 is --json', () => {
+    expect(JSON.parse(run('check', dir, '--no-types', '--json=1').out)).toEqual(JSON.parse(run('check', dir, '--no-types', '--json').out))
+  })
+
+  it('--json=0 prints the v0 bare array for one minor version (upgrade ledger: check-json-envelope), with a notice on stderr', () => {
+    const r = spawnSync(process.execPath, [bin, 'check', dir, '--no-types', '--json=0'], { encoding: 'utf8' })
+    expect(r.status).toBe(1) // (the same exit code as --json: an error was found)
+    const out = JSON.parse(r.stdout)
+    expect(Array.isArray(out)).toBe(true)
+    expect(out).toEqual(JSON.parse(run('check', dir, '--no-types', '--json').out).diagnostics)
+    expect(r.stderr).toMatch(/--json=0: the v0 array is deprecated and removed in 0\.10\.0/)
+  })
+
+  it('--json takes 0 or 1, nothing else', () => {
+    const r = spawnSync(process.execPath, [bin, 'check', dir, '--json=2'], { encoding: 'utf8' })
+    expect(r.status).toBe(2)
+    expect(r.stderr).toContain('--json=2: --json takes --json=0 or --json=1')
   })
 
   it('--json carries the accessibility diagnostics and their fix-its; package.json#qat.lint turns them off', () => {

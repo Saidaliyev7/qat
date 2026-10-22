@@ -215,7 +215,8 @@ runtime name the file already imports from the same entry is reused; unused impo
 
 Every diagnostic is `{ file, line, col, endLine, endCol, code, severity, message, fix? }` with
 1-based line and column; `fix` is `{ message, edits: [{ line, col, endLine, endCol, text }] }`.
-`qat check --json` prints them as a JSON array. The full list of codes is exported as
+`qat check --json` prints them under `diagnostics` in `{ $schema, version, diagnostics }` (check
+v1, D176); `--json=0` prints the bare array of v0 until 0.10.0. The full list of codes is exported as
 `DIAGNOSTICS` from `@qat/compiler`.
 
 Lints (warnings) can be turned `off`, kept as `warn` or raised to `error` per project in

@@ -24,6 +24,16 @@ describe('parseArgs', () => {
     expect([i.dir, i.opt('--remote')]).toEqual([resolve('pay-app'), 'payments'])
   })
 
+  it('check --json takes an optional inline version: --json=0 (the v0 array) or --json=1', () => {
+    expect([parseArgs(['check', '--json']).flag('--json'), parseArgs(['check', '--json']).opt('--json')]).toEqual([true, undefined])
+    const z = parseArgs(['check', 'app', '--json=0'])
+    expect([z.dir, z.flag('--json'), z.opt('--json'), z.error]).toEqual([resolve('app'), true, '0', null])
+    expect(parseArgs(['check', '--json=1']).opt('--json')).toBe('1')
+    expect(parseArgs(['check', '--json=v0']).error).toBe('--json=v0: --json takes --json=0 or --json=1')
+    // (a separate word is the directory, never the flag's value)
+    expect(parseArgs(['check', '--json', '0']).dir).toBe(resolve('0'))
+  })
+
   it('repeatable options, and --name=value', () => {
     const a = parseArgs(['dev', '--proxy', '/api=http://localhost:3000', '--proxy=/ws=http://localhost:3001', '--remote', 'a=http://x', '--remote', 'b=http://y'])
     expect(a.all('--proxy')).toEqual(['/api=http://localhost:3000', '/ws=http://localhost:3001'])

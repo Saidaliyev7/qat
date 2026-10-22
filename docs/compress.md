@@ -421,6 +421,7 @@ Every JSON file and `--json` output Qat writes starts with its schema and versio
 | `GET /__qat/fragment` | a federation remote's server | `fragment` |
 | `qat check --json`, `check --unused --json`, `explain --json`, `env --json` | the CLI | `check`, `unused`, `explain`, `variables` |
 | `qat migrate --config … --json` | the CLI | `migrate-config` |
+| `upgrade-ledger.json` (in `@qat/toolchain`) | each release that changes an API; read by `qat upgrade` | `upgrade-ledger` |
 | `dist/custom-elements.json` (`--lib`) | `qat compress --lib` | the standard [Custom Elements Manifest](https://github.com/webcomponents/custom-elements-manifest) (its own `$schema` and `schemaVersion`) |
 | the `@qat/vitals` beacon | the browser | `vitals` |
 
@@ -434,6 +435,9 @@ import { readManifest, validate } from '@qat/schemas'
 const remote = readManifest(await (await fetch('https://pay.example/qat.json')).json(), 'qat')
 validate(JSON.parse(readFileSync('dist/csp.json', 'utf8'))) // [] when valid
 ```
+
+`qat check --json` was a bare array until 0.9.0-rc.1. `--json=0` still prints that array until
+0.10.0 (the first entry of the upgrade ledger); `readManifest(json, 'check')` reads both.
 
 `qat.json` and `proof.json` may be signed (ed25519): `qat federate --sign key.pem` adds a
 `signature` over the file's canonical JSON. `qat verify dist/qat.json --key public.pem` checks

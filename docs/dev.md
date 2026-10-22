@@ -231,6 +231,8 @@ qat check --json
 `.qx` locations; `--json` prints `{ $schema, version, diagnostics: [{ file, line, col, code,
 severity, message, fix? }] }` for tools and agents (every JSON file and output Qat writes carries
 `$schema` and `version`: see [compress.md](compress.md#machine-readable-files)).
+Until 0.10.0, `--json=0` still prints the bare diagnostics array of 0.9.0-rc.1 and before, with a
+deprecation notice on stderr; `readManifest(json, 'check')` from `@qat/schemas` reads either.
 TypeScript is whichever the project installs:
 
 | Project's TypeScript | `qat check`, `qat dts` | `.qx` in the editor | `.ts`/`.tsx` importing `.qx` |

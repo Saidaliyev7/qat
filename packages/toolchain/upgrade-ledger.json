@@ -1,0 +1,26 @@
+{
+  "$schema": "https://qat.dev/schema/upgrade-ledger/v1.json",
+  "version": 1,
+  "entries": [
+    {
+      "id": "check-json-envelope",
+      "from": "0.9.0-rc.1",
+      "to": "0.9.0",
+      "kind": "breaking",
+      "packages": ["@qat/toolchain"],
+      "surface": "qat check --json",
+      "changed": "`qat check --json` prints an object, { \"$schema\": \"https://qat.dev/schema/check/v1.json\", \"version\": 1, \"diagnostics\": [...] }, instead of the bare diagnostics array. Each diagnostic keeps its shape: { file, line, col, code, severity, message, fix? }.",
+      "adapt": "Read the diagnostics from the `diagnostics` key: `JSON.parse(out).diagnostics` instead of `JSON.parse(out)`. To read output of either version, use readManifest(json, 'check').diagnostics from @qat/schemas, which upgrades the v0 array. Until then, `qat check --json=0` prints the old array.",
+      "compat": {
+        "how": "qat check --json=0 prints the v0 array (with a deprecation notice on stderr)",
+        "until": "0.10.0"
+      },
+      "codemod": {
+        "id": "0.9/check-json-envelope",
+        "status": "reserved",
+        "note": "Reserved for the qat upgrade runner (Phase 11): rewrites `qat check --json=0` in package.json scripts and CI files to `--json`, and flags scripts that parse `qat check --json` as an array."
+      },
+      "decision": "D176"
+    }
+  ]
+}

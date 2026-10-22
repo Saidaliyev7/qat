@@ -1,0 +1,55 @@
+// The qat upgrade ledger (packages/toolchain/upgrade-ledger.json): every change a user adapts to,
+// read by `qat upgrade` (its runner ships in Phase 11). The file validates against @qat/schemas'
+// upgrade-ledger v1, ids are unique, versions move forward, and each entry is what the CLI does.
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { readManifest, schemaURL, stamp, validate } from '@qat/schemas'
+
+const file = join(import.meta.dirname, '../upgrade-ledger.json')
+const text = readFileSync(file, 'utf8')
+const ledger = JSON.parse(text)
+const semver = (v: string) => v.split('-')[0].split('.').map(Number)
+const before = (a: string, b: string) => {
+  const [x, y] = [semver(a), semver(b)]
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i]
+  return a.includes('-') && !b.includes('-')
+}
+
+describe('upgrade-ledger.json', () => {
+  it('is stamped by @qat/schemas (upgrade-ledger v1) and valid', () => {
+    expect(Object.keys(ledger).slice(0, 2)).toEqual(['$schema', 'version'])
+    expect(ledger.$schema).toBe(schemaURL('upgrade-ledger', 1))
+    expect(validate(ledger)).toEqual([])
+    expect(readManifest(text)).toEqual(ledger)
+    const body = { ...ledger }
+    delete body.$schema
+    delete body.version
+    expect(stamp('upgrade-ledger', body)).toEqual(ledger)
+  })
+
+  it('ids are unique; every entry moves forward; a compat window closes after it opens', () => {
+    const ids = ledger.entries.map((e: any) => e.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    for (const e of ledger.entries) {
+      expect([e.id, before(e.from, e.to)]).toEqual([e.id, true])
+      if (e.compat) expect([e.id, before(e.to, e.compat.until)]).toEqual([e.id, true])
+      expect(e.codemod.id).toBe(`${semver(e.to).slice(0, 2).join('.')}/${e.id}`)
+    }
+  })
+
+  it('the first entry is the check --json envelope (D176), its codemod reserved for Phase 11', () => {
+    expect(ledger.entries[0]).toMatchObject({
+      id: 'check-json-envelope',
+      kind: 'breaking',
+      surface: 'qat check --json',
+      compat: { until: '0.10.0' },
+      codemod: { id: '0.9/check-json-envelope', status: 'reserved' },
+      decision: 'D176',
+    })
+  })
+
+  it('ships in the @qat/toolchain tarball', () => {
+    expect(JSON.parse(readFileSync(join(import.meta.dirname, '../package.json'), 'utf8')).files).toContain('upgrade-ledger.json')
+  })
+})

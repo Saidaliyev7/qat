@@ -42,6 +42,8 @@ const USAGE = `usage: qat <command>
           diagnostics for every .qx file: syntax, macros, lints, component protocol, and TypeScript
           (on the tsconfig.json under dir, if any)
           --json       print { $schema, version, diagnostics: [{ file, line, col, code, severity, message, fix? }] }
+          --json=0     the bare diagnostics array of 0.9.0-rc.1 and before (deprecated: accepted
+                       through 0.9.x, removed in 0.10.0; see packages/toolchain/upgrade-ledger.json)
           --no-types   skip TypeScript (no typescript install needed)
           --unused     dead code across the app instead: unreachable components, unread stores
                        and signals, unheard events, unimported exposes, unmatched global CSS
@@ -107,10 +109,12 @@ const USAGE = `usage: qat <command>
 /**
  * The options each command takes: those with a value, those without, and `--sourcemap` whose
  * value (`hidden`) is optional. A flag is never mistaken for the directory, nor a directory for a
- * flag's value: `qat init --shell my-app` and `qat init my-app --shell` are the same.
+ * flag's value: `qat init --shell my-app` and `qat init my-app --shell` are the same. `inline`
+ * lists the flags that also take a value written `--flag=value`, and the values they take
+ * (`check --json=0`: the v0 array, for one minor version).
  */
 const COMMANDS = {
-  check: { values: [], flags: ['--json', '--no-types', '--unused'] },
+  check: { values: [], flags: ['--json', '--no-types', '--unused'], inline: { '--json': ['0', '1'] } },
   dts: { values: ['--out'], flags: [] },
   lsp: { values: [], flags: ['--stdio', '--node-ipc', '--socket'] },
   dev: { values: ['--port', '--proxy', '--mode', '--remote', '--shell', '--token'], flags: ['--no-hmr', '--no-open', '--https', '--force'] },
@@ -132,7 +136,7 @@ const COMMANDS = {
  */
 export function parseArgs(args) {
   const [cmd = '', ...rest] = args
-  const spec = /** @type {Record<string, { values: string[], flags: string[] }>} */ (COMMANDS)[cmd]
+  const spec = /** @type {Record<string, { values: string[], flags: string[], inline?: Record<string, string[]> }>} */ (COMMANDS)[cmd]
   /** @type {Map<string, string[]>} */
   const values = new Map()
   const flags = new Set()
@@ -150,7 +154,14 @@ export function parseArgs(args) {
       flags.add(name)
       // an optional value: only `hidden`
       if (inline === 'hidden' || rest[i + 1] === 'hidden') values.set(name, ['hidden']), inline === null && i++
-    } else if (spec?.flags.includes(name)) flags.add(name)
+    } else if (spec?.flags.includes(name)) {
+      flags.add(name)
+      const allowed = spec.inline?.[name]
+      if (allowed && inline !== null) {
+        if (allowed.includes(inline)) values.set(name, [inline])
+        else error ??= `${name}=${inline}: ${name} takes ${allowed.map((v) => `${name}=${v}`).join(' or ')}`
+      }
+    }
     else if (spec) error ??= `qat ${cmd}: unknown option ${a}`
   }
   if (positional.length > 1 && cmd !== 'migrate' && !(cmd === 'explain' && positional.length === 2) && !(cmd === 'compare' && positional.length === 2)) error ??= `qat ${cmd}: one directory, got ${positional.join(' ')}`
@@ -265,7 +276,7 @@ export async function main(args) {
     }
     return new Promise(() => {})
   }
-  if (cmd === 'check') return checkCommand(dir, rest)
+  if (cmd === 'check') return checkCommand(dir, rest, opt('--json'))
   if (cmd === 'dts') {
     const { emitDeclarations } = await import('@qat/language')
     const out = opt('--out') ? resolve(/** @type {string} */ (opt('--out'))) : undefined
@@ -333,8 +344,13 @@ async function verifyCommand(/** @type {string} */ file, /** @type {string | und
   return 0
 }
 
-async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest) {
+/**
+ * `qat check`. `--json` prints the versioned envelope (check v1, D176); `--json=0` prints the bare
+ * array of v0, deprecated: accepted for one minor version (the upgrade ledger's first entry).
+ */
+async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, /** @type {string | undefined} */ jsonVersion) {
   const json = rest.includes('--json')
+  const legacy = jsonVersion === '0'
   // --unused: dead code across the app, reported (D140)
   if (rest.includes('--unused')) {
     const { findUnused, formatUnused } = await import('./unused.js')
@@ -342,6 +358,8 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest) 
     console.log(json ? JSON.stringify(stamp('unused', r), null, 2) : formatUnused(r))
     return 0
   }
+  // (--json=0 is the diagnostics array only: --unused keeps its envelope, its v0 was never an array)
+  if (legacy) console.error('qat check --json=0: the v0 array is deprecated and removed in 0.10.0; read { $schema, version, diagnostics } from --json (packages/toolchain/upgrade-ledger.json: check-json-envelope)')
   let diagnostics
   let count
   // import.meta.env is typed from the .env files as they are now (env.d.ts, as qat dev writes it)
@@ -371,7 +389,7 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest) 
   // a federation shell: what its remotes expect from it
   const { checkFederationEnv } = await import('./federation.js')
   diagnostics = [...diagnostics, ...(await checkFederationEnv(dir))]
-  if (json) console.log(JSON.stringify(stamp('check', diagnostics.map(toJSON)), null, 2))
+  if (json) console.log(JSON.stringify(legacy ? diagnostics.map(toJSON) : stamp('check', diagnostics.map(toJSON)), null, 2))
   else {
     for (const d of diagnostics) console.log(`${d.file}:${d.line}:${d.col} ${d.severity} ${d.code} ${d.message}${d.fix ? `\n  fix: ${d.fix.message}` : ''}`)
     const errors = diagnostics.filter((d) => d.severity === 'error').length

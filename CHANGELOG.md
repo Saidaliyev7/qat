@@ -5,6 +5,22 @@ history below runs from Phase 1 to Phase 6c; each decision it mentions is in
 [DECISIONS.md](./DECISIONS.md) under its number. Numbers are measured and their sources are listed
 in [docs/why.md](./docs/why.md).
 
+## Unreleased
+
+### Breaking
+
+- **`qat check --json` prints an object, not an array** (D176). The output is now
+  `{ "$schema": "https://qat.dev/schema/check/v1.json", "version": 1, "diagnostics": [...] }`; each
+  diagnostic keeps its shape (`{ file, line, col, code, severity, message, fix? }`). Every
+  machine-readable output Qat writes carries `$schema` and `version` the same way.
+  - **To adapt:** read `JSON.parse(out).diagnostics` instead of `JSON.parse(out)`, or
+    `readManifest(json, 'check').diagnostics` from `@qat/schemas`, which reads both versions.
+  - **For one minor version:** `qat check --json=0` prints the old bare array, with a deprecation
+    notice on stderr. It is accepted through 0.9.x and removed in 0.10.0.
+  - **The upgrade ledger:** this is the first entry of `@qat/toolchain`'s `upgrade-ledger.json`
+    (schema `upgrade-ledger` v1 in `@qat/schemas`), with the codemod id
+    `0.9/check-json-envelope` reserved for `qat upgrade` (Phase 11).
+
 ## 0.9.0-rc.1 — launch polish (Phase 6c, not yet published)
 
 The first release candidate. It adds six fixes to 0.9.0-next.0, each with a test, and nothing

@@ -59,6 +59,23 @@ const BODIES: Record<string, unknown> = {
     sitemap: 'sitemap.xml',
   },
   fragment: { html: '<p>Gold</p><!---->', n: 1, l: { 0: [['Gold']] }, d: { 'account:1': [{ id: '7' }] }, m: [['account:1', 'assets/detail-1.js']], css: ['assets/detail-1.css'] },
+  'upgrade-ledger': {
+    entries: [
+      {
+        id: 'check-json-envelope',
+        from: '0.9.0-rc.1',
+        to: '0.9.0',
+        kind: 'breaking',
+        packages: ['@qat/toolchain'],
+        surface: 'qat check --json',
+        changed: 'an object, not an array',
+        adapt: 'read .diagnostics',
+        compat: { how: 'qat check --json=0', until: '0.10.0' },
+        codemod: { id: '0.9/check-json-envelope', status: 'reserved' },
+        decision: 'D176',
+      },
+    ],
+  },
 }
 
 describe('the schemas', () => {
@@ -145,6 +162,20 @@ describe('the validator agrees with Ajv', () => {
   samples.push(['fragment', { ...frag, l: { a: [1] } }])
   samples.push(['fragment', { ...frag, n: -1 }])
   samples.push(['fragment', { ...frag, m: [['x']] }])
+  const ledger = stamp('upgrade-ledger', BODIES['upgrade-ledger']) as any
+  const entry = ledger.entries[0]
+  samples.push(['upgrade-ledger', { ...ledger, entries: [{ ...entry, from: '0.9' }] }])
+  samples.push(['upgrade-ledger', { ...ledger, entries: [{ ...entry, kind: 'minor' }] }])
+  samples.push(['upgrade-ledger', { ...ledger, entries: [{ ...entry, packages: [] }] }])
+  samples.push(['upgrade-ledger', { ...ledger, entries: [{ ...entry, codemod: { id: 'check-json-envelope', status: 'reserved' } }] }])
+  samples.push(['upgrade-ledger', { ...ledger, entries: [{ ...entry, codemod: { ...entry.codemod, status: 'later' } }] }])
+  samples.push(['upgrade-ledger', { ...ledger, entries: [{ ...entry, compat: { how: 'x' } }] }])
+  samples.push(['upgrade-ledger', { ...ledger, entries: [{ ...entry, decision: '176' }] }])
+  samples.push(['upgrade-ledger', { ...ledger, entries: [{ ...entry, typo: 1 }] }])
+  const bare = { ...entry }
+  delete bare.compat
+  delete bare.decision
+  samples.push(['upgrade-ledger', { ...ledger, entries: [bare] }])
   const messages = stamp('messages', BODIES.messages) as any
   samples.push(['messages', { ...messages, locale: 'az_AZ' }])
   samples.push(['messages', { ...messages, messages: { nested: { key: 'x' } } }])

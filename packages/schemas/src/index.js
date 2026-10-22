@@ -33,6 +33,7 @@ import shake1 from '../schemas/shake/v1.json' with { type: 'json' }
 import shakeReport1 from '../schemas/shake-report/v1.json' with { type: 'json' }
 import static1 from '../schemas/static/v1.json' with { type: 'json' }
 import unused1 from '../schemas/unused/v1.json' with { type: 'json' }
+import upgradeLedger1 from '../schemas/upgrade-ledger/v1.json' with { type: 'json' }
 import variables1 from '../schemas/variables/v1.json' with { type: 'json' }
 import vitals1 from '../schemas/vitals/v1.json' with { type: 'json' }
 
@@ -46,7 +47,8 @@ export const BASE = 'https://qat.dev/schema/'
  * dist/server/routes.json → `routes`) or the command's (`qat check --json` → `check`); a file
  * whose name says nothing has a name of its own (dist/shake.json → `shake-report`, beside the
  * library's qat.shake.json → `shake`; assets/i18n/*.json → `messages`; a federation remote's
- * `/__qat/fragment` answer → `fragment`).
+ * `/__qat/fragment` answer → `fragment`; @qat/toolchain's upgrade-ledger.json, what `qat upgrade`
+ * reads → `upgrade-ledger`).
  * @type {Readonly<Record<string, Readonly<Record<number, any>>>>}
  */
 export const SCHEMAS = Object.freeze({
@@ -73,6 +75,7 @@ export const SCHEMAS = Object.freeze({
   'migrate-config': { 1: migrateConfig1 },
   static: { 1: static1 },
   fragment: { 1: fragment1 },
+  'upgrade-ledger': { 1: upgradeLedger1 },
 })
 
 /**
@@ -94,11 +97,11 @@ const WRAPPED = /** @type {Record<string, string>} */ ({ check: 'diagnostics', e
 
 /**
  * Formats written with `$schema` from their first release (compress's bundle files, additions
- * §6.2.1; `--static`'s static.json and the federation fragment, Phase 7): no unversioned file of them ever existed, so readManifest() refuses one instead of
+ * §6.2.1; `--static`'s static.json and the federation fragment, Phase 7; the upgrade ledger, Phase 8): no unversioned file of them ever existed, so readManifest() refuses one instead of
  * guessing. (`shake` is not among them: a library's author writes qat.shake.json by hand, and one
  * without `$schema` is its v0.)
  */
-const BORN_VERSIONED = new Set(['shake-report', 'audience', 'i18n', 'messages', 'static', 'fragment'])
+const BORN_VERSIONED = new Set(['shake-report', 'audience', 'i18n', 'messages', 'static', 'fragment', 'upgrade-ledger'])
 
 /**
  * Hand-written formats: one without `$schema` is v0 even when it says `"version": 1` (compress
