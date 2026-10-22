@@ -2553,3 +2553,25 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - keyless and route loads are not in the snapshot;
     - writes after an `await` are not attributed to their event;
     - `--to-test` needs Chrome and `@playwright/test`.
+
+## 2026-10-22 · Owner review of B2–B5 (source: project owner)
+
+- **D207 — B2–B5 accepted; the owner's decisions.**
+  - **D203 decided:** slices name parts by chunk name; `graph/index.json` maps chunk → hashed
+    part, like the import map. `index.json` is served unhashed with the same short-TTL/purge rule
+    as `manifest.json`.
+  - **`package.json#qat.vitals = { endpoint, window }`** is allowed, beside `qat.site` (D175).
+    The endpoint must be same-origin or relative; a foreign origin is a warning,
+    `QX-VITALS-FOREIGN-ENDPOINT`. Qat never sends data to anyone but the app's own server.
+  - **Edge (D192 follow-up):**
+    - a Cloudflare variant as adapter target `'edge-cloudflare'`: one code path, one workerd CI
+      job; deferred to Phase 11 if it takes over a week;
+    - `ssr: 'fragment'` on edge is tested now and recorded either way.
+  - **Two open issues are closed in this phase, before B6:**
+    1. a write after an `await` is attributed to its originating event, by carrying the event id on
+       the owner (the continuation runs in it), with no AsyncLocalStorage;
+    2. route loads and keyless loads go into the snapshot, keyed by graph id.
+  - **Then:**
+    - B6;
+    - the devtools agent's dev cost is measured;
+    - every gated number is re-measured on a quiet machine for the final report.
