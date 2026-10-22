@@ -2237,3 +2237,29 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     stream. Making `stream: 'deferred'` stream even a settled load needs its markup to render the
     skeleton instead of the value. That is open, with the warning (`QX-RESUME-LARGE-SEED`) still
     printed for the route.
+
+## 2026-10-22 · Phase 8 (source: the owner's Phase 8 prompt; additions §6.3; Phase 7 accepted)
+
+- **D188 — Frozen packages (A6).** From Phase 8 on, core, the `qat` package, the router,
+  `@qat/resume` (and its `/later`, `/delta`, `/element` entries), `@qat/server` (and
+  `/delta`) and `@qat/head` accept only net-zero-or-negative changes. A feature that needs
+  bytes there is a new entry point, or it stops and is reported.
+  - **Enforced:** `scripts/size/frozen.mjs` runs in `pnpm size` after size-limit. It compares
+    with `scripts/size/frozen.json` and fails, naming the rule, on any added byte. A smaller
+    size may lower the baseline (`--update`), never raise it.
+  - **The baseline at the start of Phase 8:**
+
+    | package | size |
+    |---|---|
+    | core | 4,135 B |
+    | qat | 6,489 B |
+    | router | 2,876 B |
+    | resume | 2,500 B |
+    | resume + /later | 3,056 B |
+    | resume + /delta | 3,044 B |
+    | resume/element | 2,539 B |
+    | server | 7,977 B |
+    | server/delta | 6,050 B |
+    | head | 397 B |
+
+  - CONTRIBUTING states the rule.

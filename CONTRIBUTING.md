@@ -22,7 +22,7 @@ pnpm build
 | `pnpm typecheck` | TypeScript over the repository, and the checked JavaScript of `@qat/toolchain` |
 | `pnpm lint` | ESLint, including the layer rule below |
 | `pnpm test` | Vitest: runtime, compiler, language, toolchain, docs examples |
-| `pnpm size` | size-limit: fails when a package is over its budget |
+| `pnpm size` | size-limit: fails when a package is over its budget; then the frozen-package check (any byte added to core, `qat`, router, `@qat/resume`, `@qat/server` or `@qat/head` fails) |
 | `pnpm check` | all five in that order: what CI runs, and what must pass before a pull request |
 | `pnpm bench` | the js-framework-benchmark harness against Solid (`benchmarks/js-framework-benchmark`) |
 | `pnpm --filter shop e2e` | examples/shop end to end in Chrome (Playwright) |
@@ -50,6 +50,10 @@ These come from the project's working rules (CLAUDE.md §13) and apply to every 
    5% of Solid per row, 10% for memory) are CI gates. The core (`qat`, ≤ 4.15 kB gzip) has no
    headroom: an addition that would cross it is paid for by an equal removal, and the pull request
    shows the size diff. A budget changes only by a recorded decision.
+   **Frozen packages (D188):** core, the `qat` package, the router, `@qat/resume`, `@qat/server`
+   and `@qat/head` take only net-zero-or-negative changes (`scripts/size/frozen.json`). A feature
+   that needs bytes there goes into a new entry point; if it cannot, stop and report — no budget
+   is borrowed. A change that makes one smaller lowers its baseline (`node scripts/size/frozen.mjs --update`).
 5. **When the spec is ambiguous**, choose the option that keeps the runtime smaller, record it, and
    continue.
 6. **Every public API** gets a doc comment and one example in `docs/` (most docs examples are

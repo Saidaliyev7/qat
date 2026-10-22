@@ -11,7 +11,7 @@
     "test": "vitest run",
     "lint": "eslint packages",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p packages/toolchain/tsconfig.json && tsc -p packages/schemas/tsconfig.json",
-    "size": "size-limit",
+    "size": "size-limit && node scripts/size/frozen.mjs",
     "bench": "pnpm --filter js-framework-benchmark bench",
     "changeset": "changeset",
     "check": "pnpm build && pnpm typecheck && pnpm lint && pnpm test && pnpm size"
