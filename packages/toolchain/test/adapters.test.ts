@@ -54,8 +54,8 @@ export default router({
 `,
 }
 
-function app(adapter: string | null) {
-  const root = join(base, 'deploy-' + (adapter ?? 'default'))
+function app(adapter: string | null, name = adapter ?? 'default') {
+  const root = join(base, 'deploy-' + name)
   rmSync(root, { recursive: true, force: true })
   for (const [f, text] of Object.entries(FILES)) {
     mkdirSync(dirname(join(root, f)), { recursive: true })
@@ -275,5 +275,79 @@ describe('the edge adapter', () => {
     const now = await (await worker.fetch(new Request('https://w.test/now'), env, ctx)).text()
     expect(envOf(now)).toEqual({ PUBLIC_API: 'https://api.workers' })
     expect(now).toContain('<p class="api"><!--,-->https://api.workers</p>')
+  })
+
+  it('qat preview --target edge serves it, dist/ as its ASSETS; no route needs what it lacks: no note', async () => {
+    const lines: string[] = []
+    const s: any = await preview({ root, port: 0, target: 'edge', log: (l: string) => lines.push(l) })
+    try {
+      expect(s.note).toBeNull()
+      expect(lines).toEqual([expect.stringMatching(/\(edge build\) on http/)])
+      expect(await (await fetch(s.url + '/now')).text()).toContain('<h1>Now</h1>')
+      const main = readdirSync(join(dist, 'assets')).find((f) => /^main-.*\.js$/.test(f))!
+      expect((await fetch(s.url + '/assets/' + main)).status).toBe(200)
+    } finally {
+      await s.close()
+    }
+    await expect(preview({ root: join(base, 'nowhere'), port: 0, target: 'edge', log: null })).rejects.toThrow(/fetch\.mjs/)
+  })
+})
+
+describe('qat preview --target edge: QX-EDGE-NO-ALS (the edge build has no AsyncLocalStorage)', () => {
+  it('reads the pages’ modes and the remote(…, { ssr }) mounts from the route table', async () => {
+    const { tableFacts } = await import('../src/adapters/edge-limits.js')
+    const facts = tableFacts(`import { guard, layout, page, router } from '@qat/router'
+import { remote } from '@qat/federate'
+export default router({
+  '/': page('./home.qx', { mode: 'server' }),
+  '/ssr': layout('./l.qx', {
+    '/': page('./s.qx'),
+    '/pay/**': remote('payments', './routes', { ssr: 'import' }),
+    '/account/**': guard(() => true, remote('account', './routes', { ssr: 'fragment', timeout: 500 })),
+    '/me/**': remote('account', './routes'),
+  }),
+})`)
+    expect(facts.pages).toEqual([
+      { path: '/', mode: 'server' },
+      { path: '/ssr', mode: null },
+    ])
+    expect(facts.remotes).toEqual([
+      { path: '/ssr/pay/**', remote: 'payments', ssr: 'import' },
+      { path: '/ssr/account/**', remote: 'account', ssr: 'fragment' },
+    ])
+  })
+
+  let root: string
+  beforeAll(async () => {
+    root = app('edge', 'edge-forms')
+    // a form on a server route (listed) and on a client route (the browser's anyway: not listed)
+    writeFileSync(
+      join(root, 'src/pages/apply.qx'),
+      `import { form } from '@qat/form'
+export default function Apply() {
+  let f = form({ name: { required: true } })
+  return <main><form on:submit={f.submit(() => {})}><label>Name <input ref={f.field('name')} /></label><button>Send</button></form></main>
+}
+`,
+    )
+    const routes = readFileSync(join(root, 'src/routes.js'), 'utf8').replace("  '/app':", "  '/apply': page('./pages/apply.qx', { mode: 'server' }),\n  '/apply-later': page('./pages/apply.qx'),\n  '/app':")
+    writeFileSync(join(root, 'src/routes.js'), routes)
+    await build(root, {})
+  }, 60_000)
+
+  it('names the server routes with a form; the edge build renders them as the browser does', async () => {
+    const lines: string[] = []
+    const s: any = await preview({ root, port: 0, target: 'edge', log: (l: string) => lines.push(l) })
+    try {
+      expect(s.note).toMatchObject({ code: 'QX-EDGE-NO-ALS', severity: 'info', routes: [{ path: '/apply', feature: 'form' }] })
+      expect(lines[0]).toMatch(/^\[qat\] QX-EDGE-NO-ALS \(info\) the edge build has no AsyncLocalStorage/)
+      expect(lines[0]).toContain('/apply (a form: rendered in the browser; a POST without JavaScript is not answered)')
+      expect(lines[0]).not.toContain('/apply-later')
+      const page = await (await fetch(s.url + '/apply')).text()
+      expect(page).toContain('<form')
+      expect(page).not.toContain('qat-form=')
+    } finally {
+      await s.close()
+    }
   })
 })

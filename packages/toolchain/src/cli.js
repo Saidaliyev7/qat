@@ -73,8 +73,10 @@ const USAGE = `usage: qat <command>
                        the deploy target is package.json#qat.adapter: node (default), edge, static
   compare <prev/report.json> <next/report.json> [--markdown] [--fail-on size,deps,budget]
           the diff of two builds' report.json (--markdown: for a pull-request comment)
-  preview [dir] [--port 4173]
+  preview [dir] [--port 4173] [--target edge]
           serve dist/ as it will be deployed (under the build's base)
+          --target edge   the edge adapter's build (dist/server/fetch.mjs), and the routes it
+                       leaves to the browser (QX-EDGE-NO-ALS: forms without JavaScript, federation SSR)
   explain <file> [component] [--json]
           a component's reactive graph: each state, derived, load and prop, and what reads it
   mcp     an MCP server on stdio for agents: check, compile, explain, migrate --audit, docs search
@@ -118,7 +120,7 @@ const COMMANDS = {
   compare: { values: ['--fail-on'], flags: ['--markdown'] },
   federate: { values: ['--out', '--mode', '--sign', '--base'], flags: ['--analyze', '--full-core'] },
   verify: { values: ['--key'], flags: [] },
-  preview: { values: ['--out', '--port'], flags: [] },
+  preview: { values: ['--out', '--port', '--target'], flags: [] },
   init: { values: ['--remote'], flags: ['--shell', '--agents'] },
   migrate: { values: ['--to', '--config'], flags: ['--audit', '--json', '--dry', '--write-package', '--keep-unconverted', '--ai', '--yes'] },
   env: { values: ['--mode'], flags: ['--show', '--json', '--build'] },
@@ -252,7 +254,7 @@ export async function main(args) {
   if (cmd === 'verify') return verifyCommand(dir, opt('--key'))
   if (cmd === 'preview') {
     const { preview } = await import('./preview.js')
-    await preview({ root: dir, out: opt('--out') ?? 'dist', port: Number(opt('--port') ?? 4173) })
+    await preview({ root: dir, out: opt('--out') ?? 'dist', port: Number(opt('--port') ?? 4173), target: /** @type {any} */ (opt('--target')) })
     return new Promise(() => {})
   }
   if (cmd === 'dev') {
