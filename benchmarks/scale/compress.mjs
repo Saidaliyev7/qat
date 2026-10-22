@@ -97,7 +97,9 @@ if (!only || only === 'identity') {
   }
   out.identity = []
   build()
-  for (const [name, file, from, to] of SCENARIOS) {
+  // (and the edits that change an interface: a store field added, a new state in the shared header)
+  const IDENTITY = [...SCENARIOS, ['store, a field added', 'src/stores/session.js', "user: 'Ada'", "user: 'Ada', extra: 1"], ['shared component, a new state', 'src/components/c0.qx', '  let count = state(0)\n', '  let count = state(0)\n  let extra = state(1)\n']]
+  for (const [name, file, from, to] of IDENTITY) {
     const undo = edit(file, from, to)
     try {
       const incremental = build()

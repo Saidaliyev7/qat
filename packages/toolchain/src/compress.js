@@ -554,7 +554,10 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   // what this build did not write is removed; the cache keeps what it used; the proof comes last
   // (the graph's files: written off the main thread while the rest of the build ran)
   // (dist/graph/ is the graph's own: it removes what it no longer writes, and lists what it keeps)
+  const waited = performance.now()
   const graphDone = await graph.done
+  // (QAT_GRAPH_TIMES=1: the graph's stages, for benchmarks/scale/graph.mjs: the main thread's part, its wait for the worker, the worker's stages)
+  if (process.env.QAT_GRAPH_TIMES) process.stderr.write(`qat compress: graph times ${JSON.stringify({ main: graph.ms, wait: performance.now() - waited, worker: graphDone.ms, written: graphDone.written, ...(/** @type {any} */ (graphDone).stages ?? {}) })}\n`)
   files.own('graph')
   files.prune()
   const proof = writeProof(outDir, { root, sign, known: inc.cache.gzip, digests, owned: { dir: 'graph', files: graphDone.files } })
@@ -567,7 +570,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   for (const f of gate.failed) log?.(`--fail-on ${f}`)
   const over = routeSizes.filter((r) => r.budget != null && r.gzip > r.budget)
   if (over.length) throw new Error(`qat compress: over budget:\n${over.map((r) => `  ${r.path}: ${(r.gzip / 1000).toFixed(2)} kB of ${(Number(r.budget) / 1000).toFixed(2)} kB (page(…, { budget })) — ${r.files.length} files: ${r.files.join(', ')}`).join('\n')}`)
-  return { ...report, routes: routeSizes, ms, outDir, core, graph: { counts: graphDone.counts, slices: graphDone.slices, ms: graph.ms, worker: graphDone.ms, written: graphDone.written }, report: gate.report, diff: gate.diff, failed: gate.failed, proof, compiled: inc.compiles, read: inc.reads, ...(sw ? { pwa: sw } : {}), ...(deployed ? { deploy: deployed } : {}), ...Object.fromEntries(Object.entries(extras).filter(([, v]) => v)) }
+  return { ...report, routes: routeSizes, ms, outDir, core, graph: { counts: graphDone.counts, slices: graphDone.slices, ms: graph.ms, worker: graphDone.ms, written: graphDone.written, respanned: graphDone.respanned ?? [], remade: graphDone.remade ?? [] }, report: gate.report, diff: gate.diff, failed: gate.failed, proof, compiled: inc.compiles, read: inc.reads, ...(sw ? { pwa: sw } : {}), ...(deployed ? { deploy: deployed } : {}), ...Object.fromEntries(Object.entries(extras).filter(([, v]) => v)) }
 }
 
 /** gzip sizes per chunk, the initial route's JS, and which packages each chunk holds */

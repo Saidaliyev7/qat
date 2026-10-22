@@ -20,6 +20,7 @@ import { validate } from '@qat/schemas'
 import { compile, compileRoutes, moduleGraph } from '@qat/compiler'
 import { buildGraph, devGraph, graphBuilder, graphPath } from '../src/program-graph.js'
 import { wanted } from '../src/bundle/program.js'
+import { compress } from '../src/compress.js'
 import { createTransformer } from '../src/transform.js'
 import { loadEnv } from '../src/env.js'
 
@@ -401,6 +402,84 @@ describe('the worker gets only the graphs it reads (D198)', () => {
     const undo = mods.map((m) => (m[0] === 'src/pages/a.qx' ? ([m[0], { ...m[1], fresh: false }, m[2]] as (typeof mods)[number]) : m))
     expect(wanted(undo, last).size).toBe(0)
     expect([...wanted(undo, new Map([...last, ['src/pages/b.qx', 'old']]))]).toEqual(['src/pages/b.qx'])
+  })
+})
+
+describe('a store edit that keeps its interface: no cross-file join (Phase 8 close-out)', () => {
+  // (the cross-file corpus, compressed: cart.js is read by five components and written by home's handler)
+  let dir: string
+  const store = () => join(dir, 'src/stores/cart.js')
+  const snap = (d: string) => {
+    const files: string[] = [join(d, 'graph.json')]
+    const walk = (x: string) => readdirSync(x, { withFileTypes: true }).forEach((e) => (e.isDirectory() ? walk(join(x, e.name)) : files.push(join(x, e.name))))
+    walk(join(d, 'graph'))
+    return Object.fromEntries(files.map((p) => [p.slice(d.length), readFileSync(p, 'utf8')]))
+  }
+  const clean = async () => {
+    rmSync(join(dir, 'dist-clean'), { recursive: true, force: true })
+    await compress({ root: dir, out: 'dist-clean', cache: false, log: null })
+    return snap(join(dir, 'dist-clean'))
+  }
+  beforeAll(async () => {
+    dir = write(join(out, 'respan'), APP)
+    await compress({ root: dir, log: null })
+  })
+  it('a new initial value (only spans move): the last segment with new spans, nothing joined, the clean build byte for byte', async () => {
+    const text = readFileSync(store(), 'utf8')
+    const before = snap(join(dir, 'dist'))['/graph.json']
+    writeFileSync(store(), text.replace('items: []', 'items: [ ]'))
+    try {
+      const r = await compress({ root: dir, log: null })
+      expect(r.graph?.respanned).toEqual(['src/stores/cart.js'])
+      expect(r.graph?.remade).toEqual([])
+      const incremental = snap(join(dir, 'dist'))
+      // (the store's nodes carry the new spans)
+      expect(incremental['/graph.json']).not.toEqual(before)
+      expect(await clean()).toEqual(incremental)
+    } finally {
+      writeFileSync(store(), text)
+      await compress({ root: dir, log: null })
+    }
+  })
+  it('a field added (its interface changed): the store and the segments that read it are joined again, the clean build byte for byte', async () => {
+    const text = readFileSync(store(), 'utf8')
+    writeFileSync(store(), text.replace('open: false', 'open: false, note: 1'))
+    try {
+      const r = await compress({ root: dir, log: null })
+      expect(r.graph?.respanned).toEqual([])
+      expect(r.graph?.remade).toContain('src/stores/cart.js')
+      for (const i of [1, 2, 3, 4, 5]) expect(r.graph?.remade).toContain(`src/components/r${i}.qx`)
+      expect(r.graph?.remade).toContain('src/pages/home.qx')
+      const incremental = snap(join(dir, 'dist'))
+      expect(incremental['/graph.json']).toMatch(/cart\.note/)
+      expect(await clean()).toEqual(incremental)
+    } finally {
+      writeFileSync(store(), text)
+      await compress({ root: dir, log: null })
+    }
+  })
+  it('an action that writes another field (the same interface, another shape): made again, not respanned, the clean build byte for byte', async () => {
+    const text = readFileSync(store(), 'utf8')
+    writeFileSync(store(), text.replace('toggle(s) { s.open = !s.open }', 'toggle(s) { s.items = [] }'))
+    try {
+      const r = await compress({ root: dir, log: null })
+      expect(r.graph?.respanned).toEqual([])
+      expect(r.graph?.remade).toEqual(['src/stores/cart.js'])
+      expect(await clean()).toEqual(snap(join(dir, 'dist')))
+    } finally {
+      writeFileSync(store(), text)
+      await compress({ root: dir, log: null })
+    }
+  })
+  it('a clean build into an old dist/ removes only what it does not write there', async () => {
+    writeFileSync(join(dir, 'dist/graph/chunks/stale-AAAAAAAA.json'), '{}')
+    mkdirSync(join(dir, 'dist/graph/routes/gone'), { recursive: true })
+    writeFileSync(join(dir, 'dist/graph/routes/gone/x-AAAAAAAA.json'), '{}')
+    await compress({ root: dir, cache: false, log: null })
+    expect(existsSync(join(dir, 'dist/graph/chunks/stale-AAAAAAAA.json'))).toBe(false)
+    expect(existsSync(join(dir, 'dist/graph/routes/gone'))).toBe(false)
+    expect(await clean()).toEqual(snap(join(dir, 'dist')))
+    expect(qat(['verify', join(dir, 'dist/proof.json')])).toMatch(/valid/)
   })
 })
 

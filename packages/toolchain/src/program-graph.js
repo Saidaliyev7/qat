@@ -50,18 +50,28 @@ const ATTRS = ['domain', 'exported', 'tag', 'binds', 'path', 'scoped', 'remote',
 const digest = (/** @type {string} */ s) => createHash('md5').update(s).digest('base64url')
 
 /**
+ * A file's shape from its graph's JSON text (as the compiler's `JSON.stringify` writes it): the text
+ * without the nodes' spans, digested — what `JSON.stringify` with spans left out gives, without
+ * parsing. (`"span"` is never a node's first key; in a string its quote is escaped.)
+ * @param {string} text
+ */
+export const shapeText = (text) => digest(text.replace(/,"span":\[[\d,]*\]/g, ''))
+
+/**
  * @typedef {import('@qat/compiler').FileGraph} FileGraph
  * @typedef {import('@qat/compiler').Endpoint} Endpoint
  * @typedef {{
  *   key: string, iface: string, deps: [string, string][], nodeCount: number, edgeCount: number,
  *   tokens: { id: string, kind: string, token: string }[], remotes: string[],
- *   at?: [number, number, number, number],
+ *   at?: [number, number, number, number], shape?: string,
  * }} SegRecord
  *   what outlives a build: `deps` [file, its interface when the segment was made]; `at`: where its
- *   nodes and its edges sit in the graph.json written (offsets and lengths)
- * @typedef {SegRecord & { nodes?: string, edges?: string, sliceNodes?: string, sliceEdges?: string, made: boolean }} Segment
- *   (`made`: by this build; else read back: its texts come from the last graph.json)
- * @typedef {{ key: string, iface: string | null, frag: FileGraph | null, load: (() => FileGraph | null) | null, kinds?: Map<string, string> }} Entry
+ *   nodes and its edges sit in the graph.json written (offsets and lengths); `shape`: its graph
+ *   without the nodes' spans (a digest: an edit that moves text and changes nothing else keeps it)
+ * @typedef {SegRecord & { nodes?: string, edges?: string, sliceNodes?: string, sliceEdges?: string, made: boolean, respanned?: boolean }} Segment
+ *   (`made`: by this build; else read back: its texts come from the last graph.json; `respanned`:
+ *   made from the last one's texts with new spans, `respan`)
+ * @typedef {{ key: string, iface: string | null, frag: FileGraph | null, load: (() => FileGraph | null) | null, kinds?: Map<string, string>, shape?: string | (() => string) }} Entry
  * @typedef {{ chunks: { name: string, entry?: true, imports: string[], modules: string[] }[], routes: { route: string, path: string, own: string[], set?: string[] }[] }} Chunks
  *   compress's chunks (by name, the files' hashes left out) and each route's: the chunks of what it
  *   renders (`own`) and its whole set (`set`: those and what they import statically, the entry's too;
@@ -173,6 +183,21 @@ export function graphBuilder({ root, name = null, remotes = [], exists, previous
       e.iface = f ? digest(JSON.stringify([f.exports, f.reexports, f.nodes.map((n) => n.id + ' ' + n.kind)])) : '-'
     }
     return e.iface
+  }
+
+  /**
+   * A file's graph without its nodes' spans (a digest): the same shape and the same dependencies'
+   * interfaces make the same edges and the same nodes but for their spans (`segment` reads nothing
+   * else of the file's graph), so a segment of that shape is the last one with the spans replaced.
+   */
+  const shapeOf = (/** @type {string} */ file) => {
+    const e = /** @type {Entry} */ (files.get(file))
+    if (typeof e.shape === 'function') e.shape = e.shape()
+    else if (e.shape === undefined) {
+      const f = fragOf(file)
+      e.shape = f ? digest(JSON.stringify(f, (k, v) => (k === 'span' ? undefined : v))) : '-'
+    }
+    return e.shape
   }
 
   /**
@@ -320,8 +345,36 @@ export function graphBuilder({ root, name = null, remotes = [], exists, previous
     }
   }
 
+  /**
+   * The segment of a file whose shape is the last build's (`rec`): its edges and its nodes read back
+   * from the last graph.json, the nodes' spans replaced from this graph — no other file is read (no
+   * cross-file join), byte for byte what `segment` makes. Null when the texts do not line up.
+   * @param {string} file @param {SegRecord} rec @returns {Segment | null}
+   */
+  function respan(file, rec) {
+    const f = fragOf(file)
+    const at = rec.at
+    if (!f || !at || f.nodes.length !== rec.nodeCount) return null
+    const read = previous?.range ?? ((/** @type {number} */ a, /** @type {number} */ n) => ((prevText ??= previous?.text() ?? ''), prevText.slice(a, a + n)))
+    const old = at[1] ? read(at[0], at[1]).split(',\n') : []
+    if (old.length !== f.nodes.length) return null
+    const nodes = []
+    for (let i = 0; i < old.length; i++) {
+      const n = JSON.parse(old[i])
+      if (n.id !== graphId(file, f.nodes[i].id) || !('span' in n)) return null
+      n.span = f.nodes[i].span
+      nodes.push(JSON.stringify(n))
+    }
+    const edges = at[3] ? read(at[2], at[3]) : ''
+    return { ...rec, key: /** @type {Entry} */ (files.get(file)).key, nodes: nodes.join(',\n'), edges, made: true, respanned: true }
+  }
+
   /** is a segment made from these dependencies still right? */
   const fresh = (/** @type {SegRecord} */ s) => s.deps.every(([d, i]) => ifaceOf(d) === i)
+  /** @type {boolean | null} are the files the last build's (what a specifier resolves to is then the same) */ let sameFiles = null
+  const filesAsBefore = () => (sameFiles ??= !!previous && previous.order.length === files.size && previous.order.every((f) => files.has(f)))
+  /** may `file`'s segment be the last one with new spans (`respan`)? */
+  const respannable = (/** @type {string} */ file, /** @type {SegRecord | undefined} */ rec) => !!rec?.shape && !!rec.at && filesAsBefore() && fresh(rec) && shapeOf(file) === rec.shape
 
   /** the segment of `file`: this process's, the last build's (read back), or made */
   function segmentOf(/** @type {string} */ file, force = false) {
@@ -329,9 +382,12 @@ export function graphBuilder({ root, name = null, remotes = [], exists, previous
     const kept = segments.get(file)
     if (kept && kept.key === e.key && (!force || kept.made) && fresh(kept)) return kept
     const rec = previous?.files[file]
-    /** @type {Segment} */ let s
+    /** @type {Segment | null} */ let s = null
     if (!force && rec && rec.key === e.key && rec.at && fresh(rec)) s = { ...rec, made: false }
-    else s = segment(file)
+    // (an edit that changed only spans — a store's value, a component's text — of the same
+    // interface and dependencies: the last edges, no cross-file join)
+    else if (!force && rec && respannable(file, rec)) s = respan(file, /** @type {SegRecord} */ (rec))
+    s ??= segment(file)
     segments.set(file, s)
     return s
   }
@@ -406,28 +462,39 @@ export function graphBuilder({ root, name = null, remotes = [], exists, previous
      * A file's graph (the compiler's), by its path from the app: the graph, or a function that
      * returns it (called only if a segment must be made). `key` names its content (a compile key,
      * a digest) for the cache; without one it is this process's. `iface`: its interface, when known.
-     * @param {string} file @param {FileGraph | (() => FileGraph | null)} frag @param {string} [key] @param {string} [iface]
+     * `shape`: its shape (`shapeText` of its graph's JSON text), or a function that makes it.
+     * @param {string} file @param {FileGraph | (() => FileGraph | null)} frag @param {string} [key] @param {string} [iface] @param {() => string} [shape]
      */
-    set(file, frag, key, iface) {
+    set(file, frag, key, iface, shape) {
       const old = files.get(file)
       if (old && key && old.key === key) return
       const k = key ?? `v${++version}`
       // (the last build's interface of the same content)
       const rec = previous?.files[file]
       const known = iface ?? (rec && rec.key === k ? rec.iface : undefined)
-      files.set(file, { key: k, iface: known ?? null, frag: typeof frag === 'function' ? null : frag, load: typeof frag === 'function' ? frag : null })
+      files.set(file, { key: k, iface: known ?? null, frag: typeof frag === 'function' ? null : frag, load: typeof frag === 'function' ? frag : null, ...(shape ? { shape } : {}) })
       // (a new file can be what a specifier resolved to nothing before)
-      if (!old) resolved.clear()
+      if (!old) resolved.clear(), (sameFiles = null)
     },
     /** a file's interface (what other files' segments read of it: a digest) */
     iface(/** @type {string} */ file) {
       return ifaceOf(file)
     },
+    /**
+     * Will `file`'s segment be the last one with new spans (`respan`: no other file's graph read)?
+     * Its graph's shape and every dependency's interface are the last build's.
+     */
+    respans(/** @type {string} */ file) {
+      return files.has(file) && respannable(file, previous?.files[file])
+    },
+    /** the segments this process has: how each was had (`made`, `respanned`) */
+    segments,
     /** a file left the app */
     remove(/** @type {string} */ file) {
       if (!files.delete(file)) return
       segments.delete(file)
       resolved.clear()
+      sameFiles = null
     },
     /** a remote's exposes: key → the exposed file (from the app) */
     setExposes(/** @type {Record<string, string>} */ e) {
@@ -570,8 +637,10 @@ export function graphBuilder({ root, name = null, remotes = [], exists, previous
     state() {
       /** @type {Record<string, SegRecord>} */ const out = {}
       for (const [f, s] of segments) {
-        const { nodes, edges, sliceNodes, sliceEdges, made, ...rec } = s
-        void nodes, void edges, void sliceNodes, void sliceEdges, void made
+        const { nodes, edges, sliceNodes, sliceEdges, made, respanned, ...rec } = s
+        void nodes, void edges, void sliceNodes, void sliceEdges, void respanned
+        // (a segment's shape, made here: only the next build reads it, so dev never makes it)
+        if (made && !rec.shape) s.shape = rec.shape = shapeOf(f)
         out[f] = rec
       }
       return { files: out, order: sortedFiles(), shared: sharedLast }
@@ -583,7 +652,7 @@ export function graphBuilder({ root, name = null, remotes = [], exists, previous
      * makes) is one file every route that holds the chunk shares, as the JavaScript chunks are.
      * Both are named by their content (`hashedName`): a route's slice changes exactly when its set
      * does, a part when its modules' graphs do. No spans: what runtime consumers need. A part's
-     * `made`: it may have changed (a segment in it was made by this build); `text()` makes it, from
+     * `made`: it may have changed (a segment in it was made by this build, other than by `respan`); `text()` makes it, from
      * the segments' texts (an unchanged module's own graph is not needed for it).
      * @returns {{ routes: Map<string, { set: string[], text: () => string }>, parts: Map<string, { made: boolean, text: () => string }> }}
      */
@@ -595,7 +664,8 @@ export function graphBuilder({ root, name = null, remotes = [], exists, previous
         const segs = held.map((m) => segmentOf(m))
         const head = { $schema: SCHEMA, version: VERSION, ...(name ? { name } : {}), slice: `chunk:${c.name}` }
         parts.set(c.name, {
-          made: segs.some((p) => p.made),
+          // (a segment made again with new spans only is the same in a part: no spans there)
+          made: segs.some((p) => p.made && !p.respanned),
           text: () => {
             const full = segs.map(sliceTexts)
             const nodes = [`{"id":${JSON.stringify('chunk:' + c.name)},"kind":"chunk"}`, ...full.map((p) => p.sliceNodes).filter(Boolean)]
@@ -605,14 +675,16 @@ export function graphBuilder({ root, name = null, remotes = [], exists, previous
         })
       }
       for (const r of chunks.routes) {
-        if (!r.set) continue
+        // (a set is read only by a slice written again: compress decodes the last build's when read)
+        if (!('set' in r)) continue
         const head = { $schema: SCHEMA, version: VERSION, ...(name ? { name } : {}), slice: r.route }
-        const set = r.set
         // (each chunk of the set by its name: its part's file is the index's; the route → chunk edges
         // are implied, a slice holds its set)
         routes.set(r.route, {
-          set,
-          text: () => `${JSON.stringify(head).slice(0, -1)},"nodes":[${[`{"id":${JSON.stringify(r.route)},"kind":"route"}`, ...set.map((c) => `{"id":${JSON.stringify('chunk:' + c)},"kind":"chunk"}`)].join(',')}],"edges":[]}\n`,
+          get set() {
+            return /** @type {string[]} */ (r.set)
+          },
+          text: () => `${JSON.stringify(head).slice(0, -1)},"nodes":[${[`{"id":${JSON.stringify(r.route)},"kind":"route"}`, .../** @type {string[]} */ (r.set).map((c) => `{"id":${JSON.stringify('chunk:' + c)},"kind":"chunk"}`)].join(',')}],"edges":[]}\n`,
         })
       }
       return { routes, parts }

@@ -8,8 +8,9 @@
 //              transform's path);
 //   size     — graph.json's nodes and edges, and the route slices' sizes (gzip).
 //   slices   — (--only slices) the files each build writes for the graph and its time, in process (D207)
+//   stages   — (--only stages) the graph's work by stage (QAT_GRAPH_TIMES=1), per toolchain: --bins name=bin/qat.js,…
 //   node graph.mjs --base <bin/qat.js of the checkout to compare with> [--runs 5] [--label phase-8-b1] [--only compress|dev|size|slices]
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
@@ -181,6 +182,60 @@ if (only === 'slices') {
   for (const [n, runs] of Object.entries(r)) {
     out.slices[n] = { ms: median(runs.map((x) => x.ms)), worker: median(runs.map((x) => x.worker)), written: median(runs.map((x) => x.written)), runs }
     console.log(`compress ${n.padEnd(10)} ${String(out.slices[n].ms).padStart(5)} ms (graph worker ${out.slices[n].worker} ms), graph files written ${out.slices[n].written}`)
+  }
+}
+
+if (only === 'stages') {
+  // (Phase 8 close-out) the graph's work by stage, per toolchain (`--bins name=bin/qat.js,…`; default:
+  // this one), interleaved: compress with QAT_GRAPH_TIMES=1 prints the main thread's part, its wait for
+  // the worker and the worker's stages (bundle/program.js); clean, no change, one file (a store edit
+  // that keeps its interface, one that adds a field, the shared header), the median of RUNS per stage
+  const bins = (arg('--bins', null) ?? `head=${qat}`).split(',').map((s) => /** @type {[string, string]} */ (s.split('=')))
+  const one = (/** @type {string} */ bin, flags = /** @type {string[]} */ ([])) => {
+    const t0 = performance.now()
+    const p = spawnSync(process.execPath, [bin, 'compress', app, ...flags], { encoding: 'utf8', maxBuffer: 64 << 20, env: { ...process.env, QAT_GRAPH_TIMES: '1' } })
+    if (p.status) throw new Error(p.stderr)
+    const line = /qat compress: graph times (\{.*\})/.exec(p.stderr)?.[1]
+    return { total: Math.round(Number(/in ([\d.]+) s/.exec(p.stdout)?.[1]) * 1000), wall: Math.round(performance.now() - t0), ...(line ? JSON.parse(line) : {}) }
+  }
+  const edit = (file, from, to) => {
+    const f = join(app, file)
+    const text = readFileSync(f, 'utf8')
+    if (!text.includes(from)) throw new Error(`${file} has no ${from}`)
+    writeFileSync(f, text.replace(from, to))
+    return () => writeFileSync(f, text)
+  }
+  const EDITS = [
+    ['store', 'src/stores/session.js', "user: 'Ada'", (i) => `user: 'Grace ${i}'`],
+    ['storeField', 'src/stores/session.js', "user: 'Ada'", (i) => `user: 'Ada', extra${i}: ${i}`],
+    ['shared', 'src/components/c0.qx', '>Add<', (i) => `>Add one ${i}<`],
+  ]
+  /** @type {Record<string, Record<string, any[]>>} */ const r = {}
+  const push = (b, n, v) => ((r[b] ??= {})[n] ??= []).push(v)
+  for (let i = 0; i < RUNS; i++)
+    for (const [name, bin] of bins) {
+      push(name, 'clean', one(bin, ['--no-cache']))
+      push(name, 'noChange', one(bin))
+      for (const [e, file, from, to] of EDITS) {
+        const undo = edit(file, from, to(i))
+        try {
+          push(name, e, one(bin))
+        } finally {
+          undo()
+        }
+        one(bin)
+      }
+    }
+  out.stages = {}
+  for (const [name, builds] of Object.entries(r)) {
+    out.stages[name] = {}
+    for (const [n, runs] of Object.entries(builds)) {
+      const keys = [...new Set(runs.flatMap((x) => Object.keys(x)))]
+      out.stages[name][n] = Object.fromEntries(keys.map((k) => [k, +median(runs.map((x) => x[k] ?? 0)).toFixed(1)]))
+      out.stages[name][n].runs = runs.map((x) => Object.fromEntries(Object.entries(x).map(([k, v]) => [k, +(+v).toFixed(1)])))
+      const m = out.stages[name][n]
+      console.log(`${name.padEnd(6)} ${n.padEnd(10)} total ${m.total} ms, main ${m.main}, wait ${m.wait}, worker ${m.worker} (${keys.filter((k) => !['total', 'wall', 'main', 'wait', 'worker', 'written'].includes(k)).map((k) => `${k} ${m[k]}`).join(', ')}), written ${m.written}`)
+    }
   }
 }
 

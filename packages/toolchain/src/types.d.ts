@@ -105,8 +105,8 @@ export interface CompressResult {
   failed?: string[]
   /** dist/proof.json as written */
   proof?: any
-  /** the program graph (dist/graph.json): its counts, each route's slice file (dist/graph/…), the main-thread time spent on it (`ms`), the worker's time joining and writing it (`worker`, ms, off the main thread) and how many files it wrote */
-  graph?: { counts: { nodes: number; edges: number }; slices: Record<string, { file: string }>; ms: number; worker: number; written: number }
+  /** the program graph (dist/graph.json): its counts, each route's slice file (dist/graph/…), the main-thread time spent on it (`ms`), the worker's time joining and writing it (`worker`, ms, off the main thread) and how many files it wrote; `respanned`: the files whose segment was the last one with new spans (no cross-file join), `remade`: those made again (joined) */
+  graph?: { counts: { nodes: number; edges: number }; slices: Record<string, { file: string }>; ms: number; worker: number; written: number; respanned: string[]; remade: string[] }
   /** how many modules this build compiled (the others came from the incremental cache) */
   compiled?: number
   /** how many sources this build read (an unchanged one is known by its stat and not read) */
