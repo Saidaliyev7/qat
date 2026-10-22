@@ -1,0 +1,151 @@
+// `qat budget` (Phase 8 B4) with the real CLI on a copy of examples/shop with two page budgets:
+// the build numbers are compress's (report.json's route sizes, through graph.json's route → chunk
+// edges), the field comes from a file or a local endpoint (127.0.0.1: nothing leaves the machine),
+// missing field data is — and exits 0, and --fail-on build|field|both set the exit code.
+import { execFile, execFileSync, spawnSync } from 'node:child_process'
+import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import { join } from 'node:path'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { validate } from '@qat/schemas'
+import { parseTargets, parseWindow } from '../src/budget.js'
+
+const repo = join(import.meta.dirname, '../../..')
+const bin = join(import.meta.dirname, '../bin/qat.js')
+const out = join(import.meta.dirname, '.out/budget')
+const shop = join(out, 'shop')
+/** the CLI, without blocking this process (the local endpoint answers from it) */
+const run = (args: string[]) =>
+  new Promise<{ code: number | null; out: string; err: string }>((done) => {
+    execFile(process.execPath, [bin, 'budget', shop, ...args], { encoding: 'utf8' }, (e, stdout, stderr) => done({ code: e ? (typeof e.code === 'number' ? e.code : 1) : 0, out: stdout, err: stderr }))
+  })
+const NOW = Date.now()
+const rows = (list: [string, Record<string, number>][]) => list.map(([route, m]) => JSON.stringify({ t: NOW - 3_600_000, route, ...m })).join('\n') + '\n'
+/** the field file: `/` fast, `/cart` slow to paint */
+const FIELD = rows([
+  ['/', { LCP: 1200, INP: 60, CLS: 0.01 }],
+  ['/', { LCP: 1400, INP: 80, CLS: 0.02 }],
+  ['/cart', { LCP: 4100, INP: 90 }],
+  ['/cart', { LCP: 3900 }],
+])
+const GOOD = rows([['/', { LCP: 1200, INP: 60, CLS: 0.01 }]])
+
+let server: ReturnType<typeof createServer>
+let endpoint = ''
+const asked: string[] = []
+
+beforeAll(async () => {
+  rmSync(shop, { recursive: true, force: true })
+  cpSync(join(repo, 'examples/shop'), shop, { recursive: true, filter: (s) => !/[\\/](dist|test-results|playwright-report|\.out|e2e)$/.test(s) })
+  rmSync(join(shop, 'node_modules'), { recursive: true, force: true })
+  cpSync(join(repo, 'examples/shop/node_modules'), join(shop, 'node_modules'), { recursive: true, verbatimSymlinks: true })
+  // (two budgets: /cart's generous, /contact's just under its size until the test lowers it)
+  const routes = join(shop, 'src/routes.js')
+  writeFileSync(routes, readFileSync(routes, 'utf8').replace("page('./pages/cart.tsx')", "page('./pages/cart.tsx', { budget: '30kb' })").replace("page('./pages/contact.qx', { mode: 'client' })", "page('./pages/contact.qx', { mode: 'client', budget: '30kb' })"))
+  execFileSync(process.execPath, [bin, 'compress', shop], { stdio: 'pipe' })
+  writeFileSync(join(shop, 'vitals.ndjson'), FIELD)
+  writeFileSync(join(shop, 'good.ndjson'), GOOD)
+  server = createServer((req, res) => {
+    asked.push(req.url ?? '')
+    if (req.url?.startsWith('/vitals')) return res.writeHead(200, { 'content-type': 'application/x-ndjson' }).end(FIELD)
+    res.writeHead(500).end()
+  })
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', () => r()))
+  const a = server.address()
+  endpoint = `http://127.0.0.1:${typeof a === 'object' && a ? a.port : 0}`
+}, 120_000)
+afterAll(() => server?.close())
+
+const json = async (args: string[]) => {
+  const r = (await run([...args, '--json']))
+  return { ...r, table: JSON.parse(r.out) }
+}
+const routeOf = (t: any, path: string) => t.routes.find((r: any) => r.path === path)
+
+describe('qat budget', { timeout: 30_000 }, () => {
+  it('build only: every route with its initial JS, the same sizes as report.json, its limit; field —', async () => {
+    const r = (await run([]))
+    expect(r.code).toBe(0)
+    expect(r.out.split('\n')[0]).toMatch(/^route\s+build kB\s+limit\s+p75 LCP\s+p75 INP\s+p75 CLS\s+target\s+status$/)
+    expect(r.out).toMatch(/^\/cart\s+[\d.]+\s+30\.00\s+—\s+—\s+—\s+2\.50 s · 200 ms · 0\.1\s+ok$/m)
+    expect(r.out).toMatch(/field: no data \(no --endpoint\)/)
+    const { table } = (await json([]))
+    const report = JSON.parse(readFileSync(join(shop, 'dist/report.json'), 'utf8'))
+    for (const rr of report.routes) expect(routeOf(table, rr.path).build.gzip).toBe(rr.gzip)
+    expect(routeOf(table, '/cart').build.limit).toBe(30000)
+    expect(validate(table)).toEqual([])
+  })
+  it('field only: p75 per route from a file, with no limits', async () => {
+    const { code, table } = (await json(['--endpoint', 'vitals.ndjson']))
+    expect(code).toBe(0)
+    expect(table.field).toBe('ok')
+    expect(routeOf(table, '/').field).toEqual({ samples: 2, LCP: 1400, INP: 80, CLS: 0.02 })
+    expect(routeOf(table, '/').status).toEqual({ build: null, field: 'ok', over: [] })
+    expect(routeOf(table, '/products').field.samples).toBe(0)
+  })
+  it('both: build and field in one row, from a local endpoint (the window passed as ?since)', async () => {
+    asked.length = 0
+    const r = (await run(['--endpoint', endpoint + '/vitals', '--window', '7d']))
+    expect(r.code).toBe(0)
+    expect(r.out).toMatch(/^\/cart\s+[\d.]+\s+30\.00\s+4\.10 s\s+90 ms\s+—\s+2\.50 s · 200 ms · 0\.1\s+over: LCP$/m)
+    expect(r.out).toMatch(new RegExp(`field: 4 visits in the last 7 days from ${endpoint.replace(/\./g, '\\.')}/vitals`))
+    expect(asked).toHaveLength(1)
+    const since = Number(new URL(asked[0], 'http://x').searchParams.get('since'))
+    expect(Math.abs(Date.now() - 7 * 86_400_000 - since)).toBeLessThan(60_000)
+  })
+  it('missing data: an endpoint that cannot be read warns, shows —, and never fails', async () => {
+    for (const e of [endpoint + '/broken', 'http://127.0.0.1:1/vitals', 'nope.ndjson']) {
+      const r = (await run(['--endpoint', e, '--fail-on', 'field']))
+      expect(r.code).toBe(0)
+      expect(r.err).toMatch(/qat budget: field data unavailable/)
+      expect(r.out).toMatch(/field: no data from /)
+    }
+  })
+  it('--fail-on build: exit 1 only when a route is over its limit', async () => {
+    expect((await run(['--fail-on', 'build'])).code).toBe(0)
+    const routes = join(shop, 'src/routes.js')
+    const text = readFileSync(routes, 'utf8')
+    try {
+      // (contact's limit under its size: compress itself refuses the build, so the graph says it before)
+      writeFileSync(routes, text.replace("mode: 'client', budget: '30kb'", "mode: 'client', budget: '1kb'"))
+      spawnSync(process.execPath, [bin, 'compress', shop], { stdio: 'pipe' })
+      const r = (await run(['--fail-on', 'build']))
+      expect(r.code).toBe(1)
+      expect(r.out).toMatch(/^\/contact\s+[\d.]+\s+1\.00\s.*over: build$/m)
+      expect(r.out).toMatch(/--fail-on: build over budget \(\/contact\)/)
+      expect((await run(['--fail-on', 'field', '--endpoint', 'good.ndjson'])).code).toBe(0)
+    } finally {
+      writeFileSync(routes, text)
+      execFileSync(process.execPath, [bin, 'compress', shop], { stdio: 'pipe' })
+    }
+  }, 60_000)
+  it('--fail-on field: exit 1 when a p75 is over its target; --target moves it', async () => {
+    expect((await run(['--fail-on', 'field', '--endpoint', 'vitals.ndjson'])).code).toBe(1)
+    expect((await run(['--fail-on', 'field', '--endpoint', 'good.ndjson'])).code).toBe(0)
+    expect((await run(['--fail-on', 'field', '--endpoint', 'vitals.ndjson', '--target', 'LCP=5000'])).code).toBe(0)
+    // (build over budget does not fail field)
+    expect((await run(['--fail-on', 'build', '--endpoint', 'vitals.ndjson'])).code).toBe(0)
+  })
+  it('--fail-on both: either fails; --json carries what failed', async () => {
+    const { code, table } = (await json(['--fail-on', 'both', '--endpoint', 'vitals.ndjson']))
+    expect(code).toBe(1)
+    expect(table.failed).toEqual(['field'])
+    expect(validate(table)).toEqual([])
+    expect((await run(['--fail-on', 'both', '--endpoint', 'good.ndjson'])).code).toBe(0)
+  })
+  it('usage: a bad --fail-on, window or target, or no build, exits 2', async () => {
+    expect((await run(['--fail-on', 'size'])).code).toBe(2)
+    expect((await run(['--window', 'soon'])).code).toBe(2)
+    expect((await run(['--target', 'FID=1'])).code).toBe(2)
+    const r = spawnSync(process.execPath, [bin, 'budget', join(out, 'nowhere')], { encoding: 'utf8' })
+    expect(r.status).toBe(2)
+    expect(r.stderr).toMatch(/run qat compress first/)
+  })
+  it('windows and targets as flags', async () => {
+    expect(parseWindow(undefined)).toBe(28 * 86_400_000)
+    expect(parseWindow('12h')).toBe(12 * 3_600_000)
+    expect(parseWindow('2w')).toBe(14 * 86_400_000)
+    expect(parseWindow('1500')).toBe(1500)
+    expect(parseTargets('LCP=2000,CLS=0.05')).toEqual({ LCP: 2000, CLS: 0.05 })
+  })
+})

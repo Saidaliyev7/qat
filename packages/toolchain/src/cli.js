@@ -85,6 +85,11 @@ const USAGE = `usage: qat <command>
           the program graph (dist/graph.json from compress, else .qat/graph.json from dev, else
           made from the source): a node's neighborhood as a table (--mermaid: a Mermaid graph,
           --json: the nodes and edges); without a focus, the counts
+  budget [dir] [--endpoint <url | rows.ndjson>] [--window 28d] [--target LCP=2500,INP=200,CLS=0.1]
+         [--fail-on build|field|both] [--json] [--out dist]
+          per route, the build (initial JS from dist/graph.json and report.json, its page budget)
+          beside the field (p75 LCP, INP, CLS of the @qat/vitals rows in the window); missing
+          field data is — and never fails; --fail-on: exit 1 when a route is over
   mcp     an MCP server on stdio for agents: check, compile, explain, migrate --audit, docs search
   env [dir] [--mode development] [--build] [--show] [--json]
           every variable, its value (secrets masked unless --show) and the file it came from
@@ -134,6 +139,7 @@ const COMMANDS = {
   env: { values: ['--mode'], flags: ['--show', '--json', '--build'] },
   explain: { values: [], flags: ['--json'] },
   graph: { values: ['--route', '--signal', '--component', '--from'], flags: ['--mermaid', '--json'] },
+  budget: { values: ['--endpoint', '--window', '--target', '--fail-on', '--out'], flags: ['--json'] },
   mcp: { values: [], flags: [] },
 }
 
@@ -175,7 +181,9 @@ export function parseArgs(args) {
   if (cmd === 'explain' && !positional.length) error ??= 'qat explain: which file? qat explain <file> [component]'
   if (cmd === 'compare' && positional.length !== 2) error ??= 'qat compare: two reports, qat compare <prev/report.json> <next/report.json>'
   const fail = values.get('--fail-on')?.at(-1)
-  if (fail && fail.split(',').some((x) => !['size', 'deps', 'budget'].includes(x.trim()))) error ??= `--fail-on: size, deps or budget (comma-separated), got ${fail}`
+  if (cmd === 'budget') {
+    if (fail && !['build', 'field', 'both'].includes(fail)) error ??= `qat budget --fail-on: build, field or both, got ${fail}`
+  } else if (fail && fail.split(',').some((x) => !['size', 'deps', 'budget'].includes(x.trim()))) error ??= `--fail-on: size, deps or budget (comma-separated), got ${fail}`
   return {
     cmd,
     dir: resolve(positional[0] ?? '.'),
@@ -249,6 +257,10 @@ export async function main(args) {
       console.error(/** @type {Error} */ (e).message)
       return 1
     }
+  }
+  if (cmd === 'budget') {
+    const { runBudget } = await import('./budget.js')
+    return runBudget({ root: dir, out: opt('--out'), endpoint: opt('--endpoint'), window: opt('--window'), targets: opt('--target'), failOn: /** @type {any} */ (opt('--fail-on') ?? null), json: a.flag('--json') })
   }
   if (cmd === 'mcp') {
     const { serveMCP } = await import('./mcp.js')
