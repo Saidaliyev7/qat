@@ -2644,3 +2644,33 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **Sizes:** `@qat/devtools` 6.79 kB (limit 7 kB, was 6.5), `/hot` 6.87 kB (7 kB),
     `/replay` 7.72 kB (8 kB), all opt-in and outside the total. The frozen packages are
     unchanged.
+- **D212 — Slices name parts by chunk name; `graph/index.json` maps chunk → part (D203, D207).**
+  - **The shape:** a route slice holds the route and its chunk set by name only, and is still
+    content-hashed, changing only when its chunk set changes. The unhashed `graph/index.json` has
+    one node per route (slice file) and one per chunk (hashed part file), like the import map. A
+    renamed part rewrites only the index.
+  - **Schema:** `graph` v2; v1 stays readable through the upgrade step, and `@qat/graph` reads both.
+  - **Serving:** `index.json` gets `manifest.json`'s treatment, which needed no new code: unhashed
+    files are sent `no-cache` and never precached, hashed ones `immutable` (tested on a `--pwa`
+    shop build). A CDN rule (short TTL or purge) is documented.
+  - **Measured on the scale app** (load 2–4):
+
+    | build | before | now |
+    |---|---|---|
+    | structural edit to the shared header | 1,004 files, 658 ms | **3 files, 548 ms** |
+    | text edits, no change, clean | | within noise |
+    | route slice, gzip | 1,553 B | **406 B** median |
+    | `index.json`, gzip | 16.5 kB | 31 kB (the chunk map) |
+
+- **D213 — `package.json#qat.vitals = { endpoint, window }` (D207).**
+  - **Who reads it:** `qat budget` and `qat dev`'s `/@qat/budget`; the flags override it.
+  - **What counts as the app's own:** a project file, a `/path` (read from `qat.site`'s origin, or
+    the dev server's, so `--proxy` reaches the backend), or a URL on that origin. Without
+    `qat.site`, any absolute URL is foreign.
+  - **A foreign origin** gives `QX-VITALS-FOREIGN-ENDPOINT` (check, budget, dev log, panel), and a
+    foreign key is never contacted. A foreign `--endpoint` typed on the command line is still read,
+    with the warning (D204's explicit-flag behaviour; owner may tighten). A key of the wrong shape
+    is `QX-VITALS-CONFIG` (error).
+  - **The panel** shows "field: N visits from <source>", or why there is no data.
+  - **Open:** `qat dev --https` with a `/path` endpoint (self-signed); field data in dev needs a
+    `qat compress` first.
