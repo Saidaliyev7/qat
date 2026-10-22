@@ -14,7 +14,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { toURLPath } from '../paths.js'
-import { moduleLabel } from './graph.js'
+import { moduleLabel, ownFile } from './graph.js'
 
 /** @type {Map<string, string>} */ const stable = new Map()
 /** a chunk's stable name (its import map key) from its file name: `tabs-Ab3dE9xY.js` → `tabs.js` */
@@ -46,7 +46,7 @@ function dependencyOf(/** @type {string} */ root) {
   }
   return (/** @type {string} */ id) => {
     const file = id.split('?')[0]
-    if (file.startsWith('\0') || (!toURLPath(file).includes('/node_modules/') && toURLPath(file).startsWith(r + '/'))) return null
+    if (file.startsWith('\0') || ownFile(root, file) !== null) return null
     return of(dirname(file))
   }
 }

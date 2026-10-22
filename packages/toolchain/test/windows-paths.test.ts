@@ -4,7 +4,9 @@
 // helpers with the platform's `path` (POSIX here) must leave every path as it was.
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { fileOfURL, inside, relativeURL, servedPath, specifier, toURLPath, urlPathOf } from '../src/paths.js'
+import { fileOfURL, inside, relativeUnder, relativeURL, servedPath, specifier, toURLPath, urlPathOf } from '../src/paths.js'
+import { ownFile } from '../src/bundle/graph.js'
+import { matchesGlob } from '../src/glob.js'
 import { subpathSpec } from '../src/modules.js'
 import { socketPath } from '../src/mcp.js'
 import { inside as tsInside, relativePosix, toPosix } from '../../language/src/paths'
@@ -94,6 +96,13 @@ describe('servedPath: a plugin-resolved id → its dev URL (resolveSpecs)', () =
     expect(servedPath('C:\\app', 'C:\\app2\\icon.svg', win32)).toBe(null)
     expect(servedPath('C:\\app', '\0virtual:icons', win32)).toBe(null)
   })
+  it('Windows: the drive letter in either case (Node, TypeScript and Rolldown disagree on it)', () => {
+    expect(servedPath('C:\\app', 'c:\\app\\src\\icon.svg', win32)).toBe('/src/icon.svg')
+    expect(servedPath('c:\\app', 'C:/app/src/icon.svg', win32)).toBe('/src/icon.svg')
+    expect(servedPath('C:\\app', 'C:\\App\\src\\icon.svg', win32)).toBe('/src/icon.svg')
+    expect(servedPath('C:\\app', 'C:\\app', win32)).toBe(null)
+    expect(servedPath('C:\\app', 'src\\icon.svg', win32)).toBe(null) // (not a resolved id)
+  })
   it('POSIX: as before (`id.startsWith(root + "/")`)', () => {
     expect(servedPath('/app', '/app/src/icon.svg', posix)).toBe('/src/icon.svg')
     expect(servedPath('/app', '/app2/icon.svg', posix)).toBe(null)
@@ -132,5 +141,42 @@ describe('diagnostics name files with `/` (@qat/language)', () => {
     expect(relativePosix('/app', '/app/src/a.qx', posix)).toBe('src/a.qx')
     expect(toPosix('C:\\app\\__qat_check__.tsconfig.json', win32)).toBe('C:/app/__qat_check__.tsconfig.json')
     expect(toPosix('/app/x\\y', posix)).toBe('/app/x\\y')
+  })
+})
+
+describe('relativeUnder and ownFile: is a module the app’s own (compress: chunking, report.json labels)', () => {
+  it('Windows: either separator, either drive-letter case, never a sibling', () => {
+    expect(relativeUnder('C:\\app', 'C:\\app\\src\\a.qx', win32)).toBe('src/a.qx')
+    expect(relativeUnder('C:\\app', 'c:/app/src/a.qx', win32)).toBe('src/a.qx')
+    expect(relativeUnder('C:\\app', 'C:\\app2\\a.qx', win32)).toBe(null)
+    expect(relativeUnder('C:\\app', 'D:\\app\\a.qx', win32)).toBe(null)
+    expect(relativeUnder('C:\\app', '\0virtual:x', win32)).toBe(null)
+  })
+  it('ownFile: under root and not in a node_modules there (`file.startsWith(root + "/")` missed `c:` against `C:`)', () => {
+    expect(ownFile('C:\\app', 'c:/app/src/pages/home.qx', win32)).toBe('src/pages/home.qx')
+    expect(ownFile('C:\\app', 'C:\\app\\node_modules\\qat\\dist\\index.js', win32)).toBe(null)
+    expect(ownFile('C:\\app', 'C:\\app\\packages\\ui\\node_modules\\x\\a.js', win32)).toBe(null)
+    expect(ownFile('C:\\app', 'C:\\other\\a.js', win32)).toBe(null)
+  })
+  it('POSIX: unchanged', () => {
+    expect(ownFile('/app', '/app/src/a.qx', posix)).toBe('src/a.qx')
+    expect(ownFile('/app', '/app/node_modules/qat/x.js', posix)).toBe(null)
+    expect(ownFile('/app', '/app2/a.qx', posix)).toBe(null)
+    expect(relativeUnder('/app', '/app', posix)).toBe(null)
+  })
+})
+
+describe('matchesGlob: a file added or removed re-runs the import.meta.glob calls it matches (qat dev)', () => {
+  const globs = [{ patterns: ['./pages/*.qx', '!./pages/_*.qx'] }, { patterns: '/content/**/*.md' }]
+  it('Windows paths (the watcher names files with a backslash)', () => {
+    expect(matchesGlob(globs, 'C:\\app\\src\\main.js', 'C:\\app', 'C:\\app\\src\\pages\\home.qx', win32)).toBe(true)
+    expect(matchesGlob(globs, 'C:\\app\\src\\main.js', 'C:\\app', 'C:\\app\\src\\pages\\_draft.qx', win32)).toBe(false)
+    expect(matchesGlob(globs, 'C:\\app\\src\\main.js', 'C:\\app', 'C:\\app\\content\\blog\\a.md', win32)).toBe(true)
+    expect(matchesGlob(globs, 'C:\\app\\src\\main.js', 'C:\\app', 'C:\\app\\src\\lib\\x.qx', win32)).toBe(false)
+  })
+  it('POSIX paths', () => {
+    expect(matchesGlob(globs, '/app/src/main.js', '/app', '/app/src/pages/home.qx', posix)).toBe(true)
+    expect(matchesGlob(globs, '/app/src/main.js', '/app', '/app/content/blog/a.md', posix)).toBe(true)
+    expect(matchesGlob(globs, '/app/src/main.js', '/app', '/app/src/pages/_draft.qx', posix)).toBe(false)
   })
 })

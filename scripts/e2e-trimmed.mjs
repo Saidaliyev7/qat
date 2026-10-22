@@ -27,7 +27,7 @@ for (const [name, s] of Object.entries(SUITES)) {
   if (only.length && !only.includes(name)) continue
   const dir = join(root, 'examples', name)
   console.log(`\n== ${name}`)
-  const r = spawnSync('npx', ['playwright', 'test', '--reporter=line'], { cwd: dir, stdio: 'inherit', env: { ...process.env, ...s.env } })
+  const r = spawnSync('npx', ['playwright', 'test', '--reporter=line'], { cwd: dir, stdio: 'inherit', env: { ...process.env, ...s.env }, shell: process.platform === 'win32' }) // (npx is a .cmd shim on Windows)
   for (const d of s.dists) {
     const f = join(dir, d, 'core.json')
     const core = existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : null

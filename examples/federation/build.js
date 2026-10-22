@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
 
-const qat = new URL('../../packages/toolchain/bin/qat.js', import.meta.url).pathname
+const qat = join(import.meta.dirname, '../../packages/toolchain/bin/qat.js') // (URL.pathname is /C:/… on Windows)
 // the Angular remote is built by the Angular CLI first; qat federate only writes its qat.json
 execFileSync(process.execPath, [join(import.meta.dirname, 'angular-widgets/node_modules/@angular/cli/bin/ng.js'), 'build'], { cwd: join(import.meta.dirname, 'angular-widgets'), stdio: 'inherit', env: { ...process.env, NG_CLI_ANALYTICS: 'false' } })
 for (const app of ['payments', 'account', 'widgets', 'angular-widgets']) execFileSync(process.execPath, [qat, 'federate', app], { cwd: import.meta.dirname, stdio: 'inherit' })

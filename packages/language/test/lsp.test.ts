@@ -83,7 +83,7 @@ describe.each([
     rmSync(dir, { recursive: true, force: true })
     mkdirSync(dir, { recursive: true })
     for (const [f, src] of Object.entries(files)) writeFileSync(dir + f, src)
-    if (native) mkdirSync(dir + 'node_modules'), symlinkSync(realpathSync(pkg + 'node_modules/typescript-7'), dir + 'node_modules/typescript', 'dir'), writeFileSync(dir + 'package.json', '{ "name": "lsp7", "private": true }\n')
+    if (native) mkdirSync(dir + 'node_modules'), symlinkSync(realpathSync(pkg + 'node_modules/typescript-7'), dir + 'node_modules/typescript', 'junction'), writeFileSync(dir + 'package.json', '{ "name": "lsp7", "private": true }\n')
     proc = spawn(process.execPath, [pkg + 'dist/server.js', '--stdio'], { cwd: dir, stdio: ['pipe', 'pipe', 'inherit'] })
     client = new Client(proc)
     proc.on('exit', (code) => console.error('server exited', code))

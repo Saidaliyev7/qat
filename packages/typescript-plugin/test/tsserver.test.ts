@@ -38,7 +38,7 @@ beforeAll(async () => {
   for (const [f, src] of Object.entries(files)) writeFileSync(dir + f, src)
   // the plugin is found through a probe location, as an editor's typescriptServerPlugins provide
   mkdirSync(dir + 'probe/node_modules/@qat', { recursive: true })
-  symlinkSync(pkg.slice(0, -1), dir + 'probe/node_modules/@qat/typescript-plugin')
+  symlinkSync(pkg.slice(0, -1), dir + 'probe/node_modules/@qat/typescript-plugin', 'junction') // (no symlink privilege needed on Windows)
   const tsserver = createRequire(pkg + 'package.json').resolve('typescript/lib/tsserver.js')
   proc = spawn(process.execPath, [tsserver, '--disableAutomaticTypingAcquisition', '--pluginProbeLocations', dir + 'probe'], { stdio: ['pipe', 'pipe', 'inherit'] })
   let buf = ''

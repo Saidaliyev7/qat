@@ -28,7 +28,7 @@ function copy(name: string) {
   rmSync(to, { recursive: true, force: true })
   mkdirSync(to, { recursive: true })
   for (const e of readdirSync(shop)) if (!['node_modules', 'dist', 'test-results', '.out', 'playwright-report'].includes(e)) cpSync(join(shop, e), join(to, e), { recursive: true })
-  symlinkSync(join(shop, 'node_modules'), join(to, 'node_modules'), 'dir')
+  symlinkSync(join(shop, 'node_modules'), join(to, 'node_modules'), 'junction') // (a junction: no symlink privilege needed on Windows; a symlink elsewhere)
   return to
 }
 const edit = (file: string, from: string, to: string) => {

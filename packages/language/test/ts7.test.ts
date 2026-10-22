@@ -21,7 +21,7 @@ function corpus(dir: string, native: boolean) {
   for (const [name, src] of Object.entries(PASSES)) writeFileSync(dir + 'p-' + slug(name) + '.qx', src)
   if (native) {
     mkdirSync(dir + 'node_modules', { recursive: true })
-    symlinkSync(ts7, dir + 'node_modules/typescript', 'dir')
+    symlinkSync(ts7, dir + 'node_modules/typescript', 'junction')
     writeFileSync(dir + 'package.json', '{ "name": "corpus7", "private": true }\n')
   }
 }

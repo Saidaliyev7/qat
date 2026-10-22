@@ -35,11 +35,21 @@ export function fileOfURL(/** @type {string} */ root, /** @type {string} */ urlP
 }
 
 /**
+ * `file` relative to `root` with `/` separators when it is inside `root` (not `root` itself), else
+ * null. Either separator, and on Windows either case (`c:\app` is `C:\app`: Node, TypeScript and
+ * the bundler do not always agree on the drive letter's case), where `startsWith(root + '/')` missed.
+ */
+export function relativeUnder(/** @type {string} */ root, /** @type {string} */ file, path = nodePath) {
+  if (file.startsWith('\0') || !path.isAbsolute(file)) return null
+  const rel = path.relative(root, file)
+  return rel === '' || /^\.\.([\\/]|$)/.test(rel) || path.isAbsolute(rel) ? null : toURLPath(rel, path)
+}
+
+/**
  * A module id (a plugin's resolved id: `/` or `\` separators, either on Windows) as the URL path
  * the dev server serves it at, when it is a file under `root`; else null.
  */
 export function servedPath(/** @type {string} */ root, /** @type {string} */ id, path = nodePath) {
-  const r = toURLPath(root, path)
-  const i = toURLPath(id, path)
-  return i.startsWith(r + '/') ? i.slice(r.length) : null
+  const rel = relativeUnder(root, id, path)
+  return rel === null ? null : '/' + rel
 }

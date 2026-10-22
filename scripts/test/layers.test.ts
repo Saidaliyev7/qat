@@ -1,8 +1,10 @@
 // The layer-discipline lint rule really rejects upward and third-party imports.
+import { fileURLToPath } from 'node:url'
 import { ESLint } from 'eslint'
 import { describe, expect, it } from 'vitest'
 
-const eslint = new ESLint({ cwd: new URL('../..', import.meta.url).pathname })
+// (fileURLToPath, not URL.pathname: that is /C:/… on Windows)
+const eslint = new ESLint({ cwd: fileURLToPath(new URL('../..', import.meta.url)) })
 async function errors(file: string, code: string) {
   const [r] = await eslint.lintText(code, { filePath: file })
   return r.messages.filter((m) => m.ruleId === 'no-restricted-imports').map((m) => m.message)

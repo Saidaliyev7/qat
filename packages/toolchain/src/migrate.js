@@ -4,7 +4,7 @@
 // Every React construct it meets is counted, so the report gives the automatic coverage.
 // `--audit` classifies the dependencies instead.
 import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { basename, dirname, extname, join, relative, resolve } from 'node:path'
+import { basename, dirname, extname, join, resolve } from 'node:path'
 import { compile, qx2tsx } from '@qat/compiler'
 import { parseSync } from 'oxc-parser'
 import { relativeURL, specifier } from './paths.js'
@@ -1567,13 +1567,13 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
   return {
     to,
     // --keep-unconverted: the files kept as React islands, and the constructs they still hold
-    bridged: bridged.map((b) => ({ file: relative(dir, b.file), react: relative(dir, b.react), constructs: b.constructs })),
+    bridged: bridged.map((b) => ({ file: relativeURL(dir, b.file), react: relativeURL(dir, b.react), constructs: b.constructs })),
     bridgedConstructs: all.filter((/** @type {any} */ c) => c.bridged).length,
     islandPackages: [...islandPackages].sort(),
     tsconfig: tsChanged,
-    tests: tests.map((/** @type {any} */ f) => relative(dir, f)),
+    tests: tests.map((/** @type {any} */ f) => relativeURL(dir, f)),
     unresolved: Object.entries(unresolved).sort((a, b) => b[1] - a[1]),
-    files: results.map((/** @type {any} */ r) => ({ file: relative(dir, r.file), out: r.out && relative(dir, r.out), constructs: r.constructs.length, auto: r.constructs.filter((/** @type {any} */ c) => c.auto).length, todos: r.todos, errors: r.errors ?? [], error: r.error, code: r.code })),
+    files: results.map((/** @type {any} */ r) => ({ file: relativeURL(dir, r.file), out: r.out && relativeURL(dir, r.out), constructs: r.constructs.length, auto: r.constructs.filter((/** @type {any} */ c) => c.auto).length, todos: r.todos, errors: r.errors ?? [], error: r.error, code: r.code })),
     constructs: all.length,
     auto,
     coverage: all.length ? auto / all.length : 1,

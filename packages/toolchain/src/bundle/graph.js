@@ -3,9 +3,19 @@
 // chunk the plan names (`null` leaves a root's own modules with the root).
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
+import * as nodePath from 'node:path'
 import { dirname, join } from 'node:path'
-import { toURLPath } from '../paths.js'
+import { relativeUnder, toURLPath } from '../paths.js'
 import { plan } from './plan.js'
+
+/**
+ * An app's own file (under root, not in a node_modules inside it): its path from root with `/`,
+ * else null. Either separator, and either drive-letter case on Windows (relativeUnder).
+ */
+export const ownFile = (/** @type {string} */ root, /** @type {string} */ file, path = nodePath) => {
+  const rel = relativeUnder(root, file, path)
+  return rel !== null && !/(^|\/)node_modules\//.test(rel) ? rel : null
+}
 
 /** the package a module belongs to (the nearest package.json's name; null for the app's own files) */
 export function packageOf(/** @type {string} */ root) {
@@ -30,7 +40,7 @@ export function packageOf(/** @type {string} */ root) {
     if (id.startsWith('\0') || !/^([a-zA-Z]:)?[\\/]/.test(id)) return null
     const file = toURLPath(id.split('?')[0])
     // (an app's own files under root are not a package, even with a nested package.json)
-    if (!file.includes('/node_modules/') && file.startsWith(rootDir + '/')) return null
+    if (ownFile(root, file) !== null) return null
     return of(dirname(file))
   }
 }
@@ -41,7 +51,6 @@ export function packageOf(/** @type {string} */ root) {
  * packages are on this machine (the output is the same in any directory).
  */
 export function moduleLabel(/** @type {string} */ root) {
-  const r = toURLPath(root)
   /** @type {Map<string, { name: string, dir: string } | null>} */ const byDir = new Map()
   /** @type {(dir: string) => { name: string, dir: string } | null} */
   const pkg = (dir) => {
@@ -61,7 +70,8 @@ export function moduleLabel(/** @type {string} */ root) {
   return (/** @type {string} */ id) => {
     if (id.startsWith('\0')) return id.slice(1)
     const file = toURLPath(id.split('?')[0])
-    if (file.startsWith(r + '/') && !file.slice(r.length).includes('/node_modules/')) return file.slice(r.length + 1)
+    const own = ownFile(root, file)
+    if (own !== null) return own
     const p = pkg(dirname(id.split('?')[0]))
     return p ? `${p.name}/${file.slice(p.dir.length + 1)}` : file.split('/').slice(-2).join('/')
   }

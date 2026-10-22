@@ -12,6 +12,7 @@
 // each literal pattern its exact record, as `routes.d.ts` does for the route table.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
+import * as nodePath from 'node:path'
 
 const QUERIES = new Set(['?raw'])
 const OPTIONS = new Set(['eager', 'import', 'query'])
@@ -196,10 +197,10 @@ export async function expandGlobs(code, file, { root, spec }) {
   return { code: head.length ? head.join('; ') + '; ' + out : out, globs: calls.map((c) => ({ patterns: c.patterns, options: c.options })) }
 }
 
-/** does a file (added or removed) match one of a module's glob calls? */
-export function matchesGlob(/** @type {{ patterns: string | string[] }[]} */ globs, /** @type {string} */ importer, /** @type {string} */ root, /** @type {string} */ changed) {
+/** does a file (added or removed) match one of a module's glob calls? (`path`: the `node:path` flavour, win32 in tests) */
+export function matchesGlob(/** @type {{ patterns: string | string[] }[]} */ globs, /** @type {string} */ importer, /** @type {string} */ root, /** @type {string} */ changed, path = nodePath) {
   const f = posix(changed)
-  const abs = (/** @type {string} */ p) => posix(p.startsWith('/') ? join(root, p) : resolve(dirname(importer), p))
+  const abs = (/** @type {string} */ p) => posix(p.startsWith('/') ? path.join(root, p) : path.resolve(path.dirname(importer), p))
   return globs.some((g) => {
     const list = Array.isArray(g.patterns) ? g.patterns : [g.patterns]
     return list.some((p) => !p.startsWith('!') && globRegExp(abs(p)).test(f)) && !list.some((p) => p.startsWith('!') && globRegExp(abs(p.slice(1))).test(f))

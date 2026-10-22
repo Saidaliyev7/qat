@@ -3,6 +3,7 @@
 import { existsSync, readdirSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 // more endpoints, one file per task family: api/routes/*.mjs export `handle(req, url, body, send, store)`
 // (returns true when it answered; `store` is an object kept per server, reset by /api/reset)
@@ -81,4 +82,4 @@ export function startAPI(port = 0) {
   return new Promise((ok) => server.listen(port, () => ok({ port: server.address().port, close: () => new Promise((r) => server.close(r)) })))
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) startAPI(Number(process.argv[2] ?? 4900)).then((s) => console.log(`api on http://localhost:${s.port}`))
+if (import.meta.url === pathToFileURL(process.argv[1]).href) startAPI(Number(process.argv[2] ?? 4900)).then((s) => console.log(`api on http://localhost:${s.port}`))

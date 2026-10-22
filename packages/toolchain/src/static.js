@@ -15,6 +15,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { stamp } from '@qat/schemas'
+import { relativeURL } from './paths.js'
 import { PAGE, writePage } from './server-build.js'
 
 /**
@@ -96,7 +97,8 @@ export async function prerender(o) {
       writePage(serverDir, path, html)
       if (!meta.pages.includes(path)) meta.pages.push(path)
     }
-    pages.push({ path, file: file.slice(outDir.length + 1), status: 200 })
+    // (static.json names files with `/`: `blog/a/index.html`, not `blog\a\index.html` on Windows)
+    pages.push({ path, file: relativeURL(outDir, file), status: 200 })
   }
   if (isStatic) {
     if (notFound) writeFileSync(join(outDir, '404.html'), notFound), pages.push({ path: '*', file: '404.html', status: 404 })

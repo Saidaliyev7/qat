@@ -17,6 +17,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, extname, join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { renderPage } from './markdown.js'
 
 const here = import.meta.dirname
@@ -127,7 +128,7 @@ export function Orders({ userId }) {
 
 async function samples() {
   const { compile } = await import('@qat/compiler')
-  const { auditImports, convert, importsOf } = await import(join(pkgDir('@qat/toolchain'), 'src/migrate.js'))
+  const { auditImports, convert, importsOf } = await import(pathToFileURL(join(pkgDir('@qat/toolchain'), 'src/migrate.js')).href) // (a URL: import() of C:\… fails on Windows)
   const qx = compile(QX_SAMPLE, { filename: 'playground.qx' })
   const file = 'Orders.jsx'
   return {

@@ -1,0 +1,25 @@
+# Every text file is checked out with LF on every platform, Windows included (CI also sets
+# core.autocrlf false there). The compiler's output is compared byte for byte with committed
+# samples, inline snapshots hold multi-line output, and the build is deterministic: a CRLF
+# checkout would fail them for line endings alone.
+* text=auto eol=lf
+
+# the goldens, named explicitly (compared byte for byte)
+packages/compiler/test/__samples__/** text eol=lf
+**/__snapshots__/** text eol=lf
+*.snap text eol=lf
+
+# binaries are never converted
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.avif binary
+*.ico binary
+*.wasm binary
+*.woff binary
+*.woff2 binary
+*.vsix binary
+*.gz binary
+*.br binary
