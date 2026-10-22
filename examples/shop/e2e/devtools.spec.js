@@ -159,5 +159,6 @@ test('Routes: the route table from the graph, each route’s chunks with sizes, 
   await expect(routes.locator('tr[data-row="/done"]')).toContainText('client')
   const budget = main.locator('[data-table="budget"]')
   await expect(budget.locator('tr[data-row="/products/:id"]')).toContainText(/\d+\.\d kB/)
-  await expect(main).toContainText('from dev production view')
+  // (qat budget's table when the toolchain has it, D204; the production view's numbers otherwise)
+  await expect(main).toContainText(/from (qat budget|dev production view)/)
 })
