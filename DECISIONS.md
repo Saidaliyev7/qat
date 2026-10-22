@@ -2321,3 +2321,35 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **Open (owner):**
     - an opt-in Cloudflare variant with `nodejs_compat` for no-JS forms;
     - `ssr: 'fragment'` on edge (fetch only; untested there).
+- **D193 — Incremental compress under 0.5 s (A1), by a different remedy than prescribed.**
+  - **Measured on the scale app** (median of 5, same session):
+
+    | build | before | after | gate |
+    |---|---|---|---|
+    | one-file | 0.76 s | **0.41 s** | ≤ 0.5 s ✔ (all three edits) |
+    | no change | 0.68 s | 0.39 s | |
+    | clean | 3.22 s | **3.00 s** | ≤ 3.17 s + 5 % ✔ |
+
+    Invalidation is unchanged (0.11–0.12 %).
+  - **Why the prescribed remedy was not built:**
+    - Profiling showed Rolldown's link/render/minify of all 1,106 chunks was about 0.10 s. The
+      rest was our JavaScript: hook calls across the boundary, reading 1,313 sources, serializing
+      a 14.7 MB cache twice, re-planning on any size change, and quadratic post-processing.
+    - Linking only the changed chunk cannot be byte-exact: Rolldown names a chunk's exports after
+      all its importers. Linking page p1's subgraph alone gives `qat.js` 23 exports instead of 28,
+      under other names.
+    - Reusing unchanged chunks' bytes from the previous build is safe and stays.
+  - **What was built (algorithm only):**
+    - unchanged sources known by stat + digest and not read (re-read within 2 s of a change);
+    - Rolldown hook filters; facts read in the load hook; sizes found by compile key;
+    - the chunk plan reused within its size margin (203 B here); the trim decision remembered;
+    - the cache split into 16 files, written only when added to (format 5);
+    - linear post-processing: bit-set preload closures, memoized route unions, HEAD from `.git`,
+      one stat per file.
+  - **Rolldown's `experimental.incrementalBuild`** (1.2.14) is in-memory and watch-only, and
+    slower in one process (173–230 ms vs 106–117 ms), so it was rejected.
+  - **Guarantee:** after an edit to a leaf, a shared component or a store, the incremental output
+    is byte-identical to a clean build (shop test; `compress.mjs --only identity` over 2,218 files
+    on the scale app).
+  - **Remaining in 0.41 s:** Rolldown scan + render ~0.17 s, cache read ~0.03 s, the edited
+    compile ~0.02 s, Rolldown import ~0.02 s.
