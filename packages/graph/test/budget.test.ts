@@ -104,7 +104,7 @@ describe('missing field data is — and never fails', () => {
     expect(t.field).toBe('missing')
     expect(t.routes.every((r) => r.field.LCP === null && r.field.INP === null && r.field.CLS === null && r.field.samples === 0)).toBe(true)
     expect(t.failed).toEqual([])
-    expect(budgetText(t)).toMatch(/field: no data \(no --endpoint\): p75 columns are —/)
+    expect(budgetText(t)).toMatch(/field: no data \(no endpoint: --endpoint or package\.json#qat\.vitals\): p75 columns are —/)
     expect(budgetText({ ...t, source: 'https://x.example/vitals' })).toMatch(/no data from https:\/\/x\.example\/vitals/)
   })
   it('a route nobody visited, a metric no browser reported', () => {

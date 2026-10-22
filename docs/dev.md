@@ -118,7 +118,7 @@ panel opens, never before — and the page's dev hooks:
 | Stores | each store's state; the action log; time travel over it; edit a value (a snapshot patch); load a snapshot |
 | Loads | the `load` cache by key: age, pending, stale, subscribers |
 | Federation | the remotes, the versions they share, the import map's scopes, which shell routes import each remote (graph edges) |
-| Routes | each route's chunks and sizes (the production view in dev, `graph.json` and `report.json` after a build) and the budget table |
+| Routes | each route's chunks and sizes (the production view in dev, `graph.json` and `report.json` after a build) and the budget table: `qat budget`'s, after a `qat compress`, with the field p75s from `package.json#qat.vitals` ([vitals.md](vitals.md#where-qat-budget-and-the-devtools-read-it-packagejsonqatvitals)) |
 
 When a component's unmounts leave more resources open each time — three times in a row — the
 console says so:

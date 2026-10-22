@@ -58,5 +58,6 @@ examples/ssr/.out
 .qat
 examples/devtools-cases/.out
 examples/devtools-cases/dist
+examples/devtools-cases/e2e/.vitals.ndjson
 examples/devtools-cases/test-results
 examples/devtools-cases/src/routes.d.ts

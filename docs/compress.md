@@ -424,6 +424,11 @@ field: 412 visits in the last 28 days from vitals.ndjson
   a JSON array; `?since=<ms>` is added) — the endpoint in [vitals.md](vitals.md#an-endpoint-in-node)
   does — or a local file of them (`vitals.ndjson`). `--window` takes `28d` (the default), `12h`,
   `2w` or milliseconds.
+- **Without the flags**, the endpoint and window are `package.json#qat.vitals = { endpoint, window }`
+  ([vitals.md](vitals.md#where-qat-budget-and-the-devtools-read-it-packagejsonqatvitals)): a path
+  such as `/vitals` (read from `qat.site`'s origin), a file, or a URL on the site's origin. Another
+  origin is the warning `QX-VITALS-FOREIGN-ENDPOINT` and is not read. `qat dev --devtools` reads
+  the same key for the Routes tab.
 - **target** defaults to the "good" thresholds (LCP 2.5 s, INP 200 ms, CLS 0.1);
   `--target LCP=2000,INP=150` changes any of them.
 - **Missing field data is `—` and never fails**: no `--endpoint`, an endpoint that cannot be read
@@ -449,6 +454,20 @@ and CORS headers (a federation remote's files load from other origins).
 `qat federate` is `qat compress` for an app with `qat.federate.js`: exposes as entries, the shared
 packages built once, and `qat.json` — see [federation](federation.md).
 
+## Settings in `package.json#qat`
+
+There is no config file. Behaviour lives in code (`router`, `page`, `load`, `federate`), one-off
+choices are flags, and the few project settings are keys of `package.json#qat`:
+
+| key | what | read by |
+|---|---|---|
+| `adapter` | `"node"` (default), `"edge"` or `"static"`: the deploy target ([server.md](server.md)) | `compress` |
+| `base` | the subdirectory the app is served from (`"/shop/"`); `--base` wins | `compress` |
+| `plugins` | Vite and Rollup plugins: a package or `./path`, with its options ([dev.md](dev.md)) | `dev`, `compress` |
+| `lint` | rule levels (`{ "a11y-name": "off" }`) | `check`, `dev`, the editor |
+| `site` | the site's URL (`"https://shop.example/"`): `sitemap.xml`, and the app's own origin; `--site` wins | `compress --static`, `budget`, `check` |
+| `vitals` | `{ endpoint, window }`: where the field vitals rows are ([vitals.md](vitals.md#where-qat-budget-and-the-devtools-read-it-packagejsonqatvitals)); the app's own server only (`QX-VITALS-FOREIGN-ENDPOINT`); `--endpoint`/`--window` win | `budget`, `dev --devtools`, `check` |
+
 ## Machine-readable files
 
 Every JSON file and `--json` output Qat writes starts with its schema and version:
@@ -464,7 +483,7 @@ Every JSON file and `--json` output Qat writes starts with its schema and versio
 | `dist/report.json`, `dist/proof.json` | `qat compress` | `report`, `proof` |
 | `dist/server/routes.json`, `dist/server/cache.json` | `qat compress` (server routes) | `routes`, `cache` |
 | `dist/static.json` | `qat compress --static` | `static` |
-| `dist/graph.json`, `dist/graph/**/*.json`, `.qat/graph.json` | `qat compress`, `qat dev` ([graph.md](graph.md)) | `graph` |
+| `dist/graph.json`, `dist/graph/**/*.json`, `.qat/graph.json` | `qat compress`, `qat dev` ([graph.md](graph.md)) | `graph` (v2: the slices' index maps chunk → part) |
 | `GET /__qat/fragment` | a federation remote's server | `fragment` |
 | `qat check --json`, `check --unused --json`, `explain --json`, `env --json` | the CLI | `check`, `unused`, `explain`, `variables` |
 | `qat migrate --config … --json` | the CLI | `migrate-config` |

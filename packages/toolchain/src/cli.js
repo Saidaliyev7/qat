@@ -102,7 +102,9 @@ const USAGE = `usage: qat <command>
          [--fail-on build|field|both] [--json] [--out dist]
           per route, the build (initial JS from dist/graph.json and report.json, its page budget)
           beside the field (p75 LCP, INP, CLS of the @qat/vitals rows in the window); missing
-          field data is — and never fails; --fail-on: exit 1 when a route is over
+          field data is — and never fails; --fail-on: exit 1 when a route is over. The endpoint
+          and window default to package.json#qat.vitals = { endpoint, window } (the flags win);
+          it must be the app's own (a path, a file or the site's origin): QX-VITALS-FOREIGN-ENDPOINT
   mcp     an MCP server on stdio for agents: check, compile, explain, migrate --audit, docs search
   env [dir] [--mode development] [--build] [--show] [--json]
           every variable, its value (secrets masked unless --show) and the file it came from
@@ -453,6 +455,9 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, 
   // a federation shell: what its remotes expect from it
   const { checkFederationEnv } = await import('./federation.js')
   diagnostics = [...diagnostics, ...(await checkFederationEnv(dir))]
+  // package.json#qat.vitals: the endpoint is the app's own (QX-VITALS-FOREIGN-ENDPOINT, D207)
+  const { checkVitals } = await import('./budget.js')
+  diagnostics = [...diagnostics, .../** @type {any[]} */ (checkVitals(dir))]
   if (json) console.log(JSON.stringify(legacy ? diagnostics.map(toJSON) : stamp('check', diagnostics.map(toJSON)), null, 2))
   else {
     for (const d of diagnostics) console.log(`${d.file}:${d.line}:${d.col} ${d.severity} ${d.code} ${d.message}${d.fix ? `\n  fix: ${d.fix.message}` : ''}`)
