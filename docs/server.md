@@ -113,6 +113,7 @@ the client build's own hashed entry ([workers](compress.md#workers)).
 |---|---|
 | `node` (default) | `dist/server/entry.mjs` (`node` it; `PORT=3000`) |
 | `edge` | `dist/_worker.js` (Cloudflare), `dist/server/fetch.mjs` (`{ fetch }`) |
+| `edge-cloudflare` | the same two files, plus forms without JavaScript; the Worker needs `nodejs_compat` ([edge](#edge)) |
 | `static` | files only, `dist/<path>/index.html` |
 
 Each fills `#qat-env` ([dev](dev.md#env)): node from `process.env`, edge from `env`, static from
@@ -127,23 +128,42 @@ too), with its resume state. A route with params is rendered per entry of
 
 ### Edge
 
-**Edge: client-rendered forms, federation resolved on the client.** Per-request context on the
-server uses `AsyncLocalStorage` (`node:async_hooks`), and the edge build imports no Node API, so
-two server features stay on the node adapter:
+There are two edge targets, built the same way. They differ in one import: `edge-cloudflare` adds
+progressive forms, whose per-request context is `AsyncLocalStorage` (`node:async_hooks`).
 
-- **Progressive forms:** on edge a form is rendered as the browser renders it, with no
-  `method`/`action`/`name` from the server. It works once the page resumes; a POST without
-  JavaScript is not answered.
-- **Federation SSR:** a `remote(…, { ssr })` mount is not rendered on the server. The browser
-  resolves the remote, as for a mount without `ssr`. (`ssr: 'import'` also loads the remote's
-  server module from a string, which Workers do not allow.)
+| on the server | `node` | `edge` | `edge-cloudflare` |
+|---|---|---|---|
+| server, static and island routes, streaming, resume | yes | yes | yes |
+| progressive forms: a POST without JavaScript (422 / 303 / 403) | yes | no: the browser's form (`QX-EDGE-NO-ALS`) | yes |
+| federation `remote(…, { ssr: 'fragment' })` | yes | yes | yes |
+| federation `remote(…, { ssr: 'import' })` | yes | no: the browser's (`QX-EDGE-NO-EVAL`) | no: the browser's (`QX-EDGE-NO-EVAL`) |
+| Node APIs in the build | all | none | `node:async_hooks` only |
 
-`qat preview --target edge` serves the edge build (`dist/server/fetch.mjs`, with `dist/` as its
-`ASSETS`) and names the routes this affects:
+All of this is tested in workerd, Cloudflare's runtime (`examples/workerd`): the form suite runs
+on the `edge-cloudflare` build, and a shell built for each target renders a remote by fragment.
+
+- **`edge`** imports no Node API, so it runs on any runtime with `fetch`. On it a form is rendered
+  as the browser renders it, with no `method`/`action`/`name` from the server. It works once the
+  page resumes; a POST without JavaScript is not answered.
+- **`edge-cloudflare`** answers forms posted without JavaScript, as the node adapter does. Its
+  Worker needs the `nodejs_compat` compatibility flag. Qat writes no platform config, so set it in
+  your own wrangler file (`compatibility_flags = ["nodejs_compat"]`); `qat compress` prints this
+  line. Without the flag, the Worker does not start: `No such module "node:async_hooks"`.
+- **`ssr: 'fragment'`** needs only `fetch`, so both targets render it. The worker asks the remote's
+  own server (`/__qat/fragment`) within the timeout. A late remote leaves its marker, and the
+  browser renders it.
+- **`ssr: 'import'`** runs the remote's server entry, loaded from a string
+  (`import('data:…')`). Workers refuse that under every flag, so both edge builds mount such a
+  remote as if it had no `ssr`: the worker sends the shell, and the browser renders the remote.
+  Use `'fragment'` on edge.
+
+`qat preview --target edge` serves either edge build (`dist/server/fetch.mjs`, with `dist/` as its
+`ASSETS`) and names the routes it leaves to the browser, one note per cause:
 
 ```
-[qat] QX-EDGE-NO-ALS (info) the edge build has no AsyncLocalStorage (node:async_hooks), so this route works as in the browser on edge: /apply (a form: rendered in the browser; a POST without JavaScript is not answered). Where a route must work without JavaScript, deploy with the node adapter (docs/server.md#edge)
+[qat] QX-EDGE-NO-ALS (info) the edge build has no AsyncLocalStorage (node:async_hooks), so this route works as in the browser on edge: /apply (a form: rendered in the browser; a POST without JavaScript is not answered). Where a route must work without JavaScript, deploy with the edge-cloudflare adapter (nodejs_compat) or the node adapter (docs/server.md#edge)
+[qat] QX-EDGE-NO-EVAL (info) Workers refuse code loaded from a string (import('data:…'), new Function), so ssr: 'import' cannot run a remote's server entry on edge, and this route works as without ssr: /pay/** (remote payments: resolved in the browser). Use ssr: 'fragment' (the remote's own server renders it) or the node adapter (docs/server.md#edge)
 ```
 
 Deploy an app whose forms must work without JavaScript (public-sector forms, [form](form.md))
-with the node adapter.
+with `edge-cloudflare` or the node adapter.
