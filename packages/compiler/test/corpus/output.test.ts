@@ -201,6 +201,22 @@ describe('output contract', () => {
     expect(out).toContain("const _p$1 = 'mine'")
     expect(out).toMatch(/insert as _insert\$\d/)
   })
+  it('dev and recording builds: an `await` carries its event, `hot.w(hot.k(), await x)`; a plain build keeps it as written', () => {
+    const src = `export default function A() {
+  let n = state(0)
+  let u = load(async () => { const r = await fetch('/x'); n = 2; return r })
+  const save = async () => { await fetch('/y'); n = n + 1; return (await (await fetch('/q')).json()).v }
+  return <button on:click={async () => { await save(); n = 5 }}>{n}</button>
+}`
+    const rec = compile(src, { filename: '/app/src/a.qx', record: 'src/a.qx' }).code
+    expect(rec).toContain(`const r = hot.w(hot.k(), await fetch('/x')); n.set(2)`)
+    expect(rec).toContain(`hot.w(hot.k(), await fetch('/y')); n.set(n() + 1); return (hot.w(hot.k(), await (hot.w(hot.k(), await fetch('/q'))).json())).v`)
+    expect(rec).toContain(`async () => { hot.w(hot.k(), await save()); n.set(5) }`)
+    expect(compile(src, { filename: '/app/src/a.qx', hmr: true }).code).toContain(`hot.w(hot.k(), await save())`)
+    const plain = compile(src, { filename: '/app/src/a.qx' }).code
+    expect(plain).not.toContain('hot.')
+    expect(plain).toContain(`await (await fetch('/q')).json()`)
+  })
 })
 
 // ------------------------------------------------------------------ D2: entry points only through syntax

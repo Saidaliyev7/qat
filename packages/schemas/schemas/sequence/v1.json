@@ -34,7 +34,7 @@
           "outcome": { "enum": ["ok", "error", "abort"] },
           "writes": {
             "type": "array",
-            "items": { "type": "object", "required": ["signal"], "properties": { "signal": { "type": "string" }, "handler": { "type": "string", "description": "the handler that wrote it, when not the step's" } } }
+            "items": { "type": "object", "required": ["signal"], "properties": { "signal": { "type": "string" }, "handler": { "type": "string", "description": "the handler that wrote it, when not the step's" }, "async": { "const": true, "description": "written after an `await` (or by a load's response) that the step's event started" } } }
           },
           "error": { "type": "string" }
         }

@@ -504,6 +504,17 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
   walk(ctx.program, (n) => {
     if (n.type === 'AwaitExpression' && components.has(enclosingFn(n)!)) ctx.error('QX-ASYNC-SETUP', n)
   })
+  // dev and recording builds (§6.3): an `await` carries the event that started it, so the action
+  // log attributes what its continuation writes — `hot.w(hot.k(), await x)` (the attribution is
+  // taken before it suspends and made current again when it resumes; elsewhere `await x` as it is)
+  if (ctx.instrumented)
+    walk(ctx.program, (n) => {
+      if (n.type !== 'AwaitExpression') return
+      const f = enclosingFn(n)
+      if (!f || components.has(f)) return
+      const hot = ctx.hot()
+      p.replace(n, (pr) => [gen(`${hot}.w(${hot}.k(), await `, n.start), ...pr.print(n.argument), gen(')', n.end)])
+    })
 
   // ---------------------------------------------------------------- reactive regions (B1)
   const regions: [number, number][] = []

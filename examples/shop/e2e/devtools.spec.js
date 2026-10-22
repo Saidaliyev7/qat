@@ -162,3 +162,47 @@ test('Routes: the route table from the graph, each route’s chunks with sizes, 
   // (qat budget's table when the toolchain has it, D204; the production view's numbers otherwise)
   await expect(main).toContainText(/from (qat budget|dev production view)/)
 })
+
+// D208 draft, under `qat dev`: the dev client's hot.k / hot.w / hot.l / hot.rl reach @qat/devtools
+test('the action log: what the checkout writes after `await api.order(…)` is under the submit', async ({ page }) => {
+  await page.goto('/products/1')
+  await expect(page.locator('.detail h1')).toHaveText('Kettle')
+  await page.getByRole('button', { name: 'Add to cart' }).click()
+  await expect(page.locator('.cart-link')).toHaveText('Cart (1)')
+  await page.locator('.cart-link').click()
+  await page.getByRole('link', { name: 'Checkout' }).click()
+  await page.locator('input[name="email"]').fill('ada@example.com')
+  await page.locator('input[name="name"]').fill('Ada')
+  await page.locator('input[name="zip"]').fill('12345')
+  await page.getByRole('button', { name: 'Place order' }).click()
+  await expect(page).toHaveURL(/\/done$/)
+  // (`qat dev --devtools`: the drawer holds `__qat_devtools`; the package is `__qat_devtools_api`)
+  const log = await page.evaluate(() => globalThis.__qat_devtools_api.actions())
+  const submit = log.find((e) => e.from === 'submit')
+  const cleared = log.filter((e) => e.signal === 'src/stores/cart.js#cart.items').at(-1)
+  expect(cleared).toMatchObject({ value: [], from: 'submit', seq: submit.seq, async: true })
+})
+
+test('route loads in the snapshot by route id; restore answers them without a request', async ({ page }) => {
+  await page.goto('/products/1')
+  await expect(page.locator('.category')).toHaveText('Kitchen')
+  const snap = await page.evaluate(() => globalThis.__qat_devtools_api.snapshot())
+  expect(snap.routeLoads.map((l) => [l.id, l.params])).toEqual(
+    expect.arrayContaining([
+      ['src/routes.js#/products/:id', { id: '1' }],
+      ['src/routes.js#layout:/products', { id: '1' }],
+    ]),
+  )
+  await page.locator('a[href="/products"]').first().click()
+  await expect(page).toHaveURL(/\/products$/)
+  await expect(page.getByText('Teapot')).toBeVisible()
+  // (the pointer off the links: a link that comes under it is prefetched, a request of its own)
+  await page.mouse.move(1270, 710)
+  // (what the page requests from here on)
+  await page.evaluate(() => (globalThis.__api.calls.length = 0))
+  await page.evaluate((s) => globalThis.__qat_devtools_api.restore(s), snap)
+  await expect(page).toHaveURL(/\/products\/1$/)
+  await expect(page.locator('.detail h1')).toHaveText('Kettle')
+  await expect(page.locator('.category')).toHaveText('Kitchen')
+  expect(await page.evaluate(() => globalThis.__api.calls)).toEqual([])
+})

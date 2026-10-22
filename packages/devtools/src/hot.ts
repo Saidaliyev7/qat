@@ -6,7 +6,7 @@
  * the file's graph path instead of its URL, so the action log and `snapshot()` name everything by
  * program-graph id in production too. Nothing is swapped: a component is called as it is.
  */
-import { type InstanceRef, dom, handler, register, useRouter } from './index'
+import { type Act, type InstanceRef, active, dom, handler, loadFn, register, resume, routeLoad, useRouter } from './index'
 
 /** the component whose setup is running (what its state, loads and forms belong to) */
 let current: InstanceRef | null = null
@@ -57,12 +57,20 @@ export const hot = {
     register('store', `${file}#${name}`, s, current, def)
     return s
   },
-  /** a component's load: `hot.l("user", createLoad, fn, options)` */
+  /** a component's load: `hot.l("user", createLoad, fn, options)` (its function answers a restore, and carries its event) */
   l(name: string, create: (fn: any, o?: any) => any, fn: any, options?: any): any {
-    const l = create(fn, options)
+    const w = typeof fn === 'function' ? loadFn(fn) : null
+    const l = create(w ? w.fn : fn, options)
+    w?.own(l)
     if (current) register('load', `${current.id}.${name}`, l, current, options ?? {})
     return l
   },
+  /** a route's load in routes.js: `load: hot.rl(file, "/products/:id", fn)` */
+  rl: <F>(file: string, id: string, fn: F): F => routeLoad(`${file}#${id}`, fn),
+  /** before an `await`: the attribution it carries — `await x` is `hot.w(hot.k(), await x)` */
+  k: (): Act | null => active(),
+  /** after an `await`: its continuation runs in the attribution it carried */
+  w: <T>(a: Act | null, v: T): T => resume(a, v) as T,
   /** a component's form (or another named value): `hot.n("f", "form", form(…))` */
   n<T>(name: string, kind: 'form', v: T): T {
     if (current) register(kind, `${current.id}.${name}`, v, current)

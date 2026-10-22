@@ -2,11 +2,12 @@
 // @qat/devtools (Phase 8 §6.3, B2/B3): the registry the compiler's hooks fill (here called by hand,
 // as compiled output calls them), snapshot / patch / restore, redaction, the action log's bounds
 // and replay's pause on the first onError. The shop's round trip is packages/toolchain/test/devtools-shop.test.ts.
-import { component, on, render, signal } from 'qat'
+import { component, effect, on, render, signal } from 'qat'
+import { createLoad } from '@qat/load'
 import { store } from '@qat/store'
 import { validate } from '@qat/schemas'
 import { describe, expect, it } from 'vitest'
-import { actions, configure, lastWriter, onAction, patch, report, restore, snapshot } from '../src/index'
+import { type Entry, actions, configure, lastWriter, onAction, patch, report, restore, routeLoad, snapshot } from '../src/index'
 import { hot } from '../src/hot'
 import { replay } from '../src/replay'
 
@@ -191,6 +192,266 @@ describe('the action log', () => {
     expect(last).toMatchObject({ kind: 'event', event: 'click', target: 'button.rep', handler: 'src/rep.qx#Rep.on:click<button>', writes: [{ signal: 'src/rep.js#rep', value: 1 }] })
     expect(r.sequence!.expect['src/rep.js#rep']).toBe(1)
     b.remove()
+  })
+})
+
+/** a promise and its resolve, released by hand */
+function gate<T = void>() {
+  let open!: (v: T) => void
+  const p = new Promise<T>((r) => (open = r))
+  return Object.assign(p, { open })
+}
+const entriesOf = (id: string): Entry[] => actions().filter((e) => e.signal === id)
+
+describe('writes after an await (D208 draft)', () => {
+  // (what `await x` compiles to in dev and recording builds: `hot.w(hot.k(), await x)`)
+  it('click → await → write: the write is logged under that click', async () => {
+    const before = hot.signal('src/aw.js', 'before', signal, 0)
+    const after = hot.signal('src/aw.js', 'after', signal, 0)
+    const g = gate()
+    const b = button(
+      'src/aw.qx',
+      'Aw.on:click<button>',
+      async () => {
+        before.set(1)
+        hot.w(hot.k(), await g)
+        after.set(1)
+      },
+      'aw',
+    )
+    b.click()
+    // (the event's task is over: a plain write now would be nobody's)
+    await tick(5)
+    g.open()
+    await tick()
+    const [sync] = entriesOf('src/aw.js#before')
+    const [late] = entriesOf('src/aw.js#after')
+    expect(late).toMatchObject({ handler: 'src/aw.qx#Aw.on:click<button>', from: 'click', target: 'button.aw', seq: sync.seq, async: true })
+    expect(late.after).toBeGreaterThanOrEqual(4)
+    expect(sync.async).toBeUndefined()
+    // (once the continuation's microtask is over, a write is nobody's again)
+    const n = actions().length
+    after.set(2)
+    expect(actions().length).toBe(n)
+    // the sequence: one step for the click, its late write marked
+    const r = report()
+    const step = r.sequence!.steps.find((s) => s.target === 'button.aw')!
+    expect(step.writes).toEqual([
+      { signal: 'src/aw.js#before', value: 1 },
+      { signal: 'src/aw.js#after', value: 1, async: true },
+    ])
+    expect(validate(r.sequence)).toEqual([])
+    b.remove()
+  })
+
+  it('two overlapping clicks on the same handler (and owner): each continuation writes under its own click', async () => {
+    const started = hot.signal('src/ov.js', 'started', signal, 0)
+    const done = hot.signal('src/ov.js', 'done', signal, 0)
+    const gates = [gate(), gate()]
+    let i = 0
+    const b = button(
+      'src/ov.qx',
+      'Ov.on:click<button>',
+      async () => {
+        const k = i++
+        started.set(k + 1)
+        hot.w(hot.k(), await gates[k])
+        done.set((k + 1) * 10)
+        // (a second await in the same continuation keeps the same click)
+        hot.w(hot.k(), await tick())
+        done.set((k + 1) * 100)
+      },
+      'ov',
+    )
+    b.click()
+    await tick(2)
+    // the second starts before the first's continuation; the second resumes first
+    b.click()
+    await tick(2)
+    gates[1].open()
+    await tick()
+    gates[0].open()
+    await tick(5)
+    const seqOf = (v: number) => entriesOf('src/ov.js#started').find((e) => e.value === v)!.seq
+    expect(seqOf(1)).not.toBe(seqOf(2))
+    const done1 = entriesOf('src/ov.js#done')
+    // (the second click's continuation wrote first)
+    expect(done1[0]).toMatchObject({ value: 20, seq: seqOf(2) })
+    expect(Object.fromEntries(done1.map((e) => [e.value, e.seq]))).toEqual({ 10: seqOf(1), 100: seqOf(1), 20: seqOf(2), 200: seqOf(2) })
+    // in the sequence, the clicks stay in their order, each with its own late writes
+    const steps = report().sequence!.steps.filter((s) => s.handler === 'src/ov.qx#Ov.on:click<button>')
+    expect(steps.map((s) => s.writes!.map((w) => w.value))).toEqual([
+      [1, 10, 100],
+      [2, 20, 200],
+    ])
+    b.remove()
+  })
+
+  it('two continuations resumed in the same microtask checkpoint: each its own click', async () => {
+    const v = hot.signal('src/same.js', 'v', signal, '')
+    const gs = [gate(), gate()]
+    let i = 0
+    const b = button(
+      'src/same.qx',
+      'Same.on:click<button>',
+      async () => {
+        const k = i++
+        hot.w(hot.k(), await gs[k])
+        v.set('click ' + (k + 1))
+      },
+      'same',
+    )
+    b.click()
+    b.click()
+    await tick(2)
+    gs[1].open()
+    gs[0].open()
+    await tick()
+    const es = entriesOf('src/same.js#v')
+    expect(es.map((e) => e.value)).toEqual(['click 2', 'click 1'])
+    expect(es[1].seq + 1).toBe(es[0].seq)
+    b.remove()
+  })
+
+  it('the same through a load started by a click: what its response writes is logged under the click', async () => {
+    const api = { calls: 0, gates: [] as ReturnType<typeof gate<{ name: string }>>[] }
+    let setId!: (v: number) => void
+    const Profile = hot.c('src/profile.qx', 'Profile', () => {
+      const id = hot.s('id', 'number', () => signal(1))
+      const name = hot.s('name', 'string', () => signal(''))
+      // (a keyless load: it refetches when `id` changes)
+      const user = hot.l('user', createLoad, () => {
+        id()
+        api.calls++
+        const g = gate<{ name: string }>()
+        api.gates.push(g)
+        return g
+      })
+      // what reacts to the response writes the component's state
+      effect(() => {
+        const d = user.data()
+        if (d) name.set(d.name)
+      })
+      setId = id.set
+      return document.createTextNode('')
+    })
+    const dispose = render(() => component(Profile, {}), document.body)
+    await tick()
+    api.gates[0].open({ name: 'first' })
+    await tick()
+    // (the first response was no event's)
+    expect(entriesOf('src/profile.qx#Profile.name')).toEqual([])
+    const b = button('src/profile.qx', 'Profile.on:click<button>', () => setId(2), 'next')
+    b.click()
+    expect(api.calls).toBe(2)
+    await tick(5)
+    api.gates[1].open({ name: 'second' })
+    await tick()
+    const [idWrite] = entriesOf('src/profile.qx#Profile.id')
+    const [nameWrite] = entriesOf('src/profile.qx#Profile.name')
+    expect(nameWrite).toMatchObject({ value: 'second', handler: 'src/profile.qx#Profile.on:click<button>', from: 'click', target: 'button.next', seq: idWrite.seq, async: true })
+    b.remove()
+    dispose()
+  })
+
+  it("a continuation of nothing is nobody's, and an attribution ends after its window", async () => {
+    const x = hot.signal('src/win.js', 'x', signal, 0)
+    // (an await no event started, resumed while an event is being handled: not that event's)
+    const g0 = gate()
+    ;(async () => {
+      hot.w(hot.k(), await g0)
+      x.set(1)
+    })()
+    const b0 = button('src/win.qx', 'Win.on:click<button>', () => g0.open(), 'win0')
+    b0.click()
+    await tick()
+    expect(x()).toBe(1)
+    expect(entriesOf('src/win.js#x')).toEqual([])
+    configure({ async: 20 })
+    const g = gate()
+    const b = button(
+      'src/win.qx',
+      'Win.on:click<button>#2',
+      async () => {
+        hot.w(hot.k(), await g)
+        x.set(2)
+      },
+      'win',
+    )
+    b.click()
+    await tick(40)
+    g.open()
+    await tick()
+    expect(x()).toBe(2)
+    expect(entriesOf('src/win.js#x')).toEqual([])
+    configure({ async: 30_000 })
+    b0.remove()
+    b.remove()
+  })
+})
+
+describe('route loads and keyless loads in the snapshot (D208 draft)', () => {
+  it("a keyless load is its instance's, by graph id; restore answers it without a request", async () => {
+    let calls = 0
+    const Card = hot.c('src/card.qx', 'Card', () => {
+      const info = hot.l('info', createLoad, async () => (calls++, { title: 'live ' + calls }))
+      const t = document.createElement('b')
+      t.className = 'card'
+      effect(() => void (t.textContent = info.data()?.title ?? '…'))
+      return t
+    })
+    let dispose = render(() => component(Card, {}), document.body)
+    await tick()
+    expect(calls).toBe(1)
+    const s = snapshot()
+    expect(validate(s)).toEqual([])
+    const inst = s.instances.find((i) => i.component === 'src/card.qx#Card')!
+    expect(inst.loads).toEqual({ 'src/card.qx#Card.info': { data: { title: 'live 1' }, time: expect.any(Number) } })
+    dispose()
+    // a fresh instance, created while the restore is pending: the snapshot's data, no request
+    const done = restore({ ...s, instances: [{ ...inst, loads: { 'src/card.qx#Card.info': { data: { title: 'from the snapshot' }, time: 1 } } }], router: null })
+    dispose = render(() => component(Card, {}), document.body)
+    await done
+    expect(calls).toBe(1)
+    expect(document.querySelector('.card')!.textContent).toBe('from the snapshot')
+    // (after the restore, the load requests as usual)
+    dispose()
+    dispose = render(() => component(Card, {}), document.body)
+    await tick()
+    expect(calls).toBe(2)
+    dispose()
+  })
+
+  it('a route load: recorded by route id, params and query; restore answers it without a request', async () => {
+    let calls = 0
+    const load = routeLoad('src/routes.js#/products/:id', async ({ params }: any) => (calls++, { product: params.id }))
+    const args = (id: string, q = '') => ({ params: { id }, query: new URLSearchParams(q), signal: new AbortController().signal, parent: async () => undefined })
+    expect(await load(args('1'))).toEqual({ product: '1' })
+    expect(await load(args('2', 'tab=reviews'))).toEqual({ product: '2' })
+    await tick()
+    const s = snapshot()
+    expect(validate(s)).toEqual([])
+    expect(s.routeLoads).toEqual(
+      expect.arrayContaining([
+        { id: 'src/routes.js#/products/:id', params: { id: '1' }, query: '', data: { product: '1' }, time: expect.any(Number) },
+        { id: 'src/routes.js#/products/:id', params: { id: '2' }, query: '?tab=reviews', data: { product: '2' }, time: expect.any(Number) },
+      ]),
+    )
+    const edited = { ...s, routeLoads: s.routeLoads!.map((l) => ({ ...l, data: { product: 'restored ' + l.params.id } })), router: null }
+    const done = restore(edited)
+    expect(await load(args('1'))).toEqual({ product: 'restored 1' })
+    expect(await load(args('2', 'tab=reviews'))).toEqual({ product: 'restored 2' })
+    // (other params, or another query: a request)
+    expect(await load(args('3'))).toEqual({ product: '3' })
+    expect(await load(args('2'))).toEqual({ product: '2' })
+    expect(calls).toBe(4)
+    await done
+    expect(await load(args('1'))).toEqual({ product: '1' })
+    expect(calls).toBe(5)
+    // redaction applies by the route's id
+    const r = report({ redact: ['src/routes.js#/products/:id'] })
+    expect(r.routeLoads ?? []).toEqual([])
+    expect(r.redacted).toContain('src/routes.js#/products/:id')
   })
 })
 
