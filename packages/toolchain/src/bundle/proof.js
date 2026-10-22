@@ -17,8 +17,8 @@
 // same proof.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { basename, dirname, join, relative, sep } from 'node:path'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { basename, dirname, join, resolve } from 'node:path'
 import { createRequire } from 'node:module'
 import { stamp } from '@qat/schemas'
 import { VERSION } from '../version.js'
@@ -30,14 +30,14 @@ const digest = (/** @type {Buffer} */ b) => 'sha256-' + createHash('sha256').upd
 /** every file under dir (relative, `/`), sorted, but proof.json at the top */
 function listFiles(/** @type {string} */ dir) {
   /** @type {string[]} */ const out = []
-  const walk = (/** @type {string} */ d) => {
+  // (`at`: the folder's path in dir, built as it walks: no path.relative per file)
+  const walk = (/** @type {string} */ d, /** @type {string} */ at) => {
     for (const e of readdirSync(d, { withFileTypes: true })) {
-      const p = join(d, e.name)
-      if (e.isDirectory()) walk(p)
-      else out.push(relative(dir, p).split(sep).join('/'))
+      if (e.isDirectory()) walk(join(d, e.name), at + e.name + '/')
+      else out.push(at + e.name)
     }
   }
-  walk(dir)
+  walk(dir, '')
   return out.filter((f) => f !== 'proof.json').sort()
 }
 
@@ -47,6 +47,48 @@ function lockfile(/** @type {string} */ root) {
     for (const f of LOCKFILES) if (existsSync(join(d, f))) return { file: f, sha256: createHash('sha256').update(readFileSync(join(d, f))).digest('hex') }
     if (dirname(d) === d) return null
   }
+}
+
+/**
+ * HEAD's commit read from the repository's files (.git, a worktree's gitdir, loose refs,
+ * packed-refs): what `git rev-parse HEAD` prints, without starting a process (about 20 ms of a
+ * one-file build). Anything it does not know (GIT_DIR, reftable, a ref it cannot find) is left to git.
+ * @returns {string | null | undefined} undefined: ask git
+ */
+function headOf(/** @type {string} */ root) {
+  if (process.env.GIT_DIR || process.env.GIT_WORK_TREE || process.env.GIT_COMMON_DIR) return undefined
+  try {
+    let d = root
+    while (!existsSync(join(d, '.git'))) {
+      if (dirname(d) === d) return undefined
+      d = dirname(d)
+    }
+    const dot = join(d, '.git')
+    let gitdir = dot
+    if (!statSync(dot).isDirectory()) {
+      const m = /^gitdir: (.+)$/m.exec(readFileSync(dot, 'utf8'))
+      if (!m) return undefined
+      gitdir = resolve(d, m[1].trim())
+    }
+    const common = existsSync(join(gitdir, 'commondir')) ? resolve(gitdir, readFileSync(join(gitdir, 'commondir'), 'utf8').trim()) : gitdir
+    if (existsSync(join(common, 'reftable'))) return undefined
+    const SHA = /^[0-9a-f]{40}([0-9a-f]{24})?$/
+    let head = readFileSync(join(gitdir, 'HEAD'), 'utf8').trim()
+    for (let hops = 0; hops < 5; hops++) {
+      if (SHA.test(head)) return head
+      const ref = /^ref: (refs\/\S+)$/.exec(head)?.[1]
+      if (!ref) return undefined
+      const loose = [join(gitdir, ref), join(common, ref)].find((f) => existsSync(f))
+      if (loose) {
+        head = readFileSync(loose, 'utf8').trim()
+        continue
+      }
+      const packed = existsSync(join(common, 'packed-refs')) ? readFileSync(join(common, 'packed-refs'), 'utf8') : ''
+      for (const line of packed.split('\n')) if (line.endsWith(' ' + ref) && SHA.test(line.slice(0, line.indexOf(' ')))) return line.slice(0, line.indexOf(' '))
+      return undefined
+    }
+  } catch {}
+  return undefined
 }
 
 function git(/** @type {string} */ root, /** @type {string[]} */ args) {
@@ -77,7 +119,8 @@ export function makeProof(outDir, { root, sign: key = null, known, digests }) {
     files[f] = (named && known?.get(named)) || digest(readFileSync(join(outDir, f)))
     if (named) known?.set(named, files[f])
   }
-  const commit = git(root, ['rev-parse', 'HEAD'])
+  const head = headOf(root)
+  const commit = head === undefined ? git(root, ['rev-parse', 'HEAD']) : head
   let compiler = null
   try {
     const main = createRequire(import.meta.url).resolve('@qat/compiler')

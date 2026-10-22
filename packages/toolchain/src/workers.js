@@ -77,21 +77,25 @@ export function workerPlugin({ root, outDir, build }) {
   return {
     plugin: {
       name: 'qat:worker',
-      async transform(/** @type {string} */ code, /** @type {string} */ id) {
-        if (!code.includes('Worker') || !code.includes('import.meta.url') || id.startsWith('\0')) return null
-        const file = id.split('?')[0]
-        const found = [...code.matchAll(WORKER)]
-        if (!found.length) return null
-        const urls = await Promise.all(
-          found.map(async ([, , , spec, opts]) => {
-            const target = spec.startsWith('/') ? join(root, spec) : resolve(dirname(file), spec.split('?')[0])
-            if (!existsSync(target)) throw new Error(`${relative(root, file)}: new Worker(new URL('${spec}', import.meta.url)): ${relative(root, target)} does not exist`)
-            return (await one(target, isModuleWorker(opts) ? 'esm' : 'iife')).url
-          }),
-        )
-        let k = 0
-        // (the chunk is in assets/ too: a URL next to it)
-        return { code: code.replace(WORKER, (m, kind, q, spec, opts = '') => `new ${kind}(new URL(${JSON.stringify('./' + basename(urls[k++]))}, import.meta.url)${opts}`), map: null }
+      transform: {
+        // (filtered in Rolldown: only modules that mention a worker reach the hook)
+        filter: { code: 'Worker' },
+        async handler(/** @type {string} */ code, /** @type {string} */ id) {
+          if (!code.includes('Worker') || !code.includes('import.meta.url') || id.startsWith('\0')) return null
+          const file = id.split('?')[0]
+          const found = [...code.matchAll(WORKER)]
+          if (!found.length) return null
+          const urls = await Promise.all(
+            found.map(async ([, , , spec, opts]) => {
+              const target = spec.startsWith('/') ? join(root, spec) : resolve(dirname(file), spec.split('?')[0])
+              if (!existsSync(target)) throw new Error(`${relative(root, file)}: new Worker(new URL('${spec}', import.meta.url)): ${relative(root, target)} does not exist`)
+              return (await one(target, isModuleWorker(opts) ? 'esm' : 'iife')).url
+            }),
+          )
+          let k = 0
+          // (the chunk is in assets/ too: a URL next to it)
+          return { code: code.replace(WORKER, (m, kind, q, spec, opts = '') => `new ${kind}(new URL(${JSON.stringify('./' + basename(urls[k++]))}, import.meta.url)${opts}`), map: null }
+        },
       },
     },
     /** the workers built, for manifest.json and csp.json */

@@ -25,13 +25,19 @@ export const MODES = ['client', 'server', 'static', 'island']
 /** a prerendered page's file in dist/, by its URL path ('/' and '/shop/' are an index.html) */
 export const PAGE = (/** @type {string} */ p) => 'server/pages' + (p.endsWith('/') ? p + 'index' : p) + '.html'
 
-/** the route tables of an app (the routes.js convention), as compileRoutes reads them */
-export async function routeTablesOf(/** @type {string} */ root) {
+/**
+ * the route tables of an app (the routes.js convention), as compileRoutes reads them
+ * @param {string} root
+ * @param {{ routesOf?: (file: string, source: string) => any[] }} [options] `routesOf`: the
+ *   compile, when the caller remembers it (compress: its incremental cache)
+ */
+export async function routeTablesOf(root, { routesOf } = {}) {
   const { compileRoutes } = await import('@qat/compiler')
+  const read = routesOf ?? ((/** @type {string} */ file, /** @type {string} */ source) => compileRoutes(source, { filename: file }).routes)
   return ['src/routes.js', 'src/routes.ts', 'routes.js']
     .map((f) => join(root, f))
     .filter(existsSync)
-    .map((file) => ({ file, routes: compileRoutes(readFileSync(file, 'utf8'), { filename: file }).routes }))
+    .map((file) => ({ file, routes: read(file, readFileSync(file, 'utf8')) }))
 }
 
 /** the default mode (QAT_MODE, for tests and trials; else 'client') */
@@ -40,10 +46,12 @@ export const defaultMode = () => (MODES.includes(String(process.env.QAT_MODE)) ?
 /**
  * Does any route of the app render on the server? `'later'` when a page also resumes in parts
  * (`resume: [...]`, or island mode): its components then come through @qat/resume/later.
+ * @param {string} root
+ * @param {{ routesOf?: (file: string, source: string) => any[] }} [options] (routeTablesOf's)
  * @returns {Promise<false | true | 'later'>}
  */
-export async function needsServer(/** @type {string} */ root) {
-  const routes = (await routeTablesOf(root)).flatMap((t) => t.routes)
+export async function needsServer(root, options) {
+  const routes = (await routeTablesOf(root, options)).flatMap((t) => t.routes)
   const mode = (/** @type {any} */ r) => r.mode ?? defaultMode()
   if (!routes.some((r) => mode(r) !== 'client') && defaultMode() === 'client') return false
   return routes.some((r) => mode(r) === 'island' || (r.resume && mode(r) !== 'client')) || defaultMode() === 'island' ? 'later' : true

@@ -338,8 +338,10 @@ export function trimPlugins(cat, root, compiled = new Map()) {
     names,
     resolve: {
       name: 'qat:units',
-      resolveId(/** @type {string} */ id) {
-        return isQat(id) ? (cat.exports[id] ?? null) : null
+      // (filtered in Rolldown: the hook is called for `qat` and `qat/…` only, not every import)
+      resolveId: {
+        filter: { id: /^qat(\/|$)/ },
+        handler: (/** @type {string} */ id) => (isQat(id) ? (cat.exports[id] ?? null) : null),
       },
     },
     scan: {

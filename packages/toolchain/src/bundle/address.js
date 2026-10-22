@@ -33,6 +33,95 @@ export function plain(/** @type {any[]} */ output) {
   )
 }
 
+const MAP_COMMENT = /\/\/# sourceMappingURL=[^\n]*\n?$/
+/** the code without its trailing source map comment (the regex, on the last line only: not a scan of the whole chunk) */
+const withoutMapComment = (/** @type {string} */ code) => {
+  const end = code.endsWith('\n') ? code.length - 1 : code.length
+  const start = code.lastIndexOf('\n', end - 1) + 1
+  if (!start) return code.replace(MAP_COMMENT, '')
+  const last = code.slice(start)
+  const kept = last.replace(MAP_COMMENT, '')
+  return kept === last ? code : code.slice(0, start) + kept
+}
+
+/**
+ * Each chunk's static closure (itself and what it imports, transitively) as a bit set over the
+ * names in sorted order: strongly connected parts once (Tarjan), each the union of what it imports.
+ * A route table's thousand dynamic imports then read their sets in name order with no sort.
+ * @param {{ fileName: string, imports: string[] }[]} chunks
+ */
+function closuresOf(chunks) {
+  const byName = new Map(chunks.map((c) => [c.fileName, c]))
+  const names = [...new Set([...byName.keys(), ...chunks.flatMap((c) => c.imports)])].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+  const index = new Map(names.map((f, i) => [f, i]))
+  const n = names.length
+  const W = (n + 31) >>> 5
+  const succ = names.map((f) => (byName.get(f)?.imports ?? []).map((i) => /** @type {number} */ (index.get(i))))
+  /** @type {(Uint32Array | undefined)[]} */ const bits = new Array(n)
+  // (Tarjan, iterative: a part is finished after every part it reaches)
+  const idx = new Int32Array(n).fill(-1)
+  const low = new Int32Array(n)
+  const on = new Uint8Array(n)
+  /** @type {number[]} */ const stack = []
+  let counter = 0
+  for (let s = 0; s < n; s++) {
+    if (idx[s] >= 0) continue
+    /** @type {[number, number][]} */ const work = [[s, 0]]
+    while (work.length) {
+      const frame = work[work.length - 1]
+      const v = frame[0]
+      if (frame[1] === 0 && idx[v] < 0) (idx[v] = low[v] = counter++), stack.push(v), (on[v] = 1)
+      if (frame[1] < succ[v].length) {
+        const w = succ[v][frame[1]++]
+        if (idx[w] < 0) work.push([w, 0])
+        else if (on[w]) low[v] = Math.min(low[v], idx[w])
+        continue
+      }
+      work.pop()
+      if (work.length) {
+        const p = work[work.length - 1][0]
+        low[p] = Math.min(low[p], low[v])
+      }
+      if (low[v] !== idx[v]) continue
+      /** @type {number[]} */ const part = []
+      let w
+      do {
+        w = /** @type {number} */ (stack.pop())
+        on[w] = 0
+        part.push(w)
+      } while (w !== v)
+      const b = new Uint32Array(W)
+      for (const x of part) b[x >>> 5] |= 1 << (x & 31)
+      for (const x of part)
+        for (const y of succ[x]) {
+          const o = bits[y]
+          if (o && o !== b) for (let k = 0; k < W; k++) b[k] |= o[k]
+        }
+      for (const x of part) bits[x] = b
+    }
+  }
+  const of = (/** @type {string} */ f) => /** @type {Uint32Array} */ (bits[/** @type {number} */ (index.get(f))])
+  return {
+    of,
+    /** `file`'s closure without what `loaded` holds: `file` first, then the rest by name */
+    missing(/** @type {string} */ file, /** @type {Uint32Array} */ loaded) {
+      const self = /** @type {number} */ (index.get(file))
+      const b = of(file)
+      const out = loaded[self >>> 5] & (1 << (self & 31)) ? [] : [file]
+      for (let k = 0; k < W; k++) {
+        let word = b[k] & ~loaded[k]
+        while (word) {
+          const bit = 31 - Math.clz32(word & -word)
+          word &= word - 1
+          const i = (k << 5) | bit
+          if (i !== self) out.push(names[i])
+        }
+      }
+      return out
+    },
+  }
+}
+
 const DYNAMIC = /\bimport\((["'`])\.\/([^"'`$\\]+?\.js)\1\)/g
 const hash8 = (/** @type {string | Uint8Array} */ s) => createHash('sha256').update(s).digest('base64url').slice(0, 8)
 
@@ -45,27 +134,13 @@ const hash8 = (/** @type {string | Uint8Array} */ s) => createHash('sha256').upd
 export function address(output, { base = '/assets/' } = {}) {
   const chunks = output.filter((o) => o.type === 'chunk')
   const byName = new Map(chunks.map((c) => [c.fileName, c]))
-  /** @type {Map<string, Set<string>>} */ const closures = new Map()
-  const closure = (/** @type {string} */ f) => {
-    let s = closures.get(f)
-    if (s) return s
-    s = new Set()
-    const stack = [f]
-    while (stack.length) {
-      const x = /** @type {string} */ (stack.pop())
-      if (s.has(x)) continue
-      s.add(x)
-      for (const i of byName.get(x)?.imports ?? []) stack.push(i)
-    }
-    closures.set(f, s)
-    return s
-  }
   const maps = new Map(output.filter((o) => o.type === 'asset' && o.fileName.endsWith('.js.map')).map((o) => [o.fileName.slice(0, -4), o]))
 
   // 1. dynamic imports preload what they will need (names are still the stable ones)
+  const closures = chunks.some((c) => c.dynamicImports.length) ? closuresOf(chunks) : null
   for (const c of chunks) {
-    if (!c.dynamicImports.length) continue
-    const loaded = closure(c.fileName)
+    if (!c.dynamicImports.length || !closures) continue
+    const loaded = closures.of(c.fileName)
     /** @type {[number, number][]} insertions: [offset in the old code, length added] */
     const edits = []
     let added = 0
@@ -73,7 +148,8 @@ export function address(output, { base = '/assets/' } = {}) {
     const old = c.code
     const code = old.replace(DYNAMIC, (/** @type {string} */ m, /** @type {string} */ q, /** @type {string} */ file, /** @type {number} */ at) => {
       if (!byName.has(file)) return m
-      const set = [...closure(file)].filter((f) => !loaded.has(f)).sort((a, b) => (a === file ? -1 : b === file ? 1 : a < b ? -1 : 1))
+      // (the target first, then what it needs that this chunk has not loaded, by name)
+      const set = closures.missing(file, loaded)
       const ix = set.map((f) => table.get(f) ?? (table.set(f, table.size), table.size - 1))
       const before = `__qatP([${ix.join(',')}],()=>`
       edits.push([at, before.length], [at + m.length, 1])
@@ -93,7 +169,7 @@ export function address(output, { base = '/assets/' } = {}) {
   /** @type {Map<string, string>} */ const renamed = new Map()
   for (const c of chunks) {
     const stable = c.fileName
-    const hashed = stable.replace(/\.js$/, '') + '-' + hash8(c.code.replace(/\/\/# sourceMappingURL=[^\n]*\n?$/, '')) + '.js'
+    const hashed = stable.replace(/\.js$/, '') + '-' + hash8(withoutMapComment(c.code)) + '.js'
     renamed.set(stable, hashed)
     imports[base + stable] = base + hashed
   }

@@ -14,33 +14,36 @@ export function outputs(/** @type {string} */ outDir, { clean = false } = {}) {
   const since = Date.now()
   /** @type {Set<string>} */ const kept = new Set()
   /** @type {Set<string>} folders made */ const dirs = new Set()
-  const rel = (/** @type {string} */ f) => relative(outDir, f).split(sep).join('/')
+  // (a path under outDir: sliced, not path.relative, which a thousand files feel)
+  const prefix = outDir.endsWith(sep) ? outDir : outDir + sep
+  const rel = (/** @type {string} */ f) => (f.startsWith(prefix) ? (sep === '/' ? f.slice(prefix.length) : f.slice(prefix.length).split(sep).join('/')) : relative(outDir, f).split(sep).join('/'))
+  /** is `data` at `file` already? (one stat; a content-addressed name with the same size is the same file) */
+  const same = (/** @type {string} */ file, /** @type {string | Uint8Array} */ data) => {
+    const st = statSync(file, { throwIfNoEntry: false })
+    if (!st?.isFile()) return false
+    const size = typeof data === 'string' ? Buffer.byteLength(data) : data.byteLength
+    return st.size === size && (HASHED.test(file) || readFileSync(file).equals(Buffer.from(data)))
+  }
   return {
     since,
     kept,
     root: outDir,
+    rel,
     /** the same, without waiting (writes run in parallel) */
     async writeAsync(/** @type {string} */ file, /** @type {string | Uint8Array} */ data) {
-      const buf = Buffer.from(data)
-      if (existsSync(file)) {
-        const st = statSync(file)
-        if (st.isFile() && st.size === buf.length && (HASHED.test(file) || readFileSync(file).equals(buf))) return kept.add(rel(file)), false
-      }
+      if (same(file, data)) return kept.add(rel(file)), false
       const d = dirname(file)
       if (!dirs.has(d)) mkdirSync(d, { recursive: true }), dirs.add(d)
       kept.add(rel(file))
-      await writeFile(file, buf)
+      await writeFile(file, data)
       return true
     },
     /** write `data` to `file` unless the same bytes are there */
     write(/** @type {string} */ file, /** @type {string | Uint8Array} */ data) {
-      const buf = typeof data === 'string' ? Buffer.from(data) : Buffer.from(data)
-      if (existsSync(file)) {
-        const st = statSync(file)
-        if (st.isFile() && st.size === buf.length && (HASHED.test(file) || readFileSync(file).equals(buf))) return kept.add(rel(file)), false
-      }
-      mkdirSync(dirname(file), { recursive: true })
-      writeFileSync(file, buf)
+      if (same(file, data)) return kept.add(rel(file)), false
+      const d = dirname(file)
+      if (!dirs.has(d)) mkdirSync(d, { recursive: true }), dirs.add(d)
+      writeFileSync(file, data)
       kept.add(rel(file))
       return true
     },
@@ -52,16 +55,16 @@ export function outputs(/** @type {string} */ outDir, { clean = false } = {}) {
     prune(/** @type {string} */ under = outDir) {
       if (!existsSync(under)) return 0
       let n = 0
-      const walk = (/** @type {string} */ d) => {
+      const walk = (/** @type {string} */ d, /** @type {string} */ at) => {
         for (const e of readdirSync(d, { withFileTypes: true })) {
           const p = join(d, e.name)
           if (e.isDirectory()) {
-            walk(p)
+            walk(p, at + e.name + '/')
             if (!readdirSync(p).length) rmSync(p, { recursive: true, force: true })
-          } else if (!kept.has(rel(p)) && statSync(p).mtimeMs < since) unlinkSync(p), n++
+          } else if (!kept.has(at + e.name) && statSync(p).mtimeMs < since) unlinkSync(p), n++
         }
       }
-      walk(under)
+      walk(under, under === outDir ? '' : rel(under) + '/')
       return n
     },
   }
@@ -69,14 +72,23 @@ export function outputs(/** @type {string} */ outDir, { clean = false } = {}) {
 
 /**
  * Rolldown's output (chunks and emitted assets) into `dir`, the writes in parallel; each file's
- * sha256 is kept for proof.json (`digests`, by path in dist).
+ * sha256 is kept for proof.json (`digests`, by path in dist). `known`: digests remembered across
+ * builds, for content-addressed files (by name, size and tail: the tail holds a source map's
+ * comment, which the name's hash leaves out)
  */
-export async function writeBundle(/** @type {ReturnType<typeof outputs>} */ out, /** @type {string} */ dir, /** @type {any[]} */ output, /** @type {Map<string, string>} */ digests = new Map()) {
+export async function writeBundle(/** @type {ReturnType<typeof outputs>} */ out, /** @type {string} */ dir, /** @type {any[]} */ output, /** @type {Map<string, string>} */ digests = new Map(), /** @type {{ get(k: string): any, set(k: string, v: any): any } | undefined} */ known = undefined) {
   const pending = []
   for (const o of output) {
     const data = o.type === 'chunk' ? o.code : o.source
     const file = join(dir, o.fileName)
-    digests.set(relative(out.root, file).split(sep).join('/'), 'sha256-' + createHash('sha256').update(data).digest('base64'))
+    const path = out.rel(file)
+    const memo = known && typeof data === 'string' && HASHED.test(path) ? `digest:${path}:${Buffer.byteLength(data)}:${data.slice(-120)}` : null
+    let d = memo ? known?.get(memo) : undefined
+    if (!d) {
+      d = 'sha256-' + createHash('sha256').update(data).digest('base64')
+      if (memo) known?.set(memo, d)
+    }
+    digests.set(path, d)
     pending.push(out.writeAsync(file, data))
   }
   return (await Promise.all(pending)).filter(Boolean).length

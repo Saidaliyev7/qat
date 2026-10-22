@@ -98,10 +98,11 @@ export function sizer(/** @type {Map<string, number>} */ cache = new Map()) {
 /**
  * The plugin that reads the graph when Rolldown's build phase ends and makes the plan, and the
  * code-splitting option that applies it. `state.plan` and `state.modules` are set for the caller.
- * @param {{ root: string, sizes?: Map<string, number>, small?: number, label?: (id: string) => string, cache?: { key: (...p: any[]) => string, get: (k: string) => any, set: (k: string, v: any) => void } }} o
- *   `cache`: the incremental cache (a graph seen before gets its plan back)
+ * @param {{ root: string, sizes?: Map<string, number>, small?: number, label?: (id: string) => string, cache?: { key: (...p: any[]) => string, get: (k: string) => any, set: (k: string, v: any) => void }, codeKeyOf?: (id: string) => string | undefined }} o
+ *   `cache`: the incremental cache (a graph seen before gets its plan back); `codeKeyOf`: what
+ *   identifies a module's code, when the caller knows it (its size is then found without the code)
  */
-export function chunking({ root, sizes = new Map(), small, label, cache }) {
+export function chunking({ root, sizes = new Map(), small, label, cache, codeKeyOf }) {
   const pkgOf = packageOf(root)
   const size = sizer(sizes)
   /** @type {{ plan: import('./plan.js').Plan | null, modules: import('./plan.js').PlanModule[] }} */
@@ -113,11 +114,23 @@ export function chunking({ root, sizes = new Map(), small, label, cache }) {
       if (error) return
       /** @type {import('./plan.js').PlanModule[]} */ const modules = []
       const infos = [...this.getModuleIds()].sort().map((id) => /** @type {[string, any]} */ ([id, this.getModuleInfo(id)])).filter(([id, info]) => info && !info.isExternal && !id.startsWith('\0'))
-      const sizes = await Promise.all(infos.map(([id, info]) => (info.code == null ? 0 : size(id, info.code))))
+      const known = /** @type {any} */ (sizes)
+      const measured = await Promise.all(
+        infos.map(async ([id, info]) => {
+          const key = codeKeyOf?.(id)
+          const hit = key ? known.get('code:' + key) : undefined
+          if (hit !== undefined) return hit
+          const code = info.code
+          if (code == null) return 0
+          const n = await size(id, code)
+          if (key) known.set('code:' + key, n)
+          return n
+        }),
+      )
       for (const [i, [id, info]] of infos.entries()) {
         modules.push({
           id,
-          size: sizes[i],
+          size: measured[i],
           imports: info.importedIds.filter((/** @type {string} */ i) => !i.startsWith('\0')),
           dynamicImports: info.dynamicallyImportedIds.filter((/** @type {string} */ i) => !i.startsWith('\0')),
           entry: info.isEntry,
@@ -126,12 +139,13 @@ export function chunking({ root, sizes = new Map(), small, label, cache }) {
         })
       }
       state.modules = modules
-      // (the same graph as last time: the same plan, from the cache)
-      const key = cache?.key('plan', small ?? null, modules)
-      const hit = key ? cache?.get(key) : null
+      // (the same graph as last time, its sizes within the plan's margin: the same plan, from the cache)
+      const key = cache?.key('plan', small ?? null, modules.map((m) => ({ ...m, size: 0 })))
+      const stored = key ? cache?.get(key) : null
+      const hit = stored ? reuse(stored, modules) : null
       const made = hit ? { ...hit, nameOf: (/** @type {string} */ id) => hit.units[hit.placement.get(id)?.unit]?.name ?? null } : plan(modules, { small, label })
       state.plan = made
-      if (key && !hit) cache?.set(key, { units: made.units, placement: made.placement, sets: new Map() })
+      if (key && !hit) cache?.set(key, { units: made.units, placement: made.placement, sets: new Map(), sizes: modules.map((m) => m.size), margin: made.margin })
     },
   }
   const codeSplitting = {
@@ -139,6 +153,23 @@ export function chunking({ root, sizes = new Map(), small, label, cache }) {
     groups: [{ name: (/** @type {string} */ id) => state.plan?.nameOf(id) ?? null }],
   }
   return { state, plugin, codeSplitting }
+}
+
+/**
+ * A stored plan for these modules (the same graph), if their sizes moved by no more than its margin
+ * in all: every decision of plan.js comes out the same, so it is that plan with the units' sizes
+ * summed again. Null: plan again.
+ * @param {any} stored
+ * @param {import('./plan.js').PlanModule[]} modules
+ */
+function reuse(stored, modules) {
+  if (!Array.isArray(stored.sizes) || stored.sizes.length !== modules.length || typeof stored.margin !== 'number') return null
+  let moved = 0
+  for (let i = 0; i < modules.length; i++) moved += Math.abs(modules[i].size - stored.sizes[i])
+  if (moved > stored.margin) return null
+  if (!moved) return stored
+  const size = new Map(modules.map((m) => [m.id, m.size]))
+  return { ...stored, units: stored.units.map((/** @type {any} */ u) => ({ ...u, size: u.modules.reduce((/** @type {number} */ n, /** @type {string} */ id) => n + (size.get(id) ?? 0), 0) })), margin: stored.margin - moved }
 }
 
 /**
