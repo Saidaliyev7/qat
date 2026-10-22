@@ -476,6 +476,9 @@ importers:
       '@qat/compiler':
         specifier: workspace:*
         version: link:../../packages/compiler
+      '@qat/devtools':
+        specifier: workspace:*
+        version: link:../../packages/devtools
       '@qat/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain
@@ -635,6 +638,21 @@ importers:
       '@qat/toolchain':
         specifier: workspace:*
         version: link:../toolchain
+
+  packages/devtools:
+    devDependencies:
+      '@qat/load':
+        specifier: workspace:*
+        version: link:../load
+      '@qat/schemas':
+        specifier: workspace:*
+        version: link:../schemas
+      '@qat/store':
+        specifier: workspace:*
+        version: link:../store
+      qat:
+        specifier: workspace:*
+        version: link:../qat
 
   packages/eslint-plugin:
     dependencies:
