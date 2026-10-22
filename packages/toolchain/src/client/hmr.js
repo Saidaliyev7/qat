@@ -48,8 +48,13 @@ const tell = (/** @type {string} */ method, /** @type {any[]} */ ...args) => {
 /** the dev client's instance as @qat/devtools names it: its graph id and the URL it was created at */
 const instRef = (/** @type {any} */ inst) => inst && { ref: inst, id: graphId(`${inst.rec.file}#${inst.rec.name}`), at: inst.at }
 /** a file's key: `<remote>:` (a federation remote's file, by its origin) + its path */
-const base = (/** @type {string} */ url) => {
+const base = (/** @type {string} */ url) => bases.get(url) ?? fileKey(url)
+/** this origin's files' keys, by URL: taken once (every registration of a file asks for it) */
+const bases = new Map()
+const fileKey = (/** @type {string} */ url) => {
   const u = new URL(url, location.href)
+  // (a remote's key waits for its federation entry, so it is not kept)
+  if (u.origin === location.origin) return bases.set(url, u.pathname).get(url)
   const remote = Object.values(G.__qat_federation ?? {}).find((/** @type {any} */ r) => new URL(r.url).origin === u.origin && u.origin !== location.origin)
   return (remote ? remote.name + ':' : '') + u.pathname
 }
