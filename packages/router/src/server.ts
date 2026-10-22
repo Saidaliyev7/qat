@@ -183,13 +183,16 @@ export async function resolve(routes: Router, url: URL, signal: AbortSignal = ne
       const routesList = r._r!
       const k = d._k
       const mod = await k()
-      routesList.splice(routesList.indexOf(m!), 1, ...flatten((d._k = mod.default as Table), prefix, chain))
+      const added = flatten((d._k = mod.default as Table), prefix, chain)
+      routesList.splice(routesList.indexOf(m!), 1, ...added)
       try {
         return await resolve(routes, url, signal, missing)
       } finally {
         // (a stand-in for this request only, `{ default, once: true }`: a federation remote that
-        // could not be loaded is tried again on the next request)
-        if ((mod as any).once) (d._k = k), (r._r = undefined)
+        // could not be loaded is tried again on the next request. Only its own entries are put
+        // back: re-flattening the whole table would flatten again the remotes already expanded
+        // in place, under their `/**` prefix, an invalid pattern)
+        if ((mod as any).once) (d._k = k), routesList.splice(added.length ? routesList.indexOf(added[0]) : routesList.length, added.length, m!)
       }
     }
     const mods = Promise.all(chain.map((d) => modOf(d._c as Loader)))
