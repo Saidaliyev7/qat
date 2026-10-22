@@ -6,7 +6,9 @@
  * reports each path once: to `onWarn`, else as one line on stderr. `qat compress`'s server entry
  * wraps its handler with it, so `qat preview`, `node dist/server/entry.mjs` and the prerender of
  * static pages report it. Streamed data (`stream: 'deferred'` loads still pending when the page is
- * sent) is not a seed: it arrives after the page, and resume does not wait for it.
+ * sent) is not a seed: it arrives after the page, and resume does not wait for it. A load that is
+ * already resolved when the page renders is seeded, not streamed, whatever its `stream` (D187): its
+ * value is in the markup. When a load is among the largest parts, the message says so.
  */
 
 /** above this, a page's seeds are reported (bytes of JSON) */
@@ -26,6 +28,9 @@ export interface SeedWarning {
   top: { what: string; size: number }[]
   message: string
 }
+
+/** the documented limit, added when a load is among the largest parts (D187) */
+export const LIMIT = ". A load that is already resolved at render time is seeded, not streamed, even with `stream: 'deferred'`: only data still pending when the page is written streams (a database or network call, not a value in memory)"
 
 const kb = (n: number) => (n / 1000).toFixed(n < 1e4 ? 1 : 0) + ' kB'
 const bytes = (s: string) => new TextEncoder().encode(s).length
@@ -47,6 +52,7 @@ export function seedWarning(route: string, state: string, max = SEED_MAX): SeedW
     .sort((a, b) => b.size - a.size)
     .slice(0, 3)
   const parts = top.map((t) => `${t.what} ${kb(t.size)}`).join(', ') || 'the state'
+  const hint = top.some((t) => t.what.startsWith('load')) ? LIMIT : ''
   return {
     $schema: 'https://qat.dev/schemas/server-warning.v1.json',
     version: 1,
@@ -56,7 +62,7 @@ export function seedWarning(route: string, state: string, max = SEED_MAX): SeedW
     size,
     max,
     top,
-    message: `the route \`${route}\` sends ${kb(size)} of seeds for resume (more than ${kb(max)}): ${parts}. Stream what is not needed first (\`stream: 'deferred'\`), send less (chunk or page the data), or leave per-user data to the browser (\`cache: 'user'\`)`,
+    message: `the route \`${route}\` sends ${kb(size)} of seeds for resume (more than ${kb(max)}): ${parts}. Stream what is not needed first (\`stream: 'deferred'\`), send less (chunk or page the data), or leave per-user data to the browser (\`cache: 'user'\`)${hint}`,
   }
 }
 

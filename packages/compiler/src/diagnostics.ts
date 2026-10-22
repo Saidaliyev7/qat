@@ -133,7 +133,7 @@ export const DIAGNOSTICS: Record<string, [Severity, string]> = {
   'QX-SEO-CLIENT-ONLY': ['warning', '{what} on the {mode} route `{route}`: crawlers that do not run JavaScript see {seen} instead. {remedy}'],
   'QX-RESUME-LARGE-SEED': [
     'warning',
-    "the route `{route}` sends {size} of seeds for resume (more than {max}): {top}. Stream what is not needed first (`stream: 'deferred'`), send less (chunk or page the data), or leave per-user data to the browser (`cache: 'user'`)",
+    "the route `{route}` sends {size} of seeds for resume (more than {max}): {top}. Stream what is not needed first (`stream: 'deferred'`), send less (chunk or page the data), or leave per-user data to the browser (`cache: 'user'`). A load that is already resolved at render time is seeded, not streamed, even with `stream: 'deferred'`: only data still pending when the page is written streams (a database or network call, not a value in memory)",
   ],
   'QX-AUDIENCE-LINK': [
     'error',
