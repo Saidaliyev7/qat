@@ -79,6 +79,26 @@ describe('streaming', () => {
     const ids = [...got.slice(1).map((c) => c.text).join('').matchAll(/id="qat-d(\d+)"/g)].map((m) => m[1])
     expect(ids).toEqual(['2', '1', '0']) // the third load 30 ms, fast 50 ms, slow 90 ms
   })
+
+  it('a load that settles after the pass, before the page is written: its value is in the markup, so it is a seed', async () => {
+    // (the server DOM stays reactive until it is serialized: texts and blocks show the value; a
+    // streamed chunk instead would start the browser on loading, against the markup it claims)
+    const f = build({
+      'page.qx': `export default function Page() {
+  let a = load(async () => 'now')
+  let b = load(async () => ['x', 'y'])
+  return <main><p class="a">{a.data}</p>{if (b.loading)}<p class="wait">…</p>{else}<ul>{for (const v of b.data)}<li key={v}>{v}</li>{/for}</ul>{/if}</main>
+}`,
+    })
+    const { handler } = await handlerFor(f.server)
+    const html = await (await handler(new Request('http://localhost/'))).text()
+    expect(html).toContain('<p class="a"><!--,-->now</p>')
+    expect(html).not.toContain('class="wait"')
+    const state = JSON.parse(/<script type="qat\/state" id="qat-state">(.*?)<\/script>/.exec(html)![1])
+    expect(state.l).toEqual({ 0: ['now'], 1: [['x', 'y']] })
+    expect(state.p).toEqual([])
+    expect(html).not.toContain('qat/data')
+  })
 })
 
 const CACHED = `
