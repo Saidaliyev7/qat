@@ -150,6 +150,9 @@ function compileFile(source: string, options: CompileOptions): CompileResult {
 
   assignBlockRoles(ctx)
   const components = transformScript(ctx)
+  // dev and recording builds (§6.3): handlers and bound nodes are named by their graph ids, which
+  // the JSX output passes to `hot.h`/`hot.d` (the graph of the same analysis; nothing else changes)
+  if (ctx.instrumented && !ctx.diagnostics.some((d) => d.severity === 'error')) programGraph(ctx, facts.dynamic, (ctx.idsAt = new Map()))
   transformJSX(ctx, components)
   checkA11y(ctx)
   checkStyles(ctx, local && indexCSS(local.text), local?.at ?? (() => ({ start: 0, end: 0 })), options.styles)

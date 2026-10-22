@@ -115,7 +115,22 @@ const ROUTE_FNS = new Set(['page', 'layout', 'guard', 'remote'])
  * `prefix` (a federation remote's own table): the numbers are `'<prefix>:<n>'`. A `remote()` mount
  * gets `__qat_route` as its fourth argument: resume waits for the remote's table too.
  */
-export function compileRoutes(source: string, options: { filename?: string; resume?: boolean; speculate?: boolean; base?: string | { code: string }; prefix?: string; mode?: string; program?: boolean } = {}): RoutesResult {
+export function compileRoutes(
+  source: string,
+  options: {
+    filename?: string
+    resume?: boolean
+    speculate?: boolean
+    base?: string | { code: string }
+    prefix?: string
+    mode?: string
+    program?: boolean
+    /** `qat dev`: the router is registered with the dev client (`hot.r`), for @qat/devtools */
+    dev?: boolean
+    /** a recording build (`qat compress --report`, `qat repro`): the file's graph path; the router is registered with @qat/devtools/hot */
+    record?: string
+  } = {},
+): RoutesResult {
   const file = options.filename ?? 'routes.js'
   const r = parseSync(file, source, { lang: /\.ts$/.test(file) ? 'ts' : 'js', experimentalRawTransfer: RAW } as OxcOptions)
   const edits: [number, number, string][] = []
@@ -280,12 +295,16 @@ export function compileRoutes(source: string, options: { filename?: string; resu
       else if (!l.opts && l.after) edits.push([l.after.end, l.after.end, `, { load: __qat_load(${n}, undefined${to}) }`])
     }
   if (options.resume && at.router) edits.push([at.router.start, at.router.start, '__qat_app('], [at.router.end, at.router.end, ')'])
+  // dev and recording builds (§6.3): the router is told to @qat/devtools (its route, params, navigations)
+  const rec = options.record ? JSON.stringify(options.record) : options.dev ? 'import.meta.url' : null
+  if (rec && at.router) edits.push([at.router.start, at.router.start, `__qat_rec.r(${rec}, `], [at.router.end, at.router.end, ')'])
 
   let code = source
   // (at one position: closing edits, then replacements, then insertions — which end up first)
   const rank = (e: [number, number, string]) => (e[2].endsWith(')') && !e[2].startsWith('__qat') ? 0 : e[1] > e[0] ? 1 : 2)
   for (const [s, e, t] of edits.sort((a, b) => b[0] - a[0] || rank(a) - rank(b))) code = code.slice(0, s) + t + code.slice(e)
   if (options.resume) code = `import { app as __qat_app, route as __qat_route, routeLoad as __qat_load } from '@qat/resume/delta'\n` + code
+  if (rec && at.router) code = `import { hot as __qat_rec } from '${options.record ? '@qat/devtools/hot' : '/@qat/hmr.js'}'; ` + code
   if (speculated && options.speculate !== false && calls.length) code = `import { speculate as __qat_speculate } from '@qat/router/speculate'\n` + code
   // (on the first line: the module's lines stay where they were)
   if (base && typeof base !== 'string') code = `const __qat_base = ${base.code}; ` + code
