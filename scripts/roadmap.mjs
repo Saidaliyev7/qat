@@ -1,5 +1,5 @@
 // Writes ROADMAP.md from the specification: qat-main-prompt.md's "Post-launch roadmap" (Phases
-// 7–12) and qat-additions-prompt.md §6.2–§6.5 (the additions placed in Phases 7, 8, 9 and 11).
+// 7 onwards) and qat-additions-prompt.md §6.2–§6.5 (the additions placed in Phases 7, 8, 9 and 11).
 // The spec's text is kept as written; each phase gets its additions under it. Regenerate after
 // either prompt changes:
 //
@@ -33,7 +33,8 @@ for (const para of roadmap.body.join('\n').split(/\n\s*\n/)) {
   const m = para.trim().match(/^\*\*Phase (\d+) — (.+?)\.\*\*\s*([\s\S]*)$/)
   if (m) phases.push({ n: +m[1], title: m[2], text: m[3].replace(/\s*\n\s*/g, ' ').trim() })
 }
-if (phases.length !== 6 || phases[0].n !== 7 || phases.at(-1)?.n !== 12) throw new Error(`roadmap: expected Phases 7–12 in ${MAIN}, found ${phases.map((p) => p.n).join(', ') || 'none'}`)
+// (the plan from Phase 7 on, consecutive: the main prompt adds phases as the owner plans them)
+if (!phases.length || phases[0].n !== 7 || phases.some((p, i) => p.n !== 7 + i)) throw new Error(`roadmap: expected consecutive Phases from 7 in ${MAIN}, found ${phases.map((p) => p.n).join(', ') || 'none'}`)
 
 // ---- additions §6.2–§6.5: "### 6.x Phase N — …" with "- **Name**…" bullets (the text after the
 // bold name is kept as written: "**Name**: …", "**Name** (≤ 300 B): …")

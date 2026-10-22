@@ -16,6 +16,7 @@ Each phase lists the main plan first, then the additions placed in it.
 | 10 | Bridges and migration | 6 |
 | 11 | Governance | 0 |
 | 12 | `qat/sync` (second wave) | 0 |
+| 13 | Secrets and vault (last build phase) | 0 |
 
 ## Phase 7 — Render modes
 
@@ -108,4 +109,8 @@ RFC process in-repo, release channels (`next`, `stable`), semver with Changesets
 
 ## Phase 12 — `qat/sync` (second wave)
 
-`let todos = shared([], { room })` — CRDT-backed (Yjs) shared state with offline merge; `qat dev` acts as relay in development; reference relay server with auth hooks for production. Opt-in package, zero cost when unused.
+`let todos = shared([], { room })` — CRDT-backed (Yjs) shared state with offline merge; `qat dev` acts as relay in development; reference relay server with auth hooks for production. Opt-in package, zero cost when unused. Live server signals: design in `qat-additions-prompt.md` §6.6.
+
+## Phase 13 — Secrets and vault (last build phase)
+
+`qat/secret`: `secret(value)` marks a value and the compiler tracks its provenance through every derivation; any flow to a server call, resume seed, snapshot, cache, URL, log or non-vault storage is a compile error naming the path; unverifiable boundaries are warnings, never silent. Then `@qat/vault`: `store({ persist: 'vault' })` — device-encrypted with WebCrypto, keys derived from a passkey (PRF) with a recovery code and opt-in escrow, server stores blobs it cannot read, never in SSR seeds or caches, offline queue and encrypted sync ops over `qat/sync`. Zero bytes in core. Docs say "device-encrypted, server-blind" until an external audit. Full spec in `qat-additions-prompt.md` §6.8. A final verification phase (14) is specified when 13 completes.
