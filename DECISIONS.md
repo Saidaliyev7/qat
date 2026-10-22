@@ -2425,3 +2425,22 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **`check --unused`:** stays. It needs files no entry reaches, text-level "likely" heuristics
     and CSS/expose checks the graph does not hold. It moves once the graph covers every project
     file and records imported names.
+
+## 2026-10-22 · Owner review of B1 (source: project owner)
+
+- **D198 — B1 accepted, with conditions.**
+  - **Slices (D195), accepted.** A route slice is the route plus its chunk list; nodes live in
+    shared per-chunk part files. Two conditions:
+    - parts are content-hashed and follow the same retention as JS chunks;
+    - runtime consumers load parts lazily: the devtools when opened, a version transition only for
+      changed chunks.
+
+    This replaces the §6.3 wording "a per-route slice ≤ 2 kB": the route slice is ≤ 2 kB, and the
+    nodes come from shared parts.
+  - **Cost (D196), accepted:** the +5.1 % store build is within the measurement resolution. The
+    remedy (send the worker only changed graphs) is applied during B2–B5, and the new number is
+    reported.
+  - **Value domains:** the graph gets the primitive kind the compiler already knows for D36 (a
+    primitive-only `state<T>` type argument) now. Type-checker-derived domains are Phase 9c.
+  - **Open, Phase 9:** linking `inject()` to the provided value, and verification on a real
+    Windows runner.
