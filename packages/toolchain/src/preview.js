@@ -17,14 +17,16 @@ const COMPRESSIBLE = /\.(html|js|css|json|svg|map|wasm|txt|xml|webmanifest)$/
 /** @param {import('./types').PreviewOptions} [options] */
 export async function preview({ root = process.cwd(), out = 'dist', port = 4173, log = console.log, target } = {}) {
   const dir = resolve(root, out)
-  // --target edge: the edge adapter's generic build (dist/server/fetch.mjs), with dist/ as its
-  // ASSETS, and QX-EDGE-NO-ALS for the routes that build leaves to the browser
+  // --target edge: the edge adapter's generic build (dist/server/fetch.mjs, `edge` or
+  // `edge-cloudflare`), with dist/ as its ASSETS, and a note for each cause of routes that build
+  // leaves to the browser (QX-EDGE-NO-ALS, QX-EDGE-NO-EVAL)
   if (target === 'edge') {
     const file = join(dir, 'server', 'fetch.mjs')
-    if (!existsSync(file)) throw new Error(`qat preview --target edge: no ${out}/server/fetch.mjs — set package.json#qat.adapter to "edge" and run qat compress`)
+    if (!existsSync(file)) throw new Error(`qat preview --target edge: no ${out}/server/fetch.mjs — set package.json#qat.adapter to "edge" or "edge-cloudflare" and run qat compress`)
     const { edgeLimits } = await import('./adapters/edge-limits.js')
-    const note = edgeLimits(root, dir)
-    if (note) log?.(`[qat] ${note.code} (info) ${note.message}`)
+    const { adapterOf } = await import('./adapters/index.js')
+    const notes = edgeLimits(root, dir, adapterOf(root).adapter)
+    for (const note of notes) log?.(`[qat] ${note.code} (info) ${note.message}`)
     const { pathToFileURL } = await import('node:url')
     const { fetch: edge } = await import(pathToFileURL(file).href)
     const { listen, serveStatic } = await import('@qat/server/node')
@@ -32,7 +34,7 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
     const ASSETS = { fetch: async (/** @type {Request} */ r) => (await files(r)) ?? new Response('not found', { status: 404 }) }
     const s = await listen((/** @type {Request} */ request) => edge(request, { ...process.env, ASSETS }), port)
     log?.(`qat preview ${out}/ (edge build) on ${s.url}`)
-    return Object.assign(s, { note })
+    return Object.assign(s, { notes })
   }
   if (target && target !== 'node' && target !== 'static') throw new Error(`qat preview --target: node, edge or static (not ${target})`)
   // a build with server-rendered routes (Phase 7): its own server, over the same dist/

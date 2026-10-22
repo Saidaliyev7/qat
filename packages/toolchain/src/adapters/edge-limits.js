@@ -1,13 +1,16 @@
-// QX-EDGE-NO-ALS (info, `qat preview --target edge`): what the edge build leaves to the browser.
-// Per-request context on the server uses AsyncLocalStorage (`node:async_hooks`), which the edge
-// build does not import (it is self-contained, with no Node API: D184), so two server features are
-// not in it:
+// What an edge build leaves to the browser (info, `qat preview --target edge`), by the build's
+// target (`package.json#qat.adapter`, D207):
 //
-//   - progressive forms: a form on a server-rendered route is rendered as the browser renders it
-//     (no `method`/`action`/`name` from the server); it works once the page resumes, and a native
-//     POST without JavaScript is not answered;
-//   - federation SSR: a `remote(…, { ssr })` mount is not rendered on the server; the browser
-//     resolves the remote, as for a mount without `ssr`.
+//   QX-EDGE-NO-ALS   (`edge` only) per-request context for progressive forms uses AsyncLocalStorage
+//                    (`node:async_hooks`), which the `edge` build does not import (no Node API,
+//                    D184): a form on a server-rendered route is rendered as the browser renders it
+//                    (no `method`/`action`/`name` from the server); it works once the page resumes,
+//                    and a native POST without JavaScript is not answered. `edge-cloudflare` imports
+//                    it (`nodejs_compat`) and answers those posts.
+//   QX-EDGE-NO-EVAL  (both) `remote(…, { ssr: 'import' })` runs the remote's server entry, loaded
+//                    from a string (`import('data:…')`), which Workers refuse under every flag: the
+//                    browser resolves the remote, as for a mount without `ssr`. `ssr: 'fragment'`
+//                    needs only `fetch` and is rendered on the server by both targets.
 //
 // The routes are read from the build: the route table (src/routes.js|ts) for each page's mode and
 // each `remote(…, { ssr })`, dist/report.json for the routes whose set holds @qat/form, and
@@ -17,10 +20,11 @@ import { join } from 'node:path'
 import { parseSync } from 'oxc-parser'
 
 export const CODE = 'QX-EDGE-NO-ALS'
+export const NO_EVAL = 'QX-EDGE-NO-EVAL'
 
 /**
  * @typedef {{ path: string, feature: 'form' | 'federation', remote?: string, ssr?: string }} EdgeLimit
- * @typedef {{ code: 'QX-EDGE-NO-ALS', severity: 'info', routes: EdgeLimit[], message: string }} EdgeNote
+ * @typedef {{ code: 'QX-EDGE-NO-ALS' | 'QX-EDGE-NO-EVAL', severity: 'info', routes: EdgeLimit[], message: string }} EdgeNote
  */
 
 const SERVER = new Set(['server', 'static', 'island'])
@@ -67,14 +71,16 @@ export function tableFacts(source, filename = 'routes.js') {
 }
 
 /**
- * The routes of `root`'s edge build (in `dir`) that the browser takes over, or null when none.
+ * What `root`'s edge build (in `dir`) leaves to the browser: one note per cause, none when nothing
+ * is affected.
  * @param {string} root the app
  * @param {string} dir its dist/
- * @returns {EdgeNote | null}
+ * @param {string} [target] `edge` (default) or `edge-cloudflare`
+ * @returns {EdgeNote[]}
  */
-export function edgeLimits(root, dir) {
+export function edgeLimits(root, dir, target = 'edge') {
   const file = ['src/routes.js', 'src/routes.ts'].map((f) => join(root, f)).find((f) => existsSync(f))
-  if (!file) return null
+  if (!file) return []
   const read = (/** @type {string} */ f) => {
     try {
       return JSON.parse(readFileSync(join(dir, f), 'utf8'))
@@ -84,18 +90,31 @@ export function edgeLimits(root, dir) {
   }
   const fallback = process.env.QAT_MODE || read('server/routes.json')?.mode || 'client'
   const { pages, remotes } = tableFacts(readFileSync(file, 'utf8'), file)
-  const rendered = new Set(pages.filter((p) => SERVER.has(p.mode ?? fallback)).map((p) => p.path))
-  /** @type {EdgeLimit[]} */
-  const routes = []
-  for (const r of read('report.json')?.routes ?? [])
-    if (rendered.has(r.path) && (r.dependencies ?? []).some((/** @type {string} */ d) => d.startsWith('@qat/form@'))) routes.push({ path: r.path, feature: 'form' })
-  for (const r of remotes) routes.push({ path: r.path, feature: 'federation', remote: r.remote, ssr: r.ssr })
-  if (!routes.length) return null
-  const list = routes.map((r) => (r.feature === 'form' ? `${r.path} (a form: rendered in the browser; a POST without JavaScript is not answered)` : `${r.path} (remote ${r.remote}, ssr: '${r.ssr}': resolved in the browser)`))
-  return {
-    code: CODE,
-    severity: 'info',
-    routes,
-    message: `the edge build has no AsyncLocalStorage (node:async_hooks), so ${routes.length === 1 ? 'this route works' : 'these routes work'} as in the browser on edge: ${list.join('; ')}. Where a route must work without JavaScript, deploy with the node adapter (docs/server.md#edge)`,
+  /** @type {EdgeNote[]} */
+  const notes = []
+  const these = (/** @type {unknown[]} */ l) => (l.length === 1 ? 'this route works' : 'these routes work')
+  if (target !== 'edge-cloudflare') {
+    const rendered = new Set(pages.filter((p) => SERVER.has(p.mode ?? fallback)).map((p) => p.path))
+    /** @type {EdgeLimit[]} */
+    const forms = []
+    for (const r of read('report.json')?.routes ?? [])
+      if (rendered.has(r.path) && (r.dependencies ?? []).some((/** @type {string} */ d) => d.startsWith('@qat/form@'))) forms.push({ path: r.path, feature: 'form' })
+    if (forms.length)
+      notes.push({
+        code: CODE,
+        severity: 'info',
+        routes: forms,
+        message: `the edge build has no AsyncLocalStorage (node:async_hooks), so ${these(forms)} as in the browser on edge: ${forms.map((r) => `${r.path} (a form: rendered in the browser; a POST without JavaScript is not answered)`).join('; ')}. Where a route must work without JavaScript, deploy with the edge-cloudflare adapter (nodejs_compat) or the node adapter (docs/server.md#edge)`,
+      })
   }
+  /** @type {EdgeLimit[]} */
+  const imports = remotes.filter((r) => r.ssr === 'import').map((r) => ({ path: r.path, feature: /** @type {const} */ ('federation'), remote: r.remote, ssr: r.ssr }))
+  if (imports.length)
+    notes.push({
+      code: NO_EVAL,
+      severity: 'info',
+      routes: imports,
+      message: `Workers refuse code loaded from a string (import('data:…'), new Function), so ssr: 'import' cannot run a remote's server entry on ${target}, and ${these(imports)} as without ssr: ${imports.map((r) => `${r.path} (remote ${r.remote}: resolved in the browser)`).join('; ')}. Use ssr: 'fragment' (the remote's own server renders it) or the node adapter (docs/server.md#edge)`,
+    })
+  return notes
 }

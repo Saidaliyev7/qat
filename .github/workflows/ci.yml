@@ -143,6 +143,28 @@ jobs:
       - run: node packages/toolchain/bin/qat.js check examples/devtools-cases
       - run: cd examples/devtools-cases && npx playwright test
 
+  workerd:
+    # The edge builds in workerd, Cloudflare's runtime (D207), through miniflare (a pinned
+    # devDependency of examples/workerd; workerd's postinstall never runs: pnpm-workspace.yaml's
+    # allowBuilds). examples/ssr's progressive-form suite, unchanged, against its edge-cloudflare
+    # build (nodejs_compat), and a federated shell built for edge and for edge-cloudflare rendering
+    # examples/federation/account through /__qat/fragment (in time, late, and an ssr: 'import'
+    # mount the edge build leaves to the browser). serve.mjs builds and runs them.
+    name: workerd · edge builds · node 22 · ubuntu
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: browser-actions/setup-chrome@v1
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: cd examples/workerd && npx playwright test
+
   smoke:
     # the qat CLI on each OS (scripts/ci/smoke.mjs, run by Node): `qat dev examples/shop` starts,
     # serves / with the import map and one .qx module compiled, and its HMR socket sends an update

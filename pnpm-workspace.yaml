@@ -11,6 +11,9 @@ allowBuilds:
   msgpackr-extract: false
   # (vsce's marketplace signing; packaging a .vsix does not need it)
   '@vscode/vsce-sign': false
+  # (miniflare's runtime, for examples/workerd: the binary comes in its platform package, so its
+  # postinstall, which only checks that, never runs: D207)
+  workerd: false
 supportedArchitectures:
   os: [ current ]
   cpu: [ current, wasm32 ]

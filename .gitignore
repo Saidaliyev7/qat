@@ -60,3 +60,6 @@ examples/devtools-cases/.out
 examples/devtools-cases/dist
 examples/devtools-cases/test-results
 examples/devtools-cases/src/routes.d.ts
+examples/workerd/.out
+examples/workerd/test-results
+examples/workerd/shell/src/routes.d.ts

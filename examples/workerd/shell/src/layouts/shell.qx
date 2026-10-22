@@ -1,0 +1,15 @@
+// The shell around every route, with state of its own (it resumes around the remote's content).
+export default function Shell() {
+  let clicks = state(0)
+  return (
+    <div class="shell">
+      <header>
+        <a href="/">Home</a> <a href="/account">Account</a>
+        <button class="count" on:click={() => clicks++}>Clicked {clicks}</button>
+      </header>
+      <main>
+        <qat-outlet />
+      </main>
+    </div>
+  )
+}

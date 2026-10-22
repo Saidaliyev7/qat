@@ -1,0 +1,23 @@
+{
+  "name": "workerd",
+  "private": true,
+  "type": "module",
+  "description": "The edge builds in workerd, Cloudflare's runtime, through miniflare (D207): examples/ssr's no-JS form suite against the edge-cloudflare build, and a federated shell built for edge and edge-cloudflare rendering a remote through /__qat/fragment.",
+  "scripts": {
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "qat": "workspace:*",
+    "@qat/router": "workspace:*",
+    "@qat/load": "workspace:*",
+    "@qat/head": "workspace:*",
+    "@qat/form": "workspace:*",
+    "@qat/federate": "workspace:*",
+    "@qat/resume": "workspace:*"
+  },
+  "devDependencies": {
+    "@qat/toolchain": "workspace:*",
+    "@playwright/test": "1.64.1",
+    "miniflare": "4.20260730.0"
+  }
+}
