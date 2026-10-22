@@ -2516,3 +2516,40 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     `budgetTable({ root })` serves the panel's Routes tab.
   - **Pending owner:** a `package.json#qat.vitals = { endpoint, window }` key. Without it, the dev
     panel has no field data.
+- **D205 — Snapshot, restore and `report()` (B2).** The package is `@qat/devtools` (6.05 kB gzip,
+  outside the total; `/hot` 6.1 kB, `/replay` 6.99 kB).
+  - **`snapshot()`** writes schema `snapshot` v1, with signals by graph id:
+    - `signals` holds module signals and global store fields;
+    - `instances[]` holds component state, scoped store fields and form values;
+    - `loads[]`, `router` (URL, params, `keep`) and `head`;
+    - `redacted[]` is always present; `opaque[]` lists values holding DOM nodes or functions,
+      which are never serialized.
+  - **Writable:** `patch(id, value)` gives a patch document that only `restore()` applies. The
+    devtools' edits go through it.
+  - **`restore()`** applies values now, and gives instances created later theirs at setup (matched
+    by component, preferring the URL). Restored loads still revalidate by their `stale`.
+  - **`report({ redact })`** is the snapshot, the last 50 errors, the user agent and the sequence.
+    It honours `store({ redact })` (a TypeScript-only field, 0 B) and never keeps password-field
+    input.
+  - **In production**, `report()` needs `qat compress --report`, a recording build that points the
+    compiler's existing dev instrumentation (`hot.h/d/l/n`, now with graph ids) at
+    `@qat/devtools/hot`. A plain build contains none of it (tested).
+  - The panel finds the package at `globalThis.__qat_devtools_api`.
+- **D206 — Action log, replay, repro (B3).**
+  - **The log:** a ring buffer (200 entries / 64 kB) of user-originated writes, meaning writes in
+    the same task as a user event. Each entry is `{ t, signal, handler: graph id, from, target,
+    value, seq, … }`. Start states are snapshotted before every half-log; redaction applies.
+  - **The sequence format:** schema `sequence` v1, `{ start, url, steps[], expect }`, with
+    `event | navigate | response | unmount | wait` steps. It is the shape Phase 9's `--explore`
+    emits.
+  - **The commands:**
+    - `qat replay <file>` restores and plays with timing, pausing on the first `onError`;
+    - `--to-test` writes a Playwright test marked `REVIEW:` that asserts only the nodes the
+      handlers' write sets reach in the graph;
+    - `qat repro <bug.json>` writes `tests/repro/<n>.test.ts`, which replays in happy-dom and
+      asserts the final signal values.
+  - **Open:**
+    - instances never recreated cannot be restored;
+    - keyless and route loads are not in the snapshot;
+    - writes after an `await` are not attributed to their event;
+    - `--to-test` needs Chrome and `@playwright/test`.
