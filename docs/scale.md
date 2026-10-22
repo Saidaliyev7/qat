@@ -99,8 +99,10 @@ that profiling attributes to the compiler itself, ported alone through napi.
 The same app rendered on the server (`node generate.js --ssr`, `QAT_MODE=server|island qat
 compress`, `node measure-ssr.js`). Every page renders the header's 300-component tree (about
 330 kB of HTML); `/big` adds 2,000 rows of route data, and `/big/fixed` is the remedy
-`QX-RESUME-LARGE-SEED` suggests (100 rows of route data, the rest a streamed load). `/r/…` are the
-same pages with `resume: ['.search']`. Node 22, the same laptop; Chrome for resume (median of 3).
+`QX-RESUME-LARGE-SEED` suggests (100 rows of route data, the rest a `stream: 'deferred'` load).
+`/big/async` (Phase 8) is the same with the load resolving after a timer. `/r/…` are the same pages
+with `resume: ['.search']`. Node 22, the same laptop; Chrome for resume (median of 3). The table
+below is Phase 7b's run; Phase 8's follows it.
 
 | | server | island | target |
 |---|---|---|---|
@@ -128,3 +130,33 @@ same pages with `resume: ['.search']`. Node 22, the same laptop; Chrome for resu
   that is still pending when the page is written streams as before.
 - Island mode runs the same components here (every one has state or handlers: none is pure), so it
   only differs by noise and its markers.
+
+### Seeds with data that arrives later (Phase 8)
+
+`/big/fixed`'s deferred load reads rows from memory (`Promise.resolve`). It is resolved before the
+page is written, so it is in the markup and in the seed, and `stream: 'deferred'` has nothing to
+defer. `/big/async` serves the same rows through a loader that resolves after an `await` on a timer
+(a real macrotask, as a database or network call would). That load is still pending when the page
+is written, so it streams. `results/phase-8-ssr.json`, both modes, the same figures:
+
+| route | seeds (`qat/state`) | streamed (`qat/data`) | HTML | `QX-RESUME-LARGE-SEED` |
+|---|---|---|---|---|
+| `/big` (2,000 rows of route data) | 200,323 B | 0 | 943 kB | fires: "route data #1003 200 kB" |
+| `/big/fixed` (100 rows + a load resolved at render) | 200,336 B | 0 | 943 kB | fires: "load #0 191 kB, route data #1004 9.5 kB" |
+| `/big/async` (100 rows + a load pending at render) | **9,672 B** | 190,661 B | 614 kB | silent |
+
+- **The target (≤ 50 kB) is met by `/big/async`: 9.7 kB.** `/big/fixed` stays at 200 kB. That is a
+  documented limit: *a load that is already resolved at render time is seeded, not streamed.* The
+  warning adds that limit as a hint when a load is among the largest parts. `/big` gets no hint,
+  since route data is always a seed.
+- **`QX-RESUME-STRUCTURE`** is silent for both routes, in server, island and static mode (checked
+  with `qat check` on the table with an explicit `mode`). It reports a `cache: 'user'` value the
+  server does not render deciding an `{if}`/`{switch}`. Both routes' loads have no `cache`, so the
+  server renders the `{if (more.loading)}` branch, as the seed or the stream then confirms. As a
+  control, the same `/big/async` with `cache: 'user', then: 'user'` makes it fire ("`more`
+  (cache: 'user', then: 'user') decides the {if} at 19:12 … on the server route `/big/async`").
+- The rest of the run, for comparison with 7b (server / island): typical route p95 23.5 / 18.0 ms;
+  `/big/async` render p50 17.1 / 14.9 ms against 28.8 / 24.5 ms for `/big/fixed` (less HTML to
+  write); first pass at 1× for `/big/async` 109 ms against 147–160 ms for `/big/fixed` (a smaller
+  seed to parse, fewer rows to claim); `/r/p500` prioritized first pass at 4× 259 ms; memory per
+  request ~1.1 MB.
