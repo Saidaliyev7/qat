@@ -105,7 +105,8 @@ hot-swap inside the shell too: [Developing a remote](federation.md#developing-a-
 qat dev --devtools
 ```
 
-opens the devtools in a drawer at the bottom of every page (Alt+Shift+D toggles it). The same panel
+opens the devtools in a drawer at the bottom of every page (Alt+Shift+D toggles it). A bug from
+the element to a test, with screenshots, is walked through in [debug.md](debug.md). The same panel
 is a Chrome extension (`packages/devtools-panel`, built to `dist/extension/`, loaded unpacked; it
 works on any `qat dev` page on localhost). It reads the [program graph](graph.md) — loaded when the
 panel opens, never before — and the page's dev hooks:

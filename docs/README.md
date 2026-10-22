@@ -83,6 +83,7 @@ usable directly from JavaScript: [runtime.md](./runtime.md).
 - [reactivity.md](./reactivity.md) — signals, deep state, the closure rule, lifecycle guarantees
 - [runtime.md](./runtime.md) — every runtime function with an example
 - [dev.md](./dev.md) — `qat init`, `qat dev`, HMR, env, plugins, stylesheets
+- [debug.md](./debug.md) — a bug end to end: explain, snapshot, replay, test
 - [compress.md](./compress.md) — `qat compress`, `qat preview`
 - [federation.md](./federation.md) — shells, remotes, React remotes, developing a remote
 - [migrate.md](./migrate.md) — `qat migrate` and `--audit`
