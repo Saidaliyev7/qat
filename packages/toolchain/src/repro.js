@@ -94,9 +94,15 @@ export async function repro(root, bug, o = {}) {
     const dt = G.__qat_devtools
     const off = dt.onErrorEntry((/** @type {any} */ e) => errors.push(e.message))
     await dt.ready
+    const ids = Object.keys(seq.expect ?? {})
+    const before = Math.max(0, ...dt.actions().map((/** @type {any} */ e) => e.seq))
     const r = await dt.replay(seq, { noRestore: true, continueOnError: true, timing: o.timing ?? 'recorded' })
     off()
-    return { done: r.done, values: dt.values(Object.keys(seq.expect ?? {})), errors, ...(r.missing ? { missing: r.missing } : {}) }
+    // a signal whose instance is gone by the end (a page navigated away from, as `expect` was
+    // recorded) has no live value: what the replay last wrote to it is its final value
+    /** @type {Record<string, unknown>} */ const written = {}
+    for (const e of dt.actions()) if (e.seq > before && ids.includes(e.signal) && 'value' in e) written[e.signal] = e.value
+    return { done: r.done, values: { ...written, ...dt.values(ids) }, errors, ...(r.missing ? { missing: r.missing } : {}) }
   } finally {
     if (!process.env.QAT_KEEP_OUT && existsSync(file)) (await import('node:fs')).rmSync(file, { force: true })
   }
