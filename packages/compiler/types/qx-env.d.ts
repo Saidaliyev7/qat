@@ -21,6 +21,12 @@ export interface LoadOptions {
   dedupe?: boolean
   refetch?: number
   refetchOnFocus?: boolean
+  /** server render modes (D171): 'static' (once at build), a duration ('5m'), or 'user' (never shared) */
+  cache?: 'static' | 'user' | `${number}${'ms' | 's' | 'm' | 'h' | 'd'}`
+  /** 'user': render the public value on the server, the user's in the browser */
+  then?: 'user'
+  /** 'critical': the first chunk waits for it; 'deferred' (the default): streamed when it settles */
+  stream?: 'critical' | 'deferred'
 }
 
 type Unwrap<T> = T extends { readonly [K in typeof import('qat').SIG]: unknown } & (() => infer V) ? V : T

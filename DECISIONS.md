@@ -2288,3 +2288,36 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     `migrate --json` paths; `import()` of raw paths. 23 windows-paths tests.
   - **Open until a Windows runner exists:** the full unit suite, vsce's `npm list`, `fs.watch`
     and HMR timing, Volar's URIs, long pnpm paths, and case-only import differences.
+- **D191 — A load resolved at render time is seeded, not streamed (A2).**
+  - **The rule:** `stream: 'deferred'` streams only data still pending when the page is written (a
+    database or network call), not a value already in memory.
+  - **The async fixture meets the target:** `/big/async` (rows after a 5 ms timer) seeds **9,672 B**
+    and streams 190,661 B (target ≤ 50 kB ✔).
+  - **The sync case is the documented limit:** `/big/fixed` (`Promise.resolve`) stays at 200 kB.
+    `QX-RESUME-LARGE-SEED` fires for it, and when a load is among the largest parts its message now
+    ends with that limit as a hint (in `@qat/server/seeds` and the compiler's table: server-only,
+    0 B in the frozen packages).
+  - **`QX-RESUME-STRUCTURE`** is silent on both routes, since neither has a `cache: 'user'` load. A
+    control copy with `cache: 'user', then: 'user'` fires.
+  - **Also fixed:** the `.qx` `LoadOptions` type lacked `cache`/`then`/`stream` (TS2353 in
+    `qat check`).
+  - **Open:** `qat check` ignores `QAT_MODE` and checks only literal `mode`s.
+- **D192 — The edge adapter keeps no AsyncLocalStorage (A3, option b).**
+  - **The evidence** (workerd 1.20260730.1 through miniflare, run locally in the scratchpad, not
+    the repo):
+    - without flags, `node:async_hooks` does not exist;
+    - with `nodejs_als`/`nodejs_compat`, AsyncLocalStorage works, and the forms worked without JS
+      (422 / 303 / 403);
+    - but federation SSR `ssr: 'import'` cannot work on Workers under any flag: `import('data:…')`
+      and `new Function` are refused;
+    - Vercel Edge cannot be run locally, so it is unproven.
+  - **So (a) does not hold.** The edge build stays free of Node APIs. Forms there are
+    client-rendered, and federation is resolved in the browser (docs/server.md#edge).
+  - **`qat preview --target edge`** serves `dist/server/fetch.mjs` and prints `QX-EDGE-NO-ALS`
+    (info), listing the affected routes (server routes using `@qat/form`, and `remote(…, { ssr })`
+    mounts). No explicit context passing.
+  - **D184's wording is corrected:** the `'import'` blocker on edge is code loading from strings,
+    not only `node:async_hooks`.
+  - **Open (owner):**
+    - an opt-in Cloudflare variant with `nodejs_compat` for no-JS forms;
+    - `ssr: 'fragment'` on edge (fetch only; untested there).
