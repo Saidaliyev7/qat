@@ -24,9 +24,10 @@ export default router({
 | `'static'` | renders once (at build, or a path's first request) | resumes |
 | `'island'` | renders each request | resumes interactive components only |
 
-Write `mode` as a literal: the build reads it. `QAT_MODE=server qat compress` renders every route
-that way, for a trial. On the server, setup and the markup run; `mount`, `effect` and `idle` do
-not. Use `store.scoped` for per-user state. `throw redirect()` is a 302, `notFound()` a 404,
+Write `mode` as a literal: the build reads it. A page's mode is its literal `mode`, else
+`QAT_MODE`, else `'client'`. `QAT_MODE=server qat compress` renders every route without a `mode`
+that way, for a trial, and `QAT_MODE=server qat check` checks them that way. On the server, setup
+and the markup run; `mount`, `effect` and `idle` do not. Use `store.scoped` for per-user state. `throw redirect()` is a 302, `notFound()` a 404,
 `<Head>` goes into `<head>`, `{try}` renders its catch branch, and `define(…, { shadow: true })`
 is written as Declarative Shadow DOM. A `form(schema)` works without JavaScript: the browser posts
 it, the server validates it with the same schema and runs its submit handler

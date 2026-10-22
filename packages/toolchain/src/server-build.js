@@ -40,7 +40,10 @@ export async function routeTablesOf(root, { routesOf } = {}) {
     .map((file) => ({ file, routes: read(file, readFileSync(file, 'utf8')) }))
 }
 
-/** the default mode (QAT_MODE, for tests and trials; else 'client') */
+/**
+ * the default mode (QAT_MODE, for tests and trials; else 'client'): a page's mode is its literal
+ * `mode`, else this (routeMode in @qat/compiler) — in compress, the server and `qat check`
+ */
 export const defaultMode = () => (MODES.includes(String(process.env.QAT_MODE)) ? String(process.env.QAT_MODE) : 'client')
 
 /**
@@ -52,7 +55,8 @@ export const defaultMode = () => (MODES.includes(String(process.env.QAT_MODE)) ?
  */
 export async function needsServer(root, options) {
   const routes = (await routeTablesOf(root, options)).flatMap((t) => t.routes)
-  const mode = (/** @type {any} */ r) => r.mode ?? defaultMode()
+  const { routeMode } = await import('@qat/compiler')
+  const mode = (/** @type {any} */ r) => routeMode(r.mode, defaultMode())
   if (!routes.some((r) => mode(r) !== 'client') && defaultMode() === 'client') return false
   return routes.some((r) => mode(r) === 'island' || (r.resume && mode(r) !== 'client')) || defaultMode() === 'island' ? 'later' : true
 }
@@ -261,7 +265,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 
   // 'static' routes without params: rendered now; their 'static' loads cached for the server
   const mode = defaultMode()
-  const statics = tables.flatMap((t) => (/** @type {any} */ (t).routes ?? [])).filter((/** @type {any} */ r) => (r.mode ?? mode) === 'static' && !r.params.length && r.path !== '*')
+  const { routeMode } = await import('@qat/compiler')
+  const statics = tables.flatMap((t) => (/** @type {any} */ (t).routes ?? [])).filter((/** @type {any} */ r) => routeMode(r.mode, mode) === 'static' && !r.params.length && r.path !== '*')
   const meta = { modules, mode, pages: /** @type {string[]} */ ([]) }
   writeFileSync(join(serverDir, 'routes.json'), JSON.stringify(stamp('routes', meta), null, 2))
   if (statics.length || mode === 'static') {

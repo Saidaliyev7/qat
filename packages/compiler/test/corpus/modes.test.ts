@@ -379,6 +379,37 @@ export default function Home() {
   })
 })
 
+// ---------------------------------------------------------------- the effective mode (QAT_MODE)
+// A page's mode is its literal `mode`, else the default the toolchain passes (QAT_MODE), else
+// client: routeMode, as `qat compress` builds the route.
+describe('the effective mode: the literal, else the default (QAT_MODE), else client', () => {
+  const dom = { 'pages/home.qx': `export default function Home() {\n  document.title = 'x'\n  return <p>x</p>\n}` }
+  const run = (literal: string | null, mode: string | undefined, files: Record<string, string>) =>
+    check({ 'src/layouts/shell.qx': SHELL, ...prefix(files) }, { modules: { 'src/routes.js': table(literal) }, env: ENV, ...(mode ? { mode } : {}) })
+  it('QX-SERVER-DOM: absent on a client route, present with the default server or static', () => {
+    expect(codes(run(null, undefined, dom))).toEqual([])
+    expect(codes(run(null, 'client', dom))).toEqual([])
+    const [d] = errors(run(null, 'server', dom), 'QX-SERVER-DOM')
+    expect([d.file, d.line, d.message.includes('server route `/`')]).toEqual(['src/pages/home.qx', 2, true])
+    expect(errors(run(null, 'static', dom), 'QX-SERVER-DOM')).toHaveLength(1)
+  })
+  it('a literal mode wins over the default, as in compress', () => {
+    expect(errors(run('server', 'client', dom), 'QX-SERVER-DOM')).toHaveLength(1)
+    expect(codes(run('client', 'server', dom))).toEqual([])
+  })
+  it("QX-SEO-CLIENT-ONLY: a cache: 'user' load shown, only when the default is static", () => {
+    const user = { 'pages/home.qx': `export default function Home() {\n  let me = load(() => fetch('/me').then((x) => x.json()), { cache: 'user' })\n  return <p>{me.data}</p>\n}` }
+    expect(warnings(run(null, undefined, user), 'QX-SEO-CLIENT-ONLY')).toEqual([])
+    expect(warnings(run(null, 'server', user), 'QX-SEO-CLIENT-ONLY')).toEqual([])
+    expect(warnings(run(null, 'static', user), 'QX-SEO-CLIENT-ONLY')[0].message).toContain('the static route `/`')
+  })
+  it('QX-SERVER-INTERACTIVE from the default: at the page call, without a fix-it (no literal to replace)', () => {
+    const pure = { 'pages/home.qx': `import Note from '../components/note.qx'\nexport default function Home() { return <Note /> }`, 'components/note.qx': `export default function Note() { return <small>x</small> }` }
+    const [d] = warnings(run(null, 'server', pure), 'QX-SERVER-INTERACTIVE')
+    expect([d.file, d.line, d.col, d.fix]).toEqual(['src/routes.js', 4, 10, undefined])
+  })
+})
+
 // ---------------------------------------------------------------- modes, suppression, the output
 describe('modes and suppression', () => {
   it("QX-ROUTE-MODE: a mode that does not exist", () => {

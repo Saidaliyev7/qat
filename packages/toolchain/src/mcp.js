@@ -86,11 +86,12 @@ async function call(/** @type {string} */ root, /** @type {string} */ name, /** 
       } catch {}
     })()
     let ds
+    const mode = (await import('./server-build.js')).defaultMode() // (QAT_MODE, as `qat check` reads it)
     if (args.types === false) {
-      ds = check(Object.fromEntries(listSources(dir).map((f) => [relativeURL(dir, f), readFileSync(f, 'utf8')])), { lint })
+      ds = check(Object.fromEntries(listSources(dir).map((f) => [relativeURL(dir, f), readFileSync(f, 'utf8')])), { lint, mode })
     } else {
       const { checkAll } = await import('@qat/language')
-      ds = await checkAll(dir, { lint })
+      ds = await checkAll(dir, { lint, mode })
     }
     const { checkFederationEnv } = await import('./federation.js')
     return [...ds, ...(await checkFederationEnv(dir))].map(toJSON)

@@ -361,7 +361,9 @@ bundle.
 ### Render modes: the server/client boundary
 
 There is no `"use client"`. A route's mode (`page('./pages/home.qx', { mode: 'server' })`; the
-default is `'client'`) decides, and `qat check` reports the boundary as errors. The files a
+default is `'client'`) decides, and `qat check` reports the boundary as errors. The mode is the
+one `qat compress` builds: the literal `mode`, else `QAT_MODE`, else `'client'`. So
+`QAT_MODE=server qat check` checks every route without a `mode` as a server route. The files a
 route renders are the page, its layouts and `catch:` pages, the route table and everything they
 import (the reachability of `--unused`).
 
@@ -376,7 +378,7 @@ browser, and so does code under `typeof window !== 'undefined'`.
 | Code | On | What |
 |---|---|---|
 | `QX-SERVER-DOM` | server, static, island | `window`, `document`, `localStorage`, … in code that runs on the server; fix-it: move a setup statement into `mount` |
-| `QX-SERVER-INTERACTIVE` (warning) | server, static | the route resumes pure components (no state, handlers, effects, loads, context or children) that `'island'` would not run in the browser; names them, at the route's mode, fix-it `'island'` |
+| `QX-SERVER-INTERACTIVE` (warning) | server, static | the route resumes pure components (no state, handlers, effects, loads, context or children) that `'island'` would not run in the browser; names them, at the route's mode, fix-it `'island'` (from `QAT_MODE`: at the `page()` call, no fix-it) |
 | `QX-SERVER-GLOBAL` | server, static, island | a module-scope `store()`, `signal()` or `state()` that code the route runs on the server reads; use `store.scoped(…)` with `provide`/`inject` |
 | `QX-CACHE-LEAK` | server, static, island | a `cache: 'user'` load whose data reaches a load cached for everyone (`'static'`, `'5m'`), through derived values, keys and props; fix-it `'user'` |
 | `QX-ROUTE-MODE` | — | a mode that is not `client`, `server`, `static` or `island` |

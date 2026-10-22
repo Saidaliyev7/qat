@@ -31,6 +31,11 @@ export interface CheckOptions {
   env?: EnvNames
   /** the app's entry modules (index.html's module scripts), as keys of `modules` */
   entries?: string[]
+  /**
+   * the mode of a page without a literal `mode` (the toolchain passes `QAT_MODE`, as `qat compress`
+   * reads it; absent: client): the render-mode checks use each page's effective mode (routeMode)
+   */
+  mode?: string | null
 }
 
 const dirname = (f: string) => (f.includes('/') ? f.slice(0, f.lastIndexOf('/')) : '.')
@@ -48,8 +53,8 @@ function resolve(from: string, spec: string): string {
 export function check(files: Record<string, string>, options: CheckOptions = {}): Diagnostic[] {
   const modules = options.modules ?? {}
   // render modes: only when a route table names one (an all-client app does no more work than before)
-  const tables = routeTables(modules)
-  const server = hasServerRoutes(tables)
+  const tables = routeTables(modules, options.mode)
+  const server = hasServerRoutes(tables, options.mode)
   const results = new Map<string, CompileResult>()
   for (const [file, src] of Object.entries(files))
     results.set(file, compile(src, { filename: file, lint: options.lint, styles: options.styles, readFile: options.readFile, env: options.env, ...(server ? { boundary: true, graph: true } : {}) }))
@@ -82,7 +87,7 @@ export function check(files: Record<string, string>, options: CheckOptions = {})
   if (options.env) for (const file of browserModules(files, modules, results, options.entries ?? [])) out.push(...checkEnv(modules[file], file, options.env))
   if (tables.length) {
     const compiled = new Map([...results].map(([f, r]) => [f, { boundary: r.meta.boundary, graph: r.meta.graph, components: r.meta.components }]))
-    out.push(...renderModeDiagnostics({ sources: { ...modules, ...files }, tables, compiled, lint: options.lint }))
+    out.push(...renderModeDiagnostics({ sources: { ...modules, ...files }, tables, mode: options.mode, compiled, lint: options.lint }))
   }
   // audience builds: a link from what one audience's build ships to a route it does not have
   if (Object.entries(modules).some(([f, src]) => isRoutesFile(f) && /\baudience\s*:/.test(src))) {

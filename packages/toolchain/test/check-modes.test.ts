@@ -126,3 +126,56 @@ describe('qat check --json: render modes', () => {
     ])
   }, 30_000)
 })
+
+// QAT_MODE: `qat check` resolves a page's mode as `qat compress` builds it — the literal `mode`,
+// else QAT_MODE, else client (routeMode).
+describe('qat check: QAT_MODE, as compress resolves it', () => {
+  const app = process.cwd() + '/packages/toolchain/test/.out/check-modes-env/'
+  rmSync(app, { recursive: true, force: true })
+  const put = (files: Record<string, string>) => {
+    for (const [f, text] of Object.entries(files)) {
+      mkdirSync(dirname(app + f), { recursive: true })
+      writeFileSync(app + f, text)
+    }
+  }
+  const setup = (name: string) => `export default function ${name}() {\n  document.title = '${name}'\n  return <p>x</p>\n}\n`
+  put({
+    'package.json': JSON.stringify({ name: 'modes-env-app', private: true, type: 'module' }),
+    'src/routes.js': `import { router, page } from '@qat/router'\nexport default router({\n  '/': page('./pages/home.qx'),\n  '/admin': page('./pages/admin.qx', { mode: 'server' }),\n})\n`,
+    'src/pages/home.qx': setup('Home'),
+    'src/pages/admin.qx': setup('Admin'),
+  })
+  const checkWith = (mode: string | null, ...args: string[]) => {
+    const env = { ...process.env }
+    delete env.QAT_MODE
+    if (mode) env.QAT_MODE = mode
+    try {
+      return execFileSync(process.execPath, [bin, 'check', app, ...args], { encoding: 'utf8', env })
+    } catch (e: any) {
+      return e.stdout as string
+    }
+  }
+  const dom = (mode: string | null, ...args: string[]) =>
+    JSON.parse(checkWith(mode, '--json', ...args))
+      .diagnostics.filter((d: any) => d.code === 'QX-SERVER-DOM')
+      .map(line)
+
+  it('--no-types: absent on a client route without QAT_MODE, present with QAT_MODE=server or static; a literal mode wins over QAT_MODE=client', () => {
+    expect(dom(null, '--no-types')).toEqual(['src/pages/admin.qx:2:3 QX-SERVER-DOM error'])
+    expect(dom('server', '--no-types')).toEqual(['src/pages/admin.qx:2:3 QX-SERVER-DOM error', 'src/pages/home.qx:2:3 QX-SERVER-DOM error'])
+    expect(dom('static', '--no-types')).toEqual(['src/pages/admin.qx:2:3 QX-SERVER-DOM error', 'src/pages/home.qx:2:3 QX-SERVER-DOM error'])
+    expect(dom('client', '--no-types')).toEqual(['src/pages/admin.qx:2:3 QX-SERVER-DOM error'])
+  }, 60_000)
+
+  it('with TypeScript (checkAll): the same', () => {
+    expect(dom(null)).toEqual(['src/pages/admin.qx:2:3 QX-SERVER-DOM error'])
+    expect(dom('server')).toEqual(['src/pages/admin.qx:2:3 QX-SERVER-DOM error', 'src/pages/home.qx:2:3 QX-SERVER-DOM error'])
+  }, 60_000)
+
+  it('--json carries what the text output reports', () => {
+    const json = JSON.parse(checkWith('server', '--no-types', '--json')).diagnostics.map((d: any) => `${d.file}:${d.line}:${d.col} ${d.severity} ${d.code}`)
+    const text = checkWith('server', '--no-types').split('\n').filter((l) => / QX-/.test(l)).map((l) => l.split(' ').slice(0, 3).join(' '))
+    expect(json).toContain('src/pages/home.qx:2:3 error QX-SERVER-DOM')
+    expect(text).toEqual(json)
+  }, 60_000)
+})

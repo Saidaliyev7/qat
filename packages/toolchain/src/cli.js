@@ -437,6 +437,8 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, 
   if (env) writeEnvTypes(dir, env)
   // (and import.meta.glob from the files its patterns match now: glob.d.ts, when the app has one)
   if (env) await (await import('./glob.js')).writeGlobTypes(dir)
+  // (a page's mode as compress builds it: its literal `mode`, else QAT_MODE, else client)
+  const mode = (await import('./server-build.js')).defaultMode()
   if (rest.includes('--no-types')) {
     /** @type {Record<string, any>} */
     const sources = {}
@@ -447,11 +449,11 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, 
     for (const f of plainModules(dir)) modules[relativeURL(dir, f)] = readFileSync(f, 'utf8')
     const html = join(dir, 'index.html')
     const entries = existsSync(html) ? [...readFileSync(html, 'utf8').matchAll(/<script\b[^>]*\bsrc=["']\/?([^"':]+)["']/g)].map((m) => m[1]) : []
-    diagnostics = check(sources, { lint: lintConfig(dir), modules, env: env?.names, entries })
+    diagnostics = check(sources, { lint: lintConfig(dir), modules, env: env?.names, entries, mode })
     count = Object.keys(sources).length
   } else {
     const { checkAll } = await import('@qat/language')
-    diagnostics = await checkAll(dir, { lint: lintConfig(dir), env: env?.names })
+    diagnostics = await checkAll(dir, { lint: lintConfig(dir), env: env?.names, mode })
     count = files(dir).length
   }
   // a federation shell: what its remotes expect from it
