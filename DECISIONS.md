@@ -2761,3 +2761,62 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     owner's target. The quiet re-measurement repeats this.
   - **Sizes:** `@qat/devtools` 6,899 B, `/hot` 6,977 B (limit 7 kB), `/replay` 7,833 B (8 kB).
     No frozen package grew.
+- **D218 — Phase 8's numbers re-measured, last** (owner, 2026-10-22: "the quiet-machine
+  re-measurement last"; then "do not wait for quiet, run fast"). The machine was never idle: VS
+  Code, Spotlight indexing each build's output, Docker Desktop and another project's dev server
+  kept the 1-minute load at 2–5 between runs. Each result records its load; runs within one
+  benchmark are interleaved, so ratios hold better than absolute times. Results are in
+  `benchmarks/*/results/phase-8-quiet*` and `benchmarks/js-framework-benchmark/results/phase-8.txt`.
+
+  | measure | recorded | now | gate |
+  |---|---|---|---|
+  | one-file compress, scale app (leaf, shared, store) | 0.41 s (D193) | 0.40–0.43 s | ≤ 0.5 s ✔ |
+  | no-change compress | 0.39 s | 0.39 s | |
+  | clean compress | 3.00 s (D193, before the graph) | 3.37–3.43 s | see the graph row |
+  | incremental output = clean build | byte-identical | byte-identical, 4,327 files × 3 edits | ✔ |
+  | graph cost, clean build | +4.9 % (D196) | **+6.4 % / +7.5 %** (two runs, load 2.6–3.9) | ≤ 5 % ✘ |
+  | graph cost, one file: no change / leaf / shared / store | +2.5 / +4.8 / +4.8 / +4.8 % (D202) | +2.6–2.7 / +5.0–5.1 / +2.5–5.0 / **+5.3–8.3 %** | ≤ 5 % ✘ (store; leaf at the edge) |
+  | graph cost, dev per transform | +0.04–0.07 ms | +0.03–0.05 ms (`routes.js` +0.58 ms) | ≤ 1 ms ✔ |
+  | graph size, scale app | 44,418 nodes / 62,680 edges | the same, 10.8 MB; slices 406 B median | ✔ |
+  | structural edit (D212) | 3 files, 548 ms | 3 files, 556 ms | ✔ |
+  | SSR `/big/async` seed (D191) | 9,672 B | 9,672 B (streamed 190,661 B) | ≤ 50 kB ✔ |
+  | SSR render, server, typical p50 / p95 | 15.9 / 23.5 ms | 14.7 / 24.3 ms | |
+  | devtools per event, shop / heavy (D217) | 0.10 / 0.12 ms | 0.10 / 0.12 ms | shop–heavy ≤ 0.02 ms ✔ |
+  | Lighthouse, docs (27 pages × 2 schemes) | 100 | 100, except `/migrate` dark performance 99 | ≥ 95 ✔ |
+  | Lighthouse, server-rendered shop | 100 ×4 | 100 ×4 | ≥ 98 ✔ |
+  | js-framework-benchmark vs Solid | within 5 % (Phase 7) | every row within; rows 07/08 1.053–1.064 at 15 samples, **1.037–1.042** re-run at 45 | ≤ 1.05, memory ≤ 1.10 ✔ |
+  | sizes | | unchanged to the byte: core 4,135 B, total 14,906 B; frozen: none grew (10 checked) | ✔ |
+
+  - **Gates:** build, typecheck, lint, size green. `vitest` 3,011 passed, 1 skipped. An earlier run
+    under load 8–10 timed out in 28 tests; none failed on the re-run. e2e: shop 20 passed;
+    shop devtools 13 passed; docs 51 passed; federation 15 passed (Node 24). Windows is not run
+    locally; nothing is pushed, so CI did not run.
+  - **The graph-cost miss is pending the owner.** D196's clean row was +4.9 %; on this machine it
+    is +6.4–7.5 % twice, and the store row +5.3–8.3 %. The worker's join and the graph write are
+    the added time (D202). Options: accept it as measured under load; re-measure on an idle
+    machine (CI or a fresh boot); or a remedy in the remedy order (algorithmic first: skip the
+    join for a store edit whose interface did not change).
+  - **The owner's three devtools questions** (`benchmarks/devtools/investigate.mjs`,
+    `results/phase-8-quiet-investigate.json`, heavy page):
+    1. **Heap, `package` mode, +2.40 MB after load.** By heap snapshot diff: arrays 0.79 MB
+       (11,830), strings 0.45 MB (graph ids built per instance), closures 0.28 MB (9,712), scope
+       contexts ~0.35 MB, 1,420 `Computation` + 1,419 `Owner` (one `root` + `effect` per watched
+       field in `observe()`), 1,892 `Sig`, 1,822 `WeakRef` (each element `dom()` registers).
+       **Stable:** the gap to `none` is 2.36 MB at load, then 2.86 / 2.88 / 2.80 MB after 200 /
+       400 / 800 iterations. The step after load is the bounded log (200 entries) and its start
+       states.
+    2. **Startup blocking, +12 ms.** CPU profile (median of 3): the dev client +6.6 ms, almost all
+       `base()` in `hmr.js` (a `new URL` and a federation lookup per registration, 0.8 → 6.5 ms;
+       `graphId` 0.6 → 1.3 ms); the runtime +4.1 ms (the `observe()` effects); `@qat/devtools`
+       2.3 ms (`dom`, `touch`). **Not moved to idle:** the registrations and their effects must
+       exist before the first user event, or its writes are not attributed and a snapshot misses
+       them. **Algorithmic instead:** memoizing `base()` per same-origin URL takes blocking from
+       +12 to +6 ms (prototype measured, `results/phase-8-quiet-basememo-prototype.json`; not
+       committed, pending the owner; dev client only, no size limit).
+    3. **listenerOwned / timerOwned: a counter, not a tree walk.** Each call adds to or deletes
+       from one `Set` (`open`; its count is `open.size`). The per-call extra is a resource object,
+       an eager `label()` string, and `instanceOf()`, which walks the owner's **ancestor chain** up
+       to the nearest component (≤ 200 steps): listener 0.63 / 0.58 / 0.73 / 1.13 µs at owner
+       depth 1 / 10 / 50 / 200 (timer 0.72 → 1.60 µs). The number of open resources does not
+       matter (5,000 open: 0.59 µs). Only `QX-RESOURCE-GROWTH`'s `leftOpen()` scans every open
+       resource, once per disposed instance, not per call.
