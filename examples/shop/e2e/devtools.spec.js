@@ -24,6 +24,8 @@ test('the drawer opens with the page, the graph loads when it opens', async ({ p
   await expect(panel(page)).toBeVisible()
   await graph
   await expect(panel(page).locator('nav [data-tab]')).toHaveText(['Signals', 'Explain', 'Resources', 'Stores', 'Loads', 'Federation', 'Routes'])
+  // (the shop has @qat/devtools: the action log is its, not the panel's stand-in)
+  await expect(panel(page)).toContainText('log: @qat/devtools')
 })
 
 test('Signals: the live graph, subscriber counts, which effect reads each signal', async ({ page }) => {
@@ -114,7 +116,9 @@ test('Stores: the action log, time travel over it, a value edited through a snap
   await page.getByRole('button', { name: 'Add to cart' }).click()
   await expect(page.locator('.cart-link')).toHaveText('Cart (2)')
   const log = main.locator('[data-table="actions"] tbody tr')
-  await expect(log.filter({ hasText: 'src/stores/cart.js#cart.add' })).toHaveCount(2)
+  // (the handler: the store action in the panel's stand-in log; with @qat/devtools, the graph id of
+  // the handler that ran — the button's — which is what the action log records, Phase 8 B3)
+  await expect(log.filter({ hasText: /src\/stores\/cart\.js#cart\.add|src\/pages\/products\/detail\.qx#Detail\.on:click<button>/ })).toHaveCount(2)
   await expect(log.first()).toContainText('src/stores/cart.js#cart.items')
   // back to before the first action, then forward again
   const travel = main.locator('[data-input="travel"]')

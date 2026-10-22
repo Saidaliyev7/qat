@@ -65,6 +65,8 @@ export const cart = store({
   when the store is created and is saved on every change, under `qat:<name>`.
 - **`devtools: true`** logs every action with a snapshot to `window.__QAT_DEVTOOLS__.log`, and
   `window.__QAT_DEVTOOLS__.stores[name]()` returns the current state.
+- **`redact: ['token']`**: those fields' values never leave the page through `@qat/devtools`
+  (`snapshot()`, `report()`, the action log): their ids are listed instead ([dev](dev.md#snapshot-replay-repro)).
 
 ```jsx
 // cart-button.qx
