@@ -36,22 +36,26 @@ for (const para of roadmap.body.join('\n').split(/\n\s*\n/)) {
 // (the plan from Phase 7 on, consecutive: the main prompt adds phases as the owner plans them)
 if (!phases.length || phases[0].n !== 7 || phases.some((p, i) => p.n !== 7 + i)) throw new Error(`roadmap: expected consecutive Phases from 7 in ${MAIN}, found ${phases.map((p) => p.n).join(', ') || 'none'}`)
 
-// ---- additions §6.2–§6.5: "### 6.x Phase N — …" with "- **Name**…" bullets (the text after the
+// ---- additions §6.2 onwards: "### 6.x Phase N — …" with "- **Name**…" bullets (the text after the
 // bold name is kept as written: "**Name**: …", "**Name** (≤ 300 B): …")
 /** @type {Map<number, { section: string, items: { name: string, text: string }[] }>} */
 const additions = new Map()
-for (const sub of ['6.2', '6.3', '6.4', '6.5']) {
+// (every "### 6.x Phase N" section from §6.2 on: the owner adds them as phases are planned)
+const subs = [...readFileSync(ADDITIONS, 'utf8').matchAll(/^###\s+(6\.(\d+))\s+Phase \d+/gm)].filter((m) => +m[2] >= 2).map((m) => m[1])
+for (const sub of subs) {
   const s = section(ADDITIONS, new RegExp(`^###\\s+${sub.replace('.', '\\.')}\\s+Phase \\d+`))
   const n = +(/** @type {RegExpMatchArray} */ (s.heading.match(/Phase (\d+)/))[1])
   /** @type {{ name: string, text: string }[]} */
   const items = []
   for (const line of s.body) {
-    const m = line.match(/^- \*\*(.+?)\*\*(.*)$/)
+    // (a bullet "- **Name** …", or a paragraph that opens with its bold name: "**13.1 Name.** …")
+    const m = line.match(/^(?:- )?\*\*(.+?)\*\*(.*)$/)
     if (m) items.push({ name: m[1], text: m[2] })
     else if (items.length && /^\s+\S/.test(line)) items[items.length - 1].text += ' ' + line.trim()
   }
   if (!items.length) throw new Error(`roadmap: no items under ${s.heading} in ${ADDITIONS}`)
-  additions.set(n, { section: '§' + sub, items })
+  const had = additions.get(n)
+  additions.set(n, had ? { section: had.section + ', §' + sub, items: [...had.items, ...items] } : { section: '§' + sub, items })
 }
 
 // What already exists of a later phase (kept here, by hand, with the decision that records it)

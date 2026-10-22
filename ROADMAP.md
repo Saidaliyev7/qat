@@ -14,9 +14,9 @@ Each phase lists the main plan first, then the additions placed in it.
 | 8 | Devtools | 4 |
 | 9 | Ecosystem | 13 |
 | 10 | Bridges and migration | 6 |
-| 11 | Governance | 0 |
-| 12 | `qat/sync` (second wave) | 0 |
-| 13 | Secrets and vault (last build phase) | 0 |
+| 11 | Governance | 2 |
+| 12 | `qat/sync` (second wave) | 1 |
+| 13 | Secrets and vault (last build phase) | 2 |
 
 ## Phase 7 — Render modes
 
@@ -107,10 +107,24 @@ RFC process in-repo, release channels (`next`, `stable`), semver with Changesets
 
 > In place already: Changesets with one version for every package and the `next` prerelease channel (0.9.0-next.0, CHANGELOG.md); `qat init --agents` rewrites AGENTS.md, as `qat upgrade` will (D136).
 
+### Additions (qat-additions-prompt.md §6.7)
+
+- **`qat upgrade`**: version-to-version codemods shipped with every minor/major that changes an API; `DECISIONS.md` gains a rule that no breaking change ships without its codemod and a `migrate`-style report. Promised in docs from v1.
+- **Live version transition** — a new deploy never breaks an open session, and switches it to the new version in place when that is provably safe. This is production HMR at a version boundary, built from parts that exist: module-level hashing (§6.2.1), HMR `preserve-state` rules (§2), snapshot (§6.3), `qat api` contracts (§6.4). Not "hot code upgrade": in-flight requests are never migrated, server contracts are never dual-versioned — those are server concerns. Three levels, delivered in order; each is useful alone. - *Level 0 — nothing breaks (zero developer work).* `compress` writes a `dist/versions.json`; the deploy guide and `@qat/server` keep the previous N versions' hashed chunks (default 3) so an open session keeps loading its own chunks; the client reads the manifest at navigation and on `visibilitychange`, and a changed manifest marks the session `outdated` (readable as a signal for a "new version available" bar, never a forced reload). Full navigation to a route not in the running version loads the new version. `QX-DEPLOY-NO-RETENTION` at `preview` if the server does not retain. - *Level 1 — component-level live switch.* When the manifest changes, the client compares module hashes to find the changed set and their reach in the compiler graph (shipped as a small `dist/graph.json` slice, ≤ 2 kB per route). If every affected component keeps its state signature (same `state`/`load`/`form` names and types — the HMR `preserve-state` rule), the runtime loads the new modules and re-creates only those components with their existing state, exactly as dev HMR does. The switch happens only at a quiet moment: no in-flight `load`/`mutate`/form submit, no focused input, no running transition, scheduler idle; otherwise it waits and retries. Styles switch with the modules (CSS per chunk). - *Level 2 — store migrations.* `store({ ..., version: 3, migrate: { 2: s => ({ ...s, address: null }) } })`. The compiler diffs the store's state type between the running and the new version (the previous version's type is kept in `dist/versions.json`): a field added with a defaultable type (`null`, `[]`, `0`, `''`, `false`, optional) or a field removed produces an automatic migration; a rename, split, or type change is `QX-STORE-MIGRATION-NEEDED` at build, naming the fields, and no migration is guessed — silent data loss is the failure this item exists to prevent. Migrations are applied in order (v1→v2→v3) on the snapshot before re-creating affected components; `persist`ed stores apply the same migrations on load, replacing ad-hoc versioning in `@qat/store`. - *Safety decision (automatic).* Switch only if: all affected components pass the signature check, all affected stores have a migration (automatic or written), the `qat api` contract hash is unchanged or only additive, and the quiet-moment condition holds. Any failure → stay on the running version until the session ends naturally (level 0); the reason is in `__qat.explain('version')` and devtools. Never a reload, never a prompt, unless the app opts into one. - *Federation:* the same mechanism per remote (§2.5 HMR across federation is the dev form); a shell may pin a remote's version until the session ends. - Tests and DoD: `examples/shop` checkout mid-form, deploy with (a) a changed validation only → live switch, data intact; (b) an added `address` field → automatic migration, data intact; (c) a renamed field without `migrate` → build error; (d) with `migrate` → live switch; (e) a changed API contract → no switch, old session completes, new version at next navigation; level-0 retention check in `preview`. Budget: ≤ 400 B in `@qat/router` or a new `qat/version` entry point (auto-imported only when `version:` is used); zero in core.
+
 ## Phase 12 — `qat/sync` (second wave)
 
 `let todos = shared([], { room })` — CRDT-backed (Yjs) shared state with offline merge; `qat dev` acts as relay in development; reference relay server with auth hooks for production. Opt-in package, zero cost when unused. Live server signals: design in `qat-additions-prompt.md` §6.6.
 
+### Additions (qat-additions-prompt.md §6.6)
+
+- **Live server signals.** A `load` rendered on the server may stay alive: `load(fn, { live: true })` keeps the server-side signal subscribed to its source (a database change feed, a message queue, or a polling adapter) for the duration of the client session; when it changes, the server pushes the delta (same format as delta navigation) over SSE/WebSocket and the client applies it through resume — no client request, no re-render, only the bound nodes. Sessions are per-root (the Phase 3 scoped stores and per-request context), so one user's live signals never reach another. Backpressure: per-session subscription cap, coalescing within 50 ms, and a visible `stale` state when the connection drops (the client falls back to the normal `refetch` policy). Adapters: Postgres LISTEN/NOTIFY and logical replication, SQLite change hooks, a generic "poll and diff" adapter; auth is the request's, never re-checked per push beyond the session's validity. This is the server half of `shared()`; CRDT merging stays in `qat/sync` for client-authored state, live signals cover server-authored state. Specified as a design in Phase 12; built only with a real consumer.
+
 ## Phase 13 — Secrets and vault (last build phase)
 
 `qat/secret`: `secret(value)` marks a value and the compiler tracks its provenance through every derivation; any flow to a server call, resume seed, snapshot, cache, URL, log or non-vault storage is a compile error naming the path; unverifiable boundaries are warnings, never silent. Then `@qat/vault`: `store({ persist: 'vault' })` — device-encrypted with WebCrypto, keys derived from a passkey (PRF) with a recovery code and opt-in escrow, server stores blobs it cannot read, never in SSR seeds or caches, offline queue and encrypted sync ops over `qat/sync`. Zero bytes in core. Docs say "device-encrypted, server-blind" until an external audit. Full spec in `qat-additions-prompt.md` §6.8. A final verification phase (14) is specified when 13 completes.
+
+### Additions (qat-additions-prompt.md §6.8)
+
+- **13.1 `Secret<T>` — build-time data-flow tracking (entry point `qat/secret`, ≤ 200 B runtime).**
+- **13.2 Vault — device-encrypted store, server blind (`@qat/vault`, ≤ 3 kB; depends on 13.1).**
