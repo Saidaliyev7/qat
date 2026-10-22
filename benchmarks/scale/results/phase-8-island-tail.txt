@@ -1,0 +1,20 @@
+Phase 8 close-out, item 3: the island tail (/p500 p95 44.7 ms island vs 15.6 ms server, D218, 20 samples)
+Scripts: benchmarks/scale/island-tail/ (node generate.js --ssr first). Load 19.7 / 8.9 / 6.2 (an agent building): absolute times are inflated.
+
+island-tail.mjs, 200 samples of /p500 after 30 warm-up requests, GC entries (perf_hooks) overlapping each sample:
+server p50 15.2 p95 26.4 max 53.6
+  slowest 8: 27.4ms gc 8.0 scavenge | 28.6ms gc 6.9 weak+scavenge | 30.3ms gc 7.4 scavenge | 30.6ms gc 6.6 scavenge | 33.5ms gc 7.6 scavenge | 35.5ms gc 13.1 incremental | 42.7ms gc 10.9 weak+scavenge | 53.6ms gc 2.0 scavenge
+  samples > 1.8×p50: 8; with a mark-compact: 0; their time minus GC, median 24.0 ms
+island p50 16.0 p95 35.9 max 67.2
+  slowest 8: 38.7ms gc 8.9 weak+scavenge | 41.6ms gc 9.2 scavenge | 44.7ms gc 24.9 scavenge | 45.1ms gc 12.9 scavenge | 51.4ms gc 7.0 scavenge | 56.4ms gc 15.0 weak+scavenge | 56.9ms gc 7.0 scavenge | 67.2ms gc 30.2 incremental+scavenge
+  samples > 1.8×p50: 21; with a mark-compact: 0; their time minus GC, median 26.7 ms
+
+island-heap.mjs (node --expose-gc), heap MB after N requests of /p500, forced GC:
+server {"0":12.3,"50":34,"200":32.7,"400":32.9,"800":33}
+island {"0":12.3,"50":34,"200":32.7,"400":32.9,"800":33}
+
+Findings: no retention (island holds no more than server, flat to 800 requests); no mark-compact in any
+slow sample; slow samples carry 7–30 ms of scavenges, and island has about 2.6× as many slow samples as
+server, but they stay slow with the GC time removed. Not one line: recorded as a Phase 9 item (a CPU
+profile of slow island samples on an idle machine: island boundary extraction vs seed partitioning vs
+allocation rate).
