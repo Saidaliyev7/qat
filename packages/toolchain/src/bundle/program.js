@@ -390,15 +390,15 @@ export async function runGraphJob(job, need = /** @type {((rels: string[]) => Pr
   // to read back from; else those whose key changed, and what the files to be made resolved into
   // last time — a file to be made reads its dependencies' declarations)
   if (need) {
-    /** @type {Set<string>} */ const wanted = new Set()
+    /** @type {Set<string>} */ const ask = new Set()
     for (const [rel, key, text] of job.modules) {
       const rec = previous?.files[rel]
       // (a file of the last build's content: read back, unless an interface it read changed)
       if (rec && rec.key === key) continue
-      if (text === null) wanted.add(rel)
-      for (const [d] of rec?.deps ?? []) if (!texts.has(d) && frags.has(d)) wanted.add(d)
+      if (text === null) ask.add(rel)
+      for (const [d] of rec?.deps ?? []) if (!texts.has(d) && frags.has(d)) ask.add(d)
     }
-    if (wanted.size) for (const [rel, t] of await need([...wanted])) texts.set(rel, t)
+    if (ask.size) for (const [rel, t] of await need([...ask])) texts.set(rel, t)
   }
   /** `fn()`, asking for the graphs it lacks until it has them */
   const attempt = async (/** @type {() => any} */ fn) => {
