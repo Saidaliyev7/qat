@@ -58,6 +58,18 @@ const BODIES: Record<string, unknown> = {
     shell: '200.html',
     sitemap: 'sitemap.xml',
   },
+  graph: {
+    counts: { nodes: 3, edges: 2 },
+    nodes: [
+      { id: 'src/cart.js#cart.items', kind: 'state', span: [9, 12, 9, 40], in: 'src/cart.js#cart', domain: 'opaque' },
+      { id: 'src/a.qx#A.on:click<button>', kind: 'handler', span: [4, 20, 4, 44], in: 'src/a.qx#A', tag: 'button', writes: ['src/cart.js#cart.items'] },
+      { id: 'chunk:a', kind: 'chunk', modules: ['src/a.qx'] },
+    ],
+    edges: [
+      ['src/a.qx#A.on:click<button>', 'writes', 'src/cart.js#cart.items'],
+      ['src/routes.js#/a', 'chunk', 'chunk:a'],
+    ],
+  },
   fragment: { html: '<p>Gold</p><!---->', n: 1, l: { 0: [['Gold']] }, d: { 'account:1': [{ id: '7' }] }, m: [['account:1', 'assets/detail-1.js']], css: ['assets/detail-1.css'] },
   'upgrade-ledger': {
     entries: [

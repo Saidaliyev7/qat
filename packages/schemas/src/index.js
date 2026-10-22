@@ -21,6 +21,7 @@ import csp1 from '../schemas/csp/v1.json' with { type: 'json' }
 import env1 from '../schemas/env/v1.json' with { type: 'json' }
 import explain1 from '../schemas/explain/v1.json' with { type: 'json' }
 import fragment1 from '../schemas/fragment/v1.json' with { type: 'json' }
+import graph1 from '../schemas/graph/v1.json' with { type: 'json' }
 import i18n1 from '../schemas/i18n/v1.json' with { type: 'json' }
 import manifest1 from '../schemas/manifest/v1.json' with { type: 'json' }
 import messages1 from '../schemas/messages/v1.json' with { type: 'json' }
@@ -48,7 +49,7 @@ export const BASE = 'https://qat.dev/schema/'
  * whose name says nothing has a name of its own (dist/shake.json → `shake-report`, beside the
  * library's qat.shake.json → `shake`; assets/i18n/*.json → `messages`; a federation remote's
  * `/__qat/fragment` answer → `fragment`; @qat/toolchain's upgrade-ledger.json, what `qat upgrade`
- * reads → `upgrade-ledger`).
+ * reads → `upgrade-ledger`; the program graph, dist/graph.json, .qat/graph.json and the route slices → `graph`).
  * @type {Readonly<Record<string, Readonly<Record<number, any>>>>}
  */
 export const SCHEMAS = Object.freeze({
@@ -76,6 +77,7 @@ export const SCHEMAS = Object.freeze({
   static: { 1: static1 },
   fragment: { 1: fragment1 },
   'upgrade-ledger': { 1: upgradeLedger1 },
+  graph: { 1: graph1 },
 })
 
 /**
@@ -101,7 +103,7 @@ const WRAPPED = /** @type {Record<string, string>} */ ({ check: 'diagnostics', e
  * guessing. (`shake` is not among them: a library's author writes qat.shake.json by hand, and one
  * without `$schema` is its v0.)
  */
-const BORN_VERSIONED = new Set(['shake-report', 'audience', 'i18n', 'messages', 'static', 'fragment', 'upgrade-ledger'])
+const BORN_VERSIONED = new Set(['shake-report', 'audience', 'i18n', 'messages', 'static', 'fragment', 'upgrade-ledger', 'graph'])
 
 /**
  * Hand-written formats: one without `$schema` is v0 even when it says `"version": 1` (compress

@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qat.dev/schema/graph/v1.json",
+  "title": "graph.json (the program graph)",
+  "description": "The program graph (additions §6.3): the app's modules, components, signals (state, derived, store fields), loads, forms, effects, template blocks, bound DOM nodes, handlers (with their write and call sets), events, provide/inject, routes, chunks and federation exposes, and the edges between them — [from, kind, to] with kind one of reads, writes, calls, renders, imports, emits, provides, chunk. Ids are `<path from the app>#<declaration>` (the module itself: its path), never positions. `qat compress` writes dist/graph.json and one slice per route (a route slice's `slice` is the route's id and `modules` the modules its chunks hold, each module's part being graph/modules/<path>.json with `slice` the module's path; ids and kinds only); `qat dev` keeps .qat/graph.json. Read it with @qat/graph.",
+  "type": "object",
+  "required": ["$schema", "version", "nodes", "edges"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "const": "https://qat.dev/schema/graph/v1.json" },
+    "version": { "const": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "slice": { "type": "string", "minLength": 1 },
+    "modules": { "type": "array", "items": { "type": "string" } },
+    "counts": {
+      "type": "object",
+      "required": ["nodes", "edges"],
+      "additionalProperties": false,
+      "properties": { "nodes": { "type": "integer", "minimum": 0 }, "edges": { "type": "integer", "minimum": 0 } }
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "kind"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string" },
+          "kind": {
+            "enum": ["module", "component", "prop", "state", "derived", "load", "form", "store", "action", "effect", "watch", "mount", "unmount", "idle", "block", "dom", "handler", "event", "provide", "inject", "route", "chunk", "expose", "remote"]
+          },
+          "span": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "minItems": 4 },
+          "in": { "type": "string" },
+          "name": { "type": "string" },
+          "domain": { "anyOf": [{ "const": "opaque" }, { "type": "array", "items": { "type": "string" }, "minItems": 1 }] },
+          "writes": { "type": "array", "items": { "type": "string" } },
+          "calls": { "type": "array", "items": { "type": "string" } },
+          "token": { "type": "string" },
+          "exported": { "type": "string" },
+          "tag": { "type": "string" },
+          "binds": { "type": "array", "items": { "type": "string" } },
+          "path": { "type": "string" },
+          "scoped": { "const": true },
+          "remote": { "type": "string" },
+          "mode": { "type": "string" },
+          "modules": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": { "type": "array", "items": { "type": "string" }, "minItems": 3 }
+    }
+  }
+}
