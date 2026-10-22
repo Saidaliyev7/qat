@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qat.dev/schema/snapshot/v1.json",
+  "title": "@qat/devtools snapshot() and report(), and qat replay's input",
+  "description": "The app's whole reactive state (Phase 8, additions §6.3): module signals and global store fields by program-graph id, each live component instance's state, scoped store fields and form values, the load cache, the router (URL, params, the URLs of kept instances) and <Head>. `redacted` lists the ids whose values were left out (vault awareness: present from v1). A patch (`patch: true`) holds only what a devtools edit changes, applied by restore(). report() adds `userAgent`, `errors` (the last 50 that reached onError) and `sequence` (the action log, schema `sequence` v1).",
+  "type": "object",
+  "required": ["$schema", "version"],
+  "anyOf": [
+    { "required": ["patch"], "properties": { "patch": { "const": true } } },
+    { "required": ["t", "url", "signals", "instances", "loads", "router", "head", "redacted"], "properties": { "t": {}, "url": {}, "signals": {}, "instances": {}, "loads": {}, "router": {}, "head": {}, "redacted": {} } }
+  ],
+  "properties": {
+    "$schema": { "const": "https://qat.dev/schema/snapshot/v1.json" },
+    "version": { "const": 1 },
+    "patch": { "const": true },
+    "t": { "type": "number", "description": "when it was taken (ms since the epoch)" },
+    "url": { "type": "string" },
+    "signals": { "$ref": "#/$defs/values" },
+    "instances": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["component", "n"],
+        "additionalProperties": false,
+        "properties": {
+          "component": { "type": "string", "description": "the component's graph id" },
+          "at": { "type": "string", "description": "the URL it was created at" },
+          "n": { "type": "integer", "minimum": 0, "description": "its ordinal among the live instances of the component" },
+          "signals": { "$ref": "#/$defs/values" },
+          "forms": { "type": "object", "additionalProperties": { "type": "object" } }
+        }
+      }
+    },
+    "loads": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["key"],
+        "properties": {
+          "key": { "type": "string" },
+          "time": { "type": "number" },
+          "ids": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "router": {
+      "anyOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["url", "params", "keep"],
+          "properties": {
+            "url": { "type": "string" },
+            "path": { "type": ["string", "null"] },
+            "params": { "type": "object", "additionalProperties": { "type": "string" } },
+            "keep": { "type": "array", "items": { "type": "string" } }
+          }
+        }
+      ]
+    },
+    "head": {
+      "anyOf": [
+        { "type": "null" },
+        {
+          "type": "object",
+          "required": ["title", "meta", "link"],
+          "properties": {
+            "title": { "type": "string" },
+            "meta": { "type": "array", "items": { "type": "object", "required": ["content"], "properties": { "name": { "type": "string" }, "property": { "type": "string" }, "content": { "type": "string" } } } },
+            "link": { "type": "array", "items": { "type": "object", "required": ["rel", "href"], "properties": { "rel": { "type": "string" }, "href": { "type": "string" } } } }
+          }
+        }
+      ]
+    },
+    "redacted": { "type": "array", "items": { "type": "string" } },
+    "opaque": { "type": "array", "items": { "type": "string" }, "description": "ids whose values hold what JSON cannot carry (DOM nodes, functions): left out, never restored" },
+    "userAgent": { "type": "string" },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["t", "message"],
+        "properties": { "t": { "type": "number" }, "message": { "type": "string" }, "stack": { "type": "string" }, "seq": { "type": "integer" } }
+      }
+    },
+    "sequence": {
+      "type": "object",
+      "required": ["$schema", "version", "steps"],
+      "properties": { "$schema": { "const": "https://qat.dev/schema/sequence/v1.json" }, "version": { "const": 1 }, "steps": { "type": "array" } }
+    }
+  },
+  "$defs": {
+    "values": {
+      "type": "object",
+      "description": "graph id → value (JSON; a Map is { $map: [[k, v]…] }, a Set { $set: […] }, a Date { $date: iso })",
+      "propertyNames": { "pattern": "^[^#]+#.+$" }
+    }
+  }
+}

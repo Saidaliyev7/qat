@@ -31,8 +31,10 @@ import proof1 from '../schemas/proof/v1.json' with { type: 'json' }
 import qat1 from '../schemas/qat/v1.json' with { type: 'json' }
 import report1 from '../schemas/report/v1.json' with { type: 'json' }
 import routes1 from '../schemas/routes/v1.json' with { type: 'json' }
+import sequence1 from '../schemas/sequence/v1.json' with { type: 'json' }
 import shake1 from '../schemas/shake/v1.json' with { type: 'json' }
 import shakeReport1 from '../schemas/shake-report/v1.json' with { type: 'json' }
+import snapshot1 from '../schemas/snapshot/v1.json' with { type: 'json' }
 import static1 from '../schemas/static/v1.json' with { type: 'json' }
 import unused1 from '../schemas/unused/v1.json' with { type: 'json' }
 import upgradeLedger1 from '../schemas/upgrade-ledger/v1.json' with { type: 'json' }
@@ -80,13 +82,15 @@ export const SCHEMAS = Object.freeze({
   'upgrade-ledger': { 1: upgradeLedger1 },
   graph: { 1: graph1 },
   budget: { 1: budget1 },
+  snapshot: { 1: snapshot1 },
+  sequence: { 1: sequence1 },
 })
 
 /**
  * Names taken for formats that do not exist yet: no schema, and readManifest() refuses them.
- * `snapshot`: Phase 8's app snapshot (`snapshot()` / `restore()` / `qat replay`, additions §6.3).
+ * (`snapshot`, reserved by D176, exists since Phase 8: @qat/devtools' snapshot() and report().)
  */
-export const RESERVED = Object.freeze(['snapshot'])
+export const RESERVED = Object.freeze(/** @type {string[]} */ ([]))
 
 /** @typedef {keyof typeof SCHEMAS} Name */
 
@@ -105,7 +109,7 @@ const WRAPPED = /** @type {Record<string, string>} */ ({ check: 'diagnostics', e
  * guessing. (`shake` is not among them: a library's author writes qat.shake.json by hand, and one
  * without `$schema` is its v0.)
  */
-const BORN_VERSIONED = new Set(['shake-report', 'audience', 'i18n', 'messages', 'static', 'fragment', 'upgrade-ledger', 'graph', 'budget'])
+const BORN_VERSIONED = new Set(['shake-report', 'audience', 'i18n', 'messages', 'static', 'fragment', 'upgrade-ledger', 'graph', 'budget', 'snapshot', 'sequence'])
 
 /**
  * Hand-written formats: one without `$schema` is v0 even when it says `"version": 1` (compress

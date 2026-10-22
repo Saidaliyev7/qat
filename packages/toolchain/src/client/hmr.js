@@ -19,6 +19,17 @@ const AFTER = Symbol.for('qat.hot')
 const ROUTE = Symbol.for('qat.route')
 // packages with dev-only hooks (the router's table swap) look for this
 G.__qat_dev = true
+/**
+ * @qat/devtools (Phase 8 §6.3): every state, store, load, form, handler and bound node, named by
+ * its graph id, is told to `globalThis.__qat_dev_reg` — queued until @qat/devtools takes it over
+ * (`qat dev` loads it before the app when the app has it).
+ */
+const tell = (/** @type {string} */ method, /** @type {any[]} */ ...args) => {
+  const r = (G.__qat_dev_reg ??= [])
+  return Array.isArray(r) ? void r.push([method, ...args]) : r[method](...args)
+}
+/** the dev client's instance as @qat/devtools names it: its graph id and the URL it was created at */
+const instRef = (/** @type {any} */ inst) => inst && { ref: inst, id: graphId(`${inst.rec.file}#${inst.rec.name}`), at: inst.at }
 /** a file's key: `<remote>:` (a federation remote's file, by its origin) + its path */
 const base = (/** @type {string} */ url) => {
   const u = new URL(url, location.href)
@@ -76,7 +87,7 @@ const own = {
     const wrapper = function (/** @type {any} */ props) {
       // the instance's content sits between two stable markers; a swap replaces what is between them
       // (a route page has no parent instance: the router renders it, into its layout's outlet)
-      /** @type {any} */ const inst = { rec, props, states: new Map(), parent: props?.[ROUTE] ? null : current, start: document.createComment(''), end: document.createComment(''), dispose: null }
+      /** @type {any} */ const inst = { rec, props, states: new Map(), parent: props?.[ROUTE] ? null : current, start: document.createComment(''), end: document.createComment(''), dispose: null, at: location.pathname + location.search }
       const after = props?.[AFTER]
       const outer = getOwner()
       inst.render = (/** @type {any} */ place) =>
@@ -115,6 +126,7 @@ const own = {
     const entry = keep ? old : { tag, value: make(), history: [] }
     if (!keep && inst.prev?.size) inst.reset.push(name)
     inst.states.set(name, entry)
+    tell('add', 'state', `${graphId(`${inst.rec.file}#${inst.rec.name}`)}.${name}`, entry.value, instRef(inst))
     if (!keep) G.__qat_devtools_agent?.state?.(inst, name, entry)
     // (`__qat.explain(el)`: the last updates of each signal, kept while the instance lives)
     if (typeof entry.value === 'function' && entry.value.set) {
@@ -132,11 +144,47 @@ const own = {
   },
   /** module-scope state: by file and name */
   m(/** @type {string} */ url, /** @type {any} */ name, /** @type {string} */ tag, /** @type {any} */ make) {
-    return keyed(base(url) + '#' + name, tag, make)
+    const v = keyed(base(url) + '#' + name, tag, make)
+    tell('add', 'signal', graphId(base(url) + '#' + name), v)
+    return v
   },
   /** a module-scope signal in a plain module: `export const x = signal(…)` */
   signal(/** @type {string} */ url, /** @type {any} */ name, /** @type {any} */ signalFn, /** @type {any} */ ...args) {
-    return keyed(base(url) + '#' + name, 'signal', () => signalFn(...args))
+    const v = keyed(base(url) + '#' + name, 'signal', () => signalFn(...args))
+    tell('add', 'signal', graphId(base(url) + '#' + name), v)
+    return v
+  },
+  /** `store.scoped({ … })` in `name` (a plain module's function): one store per calling component */
+  scoped(/** @type {string} */ url, /** @type {any} */ name, /** @type {any} */ storeFn, /** @type {any} */ def) {
+    const s = storeFn(def)
+    tell('add', 'store', graphId(base(url) + '#' + name), s, instRef(current), def)
+    return s
+  },
+  /** a component's load, by name (@qat/devtools: the load cache by graph id) */
+  l(/** @type {string} */ name, /** @type {any} */ create, /** @type {any} */ fn, /** @type {any} */ options) {
+    const l = create(fn, options)
+    if (current) tell('add', 'load', `${graphId(`${current.rec.file}#${current.rec.name}`)}.${name}`, l, instRef(current), options ?? {})
+    return l
+  },
+  /** a component's form, by name */
+  n(/** @type {string} */ name, /** @type {string} */ kind, /** @type {any} */ v) {
+    if (current) tell('add', kind, `${graphId(`${current.rec.file}#${current.rec.name}`)}.${name}`, v, instRef(current))
+    return v
+  },
+  /** a handler, by its graph id (@qat/devtools: which handler wrote a signal) */
+  h(/** @type {string} */ url, /** @type {string} */ id, /** @type {any} */ fn) {
+    const r = G.__qat_dev_reg
+    return r && !Array.isArray(r) ? r.h(graphId(base(url)) + '#' + id, fn) : fn
+  },
+  /** a bound node, by its graph id */
+  d(/** @type {string} */ url, /** @type {string} */ id, /** @type {Element} */ el) {
+    const r = G.__qat_dev_reg
+    if (r && !Array.isArray(r)) r.d(graphId(base(url)) + '#' + id, el)
+  },
+  /** the app's router (routes.js) */
+  r(/** @type {string} */ url, /** @type {any} */ router) {
+    tell('r', graphId(base(url)), router)
+    return router
   },
   /**
    * a module-scope store: keeps its state; `actions` and `derived` are swapped (they read the live
@@ -154,6 +202,7 @@ const own = {
         actions: from('actions', (/** @type {any} */ k) => (/** @type {any} */ s, /** @type {any} */ ...a) => live.def.actions?.[k]?.(s, ...a)),
       })
       modules.set(key, { tag: 'store', value, live })
+      tell('add', 'store', graphId(key), value, null, def)
       G.__qat_devtools_agent?.store?.(key, value)
       return value
     }

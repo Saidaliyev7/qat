@@ -58,7 +58,7 @@ const USAGE = `usage: qat <command>
           --remote     a federation shell: load that remote from another URL (dev only)
           --shell      a federation remote: open that (production) shell with this remote from here
   compress [dir] [--out dist] [--mode production] [--sourcemap | --sourcemap hidden] [--analyze] [--full-core] [--pwa] [--audience <name>]
-           [--base /shop/] [--lib] [--static [--site https://example.com]] [--no-cache] [--compare prev/report.json] [--fail-on size,deps,budget] [--sign key.pem]
+           [--base /shop/] [--lib] [--static [--site https://example.com]] [--no-cache] [--compare prev/report.json] [--fail-on size,deps,budget] [--sign key.pem] [--report]
           the production build (Rolldown): exact per-route chunk sets, chunks addressed by content
           through the import map, extracted CSS, preloads; the runtime core keeps only the units the
           app uses (--analyze: every route's set, the rule that placed each module, the units kept;
@@ -66,6 +66,8 @@ const USAGE = `usage: qat <command>
           build). Writes report.json (diffed with --compare, default the last build's; --fail-on
           sets the exit code) and proof.json (every file's hash; --sign: signed, ed25519)
           --pwa        a route-aware service worker, an offline page and app.webmanifest
+          --report     a recording build: @qat/devtools' report() (snapshot + action log) works
+                       in production; state and handlers named by program-graph id
           --devtools   the devtools drawer in the build (never in one without the flag)
           --audience <name>   dist/<name>/ without the pages whose page(p, { audience }) does not
                        name it (repeat it for several builds)
@@ -76,6 +78,14 @@ const USAGE = `usage: qat <command>
           --static     prerender every static route (every server route under the static adapter)
                        with its resume state, and sitemap.xml (--site, else package.json#qat.site);
                        the deploy target is package.json#qat.adapter: node (default), edge, static
+  replay <snapshot.json | bug.json> [dir] [--port 5173] [--no-open] [--to-test [--out file]]
+          qat dev with the app restored to the snapshot (@qat/devtools: snapshot(), report()); a
+          report's action log is replayed with its timing, paused on the first onError
+          --to-test    replay headless and write a Playwright test of the same steps that asserts
+                       the nodes the handlers' write sets reach (program graph); marked for review
+  repro <bug.json> [dir] [--out tests/repro/<n>.test.ts]
+          the same replay in the pure runtime (happy-dom, no browser): a Vitest test that asserts
+          the signals' final values (sequence v1's expect)
   compare <prev/report.json> <next/report.json> [--markdown] [--fail-on size,deps,budget]
           the diff of two builds' report.json (--markdown: for a pull-request comment)
   preview [dir] [--port 4173] [--target edge]
@@ -132,7 +142,9 @@ const COMMANDS = {
   dts: { values: ['--out'], flags: [] },
   lsp: { values: [], flags: ['--stdio', '--node-ipc', '--socket'] },
   dev: { values: ['--port', '--proxy', '--mode', '--remote', '--shell', '--token'], flags: ['--no-hmr', '--no-open', '--https', '--force', '--devtools'] },
-  compress: { values: ['--out', '--mode', '--audience', '--base', '--site', '--compare', '--fail-on', '--sign'], flags: ['--analyze', '--sourcemap', '--full-core', '--pwa', '--lib', '--static', '--no-cache', '--devtools'] },
+  compress: { values: ['--out', '--mode', '--audience', '--base', '--site', '--compare', '--fail-on', '--sign'], flags: ['--analyze', '--sourcemap', '--full-core', '--pwa', '--lib', '--static', '--no-cache', '--devtools', '--report'] },
+  replay: { values: ['--port', '--out'], flags: ['--to-test', '--no-open'] },
+  repro: { values: ['--out'], flags: [] },
   compare: { values: ['--fail-on'], flags: ['--markdown'] },
   federate: { values: ['--out', '--mode', '--sign', '--base'], flags: ['--analyze', '--full-core'] },
   verify: { values: ['--key'], flags: [] },
@@ -180,7 +192,9 @@ export function parseArgs(args) {
     }
     else if (spec) error ??= `qat ${cmd}: unknown option ${a}`
   }
-  if (positional.length > 1 && cmd !== 'migrate' && !(cmd === 'explain' && positional.length === 2) && !(cmd === 'compare' && positional.length === 2)) error ??= `qat ${cmd}: one directory, got ${positional.join(' ')}`
+  const two = cmd === 'explain' || cmd === 'compare' || cmd === 'replay' || cmd === 'repro'
+  if (positional.length > 1 && cmd !== 'migrate' && !(two && positional.length === 2)) error ??= `qat ${cmd}: one directory, got ${positional.join(' ')}`
+  if ((cmd === 'replay' || cmd === 'repro') && !positional.length) error ??= `qat ${cmd}: which file? qat ${cmd} <${cmd === 'replay' ? 'snapshot' : 'bug'}.json> [dir]`
   if (cmd === 'explain' && !positional.length) error ??= 'qat explain: which file? qat explain <file> [component]'
   if (cmd === 'compare' && positional.length !== 2) error ??= 'qat compare: two reports, qat compare <prev/report.json> <next/report.json>'
   const fail = values.get('--fail-on')?.at(-1)
@@ -218,7 +232,7 @@ export async function main(args) {
     let failed = false
     // (--audience a --audience b: one build each, dist/a/ and dist/b/)
     for (const audience of all('--audience').length ? all('--audience') : [null]) {
-      const r = await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core'), pwa: a.flag('--pwa'), audience, base: opt('--base'), lib: a.flag('--lib'), cache: !a.flag('--no-cache'), compare: opt('--compare') ? resolve(/** @type {string} */ (opt('--compare'))) : undefined, failOn, sign: opt('--sign') ? resolve(/** @type {string} */ (opt('--sign'))) : null, static: a.flag('--static'), site: opt('--site') ?? null, devtools: a.flag('--devtools') })
+      const r = await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core'), pwa: a.flag('--pwa'), audience, base: opt('--base'), lib: a.flag('--lib'), cache: !a.flag('--no-cache'), compare: opt('--compare') ? resolve(/** @type {string} */ (opt('--compare'))) : undefined, failOn, sign: opt('--sign') ? resolve(/** @type {string} */ (opt('--sign'))) : null, static: a.flag('--static'), site: opt('--site') ?? null, devtools: a.flag('--devtools'), report: a.flag('--report') })
       failed ||= !!r.failed?.length
     }
     return failed ? 1 : 0
@@ -264,6 +278,17 @@ export async function main(args) {
   if (cmd === 'budget') {
     const { runBudget } = await import('./budget.js')
     return runBudget({ root: dir, out: opt('--out'), endpoint: opt('--endpoint'), window: opt('--window'), targets: opt('--target'), failOn: /** @type {any} */ (opt('--fail-on') ?? null), json: a.flag('--json') })
+  }
+  if (cmd === 'replay' || cmd === 'repro') {
+    const [file, root = '.'] = a.positional
+    const { replayCommand, reproCommand } = await import('./replay.js')
+    try {
+      if (cmd === 'repro') return await reproCommand(resolve(file), resolve(root), { out: opt('--out') })
+      return await replayCommand(resolve(file), resolve(root), { port: Number(opt('--port') ?? 5173), toTest: a.flag('--to-test'), out: opt('--out'), open: !a.flag('--no-open') && !process.env.QAT_NO_OPEN })
+    } catch (e) {
+      console.error(/** @type {Error} */ (e).message)
+      return 1
+    }
   }
   if (cmd === 'mcp') {
     const { serveMCP } = await import('./mcp.js')

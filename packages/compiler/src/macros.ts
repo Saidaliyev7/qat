@@ -9,8 +9,6 @@ import { type Code, type Printer, gen } from './printer'
 import { type Binding, patternIds } from './scope'
 
 const FN = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression'])
-/** the dev server's client (HMR runtime): imported only by `hmr` builds, never in dist/ */
-const HOT = '/@qat/hmr.js'
 const DECL_MACROS = new Set(['state', 'shallow', 'derived', 'load', 'emits'])
 /** macros whose first argument is a reactive region (B1): signals read there are read as values */
 const REACTIVE_ARG = new Set(['derived', 'effect', 'watch', 'load'])
@@ -214,8 +212,22 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
   /** shorthand `{ key }` options this file rewrote to `key: () => …` (their reads must not expand the shorthand again) */
   const rekeyed = new Set<Node>()
 
+  /** `form` imported from @qat/form, called directly */
+  const isForm = (call: Node) => {
+    const b = call.callee.type === 'Identifier' ? info.refs.get(call.callee) : null
+    if (!b || b.kind !== 'import' || b.decl.type !== 'ImportDeclaration' || b.decl.source.value !== '@qat/form') return false
+    const sp = b.decl.specifiers.find((x: Node) => x.local === b.id)
+    return sp?.type === 'ImportSpecifier' && (sp.imported.name ?? sp.imported.value) === 'form'
+  }
   walk(ctx.program, (n) => {
     if (n.type !== 'VariableDeclaration') return
+    // dev and recording builds (§6.3): a component's form is named, `hot.n("f", "form", form(…))`
+    if (ctx.instrumented)
+      for (const d of n.declarations as Node[])
+        if (d.id.type === 'Identifier' && d.init?.type === 'CallExpression' && isForm(d.init) && placement(d) === 'component') {
+          const init = d.init
+          p.replace(init, (pr) => [gen(`${ctx.hot()}.n(${JSON.stringify(d.id.name)}, "form", `, init.start), ...pr.slice(init.start, init.end, init), gen(")", init.end)])
+        }
     const macroDecls = n.declarations.filter((d: Node) => d.init?.type === 'CallExpression' && DECL_MACROS.has(macroName(d.init.callee) ?? ''))
     if (!macroDecls.length) return
     for (const d of macroDecls) declarationMacro(d)
@@ -248,7 +260,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       b.role = { type: 'state', deep, collections: !!init && isCollection(init) }
       const signal = ctx.core('signal')
       // dev (B10): state is kept across hot swaps by name and initializer kind
-      const hot = ctx.options.hmr && where !== 'nested' ? ctx.use(HOT, 'hot') : null
+      const hot = ctx.instrumented && where !== 'nested' ? ctx.hot() : null
       const tag = !init ? 'none' : init.type === 'Literal' ? typeof init.value : init.type
       p.replace(call, (pr) => {
         const make: Code = !init
@@ -257,7 +269,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
             ? [gen(`${signal}(${ctx.use(ENTRY.deep, 'deep')}(`, call.start), ...pr.print(init), gen('))', call.end)]
             : [gen(signal + '(', call.start), ...pr.print(init), gen(')', call.end)]
         if (!hot) return make
-        const key = where === 'module' ? `import.meta.url, ` : ''
+        const key = where === 'module' ? `${ctx.fileRef}, ` : ''
         return [gen(`${hot}.${where === 'module' ? 'm' : 's'}(${key}${JSON.stringify(d.id.name)}, ${JSON.stringify(tag)}, () => `, call.start), ...make, gen(')', call.end)]
       })
       if (b.role.collections) ctx.sideEffectImports.add(ENTRY.collections)
@@ -279,7 +291,10 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     } else if (name === 'load') {
       b.role = { type: 'load' }
       const createLoad = ctx.use(ENTRY.load, 'createLoad')
-      p.replace(call.callee, createLoad)
+      // dev and recording builds (§6.3): the load is named, `hot.l("reviews", createLoad, fn, options)`
+      if (ctx.instrumented && where === 'component' && args.length)
+        p.replace(call, (pr) => [gen(`${ctx.hot()}.l(${JSON.stringify(d.id.name)}, ${createLoad}, `, call.start), ...args.flatMap((a, i) => [...(i ? [gen(', ', a.start)] : []), ...pr.print(a)]), gen(')', call.end)])
+      else p.replace(call.callee, createLoad)
       if (!tsx) reactiveKey(loadKey(call))
     } else if (name === 'emits') {
       const events = emitsType(call)
@@ -704,16 +719,16 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     // dev (HMR, additions §2): the component behind a hot wrapper that swaps its implementation
     const decl = parent(c.fn)
     const named = c.meta.name !== 'default' && (c.fn.type === 'FunctionDeclaration' || decl?.type === 'VariableDeclarator')
-    if (ctx.options.hmr && named) {
+    if (ctx.instrumented && named) {
       const sig = JSON.stringify([c.meta.props, c.meta.emits && [...c.meta.emits.keys()], c.meta.hasExpose])
       // (the line: `__qat.explain()` in the page says where the component is)
       const line = ctx.src.slice(0, c.fn.start).split('\n').length
-      after.push(`${c.meta.name} = ${ctx.use(HOT, 'hot')}.c(import.meta.url, ${JSON.stringify(c.meta.name)}, ${c.meta.name}, ${JSON.stringify(sig)}, ${line})`)
+      after.push(`${c.meta.name} = ${ctx.hot()}.c(${ctx.fileRef}, ${JSON.stringify(c.meta.name)}, ${c.meta.name}, ${JSON.stringify(sig)}, ${line})`)
     }
     if (after.length) {
       const stmt = statementOf(c.fn)
       // a `const` component is reassigned by the hot wrapper: `let` in dev output
-      const relet = ctx.options.hmr && stmt.type === 'VariableDeclaration' && stmt.kind === 'const'
+      const relet = ctx.instrumented && stmt.type === 'VariableDeclaration' && stmt.kind === 'const'
       if (!p.hasReplacement(stmt))
         p.replace(stmt, (pr) => [...(relet ? [gen('let', stmt.start), ...pr.slice(stmt.start + 5, stmt.end, stmt)] : pr.slice(stmt.start, stmt.end, stmt)), gen('\n' + after.join('\n'), stmt.end)])
     }

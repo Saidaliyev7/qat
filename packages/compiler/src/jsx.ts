@@ -318,6 +318,13 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     const needsAny = (t: TNode, childrenOnly = false): boolean => (!childrenOnly && t.ref) || t.children.some((c) => needsAny(c))
     declare(rootT, rootVar)
     for (const q of queue) ops.push(q(names))
+    // dev and recording builds (§6.3): each element the program graph names (a bound node) is
+    // registered under its id, `hot.d(file, id, el)`, so a replay can assert on what a handler touched
+    if (ctx.instrumented && ctx.idsAt)
+      for (const [t, v] of names) {
+        const id = t.el && ctx.idsAt.get(t.el.start)
+        if (id) ops.push([gen(`${ctx.hot()}.d(${ctx.fileRef}, ${JSON.stringify(id)}, ${v})`, t.el!.start)])
+      }
     if (!ops.length && decls.length === 1) return [gen(tplName + '()', rootEl.start)]
     // statements end with `;`: generated lines may start with `(`
     const out: Code = [gen('(() => {\n' + decls.map((d) => ind + '  ' + d + ';\n').join(''), rootEl.start)]
@@ -347,6 +354,16 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
 
   /** deferred op builders (they need the variable names chosen after build()) */
   type Queue = ((names: Map<TNode, string>) => Code)[]
+
+  /**
+   * dev and recording builds (§6.3): a handler named by its graph id, `hot.h(file, id, fn)` (the
+   * action log knows which handler wrote a signal); elsewhere the handler as it is
+   */
+  function named(a: Node, handler: Code, at: number, end: number): Code {
+    const id = ctx.idsAt?.get(a.start)
+    if (!ctx.instrumented || !id) return handler
+    return [gen(`${ctx.hot()}.h(${ctx.fileRef}, ${JSON.stringify(id)}, `, at), ...handler, gen(')', end)]
+  }
 
   /** build the template HTML of `el` into `t`, queueing dynamic ops */
   function build(el: Node, t: TNode, svg: boolean, queue: Queue): string {
@@ -639,7 +656,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     const options = mods.filter((m) => m === 'capture' || m === 'passive')
     const opts = options.length ? `, { ${options.map((m) => m + ': true').join(', ')} }` : ''
     const wrap = mods.filter((m) => m === 'prevent' || m === 'stop' || m === 'self' || m === 'once')
-    if (!wrap.length) return [gen(`${on}(${el}, ${quote(event)}, `, a.start), ...p.print(handler), gen(opts + ')', a.end)]
+    if (!wrap.length) return [gen(`${on}(${el}, ${quote(event)}, `, a.start), ...named(a, p.print(handler), a.start, a.end), gen(opts + ')', a.end)]
     const lines: string[] = []
     let once = ''
     if (wrap.includes('self')) lines.push('if (e.target !== e.currentTarget) return;')
@@ -652,9 +669,9 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     const h = unparen(handler)
     const call: Code = isFunction(h) ? [gen('(', handler.start), ...p.print(handler), gen(')(e);', handler.end)] : [...p.print(handler), gen('(e);', handler.end)]
     return [
-      gen((once ? `let ${once} = false;\n` : '') + `${on}(${el}, ${quote(event)}, (e) => {\n  ${lines.join('\n  ')}\n  `, a.start),
-      ...call,
-      gen(`\n}${opts})`, a.end),
+      gen((once ? `let ${once} = false;\n` : '') + `${on}(${el}, ${quote(event)}, `, a.start),
+      ...named(a, [gen(`(e) => {\n  ${lines.join('\n  ')}\n  `, a.start), ...call, gen(`\n}`, a.end)], a.start, a.end),
+      gen(`${opts})`, a.end),
     ]
   }
 
@@ -708,28 +725,26 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       return [
         gen(`${prop}(${el}, 'value', () => `, a.start),
         ...read(),
-        gen(`)\n  ${on}(${el}, '${event}', (e) => `, a.start),
-        ...assignTo(target, numeric ? 'e.target.valueAsNumber' : 'e.target.value', a.start),
+        gen(`)\n  ${on}(${el}, '${event}', `, a.start),
+        ...named(a, [gen('(e) => ', a.start), ...assignTo(target, numeric ? 'e.target.valueAsNumber' : 'e.target.value', a.start)], a.start, a.start),
         gen(close(event), a.end),
       ]
     }
     if (what === 'checked')
-      return [gen(`${prop}(${el}, 'checked', () => `, a.start), ...read(), gen(`)\n  ${on}(${el}, 'change', (e) => `, a.start), ...assignTo(target, 'e.target.checked', a.start), gen(close('change'), a.end)]
-    if (what === 'files') return [gen(`${on}(${el}, 'change', (e) => `, a.start), ...assignTo(target, 'e.target.files', a.start), gen(close('change'), a.end)]
+      return [gen(`${prop}(${el}, 'checked', () => `, a.start), ...read(), gen(`)\n  ${on}(${el}, 'change', `, a.start), ...named(a, [gen('(e) => ', a.start), ...assignTo(target, 'e.target.checked', a.start)], a.start, a.start), gen(close('change'), a.end)]
+    if (what === 'files') return [gen(`${on}(${el}, 'change', `, a.start), ...named(a, [gen('(e) => ', a.start), ...assignTo(target, 'e.target.files', a.start)], a.start, a.start), gen(close('change'), a.end)]
     if (what === 'group') {
       if (typeAttr === 'checkbox') {
         const v = ctx.uid('v')
         return [
           gen(`${prop}(${el}, 'checked', () => `, a.start),
           ...read(),
-          gen(`.includes(${el}.value))\n  ${on}(${el}, 'change', (e) => {\n    const ${v} = `, a.start),
-          ...read(),
-          gen(`\n    `, a.start),
-          ...assignTo(target, `e.target.checked ? [...${v}, ${el}.value] : ${v}.filter((x) => x !== ${el}.value)`, a.start),
-          gen('\n  })', a.end),
+          gen(`.includes(${el}.value))\n  ${on}(${el}, 'change', `, a.start),
+          ...named(a, [gen(`(e) => {\n    const ${v} = `, a.start), ...read(), gen(`\n    `, a.start), ...assignTo(target, `e.target.checked ? [...${v}, ${el}.value] : ${v}.filter((x) => x !== ${el}.value)`, a.start), gen('\n  }', a.end)], a.start, a.end),
+          gen(')', a.end),
         ]
       }
-      return [gen(`${prop}(${el}, 'checked', () => `, a.start), ...read(), gen(` === ${el}.value)\n  ${on}(${el}, 'change', () => `, a.start), ...assignTo(target, `${el}.value`, a.start), gen(')', a.end)]
+      return [gen(`${prop}(${el}, 'checked', () => `, a.start), ...read(), gen(` === ${el}.value)\n  ${on}(${el}, 'change', `, a.start), ...named(a, [gen('() => ', a.start), ...assignTo(target, `${el}.value`, a.start)], a.start, a.start), gen(')', a.end)]
     }
     ctx.error('QX-BIND-UNKNOWN', a, { what })
     return []
@@ -845,7 +860,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       const mods = ctx.scanned.modifiers.get(n.start)?.mods
       if (mods?.length) ctx.error('QX-MODIFIER', a, { mod: mods[0] })
       if (expr.type === 'CallExpression' && ctx.target(expr.callee) === 'withModifiers') ctx.error('QX-MODIFIER', expr, { mod: 'withModifiers' })
-      return [[gen(`${quote('on:' + name)}: `, a.start), ...p.print(expr)]]
+      return [[gen(`${quote('on:' + name)}: `, a.start), ...named(a, p.print(expr), a.start, expr.end)]]
     }
     if (ns === 'bind') {
       if (!expr || !assignable(expr)) {
@@ -855,7 +870,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       const v = ctx.uid('v')
       return [
         [gen(`get ${keyText(name)}() { return `, a.start), ...bindRead(expr), gen(' }', a.end)],
-        [gen(`${quote('on:update:' + name)}: (${v}) => `, a.start), ...assignTo(expr, v, a.start)],
+        [gen(`${quote('on:update:' + name)}: `, a.start), ...named(a, [gen(`(${v}) => `, a.start), ...assignTo(expr, v, a.start)], a.start, a.start)],
       ]
     }
     ctx.error('QX-MACRO-ARGS', a, { name: `${ns}:${name}`, expected: 'an element (directives do not apply to components)' })

@@ -143,6 +143,46 @@ export default function Clock() {
 Nothing of the devtools is in a build: `qat compress` writes none of it unless `--devtools` is
 passed (then the drawer, with the build's graph and report; the app's own chunks are unchanged).
 
+### Snapshot, replay, repro
+
+With `@qat/devtools` among the app's dependencies (a devDependency is enough for `qat dev`), the
+page's whole reactive state is one JSON object, every signal named by its [program graph](graph.md)
+id:
+
+```js
+import { lastWriter, patch, report, restore, snapshot } from '@qat/devtools'
+
+const s = snapshot() // stores (global and scoped), component state, form values, the load cache, the router, <Head>
+s.signals['src/stores/cart.js#cart.items'] // [{ id: '1', qty: 2, … }]
+await restore(s) // the same state back (instances created later get theirs as they are created)
+await restore(patch('src/stores/cart.js#cart.coupon', 'SAVE10')) // an edit: a patch, through restore
+lastWriter('src/stores/cart.js#cart.items') // { signal, handler: 'src/pages/products/detail.qx#Detail.on:click<button>', from: 'click', target: 'button.add', value, … }
+const bug = report() // the snapshot + the last 50 errors + the user agent + the action log (a sequence)
+```
+
+- **The action log** keeps the last 200 user-originated signal writes (at most 64 kB): which signal,
+  which handler (graph id), the event and a selector of its target, the new value summarized.
+  Writes a response or a timer makes later are not the user's and are not logged.
+- **Redaction:** `store({ …, redact: ['token'] })` and `report({ redact: [ids] | (id) => boolean })`
+  keep values out of the snapshot, the log and the report; their ids are listed in `redacted`.
+  What is typed into a password field is never kept.
+- **In production:** `qat compress --report` is a recording build (the compiler names state and
+  handlers by graph id through `@qat/devtools/hot`), so `report()` is the bug-report path there.
+  Without the flag a build has nothing of it.
+- **Formats:** `snapshot` v1 and `sequence` v1 in `@qat/schemas`.
+
+(These need a recorded file; `packages/toolchain/test/devtools-*.test.ts` run them on the shop.)
+
+```text
+qat replay snapshot.json          # qat dev, every page starting in that state
+qat replay bug.json               # … and the recorded steps replayed with their timing, paused on the first onError
+qat replay bug.json --to-test     # tests/replay/bug.spec.ts: a Playwright test of the same steps (marked for review)
+qat repro bug.json                # tests/repro/<n>.test.ts: the replay in happy-dom (Vitest), asserting the final values
+```
+
+`--to-test` asserts the nodes the handlers' write sets reach in the program graph (the cart link
+after an "Add to cart"), not the whole page; run it against `qat dev`. `qat repro` needs no browser.
+
 ## Env
 
 Variables come from, highest first:

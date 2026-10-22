@@ -71,6 +71,12 @@ export interface CompileOptions {
   extractCss?: boolean
   /** dev server: emit hot-reload metadata (calls into /@qat/hmr.js) */
   hmr?: boolean
+  /**
+   * a recording build (`qat compress --report`, `qat repro`; Phase 8 §6.3): the file's path in the
+   * program graph (`src/cart.qx`). The output names its state, loads, forms, handlers and bound
+   * nodes by graph id, through `@qat/devtools/hot` — the same calls `hmr` makes into the dev client.
+   */
+  record?: string
   /** the project's global styles and Tailwind (from `check`): enables QX-CLASS-UNKNOWN and QX-TOKEN-UNKNOWN */
   styles?: import('./styles').ProjectStyles
   /** reads a file imported by the module (`.css` with `{ scope: 'component' }`); default: node:fs */
@@ -191,6 +197,21 @@ export class Ctx {
   core(name: string) {
     return this.use(ENTRY.core, name)
   }
+
+  /** dev (`hmr`) or a recording build (`record`): the output calls `hot.*` with graph ids */
+  get instrumented(): boolean {
+    return !!(this.options.hmr || this.options.record)
+  }
+  /** the `hot` object's import (the dev client, or @qat/devtools/hot in a recording build) */
+  hot(): string {
+    return this.use(this.options.record ? '@qat/devtools/hot' : '/@qat/hmr.js', 'hot')
+  }
+  /** what names the file in `hot.*` calls: its URL in dev, its graph path in a recording build */
+  get fileRef(): string {
+    return this.options.record ? JSON.stringify(this.options.record) : 'import.meta.url'
+  }
+  /** (instrumented) the program graph's local id at a handler attribute's or an element's start */
+  idsAt: Map<number, string> | null = null
 
   /** a fresh generated identifier like `_div$1` */
   uid(base: string): string {

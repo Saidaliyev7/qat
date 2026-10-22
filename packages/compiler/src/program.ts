@@ -544,7 +544,7 @@ export function collectSites(ctx: Ctx): { usages: Usage[]; at: { node: Node; com
 }
 
 /** the file graph of a compiled `.qx`/`.tsx` file (`compile(…, { program: true })` → `meta.program`) */
-export function programGraph(ctx: Ctx, dynamic: string[] = []): FileGraph {
+export function programGraph(ctx: Ctx, dynamic: string[] = [], ids?: Map<number, string>): FileGraph {
   const g = new Builder(ctx.src)
   const parent = (n: Node) => ctx.printer.parentOf(n)
   const known = (c: Node) => {
@@ -613,6 +613,7 @@ export function programGraph(ctx: Ctx, dynamic: string[] = []): FileGraph {
       const tag = el.type === 'JSXElement' ? tagOf(el) : 'text'
       n = g.add(`${comp}.<${tag}>`, 'dom', at, { in: comp, tag, binds: [bind] })
       domNodes.set(el, n)
+      if (el.type === 'JSXElement') ids?.set(el.start, n.id)
     } else if (!n.binds!.includes(bind)) n.binds!.push(bind)
     return n.id
   }
@@ -709,6 +710,7 @@ export function programGraph(ctx: Ctx, dynamic: string[] = []): FileGraph {
         if (ns !== 'on' && ns !== 'bind') continue
         const tag = tagOf(n)
         const node = g.add(`${comp}.${attrName(a)}<${tag}>`, 'handler', a, { in: comp, tag })
+        ids?.set(a.start, node.id)
         const v = a.value?.type === 'JSXExpressionContainer' ? unwrap(a.value.expression) : null
         if (ns === 'bind') {
           const w = resolveChain(env, chain(v))

@@ -29,6 +29,11 @@ export interface StoreDef<S, D, A> {
   persist?: 'local' | 'session' | Adapter
   /** log actions and snapshots to `window.__QAT_DEVTOOLS__` */
   devtools?: boolean
+  /**
+   * state fields whose values never leave the page: @qat/devtools' `snapshot()`, `report()` and its
+   * action log list their ids in `redacted` instead (read by the devtools only: 0 B here)
+   */
+  redact?: (keyof S & string)[]
 }
 
 type Values<D> = { readonly [K in keyof D]: D[K] extends (...a: any[]) => infer R ? R : never }
