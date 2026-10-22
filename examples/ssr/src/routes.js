@@ -18,7 +18,7 @@ export default router({
   '/worker': page('./pages/worker.qx', { mode: 'server' }),
   // a progressive form: it works with JavaScript disabled (the server validates and handles it)
   '/apply': page('./pages/apply.qx', { mode: 'server' }),
-  '/apply/done': page('./pages/applied.qx', { mode: 'server', load: ({ query }) => applications.get(query.get('id')) }),
+  '/apply/done': page('./pages/applied.qx', { mode: 'server', load: ({ query }) => applications.get(query) }),
   // delta navigation: between users (same page, other data), to a team (another layout), and a
   // page whose load fails on the server (no delta: the browser renders it as it always does)
   '/users': layout('./layouts/users.qx', {

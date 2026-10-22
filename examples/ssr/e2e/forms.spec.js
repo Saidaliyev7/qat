@@ -50,7 +50,7 @@ test.describe('without JavaScript', () => {
     await page.getByLabel('Permit').selectOption('parking')
     await page.getByLabel('The details are correct').check()
     await page.getByRole('button', { name: 'Apply' }).click()
-    await expect(page).toHaveURL(/\/apply\/done\?id=\d+$/)
+    await expect(page).toHaveURL(/\/apply\/done\?id=\d+&/)
     await expect(page.locator('.receipt')).toHaveText(/Thank you, Ada Lovelace: your parking permit application \(age 36\) is filed\./)
   })
 
@@ -60,7 +60,7 @@ test.describe('without JavaScript', () => {
     page.on('response', (r) => r.url().includes('/apply') && statuses.push([r.request().method(), r.status()]))
     await fillValid(page)
     await page.getByRole('button', { name: 'Apply' }).click()
-    await expect(page).toHaveURL(/\/apply\/done\?id=\d+$/)
+    await expect(page).toHaveURL(/\/apply\/done\?id=\d+&/)
     await expect(page.locator('h1')).toHaveText('Application received')
     await expect(page.locator('.receipt')).toContainText('Thank you, Ada Lovelace: your market permit application (age 36)')
     expect(statuses.slice(0, 2)).toEqual([
@@ -100,7 +100,7 @@ test.describe('with JavaScript', () => {
     await expect(page.getByLabel('Email')).toBeFocused()
     await fillValid(page)
     await page.getByRole('button', { name: 'Apply' }).click()
-    await expect(page).toHaveURL(/\/apply\/done\?id=1$/)
+    await expect(page).toHaveURL(/\/apply\/done\?id=1&/)
     await expect(page.locator('.receipt')).toContainText('Thank you, Ada Lovelace: your market permit application (age 36)')
     expect(posts).toEqual([])
   })
