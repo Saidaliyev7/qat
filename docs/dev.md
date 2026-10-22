@@ -315,7 +315,9 @@ on screen. It returns the component that rendered the element, its file and line
 the last five updates of each value, its props, and the components around it. `__qat.explain()`
 gives the route and its params, the module stores and signals, and the load cache. It is meant
 for agents that drive a browser (Claude in Chrome and the like) and for you at the console.
-Nothing of it is in a build.
+Nothing of it is in a build. Each component and signal also has its `id` in the program graph that `qat dev` keeps in
+`.qat/graph.json` ([graph.md](graph.md)): `qat graph --component Cart` shows the same component's
+readers and writers across the app.
 
 `qat mcp` is a Model Context Protocol server on stdio, so an agent can run Qat's own commands:
 `check` (diagnostics with fix-its), `compile` (one file → output and source map), `explain`,

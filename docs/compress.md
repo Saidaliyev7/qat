@@ -420,6 +420,7 @@ Every JSON file and `--json` output Qat writes starts with its schema and versio
 | `dist/report.json`, `dist/proof.json` | `qat compress` | `report`, `proof` |
 | `dist/server/routes.json`, `dist/server/cache.json` | `qat compress` (server routes) | `routes`, `cache` |
 | `dist/static.json` | `qat compress --static` | `static` |
+| `dist/graph.json`, `dist/graph/**/*.json`, `.qat/graph.json` | `qat compress`, `qat dev` ([graph.md](graph.md)) | `graph` |
 | `GET /__qat/fragment` | a federation remote's server | `fragment` |
 | `qat check --json`, `check --unused --json`, `explain --json`, `env --json` | the CLI | `check`, `unused`, `explain`, `variables` |
 | `qat migrate --config … --json` | the CLI | `migrate-config` |
