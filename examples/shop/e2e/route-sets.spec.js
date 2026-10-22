@@ -5,10 +5,11 @@
 // The router's viewport prefetch loads other routes' sets on purpose, so it is turned off here
 // (no IntersectionObserver); a navigation then adds only the next route's chunks. And no file is
 // requested twice (a preload the import does not reuse would be).
-// Runs against `qat compress` + `qat preview` (QAT_SERVER=preview).
+// Runs against `qat compress` + `qat preview` (QAT_SERVER=preview), at the root or under a base
+// (QAT_BASE=/shop/: report.json's files are dist/-relative, the browser asks for them under the base).
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { expect, test } from '@playwright/test'
+import { BASE, expect, test } from './test.js'
 
 test.skip(process.env.QAT_SERVER !== 'preview', 'the route sets are what qat compress writes')
 
@@ -16,7 +17,7 @@ const dist = join(import.meta.dirname, '../dist')
 const report = () => JSON.parse(readFileSync(join(dist, 'report.json'), 'utf8'))
 /** a route's chunk files, as the browser requests them */
 const setOf = (/** @type {any} */ r, /** @type {string} */ path) => {
-  const files = new Map(r.chunks.map((/** @type {any} */ c) => [c.name, '/' + c.file]))
+  const files = new Map(r.chunks.map((/** @type {any} */ c) => [c.name, BASE + c.file]))
   const route = r.routes.find((/** @type {any} */ x) => x.path === path)
   expect(route, `report.json has ${path}`).toBeTruthy()
   return new Set(route.chunks.map((/** @type {string} */ c) => files.get(c)))
@@ -31,7 +32,8 @@ async function open(/** @type {import('@playwright/test').Page} */ page) {
   })
   page.on('request', (req) => {
     const u = new URL(req.url())
-    if (u.pathname.startsWith('/assets/') && u.pathname.endsWith('.js')) requested.push(u.pathname)
+    // (every script of the origin: one asked for outside the base is not in the set either)
+    if (u.hostname === 'localhost' && u.pathname.endsWith('.js')) requested.push(u.pathname)
   })
   return requested
 }
