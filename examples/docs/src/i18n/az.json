@@ -49,6 +49,7 @@
     "router": "Marşrutlaşdırma",
     "head": "<Head> elementi",
     "dev": "İnkişaf",
+    "debug": "Sazlama",
     "compress": "Buraxılış",
     "migrate": "React-dan köçmə",
     "federation": "Federasiya",

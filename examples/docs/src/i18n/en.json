@@ -49,6 +49,7 @@
     "router": "Routing",
     "head": "The <Head>",
     "dev": "Developing",
+    "debug": "Debugging",
     "compress": "Shipping",
     "migrate": "Migrating from React",
     "federation": "Federation",

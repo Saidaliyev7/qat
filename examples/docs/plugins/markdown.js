@@ -49,10 +49,12 @@ const plain = (tokens) => tokens.map((t) => (t.children ? plain(t.children) : t.
 /**
  * Render one page.
  * @param {string} md the Markdown source
- * @param {{ pages?: Set<string> }} [options] the slugs of every page (links to others are rewritten)
+ * @param {{ pages?: Set<string>, image?: (src: string) => { url: string, width: number, height: number } | null }} [options]
+ *   the slugs of every page (links to others are rewritten); an image's URL and size (without it,
+ *   an image is its alt text)
  * @returns {{ title: string, description: string, html: string, toc: { level: number, id: string, text: string }[], sections: { id: string, heading: string, text: string }[] }}
  */
-export function renderPage(md, { pages } = {}) {
+export function renderPage(md, { pages, image } = {}) {
   const it = new MarkdownIt({ html: false, linkify: false, typographer: false })
   const slug = slugger()
   const tokens = it.parse(md, {})
@@ -99,6 +101,16 @@ export function renderPage(md, { pages } = {}) {
     const tryIt = info === 'jsx' && /\bexport default function\b/.test(t.content) ? `<a class="try" href="/play#src=${encodeSource(t.content)}">Open in the playground</a>` : ''
     const label = LABELS[info] ? `<span class="lang">${LABELS[info]}</span>` : ''
     return `<div class="code">${label || tryIt ? `<div class="code-bar">${label}${tryIt}</div>` : ''}<pre tabindex="0"><code class="hljs${lang ? ' language-' + info : ''}">${code}</code></pre></div>\n`
+  }
+  // images: a file under docs/ (the screenshots in docs/assets/), resolved by `image` to its URL and
+  // its size (width and height on the tag: no layout shift); lazy, since they are below the text
+  it.renderer.rules.image = (ts, i) => {
+    const t = ts[i]
+    const src = t.attrGet('src') ?? ''
+    const alt = plain(t.children ?? [])
+    const img = image?.(src)
+    if (!img) return `<span class="repo" title="${escape('in the repository: ' + src)}">${escape(alt)}</span>`
+    return `<img src="${escape(img.url)}" alt="${escape(alt)}" width="${img.width}" height="${img.height}" loading="lazy" decoding="async">`
   }
   it.renderer.rules.table_open = () => '<div class="table" tabindex="0"><table>\n'
   it.renderer.rules.table_close = () => '</table></div>\n'

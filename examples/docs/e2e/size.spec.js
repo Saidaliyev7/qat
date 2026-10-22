@@ -43,9 +43,9 @@ test('each route’s first load (HTML, CSS, JS on the wire, gzip), without the p
     await cdp.send('Network.enable')
     await cdp.send('Network.setCacheDisabled', { cacheDisabled: true })
     const bytes = new Map()
-    /** the page's own content: its HTML document and its docs chunk */
+    /** the page's own content: its HTML document, its docs chunk and its images (docs/assets/, lazy) */
     const own = new Set()
-    cdp.on('Network.responseReceived', (e) => (e.type === 'Document' || CONTENT.has(e.response.url.split('/').pop())) && own.add(e.requestId))
+    cdp.on('Network.responseReceived', (e) => (e.type === 'Document' || e.type === 'Image' || CONTENT.has(e.response.url.split('/').pop())) && own.add(e.requestId))
     cdp.on('Network.loadingFinished', (e) => bytes.set(e.requestId, e.encodedDataLength))
     await page.goto(route)
     await page.waitForLoadState('networkidle')

@@ -163,3 +163,19 @@ test('an unknown address renders the 404 page (and /README is /)', async ({ page
   await expect(page).toHaveURL(/\/$/)
   await expect(page.locator('h1')).toHaveText('Qat')
 })
+
+test('images: docs/assets/ screenshots, content-hashed, sized, lazy, with their alt text', async ({ page }) => {
+  await page.goto('/debug')
+  await ready(page)
+  const imgs = page.locator('article img')
+  await expect(imgs).toHaveCount(2)
+  for (const img of await imgs.all()) {
+    await img.scrollIntoViewIfNeeded()
+    await expect(img).toHaveAttribute('src', /^\/assets\/docs\/debug-[a-z]+-[0-9a-f]{8}\.webp$/)
+    await expect(img).toHaveAttribute('loading', 'lazy')
+    await expect(img).toHaveAttribute('alt', /.{20,}/)
+    await expect.poll(() => img.evaluate((el) => el.complete && el.naturalWidth)).toBeGreaterThan(0)
+    // (width and height as the file's: no layout shift)
+    expect(await img.evaluate((el) => [el.naturalWidth, el.naturalHeight].join('x'))).toBe(`${await img.getAttribute('width')}x${await img.getAttribute('height')}`)
+  }
+})

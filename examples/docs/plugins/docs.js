@@ -14,6 +14,7 @@
 //
 // In `qat compress` the JSON and the playground files are emitted as hashed assets; in `qat dev`
 // this plugin serves them under /@docs/.
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, extname, join } from 'node:path'
@@ -30,21 +31,58 @@ const pkgDir = (name) => dirname(require.resolve(name + '/package.json'))
 export const GROUPS = [
   ['start', ['README', 'reactivity', 'components', 'styling', 'tsx']],
   ['data', ['state', 'load', 'form', 'router', 'head']],
-  ['tooling', ['dev', 'compress', 'server', 'migrate', 'federation']],
+  ['tooling', ['dev', 'debug', 'compress', 'server', 'migrate', 'federation']],
   ['reference', ['runtime', 'security', 'browsers', 'scale']],
 ]
 
+/**
+ * An image of the docs (a file under docs/, the screenshots in docs/assets/): its size from the
+ * file's header, and its URL — `/@docs/img/<path>` in `qat dev`, a content-hashed
+ * `assets/docs/<name>-<h8>.<ext>` in a build (emitted by the page module that shows it).
+ */
+export function imageOf(src, { dir = DOCS, command = 'serve' } = {}) {
+  if (/^[a-z]+:|^\/|\.\.(\/|$)/.test(src) || !/\.(png|webp)$/.test(src)) return null
+  const file = join(dir, src)
+  if (!existsSync(file)) throw new Error(`docs: ${src}: no such image under docs/`)
+  const bytes = readFileSync(file)
+  const size = imageSize(bytes)
+  if (!size) throw new Error(`docs: ${src}: not a PNG or WebP file`)
+  const name = src.replace(/^.*\//, '')
+  const fileName = `assets/docs/${name.replace(/\.(\w+)$/, '')}-${createHash('sha256').update(bytes).digest('hex').slice(0, 8)}${extname(name)}`
+  return { ...size, file, fileName, url: command === 'build' ? '/' + fileName : '/@docs/img/' + src }
+}
+
+/** a PNG's or a WebP's width and height, from its header */
+export function imageSize(b) {
+  if (b.readUInt32BE(0) === 0x89504e47) return { width: b.readUInt32BE(16), height: b.readUInt32BE(20) }
+  if (b.toString('ascii', 0, 4) !== 'RIFF' || b.toString('ascii', 8, 12) !== 'WEBP') return null
+  const kind = b.toString('ascii', 12, 16)
+  if (kind === 'VP8 ') return { width: b.readUInt16LE(26) & 0x3fff, height: b.readUInt16LE(28) & 0x3fff }
+  if (kind === 'VP8L') {
+    const v = b.readUInt32LE(21)
+    return { width: (v & 0x3fff) + 1, height: ((v >> 14) & 0x3fff) + 1 }
+  }
+  if (kind === 'VP8X') return { width: b.readUIntLE(24, 3) + 1, height: b.readUIntLE(27, 3) + 1 }
+  return null
+}
+
 /** every page of docs/, rendered (cached per file version) */
 const cache = new Map()
-export function readDocs(dir = DOCS) {
+export function readDocs(dir = DOCS, { command = 'serve' } = {}) {
   const files = readdirSync(dir).filter((f) => extname(f) === '.md').sort()
   const slugs = new Set(files.map((f) => f.slice(0, -3)))
   const listed = GROUPS.flatMap(([, s]) => s)
   const order = [...listed.filter((s) => slugs.has(s)), ...[...slugs].filter((s) => !listed.includes(s))]
   return order.map((slug) => {
     const file = join(dir, slug + '.md')
-    const key = file + statSync(file).mtimeMs
-    if (!cache.has(key)) cache.set(key, { slug, group: GROUPS.find(([, s]) => s.includes(slug))?.[0] ?? GROUPS.at(-1)[0], ...renderPage(readFileSync(file, 'utf8'), { pages: slugs }) })
+    const key = file + statSync(file).mtimeMs + command
+    const images = []
+    const image = (src) => {
+      const img = imageOf(src, { dir, command })
+      if (img) images.push(img)
+      return img
+    }
+    if (!cache.has(key)) cache.set(key, { slug, group: GROUPS.find(([, s]) => s.includes(slug))?.[0] ?? GROUPS.at(-1)[0], ...renderPage(readFileSync(file, 'utf8'), { pages: slugs, image }), images })
     return cache.get(key)
   })
 }
@@ -142,6 +180,8 @@ export default function docs() {
   let command = 'serve'
   /** emitted assets, once per build */
   let emitted = null
+  /** the images emitted, by file name */
+  let emittedImages = new Set()
   return {
     name: 'qat-docs',
     configResolved(config) {
@@ -149,6 +189,7 @@ export default function docs() {
     },
     buildStart() {
       emitted = null
+      emittedImages = new Set()
     },
     resolveId(id) {
       if (id === '~docs' || id.startsWith('~docs/')) return '\0' + id
@@ -157,7 +198,7 @@ export default function docs() {
     async load(id) {
       if (!id.startsWith('\0~docs')) return null
       const what = id.slice('\0~docs'.length).replace(/^\//, '')
-      const pages = readDocs()
+      const pages = readDocs(DOCS, { command })
       if (what === '') {
         const index = pages.map(({ slug, title, group, toc }) => ({ slug, title, group, toc }))
         return [
@@ -172,6 +213,8 @@ export default function docs() {
       if (what.startsWith('page/')) {
         const p = pages.find((x) => x.slug === what.slice(5))
         if (!p) return null
+        // (its images, beside the assets under their content-hashed names)
+        if (command === 'build') for (const img of p.images) if (!emittedImages.has(img.fileName)) emittedImages.add(img.fileName), this.emitFile({ type: 'asset', fileName: img.fileName.replace(/^assets\//, ''), source: readFileSync(img.file) }) // (relative to the build's assets/)
         return `export default ${JSON.stringify({ slug: p.slug, title: p.title, description: p.description, html: p.html })}\n`
       }
       if (what === 'samples') return `export default ${JSON.stringify(await samples())}\n`
@@ -196,6 +239,11 @@ export default function docs() {
       server.middlewares.use('/@docs/', (req, res, next) => {
         // (the path after /@docs/, whether or not the server strips the prefix, as connect does)
         const path = req.url.split('?')[0].replace(/^\/(@docs\/)?/, '')
+        if (path.startsWith('img/')) {
+          const img = imageOf(decodeURIComponent(path.slice(4)))
+          if (!img) return next()
+          return res.writeHead(200, { 'content-type': 'image/' + extname(img.file).slice(1), 'cache-control': 'no-cache' }).end(readFileSync(img.file))
+        }
         if (path === 'search.json') return res.writeHead(200, { 'content-type': types['.json'] }).end(JSON.stringify(searchIndex(readDocs())))
         const f = Object.values(playFiles()).find(([name]) => path === 'play/' + name)
         if (!f) return next()

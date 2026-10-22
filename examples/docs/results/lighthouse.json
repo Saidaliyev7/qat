@@ -1,5 +1,5 @@
 {
-  "date": "2026-10-21T19:50:26.736Z",
+  "date": "2026-10-22T12:46:07.451Z",
   "lighthouse": "13.5.0",
   "chrome": "Chrome/155.0.0.0",
   "profile": "Lighthouse default: mobile (Moto G Power emulation), simulated throttling (150 ms RTT, 1.6 Mbps, 4× CPU)",
@@ -206,6 +206,24 @@
         "SI": "1.4 s"
       },
       "misses": [
+        "performance: first-contentful-paint (0.97)"
+      ]
+    },
+    {
+      "route": "/debug",
+      "scheme": "light",
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100,
+      "metrics": {
+        "FCP": "1.4 s",
+        "LCP": "1.5 s",
+        "TBT": "0 ms",
+        "CLS": "0",
+        "SI": "1.4 s"
+      },
+      "misses": [
         "performance: first-contentful-paint (0.98)"
       ]
     },
@@ -298,7 +316,7 @@
         "SI": "1.4 s"
       },
       "misses": [
-        "performance: first-contentful-paint (0.98)"
+        "performance: first-contentful-paint (0.97)"
       ]
     },
     {
@@ -339,6 +357,24 @@
     },
     {
       "route": "/scale",
+      "scheme": "light",
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100,
+      "metrics": {
+        "FCP": "1.4 s",
+        "LCP": "1.5 s",
+        "TBT": "0 ms",
+        "CLS": "0",
+        "SI": "1.4 s"
+      },
+      "misses": [
+        "performance: first-contentful-paint (0.98)"
+      ]
+    },
+    {
+      "route": "/graph",
       "scheme": "light",
       "performance": 100,
       "accessibility": 100,
@@ -400,13 +436,13 @@
       "seo": 100,
       "metrics": {
         "FCP": "1.4 s",
-        "LCP": "1.5 s",
+        "LCP": "1.4 s",
         "TBT": "0 ms",
         "CLS": "0",
         "SI": "1.4 s"
       },
       "misses": [
-        "performance: first-contentful-paint (0.97)"
+        "performance: first-contentful-paint (0.98)"
       ]
     },
     {
@@ -436,7 +472,7 @@
       "seo": 100,
       "metrics": {
         "FCP": "1.2 s",
-        "LCP": "1.2 s",
+        "LCP": "1.4 s",
         "TBT": "0 ms",
         "CLS": "0",
         "SI": "1.2 s"
@@ -663,7 +699,7 @@
       ]
     },
     {
-      "route": "/compress",
+      "route": "/debug",
       "scheme": "dark",
       "performance": 100,
       "accessibility": 100,
@@ -678,6 +714,24 @@
       },
       "misses": [
         "performance: first-contentful-paint (0.98)"
+      ]
+    },
+    {
+      "route": "/compress",
+      "scheme": "dark",
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100,
+      "metrics": {
+        "FCP": "1.4 s",
+        "LCP": "1.5 s",
+        "TBT": "0 ms",
+        "CLS": "0",
+        "SI": "1.4 s"
+      },
+      "misses": [
+        "performance: first-contentful-paint (0.97)"
       ]
     },
     {
@@ -792,6 +846,24 @@
     },
     {
       "route": "/scale",
+      "scheme": "dark",
+      "performance": 100,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100,
+      "metrics": {
+        "FCP": "1.4 s",
+        "LCP": "1.5 s",
+        "TBT": "0 ms",
+        "CLS": "0",
+        "SI": "1.4 s"
+      },
+      "misses": [
+        "performance: first-contentful-paint (0.98)"
+      ]
+    },
+    {
+      "route": "/graph",
       "scheme": "dark",
       "performance": 100,
       "accessibility": 100,
