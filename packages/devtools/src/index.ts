@@ -390,10 +390,12 @@ const listeners = new Set<(e: Entry) => void>()
 interface Ctx {
   seq: number
   from: string
-  /** the target's selector: taken when the event is first attributed (a write, an `await`, a load) */
+  /** the target's selector: taken when the log is first read, not during the event */
   target?: string
-  /** the event's target, its selector taken from it when needed */
-  el?: EventTarget | null
+  /** the event's target, until its selector is taken (at most the log's entries hold one) */
+  el?: Element
+  /** the target's own part (`selector`'s first): its selector if it is gone when the log is read */
+  part: string
   /** when it happened (ms since the epoch) */
   t: number
   input?: unknown
@@ -451,9 +453,6 @@ export function active(): Act | null {
   const top = stack[stack.length - 1]
   if (cur !== undefined) return cur && Date.now() - cur.c.t <= asyncWindow ? (top ? { c: cur.c, h: top } : cur) : null
   if (!ctx) return null
-  // (an event that writes nothing needs no selector: it is taken the first time the event is
-  // attributed — its first write, or an `await` or a load it starts — before the DOM moves on)
-  ctx.target ??= selector(ctx.el!)
   return { c: ctx, h: top ?? ctx.handler ?? null }
 }
 /** `hot.w(act, value)`: an `await` resumed — its continuation runs in `act` until this microtask ends */
@@ -468,14 +467,18 @@ function log(signal: string, handler: string | null, value: unknown, navigation?
   // (a value typed into a password field is never kept, whatever holds it)
   const red = redactedIds.has(signal) || !!c.password
   const now = Date.now()
-  const e: Entry = { t: now, signal, handler, from: navigation ? 'navigate' : c.from, target: c.target!, seq: c.seq }
+  // (the target's selector is taken when the log is read: a document query per event grows with
+  // the page, D217)
+  const e = { t: now, signal, handler, from: navigation ? 'navigate' : c.from, seq: c.seq } as Entry
   if (cur) (e.async = true), (e.after = now - c.t)
   if (navigation) e.cause = c.from
   if (red) e.redacted = true
   else e.value = summary(value)
   if (c.input !== undefined && !red) e.input = c.input
   if (c.key) e.key = c.key
-  const size = JSON.stringify(e).length
+  // (the target counts as its own part here, an estimate: its selector is not taken yet)
+  const size = JSON.stringify(e).length + 12 + (c.target ?? c.part).length
+  Object.defineProperty(e, 'target', { get: () => targetOf(c), enumerable: true })
   ring.push(e)
   sizes.push(size)
   bytes += size
@@ -605,30 +608,21 @@ export function handler(id: string, fn: any): any {
 
 const ESC = /([^\w-])/g
 const esc = (s: string) => s.replace(ESC, '\\$1')
-/** each element's last selector, and the parent it had then (a move takes it again) */
-const selectors = new WeakMap<Element, { s: string; p: Element | null }>()
 /**
  * A CSS selector for `el`, short and unique in the document when it can be: the element's part
  * (its tag, `[name]` on a form control, two classes, `:nth-of-type` when a sibling would match it),
- * then its ancestors' parts up to an `#id`, until it matches one element.
- *
- * Cached per element: the cached selector is kept while the element has the same parent and the
- * selector still matches it alone; otherwise it is taken again.
+ * then its ancestors' parts up to an `#id`, until it matches one element. `own`: the element's part
+ * alone, with no query of the document.
  */
-export function selector(el: EventTarget | null): string {
+export function selector(el: EventTarget | null, own?: boolean): string {
   if (typeof Element === 'undefined' || !(el instanceof Element)) return el === (G.document ?? null) ? 'document' : 'window'
-  const c = selectors.get(el)
-  let s: string, all: NodeListOf<Element>
   try {
-    if (c?.p === el.parentElement && (all = document.querySelectorAll((s = c!.s))).length === 1 && all[0] === el) return s
-    s = take(el)
+    return take(el, own)
   } catch {
-    s = el.localName
+    return el.localName
   }
-  selectors.set(el, { s, p: el.parentElement })
-  return s
 }
-function take(el: Element): string {
+function take(el: Element, own?: boolean): string {
   const parts: string[] = []
   // (what the selector so far matches, by each match's ancestor at the part being added: one query
   // of the document for the target's own part, then one ancestor per match tested against each
@@ -649,6 +643,7 @@ function take(el: Element): string {
       if (same.length > 1 && [...p.children].filter((c) => c.matches(s)).length > 1) s += `:nth-of-type(${same.indexOf(e) + 1})`
     }
     parts.unshift(s)
+    if (own) break
     try {
       up = up ? up.map((a) => a!.parentElement).filter((a) => a?.matches(s)) : [...document.querySelectorAll(s)]
       if (up.length === 1) break
@@ -660,6 +655,9 @@ function take(el: Element): string {
 }
 
 
+
+/** an event's target selector, taken once when first read: the element as it is then, or its own part if it is gone */
+const targetOf = (c: Ctx): string => (c.target ??= c.el?.isConnected ? selector(c.el) : c.part)
 
 /** the action log: the last user-originated signal writes, oldest first */
 export const actions = (): Entry[] => ring.slice()
@@ -680,7 +678,8 @@ function begin(e: Event) {
   // a new start state every half log, before the event's handlers run
   if (!bases.length || sinceBase.count >= maxEntries / 2 || sinceBase.bytes >= maxBytes / 2) takeBase()
   const t: any = e.target
-  ctx = { seq: ++seq, from: e.type, el: t, target: e.type === 'popstate' ? 'history' : undefined, t: Date.now() }
+  const pop = e.type === 'popstate'
+  ctx = { seq: ++seq, from: e.type, t: Date.now(), el: pop ? undefined : t, part: pop ? 'history' : selector(t, true) }
   // (a continuation still marked current belongs to an earlier task: this event's handlers are not it)
   cur = undefined
   if ((e.type === 'input' || e.type === 'change') && t && 'value' in t) (ctx.input = t.type === 'checkbox' || t.type === 'radio' ? t.checked : t.value), (ctx.password = t.type === 'password')

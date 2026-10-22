@@ -238,12 +238,12 @@ describe('the event target selector (D216)', () => {
     return main
   }
 
-  it('the same strings as a query per ancestor, for every element; cached, and taken again after a move', async () => {
+  it('the same strings as a query per ancestor, for every element, and again after a move', async () => {
     const { selector } = await import('../src/index')
     const main = page()
     const all = [...main.querySelectorAll('*'), main]
     for (const el of all) expect(selector(el)).toBe(reference(el))
-    // (cached: the same again, with one query to check it still matches the element alone)
+    // (the same again: nothing kept between calls)
     for (const el of all) expect(selector(el)).toBe(reference(el))
     // a move, a sibling made alike, an element removed: what the reference gives now
     main.append(main.querySelector('section')!)
@@ -257,7 +257,7 @@ describe('the event target selector (D216)', () => {
     main.remove()
   })
 
-  it('taken only when the event is attributed: an event that writes nothing queries nothing', () => {
+  it('taken when the log is read, not during the event: events query nothing', () => {
     const main = page()
     const n = hot.signal('src/lazy.js', 'lazy', signal, 0)
     const h3 = main.querySelectorAll('h3')[7]
@@ -273,18 +273,19 @@ describe('the event target selector (D216)', () => {
     document.getElementsByTagName = ((s: string) => (queries++, byTag(s))) as any
     try {
       h3.click()
-      expect(queries).toBe(0)
       go.click()
+      go.click()
+      expect(queries).toBe(0)
+      expect(lastWriter('src/lazy.js#lazy')).toMatchObject({ from: 'click', target, value: 2 })
       expect(queries).toBeGreaterThan(0)
     } finally {
       document.querySelectorAll = qsa as any
       document.getElementsByTagName = byTag as any
       main.remove()
     }
-    expect(lastWriter('src/lazy.js#lazy')).toMatchObject({ from: 'click', target, value: 1 })
   })
 
-  it('an event whose first write is after an `await`: the target as it was before the await', async () => {
+  it('the element as it is when the log is read; its own part when it is gone', async () => {
     const n = hot.signal('src/later.js', 'later', signal, 0)
     const g = gate()
     const b = button(
@@ -300,7 +301,12 @@ describe('the event target selector (D216)', () => {
     b.className = 'moved'
     g.open()
     await tick()
-    expect(lastWriter('src/later.js#later')).toMatchObject({ target: 'button.later', async: true, value: 1 })
+    expect(lastWriter('src/later.js#later')).toMatchObject({ target: 'button.moved', async: true, value: 1 })
+    // (gone before the log is read: the tag and classes it had at the event)
+    const c = button('src/later.qx', 'Later.on:click<button>', () => n.set(2), 'gone soon')
+    c.click()
+    c.remove()
+    expect(lastWriter('src/later.js#later')).toMatchObject({ target: 'button.gone.soon', value: 2 })
     b.remove()
   })
 })

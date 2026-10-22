@@ -2730,3 +2730,34 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **Also found:** without `@qat/devtools`, the dev client's registration queue
     (`__qat_dev_reg`) is never read and grows (1,420 entries after 200 rounds).
   - **Pending owner:** fix both before the quiet re-measurement.
+- **D217 — The devtools' dev cost, fixed: the leak, and the target's selector taken when the log
+  is read** (owner, 2026-10-22: "fix both"; then, for the selector, "compute when read").
+  - **The leak:** the dev client's registration queue holds at most 10,000 entries, and only until
+    the first tick after the page's `load`. With no `@qat/devtools` attached by then it is dropped
+    (`__qat_dev_reg = false`). Heavy page after 200 rounds: 1,420 → 0. Two shop e2e tests: the
+    queue stays empty over 200 rounds without devtools, and nothing queued is lost when devtools
+    attaches after the app.
+  - **Where the cost was** (an ablation: one subsystem off at a time, heavy page, 7,400 elements;
+    `results/phase-8-d216-ablation.txt`): +128 µs per event with everything on; +22.5 µs with the
+    selector off. Not the cause: the half-log snapshot, the value summary (already shallow), the
+    graph id (fixed at registration), `await` attribution (constant). The selector's uniqueness
+    check queries the whole document, so the cost doubled with a page twice as large. A
+    per-element cache did not help, because validating it is itself a document query.
+  - **The rule now:** an event keeps its target element and that element's own part (the
+    selector's first part, with no document query). The full selector is taken once, when the
+    log is first read (`actions()`, `lastWriter`, `onAction` listeners, `report()`, the panel). It
+    describes the element **as it is then**, or its own part if it has left the document. The
+    entry's byte size counts the own part, an estimate. The log holds at most its 200 entries'
+    targets. The per-element cache is removed.
+  - **Measured** (`results/phase-8-d217.json`, busy machine, load 2.3–4.0, 0.1 ms clock, medians
+    of 7), per event, without → with `@qat/devtools`:
+
+    | page | D216 | D217 |
+    |---|---|---|
+    | shop | 0.078 → 0.134–0.158 ms | 0.07 → 0.10 ms |
+    | heavy | 0.090 → 0.265–0.278 ms | 0.09 → 0.12 ms |
+
+    The cost no longer grows with the page: shop vs heavy with devtools differ by 0.02 ms, the
+    owner's target. The quiet re-measurement repeats this.
+  - **Sizes:** `@qat/devtools` 6,899 B, `/hot` 6,977 B (limit 7 kB), `/replay` 7,833 B (8 kB).
+    No frozen package grew.
