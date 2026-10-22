@@ -3,8 +3,9 @@
 // A build re-compiles only the modules whose source changed; when the last build's trim still
 // holds for this one's modules, the scan pass is skipped (compress checks it after the build).
 import { createHash } from 'node:crypto'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { toURLPath } from '../paths.js'
-import { scanModule } from '../units.js'
+import { decide, scanModule } from '../units.js'
 import { openCache } from './cache.js'
 import { moduleLabel } from './graph.js'
 
@@ -17,6 +18,26 @@ const ENV = /\bimport\.meta\.env\.([A-Za-z_$][\w$]*)/g
  * @typedef {{ findings: import('../units.js').Finding[], names: string[], env: string[], i18n: string[] }} Facts
  */
 
+/** facts stored as JSON text, parsed on first use */
+function lazyFacts(/** @type {string} */ json) {
+  /** @type {Facts | undefined} */ let v
+  const get = () => (v ??= /** @type {Facts} */ (JSON.parse(json)))
+  return /** @type {Facts} */ ({
+    get findings() {
+      return get().findings
+    },
+    get names() {
+      return get().names
+    },
+    get env() {
+      return get().env
+    },
+    get i18n() {
+      return get().i18n
+    },
+  })
+}
+
 /**
  * @param {string} root
  * @param {{ read?: boolean }} [options]
@@ -27,12 +48,20 @@ export function incremental(root, { read = true } = {}) {
   const facts = new Map()
   const rel = moduleLabel(root)
   let compiles = 0
+  let reads = 0
+  /** @type {WeakMap<object, string>} compile result → its cache key */ const keys = new WeakMap()
+  /** @type {Map<string, string>} module id → the digest of its facts */ const factKeys = new Map()
+  /** @type {{ key: string, value: any } | null} */ let decided = null
   return {
     cache,
     facts,
     /** how many modules this build compiled (the rest came from the cache) */
     get compiles() {
       return compiles
+    },
+    /** how many sources this build read (source(): the rest were known by their stat) */
+    get reads() {
+      return reads
     },
     /**
      * A compile result from the cache, or `make()`'s (stored). Results with errors are not stored.
@@ -48,11 +77,60 @@ export function incremental(root, { read = true } = {}) {
     compile(kind, file, code, options, make) {
       const key = cache.key(kind, rel(file), options, code)
       const hit = cache.get(key)
-      if (hit) return hit
+      if (hit) return keys.set(hit, key), hit
       compiles++
       const r = /** @type {any} */ (make())
-      if (!r.diagnostics?.some((/** @type {any} */ d) => d.severity === 'error')) cache.set(key, kind === 'qx' ? { code: r.code, css: r.css ?? null, meta: r.meta ?? {}, diagnostics: [] } : { code: r.code, routes: r.routes, loaders: r.loaders, diagnostics: [] })
+      if (!r.diagnostics?.some((/** @type {any} */ d) => d.severity === 'error')) {
+        const v = kind === 'qx' ? { code: r.code, css: r.css ?? null, meta: r.meta ?? {}, diagnostics: [] } : { code: r.code, routes: r.routes, loaders: r.loaders, diagnostics: [] }
+        cache.set(key, v)
+        keys.set(r, key)
+      }
       return r
+    },
+    /** the cache key of a stored compile result (what identifies its code), or undefined */
+    keyOf: (/** @type {any} */ result) => keys.get(result),
+    /**
+     * A source file: its text, or, when its stat (size, mtime, ctime, inode: what any write
+     * changes) is the one recorded when it was last read, only its digest: the file is not read.
+     * (Bazel's digest cache does the same.) A file changed in the last two seconds is not recorded:
+     * a second write within the clock's resolution could keep its stat; it is read next time.
+     * @param {string} file
+     * @returns {{ digest: string, text: string | null, glob: boolean } | null} text null: unchanged,
+     *   not read; glob: does it mention import.meta.glob; null: no such file
+     */
+    source(file) {
+      const st = statSync(file, { bigint: true, throwIfNoEntry: false })
+      if (!st?.isFile()) return null
+      const sig = `${st.size}:${st.mtimeNs}:${st.ctimeNs}:${st.ino}`
+      const k = rel(file)
+      const known = cache.files.get(k)
+      if (known && known[0] === sig) return { digest: known[1], text: null, glob: known[2] }
+      const text = readFileSync(file, 'utf8')
+      reads++
+      const digest = createHash('sha256').update(text).digest('base64url')
+      const glob = text.includes('import.meta.glob')
+      const now = BigInt(Date.now()) * 1000000n
+      if (now - st.mtimeNs > 2000000000n && now - st.ctimeNs > 2000000000n) cache.files.set(k, [sig, digest, glob])
+      return { digest, text, glob }
+    },
+    /**
+     * What a source with this digest gave last time (`kind`, `options`: how it was read), without
+     * reading it: a compile result (by its key) or a value. Undefined: not known.
+     * @param {string} kind
+     * @param {string} file
+     * @param {string} digest
+     * @param {any} options
+     */
+    bySource(kind, file, digest, options) {
+      const v = cache.get(cache.key('source:' + kind, rel(file), options, digest))
+      if (v?.compiled === undefined) return v
+      const r = cache.get(v.compiled)
+      if (r) keys.set(r, v.compiled)
+      return r
+    },
+    /** remember `value` (or the compile result `compiled` stands for, by its key) for bySource */
+    rememberSource(/** @type {string} */ kind, /** @type {string} */ file, /** @type {string} */ digest, /** @type {any} */ options, /** @type {any} */ value) {
+      cache.set(cache.key('source:' + kind, rel(file), options, digest), value)
     },
     /**
      * The plugin that records each module's facts (it replaces units.js's scan: the same reader,
@@ -62,31 +140,82 @@ export function incremental(root, { read = true } = {}) {
      */
     plugin(cat, compiled) {
       const inQat = (/** @type {string} */ id) => !!cat && toURLPath(id).startsWith(toURLPath(cat.dir) + '/')
+      /** does `id` have facts (an app or package module, not the runtime's own files)? */
+      const wanted = (/** @type {string} */ id) => {
+        const file = id.split('?')[0]
+        return !inQat(file) && /\.(m?[jt]sx?|qx)$/.test(file) && !id.startsWith('\0')
+      }
+      /** read the facts of `id`, whose code (after load and the transforms before this one) is `code` */
+      // (`codeKey`: what identifies the code when the caller knows it — a compile result's key — so
+      // the code need not be hashed again)
+      const record = (/** @type {string} */ id, /** @type {string} */ code, /** @type {string | undefined} */ codeKey = undefined) => {
+        if (!wanted(id)) return
+        const file = id.split('?')[0]
+        const c = compiled.get(file)
+        const lang = c ? 'js' : /\.tsx?$/.test(file) ? (file.endsWith('x') ? 'tsx' : 'ts') : file.endsWith('x') ? 'jsx' : 'js'
+        const key = codeKey ? cache.key('facts-of', cat?.version ?? null, rel(file), lang, codeKey) : cache.key('facts', cat?.version ?? null, rel(file), lang, code)
+        // (stored as JSON text with its digest, read when something asks: most builds ask for few)
+        const hit = cache.get(key)
+        /** @type {Facts | undefined} */ let f = Array.isArray(hit) ? lazyFacts(hit[1]) : undefined
+        let digest = Array.isArray(hit) ? hit[0] : ''
+        if (!f) {
+          const names = new Set()
+          const findings = cat ? scanModule(cat, code, { file: rel(file), lang, map: c?.map, names }) : []
+          const own = !file.includes('node_modules') && toURLPath(file).startsWith(toURLPath(root) + '/')
+          f = {
+            findings,
+            names: [...names].sort(),
+            env: own ? [...new Set([...code.matchAll(ENV)].map((m) => m[1]))].sort() : [],
+            i18n: own && T_IMPORT.test(code) ? [...new Set([...code.matchAll(T_CALL)].map((m) => m[2]))].sort() : [],
+          }
+          const json = JSON.stringify(f)
+          digest = createHash('sha256').update(json).digest('base64url')
+          cache.set(key, [digest, json])
+        }
+        facts.set(id, f)
+        factKeys.set(id, digest)
+      }
       return {
         name: 'qat:facts',
         transform(/** @type {string} */ code, /** @type {string} */ id) {
-          const file = id.split('?')[0]
-          if (inQat(file) || !/\.(m?[jt]sx?|qx)$/.test(file) || id.startsWith('\0')) return null
-          const c = compiled.get(file)
-          const lang = c ? 'js' : /\.tsx?$/.test(file) ? (file.endsWith('x') ? 'tsx' : 'ts') : file.endsWith('x') ? 'jsx' : 'js'
-          const key = cache.key('facts', cat?.version ?? null, rel(file), lang, code)
-          /** @type {Facts | undefined} */ let f = cache.get(key)
-          if (!f) {
-            const names = new Set()
-            const findings = cat ? scanModule(cat, code, { file: rel(file), lang, map: c?.map, names }) : []
-            const own = !file.includes('node_modules') && toURLPath(file).startsWith(toURLPath(root) + '/')
-            f = {
-              findings,
-              names: [...names].sort(),
-              env: own ? [...new Set([...code.matchAll(ENV)].map((m) => m[1]))].sort() : [],
-              i18n: own && T_IMPORT.test(code) ? [...new Set([...code.matchAll(T_CALL)].map((m) => m[2]))].sort() : [],
-            }
-            cache.set(key, f)
-          }
-          facts.set(id, f)
+          record(id, code)
           return null
         },
+        /**
+         * The same from the load hook, when nothing changes a module between the load and this
+         * plugin (no other load or transform before it): one hook call per module less. `result` is
+         * what the load returned (null: the file as it is on disk).
+         */
+        loaded(/** @type {string} */ id, /** @type {any} */ result, /** @type {string | undefined} */ codeKey = undefined) {
+          if (!wanted(id)) return
+          const code = result == null ? (existsSync(id.split('?')[0]) ? readFileSync(id.split('?')[0], 'utf8') : null) : typeof result === 'string' ? result : result.code
+          if (typeof code === 'string') record(id, code, codeKey)
+        },
       }
+    },
+    /**
+     * The trim these modules' findings decide (units.js's decide) and what the app imports from
+     * the `qat` entry, remembered by the facts' digests: modules whose facts are the same as last
+     * time (an edit seldom changes which runtime calls a module makes) decide the same, and their
+     * facts need not be read. The remembered trim keeps the first three
+     * findings of each unit (what core.json shows); `--analyze` asks decide itself.
+     * @param {import('../units.js').Catalogue} cat
+     * @returns {{ trim: ReturnType<typeof decide>, names: Set<string> }}
+     */
+    decision(cat) {
+      const parts = [...factKeys].map(([id, k]) => rel(id) + '\0' + k).sort()
+      const key = cache.key('decision', cat.version, parts.join('\n'))
+      if (decided?.key === key) return decided.value
+      const hit = cache.get(key)
+      /** @type {{ trim: ReturnType<typeof decide>, names: Set<string> }} */ let value
+      if (hit) value = { trim: { ...hit.trim, kept: new Map(hit.trim.kept) }, names: new Set(hit.names) }
+      else {
+        const all = this.findings()
+        value = { trim: decide(cat, all.findings), names: all.names }
+        cache.set(key, { trim: { ...value.trim, kept: [...value.trim.kept].map(([u, fs]) => [u, fs.slice(0, 3)]) }, names: [...value.names] })
+      }
+      decided = { key, value }
+      return value
     },
     /** every finding of this build, and what the app imports from the `qat` entry */
     findings() {

@@ -31,7 +31,9 @@ export const SMALL = 3000
  * @typedef {'entry' | 'split' | 'own' | 'merged' | 'route-set' | 'package'} Rule
  * @typedef {{ rule: Rule, into?: string, unit: number }} Placement
  * @typedef {{ index: number, name: string | null, root: string | null, head: string, modules: string[], set: string[], size: number, rule: Rule }} Unit
- * @typedef {{ units: Unit[], placement: Map<string, Placement>, sets: Map<string, string[]>, nameOf: (id: string) => string | null }} Plan
+ * @typedef {{ units: Unit[], placement: Map<string, Placement>, sets: Map<string, string[]>, nameOf: (id: string) => string | null, margin: number }} Plan
+ *   `margin`: the plan stays the same while the modules' sizes change by at most this many bytes in
+ *   all (graph.js reuses it then: a one-file edit rarely moves a unit across 3 kB)
  */
 
 /**
@@ -41,6 +43,13 @@ export const SMALL = 3000
  * @returns {Plan}
  */
 export function plan(list, { small = SMALL, label = defaultLabel } = {}) {
+  // (every decision a size takes part in, and how far that size is from changing it)
+  let margin = Infinity
+  const atLeast = (/** @type {number} */ size) => {
+    const big = size >= small
+    margin = Math.min(margin, big ? size - small : small - 1 - size)
+    return big
+  }
   const mods = [...list].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
   const byId = new Map(mods.map((m) => [m.id, m]))
   const known = (/** @type {string} */ id) => byId.has(id)
@@ -193,7 +202,12 @@ export function plan(list, { small = SMALL, label = defaultLabel } = {}) {
   const cycleIf = (/** @type {string} */ a, /** @type {string} */ b) => [...succ(a)].some((s) => s !== b && reaches(s, b)) || [...succ(b)].some((s) => s !== a && reaches(s, a))
   /** @type {Map<string, string[]>} module → the modules that import it statically */
   const importers = new Map()
-  for (const [from, tos] of out) for (const to of tos) importers.set(to, [...(importers.get(to) ?? []), from])
+  for (const [from, tos] of out)
+    for (const to of tos) {
+      const list = importers.get(to)
+      if (list) list.push(from)
+      else importers.set(to, [from])
+    }
 
   // under 3 kB: merged into the most common requester of the same route set, deepest units first
   const order = topoOrder([...units.keys()], succ).reverse()
@@ -201,7 +215,7 @@ export function plan(list, { small = SMALL, label = defaultLabel } = {}) {
     if (!units.has(u0)) continue
     const u = find(u0)
     const unit = /** @type {any} */ (units.get(u))
-    if (unit.root || unit.size >= small) continue
+    if (unit.root || atLeast(unit.size)) continue
     const key = setKey.get(unit.modules[0])
     /** requester unit → import edges into u */
     /** @type {Map<string, number>} */ const count = new Map()
@@ -225,9 +239,11 @@ export function plan(list, { small = SMALL, label = defaultLabel } = {}) {
   // what is left under 3 kB, outside the roots: one chunk per route set
   /** @type {Map<string, string[]>} */ const bySet = new Map()
   for (const [u, unit] of [...units].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
-    if (unit.root || unit.size >= small) continue
+    if (unit.root || atLeast(unit.size)) continue
     const key = /** @type {string} */ (setKey.get(unit.modules[0]))
-    bySet.set(key, [...(bySet.get(key) ?? []), u])
+    const group = bySet.get(key)
+    if (group) group.push(u)
+    else bySet.set(key, [u])
   }
   for (const group of bySet.values()) {
     let first = group[0]
@@ -247,12 +263,15 @@ export function plan(list, { small = SMALL, label = defaultLabel } = {}) {
   const list2 = [...units.values()].sort((a, b) => setSize(b) - setSize(a) || b.size - a.size || (a.head < b.head ? -1 : 1))
   /** @type {Unit[]} */ const result = []
   const taken = new Set()
+  // (names depend on the order only when two units would take the same one)
+  let collided = false
   for (const u of list2) {
     let name = null
     if (!u.root) {
       const pkgs = new Set(u.modules.map((id) => byId.get(id)?.package ?? byId.get(id)?.pkg))
       const base = u.modules.every((id) => byId.get(id)?.pkg) ? String(pkgs.size === 1 ? [...pkgs][0] : u.pkg).replace(/^@[^/]+\//, '') : label(u.head)
       name = sanitize(base)
+      if (taken.has(name)) collided = true
       if (taken.has(name)) name = sanitize(label(u.head) === base ? base : base + '-' + label(u.head))
       for (let i = 2; taken.has(name); i++) name = sanitize(base) + '-' + i
       taken.add(name)
@@ -260,7 +279,13 @@ export function plan(list, { small = SMALL, label = defaultLabel } = {}) {
     const index = result.length
     const modules = [...u.modules].sort()
     for (const id of modules) /** @type {any} */ (placement.get(id)).unit = index
-    result.push({ index, name, root: u.root, head: u.head, modules, set: setNamed(/** @type {string} */ (setKey.get(u.head))), size: u.size, rule: u.root ? u.rule : u.size >= small ? (u.modules.every((id) => placement.get(id)?.rule === 'package') ? 'package' : 'own') : 'route-set' })
+    result.push({ index, name, root: u.root, head: u.head, modules, set: setNamed(/** @type {string} */ (setKey.get(u.head))), size: u.size, rule: u.root ? u.rule : atLeast(u.size) ? (u.modules.every((id) => placement.get(id)?.rule === 'package') ? 'package' : 'own') : 'route-set' })
+  }
+  // (with a name taken twice, the order decided who has which: how far apart the sizes that ordered
+  // two named units of one route-set size are)
+  if (collided) {
+    const named = list2.filter((u) => !u.root)
+    for (let i = 1; i < named.length; i++) if (setSize(named[i - 1]) === setSize(named[i])) margin = Math.min(margin, Math.abs(named[i - 1].size - named[i].size) - 1)
   }
   // (the rule of each module of an own chunk: 'own', or 'package' for a package's modules)
   for (const u of result) if (!u.root && u.size >= small) for (const id of u.modules) if (placement.get(id)?.rule !== 'merged') /** @type {any} */ (placement.get(id)).rule = byId.get(id)?.pkg ? 'package' : 'own'
@@ -268,7 +293,7 @@ export function plan(list, { small = SMALL, label = defaultLabel } = {}) {
     const p = placement.get(id)
     return p ? result[p.unit].name : null
   }
-  return { units: result, placement, sets, nameOf }
+  return { units: result, placement, sets, nameOf, margin }
 }
 
 const defaultLabel = (/** @type {string} */ id) => (id.split(/[\\/]/).pop() ?? id).replace(/\.[^.]*$/, '').replace(/\.qx$/, '') || 'chunk'

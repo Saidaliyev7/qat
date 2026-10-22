@@ -6,7 +6,7 @@
 //   CSS), and the same policy with a nonce placeholder for servers that set one per response;
 // - dist/audit.json: every package in the bundle, its version and license, and the chunks it is in.
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
+import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { stamp } from '@qat/schemas'
 import { fileOf, urlOf } from './base.js'
@@ -133,6 +133,16 @@ export function auditOf(chunks, root) {
   /** @type {Map<string, { name: string, version: string, license: string | null, chunks: Set<string>, modules: number }>} */
   const found = new Map()
   const realRoot = realpathSync(root)
+  // a module's real folder: its folder's real path, once per folder (a module that is itself a link
+  // is resolved on its own; lstat is far cheaper than realpath, which a thousand modules feel)
+  /** @type {Map<string, string>} */ const realDirs = new Map()
+  const realDir = (/** @type {string} */ file) => {
+    if (lstatSync(file).isSymbolicLink()) return dirname(realpathSync(file))
+    const d = dirname(file)
+    let r = realDirs.get(d)
+    if (r === undefined) realDirs.set(d, (r = realpathSync(d)))
+    return r
+  }
   /** @type {Map<string, any>} folder → the package.json above it (read once per folder) */
   const above = new Map()
   const packageAbove = (/** @type {string} */ dir) => {
@@ -146,9 +156,15 @@ export function auditOf(chunks, root) {
   for (const c of chunks)
     for (const id of c.moduleIds) {
       const file = id.split('?')[0].replace(/^\0/, '')
-      if (!existsSync(file)) continue
+      // (a missing file throws)
+      let dir
+      try {
+        dir = realDir(file)
+      } catch {
+        continue
+      }
       // the nearest package.json above the module (node_modules or a workspace package)
-      const pkg = packageAbove(dirname(realpathSync(file)))
+      const pkg = packageAbove(dir)
       if (!pkg?.name) continue
       const key = pkg.name + '@' + pkg.version
       const row = found.get(key) ?? { name: pkg.name, version: pkg.version, license: typeof pkg.license === 'string' ? pkg.license : (pkg.license?.type ?? null), chunks: new Set(), modules: 0 }

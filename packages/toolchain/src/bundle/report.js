@@ -86,7 +86,11 @@ export function makeReport(o) {
     .map((c) => ({ name: stableName(c.fileName), file: 'assets/' + c.fileName, gzip: o.gzipOf(c.fileName), bytes: o.bytesOf(c.fileName), rule: ruleOf(c), modules: c.moduleIds.filter((id) => !id.startsWith('\0')).length }))
     .sort((a, b) => (a.name < b.name ? -1 : 1))
   // (what each chunk holds, once: a route is the union of its chunks)
-  /** @type {Map<string, { units: Set<string>, deps: Set<string>, i18n: Set<string>, env: Set<string> }>} */ const per = new Map()
+  // (each chunk's facts by an id, one per distinct value: a thousand routes have a few dozen
+  // distinct combinations, each united once)
+  /** @type {Map<string, number>} */ const ids = new Map()
+  /** @type {{ units: string[], deps: string[], i18n: string[], env: string[] }[]} */ const values = []
+  /** @type {Map<string, number>} chunk file → its facts' id */ const per = new Map()
   for (const c of o.chunks) {
     // (remembered by file name, which carries the chunk's content hash)
     const key = 'chunk-facts:' + c.fileName + ':' + (o.unitsKey ?? !!o.units)
@@ -101,24 +105,40 @@ export function makeReport(o) {
       }
       o.known?.set(key, v)
     }
-    per.set(c.fileName, { units: new Set(v.units), deps: new Set(v.deps), i18n: new Set(v.i18n), env: new Set(v.env) })
+    const text = JSON.stringify([v.units, v.deps, v.i18n, v.env])
+    let id = ids.get(text)
+    if (id === undefined) ids.set(text, (id = values.length)), values.push(v)
+    per.set(c.fileName, id)
   }
-  const union = (/** @type {string[]} */ files, /** @type {'units' | 'deps' | 'i18n' | 'env'} */ k) => {
-    const out = new Set()
-    for (const f of files) for (const x of per.get(f)?.[k] ?? []) out.add(x)
-    return /** @type {string[]} */ ([...out].sort())
+  /** @type {Map<string, { units: string[], dependencies: string[], i18n: string[], env: string[] }>} */ const united = new Map()
+  const facts = (/** @type {string[]} */ files) => {
+    const of = [...new Set(files.map((f) => per.get(f) ?? -1))].sort((a, b) => a - b)
+    const key = of.join(',')
+    let v = united.get(key)
+    if (!v) {
+      const union = (/** @type {'units' | 'deps' | 'i18n' | 'env'} */ k) => {
+        const out = new Set()
+        for (const i of of) for (const x of values[i]?.[k] ?? []) out.add(x)
+        return /** @type {string[]} */ ([...out].sort())
+      }
+      united.set(key, (v = { units: union('units'), dependencies: union('deps'), i18n: union('i18n'), env: union('env') }))
+    }
+    return v
   }
-  const routes = o.routes.map((r) => ({
-    path: r.path,
-    chunks: r.files.map(stableName).sort(),
-    gzip: r.gzip,
-    budget: r.budget,
-    over: r.budget != null && r.gzip > r.budget,
-    units: union(r.files, 'units'),
-    dependencies: union(r.files, 'deps'),
-    i18n: union(r.files, 'i18n'),
-    env: union(r.files, 'env'),
-  }))
+  const routes = o.routes.map((r) => {
+    const f = facts(r.files)
+    return {
+      path: r.path,
+      chunks: r.files.map(stableName).sort(),
+      gzip: r.gzip,
+      budget: r.budget,
+      over: r.budget != null && r.gzip > r.budget,
+      units: [...f.units],
+      dependencies: [...f.dependencies],
+      i18n: [...f.i18n],
+      env: [...f.env],
+    }
+  })
   return {
     toolchain: o.version,
     totals: { js: chunks.reduce((n, c) => n + c.gzip, 0), css: o.css.reduce((n, c) => n + c.gzip, 0), chunks: chunks.length, routes: routes.length },

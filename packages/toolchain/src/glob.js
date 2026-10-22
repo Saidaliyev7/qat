@@ -58,7 +58,7 @@ const baseOf = (/** @type {string} */ abs) => {
   return k < 0 ? dirname(abs) : parts.slice(0, k).join('/') || '/'
 }
 
-function walk(/** @type {string} */ dir, /** @type {boolean} */ modules, /** @type {string[]} */ out = []) {
+function walk(/** @type {string} */ dir, /** @type {boolean} */ modules, /** @type {string[]} */ out = [], /** @type {Set<string> | null} */ skip = null) {
   let names
   try {
     names = readdirSync(dir, { withFileTypes: true })
@@ -68,8 +68,9 @@ function walk(/** @type {string} */ dir, /** @type {boolean} */ modules, /** @ty
   for (const e of names) {
     if (e.name === '.git' || (!modules && e.name === 'node_modules')) continue
     const p = dir + '/' + e.name
-    if (e.isDirectory()) walk(p, modules, out)
-    else out.push(p)
+    if (e.isDirectory()) {
+      if (!skip?.has(e.name)) walk(p, modules, out, skip)
+    } else out.push(p)
   }
   return out
 }
@@ -211,18 +212,22 @@ export function matchesGlob(/** @type {{ patterns: string | string[] }[]} */ glo
 export function globPlugin(/** @type {{ root: string, onGlobs?: (file: string, globs: any[]) => void }} */ { root, onGlobs }) {
   return {
     name: 'qat:glob',
-    async transform(/** @type {string} */ code, /** @type {string} */ id) {
-      const file = id.split('?')[0]
-      if (!code.includes('import.meta.glob') || id.startsWith('\0')) return null
-      try {
-        const r = await expandGlobs(code, file, { root })
-        if (!r.globs.length) return null
-        onGlobs?.(file, r.globs)
-        return { code: r.code, map: null }
-      } catch (e) {
-        const x = /** @type {any} */ (e)
-        throw new Error(`${relative(root, file)}:${x.line ?? 1}:${x.col ?? 1} QX-GLOB ${x.message}`)
-      }
+    transform: {
+      // (filtered in Rolldown: only modules that mention it reach the hook)
+      filter: { code: 'import.meta.glob' },
+      async handler(/** @type {string} */ code, /** @type {string} */ id) {
+        const file = id.split('?')[0]
+        if (!code.includes('import.meta.glob') || id.startsWith('\0')) return null
+        try {
+          const r = await expandGlobs(code, file, { root })
+          if (!r.globs.length) return null
+          onGlobs?.(file, r.globs)
+          return { code: r.code, map: null }
+        } catch (e) {
+          const x = /** @type {any} */ (e)
+          throw new Error(`${relative(root, file)}:${x.line ?? 1}:${x.col ?? 1} QX-GLOB ${x.message}`)
+        }
+      },
     },
   }
 }
@@ -231,21 +236,25 @@ export function globPlugin(/** @type {{ root: string, onGlobs?: (file: string, g
 
 /** the app's sources that may call import.meta.glob (not node_modules, dist or declarations) */
 function sources(/** @type {string} */ root) {
-  return walk(posix(root), false).filter((f) => /\.(m?[jt]sx?|qx)$/.test(f) && !/\.d\.ts$/.test(f) && !/(^|\/)(dist|\.qat)\//.test(posix(relative(root, f))))
+  // (dist and .qat folders, at any depth, are not walked)
+  return walk(posix(root), false, [], new Set(['dist', '.qat'])).filter((f) => /\.(m?[jt]sx?|qx)$/.test(f) && !/\.d\.ts$/.test(f))
 }
 
 /**
  * `glob.d.ts`: the record each literal pattern gives, from the files it matches now (`qat dev`,
  * `qat check` and `qat compress` write it when the app calls import.meta.glob). A pattern written
  * the same in two folders gets both folders' keys.
+ * @param {string} root
+ * @param {{ read?: (file: string) => string }} [options] `read`: a file's text (compress passes the
+ *   sources its build has read already)
  * @returns {Promise<string | null>} the text written, or null (no glob in the app: no file)
  */
-export async function writeGlobTypes(/** @type {string} */ root) {
+export async function writeGlobTypes(root, { read = (f) => readFileSync(f, 'utf8') } = {}) {
   root = resolve(root)
   /** @type {Map<string, Map<string, string | null>>} */
   const byPattern = new Map()
   for (const f of sources(root)) {
-    const code = readFileSync(f, 'utf8')
+    const code = read(f)
     if (!code.includes('import.meta.glob')) continue
     let calls
     try {

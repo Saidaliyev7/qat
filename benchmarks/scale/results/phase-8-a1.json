@@ -1,0 +1,113 @@
+{
+  "toolchain": "/Users/saidaliyev/Desktop/qat/.claude/worktrees/agent-a8b6f2b414a7ad232/packages/toolchain/bin/qat.js",
+  "runs": 5,
+  "invalidation": [
+    {
+      "scenario": "leaf component",
+      "file": "src/components/c299.qx",
+      "totalJS": 1370842,
+      "chunks": 1106,
+      "changedFiles": 1,
+      "redownload": 1449,
+      "percent": 0.11,
+      "indexHtml": 81282
+    },
+    {
+      "scenario": "shared component (the header, c0)",
+      "file": "src/components/c0.qx",
+      "totalJS": 1370840,
+      "chunks": 1106,
+      "changedFiles": 1,
+      "redownload": 1636,
+      "percent": 0.12,
+      "indexHtml": 81286
+    },
+    {
+      "scenario": "store",
+      "file": "src/stores/session.js",
+      "totalJS": 1370837,
+      "chunks": 1106,
+      "changedFiles": 1,
+      "redownload": 1633,
+      "percent": 0.12,
+      "indexHtml": 81285
+    }
+  ],
+  "incremental": {
+    "clean": {
+      "ms": 3000,
+      "wall": 3059,
+      "all": [
+        3250,
+        3200,
+        2950,
+        2930,
+        3000
+      ]
+    },
+    "noChange": {
+      "ms": 390,
+      "wall": 454,
+      "all": [
+        410,
+        390,
+        390,
+        390,
+        390
+      ]
+    },
+    "oneFile": {
+      "ms": 410,
+      "wall": 467,
+      "all": [
+        410,
+        410,
+        400,
+        420,
+        410
+      ]
+    },
+    "oneFileShared": {
+      "ms": 410,
+      "wall": 462,
+      "all": [
+        410,
+        410,
+        400,
+        410,
+        430
+      ]
+    },
+    "oneFileStore": {
+      "ms": 370,
+      "wall": 435,
+      "all": [
+        380,
+        370,
+        370,
+        370,
+        390
+      ]
+    }
+  },
+  "identity": [
+    {
+      "scenario": "leaf component",
+      "files": 2218,
+      "differ": [],
+      "incrementalMs": 410
+    },
+    {
+      "scenario": "shared component (the header, c0)",
+      "files": 2218,
+      "differ": [],
+      "incrementalMs": 420
+    },
+    {
+      "scenario": "store",
+      "files": 2218,
+      "differ": [],
+      "incrementalMs": 400
+    }
+  ]
+}

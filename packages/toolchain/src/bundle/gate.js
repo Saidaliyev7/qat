@@ -2,7 +2,7 @@
 // report and the `--fail-on` verdict, then dist/proof.json. compress.js calls these two; the
 // formats are in report.js and proof.js.
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { stamp } from '@qat/schemas'
@@ -74,7 +74,8 @@ export async function regression(o) {
   writeFileSync(join(o.outDir, 'report.json'), text)
   try {
     mkdirSync(o.cacheDir, { recursive: true })
-    writeFileSync(lastReport(o.cacheDir, o.outDir), text)
+    // (a copy: a clone where the file system has them)
+    copyFileSync(join(o.outDir, 'report.json'), lastReport(o.cacheDir, o.outDir))
   } catch {}
   if (!o.previous) return { report, diff: null, failed: [], text: null }
   // (the bytes a unit adds, asked only for the units that entered some route)

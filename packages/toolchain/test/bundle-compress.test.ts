@@ -31,10 +31,12 @@ function copy(name: string) {
   symlinkSync(join(shop, 'node_modules'), join(to, 'node_modules'), 'junction') // (a junction: no symlink privilege needed on Windows; a symlink elsewhere)
   return to
 }
+let edited = 0
 const edit = (file: string, from: string, to: string) => {
   const text = readFileSync(file, 'utf8')
   expect(text).toContain(from)
   writeFileSync(file, text.replace(from, to))
+  edited = Date.now()
 }
 const assets = (root: string) => new Set(readdirSync(join(root, 'dist/assets')).filter((f) => f.endsWith('.js')))
 
@@ -42,6 +44,7 @@ let app: string
 let first: Awaited<ReturnType<typeof compress>>
 beforeAll(async () => {
   app = copy('shop')
+  edited = Date.now()
   first = await compress({ root: app, cache: false, log: null })
 }, 60_000)
 afterAll(() => rmSync(tmp, { recursive: true, force: true }))
@@ -144,7 +147,41 @@ describe('incremental compress', () => {
     await compress({ root: app, log: null })
     expect(existsSync(join(app, 'dist/assets/stale-AAAAAAAA.js'))).toBe(false)
   }, 60_000)
+
+  // (the incremental build reuses compile results, facts, sizes, the chunk plan and the trim
+  // decision, and skips reading unchanged sources: what it writes must be a clean build's bytes)
+  it.each([
+    ['a leaf component', 'src/components/review-count.qx', '0} reviews<', '0} opinions<'],
+    ['a shared component (the shell, on every route)', 'src/layouts/shell.qx', 'Qat Shop</a>', 'Qat Store</a>'],
+    ['a store', 'src/stores/cart.js', 'n + i.qty * i.price', 'n + i.price * i.qty'],
+  ])('one edit to %s: the incremental output is byte-identical to a clean build', async (_, file, from, to) => {
+    // (a source changed in the last 2 s is read again whatever its stat: the files are older than
+    // that here, so the incremental build knows every one but the edited file by its stat)
+    await new Promise((r) => setTimeout(r, Math.max(0, edited + 2100 - Date.now())))
+    await compress({ root: app, cache: false, log: null })
+    edit(join(app, file), from, to)
+    try {
+      const one = await compress({ root: app, log: null })
+      // (a component is compiled again; a store is a plain module)
+      expect(one.compiled).toBe(file.endsWith('.qx') ? 1 : 0)
+      expect(one.read).toBe(1)
+      await compress({ root: app, out: 'dist-clean', cache: false, log: null })
+      expect(treeDiff(join(app, 'dist'), join(app, 'dist-clean'))).toEqual([])
+    } finally {
+      edit(join(app, file), to, from)
+      rmSync(join(app, 'dist-clean'), { recursive: true, force: true })
+    }
+    await compress({ root: app, log: null })
+  }, 60_000)
 })
+
+/** the files that differ between two folders (present in one only, or with other bytes) */
+function treeDiff(a: string, b: string) {
+  const list = (d: string, at = ''): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? list(join(d, e.name), at + e.name + '/') : [at + e.name]))
+  const la = new Set(list(a))
+  const lb = new Set(list(b))
+  return [...[...la].filter((f) => !lb.has(f)).map((f) => `only in ${a}: ${f}`), ...[...lb].filter((f) => !la.has(f)).map((f) => `only in ${b}: ${f}`), ...[...la].filter((f) => lb.has(f) && !readFileSync(join(a, f)).equals(readFileSync(join(b, f)))).map((f) => `differs: ${f}`)]
+}
 
 describe('deterministic output', () => {
   it('two fresh directories, the same bytes (client, and server-rendered with prerendered pages)', () => {

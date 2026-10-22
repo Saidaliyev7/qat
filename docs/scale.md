@@ -64,18 +64,51 @@ to the entry. The price: index.html carries the import map (81 kB gzip instead o
 the one file always downloaded), and all the JavaScript is 1,371 kB instead of 1,257 kB gzip
 (+9 %: smaller chunks compress a little less well, and each dynamic import names its route's set).
 
-**Incremental builds** (the time `compress` reports; the process adds about 60 ms):
+**Incremental builds** (the time `compress` reports; the process adds about 60 ms). Phase 8
+(results/phase-8-a1.json; the Phase 7b toolchain measured in the same session for "before"):
 
-| build | measured | target |
-|---|---|---|
-| clean (`--no-cache`) | 3.17 s (3.06 s before 7b) | unchanged |
-| nothing changed | 0.63 s | — |
-| one component changed | 0.69 s (0.57 s in a warm process) | < 0.5 s (**missed**) |
+| build | Phase 7b | Phase 8 | target |
+|---|---|---|---|
+| clean (`--no-cache`) | 3.22 s (3.17 s when first measured) | **3.00 s** | not slower than 3.17 s + 5 % ✔ |
+| nothing changed | 0.68 s | **0.39 s** | — |
+| one leaf component changed (`c299.qx`) | 0.76 s | **0.41 s** | ≤ 0.5 s ✔ |
+| the shared header changed (`c0.qx`) | 0.75 s | 0.41 s | |
+| the store changed (`session.js`) | 0.74 s | 0.37 s | |
 
-What remains in a one-file build: Rolldown links and minifies all 1,106 chunks again (about
-0.29 s with the load hooks feeding it 1,313 cached modules), and the rest — writing what changed,
-SRI, sizes, the route budgets, report.json and proof.json over 1,000 routes, reading and writing
-the cache — about 0.28 s; the process's own start, imports and a cold JIT add 0.06–0.12 s.
+After each of the three edits the incremental `dist/` is byte-identical to a clean build's in
+another folder, all 2,218 files (`compress.mjs --only identity`; the shop's test does the same).
+
+Where the time went, measured (a one-file build of 0.76 s): Rolldown's link, render and minify of
+the 1,106 chunks was about 0.10 s; the JavaScript around it was most of the rest. What changed, all
+of it algorithm, none of it Rust or a worker:
+
+- **Sources are not read when they have not changed:** each source's stat (size, mtime, ctime,
+  inode) is kept with its digest, and the compile result is found by the digest (Bazel's digest
+  cache does the same; a file changed in the last 2 s is read again). Opening a file costs 20–60 µs
+  here, a stat 3 µs.
+- **Fewer hook calls:** Rolldown filters the glob, worker, `qat` and `@qat/resume` hooks; the facts
+  are read in the load hook; a module's size is found by its compile result's key, without its code.
+- **The chunk plan is reused** while the modules' sizes move by less than its margin (the distance of
+  every size-dependent decision from flipping: 203 B on the scale app).
+- **The trim decision is remembered** by the digests of the modules' facts, which are stored as text
+  and parsed only when asked.
+- **The cache is 16 files and cache.bin:** a build writes only the ones it added to, and a build that
+  changed nothing writes nothing.
+- **Linear passes over the output:** the import map's preload sets from bit-set closures (the route
+  table's 1,000 dynamic imports had sorted 100 names each), one union per distinct combination of
+  chunk facts in report.json, the commit read from `.git` without starting git, a folder's real path
+  once, one stat per written file, `report.json` copied to the cache instead of written twice.
+
+Not done, with numbers: linking only the changed chunk. Rolldown names a chunk's exports after
+everything that imports it, so a link of a subgraph gives other bytes: page `p1`'s subgraph alone
+(104 chunks, 21 ms) imports `qat.js` as `{_ as e,a as t,…}` where the full build has `{S as e,_ as
+t,…}`, and `qat.js` exports 23 names instead of 28. Rolldown's own `experimental.incrementalBuild`
+lives in one process (watch mode), so it cannot serve a CLI build; even there a rebuild after one
+edit took 173–230 ms against 106–117 ms for generating again.
+
+What remains in a one-file build (0.41 s): Rolldown's scan and render, about 0.17 s; compiling the
+edited component with a cold JIT, about 0.02 s; reading the cache, 0.03 s; importing Rolldown,
+0.02 s; the rest under 0.03 s each.
 
 ## The one miss, and why there is no Rust port
 

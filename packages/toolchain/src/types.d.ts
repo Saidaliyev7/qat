@@ -90,6 +90,8 @@ export interface CompressResult {
   proof?: any
   /** how many modules this build compiled (the others came from the incremental cache) */
   compiled?: number
+  /** how many sources this build read (an unchanged one is known by its stat and not read) */
+  read?: number
   /** --audience: audience.json (the audience; per table, the routes it has and how many were removed) */
   audience?: { audience: string; tables: { table: string; routes: string[]; removed: number }[] }
   /** semantic shaking (libraries with qat.shake.json): shake.json */
