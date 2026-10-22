@@ -2607,3 +2607,40 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - workerd (about 100 MB) is downloaded by every CI install;
     - Vercel Edge is unproven;
     - D182's fragment limits apply (no cookies or shell context, the remote's `<Head>` is dropped).
+- **D210 — A write after an `await` is attributed to its event, carried per `await` (D207;
+  deviates from "on the owner").**
+  - **Why not on the owner:** the reactive Owner is not current after an `await` (`CurrentOwner`
+    is a synchronous global, null in the continuation), and one slot per owner cannot tell two
+    overlapping calls of the same handler apart.
+  - **The mechanism:** in dev, `--report` and repro builds only, the compiler turns every `await x`
+    in `.qx`/`.tsx` into `hot.w(hot.k(), await x)`. `hot.k()` is evaluated before suspending and
+    held on the async function's own frame; `hot.w` makes that attribution current again when it
+    resumes, until the end of that microtask. A load started by an event (a key change, `reload()`)
+    carries the event to its response. No core byte, no AsyncLocalStorage; plain builds are
+    unchanged (tested).
+  - **The rule:**
+    - each handler invocation carries its own event across every `await` it reaches, so
+      overlapping handlers on one owner stay apart;
+    - an attribution ends with its continuation chain, or 30 s after the event (`configure({
+      async })`). Unmounting the owner does not end it;
+    - a continuation no event started is nobody's;
+    - entries gain `async: true` and `after` (ms).
+  - **Tested:** click → await → write; two overlapping clicks resuming in either order; a load
+    started by a click; on the shop, checkout → `await api.order` → `cart.clear()`, logged under
+    the submit.
+  - **Open:**
+    - plain `.js`/`.ts` modules (a store's async action) and `for await` are not instrumented;
+    - a foreign microtask already queued at resume can be attributed to the continuation.
+- **D211 — Route loads and keyless loads are in the snapshot (D207).**
+  - **Recorded:** `snapshot().routeLoads` holds each route load by id, params and query (the
+    newest 20; Error rejections only, no redirects). Layouts get a new id form,
+    `src/routes.js#layout:/products`. Keyless component loads go in `instances[].loads` by graph id.
+  - **Restore:** during a restore, every load whose value the snapshot holds (route, keyless,
+    keyed) is answered from it with no request; afterwards, loads request as usual. This changes
+    D205: keyed loads now revalidate only after the restore.
+  - **Schemas:** snapshot v1 and sequence v1 are extended compatibly (`routeLoads`,
+    `instances[].loads`, `writes[].async`).
+  - **Test:** replaying a bug on `/products/1` makes no API call (happy-dom and Playwright).
+  - **Sizes:** `@qat/devtools` 6.79 kB (limit 7 kB, was 6.5), `/hot` 6.87 kB (7 kB),
+    `/replay` 7.72 kB (8 kB), all opt-in and outside the total. The frozen packages are
+    unchanged.
