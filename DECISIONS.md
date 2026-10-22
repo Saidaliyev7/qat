@@ -2575,3 +2575,35 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - B6;
     - the devtools agent's dev cost is measured;
     - every gated number is re-measured on a quiet machine for the final report.
+- **D208 — `edge-cloudflare`, one code path with `edge` (D207).** The target is
+  `package.json#qat.adapter: 'edge-cloudflare'`.
+  - **The difference from `edge`:** it also imports `@qat/server/form` with `node:async_hooks`
+    kept external, so progressive forms work without JS. The Worker needs
+    `compatibility_flags = ["nodejs_compat"]`; `compress` prints it and returns it as
+    `deploy.edge.compatibilityFlags`, and no config file of Qat's is written (D175). Without the
+    flag, workerd refuses to start (observed).
+  - **Federation on edge:** the federation preamble goes into both edge targets, since it needs only
+    `fetch`. Federated shells now get the edge deploy step (D184's open issue).
+  - **Diagnostics:** `QX-EDGE-NO-ALS` is edge-only and covers forms only. A new `QX-EDGE-NO-EVAL`
+    (info, both targets) explains `ssr: 'import'`.
+  - **CI:** one workerd job (examples/workerd, a pinned miniflare 4.20260730.0, `--ignore-scripts`,
+    workerd's postinstall disabled).
+- **D209 — `ssr: 'fragment'` works on both edge targets; `ssr: 'import'` is client-rendered there
+  (D207).**
+  - **Tested in workerd** (10/10):
+    - in time, the marker is filled, the page resumes keeping the server's node, and the remote's
+      load is not re-run;
+    - late (3 s), the marker stays, the response comes in about 1.0 s, and the browser renders the
+      remote.
+  - **`ssr: 'import'` on edge:** Workers refuse code from strings, so such a remote is mounted
+    without `ssr` at build time (no wasted fetch per request).
+  - **Closes:** D192's two open items, and D184's "no forms on edge" for Cloudflare.
+  - **Found and fixed in `@qat/router/server`** (server-only; the client router is
+    byte-identical): a failed `once` remote re-flattened the whole table. A remote already expanded
+    in place (`/account/**` with a child route) was then flattened again into an invalid pattern,
+    and every later request returned 500. Now only the failed remote's own entries are put back
+    (regression test).
+  - **Open:**
+    - workerd (about 100 MB) is downloaded by every CI install;
+    - Vercel Edge is unproven;
+    - D182's fragment limits apply (no cookies or shell context, the remote's `<Head>` is dropped).
