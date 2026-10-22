@@ -2478,3 +2478,41 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - component-local loads are not listed;
     - the extension is not run in Playwright (branded Chrome refuses `--load-extension`);
     - the agent's dev cost is not measured.
+- **D200 — Graph parts and slices are content-hashed (D198's condition).**
+  - **Names and retention:** `dist/graph/chunks/<chunk>-<h8>.json` and `routes/<route>-<h8>.json`,
+    with one unhashed `graph/index.json`. A file that keeps its name keeps its bytes; a build
+    prunes what it no longer names, as `assets/` is pruned. Slices name their parts by hashed file.
+  - **The lazy-load contract** (docs/graph.md): the devtools load the index → the route's slice →
+    its parts on open; a version transition fetches only the renamed parts.
+  - **Slice size:** route slices are now 1,553 B median gzip (408 B before; the hashed names), still
+    ≤ 2 kB.
+  - **The cost of the Merkle cascade:** a structural edit to a shared component rewrites every
+    slice. On the scale app that is 1,004 files and about 0.72 s (B1: 2 files, about 0.57 s).
+    D203 holds the alternative.
+- **D201 — D36 primitive kinds are value domains.** A primitive-only `state<T>` argument fills
+  `domain`: literals as written, `boolean` as `false`/`true`, `null`/`undefined`/`void` as
+  `null`, and each keyword as its kind (`number`, `string`, `bigint`, `symbol`). Examples:
+  `state<number | null>` → `['number', 'null']`; a template literal → `['string']`. Object
+  members stay `null | non-null` or `opaque`.
+- **D202 — The graph worker gets only the graphs it reads (D198's remedy).**
+  - **What it gets:** the changed files and what they import or re-export, resolved on the main
+    thread; the rest is prefetched in one batch. A changed interface's readers are asked for in one
+    batch (it was ~1,000 round trips). `graph.json` is rewritten by copying unchanged byte ranges.
+  - **Cost** (machine heavily loaded, load 6–33): the main thread waits about 5 ms for the worker
+    (was 15–35 ms). Store build **+4.8 %** (was +5.1 %); shared one-file build +4.5 %; dev
+    transform +0.04–0.07 ms. The no-change and leaf rows were noisy in the last run (+11–14 %;
+    +2–3 % in the run before). To be re-measured on a quiet machine.
+- **D204 — `qat budget` (B4, §6.3).**
+  - **The command:** `qat budget [dir] [--endpoint <url|file.ndjson>] [--window 28d]
+    [--target LCP=2500,INP=200,CLS=0.1] [--fail-on build|field|both] [--json]`.
+  - **The columns:** `route · build kB · limit · p75 LCP · p75 INP · p75 CLS · target · status`.
+    - **build kB:** from the graph's route→chunk edges (a new `catches` edge keeps catch pages out
+      of the initial set) and `report.json` sizes; equal to D185's route sizes (tested).
+    - **limit:** the route's `budget`.
+    - **Field p75s** are nearest-rank, from the vitals rows within the window.
+  - **Missing data** shows `—` with a warning and never fails. Exit codes: 1 when over, 2 for
+    usage. `--json` is schema `budget` v1.
+  - **For the panel:** `budgetTable()` in `@qat/graph/budget`; the toolchain seam
+    `budgetTable({ root })` serves the panel's Routes tab.
+  - **Pending owner:** a `package.json#qat.vitals = { endpoint, window }` key. Without it, the dev
+    panel has no field data.
