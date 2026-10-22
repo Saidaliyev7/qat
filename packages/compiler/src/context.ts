@@ -55,6 +55,12 @@ export interface CompileOptions {
   scopeKey?: string
   /** also return the components' reactive graph (`meta.graph`: `qat explain`, inlay hints) */
   graph?: boolean
+  /**
+   * also return the file's program graph (`meta.program`: its nodes and edges, with what other files
+   * declare as refs — the toolchain joins them into graph.json, additions §6.3). Nothing in the
+   * output changes.
+   */
+  program?: boolean
   /** dev build: extra runtime checks (children inserted once) */
   dev?: boolean
   /** lint settings from package.json#qat.lint, e.g. { 'reactive-arg': 'off' } */

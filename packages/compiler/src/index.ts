@@ -25,6 +25,7 @@ import { type BoundaryFacts, boundaryFacts, knownImport } from './boundary'
 import { defaultName } from './modes'
 import { type BundleFacts, bundleFacts } from './facts'
 import type { Node } from './ast'
+import { type FileGraph, collectSites, programGraph } from './program'
 
 export { DIAGNOSTICS, RESERVED, ENTRY, toJSON, hash }
 export { check, type CheckOptions } from './check'
@@ -39,6 +40,7 @@ export { RENDER_MODES, type RouteSite } from './routes'
 export { bundleFacts, moduleBundleFacts, type BundleFacts, type CallFact, type Constant, type LinkFact, type MessageFact } from './facts'
 export { audienceDiagnostics, audienceLinkDiagnostic, audienceTable, audienceTables, audienceValueDiagnostics, brokenLink, inAudience, linkTargets, stripAudience, type AudienceInput, type AudiencePage, type AudienceTable } from './audience'
 export { summary as graphSummary, type ComponentGraph, type Reactive, type Reader, type ReaderKind } from './graph'
+export { appSpec, moduleGraph, routesGraph, type Domain, type EdgeKind, type Endpoint, type FileEdge, type FileGraph, type FileNode, type NodeKind, type Ref, type Span } from './program'
 export { layout, type QxLayout, type BlockTag, type Modifier, type StyleBlock } from './layout'
 export type { CompileOptions, ComponentMeta, Diagnostic, SourceMap }
 
@@ -61,6 +63,8 @@ export interface CompileResult {
     boundary?: BoundaryFacts
     /** what `qat compress` reads beyond imports: package calls with constant arguments, `t()` keys, links (facts.ts) */
     facts?: BundleFacts
+    /** with `program: true`: the file's program graph (program.ts; the toolchain joins the files into graph.json) */
+    program?: FileGraph
   }
 }
 
@@ -193,6 +197,7 @@ function compileFile(source: string, options: CompileOptions): CompileResult {
     ...(options.graph ? { graph: reactiveGraph(ctx) } : {}),
     ...(boundary ? { boundary } : {}),
     facts,
+    ...(options.program && !diagnostics.some((d) => d.severity === 'error') ? { program: programGraph(ctx, facts.dynamic) } : {}),
   }
   const failed = diagnostics.some((d) => d.severity === 'error')
   return {
@@ -242,29 +247,7 @@ function importsOf(program: any): CompileResult['meta']['imports'] {
     }))
 }
 
+/** the components used in JSX, from the compile's one walk of its tree (program.ts) */
 function usagesOf(ctx: Ctx): CompileResult['meta']['usages'] {
-  const out: CompileResult['meta']['usages'] = []
-  const visit = (n: any) => {
-    if (!n || typeof n !== 'object') return
-    if (Array.isArray(n)) return n.forEach(visit)
-    if (n.type === 'JSXElement') {
-      const name = n.openingElement.name
-      if (name.type === 'JSXIdentifier' && /^[A-Z]/.test(name.name)) {
-        const attrs = n.openingElement.attributes.filter((a: any) => a.type === 'JSXAttribute')
-        const ns = (k: string) => attrs.filter((a: any) => a.name.type === 'JSXNamespacedName' && a.name.namespace.name === k).map((a: any) => a.name.name.name)
-        out.push({
-          name: name.name,
-          start: name.start,
-          end: name.end,
-          events: ns('on'),
-          binds: ns('bind'),
-          ref: attrs.some((a: any) => a.name.type === 'JSXIdentifier' && a.name.name === 'ref'),
-          attrs: attrs.map((a: any) => ({ key: a.name.type === 'JSXNamespacedName' ? `${a.name.namespace.name}:${a.name.name.name}` : a.name.name, start: a.start, end: a.end })),
-        })
-      }
-    }
-    for (const k in n) if (k !== 'parent' && typeof n[k] === 'object') visit(n[k])
-  }
-  visit(ctx.program)
-  return out
+  return collectSites(ctx).usages
 }
