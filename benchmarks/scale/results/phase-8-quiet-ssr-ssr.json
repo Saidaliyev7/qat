@@ -1,0 +1,139 @@
+{
+  "$schema": "https://qat.dev/schemas/benchmark-result.v1.json",
+  "version": 1,
+  "benchmark": "scale-ssr",
+  "label": "phase-8-quiet-ssr",
+  "only": "render",
+  "date": "2026-10-22",
+  "node": "v22.22.0",
+  "modes": {
+    "server": {
+      "render": {
+        "typical": {
+          "routes": 300,
+          "p50": 14.7,
+          "p95": 24.3,
+          "max": 83.8,
+          "cold": 85.8
+        },
+        "largest": {
+          "/p500": {
+            "p50": 13.3,
+            "p95": 15.6
+          },
+          "/r/p500": {
+            "p50": 15.5,
+            "p95": 21.3
+          },
+          "/big": {
+            "p50": 24.5,
+            "p95": 40.1
+          },
+          "/big/fixed": {
+            "p50": 26.7,
+            "p95": 39.9
+          },
+          "/big/async": {
+            "p50": 16.1,
+            "p95": 18
+          }
+        }
+      },
+      "seeds": {
+        "/p500": {
+          "stateBytes": 128,
+          "htmlBytes": 401123,
+          "streamedBytes": 0
+        },
+        "/r/p500": {
+          "stateBytes": 130,
+          "htmlBytes": 429578,
+          "streamedBytes": 0
+        },
+        "/big": {
+          "stateBytes": 200323,
+          "htmlBytes": 943140,
+          "streamedBytes": 0
+        },
+        "/big/fixed": {
+          "stateBytes": 200336,
+          "htmlBytes": 943267,
+          "streamedBytes": 0
+        },
+        "/big/async": {
+          "stateBytes": 9672,
+          "htmlBytes": 614289,
+          "streamedBytes": 190661
+        }
+      },
+      "warnings": [
+        "[qat] QX-RESUME-LARGE-SEED the route `/big` sends 200 kB of seeds for resume (more than 50 kB): route data #1003 200 kB. Stream what is not needed first (`stream: 'deferred'`), send less (chunk or page the data), or leave per-user data to the browser (`cache: 'user'`)",
+        "[qat] QX-RESUME-LARGE-SEED the route `/big/fixed` sends 200 kB of seeds for resume (more than 50 kB): load #0 191 kB, route data #1004 9.5 kB. Stream what is not needed first (`stream: 'deferred'`), send less (chunk or page the data), or leave per-user data to the browser (`cache: 'user'`). A load that is already resolved at render time is seeded, not streamed, even with `stream: 'deferred'`: only data still pending when the page is written streams (a database or network call, not a value in memory)"
+      ]
+    },
+    "island": {
+      "render": {
+        "typical": {
+          "routes": 300,
+          "p50": 14.7,
+          "p95": 20.9,
+          "max": 40,
+          "cold": 26.9
+        },
+        "largest": {
+          "/p500": {
+            "p50": 15.1,
+            "p95": 44.7
+          },
+          "/r/p500": {
+            "p50": 19.4,
+            "p95": 41.4
+          },
+          "/big": {
+            "p50": 27.5,
+            "p95": 43.5
+          },
+          "/big/fixed": {
+            "p50": 25,
+            "p95": 43.4
+          },
+          "/big/async": {
+            "p50": 16.3,
+            "p95": 17.7
+          }
+        }
+      },
+      "seeds": {
+        "/p500": {
+          "stateBytes": 128,
+          "htmlBytes": 401123,
+          "streamedBytes": 0
+        },
+        "/r/p500": {
+          "stateBytes": 130,
+          "htmlBytes": 429578,
+          "streamedBytes": 0
+        },
+        "/big": {
+          "stateBytes": 200323,
+          "htmlBytes": 943140,
+          "streamedBytes": 0
+        },
+        "/big/fixed": {
+          "stateBytes": 200336,
+          "htmlBytes": 943267,
+          "streamedBytes": 0
+        },
+        "/big/async": {
+          "stateBytes": 9672,
+          "htmlBytes": 614289,
+          "streamedBytes": 190661
+        }
+      },
+      "warnings": [
+        "[qat] QX-RESUME-LARGE-SEED the route `/big` sends 200 kB of seeds for resume (more than 50 kB): route data #1003 200 kB. Stream what is not needed first (`stream: 'deferred'`), send less (chunk or page the data), or leave per-user data to the browser (`cache: 'user'`)",
+        "[qat] QX-RESUME-LARGE-SEED the route `/big/fixed` sends 200 kB of seeds for resume (more than 50 kB): load #0 191 kB, route data #1004 9.5 kB. Stream what is not needed first (`stream: 'deferred'`), send less (chunk or page the data), or leave per-user data to the browser (`cache: 'user'`). A load that is already resolved at render time is seeded, not streamed, even with `stream: 'deferred'`: only data still pending when the page is written streams (a database or network call, not a value in memory)"
+      ]
+    }
+  }
+}

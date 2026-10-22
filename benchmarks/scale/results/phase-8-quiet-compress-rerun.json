@@ -1,0 +1,61 @@
+{
+  "toolchain": "/Users/saidaliyev/Desktop/qat/packages/toolchain/bin/qat.js",
+  "runs": 5,
+  "incremental": {
+    "clean": {
+      "ms": 3370,
+      "wall": 3443,
+      "all": [
+        3540,
+        3380,
+        3320,
+        3370,
+        3340
+      ]
+    },
+    "noChange": {
+      "ms": 390,
+      "wall": 457,
+      "all": [
+        400,
+        470,
+        380,
+        390,
+        380
+      ]
+    },
+    "oneFile": {
+      "ms": 420,
+      "wall": 473,
+      "all": [
+        430,
+        460,
+        420,
+        410,
+        420
+      ]
+    },
+    "oneFileShared": {
+      "ms": 430,
+      "wall": 483,
+      "all": [
+        430,
+        460,
+        410,
+        420,
+        430
+      ]
+    },
+    "oneFileStore": {
+      "ms": 400,
+      "wall": 452,
+      "all": [
+        410,
+        400,
+        400,
+        400,
+        400
+      ]
+    }
+  }
+}

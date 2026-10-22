@@ -1,0 +1,68 @@
+before 22:47  up 20 days, 21:48, 1 user, load averages: 2.19 2.92 3.58
+01_run1k                   qat 17.26ms ±0.53 (1000 rows)   qat-qx 17.25ms ±0.22 (1000 rows)   qat-tsx 17.33ms ±0.47 (1000 rows)   solid 16.77ms ±0.34 (1000 rows)
+02_replace1k               qat 17.47ms ±0.18 (1000 rows)   qat-qx 17.58ms ±0.28 (1000 rows)   qat-tsx 17.44ms ±0.29 (1000 rows)   solid 17.48ms ±0.43 (1000 rows)
+   03_update10th1k qat: 30 runs, min/p25/median/p75/max = 6.13 / 7.36 / 8.19 / 8.98 / 11.71 ms
+   03_update10th1k qat-qx: 30 runs, min/p25/median/p75/max = 6.85 / 7.59 / 8.21 / 9.13 / 10.76 ms
+   03_update10th1k qat-tsx: 30 runs, min/p25/median/p75/max = 6.38 / 7.22 / 7.81 / 8.09 / 9.50 ms
+   03_update10th1k solid: 30 runs, min/p25/median/p75/max = 6.68 / 7.51 / 8.02 / 8.38 / 9.14 ms
+03_update10th1k            qat 8.17ms ±1.25 (1000 rows)   qat-qx 8.19ms ±0.92 (1000 rows)   qat-tsx 7.80ms ±0.66 (1000 rows)   solid 8.00ms ±0.61 (1000 rows)
+   04_select1k qat: 15 runs, min/p25/median/p75/max = 0.42 / 0.45 / 0.48 / 0.91 / 1.11 ms
+   04_select1k qat-qx: 15 runs, min/p25/median/p75/max = 0.42 / 0.50 / 0.75 / 1.02 / 1.43 ms
+   04_select1k qat-tsx: 15 runs, min/p25/median/p75/max = 0.45 / 0.59 / 0.73 / 0.88 / 1.05 ms
+   04_select1k solid: 15 runs, min/p25/median/p75/max = 0.47 / 0.55 / 0.81 / 1.10 / 1.40 ms
+04_select1k                qat 0.48ms ±0.26 (1000 rows)   qat-qx 0.75ms ±0.30 (1000 rows)   qat-tsx 0.73ms ±0.19 (1000 rows)   solid 0.81ms ±0.30 (1000 rows)
+05_swap1k                  qat 7.25ms ±0.46 (1000 rows)   qat-qx 7.33ms ±0.62 (1000 rows)   qat-tsx 6.98ms ±0.73 (1000 rows)   solid 7.69ms ±0.51 (1000 rows)
+06_remove-one-1k           qat 7.22ms ±0.22 (994 rows)   qat-qx 7.19ms ±0.30 (994 rows)   qat-tsx 7.22ms ±0.29 (994 rows)   solid 7.62ms ±0.34 (994 rows)
+07_create10k               qat 180.61ms ±3.18 (10000 rows)   qat-qx 181.53ms ±5.30 (10000 rows)   qat-tsx 178.19ms ±5.48 (10000 rows)   solid 172.39ms ±2.74 (10000 rows)
+08_create1k-after1k_x2     qat 17.21ms ±0.26 (2000 rows)   qat-qx 17.39ms ±0.38 (2000 rows)   qat-tsx 17.23ms ±0.47 (2000 rows)   solid 16.35ms ±0.24 (2000 rows)
+09_clear1k_x8              qat 9.51ms ±0.42 (0 rows)   qat-qx 9.75ms ±0.56 (0 rows)   qat-tsx 9.64ms ±0.55 (0 rows)   solid 9.63ms ±0.45 (0 rows)
+21_ready-memory            qat 1.861MB   qat-qx 1.883MB   qat-tsx 1.883MB   solid 1.868MB
+22_run-memory              qat 3.144MB   qat-qx 3.137MB   qat-tsx 3.134MB   solid 2.920MB
+25_run-clear-memory        qat 2.017MB   qat-qx 2.041MB   qat-tsx 2.044MB   solid 2.042MB
+
+qat / solid (median; < 1.05 is within budget for time, < 1.10 for memory)
+01_run1k                   1.029 ok
+02_replace1k               0.999 ok
+03_update10th1k            1.021 ok
+04_select1k                0.589 ok
+05_swap1k                  0.943 ok
+06_remove-one-1k           0.948 ok
+07_create10k               1.048 ok
+08_create1k-after1k_x2     1.053 OVER
+09_clear1k_x8              0.988 ok
+21_ready-memory            0.996 ok
+22_run-memory              1.077 ok
+25_run-clear-memory        0.988 ok
+
+qat-qx / solid (median; < 1.05 is within budget for time, < 1.10 for memory)
+01_run1k                   1.029 ok
+02_replace1k               1.006 ok
+03_update10th1k            1.023 ok
+04_select1k                0.914 ok
+05_swap1k                  0.954 ok
+06_remove-one-1k           0.944 ok
+07_create10k               1.053 OVER
+08_create1k-after1k_x2     1.064 OVER
+09_clear1k_x8              1.012 ok
+21_ready-memory            1.008 ok
+22_run-memory              1.074 ok
+25_run-clear-memory        1.000 ok
+
+qat-tsx / solid (median; < 1.05 is within budget for time, < 1.10 for memory)
+01_run1k                   1.033 ok
+02_replace1k               0.997 ok
+03_update10th1k            0.974 ok
+04_select1k                0.896 ok
+05_swap1k                  0.909 ok
+06_remove-one-1k           0.948 ok
+07_create10k               1.034 ok
+08_create1k-after1k_x2     1.054 OVER
+09_clear1k_x8              1.002 ok
+21_ready-memory            1.008 ok
+22_run-memory              1.073 ok
+25_run-clear-memory        1.001 ok
+exit 0 after 22:50  up 20 days, 21:51, 1 user, load averages: 5.09 3.94 3.88
+
+## rows 07 and 08 re-run, 45 samples each (load 4.18 before, 12.5 after)
+qat 07 1.042 ok, 08 1.038 ok; qat-qx 07 1.038 ok, 08 1.037 ok; qat-tsx 07 1.041 ok, 08 1.037 ok
+07_create10k qat 178.82ms qat-qx 178.16ms qat-tsx 178.68ms solid 171.69ms; 08 qat 18.60 qat-qx 18.59 qat-tsx 18.58 solid 17.93

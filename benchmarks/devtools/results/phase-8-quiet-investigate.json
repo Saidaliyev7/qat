@@ -1,0 +1,306 @@
+{
+  "env": {
+    "uptimeBefore": "22:36  up 20 days, 21:37, 1 user, load averages: 2.40 3.52 4.32",
+    "loadavgBefore": [
+      2.3974609375,
+      3.5244140625,
+      4.31787109375
+    ],
+    "uptimeAfter": "22:37  up 20 days, 21:38, 1 user, load averages: 2.13 3.35 4.23"
+  },
+  "heap": {
+    "totalNone": 27042019,
+    "totalPackage": 29554563,
+    "added": 2512544,
+    "top": [
+      {
+        "key": "array:(object elements)",
+        "bytes": 618800,
+        "count": 11830
+      },
+      {
+        "key": "string:",
+        "bytes": 295864,
+        "count": 7534
+      },
+      {
+        "key": "closure:",
+        "bytes": 282304,
+        "count": 9712
+      },
+      {
+        "key": "object:Array",
+        "bytes": 189392,
+        "count": 11837
+      },
+      {
+        "key": "array:",
+        "bytes": 170096,
+        "count": 1889
+      },
+      {
+        "key": "concatenated string:",
+        "bytes": 161260,
+        "count": 8063
+      },
+      {
+        "key": "code:",
+        "bytes": 110272,
+        "count": 650
+      },
+      {
+        "key": "object:Object",
+        "bytes": 91168,
+        "count": 3321
+      },
+      {
+        "key": "object:Computation",
+        "bytes": 85200,
+        "count": 1420
+      },
+      {
+        "key": "object:system / Context / scope @132639",
+        "bytes": 62136,
+        "count": 2589
+      },
+      {
+        "key": "object:Sig",
+        "bytes": 45408,
+        "count": 1892
+      },
+      {
+        "key": "object:Owner",
+        "bytes": 45408,
+        "count": 1419
+      },
+      {
+        "key": "object:system / Context / scope @115181",
+        "bytes": 45408,
+        "count": 1892
+      },
+      {
+        "key": "object:system / Context / scope @120817",
+        "bytes": 39704,
+        "count": 1418
+      },
+      {
+        "key": "object:system / Context / scope @113837",
+        "bytes": 38020,
+        "count": 1901
+      },
+      {
+        "key": "object:system / Context / scope @122725",
+        "bytes": 34080,
+        "count": 1420
+      },
+      {
+        "key": "object:system / Context / scope @121715",
+        "bytes": 34056,
+        "count": 1419
+      },
+      {
+        "key": "object:system / Context / scope @118431",
+        "bytes": 34032,
+        "count": 1418
+      },
+      {
+        "key": "object:system / Context / scope @139453",
+        "bytes": 33768,
+        "count": 1206
+      },
+      {
+        "key": "native:system / ExternalStringData",
+        "bytes": 33424,
+        "count": 18
+      },
+      {
+        "key": "object:Set",
+        "bytes": 29216,
+        "count": 1826
+      },
+      {
+        "key": "object:WeakRef",
+        "bytes": 29152,
+        "count": 1822
+      },
+      {
+        "key": "object:system / Context / scope @113867",
+        "bytes": 28440,
+        "count": 1422
+      },
+      {
+        "key": "object:system / Context / scope @122659",
+        "bytes": 28400,
+        "count": 1420
+      },
+      {
+        "key": "object:system / Context / scope @123067",
+        "bytes": 28380,
+        "count": 1419
+      },
+      {
+        "key": "object:system / Context / scope @120937",
+        "bytes": 28360,
+        "count": 1418
+      },
+      {
+        "key": "object:system / Context / scope @121005",
+        "bytes": 28360,
+        "count": 1418
+      },
+      {
+        "key": "object:system / Context / scope @121299",
+        "bytes": 28360,
+        "count": 1418
+      },
+      {
+        "key": "object:system / Context / scope @117269",
+        "bytes": 15168,
+        "count": 474
+      },
+      {
+        "key": "object:system / Context / scope @119765",
+        "bytes": 15136,
+        "count": 473
+      }
+    ]
+  },
+  "heapLoops": {
+    "none": {
+      "0": 9491672,
+      "200": 10347180,
+      "400": 10774848,
+      "800": 10954240
+    },
+    "package": {
+      "0": 11966740,
+      "200": 13346328,
+      "400": 13801636,
+      "800": 13893780,
+      "log": {
+        "entries": 200
+      }
+    }
+  },
+  "blocking": {
+    "none": {
+      "byScript": {
+        "((idle))": 1082.76,
+        "((program))": 62.15,
+        "(scrollTo)": 37.42,
+        "dev client (hmr)": 28.37,
+        "packages": 27.64,
+        "app": 8.36,
+        "(insertBefore)": 4.4,
+        "((garbage collector))": 3.76,
+        "(cloneNode)": 0.95,
+        "(native)": 0.46,
+        "(querySelectorAll)": 0.41,
+        "(createTextNode)": 0.39,
+        "(createComment)": 0.27,
+        "(InjectedScript)": 0.15,
+        "(evaluate)": 0.15,
+        "(fetch)": 0.15,
+        "(get Temporal)": 0.15,
+        "(next)": 0.15,
+        "(querySelector)": 0.15,
+        "(createElement)": 0.13,
+        "(UtilityScript)": 0,
+        "(SelectorEvaluatorImpl)": 0,
+        "(RegExp: ^(push|pop|shift|unshift|splice|sort|reverse|fill|copyWithin)$)": 0,
+        "(addHitTargetInterceptorListeners)": 0,
+        "(parseEvaluationResultValue)": 0,
+        "(createDocumentFragment)": 0
+      },
+      "topDevtools": {
+        "run hmr.js:66": 12.44,
+        "css hmr.js:264": 8.57,
+        "s hmr.js:138": 2.99,
+        "wrapper hmr.js:104": 0.85,
+        "base hmr.js:51": 0.8,
+        "graphId hmr.js:305": 0.61,
+        "(anonymous) hmr.js:1": 0.38,
+        "(anonymous) hmr.js:115": 0.31,
+        "c hmr.js:82": 0.3,
+        "connect hmr.js:564": 0.16,
+        "badge hmr.js:384": 0.16,
+        "r hmr.js:221": 0.15,
+        "store hmr.js:229": 0.15,
+        "rl hmr.js:201": 0,
+        "inst.render hmr.js:110": 0
+      }
+    },
+    "package": {
+      "byScript": {
+        "((idle))": 1102.84,
+        "((program))": 61.98,
+        "(scrollTo)": 37.86,
+        "dev client (hmr)": 34.96,
+        "packages": 31.74,
+        "app": 8.18,
+        "((garbage collector))": 4.65,
+        "(insertBefore)": 3.65,
+        "/@modules/@qat/devtools/dist/chunk-LEYKSIBB.js": 2.28,
+        "(cloneNode)": 1.05,
+        "(querySelectorAll)": 0.45,
+        "(createTextNode)": 0.37,
+        "(native)": 0.31,
+        "(InjectedScript)": 0.15,
+        "(createComment)": 0.15,
+        "(createDocumentFragment)": 0.15,
+        "(evaluate)": 0.15,
+        "(querySelector)": 0.15,
+        "(fetch)": 0.15,
+        "(get Temporal)": 0.15,
+        "(createElement)": 0.13,
+        "(RegExp: ^((?:[\\w-]+:)?)\\/)": 0,
+        "(addEventListener)": 0,
+        "(parseEvaluationResultValue)": 0,
+        "(_setupGlobalListenersRemovalDetection)": 0
+      },
+      "topDevtools": {
+        "run hmr.js:66": 12.93,
+        "css hmr.js:264": 8.87,
+        "base hmr.js:51": 6.46,
+        "s hmr.js:138": 2.58,
+        "graphId hmr.js:305": 1.3,
+        "dom chunk-LEYKSIBB.js:57": 1.24,
+        "touch chunk-LEYKSIBB.js:127": 1.21,
+        "wrapper hmr.js:104": 0.64,
+        "(anonymous) hmr.js:1": 0.4,
+        "d hmr.js:216": 0.37,
+        "tell hmr.js:35": 0.27,
+        "(anonymous) chunk-LEYKSIBB.js:202": 0.17,
+        "(anonymous) hmr.js:115": 0.16,
+        "connect hmr.js:564": 0.15,
+        "register chunk-LEYKSIBB.js:19": 0.15
+      }
+    }
+  },
+  "owned": {
+    "package": {
+      "listener depth 1": 0.10499999821186065,
+      "listener depth 10": 0.1,
+      "listener depth 50": 0.09500000178813935,
+      "listener depth 200": 0.1,
+      "timer depth 1": 0.32999999821186066,
+      "timer depth 10": 0.33499999940395353,
+      "timer depth 50": 0.35,
+      "timer depth 200": 0.325,
+      "listener, 5,000 open": 0.1,
+      "timer, 5,000 open": 0.8050000011920929
+    },
+    "closed": {
+      "listener depth 1": 0.6299999982118607,
+      "listener depth 10": 0.5849999994039535,
+      "listener depth 50": 0.725,
+      "listener depth 200": 1.1349999994039535,
+      "timer depth 1": 0.7199999988079071,
+      "timer depth 10": 0.7450000017881393,
+      "timer depth 50": 0.8850000023841857,
+      "timer depth 200": 1.5950000017881394,
+      "listener, 5,000 open": 0.5899999976158142,
+      "timer, 5,000 open": 0.95
+    }
+  }
+}

@@ -1,0 +1,165 @@
+{
+  "runs": 5,
+  "slices": {
+    "clean": {
+      "ms": 4115,
+      "worker": 539,
+      "written": 2109,
+      "runs": [
+        {
+          "ms": 3345,
+          "worker": 492,
+          "written": 2109
+        },
+        {
+          "ms": 3280,
+          "worker": 488,
+          "written": 2109
+        },
+        {
+          "ms": 4115,
+          "worker": 539,
+          "written": 2109
+        },
+        {
+          "ms": 4364,
+          "worker": 646,
+          "written": 2109
+        },
+        {
+          "ms": 4406,
+          "worker": 576,
+          "written": 2109
+        }
+      ]
+    },
+    "noChange": {
+      "ms": 374,
+      "worker": 0,
+      "written": 0,
+      "runs": [
+        {
+          "ms": 320,
+          "worker": 0,
+          "written": 0
+        },
+        {
+          "ms": 368,
+          "worker": 0,
+          "written": 0
+        },
+        {
+          "ms": 374,
+          "worker": 0,
+          "written": 0
+        },
+        {
+          "ms": 393,
+          "worker": 0,
+          "written": 0
+        },
+        {
+          "ms": 423,
+          "worker": 0,
+          "written": 0
+        }
+      ]
+    },
+    "leaf": {
+      "ms": 373,
+      "worker": 45,
+      "written": 0,
+      "runs": [
+        {
+          "ms": 333,
+          "worker": 47,
+          "written": 0
+        },
+        {
+          "ms": 373,
+          "worker": 42,
+          "written": 0
+        },
+        {
+          "ms": 370,
+          "worker": 45,
+          "written": 0
+        },
+        {
+          "ms": 410,
+          "worker": 54,
+          "written": 0
+        },
+        {
+          "ms": 407,
+          "worker": 45,
+          "written": 0
+        }
+      ]
+    },
+    "shared": {
+      "ms": 376,
+      "worker": 47,
+      "written": 0,
+      "runs": [
+        {
+          "ms": 328,
+          "worker": 42,
+          "written": 0
+        },
+        {
+          "ms": 335,
+          "worker": 46,
+          "written": 0
+        },
+        {
+          "ms": 376,
+          "worker": 47,
+          "written": 0
+        },
+        {
+          "ms": 384,
+          "worker": 55,
+          "written": 0
+        },
+        {
+          "ms": 947,
+          "worker": 84,
+          "written": 0
+        }
+      ]
+    },
+    "structural": {
+      "ms": 556,
+      "worker": 199,
+      "written": 3,
+      "runs": [
+        {
+          "ms": 472,
+          "worker": 179,
+          "written": 3
+        },
+        {
+          "ms": 489,
+          "worker": 188,
+          "written": 3
+        },
+        {
+          "ms": 591,
+          "worker": 199,
+          "written": 3
+        },
+        {
+          "ms": 556,
+          "worker": 208,
+          "written": 3
+        },
+        {
+          "ms": 605,
+          "worker": 226,
+          "written": 3
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,231 @@
+{
+  "runs": 7,
+  "compress": {
+    "clean": {
+      "base": 3070,
+      "graph": 3300,
+      "added": 230,
+      "percent": 7.5,
+      "runs": {
+        "base": [
+          399870,
+          3110,
+          3180,
+          3070,
+          3030,
+          3070,
+          3010
+        ],
+        "graph": [
+          3460,
+          3300,
+          3360,
+          3370,
+          3200,
+          3200,
+          3200
+        ]
+      }
+    },
+    "noChange": {
+      "base": 380,
+      "graph": 390,
+      "added": 10,
+      "percent": 2.6,
+      "runs": {
+        "base": [
+          380,
+          390,
+          380,
+          390,
+          380,
+          380,
+          380
+        ],
+        "graph": [
+          400,
+          390,
+          380,
+          410,
+          380,
+          390,
+          390
+        ]
+      }
+    },
+    "leaf": {
+      "base": 400,
+      "graph": 420,
+      "added": 20,
+      "percent": 5,
+      "runs": {
+        "base": [
+          400,
+          410,
+          410,
+          390,
+          390,
+          400,
+          400
+        ],
+        "graph": [
+          470,
+          420,
+          410,
+          420,
+          420,
+          420,
+          420
+        ]
+      }
+    },
+    "shared": {
+      "base": 400,
+      "graph": 420,
+      "added": 20,
+      "percent": 5,
+      "runs": {
+        "base": [
+          400,
+          480,
+          410,
+          410,
+          400,
+          400,
+          400
+        ],
+        "graph": [
+          470,
+          420,
+          420,
+          420,
+          420,
+          430,
+          420
+        ]
+      }
+    },
+    "store": {
+      "base": 380,
+      "graph": 400,
+      "added": 20,
+      "percent": 5.3,
+      "runs": {
+        "base": [
+          380,
+          410,
+          390,
+          410,
+          370,
+          370,
+          370
+        ],
+        "graph": [
+          490,
+          450,
+          400,
+          400,
+          420,
+          400,
+          400
+        ]
+      }
+    }
+  },
+  "dev": {
+    "src/components/c0.qx": {
+      "compile": 1.263,
+      "compileWithGraph": 1.306,
+      "update": 0.002,
+      "added": 0.044
+    },
+    "src/components/c150.qx": {
+      "compile": 1.1,
+      "compileWithGraph": 1.13,
+      "update": 0.001,
+      "added": 0.032
+    },
+    "src/components/c299.qx": {
+      "compile": 1.068,
+      "compileWithGraph": 1.101,
+      "update": 0.001,
+      "added": 0.034
+    },
+    "src/pages/p1.qx": {
+      "compile": 1,
+      "compileWithGraph": 1.041,
+      "update": 0.001,
+      "added": 0.042
+    },
+    "src/pages/p500.qx": {
+      "compile": 0.987,
+      "compileWithGraph": 1.029,
+      "update": 0.001,
+      "added": 0.044
+    },
+    "src/layouts/main.qx": {
+      "compile": 0.15,
+      "compileWithGraph": 0.152,
+      "update": 0.001,
+      "added": 0.003
+    },
+    "src/stores/session.js": {
+      "compile": 0,
+      "compileWithGraph": 0.05,
+      "update": 0.001,
+      "added": 0.05
+    },
+    "src/routes.js": {
+      "compile": 11.664,
+      "compileWithGraph": 12.235,
+      "update": 0.007,
+      "added": 0.578
+    }
+  },
+  "devWrite": {
+    "ms": 5.4,
+    "bytes": 10370648
+  },
+  "size": {
+    "nodes": 44418,
+    "edges": 62680,
+    "kinds": {
+      "module": 1304,
+      "component": 1301,
+      "prop": 1900,
+      "state": 2902,
+      "derived": 1601,
+      "watch": 300,
+      "handler": 4700,
+      "block": 1601,
+      "dom": 24700,
+      "mount": 1000,
+      "effect": 1000,
+      "route": 1001,
+      "store": 1,
+      "action": 1,
+      "chunk": 1106
+    },
+    "edgeKinds": {
+      "writes": 4401,
+      "renders": 5297,
+      "reads": 39400,
+      "imports": 10580,
+      "calls": 1000,
+      "chunk": 2002
+    },
+    "bytes": 10763326,
+    "routeSlices": {
+      "count": 1001,
+      "min": 401,
+      "median": 406,
+      "max": 407
+    },
+    "chunkParts": {
+      "count": 1106,
+      "median": 635,
+      "max": 17090,
+      "total": 763089
+    }
+  }
+}

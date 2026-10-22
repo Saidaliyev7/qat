@@ -1,0 +1,113 @@
+{
+  "toolchain": "/Users/saidaliyev/Desktop/qat/packages/toolchain/bin/qat.js",
+  "runs": 5,
+  "invalidation": [
+    {
+      "scenario": "leaf component",
+      "file": "src/components/c299.qx",
+      "totalJS": 1370842,
+      "chunks": 1106,
+      "changedFiles": 1,
+      "redownload": 1449,
+      "percent": 0.11,
+      "indexHtml": 81282
+    },
+    {
+      "scenario": "shared component (the header, c0)",
+      "file": "src/components/c0.qx",
+      "totalJS": 1370840,
+      "chunks": 1106,
+      "changedFiles": 1,
+      "redownload": 1636,
+      "percent": 0.12,
+      "indexHtml": 81286
+    },
+    {
+      "scenario": "store",
+      "file": "src/stores/session.js",
+      "totalJS": 1370837,
+      "chunks": 1106,
+      "changedFiles": 1,
+      "redownload": 1633,
+      "percent": 0.12,
+      "indexHtml": 81285
+    }
+  ],
+  "incremental": {
+    "clean": {
+      "ms": 3430,
+      "wall": 3494,
+      "all": [
+        3290,
+        3640,
+        3410,
+        3630,
+        3430
+      ]
+    },
+    "noChange": {
+      "ms": 390,
+      "wall": 454,
+      "all": [
+        390,
+        430,
+        410,
+        380,
+        380
+      ]
+    },
+    "oneFile": {
+      "ms": 420,
+      "wall": 480,
+      "all": [
+        410,
+        430,
+        430,
+        420,
+        410
+      ]
+    },
+    "oneFileShared": {
+      "ms": 420,
+      "wall": 475,
+      "all": [
+        410,
+        440,
+        420,
+        440,
+        420
+      ]
+    },
+    "oneFileStore": {
+      "ms": 410,
+      "wall": 463,
+      "all": [
+        8690,
+        410,
+        410,
+        400,
+        410
+      ]
+    }
+  },
+  "identity": [
+    {
+      "scenario": "leaf component",
+      "files": 4327,
+      "differ": [],
+      "incrementalMs": 420
+    },
+    {
+      "scenario": "shared component (the header, c0)",
+      "files": 4327,
+      "differ": [],
+      "incrementalMs": 450
+    },
+    {
+      "scenario": "store",
+      "files": 4327,
+      "differ": [],
+      "incrementalMs": 410
+    }
+  ]
+}
