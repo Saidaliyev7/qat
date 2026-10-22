@@ -138,6 +138,65 @@ describe('snapshot → restore on examples/shop', () => {
     expect(state(dt.snapshot())).toEqual(state(s1))
   }, 30_000)
 
+  it('the replay of a bug on /products/:id restores the page data without a request (route loads and loads by graph id)', async () => {
+    delete G.__api
+    let dt = await boot('/products/1')
+    await wait(() => text('.detail h1') === 'Kettle' && text('.category') === 'Kitchen')
+    await wait(() => document.querySelector('.reviews li'))
+    expect(G.__api.calls).toEqual(expect.arrayContaining(['product 1', 'categories']))
+    type('input.qty', '2')
+    click('button.add')
+    await wait(() => text('a.cart-link') === 'Cart (2)')
+    const bug = dt.report()
+    // the start state holds the route loads, by route id and params
+    const start = bug.sequence.start
+    expect(start.routeLoads.map((l: any) => [l.id, l.params])).toEqual(
+      expect.arrayContaining([
+        ['src/routes.js#/products/:id', { id: '1' }],
+        ['src/routes.js#layout:/products', { id: '1' }],
+      ]),
+    )
+    expect(start.routeLoads.find((l: any) => l.id === 'src/routes.js#/products/:id').data).toMatchObject({ product: { name: 'Kettle' }, category: { name: 'Kitchen' } })
+
+    // the replay: a fresh app in the bug's start state, then its steps — no request for the page's data
+    delete G.__api
+    const fetched: unknown[] = []
+    const fetch0 = G.fetch
+    G.fetch = (...a: unknown[]) => (fetched.push(a[0]), fetch0(...a))
+    try {
+      dt = await boot('/products/1', start)
+      expect(text('.detail h1')).toBe('Kettle')
+      expect(text('.category')).toBe('Kitchen')
+      await wait(() => document.querySelector('.reviews li'))
+      const r = await dt.replay(bug.sequence, { noRestore: true, timing: 'fast' })
+      expect(r).toEqual({ done: 2 })
+      expect(text('a.cart-link')).toBe('Cart (2)')
+      expect(G.__api?.calls ?? []).toEqual([])
+      expect(fetched).toEqual([])
+    } finally {
+      G.fetch = fetch0
+    }
+  }, 30_000)
+
+  it('the checkout: what the submit handler writes after `await api.order(…)` is logged under the submit', async () => {
+    const dt = await boot('/products/1')
+    await wait(() => text('.detail h1') === 'Kettle')
+    click('button.add')
+    await navigate(dt, '/checkout', () => document.querySelector('form.checkout'))
+    type('input[name="email"]', 'ada@example.com')
+    type('input[name="name"]', 'Ada')
+    type('input[name="zip"]', '12345')
+    ;(document.querySelector('form.checkout') as HTMLFormElement).requestSubmit()
+    await wait(() => location.pathname === '/done')
+    const submit = dt.actions().find((e: any) => e.from === 'submit')
+    const cleared = dt.actions().filter((e: any) => e.signal === 'src/stores/cart.js#cart.items').at(-1)
+    expect(cleared).toMatchObject({ value: [], from: 'submit', target: 'form.checkout', seq: submit.seq, async: true })
+    // (and the navigation it awaited, under the same submit)
+    expect(dt.actions().find((e: any) => e.signal === 'router' && e.value === '/done')).toMatchObject({ seq: submit.seq, cause: 'submit' })
+    const step = dt.report().sequence.steps.find((s: any) => s.event === 'submit')
+    expect(step.writes).toContainEqual(expect.objectContaining({ signal: 'src/stores/cart.js#cart.items', value: [], async: true }))
+  }, 30_000)
+
   it('a patch edits the running app through restore', async () => {
     const dt = await boot('/products/1')
     await wait(() => text('.detail h1') === 'Kettle')

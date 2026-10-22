@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://qat.dev/schema/snapshot/v1.json",
   "title": "@qat/devtools snapshot() and report(), and qat replay's input",
-  "description": "The app's whole reactive state (Phase 8, additions §6.3): module signals and global store fields by program-graph id, each live component instance's state, scoped store fields and form values, the load cache, the router (URL, params, the URLs of kept instances) and <Head>. `redacted` lists the ids whose values were left out (vault awareness: present from v1). A patch (`patch: true`) holds only what a devtools edit changes, applied by restore(). report() adds `userAgent`, `errors` (the last 50 that reached onError) and `sequence` (the action log, schema `sequence` v1).",
+  "description": "The app's whole reactive state (Phase 8, additions §6.3): module signals and global store fields by program-graph id, each live component instance's state, scoped store fields, form values and keyless loads, the load cache, route loads, the router (URL, params, the URLs of kept instances) and <Head>. `redacted` lists the ids whose values were left out (vault awareness: present from v1). A patch (`patch: true`) holds only what a devtools edit changes, applied by restore(). report() adds `userAgent`, `errors` (the last 50 that reached onError) and `sequence` (the action log, schema `sequence` v1).",
   "type": "object",
   "required": ["$schema", "version"],
   "anyOf": [
@@ -27,7 +27,13 @@
           "at": { "type": "string", "description": "the URL it was created at" },
           "n": { "type": "integer", "minimum": 0, "description": "its ordinal among the live instances of the component" },
           "signals": { "$ref": "#/$defs/values" },
-          "forms": { "type": "object", "additionalProperties": { "type": "object" } }
+          "forms": { "type": "object", "additionalProperties": { "type": "object" } },
+          "loads": {
+            "type": "object",
+            "description": "keyless (component-local) loads, by the load's graph id: what restore() answers them with, without a request",
+            "propertyNames": { "pattern": "^[^#]+#.+$" },
+            "additionalProperties": { "type": "object", "required": ["time"], "properties": { "data": {}, "error": {}, "time": { "type": "number" } } }
+          }
         }
       }
     },
@@ -40,6 +46,22 @@
           "key": { "type": "string" },
           "time": { "type": "number" },
           "ids": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "routeLoads": {
+      "type": "array",
+      "description": "route loads (the router's `load` per route) as they settled, newest last: what restore() answers a call with the same route, params and query with, without a request",
+      "items": {
+        "type": "object",
+        "required": ["id", "params", "query", "time"],
+        "properties": {
+          "id": { "type": "string", "description": "`<routes file>#<pattern>` for a page, `<routes file>#layout:<prefix>` for a layout", "pattern": "^[^#]+#.+$" },
+          "params": { "type": "object", "additionalProperties": { "type": "string" } },
+          "query": { "type": "string", "description": "the URL's query string: '' or '?…'" },
+          "data": {},
+          "error": {},
+          "time": { "type": "number" }
         }
       }
     },

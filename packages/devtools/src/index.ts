@@ -2,8 +2,8 @@
 /**
  * `@qat/devtools` (Phase 8 §6.3): the app's whole reactive state as one JSON object, and back.
  *
- *   snapshot()                  every store (global and scoped), the load cache, the router (URL,
- *                               params, kept instances), form values and <Head> — signals by their
+ *   snapshot()                  every store (global and scoped), the load cache, keyless and route
+ *                               loads, the router (URL, params, kept instances), form values and <Head> — signals by their
  *                               program-graph id (`src/stores/cart.js#cart.items`), as graph.json names them
  *   restore(snapshotOrPatch)    rebuilds it; a devtools edit is `restore(patch(id, value))`, never a write
  *   report()                    snapshot + the last 50 onError entries + the user agent + the action log
@@ -50,6 +50,10 @@ export interface Entry {
   cause?: string
   /** the value was redacted */
   redacted?: true
+  /** written after an `await` (or by a load's response) that the event started (D208 draft) */
+  async?: true
+  /** an `async` entry: ms after its event */
+  after?: number
 }
 
 /** one component instance's state in a snapshot */
@@ -64,6 +68,8 @@ export interface InstanceState {
   signals?: Record<string, unknown>
   /** form values, by the form's graph id */
   forms?: Record<string, Record<string, unknown>>
+  /** keyless loads (component-local), by the load's graph id */
+  loads?: Record<string, { data?: unknown; error?: unknown; time: number }>
 }
 
 export interface LoadState {
@@ -75,6 +81,19 @@ export interface LoadState {
   time: number
   /** the graph ids of the live loads of this key */
   ids?: string[]
+}
+
+/** a route's load (the router's `load` option) as it settled for its params and query */
+export interface RouteLoadState {
+  /** `<routes file>#<pattern>` for a page, `<routes file>#layout:<prefix>` for a layout */
+  id: string
+  params: Record<string, string>
+  /** the URL's query string ('' or '?…') */
+  query: string
+  data?: unknown
+  error?: unknown
+  /** when it settled (ms since the epoch) */
+  time: number
 }
 
 export interface HeadState {
@@ -94,6 +113,8 @@ export interface Snapshot {
   signals: Record<string, unknown>
   instances: InstanceState[]
   loads: LoadState[]
+  /** route loads, newest last (at most 20) */
+  routeLoads?: RouteLoadState[]
   router: { url: string; path: string | null; params: Record<string, string>; keep: string[] } | null
   head: HeadState | null
   /** the ids whose values were left out (store `redact`, the report hook, password fields) */
@@ -160,7 +181,7 @@ export interface Step {
   load?: string
   outcome?: 'ok' | 'error' | 'abort'
   /** what the step wrote, as recorded (graph id → summary), with the handler that wrote it when not the step's */
-  writes?: { signal: string; value?: unknown; handler?: string }[]
+  writes?: { signal: string; value?: unknown; handler?: string; async?: true }[]
   /** the first onError during the step */
   error?: string
 }
@@ -193,6 +214,8 @@ interface Reg {
 }
 
 const regs = new Set<Reg>()
+/** a load object → its reg (what the load's wrapped function looks itself up by) */
+const loadRegs = new WeakMap<object, Reg>()
 const insts: Inst[] = []
 const instOf = new WeakMap<object, Inst>()
 /** graph id → elements registered under it (bound nodes: `qat replay --to-test` asserts on them) */
@@ -238,6 +261,7 @@ export function register(kind: Kind, id: string, value: any, ref: InstanceRef | 
   }
   const r: Reg = { kind, id, value, inst, extra }
   regs.add(r)
+  if (kind === 'load') loadRegs.set(value, r)
   inst?.regs.push(r)
   if (kind === 'store') for (const k of extra?.redact ?? []) redactedIds.add(`${id}.${k}`)
   applyPending(r)
@@ -276,9 +300,7 @@ export function useRouter(file: string, r: any): any {
   if (router === r) return r
   router = r
   routerFile = file
-  r.onNavigate?.((_from: any, to: any) => {
-    if (ctx) log('router', `${routerFile}#${to.path}`, to.url.pathname + to.url.search, true)
-  })
+  r.onNavigate?.((_from: any, to: any) => log('router', `${routerFile}#${to.path}`, to.url.pathname + to.url.search, true))
   routerWaiters.splice(0).forEach((f) => f())
   return r
 }
@@ -364,8 +386,36 @@ const sizes: number[] = []
 let bytes = 0
 let seq = 0
 const listeners = new Set<(e: Entry) => void>()
-/** the user event being handled: its writes are user-originated (cleared after the event's task) */
-let ctx: { seq: number; from: string; target: string; input?: unknown; key?: string; handler?: string; password?: boolean } | null = null
+/** a user event: its writes are user-originated */
+interface Ctx {
+  seq: number
+  from: string
+  target: string
+  /** when it happened (ms since the epoch) */
+  t: number
+  input?: unknown
+  key?: string
+  handler?: string
+  password?: boolean
+}
+/** the user event being handled (cleared after the event's task) */
+let ctx: Ctx | null = null
+/**
+ * An attribution: the event and the handler it ran. `hot.k()` takes the current one before an
+ * `await` and `hot.w()` makes it current again when the continuation resumes (D208 draft).
+ */
+export interface Act {
+  c: Ctx
+  h: string | null
+}
+/**
+ * The attribution of the continuation running now: set by `hot.w` (an `await` resumed) or a load's
+ * response, for the rest of that microtask; `null`: a continuation of nothing (not the user's);
+ * `undefined`: none — the synchronous event, `ctx`, applies.
+ */
+let cur: Act | null | undefined
+/** how long after its event an `await`'s continuation is still attributed to it (ms) */
+let asyncWindow = 30_000
 /** handlers running (`hot.h`), innermost last */
 const stack: string[] = []
 /** snapshots taken before a user event: the start states a replay can begin from */
@@ -373,20 +423,46 @@ const bases: { seq: number; snap: Snapshot }[] = []
 let sinceBase = { count: 0, bytes: 0 }
 
 /** the action log's bounds: at most `entries` entries and `bytes` of JSON (default 200 and 64 kB) */
-export function configure(o: { entries?: number; bytes?: number }): void {
+export function configure(o: { entries?: number; bytes?: number; async?: number }): void {
   if (o.entries) maxEntries = o.entries
   if (o.bytes) maxBytes = o.bytes
+  if (o.async !== undefined) asyncWindow = o.async
   trim()
 }
 function trim() {
   while (ring.length > maxEntries || bytes > maxBytes) ring.shift(), (bytes -= sizes.shift()!)
 }
 
-function log(signal: string, handler: string | null, value: unknown, navigation?: boolean) {
-  const c = ctx!
+/**
+ * The attribution of a write now: the continuation's (an `await` resumed within the window), else
+ * the synchronous event's. The handler: the innermost running one, else the attribution's. It is
+ * also `hot.k()`: what an `await` carries, taken before it suspends.
+ *
+ * The rule (D208 draft): an event's attribution is carried by each `await` it reaches — in its
+ * handlers, in functions they call, and in a load it started (the load's response and what reacts
+ * to it) — never by the owner alone, so two overlapping handlers on one owner keep their own events.
+ * It ends when the continuation chain ends, or 30 s after the event (`configure({ async })`).
+ * Unmounting the owner does not end it: a write after the page has gone is still that click's.
+ */
+export function active(): Act | null {
+  const top = stack[stack.length - 1]
+  if (cur !== undefined) return cur && Date.now() - cur.c.t <= asyncWindow ? (top ? { c: cur.c, h: top } : cur) : null
+  return ctx ? { c: ctx, h: top ?? ctx.handler ?? null } : null
+}
+/** `hot.w(act, value)`: an `await` resumed — its continuation runs in `act` until this microtask ends */
+export function resume<T>(a: Act | null | undefined, v?: T): T | undefined {
+  if (a !== undefined) (cur = a), queueMicrotask(() => cur === a && (cur = undefined))
+  return v
+}
+
+function log(signal: string, handler: string | null, value: unknown, navigation?: boolean, a: Act | null = active()) {
+  if (!a) return
+  const c = a.c
   // (a value typed into a password field is never kept, whatever holds it)
   const red = redactedIds.has(signal) || !!c.password
-  const e: Entry = { t: Date.now(), signal, handler, from: navigation ? 'navigate' : c.from, target: c.target, seq: c.seq }
+  const now = Date.now()
+  const e: Entry = { t: now, signal, handler, from: navigation ? 'navigate' : c.from, target: c.target, seq: c.seq }
+  if (cur) (e.async = true), (e.after = now - c.t)
   if (navigation) e.cause = c.from
   if (red) e.redacted = true
   else e.value = summary(value)
@@ -419,11 +495,91 @@ function observe(r: Reg): () => void {
         const v = read()
         touch(v)
         if (first) return void (first = false)
-        if (ctx) untrack(() => log(id, stack[stack.length - 1] ?? ctx!.handler ?? null, v))
+        const a = active()
+        if (a) untrack(() => log(id, a.h, v, false, a))
       })
     }
     return dispose
   })
+}
+
+// ---------------------------------------------------------------- loads
+
+/** a load's seed from the restore in progress: the snapshot's value for its key, or for its instance (keyless) */
+function seedOf(r: Reg): { data?: unknown; error?: unknown } | undefined {
+  if (!pending) return
+  const key = loadKey(r)
+  if (key != null) return pending.loads.has(key) ? { data: pending.loads.get(key) } : undefined
+  const s = r.inst?.pending?.loads?.[r.id]
+  return s && (s.data !== undefined || s.error !== undefined) ? s : undefined
+}
+const answer = (s: { data?: unknown; error?: unknown }) => (s.error !== undefined ? Promise.reject(revive(s.error)) : Promise.resolve(revive(s.data)))
+
+/** a request started under an attribution: its response (the load's writes, and what reacts to them) runs in it */
+function carry(p: any): any {
+  const a = active()
+  // (current until the load's own reaction to this promise has run: it is queued after this one's)
+  const on = () => {
+    cur = a!
+    queueMicrotask(() => queueMicrotask(() => cur === a && (cur = undefined)))
+  }
+  return a && p?.then
+    ? p.then(
+        (v: unknown) => (on(), v),
+        (x: unknown) => {
+          on()
+          throw x
+        },
+      )
+    : p
+}
+
+/**
+ * `hot.l`: a component load's function, wrapped (`own(load)` once the load exists). While a restore
+ * is in progress it answers from the snapshot — the load cache's entry for its key, or its
+ * instance's own value for a keyless load — without a request; otherwise it requests, and the
+ * response is attributed to the event that started it.
+ */
+export function loadFn<F extends (c: any) => any>(fn: F): { fn: F; own: (load: object) => void } {
+  let load: object | undefined
+  const wrapped = ((c: any) => {
+    const r = load && loadRegs.get(load)
+    const seed = r && seedOf(r)
+    return seed ? answer(seed) : carry(fn(c))
+  }) as F
+  return { fn: wrapped, own: (l) => void (load = l) }
+}
+
+/** route loads as they settled (as JSON carries them), by route id, params and query: the newest 20 */
+const routeRuns = new Map<string, RouteLoadState>()
+const routeKey = (l: Pick<RouteLoadState, 'id' | 'params' | 'query'>) => `${l.id} ${keyOf(l.params)}${l.query}`
+
+/**
+ * `hot.rl(file, id, load)`: a route's `load`, wrapped. It records what each call settled with (for
+ * `snapshot().routeLoads`); while a restore is in progress, a call with the snapshot's params and
+ * query is answered from it, without a request.
+ */
+export function routeLoad<F>(id: string, fn: F): F {
+  if (typeof fn !== 'function') return fn
+  return ((args: any) => {
+    const q = String(args?.query ?? '')
+    const l: RouteLoadState = { id, params: { ...args?.params }, query: q && '?' + q, time: 0 }
+    const k = routeKey(l)
+    const seed = pending?.routes.get(k)
+    if (seed) return answer(seed)
+    const p = (fn as any)(args)
+    // (what a value holding DOM nodes or functions settled with is not kept)
+    const put = (field: 'data' | 'error', v: unknown) => {
+      const c = cloneAll(v)
+      if (c === OPAQUE) return
+      routeRuns.delete(k)
+      routeRuns.set(k, { ...l, [field]: c, time: Date.now() })
+      routeRuns.size > 20 && routeRuns.delete(routeRuns.keys().next().value!)
+    }
+    // (a redirect or notFound() is the router's control flow, not a result)
+    Promise.resolve(p).then((v) => put('data', v), (x) => x instanceof Error && put('error', x))
+    return p
+  }) as F
 }
 
 /** `hot.h(file, id, fn)`: a handler that names itself while it runs */
@@ -489,7 +645,9 @@ function begin(e: Event) {
   // a new start state every half log, before the event's handlers run
   if (!bases.length || sinceBase.count >= maxEntries / 2 || sinceBase.bytes >= maxBytes / 2) takeBase()
   const t: any = e.target
-  ctx = { seq: ++seq, from: e.type, target: e.type === 'popstate' ? 'history' : selector(t) }
+  ctx = { seq: ++seq, from: e.type, target: e.type === 'popstate' ? 'history' : selector(t), t: Date.now() }
+  // (a continuation still marked current belongs to an earlier task: this event's handlers are not it)
+  cur = undefined
   if ((e.type === 'input' || e.type === 'change') && t && 'value' in t) (ctx.input = t.type === 'checkbox' || t.type === 'radio' ? t.checked : t.value), (ctx.password = t.type === 'password')
   if ((e as KeyboardEvent).key && e.type.startsWith('key')) ctx.key = (e as KeyboardEvent).key
   clearTimeout(clearing)
@@ -514,7 +672,8 @@ const errorListeners = new Set<(e: ErrorEntry) => void>()
 function caught(x: unknown) {
   const e: ErrorEntry = { t: Date.now(), message: String((x as any)?.message ?? x) }
   if ((x as any)?.stack) e.stack = String((x as any).stack)
-  if (ctx) e.seq = ctx.seq
+  const a = active()
+  if (a) e.seq = a.c.seq
   errors.push(e)
   if (errors.length > 50) errors.shift()
   errorListeners.forEach((f) => f(e))
@@ -613,7 +772,11 @@ export function snapshot(o: SnapshotOptions = {}): Snapshot {
       count.set(inst.id, n + 1)
       const s: InstanceState = { component: inst.id, at: inst.at, n }
       for (const r of inst.regs) {
-        if (r.kind === 'load') continue
+        if (r.kind === 'load') {
+          // a keyless load is the instance's own (a keyed one is the cache's, below)
+          if (loadKey(r) === null) put((s.loads ??= {}), r.id, r.id, () => ({ data: r.value.data(), error: r.value.error(), time: r.time ?? 0 }))
+          continue
+        }
         if (r.kind === 'form') {
           const values: Record<string, unknown> = {}
           for (const [id, read] of fieldsOf(r)) {
@@ -627,6 +790,7 @@ export function snapshot(o: SnapshotOptions = {}): Snapshot {
       instances.push(s)
     }
   })
+  const routeLoads = [...routeRuns.values()].filter((l) => !red(l.id))
   const route = router && untrack(() => router.route?.())
   const url = loc()
   const keep = [...new Set(insts.map((i) => i.at))].filter((u) => u !== url)
@@ -638,6 +802,7 @@ export function snapshot(o: SnapshotOptions = {}): Snapshot {
     signals,
     instances,
     loads: loadsState(red),
+    ...(routeLoads.length ? { routeLoads } : {}),
     router: router ? { url, path: route?.path ?? null, params: { ...(route?.params ?? {}) }, keep } : null,
     head: headState(),
     redacted: [...hidden].sort(),
@@ -648,7 +813,7 @@ export function snapshot(o: SnapshotOptions = {}): Snapshot {
 // ---------------------------------------------------------------- restore
 
 /** what a restore still has to apply, to things not created yet (until its navigations settle) */
-let pending: { signals: Record<string, unknown>; instances: Map<string, InstanceState[]>; loads: Map<string, unknown> } | null = null
+let pending: { signals: Record<string, unknown>; instances: Map<string, InstanceState[]>; loads: Map<string, unknown>; routes: Map<string, { data?: unknown; error?: unknown }> } | null = null
 
 function setReg(r: Reg, id: string, v: unknown) {
   if (r.kind === 'store') {
@@ -722,7 +887,12 @@ export async function restore(s: Snapshot | Patch | string): Promise<void> {
   if (snap.patch) return applyPatch0(snap)
   const instances = new Map<string, InstanceState[]>()
   for (const i of snap.instances ?? []) instances.set(i.component, [...(instances.get(i.component) ?? []), i])
-  pending = { signals: { ...snap.signals }, instances, loads: new Map((snap.loads ?? []).filter((l: LoadState) => l.data !== undefined).map((l: LoadState) => [l.key, l.data])) }
+  pending = {
+    signals: { ...snap.signals },
+    instances,
+    loads: new Map((snap.loads ?? []).filter((l: LoadState) => l.data !== undefined).map((l: LoadState) => [l.key, l.data])),
+    routes: new Map((snap.routeLoads ?? []).map((l: RouteLoadState) => [routeKey(l), l])),
+  }
   // what exists now: the instances matched by order (the rest wait in `pending`)
   for (const inst of insts) {
     if (inst.pending) continue
@@ -795,8 +965,9 @@ function redactSnap(s: Snapshot, red: (id: string) => boolean): Snapshot {
   return {
     ...s,
     signals: keep(s.signals)!,
-    instances: s.instances.map((i) => ({ ...i, ...(i.signals ? { signals: keep(i.signals) } : {}), ...(i.forms ? { forms: Object.fromEntries(Object.entries(i.forms).map(([f, v]) => [f, Object.fromEntries(Object.entries(v).filter(([k]) => !(red(`${f}.${k}`) && hidden.add(`${f}.${k}`))))])) } : {}) })),
+    instances: s.instances.map((i) => ({ ...i, ...(i.signals ? { signals: keep(i.signals) } : {}), ...(i.loads ? { loads: keep(i.loads) as InstanceState['loads'] } : {}), ...(i.forms ? { forms: Object.fromEntries(Object.entries(i.forms).map(([f, v]) => [f, Object.fromEntries(Object.entries(v).filter(([k]) => !(red(`${f}.${k}`) && hidden.add(`${f}.${k}`))))])) } : {}) })),
     loads: s.loads.filter((l) => !(red('load:' + l.key) && hidden.add('load:' + l.key))),
+    ...(s.routeLoads ? { routeLoads: s.routeLoads.filter((l) => !(red(l.id) && hidden.add(l.id))) } : {}),
     redacted: [...hidden].sort(),
   }
 }
@@ -814,15 +985,18 @@ export function sequence(o: SnapshotOptions = {}): Sequence {
   for (const e of ring) if (e.seq >= from) groups.set(e.seq, [...(groups.get(e.seq) ?? []), e])
   const steps: Step[] = []
   const expect: Record<string, unknown> = {}
-  for (const es of groups.values()) {
+  // (in event order: a write after an `await` is logged later, under the event that started it)
+  for (const es of [...groups.entries()].sort((a, b) => a[0] - b[0]).map(([, es]) => es)) {
     const e = es[0]
     const h = es.find((x) => x.signal !== 'router')?.handler
     // (each write with its handler when another one wrote it: a child's event handled by a parent)
-    const writes = es.map((x) => ({ signal: x.signal, ...(x.redacted || red(x.signal) ? {} : { value: x.value }), ...(x.handler && x.handler !== h && x.signal !== 'router' ? { handler: x.handler } : {}) }))
+    const writes = es.map((x) => ({ signal: x.signal, ...(x.redacted || red(x.signal) ? {} : { value: x.value }), ...(x.handler && x.handler !== h && x.signal !== 'router' ? { handler: x.handler } : {}), ...(x.async ? { async: true as const } : {}) }))
+    // (when the event happened: an async entry knows how long after it it was written)
+    const at = e.t - (e.after ?? 0) - t0
     const step: Step =
       e.cause === 'popstate'
-        ? { at: e.t - t0, kind: 'navigate', url: String(e.value ?? ''), via: 'history' }
-        : { at: e.t - t0, kind: 'event', event: e.cause ?? e.from, target: e.target }
+        ? { at, kind: 'navigate', url: String(e.value ?? ''), via: 'history' }
+        : { at, kind: 'event', event: e.cause ?? e.from, target: e.target }
     if (h) step.handler = h
     const input = es.find((x) => 'input' in x)
     if (input && !writes.some((w) => !('value' in w))) step.value = input.input
@@ -831,8 +1005,9 @@ export function sequence(o: SnapshotOptions = {}): Sequence {
     const err = errors.find((x) => x.seq === e.seq)
     if (err) step.error = err.message
     steps.push(step)
-    for (const w of writes) if (w.signal !== 'router' && 'value' in w) expect[w.signal] = w.value
   }
+  // (the values after the last write, in the order they were written)
+  for (const x of ring) if (x.seq >= from && x.signal !== 'router' && !x.redacted && !red(x.signal)) expect[x.signal] = x.value
   const out: Sequence = { $schema: SEQUENCE_SCHEMA, version: 1, start, url: start?.url ?? loc(), steps, expect }
   if (base && base.seq > oldest) out.truncated = true
   return out
@@ -912,7 +1087,7 @@ if (!G.__qat_devtools) {
   }
   // the dev client's registrations so far, then every later one directly
   const q = G.__qat_dev_reg
-  G.__qat_dev_reg = { add: register, h: handler, d: dom, r: useRouter }
+  G.__qat_dev_reg = { add: register, h: handler, d: dom, r: useRouter, lf: loadFn, rl: routeLoad, k: active, w: resume }
   if (Array.isArray(q)) for (const [m, ...a] of q) (G.__qat_dev_reg as any)[m](...a)
   // `qat replay`: the page starts in the snapshot's state (`ready` settles when it has)
   api.ready = G.__qat_restore ? restore(G.__qat_restore).catch(caught) : Promise.resolve()

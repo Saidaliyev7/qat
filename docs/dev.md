@@ -152,9 +152,10 @@ id:
 ```js
 import { lastWriter, patch, report, restore, snapshot } from '@qat/devtools'
 
-const s = snapshot() // stores (global and scoped), component state, form values, the load cache, the router, <Head>
+const s = snapshot() // stores (global and scoped), component state, form values, loads, the router, <Head>
 s.signals['src/stores/cart.js#cart.items'] // [{ id: '1', qty: 2, … }]
-await restore(s) // the same state back (instances created later get theirs as they are created)
+s.routeLoads // [{ id: 'src/routes.js#/products/:id', params: { id: '1' }, query: '', data: { product, category }, time }, …]
+await restore(s) // the same state back (instances created later get theirs as they are created; loads answered from it)
 await restore(patch('src/stores/cart.js#cart.coupon', 'SAVE10')) // an edit: a patch, through restore
 lastWriter('src/stores/cart.js#cart.items') // { signal, handler: 'src/pages/products/detail.qx#Detail.on:click<button>', from: 'click', target: 'button.add', value, … }
 const bug = report() // the snapshot + the last 50 errors + the user agent + the action log (a sequence)
@@ -162,7 +163,16 @@ const bug = report() // the snapshot + the last 50 errors + the user agent + the
 
 - **The action log** keeps the last 200 user-originated signal writes (at most 64 kB): which signal,
   which handler (graph id), the event and a selector of its target, the new value summarized.
-  Writes a response or a timer makes later are not the user's and are not logged.
+  A write after an `await` in a handler (in `.qx` and `.tsx`), and what a load's response writes
+  when an event started the load, are logged under that event (`async: true`): each `await`
+  carries its own event, so two overlapping clicks keep theirs, for 30 s after the event
+  (`configure({ async: ms })`). Writes a timer or an unrelated response makes are not the user's
+  and are not logged.
+- **Loads in the snapshot:** the load cache by key (`loads`), each instance's keyless loads by
+  graph id (`instances[].loads`), and the route loads by route id, params and query
+  (`routeLoads`, the newest 20; a layout's is `<routes file>#layout:<prefix>`). While a restore is
+  in progress, a load whose value the snapshot holds is answered from it, without a request:
+  a replayed page renders as it was, with no network call. After it, loads request as usual.
 - **Redaction:** `store({ …, redact: ['token'] })` and `report({ redact: [ids] | (id) => boolean })`
   keep values out of the snapshot, the log and the report; their ids are listed in `redacted`.
   What is typed into a password field is never kept.
