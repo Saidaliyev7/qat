@@ -1,0 +1,41 @@
+{
+  "name": "@qat/devtools-panel",
+  "version": "0.9.0-rc.1",
+  "description": "The Qat devtools panel: signals, element-first explain, resources, stores, loads, federation and routes, over the program graph. In the page with `qat dev --devtools`, and as a browser extension (packaged locally).",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "sideEffects": [
+    "./src/agent.js",
+    "./src/drawer.js",
+    "./src/extension.js",
+    "./dist/**"
+  ],
+  "exports": {
+    ".": "./src/panel.js",
+    "./model": "./src/model.js",
+    "./bridge": "./src/bridge.js",
+    "./agent": "./src/agent.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "dist",
+    "extension",
+    "build.mjs",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@qat/graph": "workspace:*"
+  },
+  "devDependencies": {
+    "@qat/form": "workspace:*",
+    "esbuild": "^0.28.2",
+    "qat": "workspace:*"
+  }
+}

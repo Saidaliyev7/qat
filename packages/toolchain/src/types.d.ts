@@ -23,6 +23,8 @@ export interface DevOptions {
    * plays `sequence` (a report's action log, `sequence` v1) unless `play` is false
    */
   replay?: { start?: unknown; sequence?: unknown; play?: boolean } | null
+  /** `--devtools`: the devtools drawer on every page (@qat/devtools-panel) */
+  devtools?: boolean
   log?: Log
 }
 export interface DevServer {
@@ -44,6 +46,8 @@ export interface CompressOptions {
   sourcemap?: boolean | 'hidden'
   analyze?: boolean
   /** a service worker (route-aware precache, offline page), app.webmanifest, offline.html */
+  /** `--devtools`: the devtools drawer in the build (assets/qat-devtools/); never without it */
+  devtools?: boolean
   pwa?: boolean
   /** `--static`: prerender every static route (every server route too under the static adapter) and write sitemap.xml */
   static?: boolean

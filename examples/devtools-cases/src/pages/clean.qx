@@ -1,0 +1,23 @@
+// The same resources, each released by the cleanup mount returns: nothing grows.
+export default function Clean() {
+  let ticks = state(0)
+  mount(() => {
+    const id = setInterval(() => ticks++, 1000)
+    const onResize = () => ticks++
+    addEventListener('resize', onResize)
+    const seen = new ResizeObserver(() => {})
+    seen.observe(document.body)
+    return () => (clearInterval(id), removeEventListener('resize', onResize), seen.disconnect())
+  })
+  return (
+    <main>
+      <h1>Clean</h1>
+      <p class="ticks">{ticks}</p>
+      <a href="/">Home</a>
+    </main>
+  )
+}
+
+<style>
+  .ticks { font-variant-numeric: tabular-nums; }
+</style>

@@ -169,5 +169,7 @@ export function form<S extends Schema>(schema: S, options: { initial?: Partial<V
     },
   }
   server?.(self, schema, values, messages, forced, attempted, els)
+  // (dev, with the devtools on the page: why a field is invalid, down to its constraint; 0 B in builds)
+  if (import.meta.env?.DEV) (globalThis as any).__qat_dev_form?.(self, { schema, values, messages, forced, touched, attempted, submitting, els })
   return self
 }

@@ -181,6 +181,25 @@ importers:
         specifier: workspace:*
         version: link:../../packages/toolchain
 
+  examples/devtools-cases:
+    dependencies:
+      '@qat/form':
+        specifier: workspace:*
+        version: link:../../packages/form
+      '@qat/router':
+        specifier: workspace:*
+        version: link:../../packages/router
+      qat:
+        specifier: workspace:*
+        version: link:../../packages/qat
+    devDependencies:
+      '@playwright/test':
+        specifier: 1.64.1
+        version: 1.64.1
+      '@qat/toolchain':
+        specifier: workspace:*
+        version: link:../../packages/toolchain
+
   examples/docs:
     dependencies:
       '@qat/head':
@@ -654,6 +673,22 @@ importers:
         specifier: workspace:*
         version: link:../qat
 
+  packages/devtools-panel:
+    dependencies:
+      '@qat/graph':
+        specifier: workspace:*
+        version: link:../graph
+    devDependencies:
+      '@qat/form':
+        specifier: workspace:*
+        version: link:../form
+      esbuild:
+        specifier: ^0.28.2
+        version: 0.28.2
+      qat:
+        specifier: workspace:*
+        version: link:../qat
+
   packages/eslint-plugin:
     dependencies:
       '@qat/compiler':
@@ -823,6 +858,9 @@ importers:
       '@qat/compiler':
         specifier: workspace:*
         version: link:../compiler
+      '@qat/devtools-panel':
+        specifier: workspace:*
+        version: link:../devtools-panel
       '@qat/graph':
         specifier: workspace:*
         version: link:../graph

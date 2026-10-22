@@ -1,0 +1,19 @@
+{
+  "name": "devtools-cases",
+  "private": true,
+  "type": "module",
+  "description": "The devtools panel's fixtures (Phase 8 B5): a component that leaks an interval (QX-RESOURCE-GROWTH), one that cleans up, and a form whose submit button is disabled until it is valid (element-first explain down to validationMessage).",
+  "scripts": {
+    "dev": "qat dev --devtools",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "qat": "workspace:*",
+    "@qat/router": "workspace:*",
+    "@qat/form": "workspace:*"
+  },
+  "devDependencies": {
+    "@qat/toolchain": "workspace:*",
+    "@playwright/test": "1.64.1"
+  }
+}

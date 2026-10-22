@@ -51,8 +51,10 @@ const USAGE = `usage: qat <command>
           write <name>.qx.d.ts for every .qx file (next to it, or every declaration into --out)
   lsp     the .qx language server, on stdio (for editors)
   dev [dir] [--port 5173] [--proxy /api=http://localhost:3000] [--mode development] [--no-hmr]
-      [--remote payments=http://localhost:5174] [--shell https://portal.example [--token t] [--no-open]]
+      [--remote payments=http://localhost:5174] [--shell https://portal.example [--token t] [--no-open]] [--devtools]
           the dev server: per-file transforms, an import map over node_modules, HMR
+          --devtools   the devtools drawer on every page (Alt+Shift+D): signals, explain, resources,
+                       stores, loads, federation, routes (@qat/devtools-panel; also a browser extension)
           --remote     a federation shell: load that remote from another URL (dev only)
           --shell      a federation remote: open that (production) shell with this remote from here
   compress [dir] [--out dist] [--mode production] [--sourcemap | --sourcemap hidden] [--analyze] [--full-core] [--pwa] [--audience <name>]
@@ -66,6 +68,7 @@ const USAGE = `usage: qat <command>
           --pwa        a route-aware service worker, an offline page and app.webmanifest
           --report     a recording build: @qat/devtools' report() (snapshot + action log) works
                        in production; state and handlers named by program-graph id
+          --devtools   the devtools drawer in the build (never in one without the flag)
           --audience <name>   dist/<name>/ without the pages whose page(p, { audience }) does not
                        name it (repeat it for several builds)
           --base       the path the app is served from (default: package.json#qat.base, else /);
@@ -133,8 +136,8 @@ const COMMANDS = {
   check: { values: [], flags: ['--json', '--no-types', '--unused'], inline: { '--json': ['0', '1'] } },
   dts: { values: ['--out'], flags: [] },
   lsp: { values: [], flags: ['--stdio', '--node-ipc', '--socket'] },
-  dev: { values: ['--port', '--proxy', '--mode', '--remote', '--shell', '--token'], flags: ['--no-hmr', '--no-open', '--https', '--force'] },
-  compress: { values: ['--out', '--mode', '--audience', '--base', '--site', '--compare', '--fail-on', '--sign'], flags: ['--analyze', '--sourcemap', '--full-core', '--pwa', '--lib', '--static', '--no-cache', '--report'] },
+  dev: { values: ['--port', '--proxy', '--mode', '--remote', '--shell', '--token'], flags: ['--no-hmr', '--no-open', '--https', '--force', '--devtools'] },
+  compress: { values: ['--out', '--mode', '--audience', '--base', '--site', '--compare', '--fail-on', '--sign'], flags: ['--analyze', '--sourcemap', '--full-core', '--pwa', '--lib', '--static', '--no-cache', '--devtools', '--report'] },
   replay: { values: ['--port', '--out'], flags: ['--to-test', '--no-open'] },
   repro: { values: ['--out'], flags: [] },
   compare: { values: ['--fail-on'], flags: ['--markdown'] },
@@ -221,7 +224,7 @@ export async function main(args) {
     let failed = false
     // (--audience a --audience b: one build each, dist/a/ and dist/b/)
     for (const audience of all('--audience').length ? all('--audience') : [null]) {
-      const r = await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core'), pwa: a.flag('--pwa'), audience, base: opt('--base'), lib: a.flag('--lib'), cache: !a.flag('--no-cache'), compare: opt('--compare') ? resolve(/** @type {string} */ (opt('--compare'))) : undefined, failOn, sign: opt('--sign') ? resolve(/** @type {string} */ (opt('--sign'))) : null, static: a.flag('--static'), site: opt('--site') ?? null, report: a.flag('--report') })
+      const r = await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core'), pwa: a.flag('--pwa'), audience, base: opt('--base'), lib: a.flag('--lib'), cache: !a.flag('--no-cache'), compare: opt('--compare') ? resolve(/** @type {string} */ (opt('--compare'))) : undefined, failOn, sign: opt('--sign') ? resolve(/** @type {string} */ (opt('--sign'))) : null, static: a.flag('--static'), site: opt('--site') ?? null, devtools: a.flag('--devtools'), report: a.flag('--report') })
       failed ||= !!r.failed?.length
     }
     return failed ? 1 : 0
@@ -318,7 +321,7 @@ export async function main(args) {
   if (cmd === 'dev') {
     const { dev } = await import('./dev.js')
     const remotes = Object.fromEntries(all('--remote').map((/** @type {any} */ r) => r.split(/=(.*)/).slice(0, 2)))
-    const s = await dev({ root: dir, port: Number(opt('--port') ?? 5173), proxy: all('--proxy'), mode: opt('--mode') ?? 'development', hmr: !rest.includes('--no-hmr'), remotes, shell: opt('--shell'), token: opt('--token'), https: rest.includes('--https'), force: rest.includes('--force') })
+    const s = await dev({ root: dir, port: Number(opt('--port') ?? 5173), proxy: all('--proxy'), mode: opt('--mode') ?? 'development', hmr: !rest.includes('--no-hmr'), remotes, shell: opt('--shell'), token: opt('--token'), https: rest.includes('--https'), force: rest.includes('--force'), devtools: rest.includes('--devtools') })
     if (s.shellURL && !rest.includes('--no-open') && !process.env.QAT_NO_OPEN) {
       const { spawn } = await import('node:child_process')
       spawn(process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open', [s.shellURL], { stdio: 'ignore', detached: true }).unref()
