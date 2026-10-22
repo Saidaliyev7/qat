@@ -390,7 +390,10 @@ const listeners = new Set<(e: Entry) => void>()
 interface Ctx {
   seq: number
   from: string
-  target: string
+  /** the target's selector: taken when the event is first attributed (a write, an `await`, a load) */
+  target?: string
+  /** the event's target, its selector taken from it when needed */
+  el?: EventTarget | null
   /** when it happened (ms since the epoch) */
   t: number
   input?: unknown
@@ -447,7 +450,11 @@ function trim() {
 export function active(): Act | null {
   const top = stack[stack.length - 1]
   if (cur !== undefined) return cur && Date.now() - cur.c.t <= asyncWindow ? (top ? { c: cur.c, h: top } : cur) : null
-  return ctx ? { c: ctx, h: top ?? ctx.handler ?? null } : null
+  if (!ctx) return null
+  // (an event that writes nothing needs no selector: it is taken the first time the event is
+  // attributed — its first write, or an `await` or a load it starts — before the DOM moves on)
+  ctx.target ??= selector(ctx.el!)
+  return { c: ctx, h: top ?? ctx.handler ?? null }
 }
 /** `hot.w(act, value)`: an `await` resumed — its continuation runs in `act` until this microtask ends */
 export function resume<T>(a: Act | null | undefined, v?: T): T | undefined {
@@ -461,7 +468,7 @@ function log(signal: string, handler: string | null, value: unknown, navigation?
   // (a value typed into a password field is never kept, whatever holds it)
   const red = redactedIds.has(signal) || !!c.password
   const now = Date.now()
-  const e: Entry = { t: now, signal, handler, from: navigation ? 'navigate' : c.from, target: c.target, seq: c.seq }
+  const e: Entry = { t: now, signal, handler, from: navigation ? 'navigate' : c.from, target: c.target!, seq: c.seq }
   if (cur) (e.async = true), (e.after = now - c.t)
   if (navigation) e.cause = c.from
   if (red) e.redacted = true
@@ -598,10 +605,35 @@ export function handler(id: string, fn: any): any {
 
 const ESC = /([^\w-])/g
 const esc = (s: string) => s.replace(ESC, '\\$1')
-/** a CSS selector for `el`, short and unique in the document when it can be */
+/** each element's last selector, and the parent it had then (a move takes it again) */
+const selectors = new WeakMap<Element, { s: string; p: Element | null }>()
+/**
+ * A CSS selector for `el`, short and unique in the document when it can be: the element's part
+ * (its tag, `[name]` on a form control, two classes, `:nth-of-type` when a sibling would match it),
+ * then its ancestors' parts up to an `#id`, until it matches one element.
+ *
+ * Cached per element: the cached selector is kept while the element has the same parent and the
+ * selector still matches it alone; otherwise it is taken again.
+ */
 export function selector(el: EventTarget | null): string {
   if (typeof Element === 'undefined' || !(el instanceof Element)) return el === (G.document ?? null) ? 'document' : 'window'
+  const c = selectors.get(el)
+  let s: string, all: NodeListOf<Element>
+  try {
+    if (c?.p === el.parentElement && (all = document.querySelectorAll((s = c!.s))).length === 1 && all[0] === el) return s
+    s = take(el)
+  } catch {
+    s = el.localName
+  }
+  selectors.set(el, { s, p: el.parentElement })
+  return s
+}
+function take(el: Element): string {
   const parts: string[] = []
+  // (what the selector so far matches, by each match's ancestor at the part being added: one query
+  // of the document for the target's own part, then one ancestor per match tested against each
+  // further part, in place of a query of the document per ancestor)
+  let up: (Element | null)[] | null = null
   for (let e: Element | null = el; e && e !== document.documentElement && e !== document.body; e = e.parentElement) {
     if (e.id) {
       parts.unshift('#' + esc(e.id))
@@ -618,13 +650,16 @@ export function selector(el: EventTarget | null): string {
     }
     parts.unshift(s)
     try {
-      if (document.querySelectorAll(parts.join(' > ')).length === 1) break
+      up = up ? up.map((a) => a!.parentElement).filter((a) => a?.matches(s)) : [...document.querySelectorAll(s)]
+      if (up.length === 1) break
     } catch {
       break
     }
   }
   return parts.join(' > ') || el.localName
 }
+
+
 
 /** the action log: the last user-originated signal writes, oldest first */
 export const actions = (): Entry[] => ring.slice()
@@ -645,13 +680,13 @@ function begin(e: Event) {
   // a new start state every half log, before the event's handlers run
   if (!bases.length || sinceBase.count >= maxEntries / 2 || sinceBase.bytes >= maxBytes / 2) takeBase()
   const t: any = e.target
-  ctx = { seq: ++seq, from: e.type, target: e.type === 'popstate' ? 'history' : selector(t), t: Date.now() }
+  ctx = { seq: ++seq, from: e.type, el: t, target: e.type === 'popstate' ? 'history' : undefined, t: Date.now() }
   // (a continuation still marked current belongs to an earlier task: this event's handlers are not it)
   cur = undefined
   if ((e.type === 'input' || e.type === 'change') && t && 'value' in t) (ctx.input = t.type === 'checkbox' || t.type === 'radio' ? t.checked : t.value), (ctx.password = t.type === 'password')
   if ((e as KeyboardEvent).key && e.type.startsWith('key')) ctx.key = (e as KeyboardEvent).key
-  clearTimeout(clearing)
-  clearing = setTimeout(() => (ctx = null))
+  // (one timer at a time: one already set runs after this task too, never inside it)
+  clearing ||= setTimeout(() => ((ctx = null), (clearing = 0)))
 }
 function takeBase() {
   try {

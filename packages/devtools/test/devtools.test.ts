@@ -195,6 +195,116 @@ describe('the action log', () => {
   })
 })
 
+/** the selector as it was taken before D216's fix (a query of the document per ancestor): the strings must not change */
+function reference(el: Element): string {
+  const esc = (s: string) => s.replace(/([^\w-])/g, '\\$1')
+  const parts: string[] = []
+  for (let e: Element | null = el; e && e !== document.documentElement && e !== document.body; e = e.parentElement) {
+    if (e.id) {
+      parts.unshift('#' + esc(e.id))
+      break
+    }
+    const name = e.getAttribute('name')
+    let s = e.localName + (name && /^(input|select|textarea|button|form)$/.test(e.localName) ? `[name="${name.replace(/"/g, '\\"')}"]` : '')
+    const cls = [...e.classList].slice(0, 2)
+    if (cls.length) s += '.' + cls.map(esc).join('.')
+    const p = e.parentElement
+    if (p) {
+      const same = [...p.children].filter((c) => c.localName === e!.localName)
+      if (same.length > 1 && [...p.children].filter((c) => c.matches(s)).length > 1) s += `:nth-of-type(${same.indexOf(e) + 1})`
+    }
+    parts.unshift(s)
+    try {
+      if (document.querySelectorAll(parts.join(' > ')).length === 1) break
+    } catch {
+      break
+    }
+  }
+  return parts.join(' > ') || el.localName
+}
+
+describe('the event target selector (D216)', () => {
+  const page = () => {
+    const main = document.createElement('main')
+    main.className = 'page'
+    main.innerHTML =
+      '<p class="score"><button>+1</button></p><input name="q">' +
+      Array.from({ length: 12 }, (_, i) => `<section class="c${i % 6} card" data-depth="1"><header><h3>t${i}</h3><button class="x">x</button></header><ul><li>a</li><li class="on">b</li><li>c</li></ul><form name="f${i % 2}"><input name="qty"><button name="go">go</button></form></section>`).join('') +
+      '<div id="tail"><span>s</span><span class="a b c">t</span></div>' +
+      // (a name with a quote is left out: happy-dom does not parse `[name="say \"hi\""]`)
+      `<label><input name="say hi"></label><label><input name="say hi" class="é x:y"></label>` +
+      '<div><div><span></span><span></span></div><div><span></span><b class="a"></b><b class="a b"></b></div></div>'
+    document.body.append(main)
+    return main
+  }
+
+  it('the same strings as a query per ancestor, for every element; cached, and taken again after a move', async () => {
+    const { selector } = await import('../src/index')
+    const main = page()
+    const all = [...main.querySelectorAll('*'), main]
+    for (const el of all) expect(selector(el)).toBe(reference(el))
+    // (cached: the same again, with one query to check it still matches the element alone)
+    for (const el of all) expect(selector(el)).toBe(reference(el))
+    // a move, a sibling made alike, an element removed: what the reference gives now
+    main.append(main.querySelector('section')!)
+    main.querySelectorAll('section')[3].className = main.querySelectorAll('section')[4].className
+    main.querySelector('#tail')!.removeAttribute('id')
+    for (const el of [...main.querySelectorAll('*')]) {
+      const s = selector(el)
+      expect(document.querySelectorAll(s).length === 1 ? document.querySelector(s) : el).toBe(el)
+    }
+    for (const el of [...main.querySelectorAll('section > *'), ...main.querySelectorAll('#tail *, div > span')]) expect(selector(el)).toBe(reference(el))
+    main.remove()
+  })
+
+  it('taken only when the event is attributed: an event that writes nothing queries nothing', () => {
+    const main = page()
+    const n = hot.signal('src/lazy.js', 'lazy', signal, 0)
+    const h3 = main.querySelectorAll('h3')[7]
+    on(h3, 'click', hot.h('src/lazy.qx', 'Lazy.on:click<h3>', () => {}))
+    const go = main.querySelectorAll<HTMLButtonElement>('button[name=go]')[5]
+    on(go, 'click', hot.h('src/lazy.qx', 'Lazy.on:click<button>', () => n.set(n() + 1)))
+    const target = reference(go)
+    // (the document's queries, counted)
+    const qsa = document.querySelectorAll.bind(document)
+    const byTag = document.getElementsByTagName.bind(document)
+    let queries = 0
+    document.querySelectorAll = ((s: string) => (queries++, qsa(s))) as any
+    document.getElementsByTagName = ((s: string) => (queries++, byTag(s))) as any
+    try {
+      h3.click()
+      expect(queries).toBe(0)
+      go.click()
+      expect(queries).toBeGreaterThan(0)
+    } finally {
+      document.querySelectorAll = qsa as any
+      document.getElementsByTagName = byTag as any
+      main.remove()
+    }
+    expect(lastWriter('src/lazy.js#lazy')).toMatchObject({ from: 'click', target, value: 1 })
+  })
+
+  it('an event whose first write is after an `await`: the target as it was before the await', async () => {
+    const n = hot.signal('src/later.js', 'later', signal, 0)
+    const g = gate()
+    const b = button(
+      'src/later.qx',
+      'Later.on:click<button>',
+      async () => {
+        hot.w(hot.k(), await g)
+        n.set(1)
+      },
+      'later',
+    )
+    b.click()
+    b.className = 'moved'
+    g.open()
+    await tick()
+    expect(lastWriter('src/later.js#later')).toMatchObject({ target: 'button.later', async: true, value: 1 })
+    b.remove()
+  })
+})
+
 /** a promise and its resolve, released by hand */
 function gate<T = void>() {
   let open!: (v: T) => void
