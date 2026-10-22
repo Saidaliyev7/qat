@@ -42,7 +42,7 @@ export const graphPath = (root, file, path = nodePath) => {
 const CALLABLE = new Set(['load', 'form', 'action', 'event', 'handler'])
 /** what a write set may hold: what can be assigned */
 const WRITABLE = new Set(['state', 'store', 'prop'])
-const ATTRS = ['domain', 'exported', 'tag', 'binds', 'path', 'scoped', 'remote', 'mode']
+const ATTRS = ['domain', 'exported', 'tag', 'binds', 'path', 'scoped', 'remote', 'mode', 'budget']
 
 /** a content digest (not a security one: identity of a text across builds) */
 const digest = (/** @type {string} */ s) => createHash('md5').update(s).digest('base64url')
@@ -60,7 +60,7 @@ const digest = (/** @type {string} */ s) => createHash('md5').update(s).digest('
  * @typedef {SegRecord & { nodes?: string, edges?: string, sliceNodes?: string, sliceEdges?: string, made: boolean }} Segment
  *   (`made`: by this build; else read back: its texts come from the last graph.json)
  * @typedef {{ key: string, iface: string | null, frag: FileGraph | null, load: (() => FileGraph | null) | null, kinds?: Map<string, string> }} Entry
- * @typedef {{ chunks: { name: string, imports: string[], modules: string[] }[], routes: { route: string, path: string, own: string[], set?: string[] }[] }} Chunks
+ * @typedef {{ chunks: { name: string, entry?: true, imports: string[], modules: string[] }[], routes: { route: string, path: string, own: string[], set?: string[] }[] }} Chunks
  *   compress's chunks (by name, the files' hashes left out) and each route's: the chunks of what it
  *   renders (`own`) and its whole set (`set`: those and what they import statically, the entry's too;
  *   absent: its slice is the last build's)
@@ -346,6 +346,25 @@ export function graphBuilder({ root, name = null, remotes = [], exists, previous
     s.edges = prevText.slice(at[2], at[2] + at[3])
     return /** @type {{ nodes: string, edges: string }} */ (s)
   }
+  /**
+   * A segment's part texts (ids and kinds; edges on one line): made with it, or derived from its
+   * graph.json texts — read back by range when the last text is not in memory (a one-file build
+   * reads only the segments of the parts that changed).
+   */
+  const sliceTexts = (/** @type {Segment} */ s) => {
+    if (s.sliceNodes !== undefined) return /** @type {{ sliceNodes: string, sliceEdges: string }} */ (s)
+    let nodes = s.nodes
+    let edges = s.edges
+    if (nodes === undefined || edges === undefined) {
+      const at = /** @type {[number, number, number, number]} */ (s.at)
+      if (prevText === undefined && previous?.range) (nodes = previous.range(at[0], at[1])), (edges = previous.range(at[2], at[3]))
+      else ({ nodes, edges } = textsOf(s))
+    }
+    s.sliceNodes = nodes ? /** @type {{ id: string, kind: string }[]} */ (JSON.parse(`[${nodes}]`)).map((n) => `{"id":${JSON.stringify(n.id)},"kind":"${n.kind}"}`).join(',') : ''
+    // (an edge's line holds no newline: JSON escapes it)
+    s.sliceEdges = edges.replaceAll(',\n', ',')
+    return /** @type {{ sliceNodes: string, sliceEdges: string }} */ (s)
+  }
 
   const sortedFiles = () => [...files.keys()].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
 
@@ -361,7 +380,7 @@ export function graphBuilder({ root, name = null, remotes = [], exists, previous
     for (const id of [...new Set(parts.flatMap((p) => p.remotes))].sort()) nodes.push({ id, kind: 'remote', span: [1, 1, 1, 1], remote: id.slice(0, id.indexOf(':')) })
     // chunks: what each holds, what it imports; a route's own chunks (its set is their reach)
     for (const c of chunks.chunks) {
-      nodes.push({ id: `chunk:${c.name}`, kind: 'chunk', span: [1, 1, 1, 1], modules: c.modules.filter((m) => files.has(m)) })
+      nodes.push({ id: `chunk:${c.name}`, kind: 'chunk', span: [1, 1, 1, 1], ...(c.entry ? { entry: true } : {}), modules: c.modules.filter((m) => files.has(m)) })
       for (const i of c.imports) edges.push([`chunk:${c.name}`, 'imports', `chunk:${i}`])
     }
     for (const r of chunks.routes) for (const c of r.own) edges.push([r.route, 'chunk', `chunk:${c}`])
@@ -483,6 +502,58 @@ export function graphBuilder({ root, name = null, remotes = [], exists, previous
           put('\n]}\n')
           return out.join('')
         },
+        /**
+         * The same file as bytes, from the last graph.json's bytes (`prev`, ASCII): an unchanged
+         * segment is that file's range, not decoded and encoded again. Null when a text this build
+         * made is not ASCII (offsets must stay bytes and characters at once): `text()` then.
+         * @param {Buffer} prev
+         * @returns {Buffer | null}
+         */
+        bytes: (prev) => {
+          /** @type {Buffer[]} */ const out = []
+          let at = 0
+          const put = (/** @type {Buffer} */ b) => (out.push(b), (at += b.length))
+          const ascii = (/** @type {string} */ t) => Buffer.from(t, 'latin1')
+          for (const p of parts) if (p.made && (Buffer.byteLength(/** @type {string} */ (p.nodes)) !== p.nodes?.length || Buffer.byteLength(/** @type {string} */ (p.edges)) !== p.edges?.length)) return null
+          if (sharedNodes.some((n) => Buffer.byteLength(n) !== n.length) || sharedEdges.some((e) => Buffer.byteLength(e) !== e.length)) return null
+          /** each part's range in `prev` (read before the offsets are set anew) */
+          const from = parts.map((p) => (p.made ? null : /** @type {[number, number, number, number]} */ ([.../** @type {number[]} */ (p.at)])))
+          const piece = (/** @type {number} */ i, /** @type {0 | 2} */ k) => {
+            const p = parts[i]
+            const f = from[i]
+            return f ? prev.subarray(f[k], f[k] + f[k + 1]) : ascii(/** @type {string} */ (k === 0 ? p.nodes : p.edges))
+          }
+          put(ascii(`${JSON.stringify(head).slice(0, -1)},"nodes":[\n`))
+          const sep = ascii(',\n')
+          let first = true
+          for (let i = 0; i < parts.length; i++) {
+            const b = piece(i, 0)
+            const p = parts[i]
+            p.at = [0, 0, 0, 0]
+            if (!b.length) continue
+            if (!first) put(sep)
+            p.at[0] = at
+            p.at[1] = b.length
+            put(b)
+            first = false
+          }
+          for (const n of sharedNodes) first ? put(ascii(n)) : (put(sep), put(ascii(n))), (first = false)
+          put(ascii('\n],"edges":[\n'))
+          first = true
+          for (let i = 0; i < parts.length; i++) {
+            const b = piece(i, 2)
+            if (!b.length) continue
+            if (!first) put(sep)
+            const a = /** @type {[number, number, number, number]} */ (parts[i].at)
+            a[2] = at
+            a[3] = b.length
+            put(b)
+            first = false
+          }
+          for (const e of sharedEdges) first ? put(ascii(e)) : (put(sep), put(ascii(e))), (first = false)
+          put(ascii('\n]}\n'))
+          return Buffer.concat(out, at)
+        },
       }
     },
     /** graph.json's text */
@@ -500,16 +571,18 @@ export function graphBuilder({ root, name = null, remotes = [], exists, previous
       return { files: out, order: sortedFiles(), shared: sharedLast }
     },
     /**
-     * The route slices (compress): each route's subgraph — the subgraph reachable from its chunk
-     * set: the route, its chunks, and the modules they hold with everything declared in them. A
-     * route's slice is the route and its chunk set; each chunk's part (its modules' nodes, ids and
-     * kinds, and the edges their syntax makes) is one file every route that holds the chunk shares,
-     * as the JavaScript chunks are. No spans: what runtime consumers need. `made`: a part may have
-     * changed (a segment in it was made by this build); `text()` makes a file.
-     * @returns {{ routes: Map<string, { text: () => string }>, parts: Map<string, { made: boolean, text: () => string }> }}
+     * The route slices (compress, D198): a route's slice is the route and its chunk set, each chunk
+     * naming its part's file; a chunk's part (its modules' nodes, ids and kinds, and the edges their
+     * syntax makes) is one file every route that holds the chunk shares, as the JavaScript chunks
+     * are. Both are named by their content (`hashedName`), so a route's slice changes exactly when
+     * its set or one of its parts does. No spans: what runtime consumers need. A part's `made`: it
+     * may have changed (a segment in it was made by this build); `text()` makes it, from the
+     * segments' texts (an unchanged module's own graph is not needed for it).
+     * @returns {{ routes: Map<string, { set: string[], text: (parts: Map<string, string>) => string }>, parts: Map<string, { made: boolean, text: () => string }> }}
+     *   a route's `text(parts)`: `parts` maps a chunk's name to its part's file (from dist/)
      */
     slices() {
-      /** @type {Map<string, { text: () => string }>} */ const routes = new Map()
+      /** @type {Map<string, { set: string[], text: (parts: Map<string, string>) => string }>} */ const routes = new Map()
       /** @type {Map<string, { made: boolean, text: () => string }>} */ const parts = new Map()
       for (const c of chunks.chunks) {
         const held = c.modules.filter((m) => files.has(m))
@@ -518,7 +591,7 @@ export function graphBuilder({ root, name = null, remotes = [], exists, previous
         parts.set(c.name, {
           made: segs.some((p) => p.made),
           text: () => {
-            const full = held.map((m, i) => (segs[i].sliceNodes === undefined ? segmentOf(m, true) : segs[i]))
+            const full = segs.map(sliceTexts)
             const nodes = [`{"id":${JSON.stringify('chunk:' + c.name)},"kind":"chunk"}`, ...full.map((p) => p.sliceNodes).filter(Boolean)]
             const edges = full.map((p) => p.sliceEdges).filter(Boolean)
             return `${JSON.stringify(head).slice(0, -1)},"nodes":[${nodes.join(',')}],"edges":[${edges.join(',')}],"modules":${JSON.stringify(held)}}\n`
@@ -529,22 +602,53 @@ export function graphBuilder({ root, name = null, remotes = [], exists, previous
         if (!r.set) continue
         const head = { $schema: SCHEMA, version: 1, ...(name ? { name } : {}), slice: r.route }
         const set = r.set
-        // (each chunk of the set: a node; the route → chunk edges are implied, a slice holds its set)
-        routes.set(r.route, { text: () => `${JSON.stringify(head).slice(0, -1)},"nodes":[${[`{"id":${JSON.stringify(r.route)},"kind":"route"}`, ...set.map((c) => `{"id":${JSON.stringify('chunk:' + c)},"kind":"chunk"}`)].join(',')}],"edges":[]}\n` })
+        // (each chunk of the set: a node naming its part; the route → chunk edges are implied, a slice holds its set)
+        routes.set(r.route, {
+          set,
+          text: (p) => `${JSON.stringify(head).slice(0, -1)},"nodes":[${[`{"id":${JSON.stringify(r.route)},"kind":"route"}`, ...set.map((c) => `{"id":${JSON.stringify('chunk:' + c)},"kind":"chunk"${p.has(c) ? `,"file":${JSON.stringify(p.get(c))}` : ''}}`)].join(',')}],"edges":[]}\n`,
+        })
       }
       return { routes, parts }
     },
   }
 }
 
-/** a route's slice file under dist/: `graph/routes/<path>.json` (`/` → index, `/users/:id` → users/_id) */
+/**
+ * A route's slice file under dist/, before its content hash (`hashedName`):
+ * `graph/routes/<path>.json` (`/` → index, `/users/:id` → users/_id)
+ */
 export function sliceFile(/** @type {string} */ path) {
   const p = path === '/' ? 'index' : path === '*' ? '_404' : path.replace(/^\//, '').replace(/\*\*?/g, '_all').replace(/:/g, '_').replace(/[^\w/.-]+/g, '_')
   return `graph/routes/${p}.json`
 }
 
-/** a chunk's part of the slices: `graph/chunks/<chunk name>.json` */
+/** a chunk's part of the slices, before its content hash (`hashedName`): `graph/chunks/<chunk name>.json` */
 export const partFile = (/** @type {string} */ chunk) => `graph/chunks/${chunk}.json`
+
+/** the slices' index under dist/: each route's slice file (the one unhashed name, as index.html is for the JS chunks) */
+export const INDEX_FILE = 'graph/index.json'
+
+/**
+ * A slice or part file named by its content, as the JavaScript chunks are: `graph/chunks/cart.json`
+ * → `graph/chunks/cart-<8 characters of its sha256, base64url>.json`. Also its sha256 (proof.json's
+ * form), from the same hash.
+ * @param {string} file @param {string | Uint8Array} data
+ */
+export function hashedName(file, data) {
+  const h = createHash('sha256').update(data).digest()
+  return { file: file.replace(/\.json$/, `-${h.toString('base64url').slice(0, 8)}.json`), sha: 'sha256-' + h.toString('base64') }
+}
+
+/**
+ * The slices' index (graph/index.json, schema `graph`, `slice: "index"`): a node per route with its
+ * path and its slice's file. A runtime consumer starts here, then loads a route's slice and only
+ * the parts it needs.
+ * @param {{ route: string, path: string, file: string }[]} entries @param {string | null} [name]
+ */
+export function sliceIndex(entries, name = null) {
+  const head = { $schema: SCHEMA, version: 1, ...(name ? { name } : {}), slice: 'index' }
+  return `${JSON.stringify(head).slice(0, -1)},"nodes":[${entries.map((e) => JSON.stringify({ id: e.route, kind: 'route', path: e.path, file: e.file })).join(',\n')}],"edges":[]}\n`
+}
 
 /** gzip size of a text */
 export const gzipSize = (/** @type {string} */ t) => gzipSync(t).length

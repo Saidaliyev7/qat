@@ -16,12 +16,13 @@ import { closeSync, existsSync, mkdirSync, rmSync, openSync, readFileSync, readS
 import { writeFile } from 'node:fs/promises'
 import { deserialize, serialize } from 'node:v8'
 import { Worker } from 'node:worker_threads'
-import { dirname, join } from 'node:path'
-import { graphBuilder, graphPath, partFile, sliceFile } from '../program-graph.js'
+import { dirname, join, posix } from 'node:path'
+import { moduleCandidates } from '@qat/compiler'
+import { INDEX_FILE, graphBuilder, graphPath, hashedName, partFile, sliceFile, sliceIndex } from '../program-graph.js'
 
 const md5 = (/** @type {string} */ t) => createHash('md5').update(t).digest('base64url')
 /** raised when what graph.bin holds changes */
-const FORMAT = 5
+const FORMAT = 6
 
 /**
  * A compile result's program graph as JSON text: the cache's (a cached result holds the text; a
@@ -51,7 +52,8 @@ export function routeChunks(chunks, tables, root) {
   /** @type {Map<string, string>} */ const names = new Map()
   /** @type {Map<string, number>} */ const used = new Map()
   for (const c of [...chunks].sort((a, b) => (a.fileName < b.fileName ? -1 : 1))) {
-    const base = c.name ?? c.fileName.replace(/(-[\w-]{8})?\.js$/, '')
+    // (the file's name without its hash: the import map's key and report.json's name, so a tool joins them by name)
+    const base = c.fileName.replace(/(-[\w-]{8})?\.js$/, '')
     const n = used.get(base) ?? 0
     used.set(base, n + 1)
     names.set(c.fileName, n ? `${base}~${n + 1}` : base)
@@ -99,7 +101,7 @@ export function routeChunks(chunks, tables, root) {
       }
     }
     return {
-      chunks: chunks.map((c) => ({ name: nameOf(c.fileName), imports: c.imports.filter((i) => byFile.has(i)).map(nameOf).sort(), modules: c.moduleIds.map((m) => graphPath(root, m.split('?')[0])).filter((m) => m !== null).sort() })).sort((a, b) => (a.name < b.name ? -1 : 1)),
+      chunks: chunks.map((c) => ({ name: nameOf(c.fileName), ...(c.page ? { entry: /** @type {const} */ (true) } : {}), imports: c.imports.filter((i) => byFile.has(i)).map(nameOf).sort(), modules: c.moduleIds.map((m) => graphPath(root, m.split('?')[0])).filter((m) => m !== null).sort() })).sort((a, b) => (a.name < b.name ? -1 : 1)),
       routes,
     }
   }
@@ -135,6 +137,23 @@ function decode(e) {
 }
 
 /**
+ * The chunks and routes as graph-files.bin keeps them: each route's own chunks and set as one
+ * string of indices into the chunk list (a thousand routes' sets of a hundred names would be
+ * strings by the hundred thousand).
+ * @param {import('../program-graph.js').Chunks} c
+ */
+function encodeChunks(c) {
+  const index = new Map(c.chunks.map((x, i) => [x.name, i]))
+  const ids = (/** @type {string[]} */ names) => names.map((n) => index.get(n) ?? -1).join(',')
+  return { chunks: c.chunks, routes: c.routes.map((r) => /** @type {[string, string, string, string | null]} */ ([r.route, r.path, ids(r.own), r.set ? ids(r.set) : null])) }
+}
+/** @param {ReturnType<typeof encodeChunks>} e @returns {import('../program-graph.js').Chunks} */
+function decodeChunks(e) {
+  const names = (/** @type {string} */ s) => (s ? s.split(',').map((i) => e.chunks[Number(i)]?.name).filter((n) => n !== undefined) : [])
+  return { chunks: e.chunks, routes: e.routes.map(([route, path, own, set]) => ({ route, path, own: names(own), ...(set !== null ? { set: names(set) } : {}) })) }
+}
+
+/**
  * The graph's worker, started before the build when the build will need it (a clean build: no
  * graph.bin to say what is unchanged), so that loading it costs the build nothing. An incremental
  * build starts it when it has something to do (after the build: it loads while compress goes on).
@@ -146,6 +165,46 @@ export function earlyGraphWorker(cacheDir, useCache) {
   const w = new Worker(new URL('./graph-worker.js', import.meta.url))
   w.unref()
   return w
+}
+
+/**
+ * The graphs an incremental build sends the worker (D198's remedy: not all of them): the ones this
+ * build made, and what they import and re-export, followed through re-exports — what a file whose
+ * segment is made reads of other files (their exports and declarations). Resolved here by the
+ * app's own paths (relative and `/`-rooted; a `#` alias is left to the worker, which asks for what
+ * it still lacks). An unchanged file's graph is otherwise never needed: its segment is read back
+ * from the last graph.json, and a part from its segments' texts.
+ * @param {[string, { text: () => string, fresh?: boolean }, string | undefined][]} mods [path from the app, its graph, its key]
+ * @param {Map<string, string>} last each file's key in the last graph build (graph.bin)
+ * @returns {Set<string>}
+ */
+export function wanted(mods, last) {
+  const byRel = new Map(mods.map(([rel, m]) => [rel, m]))
+  /** @type {Set<string>} */ const out = new Set()
+  /** @type {[string, boolean][]} [file, follow its imports (else only its re-exports)] */ const queue = []
+  for (const [rel, m, key] of mods) if (m.fresh !== false || !key || last.get(rel) !== key) out.add(rel), queue.push([rel, true])
+  const resolve = (/** @type {string} */ from, /** @type {string} */ spec) => {
+    const clean = spec.split('?')[0]
+    const base = clean.startsWith('.') ? posix.normalize(posix.join(posix.dirname(from), clean)) : clean.startsWith('/') ? posix.normalize(clean.slice(1)) : null
+    if (base === null || base.startsWith('..')) return null
+    for (const c of moduleCandidates(base)) if (byRel.has(c)) return c
+    return null
+  }
+  // (a thousand routes' table makes every page wanted: its edit is the one that needs them all)
+  for (let i = 0; i < queue.length; i++) {
+    const [rel, imports] = queue[i]
+    /** @type {any} */ let g
+    try {
+      g = JSON.parse(/** @type {any} */ (byRel.get(rel)).text())
+    } catch {
+      continue
+    }
+    for (const s of [...(imports ? (g?.imports ?? []) : []), ...(g?.reexports ?? [])]) {
+      const t = resolve(rel, s.spec)
+      if (t && !out.has(t)) out.add(t), queue.push([t, false])
+    }
+  }
+  return out
 }
 
 /**
@@ -181,9 +240,14 @@ export function graphJob(o) {
   const fingerprint = mods.every((m) => m[2]) ? md5(JSON.stringify([FORMAT, mods.map((m) => m[0] + '\0' + m[2]), chunksKey, o.name ?? null, o.remotes ?? [], o.exposes ?? null])) : null
   const headFile = join(o.cacheDir, 'graph.bin')
   const graphFile = join(o.outDir, 'graph.json')
-  if (o.useCache && fingerprint)
+  /** @type {any} the last build's graph.bin */ let head = null
+  if (o.useCache)
     try {
-      const head = deserialize(readFileSync(headFile))
+      head = deserialize(readFileSync(headFile))
+      if (head?.format !== FORMAT) head = null
+    } catch {}
+  if (head && fingerprint)
+    try {
       const st = statSync(graphFile, { throwIfNoEntry: false })
       if (head?.format === FORMAT && st && st.size === head.graph?.size && st.mtimeMs === head.graph?.mtime && head.fingerprint === fingerprint) {
         const rest = deserialize(readFileSync(join(o.cacheDir, 'graph-digests.bin')))
@@ -214,15 +278,16 @@ export function graphJob(o) {
         }
       }
     } catch {}
+  // (with a last build to read back from, only the graphs the worker will read; else all of them)
+  const send = head ? wanted(mods.map(([rel, file, key]) => [rel, /** @type {any} */ (o.modules.get(file)), key]), new Map((head.keys ?? '').split('\n').map((/** @type {string} */ l) => /** @type {[string, string]} */ (l.split('\t'))))) : null
   /** @type {GraphJob} */ const job = {
     root: o.root,
     outDir: o.outDir,
     cacheDir: o.cacheDir,
     useCache: o.useCache,
     fingerprint,
-    // (every graph's text: what the worker needs is known only from the last build's records, and a
-    // question to this thread waits for it to be idle — sending them all costs less)
-    modules: mods.map(([rel, file, key]) => [rel, key ?? null, /** @type {any} */ (o.modules.get(file)).text()]),
+    // (only the graphs the worker will read: see `wanted`)
+    modules: mods.map(([rel, file, key]) => [rel, key ?? null, !send || send.has(rel) ? /** @type {any} */ (o.modules.get(file)).text() : null]),
     chunks: o.chunks,
     tables: o.tables,
     exposes: o.exposes ?? null,
@@ -321,6 +386,20 @@ export async function runGraphJob(job, need = /** @type {((rels: string[]) => Pr
     frags.set(rel, load)
     b.set(rel, load, key ?? undefined)
   }
+  // (the graphs it will need and was not given, asked for at once: every one without a last build
+  // to read back from; else those whose key changed, and what the files to be made resolved into
+  // last time — a file to be made reads its dependencies' declarations)
+  if (need) {
+    /** @type {Set<string>} */ const wanted = new Set()
+    for (const [rel, key, text] of job.modules) {
+      const rec = previous?.files[rel]
+      // (a file of the last build's content: read back, unless an interface it read changed)
+      if (rec && rec.key === key) continue
+      if (text === null) wanted.add(rel)
+      for (const [d] of rec?.deps ?? []) if (!texts.has(d) && frags.has(d)) wanted.add(d)
+    }
+    if (wanted.size) for (const [rel, t] of await need([...wanted])) texts.set(rel, t)
+  }
   /** `fn()`, asking for the graphs it lacks until it has them */
   const attempt = async (/** @type {() => any} */ fn) => {
     for (;;) {
@@ -338,7 +417,7 @@ export async function runGraphJob(job, need = /** @type {((rels: string[]) => Pr
   const rc = job.chunks ? routeChunks(job.chunks, tables, job.root) : null
   // the chunks: the last build's when they are the same (each route's slice is then the same too)
   const same = !!last && !!rc && last.chunksKey === rc.key
-  /** @type {import('../program-graph.js').Chunks} */ const cv = same ? last.chunks : rc ? rc.value() : { chunks: [], routes: [] }
+  /** @type {import('../program-graph.js').Chunks} */ const cv = same ? decodeChunks(last.chunks) : rc ? rc.value() : { chunks: [], routes: [] }
   b.setChunks(cv)
 
   /** @type {[string, string][]} every graph file with its digest */ const files = []
@@ -346,14 +425,14 @@ export async function runGraphJob(job, need = /** @type {((rels: string[]) => Pr
   /** @type {Promise<unknown>[]} writes, in parallel on the thread pool */ const pending = []
   /** @type {Set<string>} */ const dirs = new Set()
   let written = 0
-  const write = (/** @type {string} */ file, /** @type {string} */ text, /** @type {Map<string, string> | null} */ into = null) => {
+  const write = (/** @type {string} */ file, /** @type {string} */ text, /** @type {Map<string, string> | null} */ into = null, /** @type {string | null} */ sha = null) => {
     const abs = join(job.outDir, file)
     const dir = dirname(abs)
     if (!dirs.has(dir)) mkdirSync(dir, { recursive: true }), dirs.add(dir)
     const data = Buffer.from(text)
     pending.push(writeFile(abs, data))
     written++
-    const d = 'sha256-' + createHash('sha256').update(data).digest('base64')
+    const d = sha ?? 'sha256-' + createHash('sha256').update(data).digest('base64')
     files.push([file, d])
     into?.set(file, d)
     return { d, ascii: data.length === text.length }
@@ -362,53 +441,82 @@ export async function runGraphJob(job, need = /** @type {((rels: string[]) => Pr
   /** @type {any} */ let graphMeta = head?.graph ?? null
   if (previous && !(await attempt(() => built.changed()))) files.push(['graph.json', head.graph.sha])
   else {
-    const text = await attempt(() => built.text())
+    // (an ASCII last graph.json: its unchanged segments are copied as bytes; else made as text)
+    /** @type {Buffer | null} */ let data = null
+    if (previous && head.graph?.ascii)
+      try {
+        data = built.bytes(readFileSync(graphFile))
+      } catch {}
+    let ascii = true
+    if (!data) {
+      const text = await attempt(() => built.text())
+      data = Buffer.from(text)
+      ascii = data.length === text.length
+    }
     // (written now, not with the rest: its size and time go into graph.bin)
-    const data = Buffer.from(text)
     mkdirSync(job.outDir, { recursive: true })
     writeFileSync(graphFile, data)
     written++
     const d = 'sha256-' + createHash('sha256').update(data).digest('base64')
     files.push(['graph.json', d])
     const st = statSync(graphFile)
-    graphMeta = { sha: d, size: st.size, mtime: st.mtimeMs, ascii: data.length === text.length }
+    graphMeta = { sha: d, size: st.size, mtime: st.mtimeMs, ascii }
   }
   const state = b.state()
-  // the slices: one part per chunk (shared by every route that holds it), one file per route
+  // the slices (D198): one part per chunk (shared by every route that holds it), one slice per
+  // route naming its parts, and the index naming the slices — the parts and slices named by their
+  // content, as the JS chunks are: an unchanged one keeps its name and is not written again, and
+  // what the last build wrote and this one does not name is removed (below), as assets/ is pruned
   const { routes, parts } = await attempt(() => b.slices())
+  /** @type {Map<string, string>} chunk → its part's file */ const partNames = new Map()
+  /** @type {Record<string, string>} the last build's */ const lastParts = last?.parts ?? {}
+  const keep = (/** @type {string} */ file, /** @type {string} */ sha) => (files.push([file, sha]), digests.set(file, sha))
+  /** written unless the last build wrote these bytes under this name (a content-addressed name with its digest) */
+  const put = (/** @type {string} */ name, /** @type {string} */ text) => {
+    const h = hashedName(name, text)
+    if (lastDigests.get(h.file) === h.sha) keep(h.file, h.sha)
+    else write(h.file, text, digests, h.sha)
+    return h.file
+  }
+  let renamed = !same
   for (const [chunk, s] of parts) {
-    const file = partFile(chunk)
-    const prev = lastDigests.get(file)
-    // (a part whose segments were read back, of the same chunks, is the last build's; one made
-    // again is compared with it)
-    if (prev && !s.made && same) {
-      files.push([file, prev]), digests.set(file, prev)
+    const prevFile = lastParts[chunk]
+    const prev = prevFile ? lastDigests.get(prevFile) : undefined
+    // (a part whose segments were all read back, of the same chunks, is the last build's)
+    if (prevFile && prev && !s.made && same) {
+      keep(prevFile, prev), partNames.set(chunk, prevFile)
       continue
     }
-    const text = await attempt(() => s.text())
-    if (prev && readIf(join(job.outDir, file)) === text) files.push([file, prev]), digests.set(file, prev)
-    else write(file, text, digests)
+    const file = put(partFile(chunk), await attempt(() => s.text()))
+    partNames.set(chunk, file)
+    if (file !== prevFile) renamed = true
   }
   /** @type {Record<string, { file: string }>} */ const slices = {}
-  if (same)
+  // (the same chunks, every part under its last name: each slice and the index are the last build's)
+  if (!renamed && last.routes && lastDigests.has(INDEX_FILE)) {
     for (const [route, file] of Object.entries(/** @type {Record<string, string>} */ (last.routes))) {
-      const sha = /** @type {string} */ (lastDigests.get(file))
-      files.push([file, sha])
-      digests.set(file, sha)
+      keep(file, /** @type {string} */ (lastDigests.get(file)))
       slices[route] = { file }
     }
-  else {
+    keep(INDEX_FILE, /** @type {string} */ (lastDigests.get(INDEX_FILE)))
+  } else {
     /** @type {Set<string>} */ const taken = new Set()
+    /** @type {{ route: string, path: string, file: string }[]} */ const entries = []
     for (const r of cv.routes) {
       const s = routes.get(r.route)
       if (!s) continue
-      let file = sliceFile(r.path)
+      let name = sliceFile(r.path)
       // (two tables with one path: the second gets a number)
-      if (taken.has(file)) file = file.replace(/\.json$/, `.${taken.size}.json`)
-      taken.add(file)
-      write(file, s.text(), digests)
+      if (taken.has(name)) name = name.replace(/\.json$/, `.${taken.size}.json`)
+      taken.add(name)
+      const file = put(name, s.text(partNames))
       slices[r.route] = { file }
+      entries.push({ route: r.route, path: r.path, file })
     }
+    const index = sliceIndex(entries, job.name)
+    const h = hashedName(INDEX_FILE, index)
+    if (lastDigests.get(INDEX_FILE) === h.sha) keep(INDEX_FILE, h.sha)
+    else write(INDEX_FILE, index, digests, h.sha)
   }
   await Promise.all(pending)
   // (what the last build wrote under graph/ and this one did not: gone)
@@ -416,24 +524,15 @@ export async function runGraphJob(job, need = /** @type {((rels: string[]) => Pr
   try {
     mkdirSync(job.cacheDir, { recursive: true })
     const fp = job.fingerprint ?? 'none'
-    writeFileSync(filesFile + '.tmp', serialize({ fingerprint: fp, records: encode(state), chunksKey: rc?.key ?? null, chunks: { chunks: cv.chunks, routes: cv.routes.map(({ route, path, own }) => ({ route, path, own })) }, routes: Object.fromEntries(Object.entries(slices).map(([r, s]) => [r, s.file])) }))
+    writeFileSync(filesFile + '.tmp', serialize({ fingerprint: fp, records: encode(state), chunksKey: rc?.key ?? null, chunks: encodeChunks(cv), parts: Object.fromEntries(partNames), routes: Object.fromEntries(Object.entries(slices).map(([r, s]) => [r, s.file])) }))
     renameSync(filesFile + '.tmp', filesFile)
     const digestsFile = join(job.cacheDir, 'graph-digests.bin')
     writeFileSync(digestsFile + '.tmp', serialize({ fingerprint: fp, counts: built.counts, routes: Object.entries(slices).map(([r, s]) => `${r}\t${s.file}`).join('\n'), digests: [...digests].map(([f, d]) => `${f}\t${d}`).join('\n') }))
     renameSync(digestsFile + '.tmp', digestsFile)
-    writeFileSync(headFile + '.tmp', serialize({ format: FORMAT, fingerprint: fp, graph: graphMeta }))
+    writeFileSync(headFile + '.tmp', serialize({ format: FORMAT, fingerprint: fp, graph: graphMeta, keys: job.modules.map(([rel, key]) => `${rel}\t${key ?? ''}`).join('\n') }))
     renameSync(headFile + '.tmp', headFile)
   } catch {}
   return { files: files.map(([f, d]) => `${f}\t${d}`).join('\n'), result: { counts: built.counts, slices, written, ms: performance.now() - t0 } }
-}
-
-/** a file's text, or null */
-function readIf(/** @type {string} */ f) {
-  try {
-    return readFileSync(f, 'utf8')
-  } catch {
-    return null
-  }
 }
 
 /** `n` bytes of a file from `at` (an ASCII file: bytes are characters) */

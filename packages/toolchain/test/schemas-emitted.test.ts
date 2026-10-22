@@ -36,9 +36,9 @@ const QAT: [RegExp, string][] = [
   [/^i18n\.json$/, 'i18n'],
   [/^assets\/i18n\/[\w-]+\.[\w-]+-[\w-]{8}\.json$/, 'messages'],
   [/^static\.json$/, 'static'],
-  // the program graph (additions §6.3): the full graph and the slices (routes and chunk parts)
+  // the program graph (additions §6.3): the full graph, the slices' index and the slices (routes and chunk parts)
   [/^graph\.json$/, 'graph'],
-  [/^graph\/(routes|chunks)\/.+\.json$/, 'graph'],
+  [/^graph\/(index\.json|(routes|chunks)\/.+\.json)$/, 'graph'],
 ]
 /** an audience build's files: dist/<name>/… is a whole build, plus its audience.json */
 const AUDIENCE: [RegExp, string] = [/^audience\.json$/, 'audience']

@@ -9,6 +9,7 @@
 //   - Windows: ids are made of `/` paths (path.win32 gives the same ids);
 //   - slices: each route's ≤ 2 kB gzip, on examples/shop and the scale app.
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import * as nodePath from 'node:path'
 import { join } from 'node:path'
@@ -18,6 +19,7 @@ import { diff, merge, readGraph } from '@qat/graph'
 import { validate } from '@qat/schemas'
 import { compile, compileRoutes, moduleGraph } from '@qat/compiler'
 import { buildGraph, devGraph, graphBuilder, graphPath } from '../src/program-graph.js'
+import { wanted } from '../src/bundle/program.js'
 import { createTransformer } from '../src/transform.js'
 import { loadEnv } from '../src/env.js'
 
@@ -250,7 +252,25 @@ describe('compress: dist/graph.json and the route slices', () => {
     for (const s of slices) {
       expect(validate(s.json)).toEqual([])
       expect(s.gzip).toBeLessThanOrEqual(2000)
-      for (const n of s.json.nodes.filter((n: any) => n.kind === 'chunk')) expect(existsSync(join(shop, 'dist/graph/chunks', n.id.slice(6) + '.json'))).toBe(true)
+      // (each chunk names its part by its hashed file, and the file holds that chunk)
+      for (const n of s.json.nodes.filter((n: any) => n.kind === 'chunk')) {
+        expect(n.file).toMatch(new RegExp(`^graph/chunks/${n.id.slice(6).replace(/[~.]/g, '\\$&')}-[\\w-]{8}\\.json$`))
+        expect(JSON.parse(readFileSync(join(shop, 'dist', n.file), 'utf8')).slice).toBe(n.id)
+      }
+    }
+    // (the index: every route's slice by its hashed name; the one unhashed file)
+    const index = JSON.parse(readFileSync(join(shop, 'dist/graph/index.json'), 'utf8'))
+    expect(validate(index)).toEqual([])
+    expect(index.slice).toBe('index')
+    expect(index.nodes.map((n: any) => n.id).sort()).toEqual([...routes].sort())
+    for (const n of index.nodes) {
+      expect(n.file).toMatch(/^graph\/routes\/.+-[\w-]{8}\.json$/)
+      expect(JSON.parse(readFileSync(join(shop, 'dist', n.file), 'utf8')).slice).toBe(n.id)
+    }
+    // (a part's and a slice's name is its content's hash)
+    for (const f of [...readdirSync(join(shop, 'dist/graph/chunks')).map((c) => 'graph/chunks/' + c), ...index.nodes.map((n: any) => n.file)]) {
+      const text = readFileSync(join(shop, 'dist', f))
+      expect(f.endsWith('-' + createHash('sha256').update(text).digest('base64url').slice(0, 8) + '.json')).toBe(true)
     }
     // (every chunk's part, and the route → chunk and chunk → chunk edges in graph.json)
     expect(g.edges.some((e: any) => e[1] === 'chunk')).toBe(true)
@@ -265,11 +285,41 @@ describe('compress: dist/graph.json and the route slices', () => {
     writeFileSync(f, text.replace('<h1>Checkout</h1>', '<h1>Checkout</h1>\n      <p class="hint">{f.submitting}</p>'))
     try {
       qat(['compress', shop])
-      const snap = (d: string) => Object.fromEntries([join(d, 'graph.json'), ...sizes(d).map((s) => s.file), ...readdirSync(join(d, 'graph/chunks')).map((c) => join(d, 'graph/chunks', c))].map((p) => [p.slice(d.length), readFileSync(p, 'utf8')]))
+      const snap = (d: string) => Object.fromEntries([join(d, 'graph.json'), join(d, 'graph/index.json'), ...sizes(d).map((s) => s.file), ...readdirSync(join(d, 'graph/chunks')).map((c) => join(d, 'graph/chunks', c))].map((p) => [p.slice(d.length), readFileSync(p, 'utf8')]))
       const incremental = snap(join(shop, 'dist'))
       expect(incremental['/graph.json']).toMatch(/Checkout\.<p>/)
       qat(['compress', shop, '--no-cache', '--out', 'dist-clean'])
       expect(snap(join(shop, 'dist-clean'))).toEqual(incremental)
+    } finally {
+      writeFileSync(f, text)
+    }
+  })
+  it('parts and slices follow the JS chunks: an edit renames the parts it changes and the slices naming them; the old files are pruned', () => {
+    qat(['compress', shop])
+    const list = (d: string) => readdirSync(join(shop, 'dist/graph', d)).sort()
+    const before = { chunks: list('chunks'), index: JSON.parse(readFileSync(join(shop, 'dist/graph/index.json'), 'utf8')) }
+    const sliceOf = (index: any, path: string) => index.nodes.find((n: any) => n.path === path).file
+    const f = join(shop, 'src/pages/checkout.qx')
+    const text = readFileSync(f, 'utf8')
+    writeFileSync(f, text.replace('<h1>Checkout</h1>', '<h1>Checkout</h1>\n      <p class="hint">{f.submitting}</p>'))
+    try {
+      qat(['compress', shop])
+      const after = { chunks: list('chunks'), index: JSON.parse(readFileSync(join(shop, 'dist/graph/index.json'), 'utf8')) }
+      const gone = before.chunks.filter((c) => !after.chunks.includes(c))
+      const added = after.chunks.filter((c) => !before.chunks.includes(c))
+      // (one part renamed: the checkout chunk's; every other keeps its name and its bytes)
+      expect(gone).toHaveLength(1)
+      expect(added).toHaveLength(1)
+      expect(added[0].replace(/-[\w-]{8}\.json$/, '')).toBe(gone[0].replace(/-[\w-]{8}\.json$/, ''))
+      // (the checkout slice names the new part; a route without that chunk keeps its slice)
+      expect(sliceOf(after.index, '/checkout')).not.toBe(sliceOf(before.index, '/checkout'))
+      expect(readFileSync(join(shop, 'dist', sliceOf(after.index, '/checkout')), 'utf8')).toContain('graph/chunks/' + added[0])
+      expect(sliceOf(after.index, '/')).toBe(sliceOf(before.index, '/'))
+      // (what the last build wrote and this one does not name is gone, as in assets/; proof.json agrees)
+      expect(existsSync(join(shop, 'dist', sliceOf(before.index, '/checkout')))).toBe(false)
+      const routesNow = readdirSync(join(shop, 'dist/graph/routes'), { recursive: true }).filter((x) => String(x).endsWith('.json')).length
+      expect(routesNow).toBe(after.index.nodes.length)
+      expect(qat(['verify', join(shop, 'dist/proof.json')])).toMatch(/valid/)
     } finally {
       writeFileSync(f, text)
     }
@@ -288,6 +338,27 @@ describe('compress: dist/graph.json and the route slices', () => {
     const route = JSON.parse(qat(['graph', shop, '--route', '/checkout', '--json']))
     expect(route.nodes[0].id).toBe('src/routes.js#/checkout')
     expect(qat(['graph', shop])).toMatch(/\d+ nodes, \d+ edges/)
+  })
+})
+
+describe('the worker gets only the graphs it reads (D198)', () => {
+  const g = (imports: string[], reexports: string[] = []) => JSON.stringify({ nodes: [], edges: [], exports: {}, imports: imports.map((spec) => ({ spec })), reexports: reexports.map((spec) => ({ name: '*', spec })) })
+  const mods: [string, { text: () => string; fresh?: boolean }, string][] = [
+    ['src/pages/a.qx', { text: () => g(['../stores/cart.js', '../lib/index.js', 'qat']), fresh: true }, 'k1'],
+    ['src/stores/cart.js', { text: () => g(['./other.js']), fresh: false }, 'k2'],
+    ['src/lib/index.js', { text: () => g([], ['./deep.js']), fresh: false }, 'k3'],
+    ['src/lib/deep.js', { text: () => g(['./never.js']), fresh: false }, 'k4'],
+    ['src/stores/other.js', { text: () => g([]), fresh: false }, 'k5'],
+    ['src/pages/b.qx', { text: () => g([]), fresh: false }, 'k6'],
+  ]
+  const last = new Map(mods.map(([rel, , key]) => [rel, key]))
+  it('the changed files, what they import, and the re-exports those follow; nothing else', () => {
+    expect([...wanted(mods, last)].sort()).toEqual(['src/lib/deep.js', 'src/lib/index.js', 'src/pages/a.qx', 'src/stores/cart.js'])
+  })
+  it('a file of other content than the last graph build read (an undo the compile cache had) counts as changed', () => {
+    const undo = mods.map((m) => (m[0] === 'src/pages/a.qx' ? ([m[0], { ...m[1], fresh: false }, m[2]] as (typeof mods)[number]) : m))
+    expect(wanted(undo, last).size).toBe(0)
+    expect([...wanted(undo, new Map([...last, ['src/pages/b.qx', 'old']]))]).toEqual(['src/pages/b.qx'])
   })
 })
 
