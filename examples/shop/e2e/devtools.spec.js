@@ -206,3 +206,75 @@ test('route loads in the snapshot by route id; restore answers them without a re
   await expect(page.locator('.category')).toHaveText('Kitchen')
   expect(await page.evaluate(() => globalThis.__api.calls)).toEqual([])
 })
+
+// The dev client's registration queue (D216): it holds registrations only while @qat/devtools can
+// still take them over — until the first tick after the page's load — then it stops and drops them.
+/** @qat/devtools' path in the dev import map */
+async function devtoolsPath(page) {
+  const html = await (await page.request.get('/products/1')).text()
+  return new URL(JSON.parse(/<script type="importmap">([\s\S]*?)<\/script>/.exec(html)[1]).imports['@qat/devtools'], 'http://localhost').pathname
+}
+
+test('without @qat/devtools: the registration queue is dropped after load and stays empty over 200 rounds', async ({ page }) => {
+  // (each round waits for two route loads of the shop's in-memory API: about a minute)
+  test.setTimeout(150_000)
+  // (an app without @qat/devtools: its module answered empty, as benchmarks/devtools' `none` does)
+  const path = await devtoolsPath(page)
+  await page.route((u) => u.pathname === path, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: 'export {}\n' }))
+  await page.goto('/products/1')
+  await expect(page.locator('.detail h1')).toHaveText('Kettle')
+  await expect.poll(() => page.evaluate(() => globalThis.__qat_dev_reg)).toBe(false)
+  const sizes = await page.evaluate(async () => {
+    const until = (ok) =>
+      new Promise((resolve, reject) => {
+        const t0 = performance.now()
+        const check = () => (ok() ? resolve() : performance.now() - t0 > 5000 ? reject(new Error('timed out: ' + ok)) : setTimeout(check, 5))
+        check()
+      })
+    const out = []
+    for (let i = 0; i < 200; i++) {
+      // a round: the catalog and the product page mounted again (their state, loads and forms are
+      // told to the dev client), a quantity typed, the product added to the cart
+      document.querySelector('header a[href="/products"]').click()
+      await until(() => location.pathname === '/products' && document.querySelectorAll('.products li a').length === 5)
+      document.querySelector('.products li a[href="/products/1"]').click()
+      await until(() => document.querySelector('.detail h1')?.textContent === 'Kettle' && document.querySelector('input.qty'))
+      const qty = document.querySelector('input.qty')
+      qty.value = String((i % 9) + 1)
+      qty.dispatchEvent(new Event('input', { bubbles: true }))
+      document.querySelector('button.add').click()
+      out.push(Array.isArray(globalThis.__qat_dev_reg) ? globalThis.__qat_dev_reg.length : 0)
+    }
+    return out
+  })
+  expect(sizes).toHaveLength(200)
+  expect(Math.max(...sizes)).toBe(0)
+  expect(await page.evaluate(() => globalThis.__qat_dev_reg)).toBe(false)
+})
+
+test('with @qat/devtools attached after the app has started: nothing queued is lost', async ({ page }) => {
+  // the page with @qat/devtools there first, as qat dev serves it
+  await page.goto('/products/1')
+  await expect(page.locator('.category')).toHaveText('Kitchen')
+  const first = await page.evaluate(() => globalThis.__qat_devtools_api.snapshot())
+  // the same page with @qat/devtools imported after the app's module: the app's registrations wait in the queue
+  await page.route('**/products/1', async (r) => {
+    if (r.request().resourceType() !== 'document') return r.fallback()
+    const res = await r.fetch()
+    // (the drawer after it too: it is the one that finds @qat/devtools)
+    const tag = `<script type="module">import '@qat/devtools'</script>`
+    const drawer = `<script type="module" src="/@qat/devtools/drawer.js"></script>`
+    const html = (await res.text())
+      .replace(tag, '')
+      .replace(drawer, '')
+      .replace('</body>', `<script type="module">globalThis.__queuedBefore = Array.isArray(globalThis.__qat_dev_reg) ? globalThis.__qat_dev_reg.length : -1</script>\n${tag}\n${drawer}\n</body>`)
+    await r.fulfill({ response: res, body: html })
+  })
+  await page.goto('/products/1')
+  await expect(page.locator('.category')).toHaveText('Kitchen')
+  expect(await page.evaluate(() => globalThis.__queuedBefore)).toBeGreaterThan(0)
+  const late = await page.evaluate(() => globalThis.__qat_devtools_api.snapshot())
+  const shape = (s) => ({ signals: Object.keys(s.signals).sort(), instances: s.instances.map((i) => i.component).sort(), loads: s.loads.map((l) => l.key).sort() })
+  expect(shape(late)).toEqual(shape(first))
+  expect(Object.keys(late.signals).length).toBeGreaterThan(0)
+})

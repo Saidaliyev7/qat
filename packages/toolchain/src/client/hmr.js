@@ -23,10 +23,27 @@ G.__qat_dev = true
  * @qat/devtools (Phase 8 §6.3): every state, store, load, form, handler and bound node, named by
  * its graph id, is told to `globalThis.__qat_dev_reg` — queued until @qat/devtools takes it over
  * (`qat dev` loads it before the app when the app has it).
+ *
+ * The queue is kept only while something can still take it over (D216): at most `QUEUE` entries,
+ * until the first tick after the page's load (every module script of the page has run by then, so
+ * @qat/devtools has, if the app has it). Then, with nothing attached, it is dropped and the
+ * registrations stop (`__qat_dev_reg` is `false`); @qat/devtools attached later takes only those
+ * made after it.
  */
+const QUEUE = 10_000
+let closing = false
 const tell = (/** @type {string} */ method, /** @type {any[]} */ ...args) => {
-  const r = (G.__qat_dev_reg ??= [])
-  return Array.isArray(r) ? void r.push([method, ...args]) : r[method](...args)
+  const r = G.__qat_dev_reg
+  if (r && !Array.isArray(r)) return r[method](...args)
+  if (r === false) return
+  if (!r) G.__qat_dev_reg = [[method, ...args]]
+  else if (r.length < QUEUE) r.push([method, ...args])
+  else G.__qat_dev_reg = false
+  if (!closing) {
+    closing = true
+    const close = () => setTimeout(() => Array.isArray(G.__qat_dev_reg) && (G.__qat_dev_reg = false))
+    typeof document === 'undefined' || document.readyState === 'complete' ? close() : addEventListener('load', close, { once: true })
+  }
 }
 /** the dev client's instance as @qat/devtools names it: its graph id and the URL it was created at */
 const instRef = (/** @type {any} */ inst) => inst && { ref: inst, id: graphId(`${inst.rec.file}#${inst.rec.name}`), at: inst.at }
