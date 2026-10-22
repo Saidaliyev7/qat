@@ -1,0 +1,62 @@
+# Where @qat/devtools' per-event cost goes (D216 follow-up), 2026-10-22
+#
+# Method: @qat/devtools built once per variant with ONE subsystem switched off (a temporary edit
+# of src/index.ts in a throwaway harness, the source restored after; no switch ships), each variant
+# served in place of the package's dist through request interception, against `qat dev` on the
+# page. Each run: a fresh context, 50 warm-up rounds, then 200 rounds of run.mjs's loop; the page
+# is cross-origin isolated (COOP/COEP added to the document), so performance.now() has 5 µs
+# resolution, not run.mjs's 0.1 ms. Per-event mean of the synchronous dispatch, median of 7 (5 for
+# heavy600) interleaved runs. `none`: @qat/devtools answered with an empty module.
+# Load: 3.07 2.96 2.76 before, 2.57 2.65 2.66 after (heavy); 2.09 2.56 2.62 after (heavy600, shop).
+#
+# Variants:
+#   full              the fixed package (lazy, cached selector; one-timer ctx clearing)
+#   no-append         log() returns before building and appending the entry (JSON size, ring, listeners)
+#   no-base-snapshot  no start-state snapshot() every half log (D206)
+#   no-summary        the entry's value summary not computed
+#   no-touch          the per-field effect does not deep-read the value
+#   no-selector       the event target's selector not computed
+#   no-await-attr     hot.k()/hot.w() answer nothing (D210)
+#   no-log-at-all     no capture listeners: no event is attributed, nothing is logged
+#   (resource tracking, QX-RESOURCE-GROWTH, is the --devtools agent's, not @qat/devtools': it is
+#   not in these runs; run.mjs's `closed` vs `package` is its cost)
+
+heavy /p0 (300 components, ~7,400 elements)      µs/event   over none
+  none                                              90.5
+  full                                             218.9      +128.4
+  no-append                                        196.3      +105.8
+  no-base-snapshot                                 218.5      +128.0
+  no-summary                                       226.1      +135.6
+  no-touch                                         220.9      +130.4
+  no-selector                                      113.0       +22.5
+  no-await-attr                                    223.9      +133.4
+  no-log-at-all                                     99.1        +8.6
+
+scaling check: heavy600 /p0 (600 components, ~14,800 elements)
+  none                                              79.5
+  full                                             294.4      +214.9
+  no-selector                                      108.3       +28.8
+  no-append                                        253.7      +174.2
+
+shop /products/1 (77 elements), same run as heavy600
+  none                                              75.5
+  full                                             111.7       +36.2
+  no-selector                                      107.1       +31.6
+  no-append                                         97.9       +22.4
+
+A/B, same harness, the package at HEAD (before) against the fixed one, median of 9:
+  shop    none 61.5   before 101.1 (+64 %)   after 69.2 (+13 %)
+  heavy   none 88.5   before 252.0 (+185 %)  after 219.9 (+148 %)
+
+Reading:
+  - The selector is ~85 % of the cost on the heavy page (+106 of +128 µs), and it scales with the
+    page: +106 µs at 7,400 elements, +186 µs at 14,800. Its floor is the uniqueness check, a query
+    of the whole document (one per event at best: a cached selector is re-checked, a new element
+    is queried once for its own part).
+  - Without it, the rest is flat across page sizes: +22.5 (heavy), +28.8 (heavy600), ~+30 µs (shop),
+    within the noise of each other. The log append (JSON size of each entry, the ring) is the
+    largest remaining part, ~20 µs; snapshot every half log, summary, touch and the await
+    attribution are within noise.
+  - Suspects 1-3 and 5 are not it: the half-log snapshot is amortized (no-base-snapshot = full), the
+    summary is shallow already (two levels, 5 items / 10 keys, raw()), the graph id is a closure
+    constant per field (no per-write lookup), resource counting is not in this package.
