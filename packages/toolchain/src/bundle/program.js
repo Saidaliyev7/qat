@@ -391,24 +391,42 @@ export async function runGraphJob(job, need = /** @type {((rels: string[]) => Pr
   // last time — a file to be made reads its dependencies' declarations)
   if (need) {
     /** @type {Set<string>} */ const ask = new Set()
-    for (const [rel, key, text] of job.modules) {
+    /** @type {string[]} the files whose segments are made */ const made = []
+    const want = (/** @type {string} */ rel) => {
+      if (!texts.has(rel) && frags.has(rel)) ask.add(rel)
+      for (const [d] of previous?.files[rel]?.deps ?? []) if (!texts.has(d) && frags.has(d)) ask.add(d)
+    }
+    for (const [rel, key] of job.modules) {
       const rec = previous?.files[rel]
       // (a file of the last build's content: read back, unless an interface it read changed)
       if (rec && rec.key === key) continue
-      if (text === null) ask.add(rel)
-      for (const [d] of rec?.deps ?? []) if (!texts.has(d) && frags.has(d)) ask.add(d)
+      made.push(rel), want(rel)
     }
     if (ask.size) for (const [rel, t] of await need([...ask])) texts.set(rel, t)
+    // (an interface that changed — a declaration added to a shared component — remakes the
+    // segments that read it: their graphs and their dependencies', asked for at once too)
+    if (previous) {
+      /** @type {Map<string, string[]>} file → the files whose segments read it */ const readers = new Map()
+      for (const [f, rec] of Object.entries(previous.files)) for (const [d] of rec.deps) readers.set(d, [...(readers.get(d) ?? []), f])
+      ask.clear()
+      try {
+        for (const rel of made) if (previous.files[rel] && b.iface(rel) !== previous.files[rel].iface) for (const r of readers.get(rel) ?? []) want(r)
+      } catch (e) {
+        if (e !== MISSING) throw e
+      }
+      if (ask.size) for (const [rel, t] of await need([...ask])) texts.set(rel, t)
+    }
   }
-  /** `fn()`, asking for the graphs it lacks until it has them */
+  /** `fn()`, asking for the graphs it lacks until it has them (after a few rounds, all it lacks at once) */
   const attempt = async (/** @type {() => any} */ fn) => {
-    for (;;) {
+    for (let round = 0; ; round++) {
       missing.clear()
       try {
         return fn()
       } catch (e) {
         if (e !== MISSING || !need) throw e === MISSING ? new Error(`no graph for ${[...missing].join(', ')}`) : e
-        for (const [rel, t] of await need([...missing])) texts.set(rel, t)
+        const rels = round < 3 ? [...missing] : job.modules.map(([rel]) => rel).filter((rel) => !texts.has(rel))
+        for (const [rel, t] of await need(rels)) texts.set(rel, t)
       }
     }
   }

@@ -417,6 +417,10 @@ export function graphBuilder({ root, name = null, remotes = [], exists, previous
       // (a new file can be what a specifier resolved to nothing before)
       if (!old) resolved.clear()
     },
+    /** a file's interface (what other files' segments read of it: a digest) */
+    iface(/** @type {string} */ file) {
+      return ifaceOf(file)
+    },
     /** a file left the app */
     remove(/** @type {string} */ file) {
       if (!files.delete(file)) return
