@@ -2694,3 +2694,39 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - the version-transition contract stays docs-only until Phase 11.
   - **Order:** B6, then the devtools agent's dev-cost measurement, then the quiet-machine
     re-measurement of every gated number, last. Then the final Phase 8 report.
+- **D215 — B6: the Debug page, the shop's `report()` button, a recorded bug.**
+  - **`docs/debug.md`:** explain → snapshot → replay → test on the shop, with two real screenshots
+    (taken by Playwright, WebP, 24–27 KiB), the Windows note (D190) and the `check --json` note
+    (D189). Lighthouse is 100 on `/debug`.
+  - **Images in the docs site:** served from `docs/assets/`, with width and height from the file,
+    lazy-loaded, hashed in builds. The first-load gate (D183) counts images as page content; site
+    code is 38.9 kB of 45 kB.
+  - **The `report()` button** is dev-only (`examples/shop/src/dev/report-button.js`). A plain
+    `compress` contains none of it, and its grep test now also rejects `hot.w(`, `hot.k(`,
+    `hot.lf(`, `hot.rl(` and the devtools globals (D214); the same pattern matches in a
+    `--report` build.
+  - **`examples/shop/bugs/cart-checkout.json`:** a real report recorded by clicking the button
+    (8 steps, `/products/1` → `/done`; the submit's `cart.items = []` is `async` under the submit).
+    It holds nothing sensitive (tested). The tests that use it:
+    - its restore makes no API call;
+    - `qat repro` writes a passing happy-dom test;
+    - `--to-test` writes a passing Playwright test.
+  - **Fixed, found by the file:** `qat repro` compares a signal whose instance is gone by the last
+    value the replay wrote to it.
+- **D216 — The devtools' dev cost** (busy machine, load 2.4–2.7; medians of 7;
+  benchmarks/devtools/results/phase-8.json):
+
+  | page | page load | per event, without → with `@qat/devtools` |
+  |---|---|---|
+  | shop | ≈ 0 % | 0.078 → 0.134–0.158 ms (**+70–100 %**) |
+  | heavy (300 components) | +10–16 % | 0.090 → 0.265–0.278 ms (**~3×**) |
+
+  - **Heap:** +0.1–1 MB on the shop, +2–7 MB on the heavy page.
+  - **Per call:** a wrapped listener is 0.18 → 0.44 µs; an `await` with `hot.w`/`hot.k` costs
+    +0.3 µs; `snapshot()` 0.1 ms; `report()` 0.4–0.7 ms.
+  - **The hot spot:** `selector()` in `@qat/devtools`, called from `begin()` for every user
+    event's target, runs `querySelectorAll` once per ancestor until unique. It is 48 % of the heavy
+    loop's JavaScript.
+  - **Also found:** without `@qat/devtools`, the dev client's registration queue
+    (`__qat_dev_reg`) is never read and grows (1,420 entries after 200 rounds).
+  - **Pending owner:** fix both before the quiet re-measurement.
