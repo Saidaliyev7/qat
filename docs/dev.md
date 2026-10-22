@@ -99,6 +99,50 @@ qat dev --no-hmr
 reloads the page on every change instead (for debugging HMR itself). Federation remotes in dev
 hot-swap inside the shell too: [Developing a remote](federation.md#developing-a-remote).
 
+### Devtools
+
+```sh
+qat dev --devtools
+```
+
+opens the devtools in a drawer at the bottom of every page (Alt+Shift+D toggles it). The same panel
+is a Chrome extension (`packages/devtools-panel`, built to `dist/extension/`, loaded unpacked; it
+works on any `qat dev` page on localhost). It reads the [program graph](graph.md) — loaded when the
+panel opens, never before — and the page's dev hooks:
+
+| Tab | What it shows |
+|---|---|
+| Signals | every named signal (component state, store fields, form fields, load entries), its value, its subscribers and what kind each is (a DOM binding, an effect, a derived value); cold (nothing reads it) and large ones marked; a live graph |
+| Explain | pick an element: the effect that wrote each of its bindings, the signals it reads, the derived chain, the last writer from the action log, the source span. A disabled button bound to a form ends at the failing field: its constraint and `validationMessage` |
+| Resources | per component instance, the listeners, timers, observers and sockets created in `mount` or an `effect` that are still open |
+| Stores | each store's state; the action log; time travel over it; edit a value (a snapshot patch); load a snapshot |
+| Loads | the `load` cache by key: age, pending, stale, subscribers |
+| Federation | the remotes, the versions they share, the import map's scopes, which shell routes import each remote (graph edges) |
+| Routes | each route's chunks and sizes (the production view in dev, `graph.json` and `report.json` after a build) and the budget table |
+
+When a component's unmounts leave more resources open each time — three times in a row — the
+console says so:
+
+```
+QX-RESOURCE-GROWTH /src/pages/leak.qx:3 Leak leaves 6 resources open after its last 3 unmounts (interval 1000 ms, window resize): return a cleanup from mount/effect that removes, clears, disconnects or closes each one
+```
+
+The fix is the cleanup `mount` returns:
+
+```jsx
+export default function Clock() {
+  let now = state(Date.now())
+  mount(() => {
+    const id = setInterval(() => (now = Date.now()), 1000)
+    return () => clearInterval(id)
+  })
+  return <p>{now}</p>
+}
+```
+
+Nothing of the devtools is in a build: `qat compress` writes none of it unless `--devtools` is
+passed (then the drawer, with the build's graph and report; the app's own chunks are unchanged).
+
 ## Env
 
 Variables come from, highest first:

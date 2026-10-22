@@ -7,7 +7,7 @@
 // one registry and one swap mechanism over the one shared runtime. The client connects to its own
 // server and to every remote whose manifest is in dev form (`hmr`); keys of a remote's files are
 // prefixed with its name (B10), so two remotes' `button.qx` never collide.
-import { batch, component, computed, dynamic, effect, getOwner, onCleanup, root, runWithOwner, signal, untrack } from 'qat'
+import { SIG, batch, component, computed, dom, dynamic, effect, getOwner, onCleanup, root, runWithOwner, setRenderer, signal, untrack } from 'qat'
 
 /** the page's globals this client shares with other instances and packages */
 const G = /** @type {any} */ (globalThis)
@@ -85,6 +85,9 @@ const own = {
             inst.dispose = dispose
             // the host's post-processing runs in the instance's owner (pages inject what a layout provides)
             return component((p) => {
+              // (the devtools join resources and DOM writes to the instance through its owner)
+              inst.owner = getOwner()
+              owners.set(inst.owner, inst)
               const r = run(inst, p)
               const nodes = nodesOf(after ? after(r) : r)
               inst.nodes = nodes
@@ -94,7 +97,7 @@ const own = {
           }),
         )
       rec.instances.add(inst)
-      onCleanup(() => (rec.instances.delete(inst), inst.dispose()))
+      onCleanup(() => (rec.instances.delete(inst), inst.dispose(), G.__qat_devtools_agent?.disposed?.(inst)))
       return [inst.start, ...inst.render(), inst.end]
     }
     wrapper.hot = true
@@ -112,14 +115,18 @@ const own = {
     const entry = keep ? old : { tag, value: make(), history: [] }
     if (!keep && inst.prev?.size) inst.reset.push(name)
     inst.states.set(name, entry)
+    if (!keep) G.__qat_devtools_agent?.state?.(inst, name, entry)
     // (`__qat.explain(el)`: the last updates of each signal, kept while the instance lives)
     if (typeof entry.value === 'function' && entry.value.set) {
       let first = true
-      effect(() => {
+      const history = () => {
         const v = entry.value()
         if (!first) entry.history.push({ t: Math.round(performance.now()), value: summary(v) }), entry.history.length > 5 && entry.history.shift()
         first = false
-      })
+      }
+      // (the devtools leave this reader out of subscriber counts: it is the client's, not the app's)
+      history.qatDev = true
+      effect(history)
     }
     return entry.value
   },
@@ -147,6 +154,7 @@ const own = {
         actions: from('actions', (/** @type {any} */ k) => (/** @type {any} */ s, /** @type {any} */ ...a) => live.def.actions?.[k]?.(s, ...a)),
       })
       modules.set(key, { tag: 'store', value, live })
+      G.__qat_devtools_agent?.store?.(key, value)
       return value
     }
     const { value: s, live } = old
@@ -174,6 +182,8 @@ const own = {
     sheet.replaceSync(text)
   },
 }
+/** each instance's component owner → the instance (the devtools: an owner's nearest instance) */
+const owners = new WeakMap()
 /** the page's one client (this instance, or the one loaded first) */
 /** @type {any} */ export const hot = primary ? primary.hot : own
 const modules = new Map()
@@ -490,7 +500,15 @@ function connect(/** @type {string} */ url) {
 }
 
 if (!primary) {
-  G.__qat_hmr_client = { hot, overlay, HMR, connect }
+  G.__qat_hmr_client = {
+    hot,
+    overlay,
+    HMR,
+    connect,
+    // (what the devtools read, `qat dev --devtools` or the extension: dev only, never in a build)
+    dev: { instances, owners, modules, graphId, summary, qat: { SIG, computed, dom, getOwner, onCleanup, root, runWithOwner, setRenderer, signal, untrack } },
+  }
+  G.__qat_devtools_agent?.attach?.(G.__qat_hmr_client)
   // this server, then every remote served by `qat dev` (federate() ran before the app's modules)
   connect(`${new URL(import.meta.url).protocol === 'https:' ? 'wss' : 'ws'}://${new URL(import.meta.url).host}/__qat/hmr`)
   for (const r of /** @type {any[]} */ (Object.values(G.__qat_federation ?? {}))) if (r.dev && r.hmr) connect(r.hmr)
