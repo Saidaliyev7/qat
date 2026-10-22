@@ -2217,3 +2217,23 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     At 4× CPU the prioritized first pass waits for the route's 300-component module graph to
     arrive and run. That is the hot spot; splitting the header into a lazy chunk would be the
     remedy, not done.
+- **D187 — A load settled when the state is written is a seed (fixes D186's "streams" change).**
+  - **What was wrong:** the server DOM stays reactive until it is serialized, so a load that settles
+    after the pass is already in the HTML. Streaming it made the browser start on `loading` against
+    markup that showed the value, and rebuild the node. Federation SSR caught it.
+  - **Also fixed:** the shell server shares `@qat/resume/delta` with remotes.
+  - **Re-measured** (SSR at scale; results/phase-7b-ssr.json; Chrome, the machine warmer than for
+    D186's run):
+
+    | metric | result | target |
+    |---|---|---|
+    | typical route p95 render | 22.4 ms (island) | < 50 ms ✔ |
+    | largest route, prioritized first pass | 62.5 ms (one pass: 105.6 ms) | < 100 ms ✔ |
+    | first interactive element at 4×, prioritized | 268–282 ms | |
+    | memory per request | ~1.2 MB | |
+
+  - **Missed:** `/big/fixed`'s seed is 200 kB again (target ≤ 50 kB). Its remedy load settles from
+    memory before the state is written, so it is a seed. Data that arrives over the network would
+    stream. Making `stream: 'deferred'` stream even a settled load needs its markup to render the
+    skeleton instead of the value. That is open, with the warning (`QX-RESUME-LARGE-SEED`) still
+    printed for the route.
