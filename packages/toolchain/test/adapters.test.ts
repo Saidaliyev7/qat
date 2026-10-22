@@ -285,7 +285,7 @@ describe('the edge adapter', () => {
     const lines: string[] = []
     const s: any = await preview({ root, port: 0, target: 'edge', log: (l: string) => lines.push(l) })
     try {
-      expect(s.note).toBeNull()
+      expect(s.notes).toEqual([])
       expect(lines).toEqual([expect.stringMatching(/\(edge build\) on http/)])
       expect(await (await fetch(s.url + '/now')).text()).toContain('<h1>Now</h1>')
       const main = readdirSync(join(dist, 'assets')).find((f) => /^main-.*\.js$/.test(f))!
@@ -297,7 +297,7 @@ describe('the edge adapter', () => {
   })
 })
 
-describe('qat preview --target edge: QX-EDGE-NO-ALS (the edge build has no AsyncLocalStorage)', () => {
+describe('qat preview --target edge: QX-EDGE-NO-ALS (the edge build has no AsyncLocalStorage), QX-EDGE-NO-EVAL', () => {
   it('reads the pages’ modes and the remote(…, { ssr }) mounts from the route table', async () => {
     const { tableFacts } = await import('../src/adapters/edge-limits.js')
     const facts = tableFacts(`import { guard, layout, page, router } from '@qat/router'
@@ -343,15 +343,87 @@ export default function Apply() {
     const lines: string[] = []
     const s: any = await preview({ root, port: 0, target: 'edge', log: (l: string) => lines.push(l) })
     try {
-      expect(s.note).toMatchObject({ code: 'QX-EDGE-NO-ALS', severity: 'info', routes: [{ path: '/apply', feature: 'form' }] })
+      expect(s.notes).toMatchObject([{ code: 'QX-EDGE-NO-ALS', severity: 'info', routes: [{ path: '/apply', feature: 'form' }] }])
       expect(lines[0]).toMatch(/^\[qat\] QX-EDGE-NO-ALS \(info\) the edge build has no AsyncLocalStorage/)
       expect(lines[0]).toContain('/apply (a form: rendered in the browser; a POST without JavaScript is not answered)')
       expect(lines[0]).not.toContain('/apply-later')
+      expect(lines[0]).toContain('deploy with the edge-cloudflare adapter (nodejs_compat) or the node adapter')
       const page = await (await fetch(s.url + '/apply')).text()
       expect(page).toContain('<form')
       expect(page).not.toContain('qat-form=')
     } finally {
       await s.close()
     }
+  })
+
+  it("names the ssr: 'import' mounts on both targets (QX-EDGE-NO-EVAL), never 'fragment' ones; forms only on edge", async () => {
+    const { edgeLimits } = await import('../src/adapters/edge-limits.js')
+    const shell = join(base, 'deploy-edge-limits')
+    rmSync(shell, { recursive: true, force: true })
+    mkdirSync(join(shell, 'src'), { recursive: true })
+    writeFileSync(
+      join(shell, 'src/routes.js'),
+      `import { layout, page, router } from '@qat/router'
+import { remote } from '@qat/federate'
+export default router({ '/': layout('./l.qx', { '/pay/**': remote('payments', './routes', { ssr: 'import' }), '/account/**': remote('account', './routes', { ssr: 'fragment' }) }) })`,
+    )
+    for (const target of ['edge', 'edge-cloudflare']) {
+      const notes = edgeLimits(shell, join(shell, 'dist'), target)
+      expect(notes.map((n) => n.code)).toEqual(['QX-EDGE-NO-EVAL'])
+      expect(notes[0].routes).toEqual([{ path: '/pay/**', feature: 'federation', remote: 'payments', ssr: 'import' }])
+      expect(notes[0].message).toContain(`ssr: 'import' cannot run a remote's server entry on ${target}`)
+      expect(notes[0].message).toContain("Use ssr: 'fragment'")
+    }
+    // (the forms app: its form is answered by the edge-cloudflare build)
+    expect(edgeLimits(root, join(root, 'dist'), 'edge-cloudflare')).toEqual([])
+  })
+})
+
+describe('the edge-cloudflare adapter: the edge build plus progressive forms (node:async_hooks, nodejs_compat)', () => {
+  let root: string
+  let dist: string
+  let r: Awaited<ReturnType<typeof compress>>
+  beforeAll(async () => {
+    root = app('edge-cloudflare')
+    writeFileSync(
+      join(root, 'src/pages/apply.qx'),
+      `import { form } from '@qat/form'
+import { navigate } from '@qat/router'
+export default function Apply() {
+  let f = form({ name: { required: true, minLength: 2 } })
+  return <main><form on:submit={f.submit(() => navigate('/now'))}><label>Name <input ref={f.field('name')} /></label><button>Send</button></form></main>
+}
+`,
+    )
+    writeFileSync(join(root, 'src/routes.js'), readFileSync(join(root, 'src/routes.js'), 'utf8').replace("  '/app':", "  '/apply': page('./pages/apply.qx', { mode: 'server' }),\n  '/app':"))
+    const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ ...pkg, dependencies: { '@qat/form': 'workspace:*' } }, null, 2))
+    dist = join(root, 'dist')
+    r = await build(root, {})
+  }, 60_000)
+
+  it('writes the same two files; their one Node import is node:async_hooks, and the build names the flag', () => {
+    expect(r.deploy).toMatchObject({ adapter: 'edge-cloudflare', edge: { compatibilityFlags: ['nodejs_compat'] } })
+    for (const f of ['_worker.js', 'server/fetch.mjs']) {
+      const code = readFileSync(join(dist, f), 'utf8')
+      expect([...code.matchAll(/\bfrom\s*["'](node:[\w/]+)["']|\bimport\(\s*["'](node:[\w/]+)["']/g)].map((m) => m[1] ?? m[2]), f).toEqual(['node:async_hooks'])
+      expect(code, f).not.toMatch(/\brequire\(|\bfrom\s*["']\.\.?\//)
+    }
+  })
+
+  it('answers a form posted without JavaScript: 422 with the errors, 303 where the handler navigated, 403 cross-site', async () => {
+    const { fetch: edge } = await fresh(join(dist, 'server/fetch.mjs'))
+    const page = await (await edge(new Request('http://edge.test/apply'), {})).text()
+    const action = /<form[^>]*action="([^"]+)"/.exec(page)?.[1]
+    expect(page).toMatch(/<form[^>]*method="post"/)
+    expect(action).toBe('/apply?qat-form=0')
+    const post = (name: string, origin = 'http://edge.test') =>
+      edge(new Request('http://edge.test' + action, { method: 'POST', body: new URLSearchParams({ name }), headers: { 'content-type': 'application/x-www-form-urlencoded', origin } }), {})
+    const bad = await post('A')
+    expect(bad.status).toBe(422)
+    expect(await bad.text()).toContain('aria-invalid="true"')
+    const good = await post('Ada')
+    expect([good.status, good.headers.get('location')]).toEqual([303, 'http://edge.test/now'])
+    expect((await post('Ada', 'https://evil.example')).status).toBe(403)
   })
 })
