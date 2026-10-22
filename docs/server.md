@@ -49,7 +49,9 @@ export default function Product({ id }) {
 - `then: 'user'`: the server renders the shared value, the browser then loads its own.
 - `stream: 'critical'`: the page waits for it. Otherwise (`stream: 'deferred'`, the default, which
   may be written out) the page goes out at once with the loading state, and the value follows
-  (`<script type="qat/data">`), in the order the loads finish.
+  (`<script type="qat/data">`), in the order the loads finish. A load that is already resolved
+  when the page renders (a value in memory, a `Promise.resolve`) is in the markup, so it is seeded,
+  not streamed: only data still pending when the page is written streams.
 
 `resume: ['#search']` makes the listed parts interactive first; the rest resumes in idle slices,
 its interactive elements `aria-busy` meanwhile, with clicks and keys replayed when ready.
@@ -65,7 +67,9 @@ its interactive elements `aria-busy` meanwhile, with clicks and keys replayed wh
 
 The server build warns (`QX-RESUME-LARGE-SEED`, once per path, on stderr) when a page's seeds —
 the route data and loads the browser parses before it resumes — exceed 50 kB, naming the largest.
-Streamed loads are not seeds; send less, stream it, or leave per-user data to the browser.
+Streamed loads are not seeds; send less, stream it, or leave per-user data to the browser. When
+a load is among the largest parts, the warning adds the limit above: a load already resolved at
+render time is seeded, not streamed, even with `stream: 'deferred'`.
 
 ## Navigating between server routes
 
@@ -120,3 +124,26 @@ too), with its resume state. A route with params is rendered per entry of
 `sitemap.xml`: those paths, no guarded route, no `'*'`.
 
 `qat preview` serves each build as its target would. `qat dev` renders every route in the browser.
+
+### Edge
+
+**Edge: client-rendered forms, federation resolved on the client.** Per-request context on the
+server uses `AsyncLocalStorage` (`node:async_hooks`), and the edge build imports no Node API, so
+two server features stay on the node adapter:
+
+- **Progressive forms:** on edge a form is rendered as the browser renders it, with no
+  `method`/`action`/`name` from the server. It works once the page resumes; a POST without
+  JavaScript is not answered.
+- **Federation SSR:** a `remote(…, { ssr })` mount is not rendered on the server. The browser
+  resolves the remote, as for a mount without `ssr`. (`ssr: 'import'` also loads the remote's
+  server module from a string, which Workers do not allow.)
+
+`qat preview --target edge` serves the edge build (`dist/server/fetch.mjs`, with `dist/` as its
+`ASSETS`) and names the routes this affects:
+
+```
+[qat] QX-EDGE-NO-ALS (info) the edge build has no AsyncLocalStorage (node:async_hooks), so this route works as in the browser on edge: /apply (a form: rendered in the browser; a POST without JavaScript is not answered). Where a route must work without JavaScript, deploy with the node adapter (docs/server.md#edge)
+```
+
+Deploy an app whose forms must work without JavaScript (public-sector forms, [form](form.md))
+with the node adapter.

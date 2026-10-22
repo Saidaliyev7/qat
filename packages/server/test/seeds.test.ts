@@ -35,6 +35,12 @@ describe('QX-RESUME-LARGE-SEED', () => {
     expect(w.message).toContain("`stream: 'deferred'`")
     expect(w.message).toContain("`cache: 'user'`")
     expect(w.message).toContain('route data #4 40 kB')
+    expect(w.message).toContain('already resolved at render time is seeded, not streamed')
+  })
+  it('names the sync limit only when a load is among the largest parts', () => {
+    const routeOnly = { r: 'app', l: {}, d: { 1: ['z'.repeat(60_000)] } }
+    expect(seedWarning('/r', JSON.stringify(routeOnly))!.message).not.toContain('already resolved')
+    expect(seedWarning('/l', JSON.stringify({ r: 'app', l: { 0: ['z'.repeat(60_000)] }, d: {} }))!.message).toMatch(/seeded, not streamed, even with `stream: 'deferred'`/)
   })
   it('a small page, a page without state, another content type: nothing', async () => {
     const warnings: any[] = []

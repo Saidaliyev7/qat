@@ -5,7 +5,10 @@
 // --ssr (Phase 7b, SSR at scale): the same app plus what measure-ssr.js needs — a mark at the app's
 // first script, a `.search` input, prioritized copies of a route (`/r/…`, `resume: ['.search']`),
 // and the largest route by data: `/big` (2,000 rows of route data) and `/big/fixed` (the remedy
-// QX-RESUME-LARGE-SEED suggests: 100 rows of route data, the rest a streamed load).
+// QX-RESUME-LARGE-SEED suggests: 100 rows of route data, the rest a `stream: 'deferred'` load whose
+// data is already resolved when the page renders, so it is seeded, not streamed) and `/big/async`
+// (the same rows, the deferred load resolving after a timer: still pending when the page is
+// written, so it streams).
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -172,7 +175,8 @@ ${Array.from({ length: ROUTES }, (_, i) => `    '/p${i}': page('./pages/p${i}.qx
     '/r/p500': page('./pages/p500.qx', { resume: ['.search'], load: () => ({ n: 500 }) }),
     '/big': page('./pages/big.qx', { load: () => rows(0, 2000) }),
     '/big/fixed': page('./pages/big-fixed.qx', { load: () => rows(0, 100) }),
-    '/r/big/fixed': page('./pages/big-fixed.qx', { resume: ['.search'], load: () => rows(0, 100) }),`
+    '/r/big/fixed': page('./pages/big-fixed.qx', { resume: ['.search'], load: () => rows(0, 100) }),
+    '/big/async': page('./pages/big-async.qx', { load: () => rows(0, 100) }),`
       : ''
   }
   }),
@@ -184,6 +188,12 @@ if (SSR) {
   put('src/data.js', `// the largest route's data: deterministic rows (an order table)
 export const rows = (from, to) =>
   Promise.resolve(Array.from({ length: to - from }, (_, k) => ({ id: from + k, name: 'Customer ' + (from + k), email: 'customer' + (from + k) + '@example.org', total: ((from + k) * 7919) % 100000 / 100, status: ['open', 'paid', 'shipped'][(from + k) % 3] })))
+
+// the same rows after a macrotask (as from a database or the network): pending when the page is written
+export const rowsLater = async (from, to) => {
+  await new Promise((resolve) => setTimeout(resolve, 5))
+  return rows(from, to)
+}
 `)
   const table = (src) => `      <table class="orders">
         <tbody>
@@ -218,13 +228,39 @@ ${style}`,
   )
   put(
     'src/pages/big-fixed.qx',
-    `// the same page with the remedy: 100 rows of route data, the rest a streamed load (not a seed)
+    `// the same page with the remedy: 100 rows of route data, the rest a deferred load — but its data is
+// already resolved when the page renders, so it is in the markup and seeded, not streamed (D187)
 import C0 from '../components/c0.qx'
 import { rows } from '../data.js'
 
 export default function BigFixed({ data }: { data: { id: number; name: string; email: string; total: number; status: string }[] }) {
   let query = state('')
   let more = load(() => rows(100, 2000), { stream: 'deferred' })
+  return (
+    <main class="page">
+      <C0 label="header" />
+      <h1>Orders</h1>
+      <input class="search" bind:value={query} placeholder="filter" />
+${table('data')}
+      {if (more.loading)}<p class="more">Loading more orders…</p>{else}
+${table('more.data ?? []')}
+      {/if}
+    </main>
+  )
+}
+
+${style}`,
+  )
+  put(
+    'src/pages/big-async.qx',
+    `// the remedy with data that arrives later: 100 rows of route data, the rest a deferred load that
+// resolves after a timer — pending when the page is written, so it streams (not a seed)
+import C0 from '../components/c0.qx'
+import { rowsLater } from '../data.js'
+
+export default function BigAsync({ data }: { data: { id: number; name: string; email: string; total: number; status: string }[] }) {
+  let query = state('')
+  let more = load(() => rowsLater(100, 2000), { stream: 'deferred' })
   return (
     <main class="page">
       <C0 label="header" />

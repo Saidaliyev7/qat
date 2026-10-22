@@ -1,6 +1,7 @@
 // SSR at scale (Phase 7b): the scale app (`node generate.js --ssr`) rendered on the server, in
 // server and island modes. Results → results/<label>-ssr.json ($schema/version), a table on stdout.
-//   node measure-ssr.js [--label phase-7b] [--runs 3] [--requests 300] [--modes server,island]
+//   node measure-ssr.js [--label phase-7b] [--runs 3] [--requests 300] [--modes server,island] [--only render]
+// --only render: the server render and seeds only (no memory, no Chrome).
 //
 // - server render per route (in process, after warm-up): p50/p95 of request → whole response;
 // - seeds (the qat/state the browser parses before resuming) of the largest routes, and the
@@ -23,6 +24,7 @@ const RUNS = Number(arg('--runs', 3))
 const REQUESTS = Number(arg('--requests', 300))
 const MODES = arg('--modes', 'server,island').split(',')
 const label = arg('--label', 'latest')
+const ONLY = arg('--only', '')
 const q = (a, p) => {
   const s = [...a].sort((x, y) => x - y)
   return s[Math.min(s.length - 1, Math.floor(p * s.length))]
@@ -31,7 +33,7 @@ const r1 = (x) => Math.round(x * 10) / 10
 const median = (a) => q(a, 0.5)
 if (!existsSync(join(app, 'src/pages/big.qx'))) throw new Error('run `node generate.js --ssr` first')
 
-const out = { $schema: 'https://qat.dev/schemas/benchmark-result.v1.json', version: 1, benchmark: 'scale-ssr', label, date: new Date().toISOString().slice(0, 10), node: process.version, modes: {} }
+const out = { $schema: 'https://qat.dev/schemas/benchmark-result.v1.json', version: 1, benchmark: 'scale-ssr', label, ...(ONLY ? { only: ONLY } : {}), date: new Date().toISOString().slice(0, 10), node: process.version, modes: {} }
 
 /** a deterministic spread of the 1,000 routes */
 const routes = Array.from({ length: REQUESTS }, (_, i) => '/p' + ((i * 7919) % 1000))
@@ -64,7 +66,7 @@ for (const mode of MODES) {
     }
     const seed = {}
     const big = {}
-    for (const p of ['/p500', '/r/p500', '/big', '/big/fixed']) {
+    for (const p of ['/p500', '/r/p500', '/big', '/big/fixed', '/big/async']) {
       const t = []
       let html = ''
       for (let i = 0; i < 20; i++) {
@@ -84,6 +86,7 @@ for (const mode of MODES) {
     console.log('seeds (bytes):', JSON.stringify(seed))
     for (const w of warnings) console.log(w)
   }
+  if (ONLY === 'render') continue
 
   // ---------------------------------------------------------------- memory per request (node adapter)
   {
@@ -113,7 +116,7 @@ for (const mode of MODES) {
     const browser = await chromium.launch({ channel: 'chrome' })
     res.resume = {}
     for (const rate of [1, 4]) {
-      for (const p of ['/p500', '/r/p500', '/big', '/big/fixed', '/r/big/fixed']) {
+      for (const p of ['/p500', '/r/p500', '/big', '/big/fixed', '/r/big/fixed', '/big/async']) {
         const runs = []
         for (let i = 0; i < RUNS; i++) {
           const page = await browser.newPage()

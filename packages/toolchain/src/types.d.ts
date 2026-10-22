@@ -110,6 +110,8 @@ export interface PreviewOptions {
   out?: string
   port?: number
   log?: Log
+  /** `--target`: `'edge'` serves the edge adapter's build (dist/server/fetch.mjs) and reports QX-EDGE-NO-ALS; `'node'` / `'static'` (or none): as before */
+  target?: 'node' | 'edge' | 'static'
 }
 
 export interface CssOptions {

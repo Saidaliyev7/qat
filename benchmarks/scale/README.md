@@ -18,4 +18,6 @@ node route-sets.mjs         # after `qat compress app`: sampled routes against t
 
 SSR at scale (Phase 7b): `node generate.js --ssr && node measure-ssr.js --label phase-7b` — server
 render, seeds, resume in Chrome and memory per request in server and island modes →
-`results/phase-7b-ssr.json`; the table is in docs/scale.md.
+`results/phase-7b-ssr.json`; the table is in docs/scale.md. Phase 8 adds `/big/async` (a deferred
+load pending when the page is written) and `--only render` (render and seeds, no memory or
+Chrome); its run is `results/phase-8-ssr.json`.
