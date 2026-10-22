@@ -134,3 +134,28 @@ describe('compileRoutes with a base (qat compress --base)', () => {
     expect(r.code).toContain('"home": () => `${__qat_base}/`')
   })
 })
+
+describe('compileRoutes: dev and recording builds name each route load (@qat/devtools)', () => {
+  const table = `import { router, page, layout } from '@qat/router'
+export default router({
+  '/': page('./pages/home.qx', { load: () => 1 }),
+  '/p': layout('./layouts/p.qx', {
+    '/:id': page('./pages/p.qx', { load: ({ params }) => params.id }),
+  }, { load: () => 'cats' }),
+})
+`
+  it('a page load by its pattern, a layout load as layout:<prefix>', () => {
+    const r = compileRoutes(table, { filename: 'routes.js', record: 'src/routes.js' })
+    expect(r.code).toContain(`{ load: __qat_rec.rl("src/routes.js", "/", () => 1) }`)
+    expect(r.code).toContain(`{ load: __qat_rec.rl("src/routes.js", "/p/:id", ({ params }) => params.id) }`)
+    expect(r.code).toContain(`{ load: __qat_rec.rl("src/routes.js", "layout:/p", () => 'cats') }`)
+    expect(compileRoutes(table, { filename: 'routes.js', dev: true }).code).toContain(`__qat_rec.rl(import.meta.url, "/p/:id", `)
+    // (a plain build: none of it)
+    expect(compileRoutes(table, { filename: 'routes.js' }).code).not.toContain('__qat_rec')
+  })
+  it('inside the resume wrapper, in one edit at each end', () => {
+    const r = compileRoutes(table, { filename: 'routes.js', record: 'src/routes.js', resume: true })
+    expect(r.code).toContain(`load: __qat_load(2, __qat_rec.rl("src/routes.js", "/p/:id", ({ params }) => params.id), 0)`)
+    expect(r.code).toContain(`load: __qat_load(1, __qat_rec.rl("src/routes.js", "layout:/p", () => 'cats'))`)
+  })
+})

@@ -144,6 +144,8 @@ export function compileRoutes(
   const remotes: RemoteMount[] = []
   const lazies: Node[] = []
   const loads: [Node, Node][] = []
+  /** (dev and recording builds) each page's and layout's `load`, with its id: the route's pattern, `layout:<prefix>` for a layout */
+  const recLoads = new Map<Node, string>()
   /** (resume) each numbered page/layout: where its load wrapper goes, and the page's delta path */
   const levels: { first: Node; load?: Node; opts?: Node; after: Node; to?: string }[] = []
   const at: { router?: Node } = {}
@@ -217,6 +219,7 @@ export function compileRoutes(
     const ran = [...above.sites.runs, ...runs(option(opts, 'load'))]
     const load = option(opts, 'load')
     if (load && first?.type === 'Literal') loads.push([first, load])
+    if (load && (fn === 'page' || fn === 'layout')) recLoads.set(load, fn === 'layout' ? `layout:${path}` : path)
     // (resume) a page that may navigate by delta: rendered on the server, not kept, not speculated,
     // in the app's own table (a federation remote's paths are relative to the shell's mount)
     if (first?.type === 'Literal' && (fn === 'page' || fn === 'layout')) {
@@ -286,19 +289,28 @@ export function compileRoutes(
   // (resume) every numbered level gets a load wrapper (`__qat_load(n, load, path)`), so that a
   // navigation asks the server for a delta once for the whole chain (@qat/resume/delta); the page's
   // `path` says it may (its pattern) or may not ('') navigate by delta
+  // dev and recording builds (§6.3): each route's load is named for @qat/devtools, `__qat_rec.rl(file, "/products/:id", load)`
+  // (snapshot records what it settled with; a restore answers it without a request)
+  const rec = options.record ? JSON.stringify(options.record) : options.dev ? 'import.meta.url' : null
+  const recOpen = (load: Node) => (rec && at.router && recLoads.has(load) ? `__qat_rec.rl(${rec}, ${JSON.stringify(recLoads.get(load))}, ` : '')
+  const recDone = new Set<Node>()
   if (options.resume)
     for (const l of levels) {
       const n = num.get(l.first)
       const to = l.to === undefined ? '' : `, ${l.to ? JSON.stringify(l.to) : 0}`
       if (l.load) {
-        edits.push([l.load.start, l.load.start, `__qat_load(${n}, `])
-        edits.push([l.load.end, l.load.end, `${to})`])
+        // (both wrappers in one edit at each end: `__qat_load(n, __qat_rec.rl(…, load), to)`)
+        const open = recOpen(l.load)
+        if (open) recDone.add(l.load)
+        edits.push([l.load.start, l.load.start, `__qat_load(${n}, ${open}`])
+        edits.push([l.load.end, l.load.end, `${open ? ')' : ''}${to})`])
       } else if (l.opts?.type === 'ObjectExpression') edits.push([l.opts.start + 1, l.opts.start + 1, ` load: __qat_load(${n}, undefined${to}),`])
       else if (!l.opts && l.after) edits.push([l.after.end, l.after.end, `, { load: __qat_load(${n}, undefined${to}) }`])
     }
   if (options.resume && at.router) edits.push([at.router.start, at.router.start, '__qat_app('], [at.router.end, at.router.end, ')'])
+  for (const load of recLoads.keys())
+    if (!recDone.has(load) && recOpen(load)) edits.push([load.start, load.start, recOpen(load)], [load.end, load.end, ')'])
   // dev and recording builds (§6.3): the router is told to @qat/devtools (its route, params, navigations)
-  const rec = options.record ? JSON.stringify(options.record) : options.dev ? 'import.meta.url' : null
   if (rec && at.router) edits.push([at.router.start, at.router.start, `__qat_rec.r(${rec}, `], [at.router.end, at.router.end, ')'])
 
   let code = source

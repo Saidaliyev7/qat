@@ -162,7 +162,11 @@ const own = {
   },
   /** a component's load, by name (@qat/devtools: the load cache by graph id) */
   l(/** @type {string} */ name, /** @type {any} */ create, /** @type {any} */ fn, /** @type {any} */ options) {
-    const l = create(fn, options)
+    // (@qat/devtools wraps its function: a restore answers it, a response is attributed to its event)
+    const r = G.__qat_dev_reg
+    const w = r && !Array.isArray(r) && r.lf && typeof fn === 'function' ? r.lf(fn) : null
+    const l = create(w ? w.fn : fn, options)
+    w?.own(l)
     if (current) tell('add', 'load', `${graphId(`${current.rec.file}#${current.rec.name}`)}.${name}`, l, instRef(current), options ?? {})
     return l
   },
@@ -175,6 +179,21 @@ const own = {
   h(/** @type {string} */ url, /** @type {string} */ id, /** @type {any} */ fn) {
     const r = G.__qat_dev_reg
     return r && !Array.isArray(r) ? r.h(graphId(base(url)) + '#' + id, fn) : fn
+  },
+  /** a route's load in routes.js, by the route's graph id (@qat/devtools: snapshot and restore) */
+  rl(/** @type {string} */ url, /** @type {string} */ id, /** @type {any} */ fn) {
+    const r = G.__qat_dev_reg
+    return r && !Array.isArray(r) && r.rl ? r.rl(graphId(base(url)) + '#' + id, fn) : fn
+  },
+  /** before an `await`: the event it carries (`await x` is `hot.w(hot.k(), await x)`) */
+  k() {
+    const r = G.__qat_dev_reg
+    return r && !Array.isArray(r) && r.k ? r.k() : undefined
+  },
+  /** after an `await`: its continuation runs in the event it carried */
+  w(/** @type {any} */ a, /** @type {any} */ v) {
+    const r = G.__qat_dev_reg
+    return r && !Array.isArray(r) && r.w ? r.w(a, v) : v
   },
   /** a bound node, by its graph id */
   d(/** @type {string} */ url, /** @type {string} */ id, /** @type {Element} */ el) {
