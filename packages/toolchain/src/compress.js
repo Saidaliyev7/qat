@@ -7,7 +7,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, writeF
 import { basename, dirname, extname, join, relative, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { envBootHTML, envManifest, loadEnv } from './env.js'
-import { REACT_ISLAND, reactJSX } from './transform.js'
+import { REACT_ISLAND, instrument, reactJSX } from './transform.js'
 import { addIntegrity, addNonce, auditOf, cspOf } from './secure.js'
 import { relativeURL, toURLPath } from './paths.js'
 import { stamp } from '@qat/schemas'
@@ -37,7 +37,7 @@ function htmlEntries(/** @type {string} */ html) {
  * @param {import('./types').CompressOptions} [options]
  * @returns {Promise<import('./types').CompressResult>}
  */
-export async function compress({ root = process.cwd(), out = 'dist', mode = 'production', sourcemap = false, analyze = false, fullCore = false, pwa = false, audience = null, base: givenBase, lib = false, static: prerenderAll = false, site = null, cache: useCache = true, compare, failOn = [], sign = null, log = console.log } = {}) {
+export async function compress({ root = process.cwd(), out = 'dist', mode = 'production', sourcemap = false, analyze = false, fullCore = false, pwa = false, audience = null, base: givenBase, lib = false, static: prerenderAll = false, site = null, cache: useCache = true, compare, failOn = [], sign = null, report: recording = false, log = console.log } = {}) {
   // --lib: a package of components (ESM, .d.ts, custom-elements.json), lib.js
   if (lib) return /** @type {any} */ ((await import('./lib.js')).compressLib({ root, out, sourcemap: sourcemap || true, log }))
   const t0 = performance.now()
@@ -128,13 +128,14 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       if (qx) {
         // (compiled once: the core-trimming scan pass and the build share it; and kept across
         // builds: the incremental cache, keyed by the source)
-        const options = { env: env.names, resume: resumable, program: true }
+        // (--report: a recording build — state, handlers and nodes named by graph id through @qat/devtools/hot, §6.3)
+        const options = { env: env.names, resume: resumable, program: true, ...(recording ? { record: relativeURL(root, file) } : {}) }
         /** @type {import('@qat/compiler').CompileResult | undefined} */
         let r = compiled.get(file) ?? (src.text === null ? inc.bySource('qx', file, src.digest, options) : undefined)
         if (!r) {
           const source = text()
           const pre = await preprocessStyle(source, file)
-          r = /** @type {import('@qat/compiler').CompileResult} */ (inc.compile('qx', file, pre, options, () => compile(pre, { filename: file, scopeKey: relativeURL(root, file), env: env.names, extractCss: true, resume: resumable, program: true })))
+          r = /** @type {import('@qat/compiler').CompileResult} */ (inc.compile('qx', file, pre, options, () => compile(pre, { filename: file, scopeKey: relativeURL(root, file), env: env.names, extractCss: true, resume: resumable, program: true, record: options.record })))
           // (a style with nothing to preprocess: the result depends on the source alone, and a later
           // build finds it by the source's digest)
           const key = inc.keyOf(r)
@@ -150,7 +151,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
         return { code: r.code, moduleType: 'js' }
       }
       if (routes) {
-        const routeOptions = { resume: !!resumable, mode: resumable ? serverBuild.defaultMode() : undefined, base: routeBase(base), prefix, program: true }
+        const routeOptions = { resume: !!resumable, mode: resumable ? serverBuild.defaultMode() : undefined, base: routeBase(base), prefix, program: true, ...(recording ? { record: relativeURL(root, file) } : {}) }
         // (found by the digest: it passed the env check with these names; an audience build strips it first)
         const byDigest = { ...routeOptions, env: env.names }
         let table = src.text === null && !aud ? inc.bySource('routes', file, src.digest, byDigest) : undefined
@@ -191,8 +192,10 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       // (federated: the shared copy every party resumes with)
       const first = resumable && pageEntries.has(toURLPath(file)) ? `import ${JSON.stringify(fed ? '@qat/resume' : serverBuild.resumePath())}\n` : ''
       const moduleType = file.endsWith('.ts') ? 'ts' : 'js'
-      codeKeys.set(id, inc.cache.key('js', moduleType, src.digest, first))
-      return { code: first + code, moduleType }
+      // (--report: its stores and signals are told to @qat/devtools by graph id)
+      const rec = recording ? relativeURL(root, file) : ''
+      codeKeys.set(id, inc.cache.key('js', moduleType, src.digest, first + (rec && '\0report')))
+      return { code: first + (rec ? instrument(code, rec) : code), moduleType }
     },
     // (@qat/resume comes with the toolchain: an app need not depend on it; filtered in Rolldown,
     // so other imports do not reach the hook)

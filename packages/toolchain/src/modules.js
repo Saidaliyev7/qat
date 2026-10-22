@@ -60,7 +60,8 @@ function isCJS(/** @type {string} */ dir, /** @type {any} */ pkg, /** @type {str
 
 /**
  * The project's packages: name → { dir, version, entries, cjs }. Walks `dependencies` (and the
- * dependencies and peers of each) from the project's package.json.
+ * dependencies and peers of each) from the project's package.json, and @qat/devtools when it is a
+ * devDependency.
  */
 export function scanPackages(/** @type {string} */ root) {
   const pkgs = new Map()
@@ -80,6 +81,8 @@ export function scanPackages(/** @type {string} */ root) {
   }
   const pkg = read(join(root, 'package.json'))
   for (const d of Object.keys(pkg.dependencies ?? {})) visit(d, root)
+  // (@qat/devtools as a devDependency: `qat dev` serves it to the page, Phase 8 §6.3)
+  if (pkg.devDependencies?.['@qat/devtools']) visit('@qat/devtools', root)
   return pkgs
 }
 

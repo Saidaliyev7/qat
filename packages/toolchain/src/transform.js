@@ -40,13 +40,22 @@ export const envPrelude = (/** @type {string} */ code, /** @type {any} */ client
 
 /**
  * dev (additions §2.2): module-scope `export const x = store(…)` / `signal(…)` in a plain module keep
- * their state when the module re-executes (keyed by file and export name, B10)
+ * their state when the module re-executes (keyed by file and export name, B10). Both, and each
+ * `store.scoped(…)` (named after the declaration around it), are told to @qat/devtools by graph
+ * id (§6.3). `record` (a recording build): the file's graph path, and @qat/devtools/hot instead of
+ * the dev client.
  */
-export function instrument(/** @type {string} */ code) {
+export function instrument(/** @type {string} */ code, /** @type {string} */ record = '') {
+  const ref = record ? JSON.stringify(record) : 'import.meta.url'
   let n = 0
-  const out = code.replace(/\bexport\s+const\s+([\w$]+)\s*=\s*(store|signal)\s*\(/g, (/** @type {any} */ m, /** @type {any} */ name, /** @type {any} */ fn) => (n++, `export const ${name} = __qat_hot.${fn}(import.meta.url, ${JSON.stringify(name)}, ${fn}, `))
+  let out = code.replace(/\bexport\s+const\s+([\w$]+)\s*=\s*(store|signal)\s*\(/g, (/** @type {any} */ m, /** @type {any} */ name, /** @type {any} */ fn) => (n++, `export const ${name} = __qat_hot.${fn}(${ref}, ${JSON.stringify(name)}, ${fn}, `))
+  out = out.replace(/\bstore\.scoped\s*\(/g, (/** @type {string} */ m, /** @type {number} */ at, /** @type {string} */ text) => {
+    /** @type {string | null} */ let name = null
+    for (const d of text.slice(0, at).matchAll(/\b(?:const|let|var|function)\s+([\w$]+)/g)) name = d[1]
+    return name ? (n++, `__qat_hot.scoped(${ref}, ${JSON.stringify(name)}, store.scoped, `) : m
+  })
   // on the first line, so line numbers do not move
-  return n ? `import { hot as __qat_hot } from '/@qat/hmr.js';` + out : code
+  return n ? `import { hot as __qat_hot } from '${record ? '@qat/devtools/hot' : '/@qat/hmr.js'}';` + out : code
 }
 
 /**

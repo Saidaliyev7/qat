@@ -18,6 +18,11 @@ export interface DevOptions {
   https?: boolean | { key: string | Buffer; cert: string | Buffer }
   /** `--force`: drop the compiled components kept from earlier runs (node_modules/.qat/transform) */
   force?: boolean
+  /**
+   * `qat replay <file>` (Phase 8 §6.3): every page starts restored to `start` (`snapshot` v1), and
+   * plays `sequence` (a report's action log, `sequence` v1) unless `play` is false
+   */
+  replay?: { start?: unknown; sequence?: unknown; play?: boolean } | null
   log?: Log
 }
 export interface DevServer {
@@ -54,6 +59,12 @@ export interface CompressOptions {
   failOn?: ('size' | 'deps' | 'budget')[] | string[]
   /** an ed25519 private key (PEM text or file) that signs proof.json */
   sign?: string | null
+  /**
+   * `--report`: a recording build (Phase 8 §6.3) — the compiler names state, handlers and bound
+   * nodes by graph id through `@qat/devtools/hot`, so `report()` (snapshot + the action log) works
+   * in production. The app must depend on @qat/devtools.
+   */
+  report?: boolean
   /** `--audience <name>`: build into `<out>/<name>/` without the pages whose `audience` does not name it */
   audience?: string | null
   /** the path the app is served from: '/shop/', or './' for relative URLs (default: package.json#qat.base, else '/') */

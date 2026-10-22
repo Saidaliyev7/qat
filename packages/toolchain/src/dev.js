@@ -25,9 +25,19 @@ const debounce = (/** @type {() => void} */ fn, /** @type {number} */ ms) => {
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2', '.woff': 'font/woff', '.ico': 'image/x-icon', '.txt': 'text/plain', '.map': 'application/json' }
 const CLIENT = fileURLToPath(new URL('./client/hmr.js', import.meta.url))
 
-/** the HTML a page gets: the import map before any module, then the dev client */
-export function injectHTML(/** @type {string} */ html, /** @type {any} */ map, /** @type {any} */ { hmr }) {
-  const head = `<script type="importmap">${JSON.stringify(map)}</script>${hmr ? '\n<script type="module" src="/@qat/hmr.js"></script>' : '\n<script type="module" src="/@qat/hmr.js?reload"></script>'}`
+/**
+ * the HTML a page gets: the import map before any module, then the dev client, then — when the app
+ * has it — @qat/devtools (Phase 8 §6.3: the action log; before the app, so it sees every
+ * registration). `replay` (`qat replay`: `{ start, sequence, play }`): the page starts in the
+ * `start` snapshot's state, and plays `sequence` once the app is up (unless `play` is false).
+ */
+export function injectHTML(/** @type {string} */ html, /** @type {any} */ map, /** @type {any} */ { hmr, replay = null }) {
+  const devtools = !!map.imports?.['@qat/devtools']
+  // (inside a <script>: `</script>` and `<!--` in the JSON must not end it)
+  const json = (/** @type {any} */ v) => JSON.stringify(v).replace(/</g, '\\u003c')
+  const restore = replay?.start && devtools ? `\n<script>globalThis.__qat_restore = ${json(replay.start)}</script>` : ''
+  const play = replay?.sequence && replay.play !== false && devtools ? `\n<script type="module">import { replayInPage } from '@qat/devtools/replay'\naddEventListener('load', () => setTimeout(() => replayInPage(${json({ ...replay.sequence, start: null })}), 300))</script>` : ''
+  const head = `<script type="importmap">${JSON.stringify(map)}</script>${hmr ? '\n<script type="module" src="/@qat/hmr.js"></script>' : '\n<script type="module" src="/@qat/hmr.js?reload"></script>'}${restore}${devtools ? `\n<script type="module">import '@qat/devtools'</script>` : ''}${play}`
   return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (/** @type {any} */ m) => m + '\n' + head) : head + html
 }
 
@@ -38,7 +48,7 @@ const remoteVars = (/** @type {any} */ remotes) => Object.fromEntries(Object.ent
  * @param {import('./types').DevOptions} [options]
  * @returns {Promise<import('./types').DevServer>}
  */
-export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr = true, mode = 'development', remotes = {}, shell = null, token = null, https = false, force = false, log = console.log } = {}) {
+export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr = true, mode = 'development', remotes = {}, shell = null, token = null, https = false, force = false, replay = null, log = console.log } = {}) {
   const t0 = performance.now()
   root = resolve(root)
   // (--remote overrides win over PUBLIC_QAT_REMOTE_* from the .env files)
@@ -143,7 +153,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       // pages: index.html for anything else (single-page fallback)
       const html = isFile ? file : join(root, 'index.html')
       if (!existsSync(html)) return notFound(res)
-      let page = injectHTML(readFileSync(html, 'utf8'), map, { hmr })
+      let page = injectHTML(readFileSync(html, 'utf8'), map, { hmr, replay })
       // the first page's modules, all asked for at once (a federated shell's own import map comes later: no hints there)
       if (!(fed && Object.keys(fed.remotes).length)) page = preloadHTML(page, await firstPage(page, path))
       // a federated shell: the boot runs before the app's modules (the shared packages are in the map above)
