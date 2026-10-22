@@ -2359,3 +2359,69 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   replay, repro, budget, the devtools and later tools read it through `@qat/graph`. An edge a tool
   needs that the graph lacks is added to the compiler's analysis, so the compiler and every tool
   share it, never re-derived in the tool.
+- **D195 — The program graph (B1, §6.3).**
+  - **Files:** `dist/graph.json` (`compress`), `.qat/graph.json` (dev; debounced, off the
+    transform path, 5–11 ms after a change), and the schema `graph` v1.
+  - **Ids:** `<path>#<declaration>`, always with `/`, never positions. Examples:
+    `src/cart.qx#Cart.count`, `cart.items`, `Cart.on:click<button>#2`, `Cart.emit:pick`,
+    `src/routes.js#/checkout`, `chunk:<name>`.
+  - **Nodes and edges:** every node has its source span; handlers, effects, mounts and actions
+    carry their write and call sets; nodes carry the value-abstraction attribute.
+  - **Cross-file edges** are resolved by import (relative, `/`-rooted, `package.json#imports`):
+    store fields read across modules, emit→handler chains, provide/inject across lazy
+    boundaries, federation expose→shell (`merge(shell, ...remotes)`).
+  - **One analysis:** the compiler's own. `reactiveGraph` and the program graph share one
+    reference classifier; `meta.usages` and the graph's sites come from one walk. Turning the
+    graph on changes no compiled output (parity corpus).
+  - **Counts:**
+
+    | app | nodes | edges | graph.json |
+    |---|---|---|---|
+    | shop | 188 | 208 | 37.5 kB |
+    | scale | 44,418 | 62,680 | 10.8 MB |
+
+  - **Slices (pending owner sign-off):** a self-contained slice cannot be ≤ 2 kB on the scale app,
+    since every route reaches all 300 components (about 90 kB gzip). So a route slice holds the
+    route and its chunk set, and each chunk's nodes and edges go in one shared part file,
+    `dist/graph/chunks/<chunk>.json`, like the JS chunks.
+    - Route slices: shop 164–204 B; scale median 408 B, largest 409 B.
+    - With the chunk parts a route names, the shop's routes are 1.4–3.5 kB; a cold consumer on a
+      scale route fetches about 130 kB of parts.
+  - **API:** `@qat/graph` (`readGraph`; `node`, `find`, `children`, `within`, `out`, `in`,
+    `readers`, `writers`, `reach`; `diff`, `merge`) and `qat graph [--route|--signal|--component]
+    [--mermaid|--json] [--from]`. `__qat.explain()` returns graph ids for components, signals,
+    owners and module stores; a dev e2e checks they are in `.qat/graph.json`.
+  - **Tests:**
+    - round-trip;
+    - a no-op rebuild is byte-identical;
+    - a file move changes only the path part of the ids;
+    - Windows ids are byte-identical to Linux;
+    - the dev graph built transform by transform equals a full rebuild;
+    - a one-file compress equals a clean one;
+    - a cross-file corpus for every edge kind;
+    - `.qx`/`.tsx` isomorphic over every parity pair;
+    - slice sizes;
+    - no dev-only code in `dist/`.
+- **D196 — The graph's cost** (scale app, 7 interleaved runs; compress prints hundredths, so
+  ±10 ms):
+
+  | build | added | gate |
+  |---|---|---|
+  | clean | +150 ms (4.9 %) | ✔ |
+  | no change | +2.5 % | ✔ |
+  | one file, leaf or header | +4.8 % | ✔ |
+  | one file, store | 390 → 410 ms (**+5.1 %**) | ≤ 5 % ✘ |
+  | dev, per transform | +0.04–0.07 ms (`routes.js` with 1,000 routes: +0.5 ms) | ≤ 1 ms ✔ |
+
+  - **The store miss** is 20 ms against a 19.5 ms allowance, at the 10 ms resolution of the
+    measurement (pending owner). The remedy would be sending the worker only the changed graphs.
+  - **How the rest fits:** the join runs in a worker beside compress; a build whose fingerprint
+    matches starts no worker and writes nothing; a changed file's segment is compared by its byte
+    range; prune and proof skip `dist/graph/`.
+- **D197 — What moved onto the graph and what did not (B1).**
+  - **`__qat.explain`:** joined to the graph by id.
+  - **Inlay hints and `qat explain`:** stay on the per-file graph of the same compile. Reading
+    `.qat/graph.json` would make them depend on a running `qat dev` and go stale.
+  - **`check --unused`:** stays. It needs files no entry reaches, text-level "likely" heuristics
+    and CSS/expose checks the graph does not hold. It moves once the graph covers every project
+    file and records imported names.
