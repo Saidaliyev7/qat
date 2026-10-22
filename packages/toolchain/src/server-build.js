@@ -125,16 +125,19 @@ export const RUNTIME = fileURLToPath(new URL('./adapters/runtime.js', import.met
  * Bundle a server entry (`code`, a virtual module that may import the app's routes file) with the
  * server's resolution: browser-only entries swapped for their server versions, `@qat/router` for
  * `@qat/router/server`, the app's own files through compress's transform, the app's plugins.
- * @param {ServerBundle & { code: string, dir: string, name: string, platform: 'node' | 'neutral', single?: boolean, fileName?: string }} o
+ * `external`: imports the platform provides (`node:async_hooks` under nodejs_compat); `aliases`:
+ * a target's own versions of some entries (the edge build's `@qat/federate`).
+ * @param {ServerBundle & { code: string, dir: string, name: string, platform: 'node' | 'neutral', single?: boolean, fileName?: string, external?: string[], aliases?: Record<string, string> }} o
  */
 export async function bundleServer(o) {
-  const aliases = serverAliases()
+  const aliases = { ...serverAliases(), ...o.aliases }
   const ENTRY = '\0qat-server-entry'
   const { rolldown } = await import('rolldown')
   const bundle = await rolldown({
     input: { [o.name]: ENTRY },
     cwd: o.root,
     platform: o.platform,
+    ...(o.external ? { external: o.external } : {}),
     plugins: [
       {
         name: 'qat-server',
@@ -165,6 +168,32 @@ export async function bundleServer(o) {
   return out
 }
 
+/** a federated shell (qat.federate.js with remotes): its server renders them as `remote(…, { ssr })` says */
+export const isShell = (/** @type {any} */ fed) => !!(fed && Object.keys(fed.remotes ?? {}).length)
+
+/**
+ * What a server entry imports before `@qat/server`: the features that plug into it (context.ts
+ * `ext`).
+ * - Progressive forms (`@qat/server/form`), when the app depends on `@qat/form`. They need
+ *   AsyncLocalStorage (`node:async_hooks`), so `forms: false` leaves them out (the `edge` target).
+ * - For a federated shell: its remotes, what it passes them, and the packages a remote's server
+ *   entry may import (`@qat/server/federate`, which needs only `fetch`).
+ * The node adapter and both edge targets start with it (D207).
+ * @param {{ root: string, fed?: any, shellEnv?: Record<string, unknown>, forms: boolean }} o
+ */
+export function serverPreamble(o) {
+  const deps = qatDeps(o.root)
+  const forms = o.forms && deps.includes('@qat/form')
+  const more = deps.filter((d) => !['@qat/load', '@qat/router', '@qat/head', '@qat/resume', '@qat/federate', '@qat/server', '@qat/toolchain', '@qat/compiler'].includes(d) && !d.startsWith('@qat/bridge-'))
+  const federation = isShell(o.fed)
+    ? `import { configure, share } from '@qat/server/federate'
+${more.map((d, i) => `import * as __s${i} from ${JSON.stringify(d)}\nshare(${JSON.stringify(d)}, __s${i})`).join('\n')}
+configure(${JSON.stringify({ remotes: o.fed.remotes, env: o.shellEnv ?? {} })})
+`
+    : ''
+  return `${forms ? "import '@qat/server/form'\n" : ''}${federation}`
+}
+
 /**
  * Build dist/server/ for `root`'s app. `compileModule` is compress's own transform for one file
  * (with `resume: true`); `client` describes the client build (chunks, CSS of each chunk). A
@@ -184,21 +213,10 @@ export async function buildServer(o) {
   const modules = moduleMap(table, chunks, cssOf, base)
   const routesFile = table?.file ?? join(root, 'src/routes.js')
   const env = o.env ?? { names: [], build: {} }
-  // progressive forms (@qat/server/form): an app using @qat/form answers its forms' native posts
-  const deps = qatDeps(root)
-  const forms = deps.includes('@qat/form')
-  // a federated shell: its remotes, what it passes them, and its packages a remote's server entry may import
-  const fed = o.fed && Object.keys(o.fed.remotes ?? {}).length
-  const more = deps.filter((d) => !['@qat/load', '@qat/router', '@qat/head', '@qat/resume', '@qat/federate', '@qat/server', '@qat/toolchain', '@qat/compiler'].includes(d) && !d.startsWith('@qat/bridge-'))
-  const federation = fed
-    ? `import { configure, share } from '@qat/server/federate'
-${more.map((d, i) => `import * as __s${i} from ${JSON.stringify(d)}\nshare(${JSON.stringify(d)}, __s${i})`).join('\n')}
-configure(${JSON.stringify({ remotes: o.fed.remotes, env: o.shellEnv ?? {} })})
-`
-    : ''
+  const fed = isShell(o.fed)
   // the node adapter: the runtime env from process.env, set before the app's modules run (they
   // are imported after it); `options`, `shell` and `entries` are what a build renders with
-  const entry = `${forms ? "import '@qat/server/form'\n" : ''}${federation}import { createHandler } from '@qat/server'
+  const entry = `${serverPreamble({ root, fed: o.fed, shellEnv: o.shellEnv, forms: true })}import { createHandler } from '@qat/server'
 import { withDelta } from '@qat/server/delta'
 import { withSeedCheck } from '@qat/server/seeds'
 export { createHandler, dumpCache } from '@qat/server'

@@ -77,7 +77,8 @@ const USAGE = `usage: qat <command>
                        (the Custom Elements Manifest of its define() calls)
           --static     prerender every static route (every server route under the static adapter)
                        with its resume state, and sitemap.xml (--site, else package.json#qat.site);
-                       the deploy target is package.json#qat.adapter: node (default), edge, static
+                       the deploy target is package.json#qat.adapter: node (default), edge,
+                       edge-cloudflare (+ forms without JavaScript; nodejs_compat), static
   replay <snapshot.json | bug.json> [dir] [--port 5173] [--no-open] [--to-test [--out file]]
           qat dev with the app restored to the snapshot (@qat/devtools: snapshot(), report()); a
           report's action log is replayed with its timing, paused on the first onError
@@ -90,8 +91,9 @@ const USAGE = `usage: qat <command>
           the diff of two builds' report.json (--markdown: for a pull-request comment)
   preview [dir] [--port 4173] [--target edge]
           serve dist/ as it will be deployed (under the build's base)
-          --target edge   the edge adapter's build (dist/server/fetch.mjs), and the routes it
-                       leaves to the browser (QX-EDGE-NO-ALS: forms without JavaScript, federation SSR)
+          --target edge   the edge adapter's build (dist/server/fetch.mjs; edge or edge-cloudflare),
+                       and the routes it leaves to the browser (QX-EDGE-NO-ALS: forms without
+                       JavaScript, on edge; QX-EDGE-NO-EVAL: remote(…, { ssr: 'import' }))
   explain <file> [component] [--json]
           a component's reactive graph: each state, derived, load and prop, and what reads it
   graph [dir] [--route /checkout | --signal checkout.items | --component Cart] [--mermaid] [--json] [--from file]

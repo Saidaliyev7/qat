@@ -510,7 +510,9 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     writeFileSync(join(outDir, 'csp.json'), JSON.stringify({ ...csp, policy: withBoot.policy, directives: withBoot.directives, inline: withBoot.inline }, null, 2) + '\n')
   }
   // the deploy adapter (package.json#qat.adapter) and --static's pages and sitemap (src/adapters/, src/static.js)
-  const deployed = html && !fed ? await (await import('./adapters/index.js')).deploy({ root, outDir, server, tables: routeTables, static: prerenderAll, site, base, mode: serverBuild ? serverBuild.defaultMode() : 'client', env, bundle: serverBundle, log }) : null
+  // (a federated shell: only the edge targets, which bundle its remotes' configuration into the worker)
+  const adapters = html ? await import('./adapters/index.js') : null
+  const deployed = adapters && (!fed || adapters.isEdge(adapters.adapterOf(root).adapter)) ? await adapters.deploy({ root, outDir, server, tables: routeTables, static: prerenderAll, site, base, mode: serverBuild ? serverBuild.defaultMode() : 'client', env, bundle: serverBundle, log, fed, shellEnv: fed ? shellEnv(fed, env) : undefined }) : null
   const report = sizes(outDir, chunks, cssOf, manifest, root, inc.cache.gzip)
   const routeSizes = budgets(report, chunks, routeTables, root)
   const extras = { audience: aud?.write(outDir), shake: shake?.write(outDir), i18n: locale?.manifest(outDir, chunks, routeSizes) }

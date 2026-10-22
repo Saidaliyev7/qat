@@ -119,10 +119,11 @@ export interface CompressResult {
   i18n?: { locales: string[]; chunks: Record<string, { keys: number; whole?: string; files: Record<string, string> }>; routes: Record<string, Record<string, string[]>>; missing: Record<string, string[]> }
   /** the deploy adapter (package.json#qat.adapter) and what it wrote: `--static`'s pages, the sitemap, the edge worker */
   deploy?: {
-    adapter: 'node' | 'edge' | 'static'
+    adapter: 'node' | 'edge' | 'edge-cloudflare' | 'static'
     static?: { pages: { path: string; file: string; status: number }[]; skipped: { pattern: string; why: string }[]; sitemap: string[] | null; shell: string | null }
     sitemap?: string[]
-    edge?: { size: number; pages: string[] }
+    /** `compatibilityFlags`: what an `edge-cloudflare` Worker needs (`['nodejs_compat']`) */
+    edge?: { size: number; pages: string[]; compatibilityFlags?: string[] }
   }
 }
 
@@ -131,7 +132,7 @@ export interface PreviewOptions {
   out?: string
   port?: number
   log?: Log
-  /** `--target`: `'edge'` serves the edge adapter's build (dist/server/fetch.mjs) and reports QX-EDGE-NO-ALS; `'node'` / `'static'` (or none): as before */
+  /** `--target`: `'edge'` serves the edge adapter's build (dist/server/fetch.mjs; `edge` or `edge-cloudflare`) and reports what it leaves to the browser (QX-EDGE-NO-ALS, QX-EDGE-NO-EVAL); `'node'` / `'static'` (or none): as before */
   target?: 'node' | 'edge' | 'static'
 }
 

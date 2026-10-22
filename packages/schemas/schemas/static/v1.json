@@ -9,7 +9,7 @@
   "properties": {
     "$schema": { "const": "https://qat.dev/schema/static/v1.json" },
     "version": { "const": 1 },
-    "adapter": { "enum": ["node", "edge", "static"] },
+    "adapter": { "enum": ["node", "edge", "edge-cloudflare", "static"] },
     "pages": {
       "type": "array",
       "items": {
