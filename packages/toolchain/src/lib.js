@@ -101,6 +101,8 @@ export async function componentInterface(source, name, meta) {
   /** @type {{ name: string, type: string | null, default: string | null, optional: boolean, description: string }[]} */
   let props = (meta?.props ?? []).map((p) => ({ name: p, type: null, default: null, optional: true, description: '' }))
   let description = ''
+  /** @type {{ name: string, description: string }[]} */
+  let slots = []
   if (head) {
     description = docAbove(source, head.index)
     const open = head.index + head[0].length - 1
@@ -121,6 +123,7 @@ export async function componentInterface(source, name, meta) {
       if (pattern.type === 'ObjectPattern')
         for (const p of pattern.properties) if (p.type === 'Property' && p.value.type === 'AssignmentPattern') defaults.set(p.key.name ?? p.key.value, code.slice(p.value.right.start, p.value.right.end))
       const names = meta?.props?.length ? meta.props : typed.map((t) => t.name)
+      slots = await slotsOf(source, close, names, typed)
       props = names
         .filter((n) => n !== 'children' && n !== 'slots')
         .map((n) => {
@@ -145,7 +148,30 @@ export async function componentInterface(source, name, meta) {
         return { name: t.name, detail: els.length === 0 ? 'undefined' : els.length === 1 ? t.code.slice(els[0].start, els[0].end) : `[${els.map((/** @type {any} */ e) => t.code.slice(e.start, e.end)).join(', ')}]` }
       })
   }
-  return { description, props, events }
+  return { description, props, events, slots }
+}
+
+/**
+ * An element's slots, from the component's body: `children` is the unnamed one, `slots.name` (or
+ * `slots: { name }` destructured) each named one, and with `shadow: true` its `<slot name>`s; a
+ * description from the props type (`children`'s, or the members of `slots`'s type literal).
+ * @param {string} source @param {number} close the parameters' closing paren
+ * @param {string[]} names the props @param {{ name: string, node: any, code: string, description: string }[]} typed
+ */
+async function slotsOf(source, close, names, typed) {
+  const open = source.indexOf('{', close)
+  const end = open < 0 ? -1 : balanced(source, open)
+  const body = source.slice(close, end < 0 ? source.length : end + 1)
+  const named = new Set([...body.matchAll(/\bslots\??\.([A-Za-z_$][\w$]*)/g)].map((m) => m[1]))
+  for (const m of body.matchAll(/\bslots\s*:\s*\{([^}]*)\}/g)) for (const n of m[1].split(',')) if (/^\s*[A-Za-z_$]/.test(n)) named.add(n.trim().split(/[\s:=]/)[0])
+  for (const m of source.slice(close).matchAll(/<slot\b[^>]*\bname=["']([\w-]+)["']/g)) named.add(m[1])
+  const unnamed = names.includes('children') || /\bprops\.children\b/.test(body) || /<slot(?![\w-])(?![^>]*\bname=)/.test(body)
+  const slotType = typed.find((t) => t.name === 'slots')
+  const described = slotType?.node?.type === 'TSTypeLiteral' ? ((await members(slotType.code.slice(slotType.node.start, slotType.node.end))) ?? []) : []
+  return [
+    ...(unnamed ? [{ name: '', description: typed.find((t) => t.name === 'children')?.description ?? '' }] : []),
+    ...[...named].map((n) => ({ name: n, description: described.find((d) => d.name === n)?.description ?? '' })),
+  ]
 }
 
 /** every `define('tag', Comp, opts?)` in a file */
@@ -203,6 +229,7 @@ export async function customElementsManifest(root, compiled) {
       }
       const s = readFileSync(where, 'utf8')
       const api = await componentInterface(s, fn, meta)
+      for (const p of api.props) p.type ??= inferred(p.default)
       const className = fn === 'default' ? tag.replace(/(^|-)(\w)/g, (_, __, c) => c.toUpperCase()) : fn
       declarations.push({
         kind: 'class',
@@ -216,6 +243,7 @@ export async function customElementsManifest(root, compiled) {
         attributes: api.props.filter((p) => !p.type || ATTRIBUTE.test(p.type)).map((p) => ({ name: kebab(p.name), fieldName: p.name, ...(p.description ? { description: p.description } : {}), ...(p.type ? { type: { text: p.type } } : {}), ...(p.default ? { default: p.default } : {}) })),
         members: api.props.map((p) => ({ kind: 'field', name: p.name, ...(p.description ? { description: p.description } : {}), ...(p.type ? { type: { text: p.type } } : {}), ...(p.default ? { default: p.default } : {}) })),
         events: api.events.map((e) => ({ name: e.name, type: { text: `CustomEvent<${e.detail}>` } })),
+        ...(api.slots.length ? { slots: api.slots.map((x) => ({ name: x.name, ...(x.description ? { description: x.description } : {}) })) } : {}),
         ...(where !== file ? { source: { href: posix(relative(root, where)) } } : {}),
       })
       exports.push({ kind: 'custom-element-definition', name: tag, declaration: { name: className, module: posix(relative(root, file)) } })
@@ -223,6 +251,56 @@ export async function customElementsManifest(root, compiled) {
     modules.push({ kind: 'javascript-module', path: posix(relative(root, file)), declarations, exports })
   }
   return { $schema: CEM_SCHEMA, schemaVersion: '2.1.0', readme: '', modules }
+}
+
+/** a literal default's type, as TypeScript infers it (`0` → number), for an untyped prop */
+const inferred = (/** @type {string | null} */ d) => (d == null ? null : /^-?\d/.test(d) ? 'number' : /^['"`]/.test(d) ? 'string' : /^(true|false)$/.test(d) ? 'boolean' : null)
+
+/**
+ * The Custom Elements Manifest of a federated remote (`qat federate`, B5): a Qat remote's
+ * `define()` calls; a React or Angular remote's exposes, each the element the shell's bridge
+ * defines (`<remote-expose>`, @qat/bridge-react's tagOf), its props and events as qat.federate.js
+ * declares them, typed (and described) from the expose's source when there is one.
+ * @param {string} root @param {any} cfg readFederation's @param {(file: string) => any} compiled
+ */
+export async function federationElements(root, cfg, compiled) {
+  const manifest = await customElementsManifest(root, compiled)
+  if (cfg.framework === 'qat') return manifest
+  const kebabPath = (/** @type {string} */ p) => p.replace(/^\.\//, '').replace(/[A-Z]/g, (c, i) => (i ? '-' : '') + c.toLowerCase()).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+  for (const [key, e] of Object.entries(cfg.exposes ?? {})) {
+    const decl = typeof e === 'string' ? { file: e } : e
+    const tag = `${cfg.name}-${kebabPath(key)}`
+    const className = tag.replace(/(^|-)(\w)/g, (_, __, c) => c.toUpperCase())
+    // (the expose's source, when the remote has it: a React component's signature; an Angular build has none)
+    const file = cfg.framework === 'react' ? join(root, decl.file) : null
+    const source = file && existsSync(file) ? readFileSync(file, 'utf8') : null
+    const fn = source && /\bexport\s+default\s+function\s+([A-Za-z_$][\w$]*)/.exec(source)?.[1]
+    const api = source && fn ? await componentInterface(source, fn, { props: decl.props ?? [], emits: null }) : null
+    const props = (decl.props ?? []).map((/** @type {string} */ n) => {
+      const p = api?.props.find((x) => x.name === n)
+      const type = p?.type ?? inferred(p?.default ?? null)
+      return { name: n, ...(p?.description ? { description: p.description } : {}), ...(type ? { type: { text: type } } : {}), ...(p?.default ? { default: p.default } : {}) }
+    })
+    manifest.modules.push({
+      kind: 'javascript-module',
+      path: posix(decl.file).replace(/^\.\//, ''),
+      declarations: [
+        {
+          kind: 'class',
+          name: className,
+          tagName: tag,
+          customElement: true,
+          description: (api?.description ? api.description + ' ' : '') + `The ${key} expose of the ${cfg.name} remote (${cfg.framework}), defined in a Qat shell by @qat/bridge-${cfg.framework}.`,
+          superclass: { name: 'HTMLElement' },
+          attributes: props.filter((/** @type {any} */ p) => !p.type || ATTRIBUTE.test(p.type.text)).map((/** @type {any} */ p) => ({ name: kebab(p.name), fieldName: p.name, ...(p.description ? { description: p.description } : {}), ...(p.type ? { type: p.type } : {}), ...(p.default ? { default: p.default } : {}) })),
+          members: props.map((/** @type {any} */ p) => ({ kind: 'field', ...p })),
+          events: (decl.events ?? []).map((/** @type {string} */ n) => ({ name: n, type: { text: 'CustomEvent<unknown>' } })),
+        },
+      ],
+      exports: [{ kind: 'custom-element-definition', name: tag, declaration: { name: className, module: posix(decl.file).replace(/^\.\//, '') } }],
+    })
+  }
+  return manifest
 }
 
 /**

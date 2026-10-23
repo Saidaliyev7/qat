@@ -151,6 +151,8 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
         const options = { env: env.names, policy, i18n, resume: resumable, program: true, ...(recording ? { record: relativeURL(root, file) } : {}) }
         /** @type {import('@qat/compiler').CompileResult | undefined} */
         let r = compiled.get(file) ?? (src.text === null ? inc.bySource('qx', file, src.digest, options) : undefined)
+        // (--sourcemap: the incremental cache keeps no maps, so a cached result is compiled again for its map)
+        if (r && sourcemap && !r.map) r = compile(await preprocessStyle(text(), file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, record: options.record })
         if (!r) {
           const source = text()
           const pre = await preprocessStyle(source, file)
@@ -167,7 +169,8 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
         codeKeys.set(id, inc.keyOf(r))
         const frag = programOf(r)
         if (frag) programs.set(file, { key: inc.keyOf(r), text: frag, fresh: !!(/** @type {any} */ (r).programText) })
-        return { code: r.code, moduleType: 'js' }
+        // (--sourcemap: the compiler's map under Rolldown's, so a build's maps reach the .qx line)
+        return { code: r.code, ...(sourcemap && r.map ? { map: /** @type {any} */ (r.map) } : {}), moduleType: 'js' }
       }
       if (routes) {
         const routeOptions = { resume: !!resumable, mode: resumable ? serverBuild.defaultMode() : undefined, base: routeBase(base), prefix, program: true, ...(recording ? { record: relativeURL(root, file) } : {}) }

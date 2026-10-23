@@ -5,7 +5,8 @@ import tseslint from 'typescript-eslint'
 
 const LAYERS = [
   ['qat'],
-  ['router', 'store', 'load', 'form', 'vitals'],
+  // (@qat/stack and the report adapters: errors out of the page; @qat/policy: permissions)
+  ['router', 'store', 'load', 'form', 'vitals', 'policy', 'stack', 'report-sentry', 'report-otel'],
   ['federate', 'resume', 'devtools'],
   // (@qat/server is server-only code: Node built-ins, beside the toolchain)
   // (@qat/schemas: the JSON Schemas of the toolchain's files, and their reader; it imports nothing)

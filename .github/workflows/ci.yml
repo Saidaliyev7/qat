@@ -133,6 +133,8 @@ jobs:
       - run: cd examples/build-targets && npx playwright test && QAT_SERVER=preview npx playwright test
       # qat compress --lib: a Qat library used by a React app through its Custom Elements
       - run: cd examples/lib-react && npx playwright test
+      # the error adapters (B5): the .qx line in Sentry's frames and OpenTelemetry's stack, in dev and in a --sourcemap build
+      - run: cd examples/report-cases && npx playwright test && QAT_SERVER=preview npx playwright test
       # Phase 7b's bundler mechanisms: locale-split messages per route and locale, an audience build (dist/officer/)
       - run: node packages/toolchain/bin/qat.js check examples/bundle-cases
       - run: cd examples/bundle-cases && npx playwright test

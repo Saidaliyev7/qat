@@ -1,0 +1,21 @@
+{
+  "name": "report-cases",
+  "private": true,
+  "type": "module",
+  "description": "@qat/report-sentry and @qat/report-otel in a browser (Phase 9a B5): an error thrown in a .qx component reaches each adapter with the .qx line, in qat dev (inline maps, report() attached) and in a build with --sourcemap.",
+  "scripts": {
+    "dev": "qat dev",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "qat": "workspace:*",
+    "@qat/stack": "workspace:*",
+    "@qat/report-sentry": "workspace:*",
+    "@qat/report-otel": "workspace:*"
+  },
+  "devDependencies": {
+    "@qat/devtools": "workspace:*",
+    "@qat/toolchain": "workspace:*",
+    "@playwright/test": "1.64.1"
+  }
+}

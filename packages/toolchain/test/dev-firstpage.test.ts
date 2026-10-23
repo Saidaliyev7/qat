@@ -2,7 +2,7 @@
 // worker pool for large projects, compiled components kept across restarts, HTTP/2 with --https.
 import { readFileSync, mkdirSync, readdirSync, rmSync, writeFileSync, existsSync } from 'node:fs'
 import { connect } from 'node:http2'
-import { dirname, join } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { WebSocket } from 'ws'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { compile } from '@qat/compiler'
@@ -38,7 +38,8 @@ describe('modulepreload for the first page', () => {
       { path: '/docs/**', file: './pages/docs.qx', layouts: [] },
       { path: '*', file: './pages/404.qx', layouts: [] },
     ]
-    const at = (p: string) => matchRoute(routes, '/app/src/routes.js', p).map((f) => f.replace('/app/src/', ''))
+    // (native absolute files: relative to the routes file's directory, in POSIX form)
+    const at = (p: string) => matchRoute(routes, '/app/src/routes.js', p).map((f) => relative(resolve('/app/src'), f).replaceAll('\\', '/'))
     expect(at('/')).toEqual(['layouts/shell.qx', 'pages/home.qx'])
     expect(at('/users/7')).toEqual(['layouts/shell.qx', 'pages/user.qx'])
     expect(at('/docs')).toEqual(['pages/docs.qx'])

@@ -375,6 +375,16 @@ export async function main(args) {
     const { compress } = await import('./compress.js')
     const r = await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core'), base: opt('--base') })
     const file = join(r.outDir, 'qat.json')
+    // the remote's elements (B5): its define() calls, or the exposes a bridge defines, as the standard manifest
+    const fed = await readFederation(dir)
+    const { federationElements } = await import('./lib.js')
+    const { compile } = await import('@qat/compiler')
+    const elements = await federationElements(dir, fed, (f) => compile(readFileSync(f, 'utf8'), { filename: f }))
+    if (elements.modules.length) {
+      const { writeFileSync } = await import('node:fs')
+      writeFileSync(join(r.outDir, 'custom-elements.json'), JSON.stringify(elements, null, 2) + '\n')
+      console.log(`custom-elements.json → ${relative(process.cwd(), join(r.outDir, 'custom-elements.json'))} (${elements.modules.flatMap((/** @type {any} */ m) => m.declarations.map((/** @type {any} */ d) => '<' + d.tagName + '>')).join(', ')})`)
+    }
     if (opt('--sign')) {
       const { sign } = await import('./sign.js')
       const { writeFileSync } = await import('node:fs')

@@ -8,7 +8,8 @@ const ds = (await checkAll(dir)).filter((d) => d.code.startsWith('QX-'))
 
 describe('styles of a Tailwind project', () => {
   it('finds the global stylesheets: linked, imported by the entry (not component-scoped ones)', () => {
-    expect([...globalStylesheets(dir).keys()].map((f) => f.slice(dir.length))).toEqual(['src/base.css', 'src/app.css'])
+    // (native paths: compared in POSIX form)
+    expect([...globalStylesheets(dir).keys()].map((f) => f.slice(dir.length).replaceAll('\\', '/'))).toEqual(['src/base.css', 'src/app.css'])
   })
   it('utilities, project classes and tokens are known; a typo and an unknown token are reported', () => {
     expect(ds.map((d) => `${d.code} ${d.line}:${d.col} ${d.fix?.edits[0].text ?? ''}`.trim())).toEqual([

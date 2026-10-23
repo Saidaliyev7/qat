@@ -45,6 +45,8 @@ const AUDIENCE: [RegExp, string] = [/^audience\.json$/, 'audience']
 /** the app's own JSON files: [output, path pattern, why it is not Qat's] */
 const OWN: [string, RegExp, string][] = [
   ['docs', /^assets\/search-[\w-]+\.json$/, "the docs site's search index, emitted by its own plugin (plugins/docs.js)"],
+  // (`qat federate`, B5: the standard Custom Elements Manifest, not a Qat format; custom-elements.test.ts validates it)
+  ...['federation-widgets', 'federation-angular-widgets'].map((b): [string, RegExp, string] => [b, /^custom-elements\.json$/, 'the Custom Elements Manifest (schema 2.1.0)']),
 ]
 
 /** a small app with a route of each kind, built under each deploy adapter (package.json#qat.adapter) */

@@ -9,7 +9,7 @@ import { type ParserOptions, parseSync, rawTransferSupported } from 'oxc-parser'
 // twice as fast to deserialize); not in the browser build (WASM), not in Electron
 /** oxc's options with its experimental ones (not in its types yet) */
 export type OxcOptions = ParserOptions & { experimentalRawTransfer?: boolean }
-export const RAW = (() => {
+export let RAW = (() => {
   try {
     // (not in Electron — VS Code's language server and tsserver: its V8 refuses the buffer)
     return !(globalThis as any).process?.versions?.electron && rawTransferSupported()
@@ -17,6 +17,22 @@ export const RAW = (() => {
     return false
   }
 })()
+
+/**
+ * oxc's `parseSync`, with raw transfer while it works: the buffer it reserves can be refused (a
+ * Windows machine's commit limit, several parser threads at once), and then this process parses
+ * through JSON from there on — slower, the same AST.
+ */
+export function oxcParse(file: string, code: string, options: OxcOptions): ReturnType<typeof parseSync> {
+  if (options.experimentalRawTransfer)
+    try {
+      return parseSync(file, code, options)
+    } catch (e) {
+      if (!(e instanceof RangeError)) throw e
+      RAW = false
+    }
+  return parseSync(file, code, { ...options, experimentalRawTransfer: false } as OxcOptions)
+}
 import type { Diagnostic } from './diagnostics'
 import { diag } from './diagnostics'
 import type { BlockTag, ScanResult } from './scan'
@@ -123,7 +139,7 @@ export interface Parsed {
 /** parse `code` (the scanner output); restructure block placeholders */
 export function parse(src: string, scanned: ScanResult, file: string): Parsed {
   const diagnostics: Diagnostic[] = []
-  const r = parseSync(file.replace(/\.qx$/, '.tsx').replace(/\.qx\.(ts|js)$/, '.$1'), scanned.code, {
+  const r = oxcParse(file.replace(/\.qx$/, '.tsx').replace(/\.qx\.(ts|js)$/, '.$1'), scanned.code, {
     lang: /\.qx\.js$|\.js$/.test(file) ? 'jsx' : 'tsx',
     preserveParens: true,
     experimentalRawTransfer: RAW,

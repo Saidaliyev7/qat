@@ -1,0 +1,30 @@
+import type { QatNode } from 'qat/jsx-runtime'
+
+interface PanelProps {
+  /** the heading */
+  title?: string
+  /** the body */
+  children?: () => QatNode
+  slots?: {
+    /** buttons beside the heading */
+    actions?: () => QatNode
+    /** a line under the body */
+    footer?: () => QatNode
+  }
+}
+
+/** A titled panel: its body, actions beside the heading, and a footer line. */
+export function Panel({ title = '', children, slots }: PanelProps) {
+  return (
+    <section class="panel">
+      <header>
+        <h3>{title}</h3>
+        {slots?.actions}
+      </header>
+      {children}
+      <footer>{slots?.footer}</footer>
+    </section>
+  )
+}
+
+define('qat-panel', Panel)

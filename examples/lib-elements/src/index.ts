@@ -6,5 +6,6 @@ import TagList from './tag-list.qx'
 export { default as Counter } from './counter.qx'
 export { Rating } from './rating.qx'
 export { TagList }
+export { Panel } from './panel.qx'
 
 define('qat-tag-list', TagList)

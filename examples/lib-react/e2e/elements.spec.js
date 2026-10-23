@@ -51,5 +51,6 @@ test('the library’s scoped styles come with it (no stylesheet to link)', async
 test('custom-elements.json describes what the app used', () => {
   const manifest = JSON.parse(readFileSync(new URL('../../lib-elements/dist/custom-elements.json', import.meta.url), 'utf8'))
   const tags = manifest.modules.flatMap((m) => m.declarations.map((d) => d.tagName)).sort()
-  expect(tags).toEqual(['qat-counter', 'qat-rating', 'qat-tag-list'])
+  // (the library's every element; the app uses these three)
+  expect(tags).toEqual(expect.arrayContaining(['qat-counter', 'qat-rating', 'qat-tag-list']))
 })

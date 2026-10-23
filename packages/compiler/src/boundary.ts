@@ -25,8 +25,7 @@
  * check is lexical: a function declared in one place and called from server code elsewhere is not
  * followed. Code under `typeof window !== 'undefined'` (any browser global) is client-only too.
  */
-import { parseSync } from 'oxc-parser'
-import { type Node, type OxcOptions, RAW, childNodes, parse } from './ast'
+import { type Node, type OxcOptions, RAW, oxcParse, childNodes, parse } from './ast'
 import type { RouteSite } from './routes'
 import { scan } from './scan'
 import { type Binding, type ScopeInfo, analyze } from './scope'
@@ -171,7 +170,7 @@ export function parseModule(file: string, source: string, raw: boolean = RAW): N
     const parsed = parse(source, scanned as any, file)
     return parsed.diagnostics.length ? null : parsed.program
   }
-  const r = parseSync(file, source, { lang: /\.tsx?$/.test(file) ? 'ts' : 'js', experimentalRawTransfer: raw } as OxcOptions)
+  const r = oxcParse(file, source, { lang: /\.tsx?$/.test(file) ? 'ts' : 'js', experimentalRawTransfer: raw } as OxcOptions)
   return r.errors.length ? null : (r.program as unknown as Node)
 }
 

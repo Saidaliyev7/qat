@@ -6,7 +6,7 @@
 // transport); no SDK.
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { createServer } from 'node:net'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, posix, resolve, win32 } from 'node:path'
 import { createInterface } from 'node:readline'
 import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
@@ -27,10 +27,12 @@ const SOCKET_MAX = 100
  * @param {{ platform?: string, tmp?: string }} [options]
  */
 export function socketPath(root, { platform = process.platform, tmp = tmpdir() } = {}) {
-  const id = createHash('sha256').update(resolve(root)).digest('hex').slice(0, 16)
+  // (the given platform's paths, not the host's: what a test on one OS says of another)
+  const p = platform === 'win32' ? win32 : posix
+  const id = createHash('sha256').update(p.resolve(root)).digest('hex').slice(0, 16)
   if (platform === 'win32') return `\\\\.\\pipe\\qat-mcp-${id}`
-  const inProject = join(resolve(root), 'node_modules/.qat/mcp.sock')
-  return Buffer.byteLength(inProject) <= SOCKET_MAX ? inProject : join(tmp, `qat-mcp-${id}.sock`)
+  const inProject = p.join(p.resolve(root), 'node_modules/.qat/mcp.sock')
+  return Buffer.byteLength(inProject) <= SOCKET_MAX ? inProject : p.join(tmp, `qat-mcp-${id}.sock`)
 }
 
 /** the docs (in the repository, or shipped with the package) as sections: page, heading, text */

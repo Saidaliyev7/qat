@@ -1104,7 +1104,7 @@ const api: Record<string, any> = {
 if (!G.__qat_devtools) {
   G.__qat_devtools = api
   // (the devtools panel's way in, @qat/devtools-panel: the contract's names, exactly)
-  G.__qat_devtools_api = { snapshot, restore, patch, actions, onAction, lastWriter }
+  G.__qat_devtools_api = { snapshot, restore, patch, actions, onAction, lastWriter, report }
   if (typeof addEventListener === 'function') {
     for (const t of USER_EVENTS) addEventListener(t, begin, true)
     addEventListener('popstate', (e) => {

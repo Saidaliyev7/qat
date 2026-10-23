@@ -47,6 +47,11 @@ export function createQatServicePlugin(): LanguageServicePlugin {
       /** the document's own <style> */
       const localCss = (text: string) => /<style\b[^>]*>([^]*?)<\/style>/.exec(text)?.[1] ?? ''
       // services see virtual documents: the `.qx` file's root code maps 1:1 onto the source
+      /** a document the user wrote: a .qx file's root code, or a plain .ts/.tsx file — not a .qx file's embedded TSX (it would answer twice) */
+      const authored = (uri: string) => {
+        const decoded = context.decodeEmbeddedDocumentUri(URI.parse(uri))
+        return !decoded || decoded[1] === 'root'
+      }
       const root = (uri: string) => {
         const decoded = context.decodeEmbeddedDocumentUri(URI.parse(uri))
         if (!decoded || decoded[1] !== 'root') return
@@ -84,7 +89,7 @@ export function createQatServicePlugin(): LanguageServicePlugin {
           }
           // qat/i18n: after each t('key'), the source locale's text (.qx and .tsx alike)
           const dir = context.env.workspaceFolders[0]?.fsPath
-          const words = dir && /\.(qx|tsx|jsx|ts|js)$/.test(URI.parse(document.uri).fsPath)
+          const words = dir && authored(document.uri) && /\.(qx|tsx|jsx|ts|js)$/.test(URI.parse(document.uri).fsPath)
             ? i18nHints(dir, document.getText())
                 .map((h) => ({ position: document.positionAt(h.offset), label: h.label, paddingLeft: true, kind: 2 as const }))
                 .filter((h) => h.position.line >= range.start.line && h.position.line <= range.end.line)
@@ -120,7 +125,7 @@ export function createQatServicePlugin(): LanguageServicePlugin {
         async provideHover(document, position) {
           // a t('key'): every locale's text, linked to its catalog line
           const dir = context.env.workspaceFolders[0]?.fsPath
-          const message = dir ? i18nHover(dir, document.getText(), document.offsetAt(position)) : null
+          const message = dir && authored(document.uri) ? i18nHover(dir, document.getText(), document.offsetAt(position)) : null
           if (message) return { contents: { kind: 'markdown', value: message.markdown } }
           // a state/derived/load name where it is declared: what reads it, and where
           const graph = await graphOf(document)

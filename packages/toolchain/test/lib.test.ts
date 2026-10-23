@@ -37,7 +37,7 @@ describe('qat compress --lib', () => {
   it('custom-elements.json: the standard manifest, a module per file that calls define()', () => {
     const m = JSON.parse(readFileSync(join(dist, 'custom-elements.json'), 'utf8'))
     expect(m).toMatchObject({ $schema: expect.stringContaining('custom-elements-manifest'), schemaVersion: '2.1.0' })
-    expect(m.modules.map((x: any) => x.path).sort()).toEqual(['src/counter.qx', 'src/index.ts', 'src/rating.qx'])
+    expect(m.modules.map((x: any) => x.path).sort()).toEqual(['src/counter.qx', 'src/index.ts', 'src/panel.qx', 'src/rating.qx'])
     for (const x of m.modules) for (const e of x.exports) expect(e).toMatchObject({ kind: 'custom-element-definition', declaration: { module: x.path } })
   })
 

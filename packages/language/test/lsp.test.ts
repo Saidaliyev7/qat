@@ -70,6 +70,8 @@ describe.each([
 ] as const)('%s', (_, native) => {
   const dir = pkg + (native ? 'test/.lsp7/' : 'test/.lsp/')
   const uri = (f: string) => pathToFileURL(dir + f).href
+  /** a file URL compared across platforms: the server's are vscode-uri's (on Windows `file:///d%3A/…`) */
+  const norm = (u: string) => decodeURIComponent(u).replace(/^file:\/\/\/([A-Za-z]):/, (_, d) => `file:///${d.toLowerCase()}:`)
   let proc: ChildProcess
   let client: Client
   const at = (file: string, needle: string, offset = 0) => {
@@ -150,7 +152,7 @@ describe.each([
     it('code actions: the compiler\'s fix-its', async () => {
       const d = diagnostics.find((x) => x.code === 'QX-REACT-ATTR')
       const r = await client.request('textDocument/codeAction', { textDocument: { uri: uri('app.qx') }, range: d.range, context: { diagnostics: [d] } })
-      const edits = r.flatMap((a: any) => a.edit?.changes?.[uri('app.qx')] ?? [])
+      const edits = r.flatMap((a: any) => Object.entries(a.edit?.changes ?? {}).flatMap(([u, e]: [string, any]) => (norm(u) === norm(uri('app.qx')) ? e : [])))
       expect(edits.map((e: any) => e.newText)).toContain('class')
     }, 60_000)
 
@@ -176,8 +178,8 @@ describe.each([
 
     it('go to definition: a state variable within the file', async () => {
       const r = await client.request('textDocument/definition', { textDocument: { uri: uri('app.qx') }, position: at('app.qx', 'count++', 1) })
-      const locs = (Array.isArray(r) ? r : [r]).map((l: any) => [l.uri ?? l.targetUri, (l.range ?? l.targetSelectionRange).start.line])
-      expect(locs).toContainEqual([uri('app.qx'), 2])
+      const locs = (Array.isArray(r) ? r : [r]).map((l: any) => [norm(l.uri ?? l.targetUri), (l.range ?? l.targetSelectionRange).start.line])
+      expect(locs).toContainEqual([norm(uri('app.qx')), 2])
     }, 60_000)
   })
 })

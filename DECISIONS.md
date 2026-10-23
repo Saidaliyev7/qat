@@ -3188,3 +3188,53 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **qat/i18n's byte rule:** the entry is at 600 / 600 B. The next byte it needs either goes to a
     new entry point (`qat/i18n/format` for formatting helpers) or comes from an algorithmic
     saving in the same entry. The limit is not raised.
+- **D230 — Phase 9a B5: error adapters and Custom Elements Manifests (2026-10-23).**
+  - **Three packages, none with a dependency** (layer 1, beside the router):
+    - `@qat/stack`: an error's frames (V8, Firefox and Safari), each read through its script's
+      source map to the source line. It reads `sourceMappingURL` (inline or a file) and decodes
+      the VLQ itself. Frames are shown as paths on the page's origin (`/src/boom.qx`) and marked
+      app or package. The cause chain is resolved up to 4 deep. A thrown non-Error has no frames.
+      `context()` returns Phase 8's `report()` when @qat/devtools is in the page.
+      153 lines, 1.28 kB (limit 1.3 kB).
+    - `@qat/report-sentry`: `onError(sentry({ dsn, release?, environment?, beforeSend? }))`
+      posts to Sentry's envelope endpoint, with no SDK. Exceptions go cause first, frames oldest
+      first, and `report()` rides along as the attachment `qat-report.json`. 118 lines, 1.15 kB
+      (limit 1.2 kB).
+    - `@qat/report-otel`: `onError(otel({ endpoint }))` sends an OTLP/HTTP JSON log record, or
+      `otel({ tracer })` puts an `exception` event on a span of the app's own tracer. It sets the
+      semantic conventions' `exception.*` and `code.*` attributes (the app's first frame), and
+      `qat.report` when present. 88 lines, 803 B (limit 850 B).
+  - **Why the stack is its own package:** both adapters need it, and a copy in each would be
+    the same 150 lines twice. Each adapter stays under 200 lines; the shared code is counted
+    once, separately.
+  - **The `.qx` line, everywhere:**
+    - `qat dev` now inlines each component's source map, with the served path as its source. A
+      module that reads `import.meta.env` gets one prelude line, so its map is shifted by one.
+    - `qat compress --sourcemap` passes the compiler's map to Rolldown. Before, a build's map
+      named the `.qx` file but pointed at the compiled lines (2 lines off in the fixture). The
+      incremental cache keeps no maps, so a cached result is compiled again for its map.
+  - **`report()` with the drawer:** with `qat dev --devtools` the drawer holds
+    `globalThis.__qat_devtools`. `__qat_devtools_api` now has `report` as well, and
+    `@qat/stack` looks in both places.
+  - **`custom-elements.json`:**
+    - Slots: `children` is the unnamed slot; `slots.x` (or `slots: { x }` destructured) and
+      `<slot name>` are named slots. Descriptions come from the props type.
+    - An untyped prop takes the type of its literal default (`0` → `number`).
+    - `qat federate` writes the manifest next to qat.json. A Qat remote's manifest comes from its
+      `define()` calls (a remote with none gets no file). A React or Angular remote's exposes
+      appear as `<remote-expose>` (the bridge's `tagOf`), with the props and events
+      qat.federate.js declares, typed from the React source when there is one.
+    - Every manifest is validated against custom-elements-manifest 2.1.0's schema (Ajv) and read
+      by Storybook 10.6.1's web-components preset (`setCustomElementsManifest` plus the preset's
+      own `extractArgTypes`). Storybook lists named slots only: it drops an empty name, which is
+      what the schema uses for the unnamed slot.
+  - **Installed** (devDependencies, pinned, `--ignore-scripts`): `custom-elements-manifest@2.1.0`
+    (toolchain, the schema) and `storybook@10.6.1`, `@storybook/web-components@10.6.1` and
+    `lit@3.3.3` (examples/lib-elements). 10.6.1 is the newest release more than two weeks old
+    (2026-09-29).
+  - **Tests:**
+    - examples/report-cases e2e, in dev and in a `--sourcemap` build: a handler error and a
+      mount error with a cause each reach both adapters at their `.qx` lines (6, 11, 14, 9), and
+      in dev `report()` carries the instance's state at the throw;
+    - unit tests for the three packages;
+    - `custom-elements.test.ts`: slots, the federate manifests, the schema, Storybook.

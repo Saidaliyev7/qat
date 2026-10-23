@@ -14,8 +14,7 @@
  *
  * Positions are offsets in the source.
  */
-import { parseSync } from 'oxc-parser'
-import { type Node, type OxcOptions, RAW, walk } from './ast'
+import { type Node, type OxcOptions, RAW, oxcParse, walk } from './ast'
 import { isTsx } from './tsx'
 import { parse } from './ast'
 import { scan } from './scan'
@@ -181,7 +180,7 @@ export function moduleBundleFacts(file: string, source: string): BundleFacts | n
     const parsed = parse(source, scanned as any, file)
     program = parsed.diagnostics.length ? null : parsed.program
   } else {
-    const r = parseSync(file, source, { lang: /\.tsx?$/.test(file) ? 'ts' : 'js', experimentalRawTransfer: RAW } as OxcOptions)
+    const r = oxcParse(file, source, { lang: /\.tsx?$/.test(file) ? 'ts' : 'js', experimentalRawTransfer: RAW } as OxcOptions)
     program = r.errors.length ? null : (r.program as unknown as Node)
   }
   return program ? bundleFacts(program) : null

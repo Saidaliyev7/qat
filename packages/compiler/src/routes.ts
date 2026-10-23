@@ -11,8 +11,7 @@
  * (`to.users.detail({ id })` → '/users/7'), and returns `routes.d.ts`: the helpers' types and the
  * app's hrefs, which narrow `<a href>` so `qat check` (and `tsc`) report a link to no route.
  */
-import { parseSync } from 'oxc-parser'
-import { type Node, type OxcOptions, RAW } from './ast'
+import { type Node, type OxcOptions, RAW, oxcParse } from './ast'
 import { routesGraph } from './program'
 
 export interface RouteInfo {
@@ -140,7 +139,7 @@ export function compileRoutes(
   } = {},
 ): RoutesResult {
   const file = options.filename ?? 'routes.js'
-  const r = parseSync(file, source, { lang: /\.ts$/.test(file) ? 'ts' : 'js', experimentalRawTransfer: RAW } as OxcOptions)
+  const r = oxcParse(file, source, { lang: /\.ts$/.test(file) ? 'ts' : 'js', experimentalRawTransfer: RAW } as OxcOptions)
   const edits: [number, number, string][] = []
   const routes: RouteInfo[] = []
   const sites: RouteSite[] = []

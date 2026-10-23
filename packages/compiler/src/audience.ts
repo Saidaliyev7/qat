@@ -14,8 +14,7 @@
  * `QX-AUDIENCE-VALUE`: an `audience` that is not a non-empty array of string literals, or one
  * written on a layout (it is read at build time, from the table as written).
  */
-import { parseSync } from 'oxc-parser'
-import { type Node, type OxcOptions, RAW } from './ast'
+import { type Node, type OxcOptions, RAW, oxcParse } from './ast'
 import { moduleCandidates } from './boundary'
 import { type Diagnostic, diag, ignoredAt } from './diagnostics'
 import type { BundleFacts, LinkFact } from './facts'
@@ -54,7 +53,7 @@ const isRoutesFile = (f: string) => /(^|\/)routes\.[jt]s$/.test(f)
 /** a route table's pages with their audiences (null: the source is not a table that names one) */
 export function audienceTable(source: string, file: string): AudienceTable | null {
   if (!/\baudience\s*:/.test(source)) return null
-  const r = parseSync(file, source, { lang: /\.ts$/.test(file) ? 'ts' : 'js', experimentalRawTransfer: RAW } as OxcOptions)
+  const r = oxcParse(file, source, { lang: /\.ts$/.test(file) ? 'ts' : 'js', experimentalRawTransfer: RAW } as OxcOptions)
   if (r.errors.length) return null
   const pages: AudiencePage[] = []
   const invalid: AudienceTable['invalid'] = []

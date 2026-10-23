@@ -93,6 +93,33 @@
       ]
     },
     {
+      "name": "@qat/stack",
+      "path": "packages/stack/dist/min/index.js",
+      "import": "*",
+      "limit": "1.3 kB",
+      "gzip": true
+    },
+    {
+      "name": "@qat/report-sentry",
+      "path": "packages/report-sentry/dist/min/index.js",
+      "import": "*",
+      "limit": "1.2 kB",
+      "gzip": true,
+      "ignore": [
+        "@qat/stack"
+      ]
+    },
+    {
+      "name": "@qat/report-otel",
+      "path": "packages/report-otel/dist/min/index.js",
+      "import": "*",
+      "limit": "850 B",
+      "gzip": true,
+      "ignore": [
+        "@qat/stack"
+      ]
+    },
+    {
       "name": "@qat/head",
       "path": "packages/head/dist/min/index.js",
       "import": "*",

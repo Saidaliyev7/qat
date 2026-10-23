@@ -172,10 +172,10 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
       // compiled before (an earlier run), else in worker threads for a large project (compile-pool.js), else here
       const saved = disk?.get(code, options)
       const r = saved ?? (await pool?.compile(code, options)) ?? (await load()).compile(code, options)
-      if (!saved && !r.diagnostics.some((/** @type {any} */ d) => d.severity === 'error')) disk?.set(code, options, { code: r.code, meta: r.meta, css: r.css, diagnostics: r.diagnostics })
+      if (!saved && !r.diagnostics.some((/** @type {any} */ d) => d.severity === 'error')) disk?.set(code, options, { code: r.code, map: r.map, meta: r.meta, css: r.css, diagnostics: r.diagnostics })
       const errors = r.diagnostics.filter((/** @type {any} */ d) => d.severity === 'error')
       if (errors.length) throw new TransformError(file, errors)
-      result = { code: r.code, meta: r.meta, css: r.css, warnings: r.diagnostics.filter((/** @type {any} */ d) => d.severity === 'warning'), program: r.meta?.program ?? null }
+      result = { code: r.code, map: r.map ?? null, meta: r.meta, css: r.css, warnings: r.diagnostics.filter((/** @type {any} */ d) => d.severity === 'warning'), program: r.meta?.program ?? null }
     } else if (/(^|[\\/])routes\.js$/.test(file)) {
       const { compileRoutes, checkEnv } = await load()
       const errs = checkEnv(code, file, self.env.names)
@@ -211,7 +211,15 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
       self.onGlobs?.(file)
     }
     if (result.code.includes('Worker')) result.code = (await import('./workers.js')).devWorkers(result.code)
-    result.code = envPrelude(rewriteImports(result.code), self.env.client, self.env.runtime)
+    const body = rewriteImports(result.code)
+    result.code = envPrelude(body, self.env.client, self.env.runtime)
+    // a component's source map, inline: the browser's stacks and devtools (and @qat/report-*) show
+    // the .qx line; its source is the file's served path (the prelude, one line, shifts it by one)
+    if (result.map) {
+      const map = { ...result.map, file: undefined, sources: [servedPath(root, file) ?? result.map.sources[0]], mappings: (result.code.length > body.length ? ';' : '') + result.map.mappings }
+      result.code += `\n//# sourceMappingURL=data:application/json;base64,${Buffer.from(JSON.stringify(map)).toString('base64')}\n`
+      result.map = null
+    }
     cache.set(file, { mtime, result })
     self.onProgram?.(file, result.program ?? null)
     return result

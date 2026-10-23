@@ -1,0 +1,15 @@
+// Two errors no {try} catches: a click handler's, and one thrown in mount when the page is opened
+// with #mount. Their lines (6 and 13) are what each adapter must show.
+export default function Boom() {
+  let count = state(0)
+  function explode() {
+    throw new Error(`boom after ${count} clicks`)
+  }
+  mount(() => {
+    if (location.hash === '#mount') fail()
+  })
+  return <button class="boom" on:click={() => (count++, explode())}>explode</button>
+}
+const fail = () => {
+  throw new TypeError('mount failed', { cause: new Error('the cause') })
+}

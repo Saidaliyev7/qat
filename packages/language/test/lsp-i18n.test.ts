@@ -59,6 +59,8 @@ describe('qat lsp: qat/i18n on the shop', () => {
     const before = text.slice(0, i)
     return { line: before.split('\n').length - 1, character: i - before.lastIndexOf('\n') - 1 }
   }
+  /** a file URL compared across platforms: decoded, the drive letter lowercased */
+  const norm = (u: string) => decodeURIComponent(u).replace(/^file:\/\/\/([A-Za-z]):/, (_, d) => `file:///${d.toLowerCase()}:`)
   beforeAll(async () => {
     proc = spawn(process.execPath, [pkg + 'dist/server.js', '--stdio'], { cwd: shop, stdio: ['pipe', 'pipe', 'inherit'] })
     client = new Client(proc)
@@ -79,11 +81,15 @@ describe('qat lsp: qat/i18n on the shop', () => {
   it('hover: every locale, linked to its catalog line', async () => {
     const r = await client.request('textDocument/hover', { textDocument: { uri }, position: pos("t('checkout.zip')", 4) })
     const md = r.contents.value as string
-    expect(md).toContain("**t('checkout.zip')**")
+    // (once: the .qx file's embedded TSX does not answer too)
+    expect(md.split("**t('checkout.zip')**")).toHaveLength(2)
     const az = readFileSync(join(shop, 'locales/az.json'), 'utf8')
     const line = catalogOf(az, 'az.json').lines.get('checkout.zip')!
     expect(az.split('\n')[line - 1]).toContain('"zip": "Poçt indeksi"')
-    expect(md).toContain(`| az | Poçt indeksi | [locales/az.json:${line}](${pathToFileURL(join(shop, 'locales/az.json')).href}#L${line}) |`)
+    // (the link's file URL as the server builds it from the workspace folder: on Windows, vscode-uri's lowercase drive)
+    const link = /\| az \| Poçt indeksi \| \[locales\/az\.json:(\d+)\]\((file:\/\/\/[^#)]+)#L(\d+)\) \|/.exec(md)!
+    expect([+link[1], +link[3]]).toEqual([line, line])
+    expect(norm(link[2])).toBe(norm(pathToFileURL(join(shop, 'locales/az.json')).href))
     expect(md).toContain('| en (source) | ZIP |')
   }, 60_000)
 })
