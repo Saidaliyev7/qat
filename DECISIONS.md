@@ -3350,8 +3350,13 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
        and logs them. Each wait now times out at 10 s. A Windows CI step runs env.test with
        `--silent=false`, even after a failed `pnpm test`, so the timings show when it passes too.
        Locally: build 102 ms; Chrome launch 200–290 ms; the whole test 0.4–0.5 s.
-    3. **Not yet:** one Chromium per file and a Windows-only 60 s timeout come only if (1) and (2)
-       show the time is real launch cost, not a hang.
+    3. **Not needed — the cause was (1).** With 127.0.0.1, env.test passes on every Windows job
+       (run 39995135162). Its timings there: Chrome launch 289–898 ms, the whole test 0.9–1.6 s.
+       That is no launch cost worth a shared Chromium or a 60 s timeout: the 30 s was a page that
+       never connected.
+  - **`pnpm size` on Windows:** `scripts/size/frozen.mjs` ran `node_modules/.bin/size-limit`, a shell
+    shim that Windows cannot start (ENOENT). It now runs size-limit's own `bin.js` through node,
+    found from its exported `package.json`. No other script calls a `.bin` shim directly.
   - **Expected stderr is captured, not shown** (the full suite now writes none, 3121 tests):
     - **Errors that reach `onError` are then logged by design** (async, store, protocol): each
       test captures `console.error` and asserts the logged error is the one it expects.

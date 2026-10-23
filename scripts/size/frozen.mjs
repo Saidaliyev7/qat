@@ -6,12 +6,16 @@
 //   node scripts/size/frozen.mjs [--update]      (run by `pnpm size`, after size-limit)
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
 
 const file = join(import.meta.dirname, 'frozen.json')
 const base = JSON.parse(readFileSync(file, 'utf8'))
-const bin = join(import.meta.dirname, '../../node_modules/.bin/size-limit')
-const now = Object.fromEntries(JSON.parse(execFileSync(bin, ['--json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })).map((/** @type {any} */ e) => [e.name, e.size]))
+// (size-limit's own bin through node: node_modules/.bin/size-limit is a shell shim, which Windows
+// cannot start; its package.json is exported, its bin.js is found from there)
+const pkg = createRequire(import.meta.url).resolve('size-limit/package.json')
+const bin = join(dirname(pkg), JSON.parse(readFileSync(pkg, 'utf8')).bin)
+const now = Object.fromEntries(JSON.parse(execFileSync(process.execPath, [bin, '--json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })).map((/** @type {any} */ e) => [e.name, e.size]))
 const grew = []
 for (const [name, size] of Object.entries(base.sizes)) {
   if (!(name in now)) throw new Error(`frozen.mjs: no size-limit entry named "${name}"`)
