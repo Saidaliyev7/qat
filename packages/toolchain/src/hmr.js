@@ -87,9 +87,10 @@ export function createHMR(/** @type {any} */ { root, tx, send: post, hmr, reload
     return visit(file) ? { boundaries: [...boundaries], chain: [...chain] } : null
   }
 
-  async function update(/** @type {string} */ file, /** @type {any} */ t) {
-    // (messages name the app they come from: a shell listens to its remotes' servers too)
-    const send = (/** @type {any} */ m) => post({ t, remote: name(), ...m, server: Date.now() - t })
+  async function update(/** @type {string} */ file, /** @type {any} */ t, /** @type {number} */ p0 = performance.now()) {
+    // (messages name the app they come from: a shell listens to its remotes' servers too; `t` is the
+    // wall clock the client measures the whole update from, `server` the server's part, to 0.1 ms)
+    const send = (/** @type {any} */ m) => post({ t, remote: name(), ...m, server: Math.round((performance.now() - p0) * 10) / 10 })
     if (RELOAD.test(file)) {
       if (/\.env/.test(file)) reloadEnv()
       return send({ kind: 'reload', file: rel(file), reason: reasonOf(file, name()) })
@@ -140,7 +141,8 @@ export function createHMR(/** @type {any} */ { root, tx, send: post, hmr, reload
 
   function change(/** @type {string} */ file) {
     const t = Date.now()
+    const p0 = performance.now()
     if (!hmr) return tx.invalidate(file), post({ kind: 'reload', file: rel(file) })
-    queue = queue.then(() => update(file, t)).catch((e) => post({ kind: 'error', file: rel(file), diagnostics: [{ code: 'qat dev', message: String(e?.stack ?? e), line: 0, col: 0 }], t }))
+    queue = queue.then(() => update(file, t, p0)).catch((e) => post({ kind: 'error', file: rel(file), diagnostics: [{ code: 'qat dev', message: String(e?.stack ?? e), line: 0, col: 0 }], t }))
   }
 }

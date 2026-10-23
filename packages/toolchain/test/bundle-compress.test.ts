@@ -11,7 +11,7 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { validate } from '@qat/schemas'
 import { compress } from '../src/compress.js'
-import { verify } from '../src/bundle/graph.js'
+import { packageOf, verify } from '../src/bundle/graph.js'
 import { diffReports, formatDiff } from '../src/bundle/report.js'
 import { verifyProof } from '../src/bundle/proof.js'
 import { keygen } from '../src/sign.js'
@@ -68,9 +68,15 @@ describe('exact per-route sets', () => {
     expect(verify(p, [{ fileName: 'a.js', moduleIds: ['x', 'y'] }, { fileName: 'c.js', moduleIds: ['z'] }]).length).toBe(2)
   })
 
+  /** what packageOf says of @qat/form's entry, by its real path and by its path through the app's node_modules (Windows triage) */
+  const probe = () => {
+    const linked = join(app, 'node_modules/@qat/form/dist/index.js')
+    const of = packageOf(app)
+    return JSON.stringify({ real: [realpathSync(linked), of(realpathSync(linked))], linked: [linked, of(linked)], modules: Object.entries(first.report.modules).filter(([k]) => k.includes('form')).slice(0, 3) })
+  }
   it('each route lists its set; no route loads the form package but the two with a form', () => {
     const sets = Object.fromEntries(first.report.routes.map((r: any) => [r.path, r.chunks]))
-    for (const [path, chunks] of Object.entries(sets) as [string, string[]][]) expect(chunks.includes('form.js'), `${path}: ${chunks.join(', ')}`).toBe(path === '/checkout' || path === '/contact')
+    for (const [path, chunks] of Object.entries(sets) as [string, string[]][]) expect(chunks.includes('form.js'), `${path}: ${chunks.join(', ')} — packageOf: ${probe()}`).toBe(path === '/checkout' || path === '/contact')
   })
 })
 
