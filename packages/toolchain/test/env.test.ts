@@ -63,9 +63,23 @@ describe('runtime variables: one build, filled at deploy time', () => {
     const html = readFileSync(join(out, 'index.html'), 'utf8')
     try {
       if (fill) writeFileSync(join(out, 'index.html'), html.replace('<script type="application/json" id="qat-env">{}</script>', `<script type="application/json" id="qat-env">${JSON.stringify(fill)}</script>`))
-      server = await preview({ root, port: 0, log: null })
+      // (where the time goes, printed: Windows timed out here twice, D233)
+      const at = performance.now()
+      const times: string[] = []
+      const lap = (what: string) => times.push(`${what} ${Math.round(performance.now() - at)} ms`)
+      // (127.0.0.1 named and bound: on Windows `localhost` resolves to ::1 first)
+      server = await preview({ root, port: 0, log: null, host: '127.0.0.1' })
+      lap('preview')
       const browser = await chromium.launch({ channel: 'chrome' })
+      lap('chrome launch')
       const page = await browser.newPage()
+      lap('page')
+      const goto = page.goto.bind(page)
+      page.goto = async (u: string, o?: any) => {
+        const r = await goto(u, o)
+        lap('goto')
+        return r
+      }
       // (what the page got, when a wait fails: the status of each response and the page's HTML — a
       // bare timeout said nothing on Windows, D233)
       const got: string[] = []
@@ -73,10 +87,12 @@ describe('runtime variables: one build, filled at deploy time', () => {
       page.on('pageerror', (e: any) => got.push('pageerror: ' + e.message))
       try {
         await check(page)
+        lap('checked')
       } catch (e) {
-        throw new Error(`${(e as Error).message}\n  responses: ${got.join(', ')}\n  html: ${(await page.content().catch(() => '?')).slice(0, 800)}`)
+        throw new Error(`${(e as Error).message}\n  times: ${times.join(', ')}\n  responses: ${got.join(', ')}\n  html: ${(await page.content().catch(() => '?')).slice(0, 800)}`)
       } finally {
         await browser.close()
+        console.log(`env.test browser: ${times.join(', ')} (${server?.url})`)
       }
     } finally {
       await server?.close()
@@ -84,7 +100,9 @@ describe('runtime variables: one build, filled at deploy time', () => {
     }
   }
   beforeAll(async () => {
+    const t0 = performance.now()
     out = (await compress({ root, log: null })).outDir
+    console.log(`env.test build: ${Math.round(performance.now() - t0)} ms`)
   }, 30_000)
   afterAll(() => server?.close())
 

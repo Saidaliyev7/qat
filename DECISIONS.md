@@ -3336,3 +3336,29 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     `public/` file was copied and then deleted. The copied files are now registered as kept.
   - **The deterministic job runs on windows-latest too** (bash steps, LF checkout). The comparison
     job is "linux = macos = windows": a chunk plan that differs on one OS now fails there.
+- **D234 — env.test on Windows is a real failure; the test log carries no expected noise** (owner,
+  2026-10-23).
+  - **env.test's two browser tests time out on Windows every run.** They are treated as real, not
+    flaky. Steps:
+    1. **127.0.0.1, named and bound.** `qat preview` gets a `host` option: it binds that address
+       and names it in `url`. The tests pass `127.0.0.1`, because on Windows `localhost` resolves
+       to ::1 first. Without `host`, preview binds every interface and is named localhost, as
+       before. (@qat/server's `listen` is frozen and unchanged; this build is a client one and does
+       not use it.)
+    2. **Where the time goes:** the test records the build, preview start, Chrome launch, page,
+       goto and check, puts them in a failure's message with the responses and the page's HTML,
+       and logs them. Each wait now times out at 10 s. A Windows CI step runs env.test with
+       `--silent=false`, even after a failed `pnpm test`, so the timings show when it passes too.
+       Locally: build 102 ms; Chrome launch 200–290 ms; the whole test 0.4–0.5 s.
+    3. **Not yet:** one Chromium per file and a Windows-only 60 s timeout come only if (1) and (2)
+       show the time is real launch cost, not a hang.
+  - **Expected stderr is captured, not shown** (the full suite now writes none, 3121 tests):
+    - **Errors that reach `onError` are then logged by design** (async, store, protocol): each
+      test captures `console.error` and asserts the logged error is the one it expects.
+    - **devtools' replay test** needs @qat/devtools' own `console.error` wrapper to see the error.
+      A switchable `console.error` is installed before that wrapper (`vi.hoisted`), and only its
+      output is turned off.
+    - **bridge-react's act() warnings:** the unmounts (`el.remove()`) now run inside `act`.
+    - **Lit's dev-mode notice** is marked as issued before Storybook loads it.
+    - **The Sass fixture** uses `color.adjust` instead of the deprecated global `darken`.
+    - **The LSP test** logs the server's exit only when it has a code (a kill gives `null`).

@@ -134,6 +134,8 @@ export interface PreviewOptions {
   log?: Log
   /** `--target`: `'edge'` serves the edge adapter's build (dist/server/fetch.mjs; `edge` or `edge-cloudflare`) and reports what it leaves to the browser (QX-EDGE-NO-ALS, QX-EDGE-NO-EVAL); `'node'` / `'static'` (or none): as before */
   target?: 'node' | 'edge' | 'static'
+  /** one address to bind and to name in `url` (a client build's server): `'127.0.0.1'` in tests; none: every interface, named localhost */
+  host?: string
 }
 
 export interface CssOptions {

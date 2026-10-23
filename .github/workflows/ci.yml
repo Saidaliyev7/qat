@@ -65,6 +65,11 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint # includes layer discipline (eslint.config.js)
       - run: pnpm test
+      # (Windows: the browser tests' timings, printed even when they pass — preview, Chrome launch,
+      # page, goto — to tell a real launch cost from a hang, D234)
+      - if: always() && runner.os == 'Windows'
+        name: env.test timings (Windows)
+        run: pnpm exec vitest run packages/toolchain/test/env.test.ts --silent=false
       - run: pnpm size # fails when a bundle budget is exceeded
       # the examples can never fail `qat check` (compiler diagnostics + TypeScript): errors fail the job
       - name: qat check examples/shop

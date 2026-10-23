@@ -38,7 +38,7 @@ describe('bridge-react', () => {
     await act(async () => el.setAttribute('label', 'votes'))
     expect(el.querySelector('button')).toBe(button) // React reconciled; same DOM
     expect(el.textContent).toContain('votes: 4')
-    el.remove()
+    await act(async () => el.remove()) // (the unmount is a React update too)
   })
 
   it('declared events are CustomEvents on the element (detail = the callback’s argument)', async () => {
@@ -50,7 +50,7 @@ describe('bridge-react', () => {
     await act(async () => (document.body.append(el), await m))
     await act(async () => el.querySelector('button').click())
     expect(got).toEqual([2])
-    el.remove()
+    await act(async () => el.remove())
   })
 
   it('removing the element unmounts the React root; a move keeps it', async () => {

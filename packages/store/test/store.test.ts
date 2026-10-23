@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { effect, inject, onError, provide, root, u } from 'qat'
 import 'qat/deep/collections'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { store } from '../src'
 
 afterEach(() => {
@@ -118,9 +118,16 @@ describe('async actions', () => {
   it('a rejected async action goes to onError; the caller can still catch it', async () => {
     const seen: unknown[] = []
     onError((e) => seen.push((e as Error).message))
-    const s = store({ state: { n: 0 }, actions: { async save() { await 0; throw new Error('save failed') } } })
-    await expect(s.save()).rejects.toThrow('save failed')
-    expect(seen).toEqual(['save failed'])
-    onError(undefined as any)
+    // (onError, then console.error by design: captured, the log stays clean)
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const s = store({ state: { n: 0 }, actions: { async save() { await 0; throw new Error('save failed') } } })
+      await expect(s.save()).rejects.toThrow('save failed')
+      expect(seen).toEqual(['save failed'])
+      expect(log).toHaveBeenCalledWith(expect.objectContaining({ message: 'save failed' }))
+    } finally {
+      log.mockRestore()
+      onError(undefined as any)
+    }
   })
 })

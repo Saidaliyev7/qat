@@ -15,7 +15,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 const COMPRESSIBLE = /\.(html|js|css|json|svg|map|wasm|txt|xml|webmanifest)$/
 
 /** @param {import('./types').PreviewOptions} [options] */
-export async function preview({ root = process.cwd(), out = 'dist', port = 4173, log = console.log, target } = {}) {
+export async function preview({ root = process.cwd(), out = 'dist', port = 4173, log = console.log, target, host } = {}) {
   const dir = resolve(root, out)
   // --target edge: the edge adapter's generic build (dist/server/fetch.mjs, `edge` or
   // `edge-cloudflare`), with dist/ as its ASSETS, and a note for each cause of routes that build
@@ -85,8 +85,10 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
     res.writeHead(status, headers)
     res.end(body)
   })
-  await new Promise((r) => server.listen(port, () => r(undefined)))
-  const url = `http://localhost:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}`
+  // (`host`: one address to bind and to name — tests use 127.0.0.1, since on Windows `localhost`
+  // resolves to ::1 first; without it, every interface, named localhost)
+  await new Promise((r) => (host ? server.listen(port, host, () => r(undefined)) : server.listen(port, () => r(undefined))))
+  const url = `http://${host ?? 'localhost'}:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}`
   log?.(`qat preview ${out}/ on ${url}${base === '/' ? '' : base}`)
   return { url, server, close: () => new Promise((r) => server.close(r)) }
 }

@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // Corpus: component protocol (SPEC §6, fix prompt A1–A7) and cross-file checks.
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { check } from '../../src/index'
 import { app, load, qx } from '../harness'
 
@@ -110,6 +110,8 @@ describe('children, slots, render props (A1)', () => {
     expect(t.all('td').map((x) => x.textContent)).toEqual(['a', 'b'])
   })
   it('dev builds throw when children are inserted twice', async () => {
+    // (render() logs the dev error to console.error, by design: captured, the log stays clean)
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     await expect(
       app(
         {
@@ -128,6 +130,8 @@ describe('children, slots, render props (A1)', () => {
     render(() => mod.kids(), document.createElement('div'))
     g.__kids()
     expect(() => g.__kids()).toThrow(/inserted once/)
+    expect(log).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringMatching(/inserted once/) }))
+    log.mockRestore()
   })
 })
 

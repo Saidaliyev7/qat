@@ -8,11 +8,16 @@ import { watch } from '../src/schedule'
 const flush = () => new Promise((r) => setTimeout(r, 0))
 let unhandled: unknown[] = []
 const track = (e: PromiseRejectionEvent | any) => unhandled.push(e.reason ?? e)
+// (what reaches onError is logged after it, by design: captured here, so the test log stays clean)
+let logged: unknown[] = []
 beforeEach(() => {
   unhandled = []
+  logged = []
+  vi.spyOn(console, 'error').mockImplementation((e) => void logged.push(e))
   process.on('unhandledRejection', track)
 })
 afterEach(() => {
+  vi.mocked(console.error).mockRestore()
   process.off('unhandledRejection', track)
   onError(undefined as any)
   document.body.innerHTML = ''
@@ -31,6 +36,7 @@ describe('async handlers', () => {
     el.click()
     await flush()
     expect(seen.map((e) => (e as Error).message)).toEqual(['late'])
+    expect(logged).toEqual(seen) // (then console.error, the same error)
     expect(unhandled).toEqual([])
   })
   it('a directly attached handler (submit) too, for throws and rejections', async () => {
@@ -49,14 +55,12 @@ describe('async handlers', () => {
     expect(unhandled).toEqual([])
   })
   it('without onError the error is logged with console.error', async () => {
-    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
     const el = template('<button></button>')() as HTMLElement
     document.body.append(el)
     on(el, 'click', () => Promise.reject(new Error('logged')))
     el.click()
     await flush()
-    expect(log).toHaveBeenCalledWith(expect.objectContaining({ message: 'logged' }))
-    log.mockRestore()
+    expect(logged).toEqual([expect.objectContaining({ message: 'logged' })])
   })
   it('report(error) routes an error the same way', () => {
     const seen: unknown[] = []

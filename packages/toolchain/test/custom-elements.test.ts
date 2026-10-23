@@ -64,6 +64,8 @@ describe('custom-elements.json', () => {
   })
 
   it('Storybook’s web-components preset reads it: each element’s props, attributes, events and slots become argTypes', async () => {
+    // (Lit's one-time "dev mode" notice, marked as issued: the test log stays clean)
+    ;((globalThis as any).litIssuedWarnings ??= new Set()).add('dev-mode')
     const sb = await import(/* @vite-ignore */ join(lib, 'node_modules/@storybook/web-components/dist/index.js'))
     const { parameters } = await import(/* @vite-ignore */ join(lib, 'node_modules/@storybook/web-components/dist/entry-preview-argtypes.js'))
     sb.setCustomElementsManifest({ ...manifests.lib, modules: [...manifests.lib.modules, ...manifests.widgets.modules] })

@@ -88,7 +88,8 @@ describe.each([
     if (native) mkdirSync(dir + 'node_modules'), symlinkSync(realpathSync(pkg + 'node_modules/typescript-7'), dir + 'node_modules/typescript', 'junction'), writeFileSync(dir + 'package.json', '{ "name": "lsp7", "private": true }\n')
     proc = spawn(process.execPath, [pkg + 'dist/server.js', '--stdio'], { cwd: dir, stdio: ['pipe', 'pipe', 'inherit'] })
     client = new Client(proc)
-    proc.on('exit', (code) => console.error('server exited', code))
+    // (killed at the end: code null; anything else is the server dying under a test)
+    proc.on('exit', (code) => code !== null && console.error('server exited', code))
     await client.request('initialize', {
       processId: process.pid,
       rootUri: pathToFileURL(dir).href,

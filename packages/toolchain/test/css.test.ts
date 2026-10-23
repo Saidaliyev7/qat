@@ -30,7 +30,7 @@ beforeAll(() => {
 
 describe('<style lang="scss">', () => {
   it('variables, nesting, mixins and partials compile; scoping runs after (B6)', async () => {
-    const { css } = await scoped(`export default function C() {\n  return <div class="card"><a class="link">x</a></div>\n}\n\n<style lang="scss">\n@use 'mixins' as m;\n$c: #336;\n.card {\n  @include m.card(8px);\n  .link { color: $c; &:hover { color: darken($c, 10%); } }\n}\n</style>\n`)
+    const { css } = await scoped(`export default function C() {\n  return <div class="card"><a class="link">x</a></div>\n}\n\n<style lang="scss">\n@use 'sass:color';\n@use 'mixins' as m;\n$c: #336;\n.card {\n  @include m.card(8px);\n  .link { color: $c; &:hover { color: color.adjust($c, $lightness: -10%); } }\n}\n</style>\n`)
     // (D22: the attribute goes on the last compound of each selector)
     expect(flat(css)).toBe(flat(`.card[q-x] { padding: 8px; border-radius: 4px; } .card .link[q-x] { color: #336; } .card .link[q-x]:hover { color: #222244; }`))
   })
