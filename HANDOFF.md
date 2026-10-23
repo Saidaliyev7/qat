@@ -30,7 +30,9 @@ agent, or a person. Read this, then `DECISIONS.md` from the end backwards until 
        cleanly. Then: a built table; a gates table, with "raised, as measured" as its own status;
        per-stage timings; the owner's questions answered with numbers; carry-overs for 9b/9c. It
        includes the B3 report.
-    3. **Phase 9b** (`qat-phase9b-prompt.md`) waits for the owner's go.
+    3. **Phase 9b** (`qat-phase9b-prompt.md`) has started, but Part B is blocked until the Claude
+       Design export is committed as `design/` (A5). A4 is done; A2 and A3 are prepared and wait
+       for CI minutes (D235).
 - **CI** (github.com/Saidaliyev7/qat): green on Linux and macOS, including the TS 7 jobs, which
   run the full suite. Windows: see the open issues.
 
