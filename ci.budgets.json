@@ -1,4 +1,41 @@
 {
-  "$comment": "CI's performance limits (D232): each gate's median of 9 samples on a GitHub runner, × 1.5, measured once by .github/workflows/calibrate.yml. Local limits stay in the tests.",
-  "gates": {}
+  "$comment": "CI's performance limits (D232): each gate's median of 9 samples on a GitHub runner, \u00d7 1.5, measured once by .github/workflows/calibrate.yml. Local limits stay in the tests. Calibrated by run 39959175541.",
+  "gates": {
+    "ssr.prioritized-resume.large": {
+      "linux": {
+        "median": 70.3,
+        "limit": 106,
+        "runner": "ubuntu24",
+        "measured": "2026-10-23"
+      }
+    },
+    "compress.10k-loc.ms": {
+      "linux": {
+        "median": 1124.6,
+        "limit": 1687,
+        "runner": "ubuntu24",
+        "measured": "2026-10-23"
+      },
+      "win32": {
+        "median": 1550,
+        "limit": 2326,
+        "runner": "win25-vs2026",
+        "measured": "2026-10-23"
+      }
+    },
+    "dev.hmr-component.server-ms": {
+      "linux": {
+        "median": 2,
+        "limit": 3,
+        "runner": "ubuntu24",
+        "measured": "2026-10-23"
+      },
+      "win32": {
+        "median": 2,
+        "limit": 3,
+        "runner": "win25-vs2026",
+        "measured": "2026-10-23"
+      }
+    }
+  }
 }
