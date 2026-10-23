@@ -31,9 +31,19 @@ function copy(name: string) {
   // (each package linked, not node_modules itself: the copy keeps its own node_modules/.qat, the
   // incremental cache — shared, it raced with the tests that build the shop at the same time;
   // junctions: no symlink privilege needed on Windows, symlinks elsewhere)
+  // (a scope, @qat, is a folder of links: each of its packages is linked to its real folder, one
+  // link deep — a link to the scope's folder put two junctions in a row, which Rolldown's resolver
+  // on Windows did not follow: the scoped packages were left unbundled, D233)
   mkdirSync(join(to, 'node_modules'))
-  for (const e of readdirSync(join(shop, 'node_modules')))
-    if (e !== '.qat') symlinkSync(realpathSync(join(shop, 'node_modules', e)), join(to, 'node_modules', e), 'junction')
+  const link = (from: string, at: string) => symlinkSync(realpathSync(from), at, 'junction')
+  for (const e of readdirSync(join(shop, 'node_modules'))) {
+    if (e === '.qat') continue
+    if (!e.startsWith('@')) link(join(shop, 'node_modules', e), join(to, 'node_modules', e))
+    else {
+      mkdirSync(join(to, 'node_modules', e))
+      for (const p of readdirSync(join(shop, 'node_modules', e))) link(join(shop, 'node_modules', e, p), join(to, 'node_modules', e, p))
+    }
+  }
   return to
 }
 let edited = 0
