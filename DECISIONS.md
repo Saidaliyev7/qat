@@ -3159,3 +3159,32 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     when it has a real `import … from '<its package>'` line at the start of a line. A doc comment
     in @qat/server that mentioned `from '@qat/server'` had split that package and broken server
     `<Head>`.
+- **D229 — CI's first real runs: triage, cost, and qat/i18n's byte rule** (owner, 2026-10-23).
+  - **"ubuntu · ts 6 fails, ts 7 passes" was not a TypeScript bug.** The ts 7 jobs do not run
+    the full vitest suite; they run `scripts/ci/ts7.mjs` and the @qat/language tests (the TS 7
+    parity corpus). Run 39944777183 tested `75d1095`. Its ts 6 jobs (Node 22 and 24) and the
+    Node 22.12 job failed on the same 11 tests:
+    - the shop's texts had become `t()` calls, so tests that edited or counted them broke;
+    - the recording build had no catalogs;
+    - three runtime files had no SPDX header.
+
+    `dcbd60b` fixed all eleven. On run 39946875157 the ubuntu ts 6 jobs and Node 22.12 pass.
+    Nothing in 9a needs TS 7.
+  - **Shop e2e:** `footprint.js` re-exported `form` from both `@qat/form` and
+    `@qat/form/offline` (since B2), which esbuild rejects. The second export of a name now gets
+    an alias. The numbers are unchanged: 9.012 kB typical (budget 11) and 12.597 kB for
+    everything the shop uses (budget 15).
+  - **Windows (6 matrix jobs, smoke, vsix): one cause.** The root `build` script was
+    `pnpm -r --filter './packages/*' build`. pnpm runs scripts through cmd.exe on Windows, which
+    keeps single quotes, so no package matched, nothing was built, and the step still exited 0.
+    The filter is now double-quoted, and `--fail-if-no-match` makes an empty filter a failure.
+    Whatever Windows shows next (path separators, CRLF, vsce) can be read only once it has
+    actually built.
+  - **vsix · macOS** failed once because the runner could not resolve `registry.npmjs.org` while
+    installing pnpm. It passed on the next run; it was not a path or `code` CLI problem.
+  - **CI cost:** the full matrix runs on main and on pull requests, as it already did. Working
+    branches run `branch.yml`: ubuntu only, build, typecheck and the smoke, with concurrency
+    cancel. The matrix keeps every job. Pushing after every commit stays.
+  - **qat/i18n's byte rule:** the entry is at 600 / 600 B. The next byte it needs either goes to a
+    new entry point (`qat/i18n/format` for formatting helpers) or comes from an algorithmic
+    saving in the same entry. The limit is not raised.

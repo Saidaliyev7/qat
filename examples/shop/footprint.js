@@ -25,7 +25,10 @@ for (const f of files('src')) {
   }
 }
 const size = async (specs) => {
-  const lines = specs.filter((s) => used.has(s)).map((s) => (used.get(s).size ? `export { ${[...used.get(s)].join(', ')} } from '${s}'` : `import '${s}'`))
+  // (a name two entries both export, `form` from @qat/form and @qat/form/offline, is re-exported under an alias the second time)
+  const seen = new Set()
+  const as = (x) => (seen.has(x) ? `${x} as ${x}_${seen.size}` : (seen.add(x), x))
+  const lines = specs.filter((s) => used.has(s)).map((s) => (used.get(s).size ? `export { ${[...used.get(s)].map(as).join(', ')} } from '${s}'` : `import '${s}'`))
   const r = await build({ stdin: { contents: lines.join('\n'), resolveDir: process.cwd(), loader: 'js' }, bundle: true, minify: true, format: 'esm', write: false, logLevel: 'error' })
   return gzipSync(r.outputFiles[0].text, { level: 9 }).length
 }

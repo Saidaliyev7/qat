@@ -1,6 +1,5 @@
-# CI. Pre-launch (D116) nothing leaves the machine: these jobs are validated by running each one's
-# steps locally (macOS; Linux in Docker, node:22 / node:24). Windows is written for and not yet run:
-# an open issue until a remote exists.
+# CI: the full matrix, on main and on pull requests (working branches run branch.yml: ubuntu smoke
+# + typecheck, D229). It runs on GitHub since 2026-10-23 (github.com/Saidaliyev7/qat).
 #
 # Windows (windows-latest) runs: build, typecheck, lint, unit tests and size (the `check` matrix);
 # the `smoke` job: `qat dev` (start, one transform, an HMR message) and `qat compress` of the shop

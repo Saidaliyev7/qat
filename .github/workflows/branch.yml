@@ -1,0 +1,29 @@
+# Working branches (D229): ubuntu only, a smoke and the typecheck — the cheap signal while a
+# branch is in progress. The full matrix (ci.yml: Node 22/24 × TS 6/7 × Linux/Windows, the e2e,
+# the minimum Node, vsix, deterministic) runs on main and on pull requests, never here.
+name: branch
+on:
+  push:
+    branches-ignore: [main]
+concurrency:
+  group: branch-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  smoke:
+    name: smoke + typecheck · ubuntu
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm typecheck
+      - name: qat dev (start, one transform, an HMR message) and qat compress examples/shop
+        run: node scripts/ci/smoke.mjs
