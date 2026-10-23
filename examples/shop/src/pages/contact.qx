@@ -2,6 +2,7 @@
 // message is queued in IndexedDB and sent, in order, when the network returns. The opening hours
 // are a `load` with a `stale` policy, which a `qat compress --pwa` build also keeps for offline use.
 // (The shop has no backend: its e2e tests play /api/messages.)
+import { t } from 'qat/i18n'
 import { Head } from '@qat/head'
 import { form } from '@qat/form/offline'
 
@@ -23,17 +24,17 @@ export default function Contact() {
   )
   return (
     <section class="contact">
-      <Head><title>Contact · Qat Shop</title></Head>
-      <h1>Contact us</h1>
-      {if (hours.data)}<p class="hours">Open {hours.data.open}</p>{/if}
+      <Head><title>{t('title.contact')}</title></Head>
+      <h1>{t('contact.heading')}</h1>
+      {if (hours.data)}<p class="hours">{t('contact.open', { hours: hours.data.open })}</p>{/if}
       <form novalidate on:submit={f.submit()}>
-        <label>Email <input ref={f.field('email')} /></label>
+        <label>{t('contact.email')} <input ref={f.field('email')} /></label>
         {if (f.errors.email)}<p class="error" data-for="email">{f.errors.email}</p>{/if}
-        <label>Message <textarea ref={f.field('message')} /></label>
+        <label>{t('contact.message')} <textarea ref={f.field('message')} /></label>
         {if (f.errors.message)}<p class="error" data-for="message">{f.errors.message}</p>{/if}
-        <button class="btn" type="submit" disabled={f.submitting}>Send</button>
+        <button class="btn" type="submit" disabled={f.submitting}>{t('contact.send')}</button>
       </form>
-      {if (f.queued)}<p class="queued" role="status">{f.queued} queued: sent when you are back online</p>{/if}
+      {if (f.queued)}<p class="queued" role="status">{t('contact.queued', { count: f.queued })}</p>{/if}
       {if (f.error)}<p class="error conflict" role="alert">{f.error}</p>{/if}
       <ul class="sent">{for (const m of sent)}<li>{m}</li>{/for}</ul>
       <ul class="failed">{for (const m of failed)}<li>{m}</li>{/for}</ul>

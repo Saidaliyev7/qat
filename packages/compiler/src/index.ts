@@ -21,6 +21,7 @@ import { isTsx, lowerControlFlow, tsxTargets } from './tsx'
 import { checkStyles, indexCSS } from './styles'
 import { envDiagnostics } from './env'
 import { policyDiagnostics } from './policy'
+import { i18nDiagnostics, stripI18nIgnore } from './i18n'
 import { checkA11y } from './a11y'
 import { type BoundaryFacts, boundaryFacts, knownImport } from './boundary'
 import { defaultName } from './modes'
@@ -36,6 +37,7 @@ export { compileRoutes, parseSize, type RouteInfo, type RoutesResult } from './r
 export { indexCSS, type CssIndex, type ProjectStyles } from './styles'
 export { checkEnv, envUses, type EnvNames } from './env'
 export { checkPolicy, nearest, policyUses } from './policy'
+export { tUses, type I18nKeys } from './i18n'
 export { BROWSER_GLOBALS, MODULE_EXTENSIONS, moduleCandidates, moduleEdges, moduleFacts, type BoundaryFacts, type DomUse, type GlobalState, type Interactive, type LoadPolicy, type ModuleEdge, type ServerPlace } from './boundary'
 export { SERVER_MODES, renderModeDiagnostics, routeTables, type RouteTable } from './modes'
 export { RENDER_MODES, routeMode, type RouteSite } from './routes'
@@ -155,6 +157,9 @@ function compileFile(source: string, options: CompileOptions): CompileResult {
   // dev and recording builds (§6.3): handlers and bound nodes are named by their graph ids, which
   // the JSX output passes to `hot.h`/`hot.d` (the graph of the same analysis; nothing else changes)
   if (ctx.instrumented && !ctx.diagnostics.some((d) => d.severity === 'error')) programGraph(ctx, facts.dynamic, (ctx.idsAt = new Map()))
+  // (i18n-ignore marks text for QX-I18N-BARE-TEXT; it is not an attribute of the page)
+  if (options.i18n) ctx.diagnostics.push(...i18nDiagnostics(program, source, file, options.i18n))
+  stripI18nIgnore(program)
   transformJSX(ctx, components)
   checkA11y(ctx)
   checkStyles(ctx, local && indexCSS(local.text), local?.at ?? (() => ({ start: 0, end: 0 })), options.styles)

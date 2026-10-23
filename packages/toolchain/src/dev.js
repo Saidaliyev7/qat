@@ -80,6 +80,11 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   const withRemotes = (/** @type {any} */ e) => (Object.assign(e.client, remoteVars(remotes)), e.names.public.push(...Object.keys(remoteVars(remotes)).filter((k) => !e.names.public.includes(k))), e)
   let env = withRemotes(loadEnv(root, mode, { command: 'serve' }))
   writeEnvTypes(root, env)
+  // (policy.d.ts and i18n.d.ts: can() and t() typed, as qat check writes them)
+  const { loadPolicy, writePolicyTypes } = await import('./policy.js')
+  const policy = loadPolicy(root)
+  if (policy) writePolicyTypes(root, policy)
+  ;(await import('./i18n.js')).writeI18nTypes(root)
   const pkgs = scanPackages(root)
   const map = await importMap(root, pkgs)
   const lint = (() => {
@@ -145,6 +150,15 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
         } catch (e) {
           return send200(res, '.json', JSON.stringify({ error: String(/** @type {any} */ (e)?.message ?? e) }), true)
         }
+      }
+      // qat/i18n in dev (Phase 9a B4): a locale's whole catalog, ICU compiled (no chunks in dev)
+      if (path.startsWith('/@qat/i18n/') && path.endsWith('.json')) {
+        const l = path.slice('/@qat/i18n/'.length, -5)
+        const dicts = (await import('./bundle/locale.js')).readLocales(root)
+        if (!dicts?.[l]) return notFound(res)
+        const { compileDictionary } = await import('./icu.js')
+        const { stamp } = await import('@qat/schemas')
+        return send200(res, '.json', JSON.stringify(stamp('messages', { locale: l, messages: compileDictionary(dicts[l]).messages })), true)
       }
       if (path === '/@qat/hmr.js') return send200(res, '.js', readFileSync(CLIENT, 'utf8').replace('__QAT_HMR__', JSON.stringify(hmr && !url.searchParams.has('reload'))))
       // --devtools: the drawer (agent, then the panel when it opens), and the seam for `qat budget`

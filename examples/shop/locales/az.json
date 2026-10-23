@@ -1,0 +1,88 @@
+{
+  "shell": {
+    "description": "Qat ilə qurulmuş kiçik mağaza"
+  },
+  "nav": {
+    "products": "Məhsullar",
+    "cart": "Səbət ({count})",
+    "contact": "Əlaqə",
+    "language": "Dil"
+  },
+  "title": {
+    "home": "Xoş gəlmisiniz · Qat Shop",
+    "products": "Məhsullar · Qat Shop",
+    "product": "{name} · Qat Shop",
+    "cart": "Səbət · Qat Shop",
+    "checkout": "Sifariş · Qat Shop",
+    "contact": "Əlaqə · Qat Shop",
+    "done": "Təşəkkürlər · Qat Shop",
+    "notFound": "Tapılmadı · Qat Shop",
+    "reports": "Hesabatlar · Qat Shop"
+  },
+  "catalog": {
+    "categories": "Kateqoriyalar"
+  },
+  "home": {
+    "featured": "Seçilmişlər",
+    "about": "Haqqımızda",
+    "shipping": "Çatdırılma",
+    "aboutText": "Qat ilə qurulmuş kiçik mağaza.",
+    "shippingText": "50 $-dan yuxarı pulsuz."
+  },
+  "products": {
+    "heading": "Məhsullar",
+    "slow": "Yavaş məhsul",
+    "broken": "Xarab məhsul",
+    "reviews": "{count, plural, one {# rəy} other {# rəy}}"
+  },
+  "product": {
+    "quantity": "Miqdar",
+    "add": "Səbətə at",
+    "edit": "Məhsulu redaktə et",
+    "about": "Haqqında",
+    "reviews": "Rəylər",
+    "loadingReviews": "Rəylər yüklənir…",
+    "reviewFailed": "Rəyiniz saxlanmadı.",
+    "post": "Göndər",
+    "showing": "Göstərilir: {tab}"
+  },
+  "cart": {
+    "heading": "Səbət",
+    "empty": "Səbətiniz boşdur.",
+    "remove": "Sil",
+    "total": "Cəmi: {total} $",
+    "checkout": "Sifarişə keç"
+  },
+  "checkout": {
+    "heading": "Sifariş",
+    "email": "E-poçt",
+    "name": "Ad",
+    "zip": "Poçt indeksi",
+    "place": "Sifariş ver"
+  },
+  "contact": {
+    "heading": "Bizimlə əlaqə",
+    "open": "İş vaxtı: {hours}",
+    "email": "E-poçt",
+    "message": "Mesaj",
+    "send": "Göndər",
+    "queued": "{count} növbədə: internet qayıdanda göndəriləcək"
+  },
+  "done": {
+    "heading": "Təşəkkürlər",
+    "order": "{id} nömrəli sifariş {email} ünvanına yoldadır."
+  },
+  "error": {
+    "heading": "Nəsə səhv getdi",
+    "product": "Bu məhsulu yükləmək olmadı",
+    "retry": "Yenidən cəhd et"
+  },
+  "notFound": {
+    "heading": "Səhifə tapılmadı",
+    "back": "Mağazaya qayıt"
+  },
+  "reports": {
+    "heading": "Satış hesabatları",
+    "week": "Bu həftə {count, plural, one {# sifariş} other {# sifariş}}."
+  }
+}

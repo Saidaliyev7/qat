@@ -1,12 +1,13 @@
+import { t } from 'qat/i18n'
 import { Head } from '@qat/head'
 import { to } from '../routes.js'
 
 export default function NotFound() {
   return (
     <section class="not-found">
-      <Head><title>Not found · Qat Shop</title></Head>
-      <h1>Page not found</h1>
-      <a class="btn" href={to.home()}>Back to the shop</a>
+      <Head><title>{t('title.notFound')}</title></Head>
+      <h1>{t('notFound.heading')}</h1>
+      <a class="btn" href={to.home()}>{t('notFound.back')}</a>
     </section>
   )
 }

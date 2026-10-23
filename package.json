@@ -73,6 +73,16 @@
       ]
     },
     {
+      "name": "qat/i18n (t(), the locale; messages compiled at build)",
+      "path": "packages/qat/dist/min/i18n.js",
+      "import": "*",
+      "limit": "600 B",
+      "gzip": true,
+      "ignore": [
+        "qat"
+      ]
+    },
+    {
       "name": "@qat/policy",
       "path": "packages/policy/dist/min/index.js",
       "import": "*",

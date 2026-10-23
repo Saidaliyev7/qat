@@ -42,6 +42,17 @@ mkdirSync('dist/src', { recursive: true })
 copyFileSync('src/global.css', 'dist/src/global.css')
 cpSync('public', 'dist', { recursive: true }) // (served at the root, as qat dev and qat compress do)
 const main = Object.keys(result.metafile.outputs).find((o) => result.metafile.outputs[o].entryPoint === 'src/main.js')
-writeFileSync('dist/index.html', readFileSync('index.html', 'utf8').replace('/src/main.js', '/' + main.replace(/^dist\//, '')))
+// qat/i18n: the catalogs ICU compiled, one file per locale, registered on its protocol before the
+// app runs (`qat compress` splits them per chunk; this build keeps one file a locale)
+const { readLocales } = await import('@qat/toolchain/src/bundle/locale.js')
+const { compileDictionary } = await import('@qat/toolchain/src/icu.js')
+const files = {}
+mkdirSync('dist/assets/i18n', { recursive: true })
+for (const [l, d] of Object.entries(readLocales('.') ?? {})) {
+  writeFileSync(`dist/assets/i18n/${l}.json`, JSON.stringify({ locale: l, messages: compileDictionary(d).messages }))
+  files[l] = [`/assets/i18n/${l}.json`, '']
+}
+const boot = `<script>globalThis.__qat_i18n = [[location.origin + '/', ${JSON.stringify(files)}]]</script>`
+writeFileSync('dist/index.html', readFileSync('index.html', 'utf8').replace('/src/main.js', '/' + main.replace(/^dist\//, '')).replace('</head>', boot + '</head>'))
 writeFileSync('dist/meta.json', JSON.stringify(result.metafile))
 console.log('built', Object.keys(result.metafile.outputs).filter((o) => o.endsWith('.js')).length, 'chunks')

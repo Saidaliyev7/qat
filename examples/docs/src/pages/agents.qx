@@ -3,7 +3,7 @@
 import { Head } from '@qat/head'
 import data from '~docs/data/agents'
 import { agentsView, pp } from '../data/views.js'
-import { fmt, t } from '../i18n/index.js'
+import { locale, t } from 'qat/i18n'
 
 const rate = (r) => (r == null ? '—' : r.toFixed(1) + '%')
 
@@ -11,31 +11,31 @@ export default function Agents() {
   const view = agentsView(data)
   return (
     <Head>
-      <title>Agent benchmark · Qat</title>
+      <title i18n-ignore>Agent benchmark · Qat</title>
       <meta name="description" content="How often coding agents get the same tasks right in React and in Qat: pass rates, failure categories and the AGENTS.md ablation." />
     </Head>
     <section class="data-page" aria-labelledby="agents-title">
-      <h1 id="agents-title" lang={t.lang}>{t.agents.title}</h1>
-      <p class="lead" lang={t.lang}>{t.agents.intro}</p>
+      <h1 id="agents-title" lang={locale()}>{t('agents.title')}</h1>
+      <p class="lead" lang={locale()}>{t('agents.intro')}</p>
       <dl class="meta">
-        <dt lang={t.lang}>{t.agents.harness}</dt>
+        <dt lang={locale()}>{t('agents.harness')}</dt>
         <dd>{if (/^https?:/.test(view.harness))}<a href={view.harness}>{view.harness}</a>{else}<code class="repo" title="in the repository">{view.harness}</code>{/if}</dd>
-        <dt lang={t.lang}>{t.agents.method}</dt>
+        <dt lang={locale()}>{t('agents.method')}</dt>
         <dd>{if (/^https?:/.test(view.method))}<a href={view.method}>{view.method}</a>{else}<code class="repo" title="in the repository">{view.method}</code>{/if}</dd>
-        {if (view.tasks)}<dt lang={t.lang}>{t.bench.test}</dt><dd lang={t.lang}>{fmt(t.agents.tasks, { n: view.tasks })}</dd>{/if}
-        {if (view.generated)}<dt lang={t.lang}>{t.agents.generated}</dt><dd>{view.generated}</dd>{/if}
+        {if (view.tasks)}<dt lang={locale()}>{t('bench.test')}</dt><dd lang={locale()}>{t('agents.tasks', { n: view.tasks })}</dd>{/if}
+        {if (view.generated)}<dt lang={locale()}>{t('agents.generated')}</dt><dd>{view.generated}</dd>{/if}
       </dl>
       {if (view.pending)}
-        <div class="pending" role="status" lang={t.lang}>
-          <h2>{t.agents.pending}</h2>
-          <p>{t.agents.pendingBody}</p>
+        <div class="pending" role="status" lang={locale()}>
+          <h2>{t('agents.pending')}</h2>
+          <p>{t('agents.pendingBody')}</p>
         </div>
       {else}
-        <h2 id="leaderboard" lang={t.lang}>{t.agents.leaderboard}</h2>
+        <h2 id="leaderboard" lang={locale()}>{t('agents.leaderboard')}</h2>
         <div class="table" tabindex="0">
           <table aria-labelledby="leaderboard">
-            <thead lang={t.lang}>
-              <tr><th scope="col">{t.agents.rank}</th><th scope="col">{t.agents.model}</th><th scope="col">Qat</th><th scope="col">React</th><th scope="col">{t.agents.delta}</th></tr>
+            <thead lang={locale()}>
+              <tr><th scope="col">{t('agents.rank')}</th><th scope="col">{t('agents.model')}</th><th scope="col" i18n-ignore>Qat</th><th scope="col" i18n-ignore>React</th><th scope="col">{t('agents.delta')}</th></tr>
             </thead>
             <tbody>
               {for (const r of view.board)}
@@ -51,14 +51,14 @@ export default function Agents() {
           </table>
         </div>
 
-        <h2 id="failures" lang={t.lang}>{t.agents.failures}</h2>
+        <h2 id="failures" lang={locale()}>{t('agents.failures')}</h2>
         <div class="table" tabindex="0">
           <table aria-labelledby="failures">
             <thead>
               <tr>
-                <th scope="col" lang={t.lang}>{t.agents.model}</th>
-                <th scope="col" lang={t.lang}>{t.agents.framework}</th>
-                <th scope="col" lang={t.lang}>{t.agents.passed}</th>
+                <th scope="col" lang={locale()}>{t('agents.model')}</th>
+                <th scope="col" lang={locale()}>{t('agents.framework')}</th>
+                <th scope="col" lang={locale()}>{t('agents.passed')}</th>
                 {for (const c of view.failureCategories)}<th scope="col">{c}</th>{/for}
               </tr>
             </thead>
@@ -75,12 +75,12 @@ export default function Agents() {
           </table>
         </div>
 
-        <h2 id="categories" lang={t.lang}>{t.agents.perCategory}</h2>
+        <h2 id="categories" lang={locale()}>{t('agents.perCategory')}</h2>
         <div class="table" tabindex="0">
           <table aria-labelledby="categories">
             <thead>
               <tr>
-                <th scope="col" lang={t.lang}>{t.agents.category}</th>
+                <th scope="col" lang={locale()}>{t('agents.category')}</th>
                 {for (const r of view.board)}
                   <th scope="col">{r.label + ' · Qat'}</th>
                   <th scope="col">{r.label + ' · React'}</th>
@@ -90,7 +90,7 @@ export default function Agents() {
             <tbody>
               {for (const c of view.perCategory)}
                 <tr key={c.id}>
-                  <th scope="row">{c.id}<span class="description" lang={t.lang}>{fmt(t.agents.tasks, { n: c.tasks })}</span></th>
+                  <th scope="row">{c.id}<span class="description" lang={locale()}>{t('agents.tasks', { n: c.tasks })}</span></th>
                   {for (const cell of c.cells)}<td>{cell ? cell.pass + '/' + cell.total : '—'}</td>{/for}
                 </tr>
               {/for}
@@ -99,12 +99,12 @@ export default function Agents() {
         </div>
 
         {if (view.ablation.length)}
-          <h2 id="ablation" lang={t.lang}>{t.agents.ablation}</h2>
-          <p lang={t.lang}>{fmt(t.agents.ablationIntro, { n: view.ablationTasks })}</p>
+          <h2 id="ablation" lang={locale()}>{t('agents.ablation')}</h2>
+          <p lang={locale()}>{t('agents.ablationIntro', { n: view.ablationTasks })}</p>
           <div class="table" tabindex="0">
             <table aria-labelledby="ablation">
-              <thead lang={t.lang}>
-                <tr><th scope="col">{t.agents.model}</th><th scope="col">{t.agents.withAgents}</th><th scope="col">{t.agents.withoutAgents}</th><th scope="col">Δ</th></tr>
+              <thead lang={locale()}>
+                <tr><th scope="col">{t('agents.model')}</th><th scope="col">{t('agents.withAgents')}</th><th scope="col">{t('agents.withoutAgents')}</th><th scope="col" i18n-ignore>Δ</th></tr>
               </thead>
               <tbody>
                 {for (const a of view.ablation)}

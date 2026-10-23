@@ -1,4 +1,5 @@
 // The cart, written in standard .tsx (additions §3): explicit reads, control-flow components.
+import { t } from 'qat/i18n'
 import { For, If } from 'qat'
 import { Head } from '@qat/head'
 import { cart } from '../stores/cart.js'
@@ -8,21 +9,21 @@ export default function Cart() {
   return (
     <section class="cart">
       <Head>
-        <title>Cart · Qat Shop</title>
+        <title>{t('title.cart')}</title>
       </Head>
-      <h1>Cart</h1>
-      <If when={cart.count() > 0} fallback={<p class="empty">Your cart is empty.</p>}>
+      <h1>{t('cart.heading')}</h1>
+      <If when={cart.count() > 0} fallback={<p class="empty">{t('cart.empty')}</p>}>
         <ul class="lines">
           <For each={cart.items()} key={(line) => line.id}>
             {(line) => (
               <li>
-                {line().name} × {line().qty} <button class="remove" on:click={() => cart.remove(line().id)}>Remove</button>
+                {line().name} × {line().qty} <button class="remove" on:click={() => cart.remove(line().id)}>{t('cart.remove')}</button>
               </li>
             )}
           </For>
         </ul>
-        <p class="total">Total: ${cart.total()}</p>
-        <a class="btn" href={to.checkout()}>Checkout</a>
+        <p class="total">{t('cart.total', { total: cart.total() })}</p>
+        <a class="btn" href={to.checkout()}>{t('cart.checkout')}</a>
       </If>
     </section>
   )

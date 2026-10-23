@@ -3,7 +3,7 @@
 // Enter opens the first, Escape closes.
 import { navigate } from '@qat/router'
 import indexURL from '~docs/search'
-import { fmt, t } from '../i18n/index.js'
+import { t } from 'qat/i18n'
 import { hrefOf, prepare, search } from '../search/score.js'
 
 /** the prepared index, fetched once per page load */
@@ -86,21 +86,21 @@ export default function Search() {
         name="q"
         autocomplete="off"
         enterkeyhint="search"
-        aria-label={t.search.label}
-        placeholder={t.search.placeholder}
+        aria-label={t('search.label')}
+        placeholder={t('search.placeholder')}
         aria-describedby="search-status"
         aria-controls="search-results"
         bind:value={q}
         on:focus={() => (prime(), (open = q.trim() !== ''))}
       />
-      <kbd class="search-key" aria-hidden="true" title={t.search.shortcut}>/</kbd>
+      <kbd class="search-key" aria-hidden="true" title={t('search.shortcut')}>/</kbd>
       <div class="search-results" id="search-results" class:open={open} ref={list}>
         <p id="search-status" class="search-status" aria-live="polite">
           {if (!open)}
-          {else if (status === 'loading')}{t.search.loading}
-          {else if (status === 'failed')}{t.search.failed}
-          {else if (!results.length)}{fmt(t.search.none, { q })}
-          {else}<span class="sr-only">{fmt(t.search.count, { n: results.length })}</span>
+          {else if (status === 'loading')}{t('search.loading')}
+          {else if (status === 'failed')}{t('search.failed')}
+          {else if (!results.length)}{t('search.none', { q })}
+          {else}<span class="sr-only">{t('search.count', { n: results.length })}</span>
           {/if}
         </p>
         {if (open && results.length)}

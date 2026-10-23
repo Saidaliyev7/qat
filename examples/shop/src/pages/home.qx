@@ -1,3 +1,4 @@
+import { t } from 'qat/i18n'
 import { Head } from '@qat/head'
 import { to } from '../routes.js'
 import Tabs from '../components/tabs.qx'
@@ -6,20 +7,20 @@ import Likes from '../components/likes.qx'
 export default function Home({ data }: { data: { id: string; name: string; price: number }[] }) {
   return (
     <section class="home">
-      <Head><title>Welcome · Qat Shop</title></Head>
+      <Head><title>{t('title.home')}</title></Head>
       <Tabs default="featured" label="Home">
         <Tabs.List>
-          <Tabs.Tab id="featured">Featured</Tabs.Tab>
-          <Tabs.Tab id="about">About us</Tabs.Tab>
-          <Tabs.Tab id="shipping">Shipping</Tabs.Tab>
+          <Tabs.Tab id="featured">{t('home.featured')}</Tabs.Tab>
+          <Tabs.Tab id="about">{t('home.about')}</Tabs.Tab>
+          <Tabs.Tab id="shipping">{t('home.shipping')}</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel id="featured">
           <ul class="featured">
             {for (const p of data)}<li><a href={to.products.detail({ id: p.id })}>{p.name}</a> <span class="price" style={p.price > 30 ? 'font-weight: 700' : ''}>${p.price}</span></li>{/for}
           </ul>
         </Tabs.Panel>
-        <Tabs.Panel id="about"><p style="letter-spacing: 0.02em">A small shop built with Qat.</p></Tabs.Panel>
-        <Tabs.Panel id="shipping"><p>Free over $50.</p></Tabs.Panel>
+        <Tabs.Panel id="about"><p style="letter-spacing: 0.02em">{t('home.aboutText')}</p></Tabs.Panel>
+        <Tabs.Panel id="shipping"><p>{t('home.shippingText')}</p></Tabs.Panel>
       </Tabs>
       <Likes />
     </section>

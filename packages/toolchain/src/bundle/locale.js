@@ -25,6 +25,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { join, relative } from 'node:path'
 import { stamp } from '@qat/schemas'
 import { toURLPath } from '../paths.js'
+import { compileDictionary } from '../icu.js'
 
 const hash8 = (/** @type {string} */ s) => createHash('sha256').update(s).digest('base64url').slice(0, 8)
 const sri = (/** @type {string} */ s) => 'sha384-' + createHash('sha384').update(s).digest('base64')
@@ -87,6 +88,8 @@ export function negotiate(header, available, fallback = available[0]) {
  */
 export async function localePlan(root, { compiled }) {
   const dicts = readLocales(root)
+  /** @type {Record<string, Record<string, unknown>>} each locale's messages, ICU compiled */
+  const icu = Object.fromEntries(Object.entries(dicts ?? {}).map(([l, d]) => [l, compileDictionary(d).messages]))
   if (!dicts) return null
   const locales = Object.keys(dicts)
   const all = [...new Set(locales.flatMap((l) => Object.keys(dicts[l])))].sort()
@@ -127,7 +130,8 @@ export async function localePlan(root, { compiled }) {
         /** @type {Record<string, { name: string, text: string, integrity: string }>} */
         const files = {}
         for (const l of locales) {
-          const messages = Object.fromEntries(keys.filter((k) => k in dicts[l]).map((k) => [k, dicts[l][k]]))
+          // (ICU compiled here, Phase 9a B4: qat/i18n walks the result, it has no parser)
+          const messages = Object.fromEntries(keys.filter((k) => k in icu[l]).map((k) => [k, icu[l][k]]))
           const text = JSON.stringify(stamp('messages', { locale: l, messages }))
           files[l] = { name: `i18n/${chunk.name}.${l}-${hash8(text)}.json`, text, integrity: sri(text) }
         }

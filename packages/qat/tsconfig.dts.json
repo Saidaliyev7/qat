@@ -1,0 +1,5 @@
+{
+  "$comment": "the declarations: qat/i18n imports the package by its name, which is src until dist has its types (esbuild must not see this mapping: it would bundle the core into the entry)",
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "paths": { "qat": ["./src/index.ts"] } }
+}

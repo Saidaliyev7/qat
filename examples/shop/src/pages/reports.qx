@@ -1,12 +1,13 @@
 // Sales reports: behind `guard(() => can('reports.view'))` in routes.js — admins only (policy.json).
+import { t } from 'qat/i18n'
 import { Head } from '@qat/head'
 
 export default function Reports() {
   return (
     <section>
-      <Head><title>Reports · Qat Shop</title></Head>
-      <h1>Sales reports</h1>
-      <p>Orders this week: 0.</p>
+      <Head><title>{t('title.reports')}</title></Head>
+      <h1>{t('reports.heading')}</h1>
+      <p>{t('reports.week', { count: 0 })}</p>
     </section>
   )
 }

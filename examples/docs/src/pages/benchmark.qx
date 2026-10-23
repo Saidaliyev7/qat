@@ -3,25 +3,25 @@
 import { Head } from '@qat/head'
 import data from '~docs/data/benchmark'
 import { benchmarkView, num } from '../data/views.js'
-import { t } from '../i18n/index.js'
+import { locale, t } from 'qat/i18n'
 
 export default function Benchmark() {
   const view = benchmarkView(data)
   return (
     <Head>
-      <title>Benchmark · Qat</title>
+      <title i18n-ignore>Benchmark · Qat</title>
       <meta name="description" content="The js-framework-benchmark table for Qat and other frameworks: duration, memory, startup and size." />
     </Head>
     <section class="data-page" aria-labelledby="bench-title">
-      <h1 id="bench-title" lang={t.lang}>{t.bench.title}</h1>
-      <p class="lead" lang={t.lang}>{t.bench.intro}</p>
+      <h1 id="bench-title" lang={locale()}>{t('bench.title')}</h1>
+      <p class="lead" lang={locale()}>{t('bench.intro')}</p>
       {if (view.sample)}
-        <p class="sample" role="note" lang={t.lang}><strong>{t.sample.label}</strong> {t.sample.text}</p>
+        <p class="sample" role="note" lang={locale()}><strong>{t('sample.label')}</strong> {t('sample.text')}</p>
       {/if}
       <dl class="meta">
-        <dt lang={t.lang}>{t.bench.source}</dt><dd>{view.source}</dd>
-        <dt lang={t.lang}>{t.bench.date}</dt><dd>{view.date}</dd>
-        <dt lang={t.lang}>{t.bench.machine}</dt><dd>{view.machine}{view.browser ? ', ' + view.browser : ''}</dd>
+        <dt lang={locale()}>{t('bench.source')}</dt><dd>{view.source}</dd>
+        <dt lang={locale()}>{t('bench.date')}</dt><dd>{view.date}</dd>
+        <dt lang={locale()}>{t('bench.machine')}</dt><dd>{view.machine}{view.browser ? ', ' + view.browser : ''}</dd>
       </dl>
       {for (const g of view.groups)}
         <h2 id={'bench-' + g.id}>{g.title} ({g.unit})</h2>
@@ -29,7 +29,7 @@ export default function Benchmark() {
           <table class="bench">
             <thead>
               <tr>
-                <th scope="col" lang={t.lang}>{t.bench.test}</th>
+                <th scope="col" lang={locale()}>{t('bench.test')}</th>
                 {for (const f of view.frameworks)}
                   <th scope="col" class:own={f.id === 'qat'}>{f.name}<span class="version">{f.version}</span></th>
                 {/for}
@@ -48,7 +48,7 @@ export default function Benchmark() {
                 </tr>
               {/for}
               <tr class="geomean">
-                <th scope="row" lang={t.lang}>{t.bench.geomean}</th>
+                <th scope="row" lang={locale()}>{t('bench.geomean')}</th>
                 {for (const [i, gm] of g.geomean.entries())}
                   <td class:own={view.frameworks[i].id === 'qat'}>{gm == null ? '—' : gm.toFixed(2)}</td>
                 {/for}

@@ -5,7 +5,7 @@
 import { Head } from '@qat/head'
 import samples from '~docs/samples'
 import Editor from '../components/editor.qx'
-import { fmt, t } from '../i18n/index.js'
+import { locale, t } from 'qat/i18n'
 import { applyFix, createEngine, latest, metrics, sourceFromHash } from '../play/engine.js'
 
 export default function Play() {
@@ -47,35 +47,35 @@ export default function Play() {
 
   return (
     <Head>
-      <title>Playground · Qat</title>
+      <title i18n-ignore>Playground · Qat</title>
       <meta name="description" content="Write a .qx component and see the compiled output and the diagnostics, compiled in your browser." />
     </Head>
     <section class="play" aria-labelledby="play-title">
-      <h1 id="play-title" lang={t.lang}>{t.play.title}</h1>
-      <p class="lead" lang={t.lang}>{t.play.intro}</p>
+      <h1 id="play-title" lang={locale()}>{t('play.title')}</h1>
+      <p class="lead" lang={locale()}>{t('play.intro')}</p>
       <div class="play-grid">
         <div class="pane">
           <div class="pane-bar">
-            <label for="play-source" lang={t.lang}>{t.play.source}</label>
-            <button class="link-button" type="button" lang={t.lang} on:click={() => (source = sample.source)}>{t.play.reset}</button>
+            <label for="play-source" lang={locale()}>{t('play.source')}</label>
+            <button class="link-button" type="button" lang={locale()} on:click={() => (source = sample.source)}>{t('play.reset')}</button>
           </div>
-          <Editor id="play-source" label={t.play.source} bind:value={source} ref={editor} on:focus={() => engine.start()} />
+          <Editor id="play-source" label={t('play.source')} bind:value={source} ref={editor} on:focus={() => engine.start()} />
         </div>
         <div class="pane">
           <div class="pane-bar">
-            <h2 id="play-output" lang={t.lang}>{t.play.output}</h2>
-            <span class="status" role="status" lang={t.lang} data-status={status}>
-              {if (status === 'loading')}{t.play.loading}
-              {else if (status === 'compiled')}{fmt(t.play.compiled, { ms: ms.toFixed(1) })}
-              {else if (status === 'failed')}{fmt(t.play.failed, { error })}
-              {else}{t.play.ready}
+            <h2 id="play-output" lang={locale()}>{t('play.output')}</h2>
+            <span class="status" role="status" lang={locale()} data-status={status}>
+              {if (status === 'loading')}{t('play.loading')}
+              {else if (status === 'compiled')}{t('play.compiled', { ms: ms.toFixed(1) })}
+              {else if (status === 'failed')}{t('play.failed', { error })}
+              {else}{t('play.ready')}
               {/if}
             </span>
           </div>
-          <pre class="output" tabindex="0" aria-labelledby="play-output"><code>{code || t.play.noOutput}</code></pre>
+          <pre class="output" tabindex="0" aria-labelledby="play-output"><code>{code || t('play.noOutput')}</code></pre>
         </div>
       </div>
-      <h2 lang={t.lang}>{t.play.diagnostics}</h2>
+      <h2 lang={locale()}>{t('play.diagnostics')}</h2>
       {if (diagnostics.length)}
         <ul class="diagnostics">
           {for (const d of diagnostics)}
@@ -84,13 +84,13 @@ export default function Play() {
               <code class="code">{d.code}</code>
               <span>{d.message}</span>
               {for (const f of [d.fix, ...(d.fixes ?? [])].filter(Boolean))}
-                <button class="fix" type="button" on:click={() => fix(f)}>{fmt(t.play.fix, { fix: f.message })}</button>
+                <button class="fix" type="button" on:click={() => fix(f)}>{t('play.fix', { fix: f.message })}</button>
               {/for}
             </li>
           {/for}
         </ul>
       {else}
-        <p class="muted" lang={t.lang}>{t.play.noDiagnostics}</p>
+        <p class="muted" lang={locale()}>{t('play.noDiagnostics')}</p>
       {/if}
     </section>
   )

@@ -11,8 +11,14 @@ const pkg = JSON.parse(readFileSync(dir + 'package.json', 'utf8'))
 const entries = Object.values(pkg.exports)
   .filter((e) => e.default.startsWith('./dist/')) // types-only entries (jsx-runtime) are not built
   .map((e) => dir + 'src/' + e.default.replace('./dist/', '').replace(/\.js$/, '.ts'))
+// (an entry that imports the package's own name is built on its own: it is over the package, not
+// a part of it, and joining the split would move the other entries' bytes — `qat/i18n`,
+// `@qat/form/contract`)
+// (an import statement, not a comment's example: `@qat/server`'s docs mention its own name)
+const own = (f) => new RegExp(`^import [^\\n]* from '${pkg.name.replace(/[/@]/g, '\\$&')}'`, 'm').test(readFileSync(f, 'utf8'))
+const apart = entries.filter(own)
 const common = {
-  entryPoints: entries,
+  entryPoints: entries.filter((f) => !own(f)),
   bundle: true,
   splitting: true,
   format: 'esm',
@@ -31,4 +37,9 @@ rmSync(dir + 'dist', { recursive: true, force: true })
 await build({ ...common, outdir: dir + 'dist', define: full })
 // what ships: dev-only branches (`import.meta.env.DEV`) are removed
 await build({ ...common, outdir: dir + 'dist/min', minify: true, define: { ...full, 'import.meta.env.DEV': 'false' } })
+for (const f of apart) {
+  await build({ ...common, entryPoints: [f], splitting: false, outdir: dir + 'dist', define: full })
+  await build({ ...common, entryPoints: [f], splitting: false, outdir: dir + 'dist/min', minify: true, define: { ...full, 'import.meta.env.DEV': 'false' } })
+  if (flags) await build({ ...common, entryPoints: [f], splitting: false, outdir: dir + 'dist/units' })
+}
 if (flags) await build({ ...common, outdir: dir + 'dist/units' })

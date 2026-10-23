@@ -2,12 +2,24 @@
 // `routes.js` through compileRoutes, `.ts` through esbuild (types stripped), CSS and assets imported
 // from JS as small modules. Results are cached by file and mtime.
 import { loadPolicy } from './policy.js'
+import { i18nKeys } from './i18n.js'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFile, writeFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { servedPath } from './paths.js'
 
+/** the catalogs' keys (locales/*.json), for QX-I18N-MISSING-KEY and QX-I18N-BARE-TEXT; undefined without locales/ */
+const localeCache = new Map()
+function localeKeys(/** @type {string} */ root) {
+  const dir = join(root, 'locales')
+  const at = existsSync(dir) ? readdirSync(dir).map((f) => f + statSync(join(dir, f)).mtimeMs).join() : ''
+  const hit = localeCache.get(root)
+  if (hit && hit.at === at) return hit.keys
+  const keys = at ? i18nKeys(root) : undefined
+  localeCache.set(root, { at, keys })
+  return keys
+}
 /** the permissions of the app's policy.json (or `qat api`'s scopes), for QX-POLICY-UNKNOWN; undefined without one */
 const policyCache = new Map()
 function policyNames(/** @type {string} */ root) {
@@ -156,7 +168,7 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
     if (REACT_ISLAND.test(file)) result = { code: await reactJSX(code, file, true) }
     else if (ext === '.qx' || ext === '.tsx' || ext === '.jsx' || /\.qx\.(ts|js)$/.test(file)) {
       code = await preprocess(code, file)
-      const options = { filename: file, dev: true, hmr, env: self.env.names, lint, program: true, policy: policyNames(root) }
+      const options = { filename: file, dev: true, hmr, env: self.env.names, lint, program: true, policy: policyNames(root), i18n: localeKeys(root) }
       // compiled before (an earlier run), else in worker threads for a large project (compile-pool.js), else here
       const saved = disk?.get(code, options)
       const r = saved ?? (await pool?.compile(code, options)) ?? (await load()).compile(code, options)

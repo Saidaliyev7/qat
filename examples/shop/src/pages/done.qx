@@ -1,12 +1,13 @@
+import { t } from 'qat/i18n'
 import { Head } from '@qat/head'
 
 export default function Done() {
   const order = JSON.parse(sessionStorage.getItem('order') ?? 'null')
   return (
     <section class="done">
-      <Head><title>Thank you · Qat Shop</title></Head>
-      <h1>Thank you</h1>
-      <p class="order">Order {order?.id} is on its way to {order?.email}.</p>
+      <Head><title>{t('title.done')}</title></Head>
+      <h1>{t('done.heading')}</h1>
+      <p class="order">{t('done.order', { id: order?.id, email: order?.email })}</p>
     </section>
   )
 }

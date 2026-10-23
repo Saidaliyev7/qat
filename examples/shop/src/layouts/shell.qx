@@ -1,5 +1,6 @@
 // The app shell: header, progress bar while a navigation is pending, the page in <qat-outlet>.
 import { Head } from '@qat/head'
+import { locale, setLocale, t } from 'qat/i18n'
 import routes, { to } from '../routes.js'
 import { cart } from '../stores/cart.js'
 
@@ -7,16 +8,21 @@ export default function Shell() {
   return (
     <div class="shell">
       <Head>
-        <title>Qat Shop</title>
-        <meta name="description" content="A small shop built with Qat" />
+        <title i18n-ignore>Qat Shop</title>
+        <meta name="description" content={t('shell.description')} />
       </Head>
       {if (routes.pending())}<div class="progress" data-testid="pending" />{/if}
       <header class="bar">
-        <a class="brand" href={to.home()}>Qat Shop</a>
+        <a class="brand" href={to.home()} i18n-ignore>Qat Shop</a>
         <nav>
-          <a href={to.products.list()}>Products</a>
-          <a class="cart-link" href={to.cart()}>Cart ({cart.count})</a>
-          <a href={to.contact()}>Contact</a>
+          <a href={to.products.list()}>{t('nav.products')}</a>
+          <a class="cart-link" href={to.cart()}>{t('nav.cart', { count: cart.count })}</a>
+          <a href={to.contact()}>{t('nav.contact')}</a>
+          {/* (each language by its own name) */}
+          <select name="lang" aria-label={t('nav.language')} value={locale()} on:change={(e) => setLocale(e.currentTarget.value)} i18n-ignore>
+            <option value="en">English</option>
+            <option value="az">Azərbaycanca</option>
+          </select>
         </nav>
       </header>
       <main>

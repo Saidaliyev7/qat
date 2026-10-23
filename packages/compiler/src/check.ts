@@ -30,6 +30,8 @@ export interface CheckOptions {
    * the browser loads (as `qat dev` and `qat compress` report them)
    */
   env?: EnvNames
+  /** the catalogs' keys per locale: QX-I18N-MISSING-KEY and QX-I18N-BARE-TEXT */
+  i18n?: import('./i18n').I18nKeys
   /** the permissions policy.json declares: QX-POLICY-UNKNOWN in components and modules */
   policy?: readonly string[]
   /** the app's entry modules (index.html's module scripts), as keys of `modules` */
@@ -60,7 +62,7 @@ export function check(files: Record<string, string>, options: CheckOptions = {})
   const server = hasServerRoutes(tables, options.mode)
   const results = new Map<string, CompileResult>()
   for (const [file, src] of Object.entries(files))
-    results.set(file, compile(src, { filename: file, lint: options.lint, styles: options.styles, readFile: options.readFile, env: options.env, policy: options.policy, ...(server ? { boundary: true, graph: true } : {}) }))
+    results.set(file, compile(src, { filename: file, lint: options.lint, styles: options.styles, readFile: options.readFile, env: options.env, policy: options.policy, i18n: options.i18n, ...(server ? { boundary: true, graph: true } : {}) }))
   const out: Diagnostic[] = []
   for (const [file, r] of results) {
     out.push(...r.diagnostics)

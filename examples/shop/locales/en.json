@@ -1,0 +1,88 @@
+{
+  "shell": {
+    "description": "A small shop built with Qat"
+  },
+  "nav": {
+    "products": "Products",
+    "cart": "Cart ({count})",
+    "contact": "Contact",
+    "language": "Language"
+  },
+  "title": {
+    "home": "Welcome · Qat Shop",
+    "products": "Products · Qat Shop",
+    "product": "{name} · Qat Shop",
+    "cart": "Cart · Qat Shop",
+    "checkout": "Checkout · Qat Shop",
+    "contact": "Contact · Qat Shop",
+    "done": "Thank you · Qat Shop",
+    "notFound": "Not found · Qat Shop",
+    "reports": "Reports · Qat Shop"
+  },
+  "catalog": {
+    "categories": "Categories"
+  },
+  "home": {
+    "featured": "Featured",
+    "about": "About us",
+    "shipping": "Shipping",
+    "aboutText": "A small shop built with Qat.",
+    "shippingText": "Free over $50."
+  },
+  "products": {
+    "heading": "Products",
+    "slow": "A slow product",
+    "broken": "A broken one",
+    "reviews": "{count, plural, one {# review} other {# reviews}}"
+  },
+  "product": {
+    "quantity": "Quantity",
+    "add": "Add to cart",
+    "edit": "Edit product",
+    "about": "About",
+    "reviews": "Reviews",
+    "loadingReviews": "Loading reviews…",
+    "reviewFailed": "Your review was not saved.",
+    "post": "Post",
+    "showing": "Showing {tab}"
+  },
+  "cart": {
+    "heading": "Cart",
+    "empty": "Your cart is empty.",
+    "remove": "Remove",
+    "total": "Total: ${total}",
+    "checkout": "Checkout"
+  },
+  "checkout": {
+    "heading": "Checkout",
+    "email": "Email",
+    "name": "Name",
+    "zip": "ZIP",
+    "place": "Place order"
+  },
+  "contact": {
+    "heading": "Contact us",
+    "open": "Open {hours}",
+    "email": "Email",
+    "message": "Message",
+    "send": "Send",
+    "queued": "{count} queued: sent when you are back online"
+  },
+  "done": {
+    "heading": "Thank you",
+    "order": "Order {id} is on its way to {email}."
+  },
+  "error": {
+    "heading": "Something went wrong",
+    "product": "This product could not be loaded",
+    "retry": "Retry"
+  },
+  "notFound": {
+    "heading": "Page not found",
+    "back": "Back to the shop"
+  },
+  "reports": {
+    "heading": "Sales reports",
+    "week": "{count, plural, one {# order this week} other {# orders this week}}."
+  }
+}

@@ -59,6 +59,10 @@
       "types": "./dist/keep.d.ts",
       "default": "./dist/keep.js"
     },
+    "./i18n": {
+      "types": "./dist/i18n.d.ts",
+      "default": "./dist/i18n.js"
+    },
     "./schedule": {
       "types": "./dist/schedule.d.ts",
       "default": "./dist/schedule.js"
@@ -80,6 +84,6 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "node ../../scripts/build.js qat && tsc -p tsconfig.json --emitDeclarationOnly"
+    "build": "node ../../scripts/build.js qat && tsc -p tsconfig.dts.json --emitDeclarationOnly"
   }
 }

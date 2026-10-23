@@ -1,5 +1,6 @@
 // A product: data from the route load (with its category from the layout's), reviews from a keyed
 // load shared with the list's badges and updated optimistically, a quantity kept with `keep`.
+import { t } from 'qat/i18n'
 import { can } from '@qat/policy'
 import { Head } from '@qat/head'
 import { api } from '../../api.js'
@@ -15,42 +16,42 @@ export default function Detail({ data }: { data: { product: Product; category?: 
   let text = state('')
   let reviews = load(() => api.reviews(p.id), { key: ['reviews', p.id] })
   const post = () => {
-    const t = text
+    const said = text
     text = ''
-    reviews.mutate((list) => [...(list ?? []), { text: t }], api.addReview(p.id, t))?.catch(() => {})
+    reviews.mutate((list) => [...(list ?? []), { text: said }], api.addReview(p.id, said))?.catch(() => {})
   }
   return (
     <article class="detail">
       <Head>
-        <title>{p.name} · Qat Shop</title>
+        <title>{t('title.product', { name: p.name })}</title>
         <meta name="description" content={p.blurb} />
       </Head>
       <h1>{p.name}</h1>
       <p class="category">{data.category?.name}</p>
       <p class="price">${p.price}</p>
-      <label>Quantity <input class="qty" type="number" min="1" bind:value={qty} /></label>
-      <button class="add" on:click={() => cart.add(p, qty)}>Add to cart</button>
-      {if (can('products.edit'))}<button class="btn" type="button" data-action="edit">Edit product</button>{/if}
+      <label>{t('product.quantity')} <input class="qty" type="number" min="1" bind:value={qty} /></label>
+      <button class="add" on:click={() => cart.add(p, qty)}>{t('product.add')}</button>
+      {if (can('products.edit'))}<button class="btn" type="button" data-action="edit">{t('product.edit')}</button>{/if}
       <Tabs bind:value={tab} label="Product">
         <Tabs.List>
-          <Tabs.Tab id="about">About</Tabs.Tab>
-          <Tabs.Tab id="reviews">Reviews</Tabs.Tab>
+          <Tabs.Tab id="about">{t('product.about')}</Tabs.Tab>
+          <Tabs.Tab id="reviews">{t('product.reviews')}</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel id="about"><p class="blurb">{p.blurb}</p></Tabs.Panel>
         <Tabs.Panel id="reviews">
           {if (reviews.loading)}
-            <p>Loading reviews…</p>
+            <p>{t('product.loadingReviews')}</p>
           {else}
             <ul class="reviews">{for (const r of reviews.data ?? [])}<li>{r.text}</li>{/for}</ul>
           {/if}
-          {if (reviews.error)}<p class="error">Your review was not saved.</p>{/if}
+          {if (reviews.error)}<p class="error">{t('product.reviewFailed')}</p>{/if}
           <form class="review" on:submit|prevent={post}>
             <input class="review-text" bind:value={text} placeholder="Write a review" aria-label="Your review" />
-            <button>Post</button>
+            <button>{t('product.post')}</button>
           </form>
         </Tabs.Panel>
       </Tabs>
-      <p class="tab-state">Showing {tab}</p>
+      <p class="tab-state">{t('product.showing', { tab })}</p>
     </article>
   )
 }

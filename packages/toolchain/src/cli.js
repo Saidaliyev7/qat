@@ -1,7 +1,7 @@
 // The `qat` command. Phase 2b: `check` (compiler + TypeScript), `dts`, `lsp`; the rest arrive in Phase 4.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
-import { check, toJSON } from '@qat/compiler'
+import { check, compile, toJSON } from '@qat/compiler'
 import { relativeURL } from './paths.js'
 import { stamp } from '@qat/schemas'
 
@@ -44,6 +44,9 @@ const USAGE = `usage: qat <command>
           Recorded in package.json#qat.api = { source, out }: \`qat api\` alone regenerates. A token
           (--header, QAT_API_TOKEN) is used for the request and never written
           --validate   dev only: each response checked against its schema (QX-API-CONTRACT)
+  i18n extract [dir] [--json]
+          the keys qat/i18n's t() uses in the app, written into every locales/<locale>.json that
+          lacks them, valued TODO (a nested file stays nested)
   check [dir] [--json] [--no-types]
           diagnostics for every .qx file: syntax, macros, lints, component protocol, and TypeScript
           (on the tsconfig.json under dir, if any)
@@ -155,6 +158,7 @@ const USAGE = `usage: qat <command>
 const COMMANDS = {
   check: { values: ['--header'], flags: ['--json', '--no-types', '--unused', '--api-drift', '--policy'], inline: { '--json': ['0', '1'] } },
   api: { values: ['--out', '--header'], flags: ['--validate'] },
+  i18n: { values: [], flags: ['--json'] },
   dts: { values: ['--out'], flags: [] },
   lsp: { values: [], flags: ['--stdio', '--node-ipc', '--socket'] },
   dev: { values: ['--port', '--proxy', '--mode', '--remote', '--shell', '--token'], flags: ['--no-hmr', '--no-open', '--https', '--force', '--devtools'] },
@@ -208,7 +212,7 @@ export function parseArgs(args) {
     }
     else if (spec) error ??= `qat ${cmd}: unknown option ${a}`
   }
-  const two = cmd === 'explain' || cmd === 'compare' || cmd === 'replay' || cmd === 'repro'
+  const two = cmd === 'explain' || cmd === 'compare' || cmd === 'replay' || cmd === 'repro' || cmd === 'i18n'
   if (positional.length > 1 && cmd !== 'migrate' && !(two && positional.length === 2)) error ??= `qat ${cmd}: one directory, got ${positional.join(' ')}`
   if ((cmd === 'replay' || cmd === 'repro') && !positional.length) error ??= `qat ${cmd}: which file? qat ${cmd} <${cmd === 'replay' ? 'snapshot' : 'bug'}.json> [dir]`
   if (cmd === 'explain' && !positional.length) error ??= 'qat explain: which file? qat explain <file> [component]'
@@ -220,7 +224,7 @@ export function parseArgs(args) {
   return {
     cmd,
     // (`qat api <source>`: the source is a file or a URL; the app is the current directory)
-    dir: resolve(cmd === 'api' ? '.' : (positional[0] ?? '.')),
+    dir: resolve(cmd === 'api' ? '.' : cmd === 'i18n' ? (positional[1] ?? '.') : (positional[0] ?? '.')),
     flag: (name) => flags.has(name),
     opt: (name) => values.get(name)?.at(-1),
     all: (name) => values.get(name) ?? [],
@@ -286,6 +290,28 @@ export async function main(args) {
       }
       const n = neighborhood(graph, q)
       console.log(a.flag('--json') ? JSON.stringify({ $schema: 'https://qat.dev/schema/graph/v2.json', version: 2, nodes: n.nodes, edges: n.edges }, null, 2) : a.flag('--mermaid') ? formatMermaid(n, graph) : formatTable(n, graph))
+      return 0
+    } catch (e) {
+      console.error(/** @type {Error} */ (e).message)
+      return 1
+    }
+  }
+  if (cmd === 'i18n') {
+    // `qat i18n extract [dir]`: the keys the app's t() uses, into every locale that lacks them
+    const [sub, at = '.'] = a.positional
+    if (sub !== 'extract') {
+      console.error('qat i18n: extract — qat i18n extract [dir]')
+      return 2
+    }
+    const root = resolve(at)
+    const { extract } = await import('./i18n.js')
+    try {
+      const r = extract(root, { files: files(root), compile: (src, file) => compile(src, { filename: file }) })
+      if (a.flag('--json')) console.log(JSON.stringify(r, null, 2))
+      else {
+        for (const [l, keys] of Object.entries(r.added)) console.log(`locales/${l}.json: +${keys.length} (${keys.join(', ')}), valued TODO`)
+        if (!Object.keys(r.added).length) console.log(`qat i18n extract: ${r.used.length} keys used, every locale has them`)
+      }
       return 0
     } catch (e) {
       console.error(/** @type {Error} */ (e).message)
@@ -478,6 +504,10 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, 
   const { loadPolicy, writePolicyTypes } = await import('./policy.js')
   const policy = loadPolicy(dir)
   if (policy) writePolicyTypes(dir, policy)
+  // locales/ (qat/i18n): t() typed (i18n.d.ts) and its keys checked in every locale
+  const { i18nKeys, writeI18nTypes } = await import('./i18n.js')
+  const i18n = i18nKeys(dir)
+  if (i18n) writeI18nTypes(dir)
   // --policy: the audit instead — per route and component, the permissions used; the unused; the open routes
   if (rest.includes('--policy')) {
     if (!policy) {
@@ -500,11 +530,11 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, 
     for (const f of plainModules(dir)) modules[relativeURL(dir, f)] = readFileSync(f, 'utf8')
     const html = join(dir, 'index.html')
     const entries = existsSync(html) ? [...readFileSync(html, 'utf8').matchAll(/<script\b[^>]*\bsrc=["']\/?([^"':]+)["']/g)].map((m) => m[1]) : []
-    diagnostics = check(sources, { lint: lintConfig(dir), modules, env: env?.names, entries, mode, policy: policy?.names })
+    diagnostics = check(sources, { lint: lintConfig(dir), modules, env: env?.names, entries, mode, policy: policy?.names, i18n })
     count = Object.keys(sources).length
   } else {
     const { checkAll } = await import('@qat/language')
-    diagnostics = await checkAll(dir, { lint: lintConfig(dir), env: env?.names, mode, policy: policy?.names })
+    diagnostics = await checkAll(dir, { lint: lintConfig(dir), env: env?.names, mode, policy: policy?.names, i18n })
     count = files(dir).length
   }
   // a federation shell: what its remotes expect from it
