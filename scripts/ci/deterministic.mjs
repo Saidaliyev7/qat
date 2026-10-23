@@ -4,8 +4,7 @@
 // outputs (`--against <dir>`: a dist/ built elsewhere).
 //   node scripts/ci/deterministic.mjs [app=examples/shop] [--out <dir>: keep the first dist/ there] [--against <dist>]
 import { execFileSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
 import { join, relative, resolve, sep } from 'node:path'
 
 const repo = resolve(import.meta.dirname, '../..')
@@ -35,18 +34,18 @@ export function diffDirs(/** @type {string} */ a, /** @type {string} */ b) {
   return problems
 }
 
-/** a copy of `app` (no node_modules, dist or test output) at `to`, with the app's node_modules linked */
+/** a copy of `app` (no node_modules, dist or test output) at `to` */
 function copyApp(/** @type {string} */ app, /** @type {string} */ to) {
   mkdirSync(to, { recursive: true })
   for (const e of readdirSync(app)) {
     if (['node_modules', 'dist', 'test-results', '.out', 'playwright-report'].includes(e) || e.startsWith('.qat-det-')) continue
     cpSync(join(app, e), join(to, e), { recursive: true })
   }
-  if (!WIN) symlinkSync(join(app, 'node_modules'), join(to, 'node_modules'), 'dir')
 }
-// (Windows: the copies go inside the app and find its node_modules by walking up — through a
-// junction, the server build's entry could not resolve the app's linked packages)
-const WIN = process.platform === 'win32'
+// (the copies go inside the app, on every OS, and find its node_modules by walking up: through a
+// junction on Windows the server build's entry could not resolve the app's linked packages, and
+// the same place everywhere gives proof.json the same provenance — the repository's commit and
+// lockfile — on every OS, D233)
 
 /**
  * Build `app` twice, in two fresh directories, and diff the outputs.
@@ -54,15 +53,13 @@ const WIN = process.platform === 'win32'
  * @returns {{ problems: string[], files: number, dist: string, dirs: string[] }}
  */
 export function buildTwice(app, { keep = false } = {}) {
-  const base = mkdtempSync(WIN ? join(app, '.qat-det-') : join(tmpdir(), 'qat-det-'))
+  const base = mkdtempSync(join(app, '.qat-det-'))
   const dirs = [join(base, 'first'), join(base, 'second-copy', 'nested')]
   // (one snapshot of the app, copied twice: the app may change while the builds run)
   const source = join(base, 'source')
   copyApp(app, source)
-  if (!WIN) rmSync(join(source, 'node_modules'))
   for (const d of dirs) {
     copyApp(source, d)
-    if (!WIN) rmSync(join(d, 'node_modules')), symlinkSync(join(app, 'node_modules'), join(d, 'node_modules'), 'dir')
     execFileSync(process.execPath, [qat, 'compress', d, '--no-cache'], { stdio: 'pipe', env: { ...process.env, QAT_MODE: process.env.QAT_MODE ?? '' } })
   }
   const problems = diffDirs(join(dirs[0], 'dist'), join(dirs[1], 'dist'))

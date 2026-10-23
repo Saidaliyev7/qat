@@ -72,7 +72,7 @@ describe('exact per-route sets', () => {
   const probe = () => {
     const linked = join(app, 'node_modules/@qat/form/dist/index.js')
     const of = packageOf(app)
-    return JSON.stringify({ real: [realpathSync(linked), of(realpathSync(linked))], linked: [linked, of(linked)], modules: Object.entries(first.report.modules).filter(([k]) => k.includes('form')).slice(0, 3) })
+    return JSON.stringify({ real: [realpathSync(linked), of(realpathSync(linked))], linked: [linked, of(linked)], modules: Object.entries(first.report.modules).slice(0, 12), chunks: first.report.chunks.map((c: any) => [c.name, c.file, c.rule, c.modules]) })
   }
   it('each route lists its set; no route loads the form package but the two with a form', () => {
     const sets = Object.fromEntries(first.report.routes.map((r: any) => [r.path, r.chunks]))
