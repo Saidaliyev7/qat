@@ -31,6 +31,8 @@ export function limit(/** @type {string} */ name, /** @type {number} */ value, /
     return Infinity
   }
   if (!CI) return local
+  // (a job the limits were not calibrated for — the minimum Node, 22.12 — measures, does not gate, D234)
+  if (process.env.QAT_PERF_GATES === 'off') return console.log(`perf gate ${name}: ${value} (not gated in this job)`), Infinity
   // (per runner OS: a Windows runner is not an ubuntu one)
   const b = budgets.gates?.[name]?.[process.platform]
   if (!b) throw new Error(`ci.budgets.json has no gate '${name}' for ${process.platform}: run .github/workflows/calibrate.yml and record its median`)

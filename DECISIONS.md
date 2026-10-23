@@ -3384,3 +3384,19 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     new `qat dev` process, timed from its own "(N ms)" line. Within one process every start after
     the first is warm (~2 ms), so in-process samples would have measured something else.
     Locally: a 16 ms median.
+- **D234, continued — env.test's launch cost on Windows; perf gates in the minimum-Node job**
+  (2026-10-23).
+  - **env.test failed again on one Windows runner** (run 40007890450) — the timings showed real
+    launch cost: Chrome took 11956 ms to start, every asset answered 200, and the app had not
+    rendered 10 s later. As D234 step 3 provided, the file now launches one Chromium (beforeAll)
+    and gives each test its own context; on Windows the test timeout is 60 s and the wait 20 s.
+    Locally: launch 304 ms once, each test ~0.2 s.
+  - **devtools-cases e2e:** `locator('nav')` also matched the devtools drawer's `nav`, since
+    Playwright looks inside shadow roots. It failed whenever the drawer had rendered first. The
+    test now looks for `#app nav`.
+  - **The minimum-Node job (22.12) does not enforce the perf gates.** The CI limits are
+    calibrated on the latest Node 22, and on 22.12 dev's cold start measured 96 ms against
+    91.5 ms. The job checks compatibility: `QAT_PERF_GATES=off` makes the gates log their value
+    and pass.
+  - **macOS jobs (deterministic, vsix)** failed within 2 s with no runner assigned (no logs,
+    BlobNotFound): a GitHub provisioning failure, not a code one.

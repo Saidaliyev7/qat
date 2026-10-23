@@ -18,7 +18,7 @@ async function visit(page, href, ready) {
   await page.locator(`nav a[href="${href}"]`).click()
   await expect(page.locator(ready)).toBeVisible()
   await page.locator('main a[href="/"]').click()
-  await expect(page.locator('nav')).toBeVisible()
+  await expect(page.locator('#app nav')).toBeVisible() // (#app's: the devtools drawer has a nav too, in its shadow root)
 }
 
 test('QX-RESOURCE-GROWTH: an owner whose count rises across three disposals', async ({ page }) => {
@@ -59,7 +59,7 @@ test('no warning for a page that releases what it opens', async ({ page }) => {
     const r = await call(page, 'resources')
     expect(r.owners.find((o) => o.owner === 'src/pages/clean.qx#Clean')?.resources.map((x) => x.kind).sort()).toEqual(['interval', 'listener', 'observer'])
     await page.locator('main a[href="/"]').click()
-    await expect(page.locator('nav')).toBeVisible()
+    await expect(page.locator('#app nav')).toBeVisible() // (#app's: the devtools drawer has a nav too, in its shadow root)
     totals.push((await call(page, 'resources')).total)
   }
   expect(new Set(totals).size).toBe(1)

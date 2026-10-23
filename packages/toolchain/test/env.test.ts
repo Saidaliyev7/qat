@@ -56,9 +56,15 @@ describe('precedence', () => {
   })
 })
 
+// (Windows runners: one Chrome launch took 12 s there, D234 — one browser for the file, and room for it)
+const WIN = process.platform === 'win32'
+const T = WIN ? 60_000 : 30_000
+const WAIT = WIN ? 20_000 : 10_000
+
 describe('runtime variables: one build, filled at deploy time', () => {
   let out: string
   let server: Awaited<ReturnType<typeof preview>> | undefined
+  let browser: any
   const browserTest = async (fill: Record<string, string> | null, check: (page: any) => Promise<void>) => {
     const html = readFileSync(join(out, 'index.html'), 'utf8')
     try {
@@ -70,9 +76,9 @@ describe('runtime variables: one build, filled at deploy time', () => {
       // (127.0.0.1 named and bound: on Windows `localhost` resolves to ::1 first)
       server = await preview({ root, port: 0, log: null, host: '127.0.0.1' })
       lap('preview')
-      const browser = await chromium.launch({ channel: 'chrome' })
-      lap('chrome launch')
-      const page = await browser.newPage()
+      const context = await browser.newContext()
+      lap('context')
+      const page = await context.newPage()
       lap('page')
       const goto = page.goto.bind(page)
       page.goto = async (u: string, o?: any) => {
@@ -91,7 +97,7 @@ describe('runtime variables: one build, filled at deploy time', () => {
       } catch (e) {
         throw new Error(`${(e as Error).message}\n  times: ${times.join(', ')}\n  responses: ${got.join(', ')}\n  html: ${(await page.content().catch(() => '?')).slice(0, 800)}`)
       } finally {
-        await browser.close()
+        await context.close()
         console.log(`env.test browser: ${times.join(', ')} (${server?.url})`)
       }
     } finally {
@@ -102,9 +108,14 @@ describe('runtime variables: one build, filled at deploy time', () => {
   beforeAll(async () => {
     const t0 = performance.now()
     out = (await compress({ root, log: null })).outDir
-    console.log(`env.test build: ${Math.round(performance.now() - t0)} ms`)
-  }, 30_000)
-  afterAll(() => server?.close())
+    const built = performance.now()
+    browser = await chromium.launch({ channel: 'chrome' })
+    console.log(`env.test build: ${Math.round(built - t0)} ms, chrome launch: ${Math.round(performance.now() - built)} ms`)
+  }, T)
+  afterAll(async () => {
+    await browser?.close()
+    await server?.close()
+  })
 
   it('compress inlines the build-time variables and leaves the runtime one to the page', () => {
     const js = readdirSync(join(out, 'assets')).filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(out, 'assets', f), 'utf8'))
@@ -132,24 +143,24 @@ describe('runtime variables: one build, filled at deploy time', () => {
   it('under qat preview with #qat-env filled: both read identically through import.meta.env', async () => {
     await browserTest({ PUBLIC_API_URL: 'https://api.staging.example' }, async (page) => {
       await page.goto(server!.url + '/')
-      await page.locator('.title').waitFor({ timeout: 10_000 })
+      await page.locator('.title').waitFor({ timeout: WAIT })
       expect(await page.locator('.title').textContent()).toBe('Production title')
       expect(await page.locator('.api').textContent()).toBe('https://api.staging.example')
       expect(await page.locator('.mode').textContent()).toBe('production true')
     })
-  }, 30_000)
+  }, T)
 
   it('a runtime variable missing at boot: QatEnvError naming it, and the app does not start', async () => {
     await browserTest(null, async (page) => {
       const errors: string[] = []
       page.on('console', (m: any) => m.type() === 'error' && errors.push(m.text()))
       await page.goto(server!.url + '/')
-      await page.locator('[data-qat-env-error]').waitFor({ timeout: 10_000 })
+      await page.locator('[data-qat-env-error]').waitFor({ timeout: WAIT })
       expect(await page.locator('[data-qat-env-error]').textContent()).toBe('qat env: runtime variable PUBLIC_API_URL not set: fill #qat-env when deploying (docs/dev.md#env)')
       expect(await page.locator('#app').innerHTML()).toBe('')
       expect(errors.join('\n')).toContain('QatEnvError')
     })
-  }, 30_000)
+  }, T)
 })
 
 describe('qat dev with runtime variables', () => {

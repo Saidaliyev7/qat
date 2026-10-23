@@ -82,6 +82,8 @@ jobs:
     # the install and build run on the latest 22 and the tests on 22.12 (vitest started directly).
     name: node 22.12 (minimum) · tests
     runs-on: ubuntu-latest
+    env:
+      QAT_PERF_GATES: 'off' # (the CI limits are calibrated on the latest Node 22: this job checks compatibility, D234)
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
