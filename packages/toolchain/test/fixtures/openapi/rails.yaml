@@ -1,0 +1,136 @@
+---
+openapi: 3.0.1
+info:
+  title: API V1
+  version: v1
+paths:
+  "/api/v1/blogs":
+    get:
+      summary: list blogs
+      tags:
+      - Blogs
+      parameters:
+      - name: page
+        in: query
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: successful
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  "$ref": "#/components/schemas/blog"
+    post:
+      summary: create blog
+      tags:
+      - Blogs
+      parameters: []
+      responses:
+        '201':
+          description: blog created
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/blog"
+        '422':
+          description: invalid request
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: array
+                  items:
+                    type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                blog:
+                  type: object
+                  properties:
+                    title:
+                      type: string
+                    content:
+                      type: string
+                  required:
+                  - title
+                  - content
+              required:
+              - blog
+  "/api/v1/blogs/{id}":
+    parameters:
+    - name: id
+      in: path
+      description: id
+      required: true
+      schema:
+        type: string
+    get:
+      summary: show blog
+      tags:
+      - Blogs
+      responses:
+        '200':
+          description: successful
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/blog"
+        '404':
+          description: not found
+    patch:
+      summary: update blog
+      tags:
+      - Blogs
+      responses:
+        '200':
+          description: successful
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                blog:
+                  type: object
+                  properties:
+                    title:
+                      type: string
+                    content:
+                      type: string
+    delete:
+      summary: delete blog
+      tags:
+      - Blogs
+      responses:
+        '204':
+          description: successful
+components:
+  schemas:
+    blog:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        content:
+          type: string
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+      required:
+      - id
+      - title
+servers:
+- url: https://{defaultHost}
+  variables:
+    defaultHost:
+      default: www.example.com

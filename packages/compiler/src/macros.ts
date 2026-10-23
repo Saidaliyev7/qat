@@ -296,6 +296,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
         p.replace(call, (pr) => [gen(`${ctx.hot()}.l(${JSON.stringify(d.id.name)}, ${createLoad}, `, call.start), ...args.flatMap((a, i) => [...(i ? [gen(', ', a.start)] : []), ...pr.print(a)]), gen(')', call.end)])
       else p.replace(call.callee, createLoad)
       if (!tsx) reactiveKey(loadKey(call))
+      if (!loadKey(call)) operationKey(call)
     } else if (name === 'emits') {
       const events = emitsType(call)
       b.role = { type: 'emit', events }
@@ -305,6 +306,39 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
         const props = propsName(comp)
         p.replace(call, `(type, args, options) => ${props}['on:' + type]?.apply(options, args)`)
       }
+    }
+  }
+
+  /**
+   * `load(() => api.users.get({ id }))` with no `key` (`qat api`'s client, `api.<tag>.<operation>`
+   * imported from the app): the load is keyed by the operation and its params, `key: () =>
+   * ['users.get', { id }]`, so loads of one operation and params share a cache entry. Compile-time
+   * only; a written `key` wins.
+   */
+  function operationKey(call: Node) {
+    const args = call.arguments as Node[]
+    const fn = args[0] && unparenNode(args[0])
+    if (!fn || !FN.has(fn.type) || fn.params.length > 1 || fn.async) return
+    const body = fn.body as Node
+    const expr = body.type === 'BlockStatement' ? (body.body.length === 1 && body.body[0].type === 'ReturnStatement' ? body.body[0].argument : null) : body
+    const c = expr && unparenNode(expr)
+    if (c?.type !== 'CallExpression' || c.arguments.length > 2) return
+    const path: string[] = []
+    let x = unparenNode(c.callee)
+    while (x.type === 'MemberExpression' && !x.computed && x.property.type === 'Identifier') path.unshift(x.property.name), (x = unparenNode(x.object))
+    if (x.type !== 'Identifier' || path.length !== 2) return
+    const b = info.refs.get(x)
+    if (b?.kind !== 'import' || b.decl.type !== 'ImportDeclaration') return
+    const sp = b.decl.specifiers.find((sp: Node) => sp.local === b.id)
+    const spec = String(b.decl.source.value)
+    if (sp?.type !== 'ImportSpecifier' || (sp.imported.name ?? sp.imported.value) !== 'api' || !/^[.#/]/.test(spec)) return
+    const param = c.arguments[0] as Node | undefined
+    if (param?.type === 'SpreadElement') return
+    const key = (pr: Printer): Code => [gen(`key: () => [${JSON.stringify(path.join('.'))}`, call.start), ...(param ? [gen(', ', param.start), ...pr.print(param)] : []), gen(']', call.end)]
+    if (!args[1]) p.replace(args[0], (pr) => [...pr.slice(args[0].start, args[0].end, args[0]), gen(', { ', args[0].end), ...key(pr), gen(' }', args[0].end)])
+    else if (args[1].type === 'ObjectExpression') {
+      const o = args[1]
+      p.replace(o, (pr) => [gen('{ ', o.start), ...key(pr), gen(o.properties.length ? ',' : ' ', o.start), ...pr.slice(o.start + 1, o.end, o)])
     }
   }
 

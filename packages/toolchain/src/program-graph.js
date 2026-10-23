@@ -41,7 +41,7 @@ export const graphPath = (root, file, path = nodePath) => {
 }
 
 /** what a call set may hold: what can be called */
-const CALLABLE = new Set(['load', 'form', 'action', 'event', 'handler'])
+const CALLABLE = new Set(['load', 'form', 'action', 'event', 'handler', 'operation'])
 /** what a write set may hold: what can be assigned */
 const WRITABLE = new Set(['state', 'store', 'prop'])
 const ATTRS = ['domain', 'exported', 'tag', 'binds', 'path', 'scoped', 'remote', 'mode', 'budget']

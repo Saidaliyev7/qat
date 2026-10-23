@@ -1,0 +1,254 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Shelter",
+    "version": "1"
+  },
+  "paths": {
+    "/animals": {
+      "get": {
+        "operationId": "listAnimals",
+        "tags": [
+          "animals"
+        ],
+        "responses": {
+          "200": {
+            "description": "ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Animal"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createAnimal",
+        "tags": [
+          "animals"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Animal"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Animal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events": {
+      "get": {
+        "operationId": "listEvents",
+        "tags": [
+          "events"
+        ],
+        "responses": {
+          "200": {
+            "description": "ok",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      {
+                        "$ref": "#/components/schemas/Adopted"
+                      },
+                      {
+                        "$ref": "#/components/schemas/Returned"
+                      }
+                    ],
+                    "discriminator": {
+                      "propertyName": "kind"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Animal": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/Cat"
+          },
+          {
+            "$ref": "#/components/schemas/Dog"
+          },
+          {
+            "$ref": "#/components/schemas/Bird"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "species",
+          "mapping": {
+            "cat": "#/components/schemas/Cat",
+            "dog": "#/components/schemas/Dog",
+            "bird": "#/components/schemas/Bird"
+          }
+        }
+      },
+      "Base": {
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "Cat": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Base"
+          },
+          {
+            "type": "object",
+            "required": [
+              "species"
+            ],
+            "properties": {
+              "species": {
+                "type": "string",
+                "enum": [
+                  "cat"
+                ]
+              },
+              "indoor": {
+                "type": "boolean"
+              }
+            }
+          }
+        ]
+      },
+      "Dog": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Base"
+          },
+          {
+            "type": "object",
+            "required": [
+              "species",
+              "breed"
+            ],
+            "properties": {
+              "species": {
+                "type": "string",
+                "enum": [
+                  "dog"
+                ]
+              },
+              "breed": {
+                "type": "string"
+              },
+              "goodWithKids": {
+                "type": "boolean"
+              }
+            }
+          }
+        ]
+      },
+      "Bird": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Base"
+          }
+        ],
+        "type": "object",
+        "required": [
+          "species"
+        ],
+        "properties": {
+          "species": {
+            "type": "string",
+            "enum": [
+              "bird"
+            ]
+          },
+          "canTalk": {
+            "type": "boolean"
+          }
+        }
+      },
+      "Adopted": {
+        "type": "object",
+        "required": [
+          "kind",
+          "animalId",
+          "by"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "adopted"
+            ]
+          },
+          "animalId": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          }
+        }
+      },
+      "Returned": {
+        "type": "object",
+        "required": [
+          "kind",
+          "animalId",
+          "reason"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "returned"
+            ]
+          },
+          "animalId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      }
+    }
+  }
+}

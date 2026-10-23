@@ -34,7 +34,7 @@ import { type Binding, type ScopeInfo, analyze } from './scope'
 export type NodeKind =
   | 'module' | 'component' | 'prop' | 'state' | 'derived' | 'load' | 'form' | 'store' | 'action'
   | 'effect' | 'watch' | 'mount' | 'unmount' | 'idle' | 'block' | 'dom' | 'handler' | 'event'
-  | 'provide' | 'inject' | 'route' | 'chunk' | 'expose' | 'remote'
+  | 'provide' | 'inject' | 'route' | 'chunk' | 'expose' | 'remote' | 'operation'
 export type EdgeKind = 'reads' | 'writes' | 'calls' | 'renders' | 'catches' | 'imports' | 'emits' | 'provides' | 'chunk'
 
 /** what another module declares: `import { name } from spec`, then `.path` */
@@ -233,6 +233,9 @@ function effects(env: Env, root: Node, emitOf: (call: Node) => Endpoint | null):
           const l = b ? env.local.get(b) : undefined
           const kind = l?.kind
           const outside = !!l?.deep || !!(b && importOf(b) && appSpec(importOf(b)!.spec))
+          // (a member of an imported object: `api.users.get(…)`, a generated client's operation; kept
+          // only where it names a node there, so `cart.items.push` adds nothing here)
+          if (outside && obj && obj.path.length && b && importOf(b)) pushUnique(calls, resolveChain(env, chain(callee)))
           if (kind === 'load' && (method === 'reload' || method === 'mutate') && !obj!.path.length) pushUnique(calls, l!.id)
           else if (kind === 'form' && !obj!.path.length) pushUnique(calls, l!.id)
           // (a signal's own writes: `count.set(1)`, `count.update(f)`)
@@ -442,6 +445,25 @@ function moduleScope(env: Env, program: Node, g: Builder, exportName: (b: Bindin
     env.local.set(d.b, { id: node.id, deep: false, kind })
     if (k === 'computed' && c.arguments[0]) later.push(() => reads(env, c.arguments[0]).forEach((r) => epKey(r) !== node.id && g.edge(node.id, 'reads', r)))
   }
+  // a generated client (`qat api`): `export const api = { users: { get: operation('users.get', 'GET',
+  // '/users/{id}', …) } }` — each operation a node (`api.users.get`), what handlers and loads call
+  for (const d of decls) {
+    const o = unwrap(d.init)
+    if (env.local.has(d.b) || o?.type !== 'ObjectExpression') continue
+    for (const ns of o.properties as Node[]) {
+      const nk = ns.type === 'Property' ? keyName(ns) : null
+      const nv = nk ? unwrap(ns.value) : null
+      if (!nk || nv?.type !== 'ObjectExpression') continue
+      for (const op of nv.properties as Node[]) {
+        const ok = op.type === 'Property' ? keyName(op) : null
+        const c = ok ? unwrap(op.value) : null
+        const callee = c?.type === 'CallExpression' ? unwrap(c.callee) : null
+        if (!ok || callee?.type !== 'Identifier' || callee.name !== 'operation') continue
+        const [, m, path] = c!.arguments as Node[]
+        g.add(`${d.name}.${nk}.${ok}`, 'operation', op, { in: '', ...(m?.type === 'Literal' && path?.type === 'Literal' ? { name: `${m.value} ${path.value}` } : {}) })
+      }
+    }
+  }
   for (const f of later) f()
 
   // exports: name → the node's id or the binding's name
@@ -618,6 +640,8 @@ export function programGraph(ctx: Ctx, dynamic: string[] = [], ids?: Map<number,
     return n.id
   }
 
+  /** each component load and its function: what the function calls (a generated client's operation) */
+  const loadFns: [FileNode, Node | null][] = []
   for (const [fn] of ctx.components) {
     const comp = compId.get(fn)!
     const meta = ctx.components.get(fn)!
@@ -655,9 +679,16 @@ export function programGraph(ctx: Ctx, dynamic: string[] = [], ids?: Map<number,
       const node = g.add(`${comp}.${b.name}`, kind, at, { in: comp, domain: role === 'prop' ? 'opaque' : domainOf(kind, init, ctx.src) })
       env.local.set(b, { id: node.id, deep: false, kind })
       if (init) siteNode.set(init, node.id)
+      if (kind === 'load' && init?.type === 'CallExpression') loadFns.push([node, unwrap(init.arguments[0]) ?? null])
     }
     // declared events
     for (const ev of meta.emits?.keys() ?? []) g.add(`${comp}.emit:${ev}`, 'event', fn, { in: comp })
+  }
+
+  for (const [node, fn] of loadFns) {
+    if (!fn || !FN.has(fn.type)) continue
+    const e = effects(env, fn.body, () => null)
+    if (e.calls.length) node.calls = e.calls
   }
 
   // the component bodies: effects, blocks, handlers, renders, provide/inject

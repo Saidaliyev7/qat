@@ -38,6 +38,12 @@ function lintConfig(/** @type {string} */ dir) {
 
 const USAGE = `usage: qat <command>
 
+  api [source] [--out src/api] [--header "Authorization: Bearer …"] [--validate]
+          a typed client from an OpenAPI document (a file or a URL; OpenAPI 3.x, Swagger 2.0
+          converted; JSON or YAML): one namespace per tag, one function per operation, fetch only.
+          Recorded in package.json#qat.api = { source, out }: \`qat api\` alone regenerates. A token
+          (--header, QAT_API_TOKEN) is used for the request and never written
+          --validate   dev only: each response checked against its schema (QX-API-CONTRACT)
   check [dir] [--json] [--no-types]
           diagnostics for every .qx file: syntax, macros, lints, component protocol, and TypeScript
           (on the tsconfig.json under dir, if any)
@@ -45,6 +51,8 @@ const USAGE = `usage: qat <command>
           --json=0     the bare diagnostics array of 0.9.0-rc.1 and before (deprecated: accepted
                        through 0.9.x, removed in 0.10.0; see packages/toolchain/upgrade-ledger.json)
           --no-types   skip TypeScript (no typescript install needed)
+          --api-drift  the OpenAPI source against the generated client: QX-API-DRIFT per changed
+                       operation, with the components that call it (the only check that fetches)
           --unused     dead code across the app instead: unreachable components, unread stores
                        and signals, unheard events, unimported exposes, unmatched global CSS
   dts [dir] [--out dir]
@@ -142,7 +150,8 @@ const USAGE = `usage: qat <command>
  * (`check --json=0`: the v0 array, for one minor version).
  */
 const COMMANDS = {
-  check: { values: [], flags: ['--json', '--no-types', '--unused'], inline: { '--json': ['0', '1'] } },
+  check: { values: ['--header'], flags: ['--json', '--no-types', '--unused', '--api-drift'], inline: { '--json': ['0', '1'] } },
+  api: { values: ['--out', '--header'], flags: ['--validate'] },
   dts: { values: ['--out'], flags: [] },
   lsp: { values: [], flags: ['--stdio', '--node-ipc', '--socket'] },
   dev: { values: ['--port', '--proxy', '--mode', '--remote', '--shell', '--token'], flags: ['--no-hmr', '--no-open', '--https', '--force', '--devtools'] },
@@ -207,7 +216,8 @@ export function parseArgs(args) {
   } else if (fail && fail.split(',').some((x) => !['size', 'deps', 'budget'].includes(x.trim()))) error ??= `--fail-on: size, deps or budget (comma-separated), got ${fail}`
   return {
     cmd,
-    dir: resolve(positional[0] ?? '.'),
+    // (`qat api <source>`: the source is a file or a URL; the app is the current directory)
+    dir: resolve(cmd === 'api' ? '.' : (positional[0] ?? '.')),
     flag: (name) => flags.has(name),
     opt: (name) => values.get(name)?.at(-1),
     all: (name) => values.get(name) ?? [],
@@ -279,6 +289,18 @@ export async function main(args) {
       return 1
     }
   }
+  if (cmd === 'api') {
+    const { api, sourceHeaders } = await import('./api.js')
+    try {
+      const r = await api({ root: dir, source: a.positional[0], out: opt('--out'), headers: sourceHeaders(all('--header')), validate: a.flag('--validate') || undefined })
+      for (const w of r.warnings) console.warn(w)
+      console.log(`qat api: ${r.operations} operations → ${relativeURL(dir, r.out)}/ (sha256 ${r.hash.slice(0, 12)})`)
+      return 0
+    } catch (e) {
+      console.error(/** @type {Error} */ (e).message)
+      return 1
+    }
+  }
   if (cmd === 'budget') {
     const { runBudget } = await import('./budget.js')
     return runBudget({ root: dir, out: opt('--out'), endpoint: opt('--endpoint'), window: opt('--window'), targets: opt('--target'), failOn: /** @type {any} */ (opt('--fail-on') ?? null), json: a.flag('--json') })
@@ -344,7 +366,7 @@ export async function main(args) {
     }
     return new Promise(() => {})
   }
-  if (cmd === 'check') return checkCommand(dir, rest, opt('--json'))
+  if (cmd === 'check') return checkCommand(dir, rest, opt('--json'), all('--header'))
   if (cmd === 'dts') {
     const { emitDeclarations } = await import('@qat/language')
     const out = opt('--out') ? resolve(/** @type {string} */ (opt('--out'))) : undefined
@@ -416,7 +438,7 @@ async function verifyCommand(/** @type {string} */ file, /** @type {string | und
  * `qat check`. `--json` prints the versioned envelope (check v1, D176); `--json=0` prints the bare
  * array of v0, deprecated: accepted for one minor version (the upgrade ledger's first entry).
  */
-async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, /** @type {string | undefined} */ jsonVersion) {
+async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, /** @type {string | undefined} */ jsonVersion, /** @type {string[]} */ headerFlags = []) {
   const json = rest.includes('--json')
   const legacy = jsonVersion === '0'
   // --unused: dead code across the app, reported (D140)
@@ -462,6 +484,20 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, 
   // package.json#qat.vitals: the endpoint is the app's own (QX-VITALS-FOREIGN-ENDPOINT, D207)
   const { checkVitals } = await import('./budget.js')
   diagnostics = [...diagnostics, .../** @type {any[]} */ (checkVitals(dir))]
+  // --api-drift: the OpenAPI source (package.json#qat.api) against the generated client; the
+  // callers from the program graph (no network without the flag)
+  if (rest.includes('--api-drift')) {
+    const { apiDrift, sourceHeaders } = await import('./api.js')
+    const { loadGraph } = await import('./graph-cli.js')
+    try {
+      const { graph } = await loadGraph(dir, undefined)
+      const r = await apiDrift({ root: dir, headers: sourceHeaders(headerFlags), graph: { nodes: graph.nodes, edges: graph.edges } })
+      if (!r.configured) console.error('qat check --api-drift: no package.json#qat.api (run qat api <source> first)')
+      diagnostics = [...diagnostics, .../** @type {any[]} */ (r.diagnostics)]
+    } catch (e) {
+      diagnostics = [...diagnostics, /** @type {any} */ ({ file: 'package.json', line: 1, col: 1, code: 'QX-API-DRIFT', severity: 'error', message: `the API source could not be read: ${/** @type {Error} */ (e).message}` })]
+    }
+  }
   if (json) console.log(JSON.stringify(legacy ? diagnostics.map(toJSON) : stamp('check', diagnostics.map(toJSON)), null, 2))
   else {
     for (const d of diagnostics) console.log(`${d.file}:${d.line}:${d.col} ${d.severity} ${d.code} ${d.message}${d.fix ? `\n  fix: ${d.fix.message}` : ''}`)

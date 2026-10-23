@@ -27,7 +27,7 @@
         "properties": {
           "id": { "type": "string" },
           "kind": {
-            "enum": ["module", "component", "prop", "state", "derived", "load", "form", "store", "action", "effect", "watch", "mount", "unmount", "idle", "block", "dom", "handler", "event", "provide", "inject", "route", "chunk", "expose", "remote"]
+            "enum": ["module", "component", "prop", "state", "derived", "load", "form", "store", "action", "effect", "watch", "mount", "unmount", "idle", "block", "dom", "handler", "event", "provide", "inject", "route", "chunk", "expose", "remote", "operation"]
           },
           "span": { "type": "array", "items": { "type": "integer", "minimum": 0 }, "minItems": 4 },
           "in": { "type": "string" },
