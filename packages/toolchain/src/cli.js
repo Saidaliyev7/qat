@@ -44,9 +44,10 @@ const USAGE = `usage: qat <command>
           Recorded in package.json#qat.api = { source, out }: \`qat api\` alone regenerates. A token
           (--header, QAT_API_TOKEN) is used for the request and never written
           --validate   dev only: each response checked against its schema (QX-API-CONTRACT)
-  i18n extract [dir] [--json]
+  i18n extract [dir] [--json] [--defaults]
           the keys qat/i18n's t() uses in the app, written into every locales/<locale>.json that
-          lacks them, valued TODO (a nested file stays nested)
+          lacks them, valued TODO — in the source locale (index.html's lang) the call's default
+          text, t('key', 'Default'); --defaults: a default that differs replaces the source message
   check [dir] [--json] [--no-types]
           diagnostics for every .qx file: syntax, macros, lints, component protocol, and TypeScript
           (on the tsconfig.json under dir, if any)
@@ -158,7 +159,7 @@ const USAGE = `usage: qat <command>
 const COMMANDS = {
   check: { values: ['--header'], flags: ['--json', '--no-types', '--unused', '--api-drift', '--policy'], inline: { '--json': ['0', '1'] } },
   api: { values: ['--out', '--header'], flags: ['--validate'] },
-  i18n: { values: [], flags: ['--json'] },
+  i18n: { values: [], flags: ['--json', '--defaults'] },
   dts: { values: ['--out'], flags: [] },
   lsp: { values: [], flags: ['--stdio', '--node-ipc', '--socket'] },
   dev: { values: ['--port', '--proxy', '--mode', '--remote', '--shell', '--token'], flags: ['--no-hmr', '--no-open', '--https', '--force', '--devtools'] },
@@ -306,10 +307,11 @@ export async function main(args) {
     const root = resolve(at)
     const { extract } = await import('./i18n.js')
     try {
-      const r = extract(root, { files: files(root), compile: (src, file) => compile(src, { filename: file }) })
+      const r = extract(root, { files: files(root), compile: (src, file) => compile(src, { filename: file }), defaults: a.flag('--defaults') })
       if (a.flag('--json')) console.log(JSON.stringify(r, null, 2))
       else {
-        for (const [l, keys] of Object.entries(r.added)) console.log(`locales/${l}.json: +${keys.length} (${keys.join(', ')}), valued TODO`)
+        for (const [l, keys] of Object.entries(r.added)) console.log(`locales/${l}.json: +${keys.length} (${keys.join(', ')})${l === r.source ? ', the default texts where written, else TODO' : ', valued TODO'}`)
+        if (r.replaced.length) console.log(`locales/${r.source}.json: ${r.replaced.length} replaced by their default texts (${r.replaced.join(', ')})`)
         if (!Object.keys(r.added).length) console.log(`qat i18n extract: ${r.used.length} keys used, every locale has them`)
       }
       return 0

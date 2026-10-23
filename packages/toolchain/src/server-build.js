@@ -218,17 +218,9 @@ export async function buildServer(o) {
   const routesFile = table?.file ?? join(root, 'src/routes.js')
   const env = o.env ?? { names: [], build: {} }
   const fed = isShell(o.fed)
-  // qat/i18n on the server (Phase 9a B4): the catalogs, ICU compiled, registered on the chunks'
-  // protocol as data: URLs before the app's modules run, so a page renders its messages (in the
-  // default locale, en or the first; a locale per request is not a server feature yet)
-  const dicts = (await import('./bundle/locale.js')).readLocales(root)
-  let i18n = ''
-  if (dicts && !process.env.QAT_DBG_NO_I18N) {
-    const { compileDictionary } = await import('./icu.js')
-    const files = Object.fromEntries(Object.entries(dicts).map(([l, d]) => [l, ['data:application/json;base64,' + Buffer.from(JSON.stringify(stamp('messages', { locale: l, messages: compileDictionary(d).messages }))).toString('base64'), '']]))
-    const first = Object.keys(dicts).includes('en') ? null : Object.keys(dicts)[0]
-    i18n = `globalThis.__qat_i18n = [[import.meta.url, ${JSON.stringify(files)}]]\nconst __i18n = await import('qat/i18n')\nawait __i18n.ready\n${first ? `await __i18n.setLocale(${JSON.stringify(first)})\n` : ''}`
-  }
+  // qat/i18n on the server (Phase 9a B4): the catalogs registered before the app's modules run, so
+  // a page renders its messages (in the default locale; a locale per request is not a server feature yet)
+  const i18n = (await import('./i18n.js')).i18nPrelude(root)
   // the node adapter: the runtime env from process.env, set before the app's modules run (they
   // are imported after it); `options`, `shell` and `entries` are what a build renders with
   const entry = `${serverPreamble({ root, fed: o.fed, shellEnv: o.shellEnv, forms: true })}import { createHandler } from '@qat/server'

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Compile-time permissions (Phase 9a B3, additions §6.4). `policy.json` declares the permissions
  * (or `qat api` takes them from the OpenAPI security schemes); `can('orders.cancel')` is typed

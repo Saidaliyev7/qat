@@ -354,6 +354,39 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
    * operation), `form({ schema })` → `formFor(null, null, { schema })`, both from
    * `@qat/form/contract`; any other `form(…)` is `@qat/form`'s, untouched.
    */
+  /**
+   * qat/i18n's `t()` calls (Phase 9a B4): a default text, `t('checkout.title', 'Ödəniş')`, is for the
+   * catalogs (`qat i18n extract`) and the checks (QX-I18N-DEFAULT-DRIFT), never the output; in
+   * `qat dev` each call is told to the dev client with its key and place (`hot.tk`), for the
+   * devtools' key overlay — a build has neither.
+   */
+  function tCalls() {
+    const dev = !!ctx.options.dev && ctx.instrumented && !ctx.options.record
+    walk(ctx.program, (n) => {
+      if (n.type !== 'CallExpression' || !n.arguments.length) return
+      const callee = unparenNode(n.callee)
+      const b = callee.type === 'Identifier' ? info.refs.get(callee) : null
+      if (b?.kind !== 'import' || b.decl.type !== 'ImportDeclaration' || String(b.decl.source.value) !== 'qat/i18n') return
+      const sp = b.decl.specifiers.find((x: Node) => x.local === b.id)
+      if (sp?.type !== 'ImportSpecifier' || (sp.imported.name ?? sp.imported.value) !== 't') return
+      const [key, d, params] = n.arguments as Node[]
+      const fallback = d?.type === 'Literal' && typeof d.value === 'string'
+      if (!fallback && !dev) return
+      const rest = fallback ? params : d
+      const before = ctx.src.slice(0, n.start)
+      const at = `${ctx.options.filename ?? ''}:${before.split('\n').length}:${n.start - before.lastIndexOf('\n')}`
+      const k = key.type === 'Literal' && typeof key.value === 'string' ? JSON.stringify(key.value) : 'null'
+      p.replace(n, (pr) => [
+        ...(dev ? [gen(`${ctx.hot()}.tk(${JSON.stringify(at)}, ${k}, `, n.start)] : []),
+        ...pr.print(n.callee),
+        gen('(', key.start),
+        ...pr.print(key),
+        ...(rest ? [gen(', ', rest.start), ...pr.print(rest)] : []),
+        gen(dev ? '))' : ')', n.end),
+      ])
+    })
+  }
+
   function contractForms() {
     walk(ctx.program, (n) => {
       if (n.type !== 'CallExpression' || !n.arguments.length) return
@@ -813,6 +846,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
   }
 
   contractForms()
+  tCalls()
   stripTypes(ctx, p)
   return components
 

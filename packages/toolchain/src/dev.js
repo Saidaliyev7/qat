@@ -151,6 +151,12 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
           return send200(res, '.json', JSON.stringify({ error: String(/** @type {any} */ (e)?.message ?? e) }), true)
         }
       }
+      // qat/i18n in dev: where each key is written, per locale — the devtools' key overlay links there
+      if (path === '/@qat/i18n-index') {
+        const { catalogs } = await import('@qat/language')
+        const c = catalogs(root)
+        return send200(res, '.json', JSON.stringify(c ? { root, source: c.source, locales: Object.fromEntries([...c.locales].map(([l, cat]) => [l, { file: cat.file, lines: Object.fromEntries(cat.lines) }])) } : null), true)
+      }
       // qat/i18n in dev (Phase 9a B4): a locale's whole catalog, ICU compiled (no chunks in dev)
       if (path.startsWith('/@qat/i18n/') && path.endsWith('.json')) {
         const l = path.slice('/@qat/i18n/'.length, -5)

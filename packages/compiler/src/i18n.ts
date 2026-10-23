@@ -12,6 +12,8 @@ import { type Diagnostic, diag } from './diagnostics'
 export interface I18nKeys {
   /** each configured locale's keys (locales/<locale>.json, flattened) */
   keys: Record<string, readonly string[]>
+  /** the source locale (index.html's `lang`) and its messages: what a default text is compared with */
+  source?: { locale: string; messages: Record<string, unknown> }
 }
 
 const IGNORE_TAGS = new Set(['style', 'script', 'code', 'pre'])
@@ -19,17 +21,18 @@ const tagName = (el: Node) => (el.openingElement?.name?.type === 'JSXIdentifier'
 const marked = (el: Node) => el.openingElement?.attributes?.some((a: Node) => a.type === 'JSXAttribute' && a.name?.type === 'JSXIdentifier' && a.name.name === 'i18n-ignore')
 
 /** `t('key')` calls of `t` imported from 'qat/i18n': the literal and its node */
-export function tUses(program: Node): { key: string; node: Node }[] {
+export function tUses(program: Node): { key: string; node: Node; fallback?: Node }[] {
   const locals = new Set<string>()
   for (const s of program.body as Node[])
     if (s.type === 'ImportDeclaration' && s.source.value === 'qat/i18n')
       for (const sp of s.specifiers ?? []) if (sp.type === 'ImportSpecifier' && (sp.imported.name ?? sp.imported.value) === 't') locals.add(sp.local.name)
   if (!locals.size) return []
-  const out: { key: string; node: Node }[] = []
+  const out: { key: string; node: Node; fallback?: Node }[] = []
   walk(program, (n) => {
     if (n.type !== 'CallExpression' || n.callee.type !== 'Identifier' || !locals.has(n.callee.name)) return
     const a = n.arguments[0]
-    if (a?.type === 'Literal' && typeof a.value === 'string') out.push({ key: a.value, node: a })
+    const d = n.arguments[1]
+    if (a?.type === 'Literal' && typeof a.value === 'string') out.push({ key: a.value, node: a, ...(d?.type === 'Literal' && typeof d.value === 'string' ? { fallback: d } : {}) })
   })
   return out
 }
@@ -38,7 +41,12 @@ export function i18nDiagnostics(program: Node, src: string, file: string, i18n: 
   const out: Diagnostic[] = []
   const locales = Object.keys(i18n.keys)
   const sets = Object.fromEntries(locales.map((l) => [l, new Set(i18n.keys[l])]))
-  for (const { key, node } of tUses(program)) {
+  for (const { key, node, fallback } of tUses(program)) {
+    // a default text that the source locale's catalog has otherwise (QX-I18N-DEFAULT-DRIFT)
+    const src0 = i18n.source
+    const current = src0?.messages[key]
+    if (fallback && src0 && typeof current === 'string' && current.trim() !== String(fallback.value).trim())
+      out.push(diag('QX-I18N-DEFAULT-DRIFT', src, file, fallback.start, fallback.end, { key, text: String(fallback.value), locale: src0.locale, current }))
     const missing = locales.filter((l) => !sets[l].has(key))
     if (!missing.length) continue
     const where = missing.length === locales.length ? `every locale (${locales.map((l) => `locales/${l}.json`).join(', ')}): add it, or run \`qat i18n extract\`` : missing.map((l) => `locales/${l}.json`).join(', ')

@@ -3122,3 +3122,40 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - the audit shows `/reports` reached by admin only and `orders.cancel` unused;
     - e2e switches roles across the guard and the block. A test keeps `session.js`'s roles equal
       to `policy.json`'s.
+- **D228 — Phase 9a B4: `qat/i18n`, messages compiled at build (2026-10-23).**
+  - **The runtime** (`qat/i18n`, its own entry point, 600 B, limit 600 B). `t(key, params?)`,
+    `locale`, `setLocale`, `ready`. The catalogs are `locales/<locale>.json`, the D177
+    convention, flat or nested. ICU (plural, select, selectordinal, `#`) is compiled at build
+    by `packages/toolchain/src/icu.js`, so the runtime walks an AST and has no parser. Each
+    chunk pushes its own messages per locale on the `__qat_i18n` protocol. In dev the server
+    serves one compiled catalog per locale (`/@qat/i18n/<l>.json`). Server render and the
+    recording build register every catalog as data: URLs before the app runs (one
+    `i18nPrelude`).
+  - **Typed and checked:** `i18n.d.ts` (the keys and each message's params) is written by
+    `qat check`, `qat dev` and `qat compress`. Diagnostics:
+    - `QX-I18N-MISSING-KEY`: an error, naming each locale that lacks the key;
+    - `QX-I18N-BARE-TEXT`: a warning; the `i18n-ignore` attribute silences an element and is
+      stripped from the output;
+    - `QX-I18N-DEFAULT-DRIFT`: a warning, when a default text differs from the source catalog's.
+  - **The source locale** is a convention, not a setting: index.html's `<html lang>`, else en,
+    else the first locale. It is the language a default text is written in.
+  - **Default text:** `t('checkout.title', 'Ödəniş')`. The compiler removes the default, so the
+    output is `t(key, params)` and the runtime does not grow. `qat i18n extract` writes the
+    default into the source locale and TODO into the others. `--defaults` overwrites source
+    messages that differ from their default.
+  - **The editor** (`@qat/language`):
+    - an inlay hint after each `t('key')`: the source locale's text, ≤ 24 characters, or
+      "missing in <locale>";
+    - the hover: a table of every locale's text, with missing ones marked and each linked to its
+      line in the catalog.
+  - **The key overlay** (devtools, dev only, no runtime cost):
+    - In dev, the compiler wraps each `t()` call in `hot.tk(<file:line:col>, key, value)`, and
+      the dev client indexes the texts on screen.
+    - The drawer's "Aa" toggle shows the key of the text under the pointer. A click pins links
+      to the `.qx` call and to the key's line in each catalog (`vscode://file/…`), using
+      `/@qat/i18n-index`.
+  - **The shop and the docs** are in en and az; the shop has a language select.
+  - **Build rule found on the way:** `scripts/build.js` builds an entry point on its own only
+    when it has a real `import … from '<its package>'` line at the start of a line. A doc comment
+    in @qat/server that mentioned `from '@qat/server'` had split that package and broken server
+    `<Head>`.

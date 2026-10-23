@@ -11,6 +11,7 @@ import { type ComponentGraph, type Diagnostic, type ProjectStyles, compile, grap
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { globalStylesheets, projectStyles } from './styles'
+import { i18nHints, i18nHover } from './i18n'
 import { URI } from 'vscode-uri'
 import type { QxVirtualCode } from './plugin'
 
@@ -81,15 +82,25 @@ export function createQatServicePlugin(): LanguageServicePlugin {
             await new Promise((r) => setTimeout(r, 120))
             if (token?.isCancellationRequested) return
           }
+          // qat/i18n: after each t('key'), the source locale's text (.qx and .tsx alike)
+          const dir = context.env.workspaceFolders[0]?.fsPath
+          const words = dir && /\.(qx|tsx|jsx|ts|js)$/.test(URI.parse(document.uri).fsPath)
+            ? i18nHints(dir, document.getText())
+                .map((h) => ({ position: document.positionAt(h.offset), label: h.label, paddingLeft: true, kind: 2 as const }))
+                .filter((h) => h.position.line >= range.start.line && h.position.line <= range.end.line)
+            : []
           const graph = await graphOf(document)
-          if (!graph) return
+          if (!graph) return words.length ? words : undefined
           const from = range.start.line + 1
           const to = range.end.line + 1
-          return graph.flatMap((c) =>
-            c.reactive
-              .filter((r) => r.kind !== 'prop' && r.line >= from && r.line <= to)
-              .map((r) => ({ position: { line: r.line - 1, character: r.col - 1 + r.name.length }, label: label(r), paddingLeft: true, kind: 1 })),
-          )
+          return [
+            ...graph.flatMap((c) =>
+              c.reactive
+                .filter((r) => r.kind !== 'prop' && r.line >= from && r.line <= to)
+                .map((r) => ({ position: { line: r.line - 1, character: r.col - 1 + r.name.length }, label: label(r), paddingLeft: true, kind: 1 as const })),
+            ),
+            ...words,
+          ]
         },
         provideDiagnostics: (document) => root(document.uri)?.qatDiagnostics.map(toLsp),
         async provideCompletionItems(document, position) {
@@ -107,6 +118,10 @@ export function createQatServicePlugin(): LanguageServicePlugin {
           return items.length ? { isIncomplete: false, items } : undefined
         },
         async provideHover(document, position) {
+          // a t('key'): every locale's text, linked to its catalog line
+          const dir = context.env.workspaceFolders[0]?.fsPath
+          const message = dir ? i18nHover(dir, document.getText(), document.offsetAt(position)) : null
+          if (message) return { contents: { kind: 'markdown', value: message.markdown } }
           // a state/derived/load name where it is declared: what reads it, and where
           const graph = await graphOf(document)
           for (const c of graph ?? [])

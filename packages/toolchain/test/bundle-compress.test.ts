@@ -90,13 +90,13 @@ describe('module-level content addressing', () => {
 
   it('a leaf component edit re-addresses only the chunk that holds it', async () => {
     const before = assets(app)
-    edit(join(app, 'src/components/review-count.qx'), '0} reviews<', '0} opinions<')
+    edit(join(app, 'src/components/review-count.qx'), 'class="badge"', 'class="badge count"')
     await compress({ root: app, log: null })
     const after = assets(app)
     const fresh = [...after].filter((f) => !before.has(f))
     expect(fresh.length).toBe(1)
     expect(fresh[0]).toMatch(/^list-/) // (review-count.qx is merged into the products list page)
-    edit(join(app, 'src/components/review-count.qx'), '0} opinions<', '0} reviews<')
+    edit(join(app, 'src/components/review-count.qx'), 'class="badge count"', 'class="badge"')
     await compress({ root: app, log: null })
     expect(assets(app)).toEqual(before)
   })
@@ -114,10 +114,10 @@ describe('incremental compress', () => {
   it('a build with no change compiles nothing; a one-file change compiles that file', async () => {
     const none = await compress({ root: app, log: null })
     expect(none.compiled).toBe(0)
-    edit(join(app, 'src/pages/done.qx'), 'Thank', 'Thanks again, thank')
+    edit(join(app, 'src/pages/done.qx'), 'class="order"', 'class="order id"')
     const one = await compress({ root: app, log: null })
     expect(one.compiled).toBe(1)
-    edit(join(app, 'src/pages/done.qx'), 'Thanks again, thank', 'Thank')
+    edit(join(app, 'src/pages/done.qx'), 'class="order id"', 'class="order"')
     await compress({ root: app, log: null })
   }, 30_000)
 
@@ -151,7 +151,7 @@ describe('incremental compress', () => {
   // (the incremental build reuses compile results, facts, sizes, the chunk plan and the trim
   // decision, and skips reading unchanged sources: what it writes must be a clean build's bytes)
   it.each([
-    ['a leaf component', 'src/components/review-count.qx', '0} reviews<', '0} opinions<'],
+    ['a leaf component', 'src/components/review-count.qx', 'class="badge"', 'class="badge count"'],
     ['a shared component (the shell, on every route)', 'src/layouts/shell.qx', 'Qat Shop</a>', 'Qat Store</a>'],
     ['a store', 'src/stores/cart.js', 'n + i.qty * i.price', 'n + i.price * i.qty'],
   ])('one edit to %s: the incremental output is byte-identical to a clean build', async (_, file, from, to) => {

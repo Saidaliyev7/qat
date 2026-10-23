@@ -61,6 +61,8 @@ const fileKey = (/** @type {string} */ url) => {
 
 // ---------------------------------------------------------------- components
 
+/** each text t() returned in this page → its calls (`file:line:col` → key): the key overlay's index */
+/** @type {Map<string, Map<string, string>>} */ const words = new Map()
 /** file#name → { impl, sig, wrapper, instances } */
 const registry = new Map()
 /** the instance whose setup is running (state calls attach to it) */
@@ -216,6 +218,15 @@ const own = {
   w(/** @type {any} */ a, /** @type {any} */ v) {
     const r = G.__qat_dev_reg
     return r && !Array.isArray(r) && r.w ? r.w(a, v) : v
+  },
+  /** a t() call's text with its key and place (qat/i18n): what the devtools' key overlay shows */
+  tk(/** @type {string} */ at, /** @type {string | null} */ key, /** @type {string} */ value) {
+    if (key) {
+      const by = words.get(value) ?? new Map()
+      by.set(at, key)
+      words.set(value, by)
+    }
+    return value
   },
   /** a bound node, by its graph id */
   d(/** @type {string} */ url, /** @type {string} */ id, /** @type {Element} */ el) {
@@ -597,7 +608,7 @@ if (!primary) {
     HMR,
     connect,
     // (what the devtools read, `qat dev --devtools` or the extension: dev only, never in a build)
-    dev: { instances, owners, modules, graphId, summary, qat: { SIG, computed, dom, getOwner, onCleanup, root, runWithOwner, setRenderer, signal, untrack } },
+    dev: { instances, owners, modules, graphId, summary, words, qat: { SIG, computed, dom, getOwner, onCleanup, root, runWithOwner, setRenderer, signal, untrack } },
   }
   G.__qat_devtools_agent?.attach?.(G.__qat_hmr_client)
   // this server, then every remote served by `qat dev` (federate() ran before the app's modules)

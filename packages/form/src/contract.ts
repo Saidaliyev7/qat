@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Forms from a backend contract and from Standard Schema validators (Phase 9a B2, additions §6.4),
  * over `form()` unchanged:

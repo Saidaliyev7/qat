@@ -39,6 +39,8 @@ export interface MessageFact {
   key: string | null
   /** a template key's static prefix (`t(\`nav.${x}\`)` → 'nav.'); absent: none */
   prefix?: string
+  /** the default text, `t('checkout.title', 'Ödəniş')` (qat i18n extract writes it) */
+  fallback?: string
   start: number
   end: number
 }
@@ -132,7 +134,9 @@ export function bundleFacts(program: Node): BundleFacts {
       if (c.type === 'Identifier' && c.name === 't' && bound.has('t')) {
         const k = n.arguments[0]
         const url = urlOf(k)
-        if (url !== null && !url.includes('\u0000')) messages.push({ key: url, start: n.start, end: n.end })
+        const d = n.arguments[1]
+        const fallback = d?.type === 'Literal' && typeof d.value === 'string' ? { fallback: d.value } : {}
+        if (url !== null && !url.includes('\u0000')) messages.push({ key: url, ...fallback, start: n.start, end: n.end })
         else if (url !== null) messages.push({ key: null, prefix: url.slice(0, url.indexOf('\u0000')), start: n.start, end: n.end })
         else messages.push({ key: null, start: n.start, end: n.end })
       }

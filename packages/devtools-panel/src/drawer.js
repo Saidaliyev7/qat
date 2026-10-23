@@ -34,9 +34,19 @@ class Drawer extends HTMLElement {
       .grip:hover::after, .grip.drag::after { background: #7aa2f7; }
       .hl { position: fixed; pointer-events: none; outline: 2px solid #7aa2f7; background: rgba(122,162,247,.15); z-index: 2147483646; display: none; }
       .shield { position: fixed; inset: 0; z-index: 2147483646; cursor: crosshair; display: none; }
-    </style><div class="dock"><button class="size" data-action="min" title="Smaller" aria-label="Smaller">–</button><button class="size" data-action="max" title="Larger" aria-label="Larger">+</button><button part="toggle" data-action="toggle" title="Qat devtools (Alt+Shift+D)">qat devtools</button></div><div class="hl"></div><div class="shield"></div><div class="drawer" part="drawer"><div class="grip" data-action="resize" title="Drag to resize"></div></div>`
+      .dock .keys[aria-pressed=true] { color: #1c1e26; background: #7aa2f7; }
+      .tip, .pin { position: fixed; z-index: 2147483647; font: 12px/1.45 ui-monospace, monospace; background: #1c1e26; color: #d8dbe3; border: 1px solid #7aa2f7; border-radius: 6px; padding: 6px 9px; box-shadow: 0 4px 14px rgba(0,0,0,.4); display: none; max-width: 420px; }
+      .tip { pointer-events: none; }
+      .pin a { color: #7dcfff; display: block; }
+      .pin .k, .tip .k { color: #9ece6a; font-weight: 600; }
+      .pin button { all: unset; cursor: pointer; float: right; color: #8a90a2; margin-left: 8px; }
+    </style><div class="dock"><button class="size keys" data-action="keys" aria-pressed="false" title="Message keys (qat/i18n): hover a text to see its key, click to pin its links" aria-label="Message keys">Aa</button><button class="size" data-action="min" title="Smaller" aria-label="Smaller">–</button><button class="size" data-action="max" title="Larger" aria-label="Larger">+</button><button part="toggle" data-action="toggle" title="Qat devtools (Alt+Shift+D)">qat devtools</button></div><div class="hl"></div><div class="shield"></div><div class="tip" data-keys="tip"></div><div class="pin" data-keys="pin"></div><div class="drawer" part="drawer"><div class="grip" data-action="resize" title="Drag to resize"></div></div>`
     /** @type {any} */ this.panel = null
+    /** the message-key overlay: on, and its window listeners */
+    this.keysOn = false
+    /** @type {[string, (e: any) => void][]} */ this.keyListeners = []
     root.querySelector('[data-action="toggle"]')?.addEventListener('click', () => this.toggle())
+    root.querySelector('[data-action="keys"]')?.addEventListener('click', () => this.keys(!this.keysOn))
     root.querySelector('[data-action="min"]')?.addEventListener('click', () => this.resize(this.height() > innerHeight * 0.3 ? 0.25 * innerHeight : MIN))
     root.querySelector('[data-action="max"]')?.addEventListener('click', () => this.resize(this.height() < innerHeight * 0.6 ? 0.8 * innerHeight : innerHeight - 40))
     // (the drawer's top edge: drag it to resize; the height is kept for the tab)
@@ -58,6 +68,73 @@ class Drawer extends HTMLElement {
       h = Number(sessionStorage.getItem(KEY + ':height')) || 0
     } catch {}
     if (h) this.resize(h, false)
+  }
+  /**
+   * The message-key overlay (qat/i18n, dev only): over a text t() returned, its key (the dev
+   * client's index of `hot.tk` calls); a click pins its links — the call in the .qx file and the
+   * key's line in each locale's catalog (`vscode://file/…`).
+   */
+  keys(on = true) {
+    const root = /** @type {ShadowRoot} */ (this.shadowRoot)
+    const button = /** @type {HTMLElement} */ (root.querySelector('[data-action="keys"]'))
+    const tip = /** @type {HTMLElement} */ (root.querySelector('.tip'))
+    const pin = /** @type {HTMLElement} */ (root.querySelector('.pin'))
+    const hl = /** @type {HTMLElement} */ (root.querySelector('.hl'))
+    this.keysOn = on
+    button.setAttribute('aria-pressed', String(on))
+    for (const [t, f] of this.keyListeners ?? []) removeEventListener(t, f, true)
+    this.keyListeners = []
+    tip.style.display = pin.style.display = hl.style.display = 'none'
+    if (!on) return
+    // (the catalogs' lines, for the pinned links: fetched now, awaited by a click)
+    /** @type {Promise<any>} */ const loaded = fetch(BASE + '@qat/i18n-index').then((r) => r.json(), () => null)
+    const words = /** @type {Map<string, Map<string, string>> | undefined} */ (G.__qat_hmr_client?.dev?.words)
+    /** the t() calls whose text an element shows: its own text nodes, then its whole text */
+    const callsOf = (/** @type {Element} */ el) => {
+      for (const n of [...[...el.childNodes].filter((x) => x.nodeType === 3).map((x) => x.nodeValue ?? ''), el.textContent ?? '']) {
+        const hit = words?.get(n) ?? words?.get(n.trim())
+        if (hit) return [...hit]
+      }
+      return null
+    }
+    const vs = (/** @type {string} */ place) => 'vscode://file' + (place.startsWith('/') ? '' : '/') + place
+    const under = (/** @type {MouseEvent} */ e) => {
+      const el = document.elementFromPoint(e.clientX, e.clientY)
+      return el && el !== this && !this.contains(el) ? el : null
+    }
+    const move = (/** @type {MouseEvent} */ e) => {
+      const el = under(e)
+      const calls = el && callsOf(el)
+      if (!el || !calls) return void (tip.style.display = hl.style.display = 'none')
+      const r = el.getBoundingClientRect()
+      Object.assign(hl.style, { display: 'block', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' })
+      tip.innerHTML = calls.map(([, key]) => `<div class="k">${key.replace(/</g, '&lt;')}</div>`).join('')
+      Object.assign(tip.style, { display: 'block', left: Math.min(e.clientX + 12, innerWidth - 260) + 'px', top: e.clientY + 14 + 'px' })
+    }
+    const click = async (/** @type {MouseEvent} */ e) => {
+      const el = under(e)
+      const calls = el && callsOf(el)
+      if (!calls) return
+      e.preventDefault()
+      e.stopPropagation()
+      const index = await loaded
+      const esc = (/** @type {string} */ s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
+      pin.innerHTML =
+        '<button data-action="unpin" aria-label="Close">×</button>' +
+        calls
+          .map(([at, key]) => {
+            const lines = Object.entries(index?.locales ?? {}).map(([l, c]) => (c.lines[key] ? `<a data-link="catalog" href="${esc(vs(c.file + ':' + c.lines[key]))}">locales/${l}.json:${c.lines[key]}</a>` : `<span>locales/${l}.json: missing</span>`))
+            return `<div class="k">${esc(key)}</div><a data-link="call" href="${esc(vs(at))}">${esc(at.replace(index?.root ? index.root + '/' : '', ''))}</a>${lines.join('')}`
+          })
+          .join('')
+      pin.querySelector('[data-action="unpin"]')?.addEventListener('click', () => (pin.style.display = 'none'))
+      Object.assign(pin.style, { display: 'block', left: Math.min(e.clientX + 12, innerWidth - 440) + 'px', top: Math.min(e.clientY + 14, innerHeight - 160) + 'px' })
+    }
+    this.keyListeners = [
+      ['mousemove', move],
+      ['click', click],
+    ]
+    for (const [t, f] of this.keyListeners) addEventListener(t, /** @type {any} */ (f), true)
   }
   /** the drawer's height now (px) */
   height() {

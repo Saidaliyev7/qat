@@ -159,9 +159,10 @@ describe('every JSON file in the outputs', () => {
     for (const s of ['qat', 'env', 'csp', 'audit', 'core', 'manifest', 'routes', 'cache', 'shake-report', 'i18n', 'messages', 'audience', 'static']) expect([s, seen[s] > 0]).toEqual([s, true])
     // (static.json: the docs site, and the node --static and static adapter builds)
     expect(seen.static).toBe(3)
-    // (each audience build has its audience.json; ten message files per full build: five chunks × two locales)
+    // (each audience build has its audience.json; the fixture's ten message files per full build, five chunks × two locales; the shop's 26 in each of
+    // its three builds, thirteen chunks × en and az; the docs' 20)
     expect(seen.audience).toBe(2)
-    expect(seen.messages).toBe(10 + 8 + 10)
+    expect(seen.messages).toBe(10 + 8 + 10 + 3 * 26 + 20)
   })
 
   it("the deploy adapters' outputs: what each wrote, and the edge worker's JSON inside it", () => {

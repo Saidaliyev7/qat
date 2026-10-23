@@ -8,5 +8,5 @@ const { flags } = JSON.parse(readFileSync(new URL('./packages/qat/units.json', i
 
 export default defineConfig({
   define: Object.fromEntries(Object.entries(flags).map(([k, v]) => [k, JSON.stringify(v)])),
-  test: { exclude: [...configDefaults.exclude, '**/e2e/**', '.claude/**', 'benchmarks/agent-benchmark/**'] }, // (.claude: agent worktrees; the agent benchmark's specs are Playwright's)
+  test: { exclude: [...configDefaults.exclude, '**/e2e/**', '.claude/**', 'benchmarks/agent-benchmark/**', '**/test/.out/**'] }, // (.claude: agent worktrees; the agent benchmark's specs are Playwright's; test/.out: what tests write, a generated repro among it)
 })

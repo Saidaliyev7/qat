@@ -47,7 +47,7 @@ describe('release metadata', () => {
   })
 
   it('every runtime source file starts with the SPDX header', () => {
-    const dirs = ['qat', 'router', 'store', 'load', 'form', 'head', 'vitals', 'federate', 'bridge-react', 'bridge-angular']
+    const dirs = ['qat', 'router', 'store', 'load', 'form', 'head', 'vitals', 'federate', 'bridge-react', 'bridge-angular', 'policy']
     const files = execFileSync('git', ['ls-files', ...dirs.map((d) => `packages/${d}/src`)], { cwd: repo, encoding: 'utf8' }).trim().split('\n')
     expect(files.length).toBeGreaterThan(30)
     for (const f of files) expect(read(f).startsWith('// SPDX-License-Identifier: MIT\n'), f).toBe(true)

@@ -292,7 +292,7 @@ describe('compress: dist/graph.json and the route slices', () => {
     qat(['compress', shop])
     const f = join(shop, 'src/pages/checkout.qx')
     const text = readFileSync(f, 'utf8')
-    writeFileSync(f, text.replace('<h1>Checkout</h1>', '<h1>Checkout</h1>\n      <p class="hint">{f.submitting}</p>'))
+    writeFileSync(f, text.replace("<h1>{t('checkout.heading')}</h1>", "<h1>{t('checkout.heading')}</h1>\n      <p class=\"hint\">{f.submitting}</p>"))
     try {
       qat(['compress', shop])
       const snap = (d: string) => Object.fromEntries([join(d, 'graph.json'), join(d, 'graph/index.json'), ...sizes(d).map((s) => s.file), ...readdirSync(join(d, 'graph/chunks')).map((c) => join(d, 'graph/chunks', c))].map((p) => [p.slice(d.length), readFileSync(p, 'utf8')]))
@@ -314,7 +314,7 @@ describe('compress: dist/graph.json and the route slices', () => {
     const partOf = (index: any, chunk: string) => index.nodes.find((n: any) => n.id === chunk).file
     const f = join(shop, 'src/pages/checkout.qx')
     const text = readFileSync(f, 'utf8')
-    writeFileSync(f, text.replace('<h1>Checkout</h1>', '<h1>Checkout</h1>\n      <p class="hint">{f.submitting}</p>'))
+    writeFileSync(f, text.replace("<h1>{t('checkout.heading')}</h1>", "<h1>{t('checkout.heading')}</h1>\n      <p class=\"hint\">{f.submitting}</p>"))
     try {
       qat(['compress', shop])
       const after = { chunks: list('chunks'), index: JSON.parse(readFileSync(join(shop, 'dist/graph/index.json'), 'utf8')) }

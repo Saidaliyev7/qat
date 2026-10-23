@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * `qat/i18n` (Phase 9a B4, additions §6.4): `t('checkout.title')` typed from the catalogs
  * (`locales/<locale>.json`; i18n.d.ts, written by `qat dev` and `qat check`), a key missing in any
@@ -77,6 +78,9 @@ function format(m: Message, p: Record<string, any>, n?: number): string {
 
 /** the message for `key` in the active locale, with its params (the key itself while it has none) */
 export function t<K extends Key>(key: K, ...args: Args<K>): string
+/** with a default text, for the catalogs (`qat i18n extract`): the compiler leaves it out of the output */
+// @ts-expect-error -- a compile-time form: the compiler removes the default, so the call has (key, params)
+export function t<K extends Key>(key: K, fallback: string, ...args: Args<K>): string
 export function t(key: string, params: Record<string, any> = {}): string {
   const m = dict()[key]
   return m == null ? key : format(m, params)

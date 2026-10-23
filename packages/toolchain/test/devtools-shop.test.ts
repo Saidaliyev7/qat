@@ -49,6 +49,7 @@ async function boot(url: string, start?: unknown) {
   history.replaceState(null, '', url)
   delete G.__qat_devtools
   delete G.__qat_dev_reg
+  delete G.__qat_i18n
   if (start) G.__qat_restore = start
   else delete G.__qat_restore
   // (a new module URL: a new copy of the app and its runtime)
@@ -162,7 +163,8 @@ describe('snapshot → restore on examples/shop', () => {
     delete G.__api
     const fetched: unknown[] = []
     const fetch0 = G.fetch
-    G.fetch = (...a: unknown[]) => (fetched.push(a[0]), fetch0(...a))
+    // (an API call: the message catalogs, data: URLs in this build, are the app's own files)
+    G.fetch = (...a: unknown[]) => (String(a[0]).startsWith('data:') || fetched.push(a[0]), fetch0(...a))
     try {
       dt = await boot('/products/1', start)
       expect(text('.detail h1')).toBe('Kettle')
@@ -251,7 +253,8 @@ describe('examples/shop/bugs/cart-checkout.json', () => {
     delete G.__api
     const fetched: unknown[] = []
     const fetch0 = G.fetch
-    G.fetch = (...a: unknown[]) => (fetched.push(a[0]), fetch0(...a))
+    // (an API call: the message catalogs, data: URLs in this build, are the app's own files)
+    G.fetch = (...a: unknown[]) => (String(a[0]).startsWith('data:') || fetched.push(a[0]), fetch0(...a))
     try {
       const dt = await boot('/products/1', bug.sequence.start)
       expect(text('.detail h1')).toBe('Kettle')

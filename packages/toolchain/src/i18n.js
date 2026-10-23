@@ -4,13 +4,40 @@
 // locale lacks into every locale file, with TODO values.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { argsOf, compileMessage } from './icu.js'
+import { argsOf, compileDictionary, compileMessage } from './icu.js'
 import { readLocales } from './bundle/locale.js'
+import { stamp } from '@qat/schemas'
 
-/** the compiler's `i18n` option: each locale's keys; undefined without locales/ */
+/**
+ * The source locale: the language a default text, `t('key', 'Default')`, is written in — index.html's
+ * `<html lang>` (a convention, no setting), else en, else the first locale.
+ */
+export function sourceLocale(/** @type {string} */ root, /** @type {string[]} */ locales) {
+  const html = join(root, 'index.html')
+  const lang = existsSync(html) ? /<html[^>]*\slang=["']?([\w-]+)/i.exec(readFileSync(html, 'utf8'))?.[1] : null
+  return lang && locales.includes(lang) ? lang : locales.includes('en') ? 'en' : locales[0]
+}
+
+/**
+ * A bundle's catalogs in one piece (the server entry, the recording build): every locale's messages,
+ * ICU compiled, pushed on the chunks' protocol (D177) as data: URLs, then `qat/i18n` ready in the
+ * default locale (en, else the first). '' without locales/. Module code with top-level await: the
+ * app's modules are imported after it.
+ */
+export function i18nPrelude(/** @type {string} */ root) {
+  const dicts = readLocales(root)
+  if (!dicts) return ''
+  const files = Object.fromEntries(Object.entries(dicts).map(([l, d]) => [l, ['data:application/json;base64,' + Buffer.from(JSON.stringify(stamp('messages', { locale: l, messages: compileDictionary(d).messages }))).toString('base64'), '']]))
+  const first = Object.keys(dicts).includes('en') ? null : Object.keys(dicts)[0]
+  return `await (globalThis.__qat_i18n ||= []).push([import.meta.url, ${JSON.stringify(files)}])\nconst __i18n = await import('qat/i18n')\nawait __i18n.ready\n${first ? `await __i18n.setLocale(${JSON.stringify(first)})\n` : ''}`
+}
+
+/** the compiler's `i18n` option: each locale's keys, and the source locale's messages; undefined without locales/ */
 export function i18nKeys(/** @type {string} */ root) {
   const dicts = readLocales(root)
-  return dicts ? { keys: Object.fromEntries(Object.entries(dicts).map(([l, d]) => [l, Object.keys(d).sort()])) } : undefined
+  if (!dicts) return undefined
+  const source = sourceLocale(root, Object.keys(dicts))
+  return { keys: Object.fromEntries(Object.entries(dicts).map(([l, d]) => [l, Object.keys(d).sort()])), source: { locale: source, messages: dicts[source] } }
 }
 
 /** i18n.d.ts: every key of the catalogs, with the params its messages take (written when it changes) */
@@ -36,35 +63,48 @@ export function writeI18nTypes(/** @type {string} */ root) {
 
 /**
  * `qat i18n extract`: the literal keys of `t()` (qat/i18n's) in the app's components, from the
- * compiler's facts; each locale file gets the ones it lacks, valued "TODO" (nested files nested).
- * @param {string} root @param {{ files: string[], compile: (src: string, file: string) => { meta: any } }} o
+ * compiler's facts; each locale file gets the ones it lacks, valued "TODO" — or, in the source
+ * locale, the call's default text (`t('key', 'Default')`); `defaults`: a default that differs from
+ * the source locale's message replaces it (nested files stay nested).
+ * @param {string} root @param {{ files: string[], compile: (src: string, file: string) => { meta: any }, defaults?: boolean }} o
  */
 export function extract(root, o) {
   const dicts = readLocales(root)
   if (!dicts) throw new Error('qat i18n extract: no locales/ (create locales/en.json first)')
+  const source = sourceLocale(root, Object.keys(dicts))
   /** @type {Set<string>} */ const used = new Set()
-  for (const f of o.files) for (const m of o.compile(readFileSync(f, 'utf8'), f).meta?.facts?.messages ?? []) if (m.key) used.add(m.key)
+  /** @type {Map<string, string>} the default text of each key, as written at its first call */ const fallbacks = new Map()
+  for (const f of o.files)
+    for (const m of o.compile(readFileSync(f, 'utf8'), f).meta?.facts?.messages ?? []) {
+      if (!m.key) continue
+      used.add(m.key)
+      if (typeof m.fallback === 'string' && !fallbacks.has(m.key)) fallbacks.set(m.key, m.fallback)
+    }
   /** @type {Record<string, string[]>} */ const added = {}
+  /** @type {string[]} */ const replaced = []
   for (const name of readdirSync(join(root, 'locales')).filter((f) => f.endsWith('.json'))) {
     const l = name.slice(0, -5)
     if (!dicts[l]) continue
     const missing = [...used].filter((k) => !(k in dicts[l])).sort()
-    if (!missing.length) continue
+    const stale = l === source && o.defaults ? [...fallbacks].filter(([k, v]) => k in dicts[l] && dicts[l][k] !== v).map(([k]) => k) : []
+    if (!missing.length && !stale.length) continue
     const file = join(root, 'locales', name)
     const text = readFileSync(file, 'utf8')
     const data = JSON.parse(text)
     const nested = Object.values(data).some((v) => v && typeof v === 'object' && !Array.isArray(v))
-    for (const k of missing) {
-      if (!nested) data[k] = 'TODO'
+    for (const k of [...missing, ...stale]) {
+      const value = l === source && fallbacks.has(k) ? /** @type {string} */ (fallbacks.get(k)) : 'TODO'
+      if (!nested) data[k] = value
       else {
         const path = k.split('.')
         let at = data
         for (const p of path.slice(0, -1)) at = at[p] = at[p] && typeof at[p] === 'object' ? at[p] : {}
-        at[path[path.length - 1]] = 'TODO'
+        at[path[path.length - 1]] = value
       }
     }
     writeFileSync(file, JSON.stringify(data, null, /^\{\n(\t| +)/.exec(text)?.[1] ?? 2) + '\n')
-    added[l] = missing
+    if (missing.length) added[l] = missing
+    replaced.push(...stale)
   }
-  return { used: [...used].sort(), added }
+  return { used: [...used].sort(), added, replaced, source }
 }
