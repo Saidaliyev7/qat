@@ -3,6 +3,7 @@
 // the error overlay, env, and the HMR update kinds the server decides (the browser half is the
 // Playwright matrix in examples/shop/e2e/hmr.spec.js).
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { spawn } from 'node:child_process'
 import { createServer } from 'node:http'
 import { dirname, join } from 'node:path'
 import { WebSocket } from 'ws'
@@ -73,10 +74,26 @@ afterAll(async () => {
 
 describe('qat dev: serving', () => {
   it('cold start on examples/shop is under 100 ms (Phase 4 DoD)', async () => {
-    const s = await dev({ root: join(process.cwd(), 'examples/shop'), port: 0, log: null })
-    await s.close()
-    expect(s.ready).toBeLessThan(100)
-  })
+    // (a perf gate: its median over 9 starts in CI against the calibrated limit, D232. Each start is
+    // a new `qat dev` process — in one process every start after the first is warm, ~2 ms — and
+    // its time is what it prints: `qat dev on … (N ms)`)
+    const start = () =>
+      new Promise<number>((resolve, reject) => {
+        const p = spawn(process.execPath, [join(process.cwd(), 'packages/toolchain/bin/qat.js'), 'dev', join(process.cwd(), 'examples/shop'), '--port', '0'], { env: { ...process.env, QAT_NO_OPEN: '1' } })
+        let out = ''
+        const done = (f: () => void) => (p.kill(), f())
+        p.stdout.on('data', (d) => {
+          out += d
+          const m = /qat dev on \S+ \((\d+) ms/.exec(out)
+          if (m) done(() => resolve(Number(m[1])))
+        })
+        p.on('exit', (code) => done(() => reject(new Error(`qat dev exited (${code}) before it was ready: ${out}`))))
+      })
+    const times: number[] = []
+    for (let i = 0, n = samples(1); i < n; i++) times.push(await start())
+    const ms = median(times)
+    expect(ms).toBeLessThan(limit('dev.cold-start.shop-ms', ms, 100))
+  }, 60_000)
 
   it('index.html gets the import map before any module, then the dev client', async () => {
     const { text } = await get('/')
