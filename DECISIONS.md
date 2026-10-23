@@ -2905,3 +2905,19 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
       retarget, so the controls are the drawer's children there);
     - shop devtools e2e: three round trips over the frames leave the frame count and the log
       unchanged, in the real shadow DOM.
+- **D221 — Time travel shows the frame: its action and what changed** (owner, 2026-10-23: "moving the
+  slider, the UI does not show which state it moved to").
+  - **Before:** the slider restored the page, but the panel showed nothing about it. Its tables also
+    stayed on the latest values, because the panel did not re-render while focus was in the slider.
+  - **Now:**
+    - the agent's `frame(i)` returns the action that made frame `i` and each value that differs from
+      the frame before. Values are flat by id: module signals and store fields, each instance's state
+      and form fields (`id [2]` for a second instance), and the load cache by key; the panel's own
+      snapshot shape (without @qat/devtools) is read too;
+    - under the slider the panel shows the step ("after: click on … → handler wrote …", or the
+      start), with a table of the changed ids, before and after;
+    - on release the store tables show the frame's values, and the changed fields are marked.
+  - **`@qat/devtools-panel` only** (the drawer and the extension): no frozen or size-limited package
+    changes.
+  - **Tests:** an agent unit test for the frame's action and changes; the shop devtools e2e checks
+    the step text, the changes table and the marked field for frames 2 and 0.

@@ -155,6 +155,28 @@ describe('the agent', () => {
     expect(agent.call('actions').filter((a: any) => a.signal === 'src/counter.qx#Counter.n')).toHaveLength(1)
   })
 
+  it('time travel: each frame names the action that made it and what it changed from the frame before', () => {
+    const r = rec('Stepper')
+    let n: any
+    mount(r, (inst) => {
+      n = signal(1)
+      const entry = { tag: 'number', value: n, history: [] }
+      inst.states.set('n', entry)
+      agent.state(inst, 'n', entry)
+    })
+    const start = agent.call('record')
+    n.set(5)
+    n.set(7)
+    const frames = agent.call('frames')
+    expect(frames.length).toBe(start + 2)
+    const last = agent.call('frame', frames.length - 1)
+    expect(last.entry).toMatchObject({ signal: 'src/stepper.qx#Stepper.n' })
+    expect(last.changes).toEqual([{ id: 'src/stepper.qx#Stepper.n', before: 5, after: 7 }])
+    // (the first frame is the start: nothing before it to differ from)
+    expect(agent.call('frame', 0)).toMatchObject({ entry: null, changes: [] })
+    expect(agent.call('frame', frames.length)).toBe(null)
+  })
+
   it('signals: named by instance, with their subscribers; cold when nothing reads them', () => {
     const r = rec('Shown')
     const p = document.body.appendChild(document.createElement('p'))

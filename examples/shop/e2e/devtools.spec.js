@@ -134,6 +134,13 @@ test('Stores: the action log, time travel over it, a value edited through a snap
   }
   expect((await call(page, 'frames')).length).toBe(frames)
   expect(await page.evaluate(() => globalThis.__qat_devtools_api.actions().length)).toBe(logged)
+  // the frame shown: the action that made it and what it changed, marked in the store's table
+  await expect(main.locator('[data-frame="2"]')).toContainText('wrote src/stores/cart.js#cart.items')
+  await expect(main.locator('[data-table="frame-changes"] tr[data-row="src/stores/cart.js#cart.items"]')).toBeVisible()
+  await expect(main.locator('[data-store="src/stores/cart.js#cart"] [data-changed="src/stores/cart.js#cart.items"]')).toBeVisible()
+  await travel.fill('0')
+  await expect(main.locator('[data-frame="0"]')).toContainText('the start')
+  await travel.fill('2')
   // edit: one line of three
   const edit = main.locator('[data-edit="src/stores/cart.js#cart.items"]')
   await edit.fill(JSON.stringify([{ id: '1', name: 'Kettle', price: 40, qty: 3 }]))

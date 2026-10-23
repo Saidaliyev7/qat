@@ -744,6 +744,25 @@
     },
   }
 
+  /**
+   * A snapshot's values by id, flat: module signals and store fields; each instance's state and form
+   * fields (a second instance of a component is `id [2]`); the load cache by key. (Without
+   * @qat/devtools, the panel's own snapshot: `stores` by store, `state` by id.)
+   */
+  function values(/** @type {any} */ snap) {
+    /** @type {Map<string, any>} */ const out = new Map()
+    for (const [id, st] of Object.entries(snap.stores ?? {})) for (const [k, v] of Object.entries(/** @type {any} */ (st))) out.set(`${id}.${k}`, v)
+    for (const [id, v] of Object.entries(snap.state ?? {})) out.set(id, v)
+    for (const [id, v] of Object.entries(snap.signals ?? {})) out.set(id, v)
+    for (const inst of snap.instances ?? []) {
+      const n = inst.n ? ` [${inst.n + 1}]` : ''
+      for (const [id, v] of Object.entries(inst.signals ?? {})) out.set(id + n, v)
+      for (const [id, form] of Object.entries(inst.forms ?? {})) for (const [k, v] of Object.entries(/** @type {any} */ (form))) out.set(`${id}.${k}${n}`, v)
+    }
+    for (const l of snap.loads ?? []) out.set(`load ${l.key}`, l.data)
+    return out
+  }
+
   // a snapshot after each action, while the panel is open (time travel)
   /** @type {any[]} */ let frames = []
   /** @type {(() => void) | null} */ let stopFrames = null
@@ -759,6 +778,18 @@
       return frames.length
     },
     frames: () => frames.map((f, i) => ({ i, entry: f.entry })),
+    /** frame `i`: the action that made it, and each value that differs from the frame before it */
+    frame(/** @type {number} */ i) {
+      const f = frames[i]
+      if (!f) return null
+      const before = frames[i - 1] ? values(frames[i - 1].snap) : new Map()
+      const after = values(f.snap)
+      /** @type {{ id: string, before: any, after: any }[]} */ const changes = []
+      if (i > 0)
+        for (const id of new Set([...before.keys(), ...after.keys()]))
+          if (JSON.stringify(before.get(id)) !== JSON.stringify(after.get(id))) changes.push({ id, before: summary(before.get(id)), after: summary(after.get(id)) })
+      return { i, entry: f.entry, url: f.snap.url, changes }
+    },
     travel(/** @type {number} */ i) {
       const f = frames[i]
       if (!f) return false

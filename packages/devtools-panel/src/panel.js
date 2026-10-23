@@ -57,6 +57,16 @@ const ms = (/** @type {number | null | undefined} */ n) => (n == null ? '—' : 
 const table = (/** @type {string[]} */ head, /** @type {any[][]} */ rows, /** @type {string} */ name) =>
   h('table', { 'data-table': name }, h('thead', null, h('tr', null, head.map((x) => h('th', null, x)))), h('tbody', null, rows.map((r) => h('tr', { 'data-row': String(r[0] instanceof Node ? r[0].textContent : r[0]) }, r.map((c) => h('td', null, c))))))
 const note = (/** @type {string} */ text) => h('p', { class: 'note' }, text)
+/** a time-travel frame: the action that made it (the start: none) and each value it changed */
+const frameView = (/** @type {any} */ fr) => {
+  const e = fr.entry
+  return h(
+    'div',
+    { 'data-frame': String(fr.i) },
+    h('p', { class: 'note' }, e ? `after: ${e.from ?? 'a write'}${e.target ? ` on ${e.target}` : ''}${e.handler ? ` → ${e.handler}` : ''} wrote ${e.signal}` : 'the start: the state when the panel opened'),
+    fr.changes.length ? table(['changed', 'before', 'after'], fr.changes.map((/** @type {any} */ c) => [c.id, json(c.before), json(c.after)]), 'frame-changes') : fr.i ? note('no value differs from the frame before') : null,
+  )
+}
 
 export const STYLE = `
 .qd { all: initial; }
@@ -74,6 +84,7 @@ export const STYLE = `
 .qd .warn { color: #e0af68; }
 .qd .bad { color: #f7768e; }
 .qd .ok { color: #9ece6a; }
+.qd .changed { background: #3b4261; color: #fff; padding: 0 3px; border-radius: 2px; }
 .qd .tag { display: inline-block; padding: 0 4px; border-radius: 3px; background: #333; color: #ccc; margin-left: 4px; }
 .qd .tag.cold { background: #24435e; } .qd .tag.large { background: #5e3a24; }
 .qd .span { color: #7dcfff; }
@@ -242,6 +253,10 @@ export function mountPanel(host, bridge, { tab = 'explain', interval = 1000 } = 
       if (first) await bridge.call('record')
       const [s, frames, log] = await Promise.all([bridge.call('stores'), bridge.call('frames'), bridge.call('actions')])
       const at = keep.frame ?? frames.length - 1
+      // (the frame shown: the action that made it and what it changed, its fields marked in the tables)
+      const fr = frames.length > 1 ? await bridge.call('frame', at) : null
+      const changed = new Set((fr?.changes ?? []).map((/** @type {any} */ c) => c.id))
+      const mark = (/** @type {string} */ id, /** @type {any} */ v) => (changed.has(id) ? h('span', { class: 'changed', 'data-changed': id }, v) : v)
       return h(
         'div',
         null,
@@ -254,8 +269,8 @@ export function mountPanel(host, bridge, { tab = 'explain', interval = 1000 } = 
             table(
               ['field', 'value', 'edit'],
               [
-                ...Object.entries(st.state).map(([k, v]) => [k, json(v), editor(`${st.id}.${k}`, v)]),
-                ...Object.entries(st.derived).map(([k, v]) => [k + ' (derived)', json(v), '']),
+                ...Object.entries(st.state).map(([k, v]) => [k, mark(`${st.id}.${k}`, json(v)), editor(`${st.id}.${k}`, v)]),
+                ...Object.entries(st.derived).map(([k, v]) => [k + ' (derived)', mark(`${st.id}.${k}`, json(v)), '']),
               ],
               'store',
             ),
@@ -277,9 +292,12 @@ export function mountPanel(host, bridge, { tab = 'explain', interval = 1000 } = 
                   keep.frame = Number(/** @type {any} */ (e.target).value)
                   await bridge.call('travel', keep.frame)
                 },
+                // (on release: the tables show the frame's values, what it changed is marked)
+                onchange: async () => (await render(true), /** @type {any} */ (root.querySelector('[data-input="travel"]'))?.focus()),
               }),
               ` ${at} / ${frames.length - 1} `,
-              h('button', { class: 'act', 'data-action': 'latest', onclick: async () => (await bridge.call('travel', frames.length - 1), (keep.frame = undefined), render()) }, 'latest'),
+              h('button', { class: 'act', 'data-action': 'latest', onclick: async () => (await bridge.call('travel', frames.length - 1), (keep.frame = undefined), render(true)) }, 'latest'),
+              fr ? frameView(fr) : null,
             )
           : note('Every action from now on gets a snapshot; move back and forth over them here.'),
         h('label', { class: 'note' }, 'load snapshot ', h('input', { type: 'file', accept: '.json,application/json', 'data-input': 'snapshot', onchange: loadSnapshot })),
