@@ -23,7 +23,7 @@ describe('qat check', () => {
     const r = run('check', dir, '--json')
     expect(r.code).toBe(1)
     expect(JSON.parse(r.out).diagnostics.map((d: any) => `${d.file}:${d.line}:${d.col} ${d.code}`)).toEqual(['app.qx:4:22 TS2322', 'app.qx:4:28 QX-EVENT-UNDECLARED'])
-  })
+  }, 30_000) // (a whole `qat check` with types: TypeScript 7's native server starts slower on a Windows runner than 5 s allow)
 
   it('--no-types runs the compiler checks only', () => {
     const r = run('check', dir, '--no-types', '--json')
@@ -88,5 +88,5 @@ describe('qat check', () => {
     const r = run('check', process.cwd() + '/packages/language/test/lib')
     expect(r.code).toBe(0)
     expect(r.out).toContain('6 files, 0 errors, 0 warnings')
-  })
+  }, 30_000)
 })

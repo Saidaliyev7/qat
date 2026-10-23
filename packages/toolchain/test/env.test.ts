@@ -65,8 +65,16 @@ describe('runtime variables: one build, filled at deploy time', () => {
       if (fill) writeFileSync(join(out, 'index.html'), html.replace('<script type="application/json" id="qat-env">{}</script>', `<script type="application/json" id="qat-env">${JSON.stringify(fill)}</script>`))
       server = await preview({ root, port: 0, log: null })
       const browser = await chromium.launch({ channel: 'chrome' })
+      const page = await browser.newPage()
+      // (what the page got, when a wait fails: the status of each response and the page's HTML — a
+      // bare timeout said nothing on Windows, D233)
+      const got: string[] = []
+      page.on('response', (r: any) => got.push(`${r.status()} ${new URL(r.url()).pathname}`))
+      page.on('pageerror', (e: any) => got.push('pageerror: ' + e.message))
       try {
-        await check(await browser.newPage())
+        await check(page)
+      } catch (e) {
+        throw new Error(`${(e as Error).message}\n  responses: ${got.join(', ')}\n  html: ${(await page.content().catch(() => '?')).slice(0, 800)}`)
       } finally {
         await browser.close()
       }
@@ -106,7 +114,7 @@ describe('runtime variables: one build, filled at deploy time', () => {
   it('under qat preview with #qat-env filled: both read identically through import.meta.env', async () => {
     await browserTest({ PUBLIC_API_URL: 'https://api.staging.example' }, async (page) => {
       await page.goto(server!.url + '/')
-      await page.locator('.title').waitFor()
+      await page.locator('.title').waitFor({ timeout: 10_000 })
       expect(await page.locator('.title').textContent()).toBe('Production title')
       expect(await page.locator('.api').textContent()).toBe('https://api.staging.example')
       expect(await page.locator('.mode').textContent()).toBe('production true')
@@ -118,7 +126,7 @@ describe('runtime variables: one build, filled at deploy time', () => {
       const errors: string[] = []
       page.on('console', (m: any) => m.type() === 'error' && errors.push(m.text()))
       await page.goto(server!.url + '/')
-      await page.locator('[data-qat-env-error]').waitFor()
+      await page.locator('[data-qat-env-error]').waitFor({ timeout: 10_000 })
       expect(await page.locator('[data-qat-env-error]').textContent()).toBe('qat env: runtime variable PUBLIC_API_URL not set: fill #qat-env when deploying (docs/dev.md#env)')
       expect(await page.locator('#app').innerHTML()).toBe('')
       expect(errors.join('\n')).toContain('QatEnvError')
