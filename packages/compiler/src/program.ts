@@ -78,6 +78,10 @@ export interface FileNode {
   remote?: string
   /** route: its render mode, when written */
   mode?: string
+  /** form: the fields it binds; operation (`qat api`): its body's fields */
+  fields?: string[]
+  /** operation: each body field's type, whether required, its enum (QX-FORM-SCHEMA-DRIFT) */
+  contract?: Record<string, { type: string; required: boolean; enum?: unknown[] }>
   /** route: `page(p, { budget })`, its initial JavaScript limit in bytes (gzip) */
   budget?: number
 }
@@ -165,6 +169,24 @@ const unwrap = (n: Node | null | undefined): Node | null | undefined => {
   return n
 }
 const keyName = (p: Node): string | null => (p.type === 'Property' && !p.computed ? (p.key.name ?? (typeof p.key.value === 'string' ? p.key.value : null)) : null)
+/** a literal's value (objects, arrays, strings, numbers, booleans, null), else undefined */
+function literal(n: Node | null | undefined): any {
+  const x = unwrap(n)
+  if (!x) return undefined
+  if (x.type === 'Literal') return x.value
+  if (x.type === 'UnaryExpression' && x.operator === '-' && unwrap(x.argument)?.type === 'Literal') return -unwrap(x.argument)!.value
+  if (x.type === 'ArrayExpression') return x.elements.map((e: Node) => literal(e))
+  if (x.type === 'ObjectExpression') {
+    const o: Record<string, any> = {}
+    for (const p of x.properties as Node[]) {
+      const k = keyName(p)
+      if (k === null) return undefined
+      o[k] = literal(p.value)
+    }
+    return o
+  }
+  return undefined
+}
 /** an import binding's specifier and imported name */
 function importOf(b: Binding | null | undefined): { spec: string; name: string } | null {
   if (!b || b.kind !== 'import' || b.decl.type !== 'ImportDeclaration') return null
@@ -464,6 +486,16 @@ function moduleScope(env: Env, program: Node, g: Builder, exportName: (b: Bindin
       }
     }
   }
+  // (and each operation's form, `export const UsersCreateForm = { op: 'users.create', fields: {…} }`:
+  // its fields and their rules on the operation's node)
+  for (const d of decls) {
+    const v = literal(d.init)
+    if (!d.name.endsWith('Form') || !v || typeof v.op !== 'string' || !v.fields || typeof v.fields !== 'object') continue
+    const n = g.nodes.find((x) => x.kind === 'operation' && x.id.endsWith('.' + v.op))
+    if (!n) continue
+    n.fields = Object.keys(v.fields)
+    n.contract = Object.fromEntries(Object.entries(v.fields as Record<string, any>).map(([k, r]) => [k, { type: r.type ?? (r.enum ? 'enum' : 'text'), required: !!r.required, ...(r.enum ? { enum: r.enum } : {}) }]))
+  }
   for (const f of later) f()
 
   // exports: name → the node's id or the binding's name
@@ -680,6 +712,21 @@ export function programGraph(ctx: Ctx, dynamic: string[] = [], ids?: Map<number,
       env.local.set(b, { id: node.id, deep: false, kind })
       if (init) siteNode.set(init, node.id)
       if (kind === 'load' && init?.type === 'CallExpression') loadFns.push([node, unwrap(init.arguments[0]) ?? null])
+      if (kind === 'form' && init?.type === 'CallExpression') {
+        // a form of an operation (`form(api.users.create)`, Phase 9a B2): it calls it; and the
+        // fields the component binds (`f.field('email')`), for QX-FORM-UNKNOWN-FIELD and drift
+        const a = chain(init.arguments[0])
+        const target = a?.path.length && importOf(ctx.info.refs.get(a.root)) ? resolveChain(env, a) : null
+        if (target) node.calls = [target]
+        const fields: string[] = []
+        for (const r of b.references) {
+          const m = parent(r)
+          const call = m?.type === 'MemberExpression' && m.object === r && !m.computed && m.property.name === 'field' ? parent(m) : null
+          const arg = call?.type === 'CallExpression' && call.callee === m ? unwrap(call.arguments[0]) : null
+          if (arg?.type === 'Literal' && typeof arg.value === 'string' && !fields.includes(arg.value)) fields.push(arg.value)
+        }
+        if (fields.length) node.fields = fields
+      }
     }
     // declared events
     for (const ev of meta.emits?.keys() ?? []) g.add(`${comp}.emit:${ev}`, 'event', fn, { in: comp })

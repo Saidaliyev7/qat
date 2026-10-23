@@ -85,3 +85,51 @@ export default function User({ id }) {
     expect(handler.calls).toEqual([{ spec: './api', name: 'api', path: ['users', 'create'] }])
   })
 })
+
+describe('form(api.x.y) and form({ schema }): written as formFor from @qat/form/contract', () => {
+  it('an operation: its generated form passed along; a Standard Schema alone; any other form untouched', () => {
+    const out = code(`import { form } from '@qat/form'
+import { api } from './api'
+import { z } from 'zod'
+const S = z.object({ name: z.string() })
+export default function Signup() {
+  let f = form(api.users.create)
+  let g = form(api.users.findOne, { schema: S })
+  let h = form({ schema: S })
+  let k = form({ email: { type: 'email' } })
+  let m = form({ schema: { type: 'text' } })
+  return <form on:submit={f.submit()}><input ref={f.field('email')} />{g.valid}{h.valid}{k.valid}{m.valid}</form>
+}`)
+    expect(out).toContain(`import { formFor } from '@qat/form/contract'`)
+    expect(out).toContain(`import { UsersCreateForm, UsersFindOneForm } from './api'`)
+    expect(out).toContain('let f = formFor(api.users.create, UsersCreateForm)')
+    expect(out).toContain('let g = formFor(api.users.findOne, UsersFindOneForm, { schema: S })')
+    expect(out).toContain('let h = formFor(null, null, { schema: S })')
+    expect(out).toContain("let k = form({ email: { type: 'email' } })")
+    // (a field named schema, with its rule: form()'s own)
+    expect(out).toContain("let m = form({ schema: { type: 'text' } })")
+  })
+  it('the graph: the form calls the operation and binds its fields; the operation carries its contract', () => {
+    const r = compile(
+      `import { form } from '@qat/form'
+import { api } from './api'
+export default function Signup() {
+  let f = form(api.users.create)
+  return <form on:submit={f.submit()}><input ref={f.field('email')} /><input ref={f.field('nickname')} /></form>
+}`,
+      { filename: 'src/signup.qx', program: true },
+    )
+    const fnode = r.meta.program!.nodes.find((n) => n.kind === 'form')!
+    expect(fnode).toMatchObject({ calls: [{ spec: './api', name: 'api', path: ['users', 'create'] }], fields: ['email', 'nickname'] })
+    const g = moduleGraph(
+      'src/api/index.ts',
+      `function operation(id: string, method: string, path: string, spec: unknown, optional: boolean) { return async () => [id, method, path, spec, optional] }
+export const UsersCreateForm = { op: "users.create", body: "json", fields: {"email":{"required":true,"type":"email"},"role":{"required":true,"enum":["admin","member"]},"age":{"type":"number","min":13}}, skipped: [] } as const
+export const api = { users: { create: operation("users.create", "POST", "/users", {}, false) } }`,
+    )!
+    expect(g.nodes.find((n) => n.id === 'api.users.create')).toMatchObject({
+      fields: ['email', 'role', 'age'],
+      contract: { email: { type: 'email', required: true }, role: { type: 'enum', required: true, enum: ['admin', 'member'] }, age: { type: 'number', required: false } },
+    })
+  })
+})

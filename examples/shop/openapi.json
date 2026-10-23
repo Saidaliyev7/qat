@@ -1,0 +1,68 @@
+{
+  "openapi": "3.0.3",
+  "info": { "title": "Qat Shop API", "version": "1.0.0", "description": "The shop's backend contract: what `qat api` generates src/contract/ from." },
+  "servers": [{ "url": "/api" }],
+  "paths": {
+    "/orders": {
+      "post": {
+        "operationId": "create",
+        "tags": ["orders"],
+        "summary": "Place an order",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/OrderRequest" } } }
+        },
+        "responses": {
+          "201": { "description": "Placed", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Order" } } } },
+          "422": { "description": "Invalid", "content": { "application/problem+json": { "schema": { "$ref": "#/components/schemas/ValidationProblem" } } } }
+        }
+      }
+    },
+    "/products/{id}/reviews": {
+      "get": {
+        "operationId": "list",
+        "tags": ["reviews"],
+        "summary": "A product's reviews",
+        "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+        "responses": {
+          "200": { "description": "The reviews", "content": { "application/json": { "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Review" } } } } }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "OrderRequest": {
+        "type": "object",
+        "required": ["email", "name", "zip", "items"],
+        "properties": {
+          "email": { "type": "string", "format": "email", "maxLength": 120 },
+          "name": { "type": "string", "minLength": 2, "maxLength": 80 },
+          "zip": { "type": "string", "pattern": "\\d{5}" },
+          "items": { "type": "array", "items": { "$ref": "#/components/schemas/OrderLine" } }
+        }
+      },
+      "OrderLine": {
+        "type": "object",
+        "required": ["id", "qty"],
+        "properties": { "id": { "type": "string" }, "qty": { "type": "integer", "minimum": 1 } }
+      },
+      "Order": {
+        "type": "object",
+        "required": ["id", "email", "items"],
+        "properties": { "id": { "type": "string" }, "email": { "type": "string" }, "items": { "type": "integer" } }
+      },
+      "Review": { "type": "object", "required": ["text"], "properties": { "text": { "type": "string" } } },
+      "ValidationProblem": {
+        "type": "object",
+        "required": ["title", "status", "errors"],
+        "properties": {
+          "type": { "type": "string" },
+          "title": { "type": "string" },
+          "status": { "type": "integer" },
+          "errors": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } }
+        }
+      }
+    }
+  }
+}

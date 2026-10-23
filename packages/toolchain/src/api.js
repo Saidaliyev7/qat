@@ -16,7 +16,7 @@ const METHODS = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'tr
 
 /**
  * @typedef {{ doc: any, text: string, warnings: string[] }} Loaded
- * @typedef {{ source?: string, out?: string, headers?: Record<string, string>, validate?: boolean, root?: string, fetch?: typeof fetch }} ApiOptions
+ * @typedef {{ source?: string, out?: string, headers?: Record<string, string>, validate?: boolean, root?: string, fetch?: typeof fetch, graph?: { nodes: any[], edges: [string, string, string][] } | null }} ApiOptions
  */
 
 /** the request headers for a URL source: `--header "Name: value"` and `QAT_API_TOKEN` (a bearer token) */
@@ -265,6 +265,85 @@ function objectOf(s, names, depth = 0) {
 }
 
 /**
+ * A request body's form fields (`form(api.users.create)`): each primitive property a field, nested
+ * objects flattened (`address.city`), with what native constraint validation can check — required,
+ * type (email, url, date, number, checkbox), length, range, step, pattern (uuid) — and enums. Arrays
+ * and what has no input are left out (`skipped`), for the submit to add.
+ * @param {any} doc @param {any} schema
+ */
+export function formFields(doc, schema) {
+  /** @type {Record<string, Record<string, any>>} */ const fields = {}
+  /** @type {string[]} */ const skipped = []
+  const real = (/** @type {any} */ s, depth = 0) => {
+    let x = s
+    for (let i = 0; x?.$ref && i < 20; i++) x = resolveRef(doc, x.$ref)
+    if (!x || depth > 8) return {}
+    // (a nullable union, `anyOf: [T, { type: 'null' }]`: T)
+    const alts = x.anyOf ?? x.oneOf
+    if (alts) {
+      const nonNull = alts.filter((/** @type {any} */ a) => a?.type !== 'null')
+      if (nonNull.length === 1) return real(nonNull[0], depth + 1)
+    }
+    if (x.allOf) {
+      /** @type {any} */ const merged = { type: 'object', properties: {}, required: [] }
+      for (const part of [...x.allOf, { ...x, allOf: undefined }]) {
+        const r = real(part, depth + 1)
+        Object.assign(merged.properties, r.properties ?? {})
+        merged.required.push(...(r.required ?? []))
+      }
+      return merged
+    }
+    return x
+  }
+  const walk = (/** @type {any} */ s, /** @type {string} */ prefix, /** @type {boolean} */ parentRequired, depth = 0) => {
+    const o = real(s)
+    const req = new Set(o.required ?? [])
+    for (const [k, v] of Object.entries(o.properties ?? {})) {
+      const p = real(v)
+      const name = prefix + k
+      const required = parentRequired && req.has(k)
+      if (p.readOnly) continue
+      const t = Array.isArray(p.type) ? p.type.find((/** @type {string} */ x) => x !== 'null') : p.type ?? (p.properties ? 'object' : p.enum ? typeof p.enum[0] : undefined)
+      if (t === 'object' && p.properties && depth < 4) {
+        walk(p, name + '.', required, depth + 1)
+        continue
+      }
+      /** @type {Record<string, any>} */ const rule = {}
+      if (required) rule.required = true
+      if (Array.isArray(p.enum)) rule.enum = p.enum.filter((/** @type {any} */ x) => x !== null)
+      else if (t === 'string') {
+        const f = p.format
+        if (f === 'binary') {
+          skipped.push(name)
+          continue
+        }
+        const type = f === 'email' ? 'email' : f === 'date' ? 'date' : f === 'uri' || f === 'url' ? 'url' : f === 'password' || /password/i.test(k) ? 'password' : /phone|tel/i.test(k) ? 'tel' : null
+        if (type) rule.type = type
+        if (p.minLength !== undefined) rule.minLength = p.minLength
+        if (p.maxLength !== undefined) rule.maxLength = p.maxLength
+        if (p.pattern) rule.pattern = p.pattern
+        else if (f === 'uuid') rule.pattern = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}'
+      } else if (t === 'integer' || t === 'number') {
+        rule.type = 'number'
+        const min = typeof p.exclusiveMinimum === 'number' ? p.exclusiveMinimum : p.minimum
+        const max = typeof p.exclusiveMaximum === 'number' ? p.exclusiveMaximum : p.maximum
+        if (min !== undefined) rule.min = min
+        if (max !== undefined) rule.max = max
+        if (t === 'integer') rule.step = 1
+        else if (p.multipleOf) rule.step = p.multipleOf
+      } else if (t === 'boolean') rule.type = 'checkbox'
+      else {
+        skipped.push(name)
+        continue
+      }
+      fields[name] = rule
+    }
+  }
+  walk(schema, '', true)
+  return { fields, skipped }
+}
+
+/**
  * Generate the client: `index.ts` (types, the operations, a small `fetch` caller), and with
  * `validate`, `validate.ts` (each response checked against its schema in dev, QX-API-CONTRACT;
  * loaded only behind `import.meta.env.DEV`, so `compress` drops it).
@@ -338,6 +417,16 @@ export function generate(doc, o) {
   }
   out.push('}')
   out.push('')
+  // each operation with an object body: its form (`form(api.users.create)`: the compiler passes it)
+  const forms = []
+  for (const op of ops) {
+    if (!op.body || !['json', 'form', 'urlencoded'].includes(op.body.kind)) continue
+    const { fields, skipped } = formFields(doc, op.body.schema)
+    if (!Object.keys(fields).length) continue
+    forms.push(`/** ${op.method} ${op.path}: the body's form fields (\`form(api.${op.ns}.${op.name})\`)${skipped.length ? `; not fields: ${skipped.join(', ')}` : ''} */`)
+    forms.push(`export const ${op.typeBase}Form = { op: ${JSON.stringify(op.id)}, body: ${JSON.stringify(op.body.kind)}, fields: ${JSON.stringify(fields)}, skipped: ${JSON.stringify(skipped)} } as const`)
+  }
+  if (forms.length) out.push('// ---------------------------------------------------------------- forms', '', ...forms, '')
   out.push('/** the error an operation throws: `catch (e) { if (e instanceof ApiError) (e as ErrorOf<\'users.get\'>).body }` */')
   out.push('export type ErrorOf<K extends keyof Operations> = ApiError<Operations[K][\'error\']>')
   out.push('')
@@ -400,7 +489,7 @@ function operation<P, R, E extends { status: number; body: unknown }, O extends 
     const res = await config.fetch(config.base + url, { method, headers, body, signal: init.signal })
     const type = res.headers.get('content-type') ?? ''
     const data = res.status === 204 || method === 'HEAD' ? undefined : /json/.test(type) ? await res.json() : spec.response === 'binary' || /octet|image|pdf|zip/.test(type) ? await res.blob() : await res.text()
-${validate ? `    if (import.meta.env?.DEV) (await import('./validate')).check(id, res.status, data)\n` : ''}    if (!res.ok) throw new ApiError<E>(id, { status: res.status, body: data } as E)
+${validate ? `    // @ts-ignore: import.meta.env is typed by the app's env.d.ts (qat dev and qat check write it)\n    if (import.meta.env?.DEV) (await import('./validate.ts')).check(id, res.status, data)\n` : ''}    if (!res.ok) throw new ApiError<E>(id, { status: res.status, body: data } as E)
     return data as R
   }
   return call as Call<P, R, O>
@@ -487,6 +576,9 @@ export async function api(o = {}) {
   const hash = hashOf(doc)
   const { files, operations: ops } = generate(doc, { source, hash, validate })
   const dir = resolve(root, out)
+  // (the forms bound to the client as it was: what this regeneration changes under them)
+  /** @type {any[]} */ let drift = []
+  if (o.graph) drift = formDrift(o.graph, contracts(doc))
   mkdirSync(dir, { recursive: true })
   for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text)
   if (!validate && existsSync(join(dir, 'validate.ts'))) rmSync(join(dir, 'validate.ts'))
@@ -501,7 +593,68 @@ export async function api(o = {}) {
       writeFileSync(pkgFile, JSON.stringify(pkg, null, /^\{\n(\t| +)/.exec(text)?.[1] ?? 2) + '\n')
     }
   }
-  return { out: dir, files: Object.keys(files).map((f) => join(dir, f)), operations: ops.length, hash, warnings }
+  return { out: dir, files: Object.keys(files).map((f) => join(dir, f)), operations: ops.length, hash, warnings, drift }
+}
+
+// ---------------------------------------------------------------- forms on the contract
+
+/** each operation's form contract as `qat api` would generate it now (id → field → rule) */
+export function contracts(/** @type {any} */ doc) {
+  /** @type {Record<string, Record<string, { type: string, required: boolean, enum?: unknown[] }>>} */ const out = {}
+  for (const op of operations(doc)) {
+    if (!op.body || !['json', 'form', 'urlencoded'].includes(op.body.kind)) continue
+    const { fields } = formFields(doc, op.body.schema)
+    if (Object.keys(fields).length) out[op.id] = Object.fromEntries(Object.entries(fields).map(([k, r]) => [k, { type: r.type ?? (r.enum ? 'enum' : 'text'), required: !!r.required, ...(r.enum ? { enum: r.enum } : {}) }]))
+  }
+  return out
+}
+
+/** where a node is in its file, for a diagnostic */
+const at = (/** @type {any} */ n) => ({ file: String(n.id).split('#')[0], line: n.span?.[0] ?? 1, col: n.span?.[1] ?? 1 })
+
+/** the forms bound to operations: [form node, operation node] (graph `calls` from a form to an operation) */
+function boundForms(/** @type {{ nodes: any[], edges: [string, string, string][] }} */ g) {
+  const byId = new Map(g.nodes.map((n) => [n.id, n]))
+  return g.edges.filter(([a, k, b]) => k === 'calls' && byId.get(a)?.kind === 'form' && byId.get(b)?.kind === 'operation').map(([a, , b]) => [byId.get(a), byId.get(b)])
+}
+
+/** QX-FORM-UNKNOWN-FIELD: a form binds a field its operation's body does not have */
+export function unknownFields(/** @type {{ nodes: any[], edges: [string, string, string][] }} */ g) {
+  const out = []
+  for (const [form, op] of boundForms(g))
+    for (const f of form.fields ?? [])
+      if (op.fields && !op.fields.includes(f)) out.push({ ...at(form), code: 'QX-FORM-UNKNOWN-FIELD', severity: 'error', message: `${form.id} binds the field '${f}', which ${op.id.split('#')[1]?.replace(/^api\./, '') ?? op.id} (${op.name ?? ''}) has no counterpart for in its request body; its fields: ${op.fields.join(', ')}` })
+  return out
+}
+
+/**
+ * QX-FORM-SCHEMA-DRIFT: the contract as it is now (`next`, from the source) against the one the
+ * client was generated from (the graph's operation nodes), for each field a bound form uses —
+ * required added, type changed, removed, an enum member removed.
+ * @param {{ nodes: any[], edges: [string, string, string][] }} g @param {ReturnType<typeof contracts>} next
+ */
+export function formDrift(g, next) {
+  const out = []
+  for (const [form, op] of boundForms(g)) {
+    const id = String(op.id).split('#')[1]?.replace(/^api\./, '') ?? ''
+    const before = op.contract ?? {}
+    const after = next[id] ?? {}
+    for (const f of form.fields ?? Object.keys(before)) {
+      const a = before[f]
+      const b = after[f]
+      if (!a) continue
+      /** @type {string[]} */ const what = []
+      if (!b) what.push('removed')
+      else {
+        if (b.required && !a.required) what.push('now required')
+        if (b.type !== a.type) what.push(`type ${a.type} → ${b.type}`)
+        const gone = (a.enum ?? []).filter((/** @type {unknown} */ x) => !(b.enum ?? []).includes(x))
+        if (a.enum && gone.length) what.push(`enum member${gone.length > 1 ? 's' : ''} ${gone.map((/** @type {unknown} */ x) => JSON.stringify(x)).join(', ')} removed`)
+      }
+      for (const w of what) out.push({ ...at(form), code: 'QX-FORM-SCHEMA-DRIFT', severity: 'warning', message: `${form.id}: the field '${f}' of ${id}: ${w} — run \`qat api\` and update the form`, field: f, change: w })
+    }
+  }
+  return out
 }
 
 // ---------------------------------------------------------------- drift
@@ -568,6 +721,7 @@ export async function apiDrift(o) {
     change: c.change,
     callers: callers.get(c.op) ?? [],
   }))
+  if (o.graph) diagnostics.push(.../** @type {any[]} */ (formDrift(o.graph, contracts(doc))))
   if (!diagnostics.length) diagnostics.push({ file: rel, line: 1, col: 1, code: 'QX-API-DRIFT', severity: 'warning', message: `${cfg.source} changed (sha256 ${hash.slice(0, 12)}, the client has ${recorded?.slice(0, 12) ?? 'none'}), with no operation signature changed — run \`qat api\` to regenerate`, op: '', change: 'changed', callers: [] })
   return { configured: true, drift: true, hash, recorded, diagnostics }
 }

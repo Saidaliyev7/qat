@@ -1,5 +1,7 @@
 import { render } from 'qat'
 import routes from './routes.js'
+// (the contract's client served in memory: src/backend.js)
+import './backend.js'
 
 render(routes, document.getElementById('app'))
 

@@ -292,8 +292,11 @@ export async function main(args) {
   if (cmd === 'api') {
     const { api, sourceHeaders } = await import('./api.js')
     try {
-      const r = await api({ root: dir, source: a.positional[0], out: opt('--out'), headers: sourceHeaders(all('--header')), validate: a.flag('--validate') || undefined })
+      // (the program graph as the app is: the forms bound to the client, for QX-FORM-SCHEMA-DRIFT)
+      const graph = existsSync(join(dir, 'src')) ? await freshGraph(dir).catch(() => null) : null
+      const r = await api({ root: dir, source: a.positional[0], out: opt('--out'), headers: sourceHeaders(all('--header')), validate: a.flag('--validate') || undefined, graph: graph && { nodes: graph.nodes, edges: graph.edges } })
       for (const w of r.warnings) console.warn(w)
+      for (const d of r.drift) console.warn(`${d.file}:${d.line}:${d.col} ${d.severity} ${d.code} ${d.message}`)
       console.log(`qat api: ${r.operations} operations → ${relativeURL(dir, r.out)}/ (sha256 ${r.hash.slice(0, 12)})`)
       return 0
     } catch (e) {
@@ -438,6 +441,13 @@ async function verifyCommand(/** @type {string} */ file, /** @type {string | und
  * `qat check`. `--json` prints the versioned envelope (check v1, D176); `--json=0` prints the bare
  * array of v0, deprecated: accepted for one minor version (the upgrade ledger's first entry).
  */
+/** the program graph made from the files as they are now (not a build's or dev's, which may be older) */
+async function freshGraph(/** @type {string} */ dir) {
+  const { buildGraph } = await import('./program-graph.js')
+  const { readGraph } = await import('@qat/graph')
+  return readGraph((await buildGraph(dir)).text())
+}
+
 async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, /** @type {string | undefined} */ jsonVersion, /** @type {string[]} */ headerFlags = []) {
   const json = rest.includes('--json')
   const legacy = jsonVersion === '0'
@@ -484,13 +494,19 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, 
   // package.json#qat.vitals: the endpoint is the app's own (QX-VITALS-FOREIGN-ENDPOINT, D207)
   const { checkVitals } = await import('./budget.js')
   diagnostics = [...diagnostics, .../** @type {any[]} */ (checkVitals(dir))]
+  // forms bound to a generated client's operations (package.json#qat.api): a field the operation's
+  // body does not have (QX-FORM-UNKNOWN-FIELD), from the program graph
+  if (existsSync(join(dir, 'package.json')) && JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).qat?.api) {
+    const { unknownFields } = await import('./api.js')
+    const graph = await freshGraph(dir)
+    diagnostics = [...diagnostics, .../** @type {any[]} */ (unknownFields({ nodes: graph.nodes, edges: graph.edges }))]
+  }
   // --api-drift: the OpenAPI source (package.json#qat.api) against the generated client; the
   // callers from the program graph (no network without the flag)
   if (rest.includes('--api-drift')) {
     const { apiDrift, sourceHeaders } = await import('./api.js')
-    const { loadGraph } = await import('./graph-cli.js')
     try {
-      const { graph } = await loadGraph(dir, undefined)
+      const graph = await freshGraph(dir)
       const r = await apiDrift({ root: dir, headers: sourceHeaders(headerFlags), graph: { nodes: graph.nodes, edges: graph.edges } })
       if (!r.configured) console.error('qat check --api-drift: no package.json#qat.api (run qat api <source> first)')
       diagnostics = [...diagnostics, .../** @type {any[]} */ (r.diagnostics)]

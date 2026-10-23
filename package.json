@@ -94,6 +94,18 @@
       ]
     },
     {
+      "name": "@qat/form/contract (form(api.x.y), Standard Schema; over @qat/form)",
+      "path": "packages/form/dist/min/contract.js",
+      "import": "*",
+      "limit": "1.1 kB",
+      "gzip": true,
+      "ignore": [
+        "qat",
+        "qat/deep",
+        "@qat/form"
+      ]
+    },
+    {
       "name": "@qat/form/offline (with @qat/form)",
       "path": "packages/form/dist/min/offline.js",
       "import": "*",

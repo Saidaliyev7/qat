@@ -95,7 +95,7 @@ export async function use(signal: AbortSignal) {
 `,
     )
     writeFileSync(join(dir, 'env.d.ts'), 'interface ImportMeta { readonly env?: { DEV?: boolean } }\n')
-    writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({ compilerOptions: { strict: true, noEmit: true, target: 'es2022', module: 'esnext', moduleResolution: 'bundler', lib: ['es2023', 'dom', 'dom.iterable'], skipLibCheck: true, types: [] }, include: ['**/*.ts'] }))
+    writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({ compilerOptions: { strict: true, noEmit: true, target: 'es2022', module: 'esnext', moduleResolution: 'bundler', allowImportingTsExtensions: true, lib: ['es2023', 'dom', 'dom.iterable'], skipLibCheck: true, types: [] }, include: ['**/*.ts'] }))
     const r = spawnSync(tsc, ['-p', join(dir, 'tsconfig.json')], { encoding: 'utf8' })
     expect(r.stdout + r.stderr).toBe('')
     expect(r.status).toBe(0)
@@ -232,3 +232,91 @@ describe('qat api --validate: a response checked against its schema in dev, noth
   }, 120_000)
 })
 
+
+describe('forms on the contract: QX-FORM-UNKNOWN-FIELD and QX-FORM-SCHEMA-DRIFT', () => {
+  const app = (doc: any) =>
+    write(join(out, 'form-app'), {
+      'package.json': '{ "name": "form-app", "private": true, "type": "module" }\n',
+      'index.html': '<!doctype html><html><head><title>t</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>',
+      'openapi.json': JSON.stringify(doc, null, 2),
+      'src/main.js': "import { render } from 'qat'\nimport Signup from './signup.qx'\nrender(Signup, document.getElementById('app'))\n",
+      'src/signup.qx':
+        "import { form } from '@qat/form'\nimport { api } from './api'\nexport default function Signup() {\n  let f = form(api.users.create)\n  return (\n    <form novalidate on:submit={f.submit()}>\n      <input ref={f.field('email')} />\n      <input ref={f.field('name')} />\n      <input ref={f.field('age')} />\n      <select ref={f.field('role')}></select>\n    </form>\n  )\n}\n",
+    })
+  const base = () => JSON.parse(readFileSync(join(corpus, 'nestjs.json'), 'utf8'))
+
+  it('a field the operation does not have: QX-FORM-UNKNOWN-FIELD on every qat check', () => {
+    const dir = app(base())
+    expect(run(['api', 'openapi.json'], { cwd: dir }).status).toBe(0)
+    const ok = JSON.parse(run(['check', '--no-types', '--json'], { cwd: dir }).stdout).diagnostics
+    expect(ok.filter((d: any) => /^QX-FORM-/.test(d.code))).toEqual([])
+    writeFileSync(join(dir, 'src/signup.qx'), readFileSync(join(dir, 'src/signup.qx'), 'utf8').replace("f.field('name')", "f.field('nickname')"))
+    const r = JSON.parse(run(['check', '--no-types', '--json'], { cwd: dir }).stdout).diagnostics.filter((d: any) => d.code === 'QX-FORM-UNKNOWN-FIELD')
+    expect(r).toHaveLength(1)
+    expect(r[0]).toMatchObject({ file: 'src/signup.qx', line: 4, severity: 'error' })
+    expect(r[0].message).toMatch(/binds the field 'nickname', which users\.create \(POST \/users\) has no counterpart for in its request body; its fields: email, name, age, role/)
+  }, 120_000)
+
+  it('each kind of drift under a bound form: required added, type changed, removed, enum member removed', async () => {
+    const doc = base()
+    const dir = app(doc)
+    expect(run(['api', 'openapi.json'], { cwd: dir }).status).toBe(0)
+    const dto = doc.components.schemas.CreateUserDto
+    dto.required.push('age') // required added
+    dto.properties.email = { type: 'string' } // type changed: email → text
+    delete dto.properties.name // removed
+    dto.required = dto.required.filter((x: string) => x !== 'name')
+    dto.properties.role.enum = ['admin'] // enum member removed
+    writeFileSync(join(dir, 'openapi.json'), JSON.stringify(doc, null, 2))
+    const r = JSON.parse(run(['check', '--api-drift', '--no-types', '--json'], { cwd: dir }).stdout).diagnostics.filter((d: any) => d.code === 'QX-FORM-SCHEMA-DRIFT')
+    expect(r.map((d: any) => d.message).sort()).toEqual(
+      [
+        "src/signup.qx#Signup.f: the field 'age' of users.create: now required — run `qat api` and update the form",
+        "src/signup.qx#Signup.f: the field 'email' of users.create: type email → text — run `qat api` and update the form",
+        "src/signup.qx#Signup.f: the field 'name' of users.create: removed — run `qat api` and update the form",
+        `src/signup.qx#Signup.f: the field 'role' of users.create: enum member "member" removed — run \`qat api\` and update the form`,
+      ].sort(),
+    )
+    expect(r[0]).toMatchObject({ file: 'src/signup.qx', line: 4, severity: 'warning' })
+    // (regenerating reports the same, once; the client then has the new contract)
+    const regen = run(['api'], { cwd: dir })
+    expect(regen.stderr.match(/QX-FORM-SCHEMA-DRIFT/g)).toHaveLength(4)
+    expect(readFileSync(join(dir, 'src/api/index.ts'), 'utf8')).toContain('"role":{"required":true,"enum":["admin"]}')
+    // (and now the form binds a field the operation lost)
+    const after = JSON.parse(run(['check', '--no-types', '--json'], { cwd: dir }).stdout).diagnostics.filter((d: any) => d.code === 'QX-FORM-UNKNOWN-FIELD')
+    expect(after[0].message).toMatch(/'name'/)
+  }, 120_000)
+})
+
+describe('the shop on its contract: drift and validate (examples/shop, openapi.json → src/contract/)', () => {
+  const shop = join(repo, 'examples/shop')
+  // (a copy beside the shop, so its node_modules resolve; test-results/ is ignored)
+  const copy = join(shop, 'test-results/contract-drift')
+  beforeAll(() => {
+    rmSync(copy, { recursive: true, force: true })
+    for (const f of ['index.html', 'package.json', 'openapi.json', 'tsconfig.json', 'src', 'public']) cpSync(join(shop, f), join(copy, f), { recursive: true })
+  })
+  afterAll(() => rmSync(copy, { recursive: true, force: true }))
+
+  it('the client is current: no drift', async () => {
+    expect((await apiDrift({ root: copy, graph: null })).drift).toBe(false)
+  })
+  it('the backend changes the order body: QX-API-DRIFT names Checkout, QX-FORM-SCHEMA-DRIFT names the field', () => {
+    const doc = JSON.parse(readFileSync(join(copy, 'openapi.json'), 'utf8'))
+    doc.components.schemas.OrderRequest.properties.zip = { type: 'integer' }
+    writeFileSync(join(copy, 'openapi.json'), JSON.stringify(doc, null, 2))
+    const d = JSON.parse(run(['check', '--api-drift', '--no-types', '--json'], { cwd: copy }).stdout).diagnostics
+    expect(d.filter((x: any) => x.code === 'QX-API-DRIFT').map((x: any) => x.message)).toEqual(['orders.create changed in openapi.json; called by src/pages/checkout.qx#Checkout — run `qat api` to regenerate'])
+    expect(d.filter((x: any) => x.code === 'QX-FORM-SCHEMA-DRIFT').map((x: any) => x.message)).toEqual(["src/pages/checkout.qx#Checkout.f: the field 'zip' of orders.create: type text → number — run `qat api` and update the form"])
+  }, 120_000)
+  it('--validate: dev checks each response; the build has none of it', async () => {
+    expect(JSON.parse(readFileSync(join(shop, 'package.json'), 'utf8')).qat.api).toEqual({ source: 'openapi.json', out: 'src/contract', validate: true })
+    expect(readFileSync(join(shop, 'src/contract/index.ts'), 'utf8')).toContain("if (import.meta.env?.DEV) (await import('./validate.ts')).check(id, res.status, data)")
+    rmSync(join(copy, 'openapi.json'))
+    cpSync(join(shop, 'openapi.json'), join(copy, 'openapi.json'))
+    await compress({ root: copy, log: null })
+    const built = texts(join(copy, 'dist/assets')).join('\n')
+    expect(built).toContain('/orders')
+    expect(built).not.toMatch(/QX-API-CONTRACT|matches none of|ValidationProblem/)
+  }, 120_000)
+})

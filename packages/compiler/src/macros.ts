@@ -323,15 +323,8 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     const expr = body.type === 'BlockStatement' ? (body.body.length === 1 && body.body[0].type === 'ReturnStatement' ? body.body[0].argument : null) : body
     const c = expr && unparenNode(expr)
     if (c?.type !== 'CallExpression' || c.arguments.length > 2) return
-    const path: string[] = []
-    let x = unparenNode(c.callee)
-    while (x.type === 'MemberExpression' && !x.computed && x.property.type === 'Identifier') path.unshift(x.property.name), (x = unparenNode(x.object))
-    if (x.type !== 'Identifier' || path.length !== 2) return
-    const b = info.refs.get(x)
-    if (b?.kind !== 'import' || b.decl.type !== 'ImportDeclaration') return
-    const sp = b.decl.specifiers.find((sp: Node) => sp.local === b.id)
-    const spec = String(b.decl.source.value)
-    if (sp?.type !== 'ImportSpecifier' || (sp.imported.name ?? sp.imported.value) !== 'api' || !/^[.#/]/.test(spec)) return
+    const path = apiOperation(c.callee)?.path
+    if (!path) return
     const param = c.arguments[0] as Node | undefined
     if (param?.type === 'SpreadElement') return
     const key = (pr: Printer): Code => [gen(`key: () => [${JSON.stringify(path.join('.'))}`, call.start), ...(param ? [gen(', ', param.start), ...pr.print(param)] : []), gen(']', call.end)]
@@ -340,6 +333,46 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       const o = args[1]
       p.replace(o, (pr) => [gen('{ ', o.start), ...key(pr), gen(o.properties.length ? ',' : ' ', o.start), ...pr.slice(o.start + 1, o.end, o)])
     }
+  }
+
+  /** `api.<tag>.<operation>` with `api` imported from the app (`qat api`'s client): its spec and path */
+  function apiOperation(n: Node): { spec: string; path: string[] } | null {
+    const path: string[] = []
+    let x = unparenNode(n)
+    while (x.type === 'MemberExpression' && !x.computed && x.property.type === 'Identifier') path.unshift(x.property.name), (x = unparenNode(x.object))
+    if (x.type !== 'Identifier' || path.length !== 2) return null
+    const b = info.refs.get(x)
+    if (b?.kind !== 'import' || b.decl.type !== 'ImportDeclaration') return null
+    const sp = b.decl.specifiers.find((sp: Node) => sp.local === b.id)
+    const spec = String(b.decl.source.value)
+    return sp?.type === 'ImportSpecifier' && (sp.imported.name ?? sp.imported.value) === 'api' && /^[.#/]/.test(spec) ? { spec, path } : null
+  }
+
+  /**
+   * Forms from a contract or a Standard Schema validator (Phase 9a B2): `form(api.users.create, o?)`
+   * → `formFor(api.users.create, UsersCreateForm, o?)` (the generated client's form of that
+   * operation), `form({ schema })` → `formFor(null, null, { schema })`, both from
+   * `@qat/form/contract`; any other `form(…)` is `@qat/form`'s, untouched.
+   */
+  function contractForms() {
+    walk(ctx.program, (n) => {
+      if (n.type !== 'CallExpression' || !n.arguments.length) return
+      const callee = unparenNode(n.callee)
+      const b = callee.type === 'Identifier' ? info.refs.get(callee) : null
+      if (b?.kind !== 'import' || b.decl.type !== 'ImportDeclaration' || String(b.decl.source.value) !== '@qat/form') return
+      const sp = b.decl.specifiers.find((x: Node) => x.local === b.id)
+      if (sp?.type !== 'ImportSpecifier' || (sp.imported.name ?? sp.imported.value) !== 'form') return
+      const a = n.arguments[0] as Node
+      const op = apiOperation(a)
+      const std = !op && a.type === 'ObjectExpression' && a.properties.some((x: Node) => x.type === 'Property' && keyName(x) === 'schema' && unparenNode(x.value).type !== 'ObjectExpression') && a.properties.every((x: Node) => x.type === 'Property' && ['schema', 'messages', 'initial', 'params'].includes(keyName(x)))
+      if (!op && !std) return
+      p.replace(callee, ctx.use('@qat/form/contract', 'formFor'))
+      if (op) {
+        const words = op.path.join(' ').replace(/([a-z0-9])([A-Z])/g, '$1 $2').split(/[^A-Za-z0-9]+/).filter(Boolean)
+        const contract = ctx.use(op.spec, words.map((w) => w[0].toUpperCase() + w.slice(1)).join('') + 'Form')
+        p.replace(a, (pr) => [...pr.slice(a.start, a.end, a), gen(`, ${contract}`, a.end)])
+      } else p.replace(a, (pr) => [gen('null, null, ', a.start), ...pr.slice(a.start, a.end, a)])
+    })
   }
 
   /**
@@ -779,6 +812,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     }
   }
 
+  contractForms()
   stripTypes(ctx, p)
   return components
 

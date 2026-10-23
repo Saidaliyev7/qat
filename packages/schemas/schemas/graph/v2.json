@@ -46,7 +46,9 @@
           "file": { "type": "string", "minLength": 1 },
           "budget": { "type": "integer", "minimum": 0 },
           "entry": { "const": true },
-          "modules": { "type": "array", "items": { "type": "string" } }
+          "modules": { "type": "array", "items": { "type": "string" } },
+          "fields": { "type": "array", "items": { "type": "string" }, "description": "form: the fields it binds (f.field('x')); operation (qat api): its request body's fields" },
+          "contract": { "type": "object", "description": "operation (qat api): each body field's rule, for QX-FORM-SCHEMA-DRIFT", "additionalProperties": { "type": "object" } }
         }
       }
     },

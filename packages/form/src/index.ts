@@ -16,6 +16,7 @@
  */
 import { effect, onCleanup, signal } from 'qat'
 import { deep, raw } from 'qat/deep'
+import type { ContractForm, ContractOptions, StandardSchema } from './contract'
 
 type Messages = string | Partial<Record<Exclude<keyof ValidityState, 'valid'>, string>>
 
@@ -73,7 +74,15 @@ let server: ((...a: any[]) => void) | undefined
 /** (@qat/server/form) */
 export const serverForms = (fn: typeof server) => void (server = fn)
 
-export function form<S extends Schema>(schema: S, options: { initial?: Partial<Values<S>> } = {}): Form<S> {
+/**
+ * A form of an operation's contract (`qat api`'s client, Phase 9a B2): the compiler writes it as
+ * `formFor` from `@qat/form/contract` (types only here: no byte of it in this entry).
+ */
+export function form<P>(op: (params: P, init?: any) => Promise<unknown>, options?: ContractOptions): ContractForm<P extends { body?: infer B } ? NonNullable<B> : Record<string, unknown>>
+/** a form of a Standard Schema validator (zod, valibot, arktype): written as `formFor` too */
+export function form(options: ContractOptions & { schema: StandardSchema }): ContractForm<Record<string, unknown>>
+export function form<S extends Schema>(schema: S, options?: { initial?: Partial<Values<S>> }): Form<S>
+export function form(schema: any, options: { initial?: any } = {}): any {
   const names = Object.keys(schema)
   const initial = () => Object.fromEntries(names.map((k) => [k, options.initial?.[k] ?? schema[k].value ?? (schema[k].type === 'checkbox' ? false : schema[k].type === 'number' ? undefined : '')]))
   const values = deep(initial()) as any
@@ -101,7 +110,7 @@ export function form<S extends Schema>(schema: S, options: { initial?: Partial<V
     el.setAttribute('aria-invalid', String(!!(msg || forced[name]))) // a server error (setError) counts too
   }
 
-  const self: Form<S> = {
+  const self: Form<Schema> = {
     values,
     errors: new Proxy(messages, { get: (m, k: string) => forced[k] || (touched[k] || attempted() ? m[k] : '') }),
     touched,

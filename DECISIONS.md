@@ -2987,3 +2987,83 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     store +7.9 %, clean +5.0 %, and leaf +12.5 %, which is noise at that load. The store gate stays
     5.3 %. The re-measure moves to the first quiet window of this phase, recorded in the report as
     not measured cleanly.
+- **D225 — Phase 9a B1 `qat api` and B2 forms from the contract.**
+  - **B1, the client.** `qat api <file | URL> [--out src/api] [--header …] [--validate]`
+    (`packages/toolchain/src/api.js`).
+    - **Input:** OpenAPI 3.x as it is; Swagger 2.0 converted with a warning (`QX-API-SWAGGER2`);
+      JSON or YAML (the toolchain gains `yaml@2.9.1`, already in the store).
+    - **Auth:** a URL's token comes from `--header` or `QAT_API_TOKEN`, is used for the request
+      only, and is never written (tested by grepping every file for it).
+    - **Recorded:** `package.json#qat.api = { source, out, validate? }`; `qat api` alone
+      regenerates.
+    - **Output:** `out/index.ts`, committed:
+      - one namespace per tag, one function per operation;
+      - typed params (required ones required), body, response and error union (`ApiError<E>`,
+        `ErrorOf<'users.get'>`), the load's `{ signal }` accepted as the second argument;
+      - `fetch` only (`configure({ base, headers, fetch })`);
+      - a header with `schema: 1` and the source's sha256 (keys sorted).
+    - **Names:** framework operationIds made readable (`UsersController_findOne` → `findOne`),
+      else method and path. A reserved word is fine as a property (`api.default`).
+    - **`load` keyed by operation** (compiler, zero runtime bytes):
+      `load((c) => api.users.get({ id }, c))` with no `key` gets `key: () => ['users.get', { id }]`.
+      It applies to `api.<tag>.<op>` with `api` imported from the app; a written key wins.
+      `mutate` needs no key and has none.
+    - **The program graph:** the generated module's operations are nodes of the new kind
+      `operation` (graph v2 enum, additive), and handlers' and loads' calls to them are `calls`
+      edges. `qat check --api-drift` reads them for `QX-API-DRIFT`, one per added, removed or
+      changed operation (its expanded types compared), with the components that call it. It is the
+      only check that fetches, so it is CI-safe without the flag.
+    - **`--validate`:** `validate.ts`, loaded behind `import.meta.env?.DEV`, warns
+      `QX-API-CONTRACT` with JSON paths. `compress` drops it, tested on a fixture and on the shop.
+    - **The corpus:** twelve documents in the shapes their generators write: NestJS, .NET
+      Swashbuckle, Spring springdoc, FastAPI 3.1, Go oapi-codegen (YAML), Rails rswag (YAML),
+      Laravel l5-swagger, a Stripe-style API, Swagger 2.0, oneOf/discriminators, circular refs and
+      binary uploads. They are written by hand, not downloaded, since nothing leaves the machine.
+      All generate and type-check under `strict`, with a usage file covering required params, enum
+      errors, error unions, binary in and out, discriminated unions and recursive types.
+  - **B2, forms.**
+    - **Contracts:** the generator writes, per operation with an object body,
+      `export const UsersCreateForm = { op, body, fields, skipped }`, one named export each, so it
+      tree-shakes. The fields carry required, type (email, url, date, password, tel, number,
+      checkbox), min/maxLength, min/max, step, a pattern (uuid), and enums. Nested objects are
+      flattened (`address.city`); arrays and binaries are `skipped`.
+    - **The compiler** writes `form(api.users.create, o?)` as
+      `formFor(api.users.create, UsersCreateForm, o?)` and `form({ schema })` as
+      `formFor(null, null, { schema })`, from `@qat/form/contract`. Any other `form()` is
+      untouched.
+    - **`@qat/form/contract`**, a new entry, limit 1.1 kB (1,082 B). The prompt stated no limit,
+      so it is set here. Most of it is reading five backends' 422 shapes.
+      - It works over `form()` unchanged. The fields' rules are native, enums are checked by
+        `validate`, and messages come from `options.messages`.
+      - `submit()` calls the operation with the nested body and `params()`; `submit(handler)` hands
+        the body to the handler.
+      - A 422 is mapped to fields by path: ASP.NET `errors` (PascalCase, indexes), FastAPI
+        `detail[].loc`, RFC 9457 pointers, JSON:API `source.pointer`, `invalid-params`, Laravel and
+        Rails maps. A 422 naming no field, and any other error, is thrown on.
+      - **Standard Schema** (zod 4.6.6, valibot 1.1.0 as devDependencies of `@qat/form`, pinned,
+        `--ignore-scripts`): fields come from the schema's shape (zod `shape`, valibot `entries`),
+        issues land on their fields, async validators run at submit, and a schema with a contract
+        refines it.
+    - **Types:** `@qat/form`'s `form` gains overload signatures for an operation and for
+      `{ schema }`. They are types only, 0 bytes, and the build's `external` now keeps a package's
+      own name, so `@qat/form` is 1,205 B, unchanged. `ContractForm<B>` types field names as the
+      body's paths and makes `submit()`'s handler optional.
+    - **Diagnostics from the graph:** a form node `calls` its operation and lists the fields it
+      binds (`f.field('x')`); an operation node carries its fields and `contract` (graph v2
+      properties, additive).
+      - `QX-FORM-UNKNOWN-FIELD` (an error, every `qat check` once `qat.api` is set): a bound field
+        the body does not have.
+      - `QX-FORM-SCHEMA-DRIFT` (a warning, `check --api-drift`, and printed by `qat api` when it
+        regenerates): required added, type changed, field removed, enum member removed, each with
+        the form and the field.
+  - **The shop:**
+    - `examples/shop/openapi.json` (`orders.create`, `reviews.list`) generates `src/contract/`;
+      `src/backend.js` serves it in memory and refuses ZIP 00000 with a 422;
+    - the checkout is `form(api.orders.create, { messages })`, and e2e shows the contract's
+      attributes and the 422 on the ZIP field;
+    - drift on a copy of the shop names Checkout and the `zip` field, and the shop's build has no
+      validation code;
+    - the shop's `tsconfig.json` now includes `env.d.ts`, which removes a `TS2339` on
+      `import.meta.env` that `qat check` had reported since `6c409eb`.
+  - **Frozen packages** now include store, load, form and federate, as the 9a prompt lists them
+    (`scripts/size/frozen.json`: 14 checked).

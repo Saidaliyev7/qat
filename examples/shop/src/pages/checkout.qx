@@ -1,18 +1,22 @@
-// Checkout: form(schema) on native validation, with the shop's own messages.
+// Checkout: a form from the backend's contract (`form(api.orders.create)`, Phase 9a B2): the
+// fields, required, length and pattern come from openapi.json's OrderRequest; the shop's own
+// messages; a 422 from the backend lands on its field.
 import { Head } from '@qat/head'
 import { form } from '@qat/form'
 import routes, { to } from '../routes.js'
-import { api } from '../api.js'
+import { api } from '../contract/index.ts'
 import { cart } from '../stores/cart.js'
 
 export default function Checkout() {
-  let f = form({
-    email: { type: 'email', required: true, message: { valueMissing: 'Enter your email', typeMismatch: 'That is not an email address' } },
-    name: { required: true, minLength: 2, message: 'Enter your name' },
-    zip: { required: true, pattern: /\d{5}/, message: { valueMissing: 'Enter a ZIP code', patternMismatch: 'A ZIP code is 5 digits' } },
+  let f = form(api.orders.create, {
+    messages: {
+      email: { valueMissing: 'Enter your email', typeMismatch: 'That is not an email address' },
+      name: 'Enter your name',
+      zip: { valueMissing: 'Enter a ZIP code', patternMismatch: 'A ZIP code is 5 digits' },
+    },
   })
-  const place = async (values: { email: string }) => {
-    const order = await api.order(values, cart.items())
+  const place = async (body) => {
+    const order = await api.orders.create({ body: { ...body, items: cart.items().map((x) => ({ id: x.id, qty: x.qty })) } })
     sessionStorage.setItem('order', JSON.stringify(order))
     cart.clear()
     await routes.navigate(to.done())

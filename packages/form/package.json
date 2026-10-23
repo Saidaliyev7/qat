@@ -16,6 +16,10 @@
     "./offline": {
       "types": "./dist/offline.d.ts",
       "default": "./dist/offline.js"
+    },
+    "./contract": {
+      "types": "./dist/contract.d.ts",
+      "default": "./dist/contract.js"
     }
   },
   "files": [
@@ -29,6 +33,8 @@
     "qat": "workspace:*"
   },
   "devDependencies": {
-    "qat": "workspace:*"
+    "qat": "workspace:*",
+    "valibot": "1.1.0",
+    "zod": "4.6.6"
   }
 }
