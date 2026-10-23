@@ -2,13 +2,15 @@
 // server variant (its imports resolved to the server entries, as a server build does) and a client
 // variant — and run each in a fresh module graph (vi.resetModules), as a server and a browser would.
 import { mkdirSync, writeFileSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
 import { compile, compileRoutes } from '@qat/compiler'
 import { vi } from 'vitest'
 
 const pkg = process.cwd() + '/packages/server/'
 const out = pkg + 'test/.out/'
 mkdirSync(out, { recursive: true })
-const dist = (f: string) => JSON.stringify(pkg + 'dist/' + f)
+// (a file URL: an absolute Windows path is not an import specifier outside vitest's loader — the delta test's server worker)
+const dist = (f: string) => JSON.stringify(pathToFileURL(pkg + 'dist/' + f).href)
 
 /** what a server build resolves differently */
 export const SERVER_ALIASES: Record<string, string> = {

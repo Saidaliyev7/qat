@@ -39,11 +39,14 @@ export function diffDirs(/** @type {string} */ a, /** @type {string} */ b) {
 function copyApp(/** @type {string} */ app, /** @type {string} */ to) {
   mkdirSync(to, { recursive: true })
   for (const e of readdirSync(app)) {
-    if (['node_modules', 'dist', 'test-results', '.out', 'playwright-report'].includes(e)) continue
+    if (['node_modules', 'dist', 'test-results', '.out', 'playwright-report'].includes(e) || e.startsWith('.qat-det-')) continue
     cpSync(join(app, e), join(to, e), { recursive: true })
   }
-  symlinkSync(join(app, 'node_modules'), join(to, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir')
+  if (!WIN) symlinkSync(join(app, 'node_modules'), join(to, 'node_modules'), 'dir')
 }
+// (Windows: the copies go inside the app and find its node_modules by walking up — through a
+// junction, the server build's entry could not resolve the app's linked packages)
+const WIN = process.platform === 'win32'
 
 /**
  * Build `app` twice, in two fresh directories, and diff the outputs.
@@ -51,18 +54,15 @@ function copyApp(/** @type {string} */ app, /** @type {string} */ to) {
  * @returns {{ problems: string[], files: number, dist: string, dirs: string[] }}
  */
 export function buildTwice(app, { keep = false } = {}) {
-  // (Windows: beside the app, on its drive — the temp directory is on C:, and a junction from there
-  // to the app's node_modules on another drive left the server build's packages unresolved)
-  const base = mkdtempSync(process.platform === 'win32' ? join(app, '..', '.qat-det-') : join(tmpdir(), 'qat-det-'))
+  const base = mkdtempSync(WIN ? join(app, '.qat-det-') : join(tmpdir(), 'qat-det-'))
   const dirs = [join(base, 'first'), join(base, 'second-copy', 'nested')]
   // (one snapshot of the app, copied twice: the app may change while the builds run)
   const source = join(base, 'source')
   copyApp(app, source)
-  rmSync(join(source, 'node_modules'))
+  if (!WIN) rmSync(join(source, 'node_modules'))
   for (const d of dirs) {
     copyApp(source, d)
-    rmSync(join(d, 'node_modules'))
-    symlinkSync(join(app, 'node_modules'), join(d, 'node_modules'), process.platform === 'win32' ? 'junction' : 'dir')
+    if (!WIN) rmSync(join(d, 'node_modules')), symlinkSync(join(app, 'node_modules'), join(d, 'node_modules'), 'dir')
     execFileSync(process.execPath, [qat, 'compress', d, '--no-cache'], { stdio: 'pipe', env: { ...process.env, QAT_MODE: process.env.QAT_MODE ?? '' } })
   }
   const problems = diffDirs(join(dirs[0], 'dist'), join(dirs[1], 'dist'))
