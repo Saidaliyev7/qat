@@ -1,6 +1,7 @@
 /** Diagnostics: one registry of codes, messages and severities (SPEC §10). */
 
-export type Severity = 'error' | 'warning'
+/** `info`: a fact about the setup, not a problem in the code (QX-TS7-NO-PLUGIN) */
+export type Severity = 'error' | 'warning' | 'info'
 
 export interface Edit {
   line: number
@@ -100,6 +101,7 @@ export const DIAGNOSTICS: Record<string, [Severity, string]> = {
   // env (Phase 4)
   'QX-ENV-UNKNOWN': ['error', '`import.meta.env.{name}` is not defined by any .env file'],
   'QX-I18N-MISSING-KEY': ['error', "the message key '{key}' is missing in {where}"],
+  'QX-TS7-NO-PLUGIN': ['info', "tsconfig.json configures @qat/typescript-plugin, and this project's TypeScript is {version}: TypeScript 7's native server loads no plugins, so an editor gets no .qx support from it — use the Qat language server (`qat lsp`, the VS Code extension), which does not depend on it"],
   'QX-I18N-DEFAULT-DRIFT': ['warning', "the default text of '{key}', \"{text}\", is not locales/{locale}.json's: \"{current}\" — change one, or run `qat i18n extract --defaults` to write the defaults into the catalog"],
   'QX-I18N-BARE-TEXT': ['warning', "bare text in JSX, '{text}': write it with t('…') from qat/i18n, or mark the element i18n-ignore"],
   'QX-POLICY-UNKNOWN': ['error', "the permission '{name}' is not declared in policy.json{hint}"],

@@ -66,3 +66,5 @@ examples/workerd/test-results
 examples/workerd/shell/src/routes.d.ts
 # scripts/ci/deterministic.mjs on Windows: its two builds, inside the app
 examples/*/.qat-det-*
+packages/language/test/.ts7-plugin/
+packages/language/test/.ts6-plugin/

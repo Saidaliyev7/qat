@@ -21,7 +21,7 @@ const range = (d: { line: number; col: number; endLine: number; endCol: number }
 })
 
 export function toLsp(d: Diagnostic): LspDiagnostic {
-  return { range: range(d), severity: d.severity === 'error' ? 1 : 2, code: d.code, source: 'qat', message: d.message, data: { fixes: [d.fix, ...(d.fixes ?? [])].filter(Boolean) } }
+  return { range: range(d), severity: d.severity === 'error' ? 1 : d.severity === 'info' ? 3 : 2, code: d.code, source: 'qat', message: d.message, data: { fixes: [d.fix, ...(d.fixes ?? [])].filter(Boolean) } }
 }
 
 export function createQatServicePlugin(): LanguageServicePlugin {

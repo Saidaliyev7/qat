@@ -56,3 +56,23 @@ describe('TypeScript 7: the native compiler', () => {
     expect(toggle).toContain("'update:value': boolean")
   }, 120_000)
 })
+
+describe('QX-TS7-NO-PLUGIN', () => {
+  /** a project with the tsserver plugin configured, on TypeScript `ts` */
+  const project = (dir: string, ts: string) => {
+    rmSync(dir, { recursive: true, force: true })
+    mkdirSync(dir + 'node_modules', { recursive: true })
+    symlinkSync(ts, dir + 'node_modules/typescript', 'junction')
+    writeFileSync(dir + 'package.json', '{ "name": "plugin-app", "private": true }\n')
+    writeFileSync(dir + 'tsconfig.json', '{\n  "compilerOptions": {\n    "strict": true,\n    "plugins": [{ "name": "@qat/typescript-plugin" }]\n  }\n}\n')
+    writeFileSync(dir + 'app.qx', 'export default function App() {\n  return <p>hi</p>\n}\n')
+  }
+  it('TypeScript 7 with the plugin configured: an info at the plugin, pointing to qat lsp; TypeScript 6: nothing', async () => {
+    project(here + '.ts7-plugin/', ts7)
+    const [d] = (await checkAll(here + '.ts7-plugin/')).filter((x) => x.code === 'QX-TS7-NO-PLUGIN')
+    expect(d).toMatchObject({ file: 'tsconfig.json', line: 4, col: 27, severity: 'info' })
+    expect(d.message).toMatch(/TypeScript is 7\.\d+\.\d+.*no plugins.*qat lsp/)
+    project(here + '.ts6-plugin/', ts6)
+    expect((await checkAll(here + '.ts6-plugin/')).filter((x) => x.code === 'QX-TS7-NO-PLUGIN')).toEqual([])
+  }, 120_000)
+})

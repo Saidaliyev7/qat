@@ -4,8 +4,9 @@
  * `.qx` locations. Also emits `<name>.qx.d.ts`.
  */
 import { proxyCreateProgram } from '@volar/typescript'
-import { type Diagnostic, type EnvNames, check as compilerCheck, compileRoutes } from '@qat/compiler'
+import { DIAGNOSTICS, type Diagnostic, type EnvNames, check as compilerCheck, compileRoutes } from '@qat/compiler'
 import { existsSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { availableParallelism } from 'node:os'
 import { dirname, join, relative } from 'node:path'
 import { Worker } from 'node:worker_threads'
@@ -197,7 +198,25 @@ export async function checkAll(
   // a TS error inside the span of a compiler error is the same problem seen twice
   const types = (await typesPending).filter((t) => !errorsAt.some((e) => e.file === t.file && t.start >= e.start && t.start <= e.end))
   // files with compiler errors have no usable shadow semantics beyond them; keep both kinds otherwise
-  return [...own, ...types].sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.start - b.start))
+  return [...own, ...types, ...ts7Plugin(root)].sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.start - b.start))
+}
+
+/**
+ * QX-TS7-NO-PLUGIN (info): tsconfig.json names @qat/typescript-plugin while the project resolves
+ * TypeScript 7, whose native tsserver loads no plugins (D233) — the editor's .qx support is `qat lsp`.
+ */
+function ts7Plugin(root: string): Diagnostic[] {
+  const major = typescriptMajor(root)
+  const file = join(root, 'tsconfig.json')
+  if ((major ?? 0) < 7 || !existsSync(file)) return []
+  const text = readFileSync(file, 'utf8')
+  const at = text.search(/["']@qat\/typescript-plugin["']/)
+  if (at < 0) return []
+  const before = text.slice(0, at).split('\n')
+  const line = before.length
+  const col = before[before.length - 1].length + 1
+  const version = JSON.parse(readFileSync(createRequire(join(root, 'package.json')).resolve('typescript/package.json'), 'utf8')).version
+  return [{ file: 'tsconfig.json', line, col, endLine: line, endCol: col + '"@qat/typescript-plugin"'.length, code: 'QX-TS7-NO-PLUGIN', severity: 'info', message: DIAGNOSTICS['QX-TS7-NO-PLUGIN'][1].replace('{version}', version), start: at, end: at + '"@qat/typescript-plugin"'.length }]
 }
 
 /**

@@ -221,16 +221,24 @@ jobs:
     # Deterministic output (Phase 7b, additions §6.2.1): on each OS, the shop is built twice in two
     # fresh directories with `qat compress --no-cache` (client, and server-rendered with prerendered
     # pages) and the two dist/ folders must be byte for byte equal (scripts/ci/deterministic.mjs);
-    # the outputs are kept, and the next job diffs Linux against macOS. (Linux + macOS only: Windows
-    # is not part of the byte-for-byte comparison.)
+    # the outputs are kept, and the next job diffs Linux against macOS and against Windows (D233: a
+    # chunk plan that differs on one OS — Windows' packageOf, which saw @qat/* as the app's own
+    # modules — must fail there, not only in a test that happens to look).
     name: deterministic · ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash # (QAT_MODE=static node …: one syntax on every OS; Git Bash on Windows)
     steps:
+      - if: runner.os == 'Windows'
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.longpaths true
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
@@ -250,7 +258,7 @@ jobs:
 
   deterministic-across-os:
     # the same source and toolchain on Linux and macOS: the same bytes
-    name: deterministic · linux = macos
+    name: deterministic · linux = macos = windows
     needs: deterministic
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -263,7 +271,12 @@ jobs:
         with:
           name: det-macos-latest
           path: macos
+      - uses: actions/download-artifact@v4
+        with:
+          name: det-windows-latest
+          path: windows
       - run: diff -r linux macos && echo "linux and macos builds are identical"
+      - run: diff -r linux windows && echo "linux and windows builds are identical"
 
   vsix:
     # the VS Code extension is packaged on every run (packages/vscode/package.mjs: vsce package in a

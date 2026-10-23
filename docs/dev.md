@@ -335,7 +335,16 @@ TypeScript is whichever the project installs:
 | 5.x – 6.x | its compiler API, in worker threads | `qat lsp` | `@qat/typescript-plugin` in the editor's TypeScript |
 | 7.x (native) | the native compiler (its API server; `tsc` for declarations): about twice as fast on the scale app | `qat lsp` (with the TypeScript 6 it brings for language features) | `qat dts` declarations (`x.qx.d.ts`): TypeScript 7 has no plugin API |
 
-The diagnostics are the same under both: the type-check corpus reports identically under 6 and 7.
+The diagnostics find the same problems at the same places under both (the type-check corpus reports
+identically under 6 and 7), but a few of TypeScript's own codes differ between the two compilers:
+a route link missing a param is TS2345 from TypeScript 6 and TS2741 from 7, both saying the property
+is missing. A tool that reads `--json` should match on what an error says, not on one compiler's code.
+
+**`@qat/typescript-plugin` does nothing under TypeScript 7.** It is a tsserver plugin, and TypeScript
+7's native server loads no plugins. With TypeScript 7, `.qx` support in the editor is the Qat
+language server (`qat lsp`, which the VS Code extension runs); `.ts` files importing `.qx` get their
+types from `qat dts`. `qat check` says so when a TypeScript 7 project still configures the plugin,
+with `QX-TS7-NO-PLUGIN` — an `info`, not a warning: nothing in the code is wrong.
 
 ```sh
 qat check --unused

@@ -3303,3 +3303,36 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     now links each package and keeps its own cache. This is a candidate cause of the remaining
     Windows failures (`/checkout`'s `form.js`, the report's new dependency); their assertions now
     print what they got.
+- **D233 — CI limits by formula, TS 7's plugin limit, Windows' chunk plan and public/** (owner,
+  2026-10-23).
+  - **The prompt files** (`qat-*-prompt.md`) and **`HANDOFF.md`** belong in the repository root.
+    HANDOFF.md says where the work stands and how it is run, for whoever picks it up.
+  - **One limit formula for every CI perf gate:** `ci.budgets.json#limit` =
+    `max(median * 1.5, median + 2)`, of the gate's calibrated median per OS. Only the medians are
+    stored. `perf.mjs` evaluates the formula and accepts only `median`, `max`, numbers and
+    arithmetic. The floor keeps a gate of a few milliseconds above the runner's noise.
+  - **The HMR gate's measurement:** the message's `server` time is now taken with
+    `performance.now()` to 0.1 ms, not `Date.now()`. The old value was whole milliseconds, so a 2 ms
+    median gave a 3 ms limit and a `3 < 3` failure. Recalibrated (run 39961650215): ubuntu 1.5 ms
+    → limit 3.5; Windows 2.1 ms → limit 4.1.
+  - **TypeScript 7 and the tsserver plugin:**
+    - `QX-TS7-NO-PLUGIN` is a new diagnostic with a new severity, `info`: a fact about the setup,
+      not a problem in the code. `qat check` reports it when the project resolves TS 7 and
+      tsconfig.json names `@qat/typescript-plugin`, at the plugin's name, and points to `qat lsp`.
+    - `info` was added to the compiler's `Severity` and to the `check` schema v1 enum (additive).
+      The LSP shows it as Information. The summary line counts infos only when there are some.
+    - docs/dev.md now says the plugin does nothing under TS 7, and that tools should match on what
+      an error says, not on one compiler's code.
+  - **Tests assert what a diagnostic means:** the routes test accepts TS2345 (TS 6) or TS2741
+    (TS 7), and requires "Property 'id' is missing in type '{}'" in the message.
+  - **Windows' chunk plan:** CI printed `packageOf(@qat/form's entry)` = `@qat/form` by its real
+    path but `null` by its path through `node_modules`. On Windows, Rolldown names a module by its
+    linked path; elsewhere by its real path. So on Windows every @qat package counted as the app's
+    own: no `form.js` chunk, @qat/policy and @qat/store not merged into `qat.js`, and no dependency
+    in the report's diff. `packageOf` now resolves a module to its real path (cached) before
+    looking.
+  - **Windows' public/:** `copyFileSync` keeps the source's modification time on Windows, and the
+    end-of-build prune removes what is older than the build and not the build's. So every
+    `public/` file was copied and then deleted. The copied files are now registered as kept.
+  - **The deterministic job runs on windows-latest too** (bash steps, LF checkout). The comparison
+    job is "linux = macos = windows": a chunk plan that differs on one OS now fails there.

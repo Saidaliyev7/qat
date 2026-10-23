@@ -2,7 +2,6 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { checkAll } from '../src'
-import { typescriptMajor } from '../src/native'
 
 const dir = process.cwd() + '/packages/language/test/.routes/'
 rmSync(dir, { recursive: true, force: true })
@@ -37,7 +36,11 @@ describe('typed routes in qat check', () => {
     expect(readFileSync(dir + 'routes.d.ts', 'utf8')).toContain('type RoutePath = `/` | `/users/${string}`')
   })
   it('reports exactly the bad link and the missing param', () => {
-    // (the missing param: TypeScript 6 says TS2345, TypeScript 7 TS2741 — the project's own compiler)
-    expect(ds.map((d) => `${d.file}:${d.line}:${d.col} ${d.code}`)).toEqual(['pages/home.qx:8:8 TS2322', `pages/home.qx:9:30 ${typescriptMajor(dir) === 7 ? 'TS2741' : 'TS2345'}`])
+    // (what each error means, whichever compiler checks it: the missing param is TS2345 from TypeScript 6
+    // and TS2741 from 7 — both say the property is missing, D233)
+    expect(ds.map((d) => `${d.file}:${d.line}:${d.col}`)).toEqual(['pages/home.qx:8:8', 'pages/home.qx:9:30'])
+    expect(ds[0]).toMatchObject({ code: 'TS2322', message: expect.stringContaining(`'"/userz/7"' is not assignable`) })
+    expect(['TS2345', 'TS2741']).toContain(ds[1].code)
+    expect(ds[1].message).toMatch(/Property 'id' is missing in type '\{\}'/)
   })
 })

@@ -19,7 +19,7 @@
         "line": { "type": "integer", "minimum": 0 },
         "col": { "type": "integer", "minimum": 0 },
         "code": { "type": "string", "minLength": 1 },
-        "severity": { "enum": ["error", "warning"] },
+        "severity": { "enum": ["error", "warning", "info"] },
         "message": { "type": "string" },
         "fix": {
           "type": "object",

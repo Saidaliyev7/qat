@@ -579,7 +579,8 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, 
   else {
     for (const d of diagnostics) console.log(`${d.file}:${d.line}:${d.col} ${d.severity} ${d.code} ${d.message}${d.fix ? `\n  fix: ${d.fix.message}` : ''}`)
     const errors = diagnostics.filter((d) => d.severity === 'error').length
-    console.log(`${count} files, ${errors} errors, ${diagnostics.length - errors} warnings`)
+    const infos = diagnostics.filter((d) => d.severity === 'info').length
+    console.log(`${count} files, ${errors} errors, ${diagnostics.length - errors - infos} warnings${infos ? `, ${infos} info` : ''}`)
   }
   return diagnostics.some((d) => d.severity === 'error') ? 1 : 0
 }

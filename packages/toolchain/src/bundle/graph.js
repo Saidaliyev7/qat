@@ -2,7 +2,7 @@
 // chunk plan made from it (plan.js) handed to Rolldown's code splitting: every module gets the
 // chunk the plan names (`null` leaves a root's own modules with the root).
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import * as nodePath from 'node:path'
 import { dirname, join } from 'node:path'
 import { relativeUnder, toURLPath } from '../paths.js'
@@ -15,6 +15,21 @@ import { plan } from './plan.js'
 export const ownFile = (/** @type {string} */ root, /** @type {string} */ file, path = nodePath) => {
   const rel = relativeUnder(root, file, path)
   return rel !== null && !/(^|\/)node_modules\//.test(rel) ? rel : null
+}
+
+/** a file's real path (links resolved), cached; the path itself when it does not exist (a virtual module) */
+const reals = new Map()
+const real = (/** @type {string} */ f) => {
+  let r = reals.get(f)
+  if (r === undefined) {
+    try {
+      r = realpathSync(f)
+    } catch {
+      r = f
+    }
+    reals.set(f, r)
+  }
+  return r
 }
 
 /** the package a module belongs to (the nearest package.json's name; null for the app's own files) */
@@ -38,7 +53,9 @@ export function packageOf(/** @type {string} */ root) {
   }
   return (/** @type {string} */ id) => {
     if (id.startsWith('\0') || !/^([a-zA-Z]:)?[\\/]/.test(id)) return null
-    const file = toURLPath(id.split('?')[0])
+    // (the real path: Rolldown names a module by its path through node_modules' links on Windows,
+    // by its real path elsewhere — and the package found must not depend on which)
+    const file = toURLPath(real(id.split('?')[0]))
     // (an app's own files under root are not a package, even with a nested package.json)
     if (ownFile(root, file) !== null) return null
     return of(dirname(file))

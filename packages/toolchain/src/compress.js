@@ -502,8 +502,9 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   // every variable the browser sees, and where it comes from (deploy tooling fills the runtime ones)
   writeFileSync(join(outDir, 'env.json'), JSON.stringify(envManifest(env), null, 2) + '\n')
   writeFileSync(join(outDir, 'manifest.json'), JSON.stringify(stamp('manifest', manifest), null, 2))
-  // public/ is copied as it is
-  if (existsSync(join(root, 'public'))) copyDir(join(root, 'public'), outDir)
+  // public/ is copied as it is — and kept: a copy keeps its source's mtime on Windows, and the prune
+  // below removes what is older than the build and not this build's
+  if (existsSync(join(root, 'public'))) copyDir(join(root, 'public'), outDir, (/** @type {string} */ f) => files.keep(f))
 
   /** @type {any} */ let server = null
   /** @type {any} */ let serverBundle = null
@@ -648,13 +649,13 @@ function analysis(/** @type {any} */ { chunks, initial }, /** @type {{ path: str
   return lines.join('\n')
 }
 
-function copyDir(/** @type {any} */ from, /** @type {any} */ to) {
+function copyDir(/** @type {any} */ from, /** @type {any} */ to, /** @type {(file: string) => void} */ copied = () => {}) {
   const { readdirSync, statSync } = require_fs()
   for (const n of readdirSync(from)) {
     const a = join(from, n)
     const b = join(to, n)
-    if (statSync(a).isDirectory()) mkdirSync(b, { recursive: true }), copyDir(a, b)
-    else copyFileSync(a, b)
+    if (statSync(a).isDirectory()) mkdirSync(b, { recursive: true }), copyDir(a, b, copied)
+    else copyFileSync(a, b), copied(b)
   }
 }
 import * as fs from 'node:fs'
