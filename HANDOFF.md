@@ -5,7 +5,7 @@ agent, or a person. Read this, then `DECISIONS.md` from the end backwards until 
 
 ## What to read, in which order of authority
 
-1. **`DECISIONS.md`** — every decision, with its reason (D1…D233). The owner's decisions here win
+1. **`DECISIONS.md`** — every decision, with its reason (D1…D236). The owner's decisions here win
    over everything below.
 2. **The owner's phase prompts** in the repository root: `qat-main-prompt.md` (the original
    build prompt, also `CLAUDE.md`), `qat-additions-prompt.md`, `qat-fix-prompt.md`,
@@ -30,9 +30,9 @@ agent, or a person. Read this, then `DECISIONS.md` from the end backwards until 
        cleanly. Then: a built table; a gates table, with "raised, as measured" as its own status;
        per-stage timings; the owner's questions answered with numbers; carry-overs for 9b/9c. It
        includes the B3 report.
-    3. **Phase 9b** (`qat-phase9b-prompt.md`) has started, but Part B is blocked until the Claude
-       Design export is committed as `design/` (A5). A4 is done; A2 and A3 are prepared and wait
-       for CI minutes (D235).
+    3. **Phase 9b** (`qat-phase9b-prompt.md`): `design/` is in (A5). **B1 is done** (D236): tokens,
+       type and brand. Next, in this order: B3 (the event layer, `qat/events`), the B2 waves, B4,
+       B5, B6, B7. A4 is done; A2 and A3 are prepared and wait for CI minutes (D235).
 - **CI** (github.com/Saidaliyev7/qat): green on Linux and macOS, including the TS 7 jobs, which
   run the full suite. Windows: see the open issues.
 
@@ -49,7 +49,9 @@ agent, or a person. Read this, then `DECISIONS.md` from the end backwards until 
 - **Third-party code is untrusted.** Install pinned versions only, with `--ignore-scripts`, at least
   two weeks old, and report each one. Installed so far: `yaml@2.9.1`, `valibot@1.1.0`, `zod@4.6.6`,
   `custom-elements-manifest@2.1.0`, `storybook@10.6.1`, `@storybook/web-components@10.6.1`,
-  `lit@3.3.3`.
+  `lit@3.3.3`, the fontsource faces (`@fontsource-variable/inter`,
+  `@fontsource-variable/jetbrains-mono`, `@fontsource/commit-mono`, `@fontsource/inter`, all
+  5.3.0), `subset-font@2.9.0` (`harfbuzzjs` overridden to 1.6.3), `opentype.js@2.0.0`.
 - **Sizes:** frozen packages must not grow by a byte (`scripts/size/frozen.json`: 14 of them, `pnpm
   size` checks). Every new runtime piece is its own entry point with a stated limit. `qat/i18n` is at
   600/600 B: its next byte goes to a new entry (`qat/i18n/format`) or comes from an algorithmic saving.

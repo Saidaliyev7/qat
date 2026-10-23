@@ -1,91 +1,33 @@
-/* The docs site: one stylesheet (linked from index.html, hashed and minified by qat compress).
-   System fonts, so nothing to load and nothing shifts. Light and dark from prefers-color-scheme,
-   or data-theme on <html> when the visitor chose one (stores/prefs.js). Contrast ≥ 4.5:1 throughout. */
+@import '@qat/ui/theme/fonts.css';
+@import '@qat/ui/theme/tokens.css';
+/* The docs site: one stylesheet (linked from index.html; qat compress inlines its imports, hashes
+   the fonts and minifies it). The colours, type and fonts are qat/ui's theme (9b B1): its tokens,
+   light and dark from prefers-color-scheme or data-theme on <html> when the visitor chose one
+   (stores/prefs.js). The names below are the site's own, each one a qat/ui token; the pages keep
+   their layout until they are rebuilt on qat/ui (B5). */
 :root {
-  color-scheme: light;
-  --bg: #ffffff;
-  --fg: #1f2328;
-  --muted: #57606a;
-  --line: #d8dee4;
-  --soft: #f6f8fa;
-  --accent: #0b6e4f;
-  --link: #0757c4;
-  --mark: #fff1a8;
-  --code-bg: #f6f8fa;
-  --error: #c0262d;
-  --warning: #8a5a00;
-  --good: #116329;
-  --tok-keyword: #cf222e;
-  --tok-string: #0a3069;
-  --tok-title: #6639ba;
-  --tok-number: #0550ae;
-  --tok-comment: #57606a;
-  --tok-tag: #116329;
-  --tok-attr: #0550ae;
-  --tok-builtin: #953800;
-  --band-best: #dafbe1;
-  --band-good: #eef6d4;
-  --band-fair: #fff4cc;
-  --band-slow: #ffe2dc;
+  --fg: var(--text);
+  --muted: var(--text-2);
+  --soft: var(--surface-2);
+  --link: var(--accent);
+  --mark: var(--warning-soft);
+  --error: var(--danger);
+  --good: var(--success);
+  --tok-keyword: var(--code-kw);
+  --tok-string: var(--code-str);
+  --tok-title: var(--code-derived);
+  --tok-number: var(--code-str);
+  --tok-comment: var(--text-2);
+  --tok-tag: var(--code-kw);
+  --tok-attr: var(--text-2);
+  --tok-builtin: var(--code-state);
+  --band-best: var(--success-soft);
+  --band-good: var(--accent-soft);
+  --band-fair: var(--warning-soft);
+  --band-slow: var(--danger-soft);
   --header: 3.5rem;
-  --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    color-scheme: dark;
-    --bg: #0d1117;
-    --fg: #e6edf3;
-    --muted: #9198a1;
-    --line: #30363d;
-    --soft: #151b23;
-    --accent: #3fb68b;
-    --link: #58a6ff;
-    --mark: #6b5a00;
-    --code-bg: #151b23;
-    --error: #ff7b72;
-    --warning: #d29922;
-    --good: #56d364;
-    --tok-keyword: #ff7b72;
-    --tok-string: #a5d6ff;
-    --tok-title: #d2a8ff;
-    --tok-number: #79c0ff;
-    --tok-comment: #9198a1;
-    --tok-tag: #7ee787;
-    --tok-attr: #79c0ff;
-    --tok-builtin: #ffa657;
-    --band-best: #12361f;
-    --band-good: #24341a;
-    --band-fair: #3b3012;
-    --band-slow: #44201c;
-  }
-}
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --bg: #0d1117;
-  --fg: #e6edf3;
-  --muted: #9198a1;
-  --line: #30363d;
-  --soft: #151b23;
-  --accent: #3fb68b;
-  --link: #58a6ff;
-  --mark: #6b5a00;
-  --code-bg: #151b23;
-  --error: #ff7b72;
-  --warning: #d29922;
-  --good: #56d364;
-  --tok-keyword: #ff7b72;
-  --tok-string: #a5d6ff;
-  --tok-title: #d2a8ff;
-  --tok-number: #79c0ff;
-  --tok-comment: #9198a1;
-  --tok-tag: #7ee787;
-  --tok-attr: #79c0ff;
-  --tok-builtin: #ffa657;
-  --band-best: #12361f;
-  --band-good: #24341a;
-  --band-fair: #3b3012;
-  --band-slow: #44201c;
+  --font: var(--font-sans);
+  --mono: var(--font-mono);
 }
 
 *,
@@ -101,7 +43,10 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--fg);
-  font: 16px/1.6 var(--font);
+  /* (qat/ui's body: 17/400, Inter's own alternates as the design sets them) */
+  font: var(--type-body-17-weight) var(--type-body-17)/1.55 var(--font);
+  font-feature-settings: 'cv11', 'ss01';
+  -webkit-font-smoothing: antialiased;
 }
 a {
   color: var(--link);
@@ -161,7 +106,7 @@ pre {
   align-items: center;
   gap: 0.5rem;
   color: var(--fg);
-  font-weight: 700;
+  font-weight: 600;
   font-size: 1.15rem;
   text-decoration: none;
 }
@@ -344,7 +289,7 @@ mark {
   margin: 1rem 0 0.25rem;
   color: var(--muted);
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -652,6 +597,10 @@ thead th {
   margin: 0;
   padding: 0.75rem;
   font: 0.85rem/1.55 var(--mono);
+  /* (the live surfaces: no contextual alternates — Commit Mono's smart kerning re-shapes the whole
+     text on each change, 60 ms on a large output, and moves letters while one types; D236) */
+  font-variant-ligatures: none;
+  font-feature-settings: 'calt' 0;
 }
 .editor .gutter {
   overflow: hidden;
@@ -802,11 +751,11 @@ thead th {
   background: var(--band-slow);
 }
 .own {
-  font-weight: 700;
+  font-weight: 600;
 }
 .geomean th,
 .geomean td {
-  font-weight: 700;
+  font-weight: 600;
 }
 .bar {
   display: inline-block;

@@ -4,7 +4,7 @@
 // import `qat` and `@qat/*` packages; the compiler imports `qat/*` entry points for you.
 // `--shell` / `--remote <name>` add qat.federate.js (the boot is inlined by qat dev and qat
 // compress from it, so it always matches the installed @qat/federate).
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
 import { agentsMarkdown, claudeMarkdown } from './agents.js'
 import { RANGE as VERSION } from './version.js'
@@ -36,6 +36,7 @@ export function init(dir = '.', { shell = false, remote = null, agents = false, 
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${name}</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/src/global.css" />
   </head>
   <body>
@@ -46,6 +47,8 @@ export function init(dir = '.', { shell = false, remote = null, agents = false, 
 `,
     'AGENTS.md': agentsMarkdown(),
     'CLAUDE.md': claudeMarkdown(),
+    // (the Qat favicon, @qat/brand's — 9b B1; a project replaces it with its own)
+    'public/favicon.svg': readFileSync(new URL('../templates/favicon.svg', import.meta.url), 'utf8'),
     'src/global.css': ':root { font-family: system-ui, sans-serif; }\nbody { margin: 0; }\n',
     'src/main.js': `import { render } from 'qat'
 import routes from './routes.js'

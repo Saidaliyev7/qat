@@ -112,3 +112,45 @@ export async function finish(text, root = process.cwd()) {
   }
   return transform({ filename: 'out.css', code: Buffer.from(text), minify: true, targets: targetsOf.get(root) ?? undefined }).code.toString()
 }
+
+// A stylesheet's @import (9b B1: an app links `@import '@qat/ui/theme/tokens.css'`): a bare
+// specifier is a package's file, a relative one a file beside the sheet. Media and layer
+// conditions are not followed: such an @import is left as it is.
+const IMPORT = /@import\s+(?:url\(\s*)?(['"])([^'"]+)\1\s*\)?\s*;/g
+const bare = (/** @type {string} */ s) => !/^(\.{0,2}\/|[a-z][\w+.-]*:)/i.test(s)
+
+/** index.html's `<link rel="preload" href="pkg/file">` that names a package's file (a theme's font, 9b B1): [tag, spec] */
+export const preloadsOf = (/** @type {string} */ html) => [...html.matchAll(/<link\b[^>]*\brel=["']?preload["']?[^>]*>/gi)].map((m) => [m[0], /\bhref=["']([^"']+)["']/.exec(m[0])?.[1] ?? '']).filter(([, s]) => s && bare(s))
+
+/** `qat dev`: a package's CSS import becomes the URL the dev server serves the package's file at */
+export const devImports = (/** @type {string} */ text) => text.replace(IMPORT, (m, q, spec) => (bare(spec) ? `@import ${q}/@modules/${spec}${q};` : m))
+
+/**
+ * A build: every CSS import inlined, recursively (each file once); a url() of an inlined file is
+ * relative to that file, so each becomes a placeholder `url(__QAT_ASSET_<n>__)` and its absolute
+ * path is returned to be emitted. The sheet's own url()s are left as they are (public/ files).
+ * @returns {{ css: string, assets: string[] }}
+ */
+export function inlineImports(/** @type {string} */ text, /** @type {string} */ file, /** @type {string} */ root) {
+  const require = createRequire(join(root, 'package.json'))
+  /** @type {string[]} */ const assets = []
+  const seen = new Set([resolve(file)])
+  /** @type {(css: string, from: string, own: boolean) => string} */
+  const inline = (css, from, own) => {
+    let out = css.replace(IMPORT, (m, _q, spec) => {
+      const target = bare(spec) ? require.resolve(spec) : resolve(dirname(from), spec)
+      if (seen.has(target)) return ''
+      seen.add(target)
+      return inline(readFileSync(target, 'utf8'), target, false)
+    })
+    if (!own)
+      out = out.replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g, (m, _q, u) => {
+        // (absolute, data: or a fragment stays; so does a placeholder of a file imported deeper)
+        if (/^(data:|[a-z][\w+.-]*:|\/|#|__QAT_ASSET_)/i.test(u)) return m
+        assets.push(resolve(dirname(from), u.split(/[?#]/)[0]))
+        return `url(__QAT_ASSET_${assets.length - 1}__)`
+      })
+    return out
+  }
+  return { css: inline(text, file, true), assets }
+}

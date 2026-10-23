@@ -106,15 +106,19 @@ test('search: the index loads on first use; results by score; keyboard; Escape c
   await expect(page.locator('h1')).not.toHaveText('Qat')
 })
 
+/** qat/ui's --bg (design/ui-tokens.js): #FBFBFA light, #0E0E0F dark */
+const LIGHT_BG = 'rgb(251, 251, 250)'
+const DARK_BG = 'rgb(14, 14, 15)'
+
 test('theme: follows prefers-color-scheme by default; a choice is kept across reloads (store + persist)', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto('/')
   await ready(page)
   const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor)
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBeUndefined()
-  expect(await bg()).toBe('rgb(13, 17, 23)')
+  expect(await bg()).toBe(DARK_BG)
   await page.emulateMedia({ colorScheme: 'light' })
-  expect(await bg()).toBe('rgb(255, 255, 255)')
+  expect(await bg()).toBe(LIGHT_BG)
   // system → light → dark
   const button = page.locator('button[data-theme-mode]')
   await expect(button).toHaveAttribute('data-theme-mode', 'system')
@@ -123,7 +127,7 @@ test('theme: follows prefers-color-scheme by default; a choice is kept across re
   await button.click()
   await expect(button).toHaveAttribute('data-theme-mode', 'dark')
   expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark')
-  expect(await bg()).toBe('rgb(13, 17, 23)')
+  expect(await bg()).toBe(DARK_BG)
   expect(JSON.parse(await page.evaluate(() => localStorage.getItem('qat:prefs')))).toMatchObject({ theme: 'dark' })
   // kept: applied before the first paint (index.html's inline script), then by the store
   await page.reload()
@@ -178,4 +182,36 @@ test('images: docs/assets/ screenshots, content-hashed, sized, lazy, with their 
     // (width and height as the file's: no layout shift)
     expect(await img.evaluate((el) => [el.naturalWidth, el.naturalHeight].join('x'))).toBe(`${await img.getAttribute('width')}x${await img.getAttribute('height')}`)
   }
+})
+
+test('Azerbaijani letters and ₼ are drawn by the site’s own faces, in text and in code (no system fallback)', async ({ page }) => {
+  await page.goto('/router')
+  await ready(page)
+  await page.locator('.lang select').selectOption('az')
+  await expect(page.locator('nav.sidebar a[href="/"]')).toHaveText('Giriş')
+  const AZ = 'Ə ə Ğ ğ I ı İ i Ş ş Ç ç Ö ö Ü ü ₼'
+  await page.evaluate((text) => {
+    const p = Object.assign(document.createElement('p'), { id: 'az-text', textContent: text, lang: 'az' })
+    const code = Object.assign(document.createElement('code'), { id: 'az-code', textContent: text + ' → ≠ ≤' })
+    document.querySelector('#app main').append(p, code)
+  }, AZ)
+  // (a face loads once text needs it: ask for each element's own font, then wait for every load)
+  await page.evaluate(() => Promise.all(['#az-text', '#az-code'].map((sel) => ((st) => document.fonts.load(`${st.fontWeight} ${st.fontSize} ${st.fontFamily}`, document.querySelector(sel).textContent))(getComputedStyle(document.querySelector(sel))))).then(() => document.fonts.ready))
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send('DOM.enable')
+  await cdp.send('CSS.enable')
+  const { root } = await cdp.send('DOM.getDocument')
+  const faces = async (sel) => {
+    const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: sel })
+    const { fonts } = await cdp.send('CSS.getPlatformFontsForNode', { nodeId })
+    return Object.fromEntries(fonts.map((f) => [f.familyName, f.isCustomFont]))
+  }
+  // (every glyph from a web font: Inter for text; in code Commit Mono — its own name, CommitMono —
+  // JetBrains Mono for Ə ə, and Inter for ₼, which neither mono face draws)
+  const text = await faces('#az-text')
+  expect(Object.keys(text), JSON.stringify(text)).toEqual(['Inter'])
+  const code = await faces('#az-code')
+  expect(Object.keys(code).sort(), JSON.stringify(code)).toEqual(['CommitMono', 'Inter', 'JetBrains Mono'])
+  expect(Object.values({ ...text, ...code }).every(Boolean)).toBe(true)
+  await page.locator('.lang select').selectOption('en')
 })

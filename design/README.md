@@ -29,7 +29,9 @@ here unchanged.
 
 | Page | Etag when read | Used for |
 |---|---|---|
-| — | — | (filled in as each item is built) |
+| `UI Kit` | 1792742895722150 | B1: the type, space, radius, control, inset and motion scales (`packages/ui/theme/foundations.js`) |
+| `Code` | 1792741194847005 | B1: the code palette, per mode |
+| `Brand Mark v2` | 1792672861014017 | B1: the lockups, the app icons, the signal (`packages/brand/`) |
 
 Superseded and not used: `Home`, `Docs`, `Components`, `Components v2`, `Design System`,
 `Playground`, `CodeBlock`, `Brand Mark`, and `svg/*.svg` outside `v2/`.

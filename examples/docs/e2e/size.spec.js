@@ -36,7 +36,7 @@ test('the site’s size (gzip): its JavaScript and CSS, the engines apart, dist/
   // (the search index is the docs' text, indexed, loaded on the first search: content, reported above)
 })
 
-test('each route’s first load (HTML, CSS, JS on the wire, gzip), without the page’s own content: under 60 kB', async ({ page }, info) => {
+test('each route’s first load (HTML, CSS, JS on the wire, gzip), without the page’s own content: under 60 kB; its fonts apart, under 95 kB', async ({ page }, info) => {
   const rows = []
   for (const route of routes()) {
     const cdp = await page.context().newCDPSession(page)
@@ -45,17 +45,26 @@ test('each route’s first load (HTML, CSS, JS on the wire, gzip), without the p
     const bytes = new Map()
     /** the page's own content: its HTML document, its docs chunk and its images (docs/assets/, lazy) */
     const own = new Set()
-    cdp.on('Network.responseReceived', (e) => (e.type === 'Document' || e.type === 'Image' || CONTENT.has(e.response.url.split('/').pop())) && own.add(e.requestId))
+    /** the faces (qat/ui's woff2 subsets, D236): a gate of their own, as the code's is HTML, CSS and JS */
+    const fonts = new Set()
+    cdp.on('Network.responseReceived', (e) => {
+      if (e.type === 'Document' || e.type === 'Image' || CONTENT.has(e.response.url.split('/').pop())) own.add(e.requestId)
+      if (e.type === 'Font') fonts.add(e.requestId)
+    })
     cdp.on('Network.loadingFinished', (e) => bytes.set(e.requestId, e.encodedDataLength))
     await page.goto(route)
     await page.waitForLoadState('networkidle')
     const total = [...bytes.values()].reduce((a, b) => a + b, 0)
     const text = [...bytes].reduce((a, [id, b]) => a + (own.has(id) ? b : 0), 0)
-    rows.push([route, total - text, bytes.size, text])
+    const type = [...bytes].reduce((a, [id, b]) => a + (fonts.has(id) ? b : 0), 0)
+    rows.push([route, total - text - type, bytes.size, text, type])
     await cdp.detach()
   }
-  const line = rows.map(([r, b, n, t]) => `${r} ${kB(b)}+${kB(t)}/${n}`).join(', ')
-  console.log('first load per route (code + own content, gzip/requests): ' + line)
+  const line = rows.map(([r, b, n, t, f]) => `${r} ${kB(b)}+${kB(t)}+${kB(f)}/${n}`).join(', ')
+  console.log('first load per route (code + own content + fonts, gzip/requests): ' + line)
   info.annotations.push({ type: 'size', description: line })
   for (const [route, b] of rows) expect(b, route).toBeLessThan(60_000)
+  // (a gate of its own, set as measured — 68.9–93.0 kB when set, D236: Inter's Latin subset, Commit Mono
+  // 400 and 500, and the Azerbaijani and sign subsets where a page has those letters; cached across pages)
+  for (const [route, , , , f] of rows) expect(f, `${route} fonts`).toBeLessThan(95_000)
 })

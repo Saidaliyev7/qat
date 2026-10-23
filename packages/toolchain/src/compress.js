@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto'
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
 import { basename, dirname, extname, join, relative, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
+import { createRequire } from 'node:module'
 import { envBootHTML, envManifest, loadEnv } from './env.js'
 import { REACT_ISLAND, instrument, reactJSX } from './transform.js'
 import { addIntegrity, addNonce, auditOf, cspOf } from './secure.js'
@@ -73,7 +74,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   // (QX-I18N-MISSING-KEY and QX-I18N-BARE-TEXT: the catalogs' keys, qat/i18n)
   const i18n = (await import('./i18n.js')).i18nKeys(root)
   const { compile, compileRoutes, checkEnv, moduleGraph } = await import('@qat/compiler')
-  const { css: processCSS, finish: finish0, preprocessStyle: preprocess } = await import('./css.js')
+  const { css: processCSS, finish: finish0, preprocessStyle: preprocess, inlineImports, preloadsOf } = await import('./css.js')
   // (`at`: the stylesheet's directory in dist/, for its public/ URLs under a relative base)
   const finished = inc.memoCSS((/** @type {string} */ text) => finish0(text, root))
   const finishCSS = async (/** @type {string} */ text, at = 'assets/') => cssURLs(await finished(text), base, join(root, 'public'), at)
@@ -472,11 +473,24 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     const css = order.map((c) => cssOf(c)).filter((x) => x?.entry).map((x) => x.css).join('\n')
     page = page.replace(s.tag, `${css ? `<style>${await finishCSS(css, '')}</style>` : ''}${preload}<script type="module" src="${urlOf(base, 'assets/' + chunk.fileName)}"></script>`)
   }
+  /** a package's file a sheet or a preload names: emitted once, named by its content */
+  const emitAsset = (/** @type {string} */ f) => {
+    const bytes = readFileSync(f)
+    const out = `assets/${basename(f, extname(f))}-${hash8(bytes)}${extname(f)}`
+    writeFileSync(join(outDir, out), bytes)
+    files.keep(join(outDir, out))
+    return out
+  }
+  // (a preload of a package's file — a theme's font — points at the same hashed file its sheet does)
+  for (const [tag, spec] of preloadsOf(page)) page = page.replace(tag, tag.replace(spec, urlOf(base, emitAsset(createRequire(join(root, 'package.json')).resolve(spec)))))
   for (const st of styles) {
     if (/^\w+:/.test(st.href)) continue
     const file = join(root, st.href)
     if (!existsSync(file)) continue
-    const css = await finishCSS(await processCSS(readFileSync(file, 'utf8'), file, { root, build: true, plugins: user }))
+    // (its @imports inlined — a package's theme too, 9b B1 — and the files their url()s name emitted, hashed)
+    const { css: inlined, assets: urls } = inlineImports(readFileSync(file, 'utf8'), file, root)
+    let css = await finishCSS(await processCSS(inlined, file, { root, build: true, plugins: user }))
+    urls.forEach((f, i) => (css = css.replaceAll(`__QAT_ASSET_${i}__`, urlOf(base, emitAsset(f)))))
     const name = `assets/${basename(file, extname(file))}-${hash8(css)}.css`
     writeFileSync(join(outDir, name), css)
     page = page.replace(st.tag, st.tag.replace(st.href, urlOf(base, name)))

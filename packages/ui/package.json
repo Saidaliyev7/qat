@@ -6,9 +6,19 @@
   "license": "MIT",
   "private": true,
   "files": [
-    "components"
+    "components",
+    "theme"
   ],
   "devDependencies": {
-    "qat": "workspace:*"
+    "@fontsource-variable/inter": "5.3.0",
+    "@fontsource-variable/jetbrains-mono": "5.3.0",
+    "@fontsource/commit-mono": "5.3.0",
+    "qat": "workspace:*",
+    "subset-font": "2.9.0"
+  },
+  "exports": {
+    "./theme/tokens.css": "./theme/tokens.css",
+    "./theme/fonts.css": "./theme/fonts.css",
+    "./theme/*": "./theme/*"
   }
 }

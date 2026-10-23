@@ -127,12 +127,15 @@ for (const [path, edit] of [
     await cdp.send('Network.emulateNetworkConditions', FAST_4G)
     const bytes = {}
     const names = {}
-    cdp.on('Network.responseReceived', (e) => (names[e.requestId] = new URL(e.response.url).pathname))
+    /** the faces: their own gate (size.spec.js), as this one is the page's code */
+    const fonts = new Set()
+    cdp.on('Network.responseReceived', (e) => ((names[e.requestId] = new URL(e.response.url).pathname), e.type === 'Font' && fonts.add(e.requestId)))
     cdp.on('Network.loadingFinished', (e) => (bytes[e.requestId] = e.encodedDataLength))
     await page.goto(path)
     await ready(page)
     await page.waitForLoadState('networkidle')
-    const before = Object.values(bytes).reduce((a, b) => a + b, 0)
+    const before = Object.entries(bytes).reduce((a, [id, b]) => a + (fonts.has(id) ? 0 : b), 0)
+    const type = Object.entries(bytes).reduce((a, [id, b]) => a + (fonts.has(id) ? b : 0), 0)
     const files = Object.keys(bytes).length
     const t0 = Date.now()
     await page.locator('textarea').fill(edit)
@@ -140,7 +143,7 @@ for (const [path, edit] of [
     const wall = Date.now() - t0
     const m = await page.evaluate(() => globalThis.__playground)
     const engine = Object.entries(bytes).filter(([id]) => ENGINE.test(names[id] ?? '')).map(([id, b]) => `${names[id].replace(/^\/assets\//, '')} ${(b / 1e3).toFixed(0)} kB`)
-    const line = `${path}: ${(before / 1e3).toFixed(1)} kB in ${files} requests before the first edit (gzip, on the wire); then ${engine.join(', ')}; first compile ${m.firstCompile.toFixed(0)} ms after the first edit (engine loaded in ${m.loaded?.toFixed(0)} ms in the worker, the call ${m.ms.toFixed(1)} ms; ${wall} ms wall)`
+    const line = `${path}: ${(before / 1e3).toFixed(1)} kB in ${files} requests before the first edit (gzip, on the wire; fonts ${(type / 1e3).toFixed(1)} kB apart); then ${engine.join(', ')}; first compile ${m.firstCompile.toFixed(0)} ms after the first edit (engine loaded in ${m.loaded?.toFixed(0)} ms in the worker, the call ${m.ms.toFixed(1)} ms; ${wall} ms wall)`
     console.log(line)
     info.annotations.push({ type: 'measure', description: line })
     expect(before).toBeLessThan(60_000)

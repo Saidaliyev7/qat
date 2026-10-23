@@ -3421,3 +3421,80 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     module loading 44 %, file system 23 %, other Node 14 %, Qat 11 %, path resolution 5 %. The
     Windows tables, and the fix after them, wait for CI minutes.
   - **A1:** waits for the owner's "start the quiet window".
+- **D236 — 9b B1: the tokens, the type and the brand, from `design/`** (owner's 9b prompt, 2026-10-24).
+  - **A5 is done:** `design/` holds the Claude Design export's machine-readable files, byte for
+    byte (`ui-tokens.js`, `code.js`, `examples.js`, the v2 SVGs). The pages are read from the
+    project as each item is built, and `design/README.md` records each one's etag.
+  - **Tokens:** `packages/ui/theme/tokens.css` is generated (`packages/ui/scripts/tokens.mjs`)
+    from `design/ui-tokens.js` and `packages/ui/theme/foundations.js`:
+    - the type, space, radius, control, inset and motion scales of UI Kit, and the code palette of
+      Code;
+    - light on `:root`; dark on `[data-theme="dark"]`, and under `prefers-color-scheme: dark`
+      unless light was chosen.
+    A test fails on drift, on any design contrast pair under its threshold (text-3 at 3:1, the
+    rest 4.5:1) in either mode, and on any code colour under 4.5:1 on the code background.
+  - **A deviation from the design:** the light code palette's `load` (#B86A00) and `effect`
+    (#148A5C) read 4.12:1 and 4.36:1 on white. They are one step darker here, #8A4F00 and #0F6E49,
+    as UI Kit already darkened the same hues for warning and success.
+  - **Type:** self-hosted woff2 from fontsource (OFL-1.1), cut by harfbuzz (`subset-font`) to what
+    each face is for. Each face has a `unicode-range`, so a page downloads a subset only when it
+    shows one of its letters.
+    - **Inter Latin** 41.7 kB, and **Inter's Azerbaijani letters and ₼** 5.3 kB. Inter keeps its
+      optical-size axis (the display cut from 32 px), and its weight axis is cut to the scale's
+      400–600. The docs site's few 700s became 600.
+    - **Commit Mono** 400 and 500, about 20.8 kB each.
+    - **JetBrains Mono** 1.3 kB.
+  - **Who draws what:** the generator reads each subset's `cmap`, and fails when a face claims a
+    code point its file does not draw. That check corrected the plan:
+    - fontsource keeps `ı` with Latin, not latin-ext;
+    - Commit Mono draws the arrows and math signs, and Ğ ğ İ Ş ş;
+    - JetBrains Mono draws only Ə ə among the letters Commit Mono lacks;
+    - neither mono font has ₼, so in code it is Inter's: a Commit Mono face, one per weight,
+      pointing at Inter's Azerbaijani file, which is fetched once;
+    - fontsource's Inter has no arrows or math signs in any subset, so prose shows those in the
+      system face.
+  - **No layout shift from the swap:** each face has a metric-matched local fallback.
+    - `Inter fallback` is Arial, Helvetica or Liberation Sans with Inter's metrics (size-adjust
+      107.12 %, ascent 90.44 %, descent 22.52 %).
+    - `Commit Mono fallback` is Courier New, Liberation Mono or Cousine. They share Commit Mono's
+      0.6 em advance, so only ascent (90 %) and descent (20 %) are set.
+    - The docs preload Inter's Latin file.
+  - **A toolchain convention, no config:**
+    - A stylesheet's CSS import of a package (`@import '@qat/ui/theme/tokens.css'`) is inlined by
+      `qat compress`, with the files its `url()`s name emitted under content hashes. `qat dev`
+      serves it from `/@modules/`.
+    - An `index.html` `<link rel="preload" href="pkg/file">` that names a package's file resolves
+      the same way: to `/@modules/pkg/file` in dev, and in a build to the same hashed asset the
+      sheet points at.
+    - A nested import's placeholders survive the outer file's pass. A test found that bug.
+  - **The playground's live code surfaces turn off contextual alternates** (the editor, its
+    gutter, the output). Commit Mono's smart kerning re-shaped the whole 62 KB output on each
+    compile result, and key presses waited up to 74 ms against the 50 ms gate. Docs code blocks
+    keep the feature.
+  - **The docs' size gates:**
+    - The first-load gate stays at 60 kB for HTML, CSS and JS, as its title says (36.6–43.6 kB).
+    - **Fonts have their own gate: under 95 kB per route, set as measured (68.6–89.7 kB).** They
+      are cached across pages.
+    - The playground's weight before the first edit no longer counts fonts (50.4 and 51.5 kB).
+  - **Brand (`packages/brand`, private):**
+    - the design's SVGs, as they are;
+    - lockups with "qat" outlined from Inter SemiBold (opentype.js), and the dark app icon;
+    - the signal (`signal.css`, once, still under reduced motion);
+    - PNGs rendered by Chrome (favicons 16–512, the extension icon, a 1200×630 social card).
+    The VS Code extension uses the 256 px icon. `qat init` writes the favicon.
+  - **Third-party code installed** (pinned, `--ignore-scripts`, each over two weeks old):
+    - `@fontsource-variable/inter@5.3.0`, `@fontsource-variable/jetbrains-mono@5.3.0`,
+      `@fontsource/commit-mono@5.3.0`, `subset-font@2.9.0`, with `harfbuzzjs` overridden to
+      1.6.3 because its range resolved to a release under two weeks old;
+    - `opentype.js@2.0.0`, `@fontsource/inter@5.3.0`.
+    All are devDependencies. The packages ship only the generated files.
+  - **Font licenses:** all three faces are SIL OFL 1.1, with no Reserved Font Name, so the subsets
+    keep their names. `packages/ui/theme/FONTS-LICENSE.txt` carries each package's LICENSE, as
+    shipped, beside the files. The generator writes it, and the drift test checks it.
+  - **Measured (this machine, quiet):**
+    - Lighthouse on all 28 docs pages × light and dark: every one ≥ 95 in all four categories.
+      Performance is 98–99, accessibility (axe, contrast included) 100, CLS 0 on all 56.
+    - Docs e2e: 53 pass, with the new Azerbaijani-glyph test, which reads the faces Chrome drew
+      each letter with.
+    - Unit tests: 3130.
+    - Sizes: no frozen package grew.

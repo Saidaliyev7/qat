@@ -125,3 +125,43 @@ describe('dev and compress agree', () => {
     expect(shown.diagnostics[0].message).toMatch(/Undefined variable/)
   })
 })
+
+describe('a package’s theme: its CSS imported, its fonts emitted, a preload of one (9b B1)', () => {
+  const at = join(process.cwd(), 'packages/toolchain/test/.out/css-theme')
+  const font = Buffer.from('wOF2 not really a font')
+  let server: Awaited<ReturnType<typeof dev>>
+  beforeAll(async () => {
+    rmSync(at, { recursive: true, force: true })
+    write('package.json', JSON.stringify({ name: 'css-theme', private: true, type: 'module', dependencies: { qat: '*', 'theme-pkg': '*' } }), at)
+    write('node_modules/theme-pkg/package.json', JSON.stringify({ name: 'theme-pkg', version: '1.0.0', exports: { './theme.css': './theme.css', './*': './*' } }), at)
+    write('node_modules/theme-pkg/theme.css', "@import './fonts.css';\n:root { --accent: #36c; }\n", at)
+    write('node_modules/theme-pkg/fonts.css', "@font-face { font-family: 'T'; src: url(./f/t.woff2) format('woff2'); }\n", at)
+    mkdirSync(join(at, 'node_modules/theme-pkg/f'), { recursive: true })
+    writeFileSync(join(at, 'node_modules/theme-pkg/f/t.woff2'), font)
+    write('index.html', '<!doctype html><html><head><link rel="preload" href="theme-pkg/f/t.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/src/app.css"></head><body><script type="module" src="/src/main.js"></script></body></html>', at)
+    write('src/app.css', "@import 'theme-pkg/theme.css';\nbody { color: var(--accent); }\n", at)
+    write('src/main.js', 'document.body.append("x")\n', at)
+    server = await dev({ root: at, port: 0, log: null })
+  })
+  afterAll(() => server?.close())
+
+  it('qat dev: the import and the preload point at /@modules/, which serves the files', async () => {
+    expect(await (await fetch(server.url + '/src/app.css')).text()).toContain("@import '/@modules/theme-pkg/theme.css';")
+    expect(await (await fetch(server.url + '/')).text()).toContain('<link rel="preload" href="/@modules/theme-pkg/f/t.woff2"')
+    expect(Buffer.from(await (await fetch(server.url + '/@modules/theme-pkg/f/t.woff2')).arrayBuffer()).equals(font)).toBe(true)
+  })
+
+  it('qat compress: the imports inlined, the font emitted once by its content, the sheet and the preload naming it', async () => {
+    await compress({ root: at, log: null })
+    const fonts = readdirSync(join(at, 'dist/assets')).filter((f) => f.endsWith('.woff2'))
+    expect(fonts).toHaveLength(1)
+    expect(fonts[0]).toMatch(/^t-[\w-]{8}\.woff2$/)
+    expect(readFileSync(join(at, 'dist/assets', fonts[0])).equals(font)).toBe(true)
+    const sheet = readdirSync(join(at, 'dist/assets')).find((f) => /^app-.*\.css$/.test(f))!
+    const css = readFileSync(join(at, 'dist/assets', sheet), 'utf8')
+    expect(css).not.toContain('@import')
+    expect(css).toContain(`url(/assets/${fonts[0]})`)
+    expect(css).toContain('--accent')
+    expect(readFileSync(join(at, 'dist/index.html'), 'utf8')).toContain(`<link rel="preload" href="/assets/${fonts[0]}"`)
+  })
+})

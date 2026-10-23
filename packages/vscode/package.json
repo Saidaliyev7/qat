@@ -2,6 +2,7 @@
   "name": "qat-vscode",
   "displayName": "Qat",
   "description": "Qat (.qx) language support: TypeScript-backed completion, diagnostics, navigation and the compiler's fix-its.",
+  "icon": "images/icon.png",
   "version": "0.0.0",
   "private": true,
   "publisher": "qat",

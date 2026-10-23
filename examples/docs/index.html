@@ -5,11 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Qat — React, finished</title>
     <meta name="description" content="Qat: the JSX you know, without hooks, re-renders, dependency arrays or memo. A component runs once; updates go straight to the DOM." />
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0d1117" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#FBFBFA" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0E0E0F" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <!-- the theme a visitor chose, before the first paint (the store keeps it: qat:prefs) -->
     <script>try{var p=JSON.parse(localStorage.getItem('qat:prefs')||'null');if(p&&(p.theme==='light'||p.theme==='dark'))document.documentElement.dataset.theme=p.theme}catch(e){}</script>
+    <!-- the text face, asked for with the sheet: it is there when the page is first laid out (qat/ui's Latin subset) -->
+    <link rel="preload" href="@qat/ui/theme/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/src/site.css" />
   </head>
   <body>
