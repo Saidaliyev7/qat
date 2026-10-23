@@ -390,9 +390,10 @@ function badge(/** @type {any} */ v) {
   if (!document.body) return
   if (!prodBox) {
     prodBox = document.createElement('qat-dev-size')
-    // (not part of the page: hidden from assistive technology, never in the way of a click)
+    // (not part of the page: hidden from assistive technology, never in the way of a click; under the
+    // devtools drawer when it is open, whose Routes tab has the same numbers)
     prodBox.setAttribute('aria-hidden', 'true')
-    prodBox.attachShadow({ mode: 'open' }).innerHTML = '<style>:host{position:fixed;left:8px;bottom:8px;z-index:2147483646;pointer-events:none;font:11px/1.4 ui-monospace,monospace;background:rgba(30,30,30,.85);color:#ddd;padding:3px 7px;border-radius:4px}.over{color:#ff8a80}</style><span></span>'
+    prodBox.attachShadow({ mode: 'open' }).innerHTML = '<style>:host{position:fixed;left:8px;bottom:8px;z-index:2147483644;pointer-events:none;font:11px/1.4 ui-monospace,monospace;background:rgba(30,30,30,.85);color:#ddd;padding:3px 7px;border-radius:4px}.over{color:#ff8a80}</style><span></span>'
   }
   const span = prodBox.shadowRoot.querySelector('span')
   span.textContent = v.text

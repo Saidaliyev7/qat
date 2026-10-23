@@ -54,6 +54,17 @@ const json = (/** @type {any} */ v) => {
 }
 const kB = (/** @type {number | null | undefined} */ n) => (n == null ? '—' : (n / 1000).toFixed(1) + ' kB')
 const ms = (/** @type {number | null | undefined} */ n) => (n == null ? '—' : n < 1000 ? Math.round(n) + ' ms' : (n / 1000).toFixed(1) + ' s')
+/** a time of day, to the tenth of a second (an action log entry's `t`) */
+const clock = (/** @type {number} */ t) => {
+  const d = new Date(t)
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}.${Math.floor(d.getMilliseconds() / 100)}`
+}
+/** a graph id, its file dimmed: `src/stores/cart.js#` + `cart.items` (the text stays the whole id) */
+const gid = (/** @type {string | null | undefined} */ id) => {
+  if (!id) return ''
+  const i = id.indexOf('#')
+  return i < 0 ? id : h('span', { title: id }, h('span', { class: 'muted' }, id.slice(0, i + 1)), id.slice(i + 1))
+}
 const table = (/** @type {string[]} */ head, /** @type {any[][]} */ rows, /** @type {string} */ name) =>
   h('table', { 'data-table': name }, h('thead', null, h('tr', null, head.map((x) => h('th', null, x)))), h('tbody', null, rows.map((r) => h('tr', { 'data-row': String(r[0] instanceof Node ? r[0].textContent : r[0]) }, r.map((c) => h('td', null, c))))))
 const note = (/** @type {string} */ text) => h('p', { class: 'note' }, text)
@@ -64,37 +75,70 @@ const frameView = (/** @type {any} */ fr) => {
     'div',
     { 'data-frame': String(fr.i) },
     h('p', { class: 'note' }, e ? `after: ${e.from ?? 'a write'}${e.target ? ` on ${e.target}` : ''}${e.handler ? ` → ${e.handler}` : ''} wrote ${e.signal}` : 'the start: the state when the panel opened'),
-    fr.changes.length ? table(['changed', 'before', 'after'], fr.changes.map((/** @type {any} */ c) => [c.id, json(c.before), json(c.after)]), 'frame-changes') : fr.i ? note('no value differs from the frame before') : null,
+    fr.changes.length ? table(['changed', 'before', 'after'], fr.changes.map((/** @type {any} */ c) => [gid(c.id), json(c.before), json(c.after)]), 'frame-changes') : fr.i ? note('no value differs from the frame before') : null,
   )
 }
 
 export const STYLE = `
 .qd { all: initial; }
-.qd { display: flex; flex-direction: column; height: 100%; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; color: #ddd; background: #1b1b1f; color-scheme: dark; }
-.qd nav { display: flex; gap: 2px; border-bottom: 1px solid #333; padding: 0 6px; flex: none; align-items: center; }
-.qd nav button { all: unset; cursor: pointer; padding: 6px 10px; color: #aaa; border-bottom: 2px solid transparent; }
-.qd nav button[aria-selected=true] { color: #fff; border-color: #7aa2f7; }
-.qd nav .info { margin-left: auto; color: #777; }
-.qd main { overflow: auto; padding: 8px 12px; flex: 1; }
+.qd {
+  --bg: #15161c; --surface: #1c1e26; --raise: #232632; --line: #2a2d3a; --fg: #d8dbe3; --muted: #8a90a2; --dim: #5d6273;
+  --accent: #7aa2f7; --ok: #9ece6a; --warn: #e0af68; --bad: #f7768e; --link: #7dcfff; --mark: #33406b;
+  --ui: system-ui, -apple-system, "Segoe UI", sans-serif; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  display: flex; flex-direction: column; height: 100%; font: 12px/1.5 var(--mono); color: var(--fg); background: var(--bg); color-scheme: dark;
+}
+.qd nav { display: flex; gap: 2px; padding: 0 8px; flex: none; align-items: stretch; background: var(--surface); border-bottom: 1px solid var(--line); font-family: var(--ui); overflow-x: auto; }
+.qd nav button { all: unset; cursor: pointer; padding: 8px 11px; color: var(--muted); border-bottom: 2px solid transparent; font: 500 12px var(--ui); white-space: nowrap; }
+.qd nav button:hover { color: var(--fg); }
+.qd nav button[aria-selected=true] { color: var(--fg); border-color: var(--accent); }
+.qd nav button:focus-visible { outline: 1px solid var(--accent); outline-offset: -3px; }
+.qd nav .info { margin-left: auto; align-self: center; color: var(--dim); font: 11px var(--ui); white-space: nowrap; padding-left: 12px; }
+.qd main { overflow: auto; padding: 10px 14px 16px; flex: 1; }
 .qd table { border-collapse: collapse; width: 100%; margin: 4px 0 12px; }
-.qd th { text-align: left; color: #888; font-weight: normal; border-bottom: 1px solid #333; padding: 2px 6px; }
-.qd td { border-bottom: 1px solid #262626; padding: 2px 6px; vertical-align: top; word-break: break-word; }
-.qd h3 { font-size: 12px; color: #9ece6a; margin: 10px 0 4px; font-weight: 600; }
-.qd .note { color: #888; margin: 4px 0; }
-.qd .warn { color: #e0af68; }
-.qd .bad { color: #f7768e; }
-.qd .ok { color: #9ece6a; }
-.qd .changed { background: #3b4261; color: #fff; padding: 0 3px; border-radius: 2px; }
-.qd .tag { display: inline-block; padding: 0 4px; border-radius: 3px; background: #333; color: #ccc; margin-left: 4px; }
-.qd .tag.cold { background: #24435e; } .qd .tag.large { background: #5e3a24; }
-.qd .span { color: #7dcfff; }
-.qd button.act, .qd input, .qd textarea { font: inherit; background: #26262c; color: #ddd; border: 1px solid #444; border-radius: 3px; padding: 2px 6px; }
-.qd button.act { cursor: pointer; }
-.qd ul.tree { list-style: none; padding-left: 14px; margin: 2px 0; border-left: 1px solid #333; }
+.qd th { position: sticky; top: -10px; z-index: 1; background: var(--bg); text-align: left; color: var(--dim); font: 500 10.5px var(--ui); letter-spacing: .04em; text-transform: uppercase; border-bottom: 1px solid var(--line); padding: 4px 8px; }
+.qd td { border-bottom: 1px solid var(--line); padding: 3px 8px; vertical-align: top; word-break: break-word; }
+.qd tbody tr:hover td { background: var(--surface); }
+.qd h3 { font: 600 12px var(--ui); color: var(--fg); margin: 12px 0 6px; }
+.qd h3:first-child { margin-top: 2px; }
+.qd .note { color: var(--muted); margin: 4px 0; font-family: var(--ui); }
+.qd .muted { color: var(--dim); }
+.qd .pad { padding: 0 10px 6px; }
+.qd .warn { color: var(--warn); }
+.qd .bad { color: var(--bad); }
+.qd .ok { color: var(--ok); }
+.qd .changed { background: var(--mark); color: #fff; padding: 0 3px; border-radius: 2px; }
+.qd .tag { display: inline-block; padding: 0 5px; border-radius: 8px; background: var(--raise); color: var(--muted); margin-left: 6px; font: 10.5px/16px var(--ui); }
+.qd .tag.cold { color: #8fb8de; background: #1f3044; } .qd .tag.large { color: #e0b48a; background: #3d2b1c; }
+.qd .tag.loading { color: var(--warn); background: #3a3020; } .qd .tag.error { color: var(--bad); background: #3d2028; } .qd .tag.data { color: var(--ok); background: #25331e; }
+.qd .span { color: var(--link); }
+.qd button.act, .qd input, .qd textarea { font: inherit; background: var(--raise); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; padding: 3px 7px; }
+.qd button.act { cursor: pointer; font-family: var(--ui); } .qd button.act:hover { border-color: var(--accent); }
+.qd input:focus, .qd textarea:focus { outline: none; border-color: var(--accent); }
+.qd .tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 8px; font-family: var(--ui); color: var(--muted); }
+.qd .tools label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }
+.qd details.group { border: 1px solid var(--line); border-radius: 6px; margin: 0 0 8px; background: var(--surface); }
+.qd details.group > summary { cursor: pointer; list-style: none; padding: 6px 10px; display: flex; gap: 8px; align-items: baseline; font: 600 12px var(--ui); }
+.qd details.group > summary::-webkit-details-marker { display: none; }
+.qd details.group > summary::before { content: '▸'; color: var(--dim); width: 10px; }
+.qd details.group[open] > summary::before { content: '▾'; }
+.qd details.group > summary .count { color: var(--dim); font-weight: 400; }
+.qd details.group > summary .span { font: 11px var(--mono); margin-left: auto; }
+.qd details.group > table { margin: 0; } .qd details.group th { top: 0; background: var(--surface); }
+/* (the action log: a time of day fits its column) */
+.qd table[data-table=actions] { table-layout: fixed; }
+.qd table[data-table=actions] th:nth-child(1) { width: 92px; } .qd table[data-table=actions] th:nth-child(2) { width: 19%; }
+.qd table[data-table=actions] th:nth-child(3) { width: 27%; } .qd table[data-table=actions] th:nth-child(4) { width: 72px; }
+.qd table[data-table=actions] th:nth-child(5) { width: 14%; } .qd table[data-table=actions] td:first-child { white-space: nowrap; color: var(--muted); }
+/* (the signal tables of every group share their columns) */
+.qd table[data-table=signals] { table-layout: fixed; }
+.qd table[data-table=signals] th:nth-child(1) { width: 17%; } .qd table[data-table=signals] th:nth-child(2) { width: 9%; }
+.qd table[data-table=signals] th:nth-child(3) { width: 24%; } .qd table[data-table=signals] th:nth-child(4) { width: 9%; }
+.qd table[data-table=signals] th:nth-child(5) { width: 23%; } .qd table[data-table=signals] th:nth-child(6) { width: 18%; }
+.qd ul.tree { list-style: none; padding-left: 14px; margin: 2px 0; border-left: 1px solid var(--line); }
 .qd ul.tree > li { margin: 2px 0; }
-.qd .why { padding: 6px 8px; background: #2a2330; border-left: 3px solid #f7768e; margin: 6px 0; }
-.qd svg text { fill: #ccc; font: 11px ui-monospace, monospace; }
-.qd svg line { stroke: #555; }
+.qd .why { padding: 6px 8px; background: #2a2330; border-left: 3px solid var(--bad); margin: 6px 0; }
+.qd svg text { fill: var(--fg); font: 11px var(--mono); }
+.qd svg line { stroke: var(--dim); }
 `
 
 /**
@@ -173,24 +217,75 @@ export function mountPanel(host, bridge, { tab = 'explain', interval = 1000 } = 
     async signals() {
       const [raw, g] = await Promise.all([bridge.call('signals'), graph()])
       const list = joinSignals(g, raw)
-      const sg = signalGraph(list)
+      const q = String(keep.find ?? '').toLowerCase()
+      const shown = list.filter((/** @type {any} */ s) => (!keep.hideCold || !s.cold) && (!q || s.name.toLowerCase().includes(q)))
+      // (grouped: stores and module signals; each component instance; the load cache, one row per key)
+      /** @type {Map<string, { title: string, span?: string, rows: any[] }>} */ const groups = new Map()
+      const group = (/** @type {string} */ key, /** @type {string} */ title, /** @type {string} */ span = '') => {
+        let gr = groups.get(key)
+        if (!gr) groups.set(key, (gr = { title, span, rows: [] }))
+        return gr
+      }
+      /** @type {Map<string, any>} */ const loads = new Map()
+      for (const s of shown) {
+        const m = /^load (.*) \.(data|error|loading)$/.exec(s.name)
+        if (m) {
+          let l = loads.get(m[1])
+          if (!l) loads.set(m[1], (l = { key: m[1], subscribers: 0, cold: true }))
+          l[m[2]] = s
+          l.subscribers += s.subscribers
+          l.cold &&= s.cold
+        } else if (s.component) group(`${s.component.id}#${s.instance}`, `${s.component.component}${s.instance > 1 || list.some((/** @type {any} */ x) => x.component?.id === s.component.id && x.instance > 1) ? ' #' + s.instance : ''}`, `${s.component.file}:${s.component.line}`).rows.push(s)
+        else group('', 'Stores and module signals').rows.push(s)
+      }
+      const name = (/** @type {any} */ s) => {
+        const dot = s.name.lastIndexOf('.')
+        return h('span', null, dot > 0 ? h('span', { class: 'muted' }, s.name.slice(0, dot + 1)) : null, dot > 0 ? s.name.slice(dot + 1) : s.name, s.cold ? h('span', { class: 'tag cold', title: 'nothing reads it now' }, 'cold') : null, s.large ? h('span', { class: 'tag large', title: `${s.size} bytes as JSON` }, 'large') : null)
+      }
+      const readers = (/** @type {any} */ s) => s.readers.map((/** @type {any} */ r) => h('div', null, `${r.kind}${r.name ? ' ' + r.name : ''}${r.component ? ' · ' + r.component.component : ''}`))
+      const section = (/** @type {string} */ key, /** @type {any} */ title, /** @type {number} */ count, /** @type {string} */ span, /** @type {any} */ body) =>
+        h('details', { class: 'group', 'data-group': key, open: !(keep.closed ?? new Set()).has(key), ontoggle: (/** @type {any} */ e) => ((keep.closed ??= new Set()), e.target.open ? keep.closed.delete(key) : keep.closed.add(key)) }, h('summary', null, title, h('span', { class: 'count' }, String(count)), span ? h('span', { class: 'span' }, span) : null), body)
+      const cold = list.filter((/** @type {any} */ s) => s.cold).length
       return h(
         'div',
         null,
-        h('h3', null, `Signals (${list.length})`),
-        drawGraph(sg),
-        table(
-          ['signal', 'kind', 'value', 'subscribers', 'read by', 'source'],
-          list.map((/** @type {any} */ s) => [
-            h('span', null, s.name, s.cold ? h('span', { class: 'tag cold', title: 'nothing reads it now' }, 'cold') : null, s.large ? h('span', { class: 'tag large', title: `${s.size} bytes as JSON` }, 'large') : null),
-            s.kind,
-            json(s.value),
-            String(s.subscribers),
-            s.readers.map((/** @type {any} */ r) => h('div', null, `${r.kind}${r.name ? ' ' + r.name : ''}${r.component ? ' · ' + r.component.component : ''}`)),
-            h('span', { class: 'span' }, spanOf(g, s.id) ?? ''),
-          ]),
-          'signals',
+        h(
+          'div',
+          { class: 'tools' },
+          h('b', null, `Signals (${list.length})`),
+          h('input', { type: 'search', placeholder: 'filter by name', 'data-input': 'find', value: keep.find ?? '', oninput: (/** @type {any} */ e) => ((keep.find = e.target.value), render(true).then(() => {
+                    const i = /** @type {any} */ (root.querySelector('[data-input="find"]'))
+                    i?.focus(), i?.setSelectionRange(i.value.length, i.value.length)
+                  })) }),
+          h('label', null, h('input', { type: 'checkbox', 'data-input': 'hide-cold', checked: !!keep.hideCold, onchange: (/** @type {any} */ e) => ((keep.hideCold = e.target.checked), render(true)) }), `hide cold (${cold})`),
         ),
+        [...groups].map(([key, gr]) =>
+          section(
+            key || 'module',
+            gr.title,
+            gr.rows.length,
+            gr.span ?? '',
+            table(['signal', 'kind', 'value', 'subscribers', 'read by', 'source'], gr.rows.map((/** @type {any} */ s) => [name(s), s.kind, json(s.value), String(s.subscribers), readers(s), h('span', { class: 'span' }, spanOf(g, s.id) ?? '')]), 'signals'),
+          ),
+        ),
+        loads.size
+          ? section(
+              'loads',
+              'Loads',
+              loads.size,
+              '',
+              table(
+                ['key', 'state', 'value', 'subscribers'],
+                [...loads.values()].map((l) => {
+                  const st = l.loading?.value === true ? 'loading' : l.error && l.error.value != null ? 'error' : 'data'
+                  return [h('span', null, l.key, l.cold ? h('span', { class: 'tag cold', title: 'nothing reads it now' }, 'cold') : null), h('span', { class: `tag ${st}` }, st), json(st === 'error' ? l.error.value : l.data?.value), String(l.subscribers)]
+                }),
+                'signal-loads',
+              ),
+            )
+          : null,
+        shown.length ? null : note('No signal matches.'),
+        h('details', { class: 'group', 'data-group': 'graph' }, h('summary', null, 'Graph', h('span', { class: 'count' }, 'signals → derived → readers')), drawGraph(signalGraph(shown))),
       )
     },
 
@@ -263,9 +358,9 @@ export function mountPanel(host, bridge, { tab = 'explain', interval = 1000 } = 
         h('p', { class: 'note' }, `action log: ${s.source}${s.source === 'local' ? ' (component state writes and store actions; @qat/devtools replaces it when the app has it)' : ''}`),
         s.stores.map((/** @type {any} */ st) =>
           h(
-            'div',
-            { 'data-store': st.id },
-            h('h3', null, st.id),
+            'details',
+            { class: 'group', 'data-store': st.id, open: true },
+            h('summary', null, gid(st.id), h('span', { class: 'count' }, `${Object.keys(st.state).length} ${Object.keys(st.state).length === 1 ? 'field' : 'fields'}`)),
             table(
               ['field', 'value', 'edit'],
               [
@@ -274,7 +369,7 @@ export function mountPanel(host, bridge, { tab = 'explain', interval = 1000 } = 
               ],
               'store',
             ),
-            st.actions.length ? note('actions: ' + st.actions.join(', ')) : null,
+            st.actions.length ? h('p', { class: 'note pad' }, 'actions: ' + st.actions.join(', ')) : null,
           ),
         ),
         h('h3', null, 'Time travel'),
@@ -302,7 +397,7 @@ export function mountPanel(host, bridge, { tab = 'explain', interval = 1000 } = 
           : note('Every action from now on gets a snapshot; move back and forth over them here.'),
         h('label', { class: 'note' }, 'load snapshot ', h('input', { type: 'file', accept: '.json,application/json', 'data-input': 'snapshot', onchange: loadSnapshot })),
         h('h3', null, `Action log (${log.length})`),
-        table(['t', 'signal', 'handler', 'from', 'target', 'value'], log.slice(-50).reverse().map((/** @type {any} */ e) => [ms(e.t), e.signal, e.handler ?? '', e.from ?? '', e.target ?? '', json(e.value)]), 'actions'),
+        table(['t', 'signal', 'handler', 'from', 'target', 'value'], log.slice(-50).reverse().map((/** @type {any} */ e) => [clock(e.t), gid(e.signal), gid(e.handler), e.from ?? '', e.target ?? '', json(e.value)]), 'actions'),
       )
     },
 

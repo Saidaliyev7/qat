@@ -44,6 +44,34 @@ test('Signals: the live graph, subscriber counts, which effect reads each signal
   // a signal nothing reads now is marked cold
   const list = await call(page, 'signals')
   for (const s of list) expect(s.cold).toBe(s.subscribers === 0)
+  // grouped: each component instance, the stores, the loads one row per key
+  await expect(main.locator('details[data-group] > summary', { hasText: 'Detail' })).toHaveCount(1)
+  await expect(main.locator('details[data-group="module"] [data-table="signals"] tr', { hasText: 'cart.items' })).toHaveCount(1)
+  await expect(main.locator('[data-table="signal-loads"] tr[data-row=\'["reviews","1"]\']')).toHaveCount(1)
+  await expect(main.locator('[data-table="signals"] tr', { hasText: /^load / })).toHaveCount(0)
+  // the filter
+  await main.locator('[data-input="find"]').fill('qty')
+  await expect(main.locator('[data-table="signals"] tbody tr')).toHaveCount(1)
+})
+
+test('the drawer resizes: by its edge or its buttons, kept for the tab', async ({ page }) => {
+  await expect(panel(page)).toBeVisible()
+  const drawer = page.locator('qat-devtools .drawer')
+  const before = (await drawer.boundingBox()).height
+  await page.locator('qat-devtools [data-action="max"]').click()
+  const larger = (await drawer.boundingBox()).height
+  expect(larger).toBeGreaterThan(before)
+  // (dragged by its top edge)
+  const grip = await page.locator('qat-devtools .grip').boundingBox()
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + 2)
+  await page.mouse.down()
+  await page.mouse.move(grip.x + grip.width / 2, 500, { steps: 4 })
+  await page.mouse.up()
+  const dragged = (await drawer.boundingBox()).height
+  expect(Math.abs(dragged - (page.viewportSize().height - 500))).toBeLessThan(4)
+  await page.reload()
+  await expect(panel(page)).toBeVisible()
+  expect(Math.abs((await drawer.boundingBox()).height - dragged)).toBeLessThan(2)
 })
 
 test('Explain: element → bindings → signals → last writer → source span', async ({ page }) => {

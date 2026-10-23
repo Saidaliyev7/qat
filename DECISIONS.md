@@ -2921,3 +2921,24 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     changes.
   - **Tests:** an agent unit test for the frame's action and changes; the shop devtools e2e checks
     the step text, the changes table and the marked field for frames 2 and 0.
+- **D222 — The devtools panel, tidied** (owner, 2026-10-23: "the Signals part looks mixed up; the
+  drawer should resize; make the whole design neater").
+  - **Signals:**
+    - grouped in collapsible sections: stores and module signals; each component instance (`Detail
+      #1`, `Detail #2` when a kept page and the shown one both live), with its source line; the
+      load cache, one row per key (state loading / error / data, the value, subscribers);
+    - a name filter and "hide cold";
+    - the graph drawing is in a closed section;
+    - every group's table shares its columns.
+    - The agent gives each signal its `instance`, the ordinal among the component's live
+      instances.
+  - **The drawer resizes:** by a grip on its top edge, or by the − and + buttons beside the toggle.
+    The height is kept for the tab, restored in `connectedCallback` (a custom element's constructor
+    may not add attributes; restoring there kept the drawer from being created at all). The dev
+    client's route-size badge sits under the open drawer (its Routes tab has the same numbers).
+  - **Design:** tokens for colour and type (a UI face for tabs, headings and notes; monospace for
+    data), sticky table headers, row hover, pill tags (cold, large, load state). Graph ids show
+    their file dimmed, and the action log shows the time of day.
+  - **Tests:** the shop devtools e2e checks the groups, the one-row-per-key loads, the filter, and
+    the drawer resized by button and by drag, kept across a reload. 14 passed. Only
+    `@qat/devtools-panel` and the dev client changed; no size-limited package grew.

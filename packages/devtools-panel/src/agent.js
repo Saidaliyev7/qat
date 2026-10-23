@@ -645,6 +645,8 @@
           name: info.name,
           kind: info.kind,
           component: info.inst ? where(info.inst) : null,
+          // (its instance among the component's live ones, from 1: a kept page and the shown one)
+          instance: info.inst ? [...info.inst.rec.instances].indexOf(info.inst) + 1 : 0,
           value: summary(v),
           subscribers: obs.length,
           readers: obs.slice(0, 20).map((/** @type {any} */ o) => {
