@@ -272,7 +272,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   const globTypes = debounce(() => void writeGlobTypes(root).catch(() => {}), 50)
   tx.onGlobs = globTypes
   const watcher = watch(root, { recursive: true }, (event, name) => {
-    if (!name || /(^|[\\/])(node_modules|\.git|dist)([\\/]|$)/.test(name) || /routes\.d\.ts$|env\.d\.ts$|glob\.d\.ts$/.test(name)) return
+    if (!name || /(^|[\\/])(node_modules|\.git|\.qat|dist|test-results)([\\/]|$)/.test(name) || /routes\.d\.ts$|env\.d\.ts$|glob\.d\.ts$|policy\.d\.ts$|i18n\.d\.ts$/.test(name)) return
     if (event === 'rename')
       for (const [f, { result }] of tx.cache)
         if (result.globs?.length && f !== join(root, name) && matchesGlob(result.globs, f, root, join(root, name))) tx.invalidate(f), hot.change(f), globTypes()
