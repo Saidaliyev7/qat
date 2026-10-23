@@ -35,7 +35,7 @@ describe('.tsx: secondary entry points are reachable only through syntax', () =>
   }
   it('the corpus: a .tsx file imports exactly the entry points its syntax uses', () => {
     for (const [name, [, src]] of Object.entries(PAIRS)) {
-      const used = qatOnly(imports(compile(src, { filename: '/x/p.tsx', readFile: (p) => LIB[p.replace('/x/', '')] }).code))
+      const used = qatOnly(imports(compile(src, { filename: '/x/p.tsx', readFile: (p) => LIB[p.replaceAll('\\', '/').replace(/^([A-Za-z]:)?\/x\//, '')] }).code))
       const expected = new Set<string>()
       if (/state\((\{|\[|new Map|new Set)|state<[^>]*[A-Z\[{][^>]*>\(|raw\(/.test(src) && !/shallow/.test(src)) expected.add(ENTRY.deep)
       if (/new (Map|Set)/.test(src)) expected.add(ENTRY.collections)

@@ -101,7 +101,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   /** @type {Map<string, { key?: string, text: () => string, fresh: boolean }>} each module's program graph, as JSON, and whether this build made it (additions §6.3) */ const programs = new Map()
   /** @type {Map<string, { key?: string }>} the route tables (their graphs are among `programs`) */ const graphTables = new Map()
   /** @type {any} */ const errors = []
-  const fail = (/** @type {string} */ file, /** @type {any} */ ds) => errors.push(...ds.map((/** @type {any} */ d) => `${relative(root, file)}:${d.line}:${d.col} ${d.code} ${d.message}`))
+  const fail = (/** @type {string} */ file, /** @type {any} */ ds) => errors.push(...ds.map((/** @type {any} */ d) => `${relative(root, file).replaceAll('\\', '/')}:${d.line}:${d.col} ${d.code} ${d.message}`))
   // a route rendered on the server (Phase 7): the client build resumes it, and dist/server/ is built.
   // A federation remote with server entries resumes in its shells' pages: its route numbers carry its name.
   const remoteSSR = !!fed && !html && Object.values(fed.exposes).some((/** @type {any} */ e) => e && typeof e === 'object' && e.server)

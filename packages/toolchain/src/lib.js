@@ -332,7 +332,7 @@ export async function compressLib({ root = process.cwd(), out = 'dist', sourcema
       if (COMPONENT.test(file)) {
         // (its <style> registers itself: the consumer links no stylesheet)
         const r = compiled(file)
-        for (const d of r.diagnostics.filter((/** @type {any} */ d) => d.severity === 'error')) errors.push(`${relative(root, file)}:${d.line}:${d.col} ${d.code} ${d.message}`)
+        for (const d of r.diagnostics.filter((/** @type {any} */ d) => d.severity === 'error')) errors.push(`${relative(root, file).replaceAll('\\', '/')}:${d.line}:${d.col} ${d.code} ${d.message}`)
         return { code: r.code || 'export {}', moduleType: 'js' }
       }
       if (/\.m?ts$/.test(file)) return { code: readFileSync(file, 'utf8'), moduleType: 'ts' }

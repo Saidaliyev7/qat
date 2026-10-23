@@ -295,7 +295,7 @@ describe('compress: dist/graph.json and the route slices', () => {
     writeFileSync(f, text.replace("<h1>{t('checkout.heading')}</h1>", "<h1>{t('checkout.heading')}</h1>\n      <p class=\"hint\">{f.submitting}</p>"))
     try {
       qat(['compress', shop])
-      const snap = (d: string) => Object.fromEntries([join(d, 'graph.json'), join(d, 'graph/index.json'), ...sizes(d).map((s) => s.file), ...readdirSync(join(d, 'graph/chunks')).map((c) => join(d, 'graph/chunks', c))].map((p) => [p.slice(d.length), readFileSync(p, 'utf8')]))
+      const snap = (d: string) => Object.fromEntries([join(d, 'graph.json'), join(d, 'graph/index.json'), ...sizes(d).map((s) => s.file), ...readdirSync(join(d, 'graph/chunks')).map((c) => join(d, 'graph/chunks', c))].map((p) => [p.slice(d.length).replaceAll('\\', '/'), readFileSync(p, 'utf8')]))
       const incremental = snap(join(shop, 'dist'))
       expect(incremental['/graph.json']).toMatch(/Checkout\.<p>/)
       qat(['compress', shop, '--no-cache', '--out', 'dist-clean'])
@@ -413,7 +413,7 @@ describe('a store edit that keeps its interface: no cross-file join (Phase 8 clo
     const files: string[] = [join(d, 'graph.json')]
     const walk = (x: string) => readdirSync(x, { withFileTypes: true }).forEach((e) => (e.isDirectory() ? walk(join(x, e.name)) : files.push(join(x, e.name))))
     walk(join(d, 'graph'))
-    return Object.fromEntries(files.map((p) => [p.slice(d.length), readFileSync(p, 'utf8')]))
+    return Object.fromEntries(files.map((p) => [p.slice(d.length).replaceAll('\\', '/'), readFileSync(p, 'utf8')]))
   }
   const clean = async () => {
     rmSync(join(dir, 'dist-clean'), { recursive: true, force: true })

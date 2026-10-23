@@ -225,7 +225,7 @@ export function globPlugin(/** @type {{ root: string, onGlobs?: (file: string, g
           return { code: r.code, map: null }
         } catch (e) {
           const x = /** @type {any} */ (e)
-          throw new Error(`${relative(root, file)}:${x.line ?? 1}:${x.col ?? 1} QX-GLOB ${x.message}`)
+          throw new Error(`${relative(root, file).replaceAll('\\', '/')}:${x.line ?? 1}:${x.col ?? 1} QX-GLOB ${x.message}`)
         }
       },
     },

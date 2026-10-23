@@ -8,6 +8,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { transformSync } from 'esbuild'
@@ -18,7 +19,8 @@ const repo = join(import.meta.dirname, '../../..')
 const bin = join(import.meta.dirname, '../bin/qat.js')
 const corpus = join(import.meta.dirname, 'fixtures/openapi')
 const out = join(import.meta.dirname, '.out/api')
-const tsc = join(repo, 'node_modules/.bin/tsc')
+// (TypeScript's own bin through node: node_modules/.bin/tsc is a shell shim, not runnable on Windows)
+const tsc = createRequire(join(repo, 'package.json')).resolve('typescript/bin/tsc')
 const run = (args: string[], o: { cwd: string; env?: Record<string, string> }) => spawnSync(process.execPath, [bin, ...args], { cwd: o.cwd, encoding: 'utf8', env: { ...process.env, ...o.env } })
 /** the same, without blocking this process (its own HTTP server must answer the child) */
 const runAsync = (args: string[], o: { cwd: string; env?: Record<string, string> }) =>
@@ -96,7 +98,7 @@ export async function use(signal: AbortSignal) {
     )
     writeFileSync(join(dir, 'env.d.ts'), 'interface ImportMeta { readonly env?: { DEV?: boolean } }\n')
     writeFileSync(join(dir, 'tsconfig.json'), JSON.stringify({ compilerOptions: { strict: true, noEmit: true, target: 'es2022', module: 'esnext', moduleResolution: 'bundler', allowImportingTsExtensions: true, lib: ['es2023', 'dom', 'dom.iterable'], skipLibCheck: true, types: [] }, include: ['**/*.ts'] }))
-    const r = spawnSync(tsc, ['-p', join(dir, 'tsconfig.json')], { encoding: 'utf8' })
+    const r = spawnSync(process.execPath, [tsc, '-p', join(dir, 'tsconfig.json')], { encoding: 'utf8' })
     expect(r.stdout + r.stderr).toBe('')
     expect(r.status).toBe(0)
   }, 120_000)

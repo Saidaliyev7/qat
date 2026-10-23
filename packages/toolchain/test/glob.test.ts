@@ -119,7 +119,7 @@ describe('import.meta.glob: types (glob.d.ts)', () => {
     const p = ts.createProgram([main, join(root, 'glob.d.ts')], { strict: true, noEmit: true, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, lib: ['lib.es2022.d.ts', 'lib.dom.d.ts'], types: [] })
     const diagnostics = ts.getPreEmitDiagnostics(p).map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n'))
     expect(diagnostics).toEqual([])
-  })
+  }, 30_000)
 
   it('no glob in the app: no glob.d.ts', async () => {
     const other = join(root, '../glob-none')

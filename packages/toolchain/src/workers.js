@@ -88,7 +88,7 @@ export function workerPlugin({ root, outDir, build }) {
           const urls = await Promise.all(
             found.map(async ([, , , spec, opts]) => {
               const target = spec.startsWith('/') ? join(root, spec) : resolve(dirname(file), spec.split('?')[0])
-              if (!existsSync(target)) throw new Error(`${relative(root, file)}: new Worker(new URL('${spec}', import.meta.url)): ${relative(root, target)} does not exist`)
+              if (!existsSync(target)) throw new Error(`${relative(root, file).replaceAll('\\', '/')}: new Worker(new URL('${spec}', import.meta.url)): ${relative(root, target)} does not exist`)
               return (await one(target, isModuleWorker(opts) ? 'esm' : 'iife')).url
             }),
           )

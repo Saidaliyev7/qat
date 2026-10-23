@@ -12,7 +12,9 @@ const dir = process.cwd() + '/packages/compiler/test/.out/parity/'
 const slug = (s: string) => s.replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase()
 /** "after formatting": esbuild reprints both with the same layout and quotes */
 const format = (code: string) => transformSync(code, { format: 'esm', loader: 'js' }).code
-const readFile = (path: string) => LIB[path.slice(dir.length)]
+// (the compiler resolves with the platform's paths: on Windows `D:\\x\\a.css` for `/x/a.css`)
+const norm = (p: string) => p.replaceAll('\\', '/').replace(/^[A-Za-z]:/, '')
+const readFile = (path: string) => LIB[norm(path).slice(norm(dir).length)]
 
 const errors = (r: ReturnType<typeof compile>) => r.diagnostics.filter((d) => d.severity === 'error').map((d) => `${d.code} ${d.line}:${d.col} ${d.message}`)
 

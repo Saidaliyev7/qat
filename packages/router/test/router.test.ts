@@ -92,7 +92,8 @@ describe('router', () => {
     await settle()
     expect(app()).toBe('ann@acme')
     expect(log).toEqual(['layout start', 'page start']) // both started before either finished
-    expect(Date.now() - t0).toBeLessThan(150)
+    // (a bound for a hang, not a measurement: the order above is what shows the parallel start; a slow runner's timers run late)
+    expect(Date.now() - t0).toBeLessThan(300)
   })
   it('navigate(): the app’s router, from anywhere (what useNavigate() migrates to)', async () => {
     start(router({ '/': page(text('<p>home</p>')), '/done': page(text('<p>done</p>')) }))

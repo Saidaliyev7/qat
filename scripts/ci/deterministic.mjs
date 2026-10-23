@@ -51,7 +51,9 @@ function copyApp(/** @type {string} */ app, /** @type {string} */ to) {
  * @returns {{ problems: string[], files: number, dist: string, dirs: string[] }}
  */
 export function buildTwice(app, { keep = false } = {}) {
-  const base = mkdtempSync(join(tmpdir(), 'qat-det-'))
+  // (Windows: beside the app, on its drive — the temp directory is on C:, and a junction from there
+  // to the app's node_modules on another drive left the server build's packages unresolved)
+  const base = mkdtempSync(process.platform === 'win32' ? join(app, '..', '.qat-det-') : join(tmpdir(), 'qat-det-'))
   const dirs = [join(base, 'first'), join(base, 'second-copy', 'nested')]
   // (one snapshot of the app, copied twice: the app may change while the builds run)
   const source = join(base, 'source')

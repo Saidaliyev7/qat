@@ -74,8 +74,9 @@ describe.skipIf(!existsSync(file))('qat-migrate.js (the browser build)', () => {
     for (const f of files) {
       const source = readFileSync(f, 'utf8')
       for (const to of ['tsx', 'qx']) {
-        const a = browser.convert(source, { file: f, to })
-        const b = convert(source, { file: f, to })
+        // (the browser build's paths are POSIX, as a page's are; Node's take either)
+        const a = browser.convert(source, { file: f.replaceAll('\\', '/'), to })
+        const b = convert(source, { file: f.replaceAll('\\', '/'), to })
         expect(a).toEqual(b)
         if (a) converted++
       }

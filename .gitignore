@@ -64,3 +64,5 @@ examples/devtools-cases/src/routes.d.ts
 examples/workerd/.out
 examples/workerd/test-results
 examples/workerd/shell/src/routes.d.ts
+# scripts/ci/deterministic.mjs on Windows: its two builds, beside the app
+examples/.qat-det-*
