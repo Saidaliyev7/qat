@@ -1,0 +1,52 @@
+{
+  "mode": "island",
+  "requests": 200,
+  "loadavgBefore": [
+    4.18701171875,
+    2.78369140625,
+    2.54052734375
+  ],
+  "loadavgAfter": [
+    5.853515625,
+    3.15234375,
+    2.671875
+  ],
+  "p50": 13,
+  "p95": 20.1,
+  "max": 24.4,
+  "slowCount": 0,
+  "slowThresholdMs": 30,
+  "htmlBytes": 401123,
+  "selfPerSlowRequest": {},
+  "selfPerNormalRequest": {
+    "(anonymous) server/entry.mjs?island:306": 2.664,
+    "(garbage collector) :0": 2.35,
+    "page$1 server/entry.mjs?island:296": 0.898,
+    "serialize server/chunk-4NUU2K3Y-DzKCjboj.mjs:449": 0.855,
+    "cloneNode server/chunk-4NUU2K3Y-DzKCjboj.mjs:257": 0.668,
+    "escText server/chunk-4NUU2K3Y-DzKCjboj.mjs:440": 0.503,
+    "post node:inspector:118": 0.455,
+    "appHTML server/entry.mjs?island:291": 0.276,
+    "dispose server/chunk-4NUU2K3Y-DzKCjboj.mjs:655": 0.264,
+    "deep server/c0-Def6-Psh.mjs:64": 0.208,
+    "node server/c0-Def6-Psh.mjs:10": 0.203,
+    "match server/server-DLzKHQUP.mjs:69": 0.152,
+    "decode node:internal/encoding:440": 0.15,
+    "get server/c0-Def6-Psh.mjs:23": 0.14,
+    "readNode server/chunk-4NUU2K3Y-DzKCjboj.mjs:611": 0.131,
+    "escAttr server/chunk-4NUU2K3Y-DzKCjboj.mjs:441": 0.12,
+    "encode node:internal/encoding:351": 0.116,
+    "on server/dist-BcM0Oh-N.mjs:177": 0.104,
+    "add server/chunk-4NUU2K3Y-DzKCjboj.mjs:533": 0.096,
+    "fill server/chunk-4NUU2K3Y-DzKCjboj.mjs:879": 0.082,
+    "(anonymous) server/dist-BcM0Oh-N.mjs:110": 0.081,
+    "Owner server/chunk-4NUU2K3Y-DzKCjboj.mjs:540": 0.08,
+    "run server/chunk-4NUU2K3Y-DzKCjboj.mjs:628": 0.069,
+    "insertBefore server/chunk-4NUU2K3Y-DzKCjboj.mjs:223": 0.067,
+    "track server/c0-Def6-Psh.mjs:21": 0.059
+  },
+  "gcShare": {
+    "slow": 0,
+    "normal": 0.174
+  }
+}

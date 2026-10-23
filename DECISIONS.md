@@ -2960,3 +2960,30 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - an effect reads "effect", not "effect effect".
   - **Tests:** shop devtools e2e: the graph's section stays open across refreshes, a closed
     section stays closed, and a hovered box lights its paths. `@qat/devtools-panel` only.
+- **D224 — Phase 9a A1 and A2** (owner's Phase 9a prompt, 2026-10-23; Phase 9 is split into 9a
+  backend contracts, 9b events and `qat/ui`, 9c tests).
+  - **A1, the island tail: not reproduced, and no island cost to remove.**
+    - **The profile** (`benchmarks/scale/island-tail/profile.mjs`): an in-process CPU profile of
+      the `compress` build, `/p500`, 200 requests after 50 warm-ups, each request's start and end
+      recorded, slow (> 30 ms) against normal by self time and GC share. Load was 1.9–4.2, not the
+      < 1 asked for.
+    - **Results** (`results/phase-9a-a1-{server,island}.json`, profiles `.cpuprofile.gz`):
+
+      | mode | p50 | p95 | slow / 200 | GC share |
+      |---|---|---|---|---|
+      | server | 13.6 ms | 20.9 ms | 0 | 0.175 |
+      | island | 13.0 ms | 20.1 ms | 0 | 0.174 |
+
+    - **Gate met:** island p95 is 0.96 × server p95 (gate ≤ 1.3 ×); p50 is unchanged; the HTML is
+      byte-identical to server mode's (401,123 B). No code changed.
+    - **Why there is nothing to fix:** the island-specific work, `markRanges` and the purity walk,
+      costs 0.019 ms per request. On the scale app, island mode marks no component pure (every one
+      is interactive), so its HTML equals server mode's. D218's 44.7 ms p95 was a 20-sample p95, its
+      19th sample, taken while builds loaded the machine.
+    - **Open, for the record:** the scale app does not exercise pure islands. A fixture with
+      non-interactive components would measure island extraction itself; it is not a gate today.
+  - **A2, the graph store gate: not re-measured cleanly.** This machine's idle load is about 2 (the
+    editor, Spotlight), never < 1. A run at load 6–9 (`results/phase-9a-a2-graph.json`) gave
+    store +7.9 %, clean +5.0 %, and leaf +12.5 %, which is noise at that load. The store gate stays
+    5.3 %. The re-measure moves to the first quiet window of this phase, recorded in the report as
+    not measured cleanly.
