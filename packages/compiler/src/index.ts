@@ -20,6 +20,7 @@ import { analyze } from './scope'
 import { isTsx, lowerControlFlow, tsxTargets } from './tsx'
 import { checkStyles, indexCSS } from './styles'
 import { envDiagnostics } from './env'
+import { policyDiagnostics } from './policy'
 import { checkA11y } from './a11y'
 import { type BoundaryFacts, boundaryFacts, knownImport } from './boundary'
 import { defaultName } from './modes'
@@ -34,6 +35,7 @@ export { isTsx, TSX_TARGETS } from './tsx'
 export { compileRoutes, parseSize, type RouteInfo, type RoutesResult } from './routes'
 export { indexCSS, type CssIndex, type ProjectStyles } from './styles'
 export { checkEnv, envUses, type EnvNames } from './env'
+export { checkPolicy, nearest, policyUses } from './policy'
 export { BROWSER_GLOBALS, MODULE_EXTENSIONS, moduleCandidates, moduleEdges, moduleFacts, type BoundaryFacts, type DomUse, type GlobalState, type Interactive, type LoadPolicy, type ModuleEdge, type ServerPlace } from './boundary'
 export { SERVER_MODES, renderModeDiagnostics, routeTables, type RouteTable } from './modes'
 export { RENDER_MODES, routeMode, type RouteSite } from './routes'
@@ -157,6 +159,7 @@ function compileFile(source: string, options: CompileOptions): CompileResult {
   checkA11y(ctx)
   checkStyles(ctx, local && indexCSS(local.text), local?.at ?? (() => ({ start: 0, end: 0 })), options.styles)
   if (options.env) ctx.diagnostics.push(...envDiagnostics(program, source, file, options.env))
+  if (options.policy) ctx.diagnostics.push(...policyDiagnostics(program, source, file, options.policy))
   const boundary = options.boundary ? fileBoundary(ctx) : undefined
   // the whole file, not just the program's range (which starts at the first token)
   const body = printer.slice(0, source.length, program)

@@ -16,7 +16,8 @@
     "@qat/store": "workspace:*",
     "@qat/load": "workspace:*",
     "@qat/form": "workspace:*",
-    "@qat/head": "workspace:*"
+    "@qat/head": "workspace:*",
+    "@qat/policy": "workspace:*"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",

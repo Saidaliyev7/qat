@@ -99,6 +99,7 @@ export const DIAGNOSTICS: Record<string, [Severity, string]> = {
   'QX-A11Y-TABINDEX': ['warning', 'tabindex="{value}" changes the tab order away from the document order; use 0 (or -1)'],
   // env (Phase 4)
   'QX-ENV-UNKNOWN': ['error', '`import.meta.env.{name}` is not defined by any .env file'],
+  'QX-POLICY-UNKNOWN': ['error', "the permission '{name}' is not declared in policy.json{hint}"],
   'QX-ENV-PRIVATE': ['error', '`{name}` is not a PUBLIC_ variable: it cannot reach the browser (rename it PUBLIC_{name} to expose it)'],
   // the .tsx surface (additions §3)
   'QX-CONTROL-PROPS': ['error', '{message}'],

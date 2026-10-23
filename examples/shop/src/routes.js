@@ -1,8 +1,10 @@
 // The route table (main spec §7). Page and layout files are split points; `to` (typed links) and
 // routes.d.ts are generated from this table by @qat/compiler.
 import { guard, layout, notFound, page, redirect, router } from '@qat/router'
+import { can } from '@qat/policy'
 import { api } from './api.js'
 import { cart } from './stores/cart.js'
+import './session.js'
 
 export default router(
   {
@@ -31,7 +33,9 @@ export default router(
         },
       }),
       '/cart': page('./pages/cart.tsx'),
-      '/checkout': guard(() => cart.count() > 0, page('./pages/checkout.qx'), { redirect: '/cart' }),
+      '/checkout': guard(() => can('orders.place') && cart.count() > 0, page('./pages/checkout.qx'), { redirect: '/cart' }),
+      // (admins only: policy.json's roles)
+      '/reports': guard(() => can('reports.view'), page('./pages/reports.qx', { mode: 'client' }), { redirect: '/' }),
       // (it reads the order from sessionStorage: the browser's)
       '/done': page('./pages/done.qx', { mode: 'client' }),
       // (an offline form is the browser's: IndexedDB, the online event — this route stays client-rendered)

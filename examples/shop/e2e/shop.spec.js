@@ -193,6 +193,26 @@ test('form(api.orders.create): the contract’s rules, and a 422 from the backen
   await expect(page).toHaveURL(/\/done$/)
 })
 
+test('@qat/policy: can() follows the role — a guard and a block (policy.json’s three roles)', async ({ page }) => {
+  // customer (the default): no reports, no edit button
+  await page.goto('/reports')
+  await expect(page).toHaveURL(/\/$/)
+  await page.goto('/products/1')
+  await expect(page.locator('.detail h1')).toHaveText('Kettle')
+  await expect(page.locator('[data-action=edit]')).toHaveCount(0)
+  // staff: the edit button, still no reports
+  await page.evaluate(() => sessionStorage.setItem('role', 'staff'))
+  await page.reload()
+  await expect(page.locator('[data-action=edit]')).toBeVisible()
+  await page.goto('/reports')
+  await expect(page).toHaveURL(/\/$/)
+  // admin: everything
+  await page.evaluate(() => sessionStorage.setItem('role', 'admin'))
+  await page.goto('/reports')
+  await expect(page.locator('h1')).toHaveText('Sales reports')
+  await page.evaluate(() => sessionStorage.removeItem('role'))
+})
+
 test('<Head>: one title and one description per page, the deepest wins, restored on leave', async ({ page }) => {
   await page.goto('/products/1')
   await expect(page).toHaveTitle('Kettle · Qat Shop')

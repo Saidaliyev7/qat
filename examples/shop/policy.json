@@ -1,0 +1,14 @@
+{
+  "$comment": "The shop's permissions (@qat/policy): can() is typed against them (policy.d.ts) and checked at compile time; the roles are what `qat check --policy` reports reach for.",
+  "permissions": {
+    "orders.place": "Place an order",
+    "orders.cancel": "Cancel an order",
+    "products.edit": "Edit a product",
+    "reports.view": "See the sales reports"
+  },
+  "roles": {
+    "customer": ["orders.place"],
+    "staff": ["orders.place", "orders.cancel", "products.edit"],
+    "admin": ["*"]
+  }
+}

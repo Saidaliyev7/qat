@@ -44,7 +44,7 @@ export const graphPath = (root, file, path = nodePath) => {
 const CALLABLE = new Set(['load', 'form', 'action', 'event', 'handler', 'operation'])
 /** what a write set may hold: what can be assigned */
 const WRITABLE = new Set(['state', 'store', 'prop'])
-const ATTRS = ['domain', 'exported', 'tag', 'binds', 'path', 'scoped', 'remote', 'mode', 'budget', 'fields', 'contract']
+const ATTRS = ['domain', 'exported', 'tag', 'binds', 'path', 'scoped', 'remote', 'mode', 'budget', 'fields', 'contract', 'permissions']
 
 /** a content digest (not a security one: identity of a text across builds) */
 const digest = (/** @type {string} */ s) => createHash('md5').update(s).digest('base64url')

@@ -68,6 +68,8 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   // (the report to diff with: --compare, else the last build's, read before this build replaces it)
   const previous = previousReport(outDir, compare, inc.cache.dir)
   const env = loadEnv(root, mode, { command: 'build', base })
+  // (QX-POLICY-UNKNOWN on can(): the permissions policy.json declares, @qat/policy)
+  const policy = (await import('./policy.js')).loadPolicy(root)?.names
   const { compile, compileRoutes, checkEnv, moduleGraph } = await import('@qat/compiler')
   const { css: processCSS, finish: finish0, preprocessStyle: preprocess } = await import('./css.js')
   // (`at`: the stylesheet's directory in dist/, for its public/ URLs under a relative base)
@@ -144,13 +146,13 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
         // (compiled once: the core-trimming scan pass and the build share it; and kept across
         // builds: the incremental cache, keyed by the source)
         // (--report: a recording build — state, handlers and nodes named by graph id through @qat/devtools/hot, §6.3)
-        const options = { env: env.names, resume: resumable, program: true, ...(recording ? { record: relativeURL(root, file) } : {}) }
+        const options = { env: env.names, policy, resume: resumable, program: true, ...(recording ? { record: relativeURL(root, file) } : {}) }
         /** @type {import('@qat/compiler').CompileResult | undefined} */
         let r = compiled.get(file) ?? (src.text === null ? inc.bySource('qx', file, src.digest, options) : undefined)
         if (!r) {
           const source = text()
           const pre = await preprocessStyle(source, file)
-          r = /** @type {import('@qat/compiler').CompileResult} */ (inc.compile('qx', file, pre, options, () => compile(pre, { filename: file, scopeKey: relativeURL(root, file), env: env.names, extractCss: true, resume: resumable, program: true, record: options.record })))
+          r = /** @type {import('@qat/compiler').CompileResult} */ (inc.compile('qx', file, pre, options, () => compile(pre, { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, extractCss: true, resume: resumable, program: true, record: options.record })))
           // (a style with nothing to preprocess: the result depends on the source alone, and a later
           // build finds it by the source's digest)
           const key = inc.keyOf(r)

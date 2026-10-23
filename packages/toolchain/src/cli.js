@@ -51,6 +51,9 @@ const USAGE = `usage: qat <command>
           --json=0     the bare diagnostics array of 0.9.0-rc.1 and before (deprecated: accepted
                        through 0.9.x, removed in 0.10.0; see packages/toolchain/upgrade-ledger.json)
           --no-types   skip TypeScript (no typescript install needed)
+          --policy     the permissions audit instead (@qat/policy): per route and component, what
+                       is used; the declared permissions nothing uses; the routes open to anyone
+                       (Markdown; --json: the policy schema)
           --api-drift  the OpenAPI source against the generated client: QX-API-DRIFT per changed
                        operation, with the components that call it (the only check that fetches)
           --unused     dead code across the app instead: unreachable components, unread stores
@@ -150,7 +153,7 @@ const USAGE = `usage: qat <command>
  * (`check --json=0`: the v0 array, for one minor version).
  */
 const COMMANDS = {
-  check: { values: ['--header'], flags: ['--json', '--no-types', '--unused', '--api-drift'], inline: { '--json': ['0', '1'] } },
+  check: { values: ['--header'], flags: ['--json', '--no-types', '--unused', '--api-drift', '--policy'], inline: { '--json': ['0', '1'] } },
   api: { values: ['--out', '--header'], flags: ['--validate'] },
   dts: { values: ['--out'], flags: [] },
   lsp: { values: [], flags: ['--stdio', '--node-ipc', '--socket'] },
@@ -471,6 +474,22 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, 
   if (env) await (await import('./glob.js')).writeGlobTypes(dir)
   // (a page's mode as compress builds it: its literal `mode`, else QAT_MODE, else client)
   const mode = (await import('./server-build.js')).defaultMode()
+  // policy.json (@qat/policy): can() typed (policy.d.ts) and its names checked (QX-POLICY-UNKNOWN)
+  const { loadPolicy, writePolicyTypes } = await import('./policy.js')
+  const policy = loadPolicy(dir)
+  if (policy) writePolicyTypes(dir, policy)
+  // --policy: the audit instead — per route and component, the permissions used; the unused; the open routes
+  if (rest.includes('--policy')) {
+    if (!policy) {
+      console.error('qat check --policy: no policy.json (and no OpenAPI scopes from qat api)')
+      return 1
+    }
+    const { audit, formatAudit } = await import('./policy.js')
+    const g = await freshGraph(dir)
+    const a = audit({ nodes: g.nodes, edges: g.edges }, policy)
+    console.log(json ? JSON.stringify(stamp('policy', a), null, 2) : formatAudit(a))
+    return 0
+  }
   if (rest.includes('--no-types')) {
     /** @type {Record<string, any>} */
     const sources = {}
@@ -481,11 +500,11 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, 
     for (const f of plainModules(dir)) modules[relativeURL(dir, f)] = readFileSync(f, 'utf8')
     const html = join(dir, 'index.html')
     const entries = existsSync(html) ? [...readFileSync(html, 'utf8').matchAll(/<script\b[^>]*\bsrc=["']\/?([^"':]+)["']/g)].map((m) => m[1]) : []
-    diagnostics = check(sources, { lint: lintConfig(dir), modules, env: env?.names, entries, mode })
+    diagnostics = check(sources, { lint: lintConfig(dir), modules, env: env?.names, entries, mode, policy: policy?.names })
     count = Object.keys(sources).length
   } else {
     const { checkAll } = await import('@qat/language')
-    diagnostics = await checkAll(dir, { lint: lintConfig(dir), env: env?.names, mode })
+    diagnostics = await checkAll(dir, { lint: lintConfig(dir), env: env?.names, mode, policy: policy?.names })
     count = files(dir).length
   }
   // a federation shell: what its remotes expect from it

@@ -15,5 +15,5 @@
     "allowImportingTsExtensions": true,
     "types": []
   },
-  "include": ["src", "env.d.ts"]
+  "include": ["src", "env.d.ts", "policy.d.ts"]
 }

@@ -67,6 +67,8 @@ export interface CompileOptions {
   lint?: Record<string, 'off' | 'warn' | 'error'>
   /** the .env variables: enables QX-ENV-UNKNOWN and QX-ENV-PRIVATE */
   env?: import('./env').EnvNames
+  /** the permissions policy.json declares: enables QX-POLICY-UNKNOWN on `can('…')` (@qat/policy) */
+  policy?: readonly string[]
   /** production build: leave the scoped CSS to the bundler (`result.css`), no runtime registration */
   extractCss?: boolean
   /** dev server: emit hot-reload metadata (calls into /@qat/hmr.js) */

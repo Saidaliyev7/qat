@@ -1,11 +1,24 @@
 // Per-file transforms for `qat dev` (main spec §9): `.qx`/`.tsx`/`.jsx` through @qat/compiler,
 // `routes.js` through compileRoutes, `.ts` through esbuild (types stripped), CSS and assets imported
 // from JS as small modules. Results are cached by file and mtime.
+import { loadPolicy } from './policy.js'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFile, writeFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { servedPath } from './paths.js'
+
+/** the permissions of the app's policy.json (or `qat api`'s scopes), for QX-POLICY-UNKNOWN; undefined without one */
+const policyCache = new Map()
+function policyNames(/** @type {string} */ root) {
+  const file = join(root, 'policy.json')
+  const at = existsSync(file) ? statSync(file).mtimeMs : 0
+  const hit = policyCache.get(root)
+  if (hit && hit.at === at) return hit.names
+  const names = loadPolicy(root)?.names
+  policyCache.set(root, { at, names })
+  return names
+}
 
 /** import specifiers that are neither relative, absolute nor URLs */
 const BARE = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)(['"])((?![./]|[a-z]+:)[^'"\n]+)\2/g
@@ -143,7 +156,7 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
     if (REACT_ISLAND.test(file)) result = { code: await reactJSX(code, file, true) }
     else if (ext === '.qx' || ext === '.tsx' || ext === '.jsx' || /\.qx\.(ts|js)$/.test(file)) {
       code = await preprocess(code, file)
-      const options = { filename: file, dev: true, hmr, env: self.env.names, lint, program: true }
+      const options = { filename: file, dev: true, hmr, env: self.env.names, lint, program: true, policy: policyNames(root) }
       // compiled before (an earlier run), else in worker threads for a large project (compile-pool.js), else here
       const saved = disk?.get(code, options)
       const r = saved ?? (await pool?.compile(code, options)) ?? (await load()).compile(code, options)

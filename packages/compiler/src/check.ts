@@ -6,6 +6,7 @@
 import type { CompileOptions } from './context'
 import { type Diagnostic, diag } from './diagnostics'
 import { type EnvNames, checkEnv } from './env'
+import { checkPolicy } from './policy'
 import { type CompileResult, compile } from './index'
 import { moduleCandidates, moduleEdges } from './boundary'
 import { hasServerRoutes, isRoutesFile, renderModeDiagnostics, routeTables } from './modes'
@@ -29,6 +30,8 @@ export interface CheckOptions {
    * the browser loads (as `qat dev` and `qat compress` report them)
    */
   env?: EnvNames
+  /** the permissions policy.json declares: QX-POLICY-UNKNOWN in components and modules */
+  policy?: readonly string[]
   /** the app's entry modules (index.html's module scripts), as keys of `modules` */
   entries?: string[]
   /**
@@ -57,7 +60,7 @@ export function check(files: Record<string, string>, options: CheckOptions = {})
   const server = hasServerRoutes(tables, options.mode)
   const results = new Map<string, CompileResult>()
   for (const [file, src] of Object.entries(files))
-    results.set(file, compile(src, { filename: file, lint: options.lint, styles: options.styles, readFile: options.readFile, env: options.env, ...(server ? { boundary: true, graph: true } : {}) }))
+    results.set(file, compile(src, { filename: file, lint: options.lint, styles: options.styles, readFile: options.readFile, env: options.env, policy: options.policy, ...(server ? { boundary: true, graph: true } : {}) }))
   const out: Diagnostic[] = []
   for (const [file, r] of results) {
     out.push(...r.diagnostics)
@@ -85,6 +88,7 @@ export function check(files: Record<string, string>, options: CheckOptions = {})
   // env in the plain modules the browser loads: those the components, the route tables and the
   // entries import (a Node script next to the app may read what it likes)
   if (options.env) for (const file of browserModules(files, modules, results, options.entries ?? [])) out.push(...checkEnv(modules[file], file, options.env))
+  if (options.policy) for (const [file, src] of Object.entries(modules)) out.push(...checkPolicy(src, file, options.policy))
   if (tables.length) {
     const compiled = new Map([...results].map(([f, r]) => [f, { boundary: r.meta.boundary, graph: r.meta.graph, components: r.meta.components }]))
     out.push(...renderModeDiagnostics({ sources: { ...modules, ...files }, tables, mode: options.mode, compiled, lint: options.lint }))

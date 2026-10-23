@@ -28,7 +28,8 @@ import type { Ctx } from './context'
 import { classifier, lineIndex } from './graph'
 import { isPrimitiveType } from './macros'
 import { defaultName } from './modes'
-import type { RoutesResult } from './routes'
+import type { RoutesResult, RouteSite } from './routes'
+import { policyUses } from './policy'
 import { type Binding, type ScopeInfo, analyze } from './scope'
 
 export type NodeKind =
@@ -80,6 +81,8 @@ export interface FileNode {
   mode?: string
   /** form: the fields it binds; operation (`qat api`): its body's fields */
   fields?: string[]
+  /** component, route: the permissions it asks for (`can('…')`, @qat/policy) */
+  permissions?: string[]
   /** operation: each body field's type, whether required, its enum (QX-FORM-SCHEMA-DRIFT) */
   contract?: Record<string, { type: string; required: boolean; enum?: unknown[] }>
   /** route: `page(p, { budget })`, its initial JavaScript limit in bytes (gzip) */
@@ -627,6 +630,9 @@ export function programGraph(ctx: Ctx, dynamic: string[] = [], ids?: Map<number,
   for (const [fn, meta] of ctx.components) {
     const name = compName(fn)
     const node = g.add(name, 'component', fn, { in: '', ...(meta.exported ? { exported: meta.exported } : {}) })
+    // (the permissions it asks for, `can('orders.cancel')`: `qat check --policy`)
+    const perms = [...new Set(policyUses(ctx.program).filter((u) => u.node.start >= fn.start && u.node.end <= fn.end).map((u) => u.name))]
+    if (perms.length) node.permissions = perms
     compId.set(fn, node.id)
     const decl = parent(fn)
     const id = fn.id ?? (decl?.type === 'VariableDeclarator' ? decl.id : null)
@@ -888,8 +894,20 @@ export function routesGraph(source: string, r: Pick<RoutesResult, 'sites' | 'rem
     if (!x) refs.set(spec, (x = { spec, name: 'default' }))
     return x
   }
+  // (the permissions a route's guards and loads ask for, `guard(() => can('admin'), …)`)
+  const uses = policyUses(program)
+  const fnSpan = (x: RouteSite['runs'][number]) => {
+    if ('start' in x) return x
+    const d = (program.body as Node[]).map((st) => (st.type === 'ExportNamedDeclaration' ? st.declaration : st)).find((st) => st?.type === 'FunctionDeclaration' && st.id?.name === x.name)
+    return d ? { start: d.start, end: d.end } : null
+  }
   for (const s of r.sites) {
     const node = g.add(s.path, 'route', s.at ?? { start: 0, end: 0 }, { in: '', path: s.path, ...(s.mode ? { mode: s.mode } : {}), ...(s.budget !== undefined ? { budget: s.budget } : {}) })
+    if (uses.length) {
+      const spans = s.runs.map(fnSpan).filter((x) => !!x)
+      const perms = [...new Set(uses.filter((u) => spans.some((sp) => u.node.start >= sp.start && u.node.end <= sp.end)).map((u) => u.name))]
+      if (perms.length) node.permissions = perms
+    }
     const own = new Set<string>()
     // (what it renders: its layouts and page, the initial set's; its `catch:` pages render only
     // on an error, loaded then, as a lazy chunk is)

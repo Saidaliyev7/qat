@@ -73,6 +73,16 @@
       ]
     },
     {
+      "name": "@qat/policy",
+      "path": "packages/policy/dist/min/index.js",
+      "import": "*",
+      "limit": "300 B",
+      "gzip": true,
+      "ignore": [
+        "qat"
+      ]
+    },
+    {
       "name": "@qat/head",
       "path": "packages/head/dist/min/index.js",
       "import": "*",

@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qat.dev/schema/policy/v1.json",
+  "title": "qat check --policy --json (the permissions audit)",
+  "description": "The permissions audit of @qat/policy (Phase 9a B3): from the program graph, per route the permissions its guards and loads ask for (`required`; none: `open`, reachable without any) and what the components it renders ask for (`used`), the roles of policy.json that reach it; per component its `can()` permissions; the declared permissions nothing uses.",
+  "type": "object",
+  "required": ["$schema", "version", "source", "declared", "roles", "routes", "components", "unused", "open"],
+  "properties": {
+    "$schema": { "const": "https://qat.dev/schema/policy/v1.json" },
+    "version": { "const": 1 },
+    "source": { "type": "string", "description": "policy.json, or <qat.api.out>/permissions.json (OpenAPI scopes)" },
+    "declared": { "type": "array", "items": { "type": "string" } },
+    "roles": { "type": "object", "additionalProperties": { "type": "array", "items": { "type": "string" } } },
+    "routes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["route", "id", "required", "used", "open", "roles"],
+        "properties": {
+          "route": { "type": "string" },
+          "id": { "type": "string" },
+          "required": { "type": "array", "items": { "type": "string" } },
+          "used": { "type": "array", "items": { "type": "string" } },
+          "open": { "type": "boolean" },
+          "roles": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "components": {
+      "type": "array",
+      "items": { "type": "object", "required": ["id", "permissions"], "properties": { "id": { "type": "string" }, "permissions": { "type": "array", "items": { "type": "string" } } } }
+    },
+    "unused": { "type": "array", "items": { "type": "string" } },
+    "open": { "type": "array", "items": { "type": "string" } }
+  }
+}

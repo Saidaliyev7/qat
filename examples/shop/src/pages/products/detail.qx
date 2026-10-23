@@ -1,5 +1,6 @@
 // A product: data from the route load (with its category from the layout's), reviews from a keyed
 // load shared with the list's badges and updated optimistically, a quantity kept with `keep`.
+import { can } from '@qat/policy'
 import { Head } from '@qat/head'
 import { api } from '../../api.js'
 import { cart } from '../../stores/cart.js'
@@ -29,6 +30,7 @@ export default function Detail({ data }: { data: { product: Product; category?: 
       <p class="price">${p.price}</p>
       <label>Quantity <input class="qty" type="number" min="1" bind:value={qty} /></label>
       <button class="add" on:click={() => cart.add(p, qty)}>Add to cart</button>
+      {if (can('products.edit'))}<button class="btn" type="button" data-action="edit">Edit product</button>{/if}
       <Tabs bind:value={tab} label="Product">
         <Tabs.List>
           <Tabs.Tab id="about">About</Tabs.Tab>

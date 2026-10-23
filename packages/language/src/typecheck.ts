@@ -176,6 +176,8 @@ export async function checkAll(
     env?: EnvNames
     /** a page's mode when its `mode` is not a literal (`qat check` passes QAT_MODE): the render-mode checks */
     mode?: string | null
+    /** the permissions policy.json declares: QX-POLICY-UNKNOWN (@qat/policy) */
+    policy?: readonly string[]
   } = {},
 ): Promise<Diagnostic[]> {
   generateRoutes(root)
@@ -188,7 +190,7 @@ export async function checkAll(
   const styles = existsSync(join(root, 'index.html')) && !externalStylesheets(root).length ? await projectStyles(root, sources) : undefined
   // TypeScript 7 (native) when the project has it, else the API in worker threads; either starts while the compiler checks
   const typesPending = (typescriptMajor(root) ?? 0) >= 7 ? nativeTypeDiagnostics(project, root) : typeDiagnosticsParallel(project, root)
-  const own = compilerCheck(sources, { lint: options.lint, styles, modules, env: options.env, entries: htmlEntries(root), mode: options.mode, readFile: (p) => readFileSync(join(root, relative(process.cwd(), p)), 'utf8') }) // (check compiles with root-relative names)
+  const own = compilerCheck(sources, { lint: options.lint, styles, modules, env: options.env, policy: options.policy, entries: htmlEntries(root), mode: options.mode, readFile: (p) => readFileSync(join(root, relative(process.cwd(), p)), 'utf8') }) // (check compiles with root-relative names)
   const errorsAt = own.filter((d) => d.severity === 'error')
   // a TS error inside the span of a compiler error is the same problem seen twice
   const types = (await typesPending).filter((t) => !errorsAt.some((e) => e.file === t.file && t.start >= e.start && t.start <= e.end))

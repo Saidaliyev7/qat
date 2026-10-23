@@ -3093,3 +3093,32 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     guard. If an edge case lands that its emitter already handles (`$ref` across files,
     `patternProperties`, 3.1 `$dynamicRef`), the schema → type step can move to its AST and keep
     the Qat layer on top; recorded as the planned remedy.
+- **D227 — Phase 9a B3: `@qat/policy`, compile-time permissions.**
+  - **The runtime** (`packages/policy`, 164 B, limit 300 B). `providePolicy(resolver)` provides a
+    `(permission) => boolean`; `can(p)` asks the nearest one. Code outside the owner tree
+    (handlers, timers) asks the last one provided, and with none, nothing is allowed. A resolver
+    that reads signals makes `{if (can(…))}` and route guards reactive. Any auth backend fits:
+    a role table, a token's scopes, a server answer kept in a signal.
+  - **Declaring:** `policy.json` = `{ permissions: { name: description } | name[], roles?: {
+    role: name[] | ['*'] } }`. Without one, the OAuth scopes of the OpenAPI security schemes,
+    which `qat api` writes as `<out>/permissions.json`.
+  - **Typed and checked:**
+    - `qat check` and `qat dev` write `policy.d.ts` (`declare module '@qat/policy'`, one key per
+      permission), so `can()` takes only declared names;
+    - the compiler (`policy` option, from `qat check`, `qat dev` and `qat compress`) reports
+      `QX-POLICY-UNKNOWN` for a literal undeclared name, in components and in plain modules (the
+      route table's guards), with the nearest declared name as the fix (edit distance ≤ max(2,
+      len/3)).
+  - **`qat check --policy`** (Markdown; `--json` validates against the new `policy` schema v1).
+    It reads the program graph: components and routes carry `permissions` (graph v2, additive),
+    a route's being the `can()` calls in its guards and loads. It reports per route what it
+    requires and what its rendered components ask for, open or not, and which of policy.json's
+    roles reach it; per component its permissions; and the declared permissions nothing uses.
+  - **The shop** (three roles: customer, staff, admin):
+    - `policy.json`;
+    - `src/session.js`, a role signal with the resolver;
+    - the checkout guard asks `can('orders.place')`, a new admin-only `/reports`
+      (`can('reports.view')`), and an "Edit product" button under `{if (can('products.edit'))}`;
+    - the audit shows `/reports` reached by admin only and `orders.cancel` unused;
+    - e2e switches roles across the guard and the block. A test keeps `session.js`'s roles equal
+      to `policy.json`'s.
