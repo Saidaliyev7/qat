@@ -49,6 +49,18 @@ test('Signals: the live graph, subscriber counts, which effect reads each signal
   await expect(main.locator('details[data-group="module"] [data-table="signals"] tr', { hasText: 'cart.items' })).toHaveCount(1)
   await expect(main.locator('[data-table="signal-loads"] tr[data-row=\'["reviews","1"]\']')).toHaveCount(1)
   await expect(main.locator('[data-table="signals"] tr', { hasText: /^load / })).toHaveCount(0)
+  // the graph: opened, it stays open across the panel's refreshes; a hovered box lights its paths
+  await main.locator('details[data-group="graph"] > summary').click()
+  await page.waitForTimeout(2500)
+  await expect(main.locator('details[data-group="graph"]')).toHaveAttribute('open', '')
+  await main.locator('svg[data-graph] [data-node="src/pages/products/detail.qx#Detail.qty"]').hover()
+  await expect(main.locator('svg[data-graph]')).toHaveClass(/hot/)
+  await expect(main.locator('svg[data-graph] .edge.on').first()).toBeAttached()
+  // (a section closed stays closed)
+  await main.locator('details[data-group="module"] > summary').click()
+  await page.waitForTimeout(2500)
+  await expect(main.locator('details[data-group="module"]')).not.toHaveAttribute('open', '')
+  await main.locator('details[data-group="module"] > summary').click()
   // the filter
   await main.locator('[data-input="find"]').fill('qty')
   await expect(main.locator('[data-table="signals"] tbody tr')).toHaveCount(1)

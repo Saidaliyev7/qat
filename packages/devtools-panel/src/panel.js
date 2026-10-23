@@ -68,6 +68,17 @@ const gid = (/** @type {string | null | undefined} */ id) => {
 const table = (/** @type {string[]} */ head, /** @type {any[][]} */ rows, /** @type {string} */ name) =>
   h('table', { 'data-table': name }, h('thead', null, h('tr', null, head.map((x) => h('th', null, x)))), h('tbody', null, rows.map((r) => h('tr', { 'data-row': String(r[0] instanceof Node ? r[0].textContent : r[0]) }, r.map((c) => h('td', null, c))))))
 const note = (/** @type {string} */ text) => h('p', { class: 'note' }, text)
+/** what each section was left as (open or shut), by key: kept across the panel's refreshes */
+const sections = new Map()
+/**
+ * A collapsible section: open unless `shut` (or as it was left). The state is taken on the click,
+ * before the panel's next refresh rebuilds it (a `toggle` event comes a task later, too late).
+ */
+function group(/** @type {string} */ key, /** @type {HTMLElement} */ summary, /** @type {any} */ body, shut = false) {
+  const d = /** @type {HTMLDetailsElement} */ (h('details', { class: 'group', 'data-group': key, open: sections.has(key) ? sections.get(key) : !shut }, summary, body))
+  summary.addEventListener('click', () => sections.set(key, !d.open))
+  return d
+}
 /** a time-travel frame: the action that made it (the start: none) and each value it changed */
 const frameView = (/** @type {any} */ fr) => {
   const e = fr.entry
@@ -123,7 +134,7 @@ export const STYLE = `
 .qd details.group[open] > summary::before { content: '▾'; }
 .qd details.group > summary .count { color: var(--dim); font-weight: 400; }
 .qd details.group > summary .span { font: 11px var(--mono); margin-left: auto; }
-.qd details.group > table { margin: 0; } .qd details.group th { top: 0; background: var(--surface); }
+.qd details.group > table { margin: 0; } .qd details.group th { top: -10px; background: var(--surface); }
 /* (the action log: a time of day fits its column) */
 .qd table[data-table=actions] { table-layout: fixed; }
 .qd table[data-table=actions] th:nth-child(1) { width: 92px; } .qd table[data-table=actions] th:nth-child(2) { width: 19%; }
@@ -137,8 +148,23 @@ export const STYLE = `
 .qd ul.tree { list-style: none; padding-left: 14px; margin: 2px 0; border-left: 1px solid var(--line); }
 .qd ul.tree > li { margin: 2px 0; }
 .qd .why { padding: 6px 8px; background: #2a2330; border-left: 3px solid var(--bad); margin: 6px 0; }
-.qd svg text { fill: var(--fg); font: 11px var(--mono); }
-.qd svg line { stroke: var(--dim); }
+.qd .graph { padding: 4px 10px 10px; }
+.qd .legend { display: flex; flex-wrap: wrap; gap: 14px; font: 11px var(--ui); color: var(--muted); margin: 2px 0 6px; }
+.qd .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.qd svg.sg { width: 100%; height: auto; display: block; }
+.qd svg.sg text { fill: var(--fg); font: 11.5px var(--mono); }
+.qd svg.sg text.head { fill: var(--dim); font: 600 10.5px var(--ui); letter-spacing: .06em; }
+.qd svg.sg .node rect { fill: var(--raise); stroke: var(--line); }
+.qd svg.sg .node rect.bar { fill: var(--k); stroke: none; }
+.qd svg.sg .node .kind { fill: var(--k); }
+.qd svg.sg .node .badge { fill: var(--dim); font-size: 10.5px; }
+.qd svg.sg .node.cold text { fill: var(--muted); } .qd svg.sg .node.cold .badge { fill: #8fb8de; }
+.qd svg.sg .node { cursor: default; transition: opacity .12s; }
+.qd svg.sg .node:hover rect:not(.bar) { stroke: var(--k); }
+.qd svg.sg .edge { fill: none; stroke: #3a3f52; stroke-width: 1.3; transition: opacity .12s; }
+.qd svg.sg.hot .node:not(.on), .qd svg.sg.hot .edge:not(.on) { opacity: .18; }
+.qd svg.sg.hot .edge.on { stroke: var(--accent); stroke-width: 1.8; }
+.qd svg.sg.hot .node.on rect:not(.bar) { stroke: var(--k); }
 `
 
 /**
@@ -221,7 +247,7 @@ export function mountPanel(host, bridge, { tab = 'explain', interval = 1000 } = 
       const shown = list.filter((/** @type {any} */ s) => (!keep.hideCold || !s.cold) && (!q || s.name.toLowerCase().includes(q)))
       // (grouped: stores and module signals; each component instance; the load cache, one row per key)
       /** @type {Map<string, { title: string, span?: string, rows: any[] }>} */ const groups = new Map()
-      const group = (/** @type {string} */ key, /** @type {string} */ title, /** @type {string} */ span = '') => {
+      const byKey = (/** @type {string} */ key, /** @type {string} */ title, /** @type {string} */ span = '') => {
         let gr = groups.get(key)
         if (!gr) groups.set(key, (gr = { title, span, rows: [] }))
         return gr
@@ -235,16 +261,15 @@ export function mountPanel(host, bridge, { tab = 'explain', interval = 1000 } = 
           l[m[2]] = s
           l.subscribers += s.subscribers
           l.cold &&= s.cold
-        } else if (s.component) group(`${s.component.id}#${s.instance}`, `${s.component.component}${s.instance > 1 || list.some((/** @type {any} */ x) => x.component?.id === s.component.id && x.instance > 1) ? ' #' + s.instance : ''}`, `${s.component.file}:${s.component.line}`).rows.push(s)
-        else group('', 'Stores and module signals').rows.push(s)
+        } else if (s.component) byKey(`${s.component.id}#${s.instance}`, `${s.component.component}${s.instance > 1 || list.some((/** @type {any} */ x) => x.component?.id === s.component.id && x.instance > 1) ? ' #' + s.instance : ''}`, `${s.component.file}:${s.component.line}`).rows.push(s)
+        else byKey('', 'Stores and module signals').rows.push(s)
       }
       const name = (/** @type {any} */ s) => {
         const dot = s.name.lastIndexOf('.')
         return h('span', null, dot > 0 ? h('span', { class: 'muted' }, s.name.slice(0, dot + 1)) : null, dot > 0 ? s.name.slice(dot + 1) : s.name, s.cold ? h('span', { class: 'tag cold', title: 'nothing reads it now' }, 'cold') : null, s.large ? h('span', { class: 'tag large', title: `${s.size} bytes as JSON` }, 'large') : null)
       }
       const readers = (/** @type {any} */ s) => s.readers.map((/** @type {any} */ r) => h('div', null, `${r.kind}${r.name ? ' ' + r.name : ''}${r.component ? ' · ' + r.component.component : ''}`))
-      const section = (/** @type {string} */ key, /** @type {any} */ title, /** @type {number} */ count, /** @type {string} */ span, /** @type {any} */ body) =>
-        h('details', { class: 'group', 'data-group': key, open: !(keep.closed ?? new Set()).has(key), ontoggle: (/** @type {any} */ e) => ((keep.closed ??= new Set()), e.target.open ? keep.closed.delete(key) : keep.closed.add(key)) }, h('summary', null, title, h('span', { class: 'count' }, String(count)), span ? h('span', { class: 'span' }, span) : null), body)
+      const section = (/** @type {string} */ key, /** @type {any} */ title, /** @type {number | string} */ count, /** @type {string} */ span, /** @type {any} */ body, shut = false) => group(key, h('summary', null, title, h('span', { class: 'count' }, String(count)), span ? h('span', { class: 'span' }, span) : null), body, shut)
       const cold = list.filter((/** @type {any} */ s) => s.cold).length
       return h(
         'div',
@@ -285,7 +310,7 @@ export function mountPanel(host, bridge, { tab = 'explain', interval = 1000 } = 
             )
           : null,
         shown.length ? null : note('No signal matches.'),
-        h('details', { class: 'group', 'data-group': 'graph' }, h('summary', null, 'Graph', h('span', { class: 'count' }, 'signals → derived → readers')), drawGraph(signalGraph(shown))),
+        section('graph', 'Graph', 'state → derived → read by', '', drawGraph(signalGraph(shown), keep), true),
       )
     },
 
@@ -357,10 +382,12 @@ export function mountPanel(host, bridge, { tab = 'explain', interval = 1000 } = 
         null,
         h('p', { class: 'note' }, `action log: ${s.source}${s.source === 'local' ? ' (component state writes and store actions; @qat/devtools replaces it when the app has it)' : ''}`),
         s.stores.map((/** @type {any} */ st) =>
-          h(
-            'details',
-            { class: 'group', 'data-store': st.id, open: true },
+          group(
+            'store:' + st.id,
             h('summary', null, gid(st.id), h('span', { class: 'count' }, `${Object.keys(st.state).length} ${Object.keys(st.state).length === 1 ? 'field' : 'fields'}`)),
+            h(
+              'div',
+              { 'data-store': st.id },
             table(
               ['field', 'value', 'edit'],
               [
@@ -370,6 +397,7 @@ export function mountPanel(host, bridge, { tab = 'explain', interval = 1000 } = 
               'store',
             ),
             st.actions.length ? h('p', { class: 'note pad' }, 'actions: ' + st.actions.join(', ')) : null,
+            ),
           ),
         ),
         h('h3', null, 'Time travel'),
@@ -563,40 +591,115 @@ export function mountPanel(host, bridge, { tab = 'explain', interval = 1000 } = 
 }
 
 /** the Signals graph: three columns (sources, derived, readers), an edge from each signal to its readers */
-function drawGraph(/** @type {ReturnType<typeof signalGraph>} */ sg) {
+/** each kind's colour in the graph (and its legend) */
+const KINDS = /** @type {const} */ ([
+  ['state', '#7aa2f7'],
+  ['store state', '#bb9af7'],
+  ['derived', '#9ece6a'],
+  ['dom', '#e0af68'],
+  ['effect', '#7dcfff'],
+])
+const kindColor = (/** @type {string} */ k) => (/derived|computed/.test(k) ? '#9ece6a' : (KINDS.find(([n]) => n === k)?.[1] ?? '#8a90a2'))
+
+/**
+ * The signal graph: three columns (state → derived → read by), a box per node coloured by kind,
+ * a curve per edge. Each column is ordered by where its sources sit (fewer crossings); hovering a
+ * node lights what it reaches and what reaches it, and the light survives the panel's refresh.
+ * @param {ReturnType<typeof signalGraph>} sg @param {Record<string, any>} keep
+ */
+function drawGraph(sg, keep) {
   const NS = 'http://www.w3.org/2000/svg'
+  const el = (/** @type {string} */ tag, /** @type {Record<string, any>} */ a = {}, /** @type {any[]} */ ...kids) => {
+    const e = document.createElementNS(NS, tag)
+    for (const [k, v] of Object.entries(a)) e.setAttribute(k, String(v))
+    for (const c of kids) c != null && e.append(c)
+    return e
+  }
+  if (!sg.nodes.length) return note('No signal to draw.')
+  const COL = [
+    { x: 16, w: 290, title: 'STATE' },
+    { x: 386, w: 250, title: 'DERIVED' },
+    { x: 716, w: 268, title: 'READ BY' },
+  ]
+  const ROW = 34
+  const BOX = 26
+  const TOP = 34
+  /** @type {Map<string, string[]>} */ const into = new Map()
+  /** @type {Map<string, string[]>} */ const out = new Map()
+  for (const [a, b] of sg.edges) out.set(a, [...(out.get(a) ?? []), b]), into.set(b, [...(into.get(b) ?? []), a])
+  // (each column in turn: the first by name, the next by the mean row of their sources)
+  /** @type {Map<string, number>} */ const row = new Map()
   const cols = [0, 1, 2].map((c) => sg.nodes.filter((n) => n.column === c))
-  const rowH = 18
-  const height = Math.max(40, Math.max(...cols.map((c) => c.length)) * rowH + 10)
-  const width = 900
-  const x = [10, 330, 620]
-  /** @type {Map<string, [number, number]>} */ const at = new Map()
-  cols.forEach((c, ci) => c.forEach((n, i) => at.set(n.id, [x[ci], 14 + i * rowH])))
-  const svg = document.createElementNS(NS, 'svg')
-  svg.setAttribute('viewBox', `0 0 ${width} ${height}`)
-  svg.setAttribute('width', '100%')
-  svg.setAttribute('height', String(Math.min(height, 360)))
-  svg.setAttribute('data-graph', '')
-  svg.setAttribute('preserveAspectRatio', 'xMinYMin meet')
+  cols[0].sort((a, b) => a.label.localeCompare(b.label)).forEach((n, i) => row.set(n.id, i))
+  for (const c of [1, 2]) {
+    const mean = (/** @type {any} */ n) => {
+      const r = (into.get(n.id) ?? []).map((s) => row.get(s)).filter((x) => x != null)
+      return r.length ? r.reduce((a, b) => a + b, 0) / r.length : 1e9
+    }
+    cols[c].sort((a, b) => mean(a) - mean(b) || a.label.localeCompare(b.label)).forEach((n, i) => row.set(n.id, i))
+  }
+  const rows = Math.max(...cols.map((c) => c.length), 1)
+  const H = TOP + rows * ROW + 8
+  const W = 1000
+  const y = (/** @type {string} */ id) => TOP + (row.get(id) ?? 0) * ROW
+  const colOf = new Map(sg.nodes.map((n) => [n.id, n.column]))
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, 'data-graph': '', class: 'sg', role: 'img', 'aria-label': 'Signal graph' })
+  for (const [i, c] of COL.entries()) svg.append(el('text', { x: c.x, y: 18, class: 'head' }, `${c.title} · ${cols[i].length}`))
+  // edges under the nodes
+  const edges = el('g')
   for (const [a, b] of sg.edges) {
-    const p = at.get(a)
-    const q = at.get(b)
-    if (!p || !q) continue
-    const l = document.createElementNS(NS, 'line')
-    l.setAttribute('x1', String(p[0] + 270))
-    l.setAttribute('y1', String(p[1] - 4))
-    l.setAttribute('x2', String(q[0] - 4))
-    l.setAttribute('y2', String(q[1] - 4))
-    svg.append(l)
+    if (!row.has(a) || !row.has(b)) continue
+    const x1 = COL[colOf.get(a) ?? 0].x + COL[colOf.get(a) ?? 0].w
+    const x2 = COL[colOf.get(b) ?? 0].x
+    const y1 = y(a) + BOX / 2
+    const y2 = y(b) + BOX / 2
+    const dx = Math.max(30, (x2 - x1) / 2)
+    edges.append(el('path', { class: 'edge', 'data-a': a, 'data-b': b, d: `M${x1},${y1} C${x1 + dx},${y1} ${x2 - dx},${y2} ${x2},${y2}` }))
+  }
+  svg.append(edges)
+  const fit = (/** @type {string} */ t, /** @type {number} */ px) => {
+    const n = Math.floor(px / 6.7)
+    return t.length > n ? t.slice(0, n - 1) + '…' : t
   }
   for (const n of sg.nodes) {
-    const p = at.get(n.id)
-    if (!p) continue
-    const t = document.createElementNS(NS, 'text')
-    t.setAttribute('x', String(p[0]))
-    t.setAttribute('y', String(p[1]))
-    t.textContent = `${n.label.length > 38 ? n.label.slice(0, 37) + '…' : n.label}${n.subscribers != null ? ` (${n.subscribers})` : ''}${n.cold ? ' cold' : ''}${n.large ? ' large' : ''}`
-    svg.append(t)
+    const c = COL[n.column]
+    const color = kindColor(n.kind)
+    const label = n.column === 2 ? `${n.name || n.kind}` : n.label
+    const badge = n.cold ? 'cold' : n.subscribers != null ? String(n.subscribers) : n.sub ?? ''
+    const g = el(
+      'g',
+      { class: 'node' + (n.cold ? ' cold' : ''), 'data-node': n.id, transform: `translate(${c.x},${y(n.id)})`, style: `--k:${color}` },
+      el('title', {}, `${n.label}\n${n.kind}${n.subscribers != null ? ` · ${n.subscribers} subscribers` : ''}${n.cold ? ' · cold: nothing reads it' : ''}`),
+      el('rect', { width: c.w, height: BOX, rx: 5 }),
+      el('rect', { class: 'bar', width: 3, height: BOX, rx: 1.5 }),
+      ...(() => {
+        // (a reader: its kind coloured, then what it is — an effect has nothing more to say)
+        if (n.column !== 2 || n.kind === 'derived') return [el('text', { x: 11, y: 17 }, fit(label, c.w - 22 - badge.length * 6.7))]
+        const rest = label.replace(/^(dom|effect) ?/, '')
+        return [el('text', { x: 11, y: 17 }, el('tspan', { class: 'kind' }, n.kind), rest ? ' ' + fit(rest, c.w - 30 - (n.kind.length + 1) * 6.7 - badge.length * 6.7) : null)]
+      })(),
+      el('text', { x: c.w - 8, y: 17, class: 'badge', 'text-anchor': 'end' }, fit(badge, 60)),
+    )
+    svg.append(g)
   }
-  return svg
+  // (hover: what the node reaches and what reaches it)
+  const light = (/** @type {string | undefined} */ id) => {
+    svg.classList.toggle('hot', !!id)
+    if (!id) return
+    /** @type {Set<string>} */ const on = new Set([id])
+    for (const m of [out, into]) {
+      /** @type {string[]} */ const stack = [id]
+      while (stack.length) for (const x of m.get(/** @type {string} */ (stack.pop())) ?? []) if (!on.has(x)) on.add(x), stack.push(x)
+    }
+    for (const g of svg.querySelectorAll('.node')) g.classList.toggle('on', on.has(/** @type {string} */ (g.getAttribute('data-node'))))
+    for (const p of svg.querySelectorAll('.edge')) p.classList.toggle('on', on.has(/** @type {string} */ (p.getAttribute('data-a'))) && on.has(/** @type {string} */ (p.getAttribute('data-b'))))
+  }
+  for (const g of svg.querySelectorAll('.node')) {
+    const id = /** @type {string} */ (g.getAttribute('data-node'))
+    g.addEventListener('mouseenter', () => light((keep.hover = id)))
+    g.addEventListener('mouseleave', () => light((keep.hover = undefined)))
+  }
+  if (keep.hover && row.has(keep.hover)) light(keep.hover)
+  const legend = h('div', { class: 'legend' }, KINDS.map(([k, c]) => h('span', null, h('i', { style: `background:${c}` }), k)), h('span', { class: 'muted' }, 'number: subscribers · hover a box to trace it'))
+  return h('div', { class: 'graph' }, legend, svg)
 }

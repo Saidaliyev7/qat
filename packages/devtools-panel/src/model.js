@@ -198,7 +198,7 @@ export function failingConstraint(/** @type {any} */ tree) {
  */
 export function signalGraph(signals) {
   const derivedKinds = new Set(['derived', 'store derived', 'computed'])
-  /** @type {{ id: string, label: string, column: number, kind: string, cold?: boolean, large?: boolean, subscribers?: number }[]} */ const nodes = []
+  /** @type {{ id: string, label: string, column: number, kind: string, cold?: boolean, large?: boolean, subscribers?: number, name?: string, sub?: string }[]} */ const nodes = []
   /** @type {[string, string][]} */ const edges = []
   const readers = new Map()
   for (const s of signals) nodes.push({ id: s.id, label: s.name, column: derivedKinds.has(s.kind) ? 1 : 0, kind: s.kind, cold: s.cold, large: s.large, subscribers: s.subscribers })
@@ -207,7 +207,7 @@ export function signalGraph(signals) {
       if (r.kind === 'derived') edges.push([s.id, r.id])
       else {
         const key = `${r.kind}:${r.name}:${r.component?.id ?? ''}`
-        if (!readers.has(key)) readers.set(key, { id: key, label: `${r.component ? r.component.component + ' ' : ''}${r.name}`, column: 2, kind: r.kind })
+        if (!readers.has(key)) readers.set(key, { id: key, label: `${r.component ? r.component.component + ' ' : ''}${r.name}`, column: 2, kind: r.kind, name: r.name, sub: r.component?.component ?? '' })
         edges.push([s.id, key])
       }
     }

@@ -2942,3 +2942,21 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **Tests:** the shop devtools e2e checks the groups, the one-row-per-key loads, the filter, and
     the drawer resized by button and by drag, kept across a reload. 14 passed. Only
     `@qat/devtools-panel` and the dev client changed; no size-limited package grew.
+- **D223 — The signal graph, drawn properly; sections keep their state** (owner, 2026-10-23: "the
+  graph of signals, derived and state looks bad"; "a section does not open when clicked").
+  - **The accordion bug:** the panel refreshes every second and rebuilds its sections. The graph's
+    section was always rebuilt closed. The others took their state from a `toggle` event, which
+    comes a task later, after a refresh could already have rebuilt them. A section's state is now
+    taken on the click itself and kept by key across refreshes, for the Signals sections and the
+    stores alike.
+  - **The graph:**
+    - three columns with headings and counts: state, derived, read by;
+    - a box per node with a stripe in its kind's colour, and a legend;
+    - the subscriber count on the right, or `cold`, or a reader's component;
+    - labels fitted to the box; a curve per edge;
+    - each column ordered by the mean row of its sources, so fewer lines cross;
+    - hovering a box lights everything it reaches and everything that reaches it, and dims the
+      rest; the highlight survives the refresh;
+    - an effect reads "effect", not "effect effect".
+  - **Tests:** shop devtools e2e: the graph's section stays open across refreshes, a closed
+    section stays closed, and a hovered box lights its paths. `@qat/devtools-panel` only.
