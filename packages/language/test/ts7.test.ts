@@ -10,8 +10,9 @@ import { ERRORS, PASSES } from './cases'
 
 const here = process.cwd() + '/packages/language/test/'
 const ts7 = realpathSync(process.cwd() + '/packages/language/node_modules/typescript-7')
+const ts6 = realpathSync(process.cwd() + '/packages/language/node_modules/typescript-6')
 
-/** a copy of the corpus; with `native`, its own node_modules/typescript is TypeScript 7 */
+/** a copy of the corpus with its own node_modules/typescript: TypeScript 7 with `native`, else 6 (whatever the workspace's is: CI's TS 7 job switches it) */
 function corpus(dir: string, native: boolean) {
   rmSync(dir, { recursive: true, force: true })
   mkdirSync(dir, { recursive: true })
@@ -19,11 +20,9 @@ function corpus(dir: string, native: boolean) {
   const slug = (s: string) => s.replace(/[^a-z0-9]+/gi, '-').toLowerCase()
   for (const [name, src] of Object.entries(ERRORS)) writeFileSync(dir + 'e-' + slug(name) + '.qx', src.replace('@@', ''))
   for (const [name, src] of Object.entries(PASSES)) writeFileSync(dir + 'p-' + slug(name) + '.qx', src)
-  if (native) {
-    mkdirSync(dir + 'node_modules', { recursive: true })
-    symlinkSync(ts7, dir + 'node_modules/typescript', 'junction')
-    writeFileSync(dir + 'package.json', '{ "name": "corpus7", "private": true }\n')
-  }
+  mkdirSync(dir + 'node_modules', { recursive: true })
+  symlinkSync(native ? ts7 : ts6, dir + 'node_modules/typescript', 'junction')
+  writeFileSync(dir + 'package.json', `{ "name": "corpus${native ? 7 : 6}", "private": true }\n`)
 }
 
 const key = (d: { file: string; line: number; col: number; code: string }) => `${d.file}:${d.line}:${d.col} ${d.code}`

@@ -3257,3 +3257,49 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     @qat/form's bytes are unchanged (the frozen check passes).
   - The shop gets `zod` (4.6.6, already pinned for @qat/form) and the three report packages as
     devDependencies, so its copy resolves the page's examples. Its app does not import them.
+- **D232 — CI: perf gates, TS 6 = TS 7, no empty build** (owner, 2026-10-23).
+  - **Performance gates in CI** (`scripts/ci/perf.mjs`):
+    - In CI a gate takes 9 samples and their median, and its limit comes from `ci.budgets.json`,
+      per runner OS: the runner's median of 9, × 1.5.
+    - The limits are measured once by `.github/workflows/calibrate.yml` (workflow_dispatch, on
+      ubuntu and Windows; `QAT_CALIBRATE` records the medians instead of gating), and
+      `scripts/ci/calibrated.mjs` prints the entries to commit.
+    - Outside CI, a gate keeps its own sample count and its local limit.
+    - The gates CI runs: prioritized resume (examples/ssr: the large page's time to the search
+      box; locally < small + 25 ms), `compress` of 10k lines (now a full build each sample,
+      `cache: false`; locally < 5 s), and dev's HMR server time for a component edit (locally
+      < 50 ms).
+    - Not gates: bounds that check something functional ("the shell waits 1 s, the remote takes
+      3 s" < 2.5 s) and hang bounds (the router's 300 ms); measurements CI does not run (the
+      shop's and federation's HMR, the playground).
+  - **TS 6 and TS 7 jobs run the same steps.** The one difference: the TS 7 job runs
+    `scripts/ci/use-typescript.mjs 7` after the build. It points the workspace's
+    `node_modules/typescript` (the `tsc` of the typecheck, and every app the tests make) and each
+    example's at TS 7.0.2, the lockfile's `typescript-7`.
+    - The packages that use TypeScript as a library (@qat/language, the TypeScript and Prettier
+      plugins) keep TS 6's classic API, which TS 7 does not have. Tests that use that API as a
+      utility now import `typescript-6` explicitly. The root tsconfig maps `typescript` to TS 6's
+      types for the repository's own check.
+    - Run locally under TS 7: typecheck, lint, 3119 tests, size, and `qat check` on the shop and
+      the docs all pass. What TS 7 showed:
+      - the routes test's missing param is TS2741 under TS 7 (TS2345 under 6); the test follows
+        the project's compiler;
+      - glob.test and api.test now run the project's own `tsc` (TS 7's `exports` has no
+        `./bin/tsc`; its `package.json` `bin` does);
+      - ts7.test's "six" corpus now links TS 6 explicitly.
+    - **Limit, for the docs:** `@qat/typescript-plugin` is a tsserver plugin; TS 7's native
+      tsserver loads none, so a TS 7 editor gets .qx support from `qat lsp` only.
+  - **No empty build:** every build step in every workflow runs `pnpm build && node
+    scripts/ci/built.mjs`, which checks that each package with a build script has the files its
+    `exports` name ("built 25 packages"). This is on top of the root script's
+    `--fail-if-no-match`.
+  - **Two Windows-independent bugs, each with its own test:**
+    - the i18n hover answered twice (the hover test counts the title);
+    - dev's own writes reloaded a `--no-hmr` page (dev.test runs a `--no-hmr` server, writes
+      policy.d.ts, i18n.d.ts, routes.d.ts, .qat/graph.json and test-results/, expects no
+      message, then a real edit reloads). The test fails without the fix.
+  - **A cross-test race:** bundle-compress's shop copy linked the shop's `node_modules`, so it
+    shared `node_modules/.qat/compress` with the tests that build the shop in parallel. The copy
+    now links each package and keeps its own cache. This is a candidate cause of the remaining
+    Windows failures (`/checkout`'s `form.js`, the report's new dependency); their assertions now
+    print what they got.

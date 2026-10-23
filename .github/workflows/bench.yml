@@ -18,7 +18,7 @@ jobs:
       - uses: browser-actions/setup-chrome@v1
         id: chrome
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      - run: pnpm build && node scripts/ci/built.mjs # (an empty or partial build fails, D232)
       # the .qx benchmark app stays typed: qat check (compiler + TypeScript) must pass
       - run: node packages/toolchain/bin/qat.js check benchmarks/js-framework-benchmark/src/qat-qx
       # the .tsx benchmark app type-checks with plain tsc (additions §3.3)

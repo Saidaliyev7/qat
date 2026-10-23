@@ -1,0 +1,45 @@
+# The CI limits of the performance gates (D232), measured once: each gate's median of 9 samples on a
+# runner of each OS the gates run on, recorded by scripts/ci/perf.mjs (QAT_CALIBRATE) and printed as
+# the ci.budgets.json entries (median × 1.5) to commit. Run by hand (workflow_dispatch), when the
+# gates or the runners change — never on a push.
+name: calibrate
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  calibrate:
+    name: calibrate · ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    env:
+      QAT_CALIBRATE: ${{ github.workspace }}/calibration.ndjson
+    steps:
+      - if: runner.os == 'Windows'
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.longpaths true
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build && node scripts/ci/built.mjs # (an empty or partial build fails, D232)
+      - name: the vitest gates (compress 10k lines, dev's HMR server time)
+        run: pnpm exec vitest run packages/toolchain/test/compress.test.ts packages/toolchain/test/dev.test.ts
+      # (the browser gate runs where CI runs it: the e2e job, ubuntu)
+      - if: runner.os == 'Linux'
+        name: the e2e gate (prioritized resume)
+        run: cd examples/ssr && npx playwright test e2e/render-modes.spec.js
+      - name: the entries for ci.budgets.json
+        run: node scripts/ci/calibrated.mjs calibration.ndjson
+      - uses: actions/upload-artifact@v4
+        with:
+          name: calibration-${{ matrix.os }}
+          path: calibration.ndjson

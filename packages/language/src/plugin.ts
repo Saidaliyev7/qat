@@ -2,7 +2,7 @@
 import type { CodeMapping, LanguagePlugin, VirtualCode } from '@volar/language-core'
 import type {} from '@volar/typescript'
 import { type ComponentGraph, compile, qx2tsx, type Diagnostic } from '@qat/compiler'
-import type * as ts from 'typescript'
+import type * as ts from 'typescript-6'
 
 const ALL = { verification: true, completion: true, semantic: true, navigation: true, structure: true, format: true }
 

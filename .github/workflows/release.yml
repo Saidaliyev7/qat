@@ -47,7 +47,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      - run: pnpm build && node scripts/ci/built.mjs # (an empty or partial build fails, D232)
       - run: pnpm test
       - run: pnpm size
       # every package gets VERSION (workspace:* dependencies are written as it), then pnpm pack
@@ -79,7 +79,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      - run: pnpm build && node scripts/ci/built.mjs # (an empty or partial build fails, D232)
       - run: npm pkg set version="$VERSION"
         working-directory: packages/vscode
       - run: pnpm -C packages/vscode vsix

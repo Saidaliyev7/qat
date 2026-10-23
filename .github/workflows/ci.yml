@@ -8,19 +8,15 @@
 # says eol=lf too) and long paths on. The deterministic-build comparison stays Linux + macOS.
 #
 # Matrix (D117, D121): Node 22 and 24 × TypeScript 6 and 7 × Linux and Windows.
-#   TypeScript 6 jobs: the whole pipeline — install, build, typecheck, lint, test, size, and
-#                      `qat check` on examples/shop and examples/docs (both must stay clean).
-#   TypeScript 7 jobs: the repository builds with TypeScript 6 whatever the user's version (tsc emits
-#                      the declarations; @qat/language depends on typescript-6), so "TypeScript 7"
-#                      means a user project on TS 7. These jobs build, then
-#                        - scripts/ci/ts7.mjs: `qat check` on examples/shop with its TypeScript
-#                          pointed at the TS 7.0.2 the lockfile pins (@qat/language's `typescript-7`,
-#                          linked as packages/language/test/ts7.test.ts does, not `pnpm add`: no
-#                          download, no lockfile change, the same TS 7 on every run); the result must
-#                          equal TypeScript 6's, on the shop and on a copy with a type error
-#                        - the @qat/language tests, which hold the TS 7 parity suite (100-file
-#                          corpus: same diagnostics and declarations under 6 and 7)
-#                      and skip what the TS 6 job of the same Node and OS already ran.
+#   Both jobs run the same steps (D232): install, build, scripts/ci/ts7.mjs (TS 6 against TS 7 on
+#   the shop and on a copy with one type error), typecheck, lint, test, size, and `qat check` on
+#   examples/shop and examples/docs. The one difference: the TS 7 job runs
+#   scripts/ci/use-typescript.mjs 7 after the build, which points the workspace's and every
+#   example's node_modules/typescript at the TS 7.0.2 the lockfile pins (@qat/language's
+#   `typescript-7`: no download, no lockfile change). So `tsc` in the typecheck is TS 7, and every
+#   app the tests make or check resolves TS 7 (`qat check` takes the native path). The packages
+#   that use TypeScript as a library (@qat/language, the TypeScript and Prettier plugins) keep TS 6's
+#   classic API, which TS 7 does not have.
 # Plus: the minimum Node (22.12), the shop end to end in Chrome (Linux), Bun, and deterministic
 # output (two fresh directories per OS, then Linux against macOS).
 name: ci
@@ -59,28 +55,22 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-      # TypeScript 6: everything (the tests that open a browser use the runner image's Google Chrome)
-      - if: matrix.typescript == '6'
-        run: pnpm typecheck
-      - if: matrix.typescript == '6'
-        run: pnpm lint # includes layer discipline (eslint.config.js)
-      - if: matrix.typescript == '6'
-        run: pnpm test
-      - if: matrix.typescript == '6'
-        run: pnpm size # fails when a bundle budget is exceeded
+      - run: pnpm build && node scripts/ci/built.mjs # (an empty or partial build fails, D232)
+      # TypeScript 6 against 7, on the shop and a copy with one type error (both jobs: it puts the link back)
+      - run: node scripts/ci/ts7.mjs
+      # the one difference between the two jobs (D232): the workspace's and the examples' TypeScript
+      - if: matrix.typescript == '7'
+        run: node scripts/ci/use-typescript.mjs 7
+      # then the same steps for both (the tests that open a browser use the runner image's Google Chrome)
+      - run: pnpm typecheck
+      - run: pnpm lint # includes layer discipline (eslint.config.js)
+      - run: pnpm test
+      - run: pnpm size # fails when a bundle budget is exceeded
       # the examples can never fail `qat check` (compiler diagnostics + TypeScript): errors fail the job
-      - if: matrix.typescript == '6'
-        name: qat check examples/shop
+      - name: qat check examples/shop
         run: node packages/toolchain/bin/qat.js check examples/shop
-      - if: matrix.typescript == '6'
-        name: qat check examples/docs
+      - name: qat check examples/docs
         run: node packages/toolchain/bin/qat.js check examples/docs
-      # TypeScript 7: a user project on the native compiler (see the top of this file)
-      - if: matrix.typescript == '7'
-        run: node scripts/ci/ts7.mjs
-      - if: matrix.typescript == '7'
-        run: pnpm exec vitest run packages/language
 
   minimum-node:
     # D117: `engines.node` is >=22.12, so the tests run on 22.12 itself. pnpm 11 needs 22.13, so
@@ -96,7 +86,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      - run: pnpm build && node scripts/ci/built.mjs # (an empty or partial build fails, D232)
       - uses: actions/setup-node@v4
         with:
           node-version: 22.12.0
@@ -119,7 +109,7 @@ jobs:
           cache: pnpm
       - uses: browser-actions/setup-chrome@v1
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      - run: pnpm build && node scripts/ci/built.mjs # (an empty or partial build fails, D232)
       - run: node packages/toolchain/bin/qat.js check examples/shop
       - run: cd examples/shop && node build.js && npx playwright test
       - run: cd examples/shop && node footprint.js
@@ -190,7 +180,7 @@ jobs:
       - if: steps.changed.outputs.edge == 'true'
         run: pnpm install --frozen-lockfile
       - if: steps.changed.outputs.edge == 'true'
-        run: pnpm build
+        run: pnpm build && node scripts/ci/built.mjs # (an empty or partial build fails, D232)
       - if: steps.changed.outputs.edge == 'true'
         run: cd examples/workerd && npx playwright test
       - if: steps.changed.outputs.edge != 'true'
@@ -221,7 +211,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      - run: pnpm build && node scripts/ci/built.mjs # (an empty or partial build fails, D232)
       - name: qat dev (start, one transform, an HMR message) and qat compress examples/shop
         run: node scripts/ci/smoke.mjs
       - name: the LSP test suite (packages/language)
@@ -248,7 +238,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      - run: pnpm build && node scripts/ci/built.mjs # (an empty or partial build fails, D232)
       - run: node scripts/ci/deterministic.mjs examples/shop --out det/shop
       - run: QAT_MODE=static node scripts/ci/deterministic.mjs examples/shop --out det/shop-static
       - run: node scripts/ci/deterministic.mjs examples/router-cases --out det/router-cases
@@ -299,7 +289,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      - run: pnpm build && node scripts/ci/built.mjs # (an empty or partial build fails, D232)
       - run: pnpm -C packages/vscode package
       - uses: actions/upload-artifact@v4
         with:
@@ -324,5 +314,5 @@ jobs:
         with:
           bun-version: 1.4.3
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      - run: pnpm build && node scripts/ci/built.mjs # (an empty or partial build fails, D232)
       - run: node scripts/bun-smoke.mjs

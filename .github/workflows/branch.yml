@@ -23,7 +23,7 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      - run: pnpm build && node scripts/ci/built.mjs # (an empty or partial build fails, D232)
       - run: pnpm typecheck
       - name: qat dev (start, one transform, an HMR message) and qat compress examples/shop
         run: node scripts/ci/smoke.mjs

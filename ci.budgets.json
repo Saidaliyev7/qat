@@ -1,0 +1,4 @@
+{
+  "$comment": "CI's performance limits (D232): each gate's median of 9 samples on a GitHub runner, × 1.5, measured once by .github/workflows/calibrate.yml. Local limits stay in the tests.",
+  "gates": {}
+}

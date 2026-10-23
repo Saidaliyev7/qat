@@ -38,6 +38,7 @@ declare module 'qat/i18n' {
     "error.retry": void
     "error.title": void
     "footer": void
+    "groups.backend": void
     "groups.data": void
     "groups.reference": void
     "groups.start": void
@@ -68,6 +69,7 @@ declare module 'qat/i18n' {
     "migratePlay.verdict": void
     "nav.README": void
     "nav.agents": void
+    "nav.backend": void
     "nav.benchmark": void
     "nav.browsers": void
     "nav.components": void

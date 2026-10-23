@@ -7,8 +7,8 @@
  */
 import { createRequire } from 'node:module'
 
-let loaded: typeof import('typescript') | undefined
-function load(): typeof import('typescript') {
+let loaded: typeof import('typescript-6') | undefined
+function load(): typeof import('typescript-6') {
   if (loaded) return loaded
   const require = createRequire(import.meta.url)
   let own: any = null
@@ -18,5 +18,5 @@ function load(): typeof import('typescript') {
   return (loaded = typeof own?.createProgram === 'function' ? own : require('typescript-6'))
 }
 
-const ts = new Proxy({} as typeof import('typescript'), { get: (_, key) => (load() as any)[key] })
+const ts = new Proxy({} as typeof import('typescript-6'), { get: (_, key) => (load() as any)[key] })
 export default ts

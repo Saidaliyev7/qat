@@ -4,6 +4,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
+import { limit, median, samples } from '../../../scripts/ci/perf.mjs'
 import { compress } from '../src/compress.js'
 
 const shop = join(process.cwd(), 'examples/shop')
@@ -121,10 +122,16 @@ describe('qat compress at scale', () => {
     writeFileSync(join(root, 'src/shared.js'), 'export const shared = (n) => `#${n}`\n')
     writeFileSync(join(root, 'src/main.js'), `import { component, render } from 'qat'\nconst pages = [\n${pages.join('\n')}\n]\nconst m = await pages[0]()\nrender(() => component(m.default, { title: 'x' }), document.body)\n`)
     expect(lines).toBeGreaterThanOrEqual(10_000)
-    const t0 = performance.now()
-    const res = await compress({ root, log: null })
-    const ms = performance.now() - t0
+    // (a perf gate: a full build each time — no incremental cache — its median in CI against the calibrated limit, D232)
+    const times: number[] = []
+    let res: any
+    for (let i = 0, n = samples(1); i < n; i++) {
+      const t0 = performance.now()
+      res = await compress({ root, log: null, cache: false })
+      times.push(performance.now() - t0)
+    }
     expect(res.chunks.length).toBeGreaterThanOrEqual(101)
-    expect(ms).toBeLessThan(5000)
-  }, 30_000)
+    const ms = median(times)
+    expect(ms).toBeLessThan(limit('compress.10k-loc.ms', ms, 5000))
+  }, 240_000)
 })

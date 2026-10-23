@@ -1,6 +1,8 @@
 {
   "extends": "./tsconfig.base.json",
-  "compilerOptions": { "noEmit": true, "types": ["node"] },
+  // (`typescript` as a library is TypeScript 6's classic API, whatever compiler checks this: TypeScript
+  // 7's package has none, and Volar's types are written against it — CI's TS 7 job, D232)
+  "compilerOptions": { "noEmit": true, "types": ["node"], "paths": { "typescript": ["./packages/language/node_modules/typescript-6"] } },
   "include": ["packages/*/src", "packages/*/test"],
   // the toolchain is plain JS; its tests exercise behavior (vitest) rather than types (the devtools
   // panel is plain JS too: its own tsconfig checks its sources and tests)

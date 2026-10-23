@@ -9,7 +9,7 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, write
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { createRequire } from 'node:module'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { transformSync } from 'esbuild'
 import { api, apiDrift, generate, hashOf, loadSource, operations, sourceHeaders } from '../src/api.js'
@@ -19,8 +19,10 @@ const repo = join(import.meta.dirname, '../../..')
 const bin = join(import.meta.dirname, '../bin/qat.js')
 const corpus = join(import.meta.dirname, 'fixtures/openapi')
 const out = join(import.meta.dirname, '.out/api')
-// (TypeScript's own bin through node: node_modules/.bin/tsc is a shell shim, not runnable on Windows)
-const tsc = createRequire(join(repo, 'package.json')).resolve('typescript/bin/tsc')
+// (the workspace's TypeScript's own bin, through node — node_modules/.bin/tsc is a shell shim, not
+// runnable on Windows; through its package.json's `bin`: TypeScript 7 does not export ./bin/tsc)
+const tsPkg = createRequire(join(repo, 'package.json')).resolve('typescript/package.json')
+const tsc = join(dirname(tsPkg), JSON.parse(readFileSync(tsPkg, 'utf8')).bin.tsc)
 const run = (args: string[], o: { cwd: string; env?: Record<string, string> }) => spawnSync(process.execPath, [bin, ...args], { cwd: o.cwd, encoding: 'utf8', env: { ...process.env, ...o.env } })
 /** the same, without blocking this process (its own HTTP server must answer the child) */
 const runAsync = (args: string[], o: { cwd: string; env?: Record<string, string> }) =>

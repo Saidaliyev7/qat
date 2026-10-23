@@ -12,7 +12,7 @@ import { createRequire } from 'node:module'
 import { dirname, join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import ts from './ts'
-import type * as TS from 'typescript'
+import type * as TS from 'typescript-6'
 import type { Project } from './typecheck'
 import { relativePosix, toPosix } from './paths'
 

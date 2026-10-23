@@ -75,7 +75,7 @@ describe('qat compress --base /shop/ (examples/shop, with --pwa)', () => {
     expect(html).toContain('<link rel="icon" href="/shop/icon.svg"')
     expect(html).toContain('<link rel="manifest" href="/shop/app.webmanifest">')
     expect(html).toContain('register("/shop/sw.js")')
-    for (const u of urls(html)) expect(existsSync(join(dist, fileOf('/shop/', u) ?? 'missing:' + u)), u).toBe(true)
+    for (const u of urls(html)) expect(existsSync(join(dist, fileOf('/shop/', u) ?? 'missing:' + u)), `${u} (dist/: ${readdirSync(dist).join(', ')})`).toBe(true)
     expect(html).not.toMatch(/"\/(assets|icon|app\.webmanifest|sw\.js)/)
   })
   it('the import map: an integrity entry under the base for every lazy chunk', () => {

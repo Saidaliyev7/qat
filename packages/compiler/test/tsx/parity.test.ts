@@ -3,7 +3,8 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import { transformSync } from 'esbuild'
-import ts from 'typescript'
+// (TypeScript 6's program API: a test utility; TypeScript 7 has no JavaScript API)
+import ts from 'typescript-6'
 import { describe, expect, it } from 'vitest'
 import { compile } from '../../src/index'
 import { LIB, PAIRS } from './pairs'

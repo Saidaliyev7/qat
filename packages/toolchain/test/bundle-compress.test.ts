@@ -6,7 +6,7 @@
 // - deterministic: two fresh directories, the same bytes; proof.json and its verification;
 // - report.json and the diff of a sample change, --fail-on.
 import { execFileSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { validate } from '@qat/schemas'
@@ -22,13 +22,18 @@ const shop = join(repo, 'examples/shop')
 const tmp = join(import.meta.dirname, '.out/bundle')
 const bin = join(import.meta.dirname, '../bin/qat.js')
 
-/** a copy of the shop (its node_modules linked) that a test may edit */
+/** a copy of the shop (its packages linked) that a test may edit */
 function copy(name: string) {
   const to = join(tmp, name)
   rmSync(to, { recursive: true, force: true })
   mkdirSync(to, { recursive: true })
   for (const e of readdirSync(shop)) if (!['node_modules', 'dist', 'test-results', '.out', 'playwright-report'].includes(e)) cpSync(join(shop, e), join(to, e), { recursive: true })
-  symlinkSync(join(shop, 'node_modules'), join(to, 'node_modules'), 'junction') // (a junction: no symlink privilege needed on Windows; a symlink elsewhere)
+  // (each package linked, not node_modules itself: the copy keeps its own node_modules/.qat, the
+  // incremental cache — shared, it raced with the tests that build the shop at the same time;
+  // junctions: no symlink privilege needed on Windows, symlinks elsewhere)
+  mkdirSync(join(to, 'node_modules'))
+  for (const e of readdirSync(join(shop, 'node_modules')))
+    if (e !== '.qat') symlinkSync(realpathSync(join(shop, 'node_modules', e)), join(to, 'node_modules', e), 'junction')
   return to
 }
 let edited = 0
@@ -65,7 +70,7 @@ describe('exact per-route sets', () => {
 
   it('each route lists its set; no route loads the form package but the two with a form', () => {
     const sets = Object.fromEntries(first.report.routes.map((r: any) => [r.path, r.chunks]))
-    for (const [path, chunks] of Object.entries(sets) as [string, string[]][]) expect(chunks.includes('form.js'), path).toBe(path === '/checkout' || path === '/contact')
+    for (const [path, chunks] of Object.entries(sets) as [string, string[]][]) expect(chunks.includes('form.js'), `${path}: ${chunks.join(', ')}`).toBe(path === '/checkout' || path === '/contact')
   })
 })
 
@@ -253,7 +258,7 @@ describe('report.json and the regression gate', () => {
     expect(r.diff.sizes.find((s: any) => s.path === '/cart').delta).toBeGreaterThan(0)
     expect(r.diff.units.map((u: any) => u.unit)).toContain('portal')
     expect(r.diff.units.find((u: any) => u.unit === 'portal').bytes).toBeGreaterThan(0)
-    expect(r.diff.dependencies.map((d: any) => d.dependency.replace(/@[^@]*$/, ''))).toEqual(['@qat/form'])
+    expect(r.diff.dependencies.map((d: any) => d.dependency.replace(/@[^@]*$/, '')), JSON.stringify({ deps: r.diff.dependencies, routes: r.report?.routes?.find((x: any) => x.path === '/cart') })).toEqual(['@qat/form'])
     expect(r.failed).toEqual([expect.stringMatching(/^size: /), expect.stringMatching(/^deps: @qat\/form@/)])
     const md = formatDiff(r.diff, { markdown: true })
 

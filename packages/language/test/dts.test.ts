@@ -1,6 +1,7 @@
 // `.d.ts` output (fix prompt B2): emitted declarations type a plain TypeScript consumer, no plugin.
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import ts from 'typescript'
+// (TypeScript 6's program API: a test utility; TypeScript 7 has no JavaScript API)
+import ts from 'typescript-6'
 import { describe, expect, it } from 'vitest'
 import { emitDeclarations } from '../src'
 

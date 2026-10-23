@@ -1,9 +1,10 @@
 // import.meta.glob (Phase 7b): the expansion (eager, lazy, `import`, `?raw`, negation, arrays, `/`
 // from the root), its errors, the same code in dev and compress, and glob.d.ts checked by TypeScript.
 // The browser half is examples/build-targets (Playwright, dev and preview).
+import { spawnSync } from 'node:child_process'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
-import ts from 'typescript'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { compress } from '../src/compress.js'
 import { createTransformer } from '../src/transform.js'
@@ -116,9 +117,12 @@ describe('import.meta.glob: types (glob.d.ts)', () => {
     const text = await writeGlobTypes(root)
     expect(text).toContain(`"./shapes/square.ts": typeof import("./src/shapes/square")`)
     expect(text).toContain(`"./notes/a.md": unknown`)
-    const p = ts.createProgram([main, join(root, 'glob.d.ts')], { strict: true, noEmit: true, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, lib: ['lib.es2022.d.ts', 'lib.dom.d.ts'], types: [] })
-    const diagnostics = ts.getPreEmitDiagnostics(p).map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n'))
-    expect(diagnostics).toEqual([])
+    // (the project's own tsc, TypeScript 6 or 7: what the app's editor and `qat check` see)
+    const pkgJSON = createRequire(join(root, 'package.json')).resolve('typescript/package.json')
+    const tsc = join(dirname(pkgJSON), JSON.parse(readFileSync(pkgJSON, 'utf8')).bin.tsc)
+    writeFileSync(join(root, 'tsconfig.glob.json'), JSON.stringify({ compilerOptions: { strict: true, noEmit: true, target: 'es2022', module: 'esnext', moduleResolution: 'bundler', lib: ['es2022', 'dom'], types: [], allowImportingTsExtensions: true }, files: [main, join(root, 'glob.d.ts')] }))
+    const r = spawnSync(process.execPath, [tsc, '-p', join(root, 'tsconfig.glob.json')], { encoding: 'utf8' })
+    expect(r.stdout + r.stderr).toBe('')
   }, 30_000)
 
   it('no glob in the app: no glob.d.ts', async () => {

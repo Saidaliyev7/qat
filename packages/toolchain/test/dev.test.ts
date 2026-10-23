@@ -7,6 +7,7 @@ import { createServer } from 'node:http'
 import { dirname, join } from 'node:path'
 import { WebSocket } from 'ws'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { limit, median, samples } from '../../../scripts/ci/perf.mjs'
 import { dev } from '../src/dev.js'
 
 const root = join(process.cwd(), 'packages/toolchain/test/.out/dev-app')
@@ -182,7 +183,38 @@ describe('qat dev: HMR update kinds (additions §2.2)', () => {
   it('the JSX of a component changed → component: the module re-executes and swaps it', async () => {
     const m = await after(() => write('src/widget.qx', read('src/widget.qx').replace('class="w"', 'class="w" title="t"')))
     expect(m).toMatchObject({ kind: 'component', file: '/src/widget.qx', files: ['/src/widget.qx'] })
-    expect(m.server).toBeLessThan(50)
+    // (a perf gate, the server's part of an HMR update: its median over more edits in CI, against its calibrated limit — D232)
+    const times = [m.server]
+    for (let i = 1, n = samples(1); i < n; i++) times.push((await after(() => write('src/widget.qx', read('src/widget.qx').replace(/title="t\d*"/, `title="t${i}"`)))).server)
+    const ms = median(times)
+    expect(ms).toBeLessThan(limit('dev.hmr-component.server-ms', ms, 50))
+  }, 60_000)
+
+  it("what qat writes itself (policy.d.ts, i18n.d.ts, routes.d.ts, .qat/graph.json) and test output are not edits: no reload (--no-hmr)", async () => {
+    // (without HMR every change is a full reload: dev's own writes reloaded the page, B3/B4)
+    const plain = await dev({ root, port: 0, hmr: false, log: null })
+    const got: any[] = []
+    const sock = new WebSocket(plain.url.replace('http', 'ws') + '/__qat/hmr')
+    sock.on('message', (d) => got.push(JSON.parse(String(d))))
+    await new Promise((r) => sock.on('open', r))
+    try {
+      await new Promise((r) => setTimeout(r, 300))
+      got.length = 0
+      write('policy.d.ts', '// written by qat\nexport {}\n')
+      write('i18n.d.ts', '// written by qat\nexport {}\n')
+      write('src/routes.d.ts', '// written by qat\nexport {}\n')
+      write('.qat/graph.json', '{}\n')
+      write('test-results/.last-run.json', '{}\n')
+      await new Promise((r) => setTimeout(r, 500))
+      expect(got).toEqual([])
+      // (and a file of the app's own still reloads: the watcher is on)
+      write('src/util.js', read('src/util.js') + '// edited\n')
+      for (let i = 0; i < 100 && !got.length; i++) await new Promise((r) => setTimeout(r, 10))
+      expect(got).toContainEqual(expect.objectContaining({ kind: 'reload' }))
+    } finally {
+      sock.close()
+      await plain.close()
+    }
   })
 
   it('a plain module → module: up the import graph to the first boundary; importers then load the new version', async () => {

@@ -1,6 +1,7 @@
 // Render modes in Chrome (Phase 7a): server nodes kept after resume, prioritized resume on a
 // throttled CPU, Declarative Shadow DOM claimed on upgrade, streamed data filling a resumed page.
 import { expect, test } from '@playwright/test'
+import { CI, limit, median, samples } from '../../../scripts/ci/perf.mjs'
 
 /**
  * Hold the app's scripts back until the page is parsed, and record every node the server wrote
@@ -55,17 +56,18 @@ async function searchReady(page, path) {
 }
 
 test('prioritized resume: time-to-interactive of a listed element does not depend on page size', async ({ page }) => {
+  // (a perf gate: 3 samples here, 9 in CI against its calibrated limit — scripts/ci/perf.mjs, D232)
+  if (CI) test.setTimeout(300_000)
   const runs = { small: [], large: [], plainLarge: [] }
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0, n = samples(3); i < n; i++) {
     runs.small.push(await searchReady(page, '/?n=50'))
     runs.large.push(await searchReady(page, '/?n=4000'))
     runs.plainLarge.push(await searchReady(page, '/plain?n=4000'))
   }
-  const median = (a) => [...a].sort((x, y) => x - y)[1]
   const m = { small: median(runs.small), large: median(runs.large), plainLarge: median(runs.plainLarge) }
   console.log('search ready (ms after the first script task, 6× CPU):', JSON.stringify(m), JSON.stringify(runs))
   // 80× the page: the listed element resumes as soon (within noise); resumed in one pass, it waits for all of it
-  expect(m.large).toBeLessThan(m.small + 25)
+  expect(m.large).toBeLessThan(limit('ssr.prioritized-resume.large', m.large, m.small + 25))
   expect(m.plainLarge).toBeGreaterThan(m.large * 3)
   // the rest resumes after, in idle slices: every card works, none is left aria-busy
   await page.goto('/?n=300')
