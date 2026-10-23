@@ -3067,3 +3067,29 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
       `import.meta.env` that `qat check` had reported since `6c409eb`.
   - **Frozen packages** now include store, load, form and federate, as the 9a prompt lists them
     (`scripts/size/frozen.json`: 14 checked).
+- **D226 — A1's slow-vs-normal split; why `qat api` keeps its own OpenAPI layer** (owner,
+  2026-10-23: "send the slow-vs-normal split"; "consider openapi-typescript's parser; record the
+  choice").
+  - **A1, the split.** D224's run had no request over 30 ms, so there was nothing to split.
+    Re-profiled with the threshold at 17 ms (about p85), 200 requests each, load 3.4–5.5
+    (`results/phase-9a-a1-split-{server,island}.json`, profiles `.cpuprofile.gz`):
+
+    | mode | p50 | p95 | slow / 200 | GC share, slow / normal |
+    |---|---|---|---|---|
+    | server | 14.6 ms | 21.1 ms | 31 | 0.178 / 0.180 |
+    | island | 13.3 ms | 21.8 ms | 23 | 0.147 / 0.187 |
+
+    The slow requests run the same functions as the normal ones, each about 1.4–1.7× longer:
+    render, the garbage collector, `serialize`, `cloneNode`, `escText`. Island adds no function,
+    and `markRanges` stays at 0.02 ms. Island's one 53 ms sample carries 4 ms of
+    `node:inspector` `post`, the profiler's own cost. The tail is CPU contention on a loaded
+    machine, not island code; nothing to fix. The gate holds: island p95 21.8 ms = 1.03 × server
+    p95 (≤ 1.3 ×).
+  - **`qat api` keeps its own layer.** Its parsing is `yaml` plus `JSON.parse`; what it owns is
+    the mapping from a schema to TypeScript and to the client, about 300 lines. openapi-typescript
+    emits types only. The client, the operations' specs, the form contracts, the drift comparison
+    and the program-graph shape would all stay Qat's, and the dependency, with TypeScript as a
+    peer, would join the toolchain for the type emitter alone. The twelve-document corpus is the
+    guard. If an edge case lands that its emitter already handles (`$ref` across files,
+    `patternProperties`, 3.1 `$dynamicRef`), the schema → type step can move to its AST and keep
+    the Qat layer on top; recorded as the planned remedy.
