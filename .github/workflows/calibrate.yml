@@ -1,7 +1,8 @@
-# The CI limits of the performance gates (D232), measured once: each gate's median of 9 samples on a
-# runner of each OS the gates run on, recorded by scripts/ci/perf.mjs (QAT_CALIBRATE) and printed as
-# the ci.budgets.json entries (median × 1.5) to commit. Run by hand (workflow_dispatch), when the
-# gates or the runners change — never on a push.
+# The CI limits of the performance gates (D232, D233): each gate's median of 9 samples, on 5 runners
+# of each OS the gates run on (5 runs, each its own runner: the spread between runners is in the
+# result), recorded by scripts/ci/perf.mjs (QAT_CALIBRATE); the last job prints the ci.budgets.json
+# entries to commit — per gate and OS the 5 medians and the largest, median_max. Run by hand
+# (workflow_dispatch), when the gates or the runners change — never on a push.
 name: calibrate
 on:
   workflow_dispatch:
@@ -9,11 +10,12 @@ permissions:
   contents: read
 jobs:
   calibrate:
-    name: calibrate · ${{ matrix.os }}
+    name: calibrate · ${{ matrix.os }} · run ${{ matrix.run }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
+        run: [1, 2, 3, 4, 5]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     env:
@@ -37,9 +39,21 @@ jobs:
       - if: runner.os == 'Linux'
         name: the e2e gate (prioritized resume)
         run: cd examples/ssr && npx playwright test e2e/render-modes.spec.js
-      - name: the entries for ci.budgets.json
-        run: node scripts/ci/calibrated.mjs calibration.ndjson
       - uses: actions/upload-artifact@v4
         with:
-          name: calibration-${{ matrix.os }}
+          name: calibration-${{ matrix.os }}-${{ matrix.run }}
           path: calibration.ndjson
+          if-no-files-found: error
+
+  entries:
+    name: the entries for ci.budgets.json
+    needs: calibrate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: calibration-*
+          path: runs
+      - run: node scripts/ci/calibrated.mjs runs/*/calibration.ndjson

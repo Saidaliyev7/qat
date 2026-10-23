@@ -3367,3 +3367,20 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - **Lit's dev-mode notice** is marked as issued before Storybook loads it.
     - **The Sass fixture** uses `color.adjust` instead of the deprecated global `darken`.
     - **The LSP test** logs the server's exit only when it has a code (a kill gives `null`).
+- **D233, amended — calibration over 5 runs per OS; the floor is 3 ms** (owner, 2026-10-23).
+  - **Why:** a single calibration run does not show how much runners differ from one another. The
+    HMR gate calibrated at a 2.1 ms median on one Windows runner, and another runner measured
+    5.5 ms against its 4.1 ms limit.
+  - **Calibration:** `calibrate.yml` runs every CI perf gate 5 times per OS, each run on its own
+    runner (a matrix of OS × run). A summary job collects the runs; `scripts/ci/calibrated.mjs`
+    keeps, per gate and OS, the 5 medians and their largest, `median_max`.
+  - **The limit:** `ci.budgets.json#limit` = `max(median_max * 1.5, median_max + 3)`, of each gate's
+    stored `median_max`. The 3 ms floor covers runner-to-runner spread on millisecond gates; on a
+    100 ms gate the × 1.5 is the larger and the floor does nothing.
+  - **The gates:** the rule applies to every perf gate CI runs. There are four: prioritized resume
+    (ssr e2e, ubuntu), compress of 10k lines, dev's HMR server time, and dev's cold start.
+  - **Dev's cold start was not under the rule before** (missed in D232's list): a fixed 100 ms,
+    one sample, which measured 110 ms on a Windows runner. It now takes 9 samples in CI, each a
+    new `qat dev` process, timed from its own "(N ms)" line. Within one process every start after
+    the first is warm (~2 ms), so in-process samples would have measured something else.
+    Locally: a 16 ms median.

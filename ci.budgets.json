@@ -1,6 +1,6 @@
 {
-  "$comment": "CI's performance limits (D232, D233): every gate's limit is the formula below of its median — 9 samples on a GitHub runner of that OS, measured by .github/workflows/calibrate.yml (runs 39959175541; the HMR gate, measured to 0.1 ms since, 39961650215). Local limits stay in the tests.",
-  "limit": "max(median * 1.5, median + 2)",
+  "$comment": "CI's performance limits (D232, D233): every gate's limit is the formula below of its median_max — the largest of the medians (9 samples each) that 5 calibration runs measured on GitHub runners of that OS (.github/workflows/calibrate.yml). Local limits stay in the tests.",
+  "limit": "max(median_max * 1.5, median_max + 3)",
   "gates": {
     "ssr.prioritized-resume.large": {
       "linux": {

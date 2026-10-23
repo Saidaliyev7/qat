@@ -1,8 +1,9 @@
-// Performance gates that run in CI (D232). A shared runner is not a quiet machine, so a gate there
-// takes 9 samples and their median, against a limit calibrated once on a runner — ci.budgets.json's
-// formula of the median it measured there, per runner OS; outside CI the gate keeps its own sample count and its local limit.
-// With QAT_CALIBRATE=<file>, a gate records its median there (one JSON line) and passes:
-// .github/workflows/calibrate.yml runs every gate so, and ci.budgets.json is written from it.
+// Performance gates that run in CI (D232, D233). A shared runner is not a quiet machine, so a gate
+// there takes 9 samples and their median, against a limit calibrated on runners: ci.budgets.json's
+// formula of the largest median 5 calibration runs measured on that OS. Outside CI a gate keeps
+// its own sample count and its local limit. With QAT_CALIBRATE=<file>, a gate records its median
+// there (one JSON line) and passes: .github/workflows/calibrate.yml runs every gate so, 5 times per
+// OS, and scripts/ci/calibrated.mjs turns the runs into ci.budgets.json's entries.
 import { appendFileSync, readFileSync } from 'node:fs'
 
 export const CI = !!process.env.CI
@@ -26,22 +27,24 @@ const budgets = JSON.parse(readFileSync(new URL('../../ci.budgets.json', import.
  */
 export function limit(/** @type {string} */ name, /** @type {number} */ value, /** @type {number} */ local) {
   if (calibrating) {
-    appendFileSync(calibrating, JSON.stringify({ name, median: value }) + '\n')
+    appendFileSync(calibrating, JSON.stringify({ name, platform: process.platform, median: value }) + '\n')
     return Infinity
   }
   if (!CI) return local
   // (per runner OS: a Windows runner is not an ubuntu one)
   const b = budgets.gates?.[name]?.[process.platform]
   if (!b) throw new Error(`ci.budgets.json has no gate '${name}' for ${process.platform}: run .github/workflows/calibrate.yml and record its median`)
-  return limitOf(b.median)
+  return limitOf(b.median_max)
 }
 
 /**
- * ci.budgets.json's `limit`, one formula for every gate (D233: `max(median * 1.5, median + 2)` — the
- * floor keeps a gate of a few milliseconds above the runner's noise), of a gate's calibrated median.
- * Only `median`, `max`, numbers and arithmetic: it is data, not code.
+ * ci.budgets.json's `limit`, one formula for every gate (D233, amended: `max(median_max * 1.5,
+ * median_max + 3)`), of a gate's `median_max` — the largest of its medians over 5 calibration runs on
+ * that OS, so runner-to-runner spread is in it; the 3 ms floor covers that spread on a gate of a few
+ * milliseconds, and on a gate of 100 ms the × 1.5 is the larger. Only `median_max`, `max`, numbers
+ * and arithmetic: it is data, not code.
  */
-export function limitOf(/** @type {number} */ median, formula = budgets.limit) {
-  if (typeof formula !== 'string' || !/^[\s\d.+\-*/(),]*$/.test(formula.replace(/\b(median|max)\b/g, ''))) throw new Error(`ci.budgets.json: limit must be a formula of median (got ${JSON.stringify(formula)})`)
-  return Function('median', 'max', `return (${formula})`)(median, Math.max)
+export function limitOf(/** @type {number} */ median_max, formula = budgets.limit) {
+  if (typeof formula !== 'string' || !/^[\s\d.+\-*/(),]*$/.test(formula.replace(/\b(median_max|max)\b/g, ''))) throw new Error(`ci.budgets.json: limit must be a formula of median_max (got ${JSON.stringify(formula)})`)
+  return Function('median_max', 'max', `return (${formula})`)(median_max, Math.max)
 }
