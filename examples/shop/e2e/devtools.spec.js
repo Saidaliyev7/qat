@@ -123,10 +123,17 @@ test('Stores: the action log, time travel over it, a value edited through a snap
   // back to before the first action, then forward again
   const travel = main.locator('[data-input="travel"]')
   await expect(travel).toBeVisible()
-  await travel.fill('0')
-  await expect(page.locator('.cart-link')).toHaveText('Cart (0)')
-  await travel.fill('2')
-  await expect(page.locator('.cart-link')).toHaveText('Cart (2)')
+  const frames = (await call(page, 'frames')).length
+  const logged = await page.evaluate(() => globalThis.__qat_devtools_api.actions().length)
+  // (back and forth over the frames, several times: the drawer's own input events are not the app's)
+  for (let i = 0; i < 3; i++) {
+    await travel.fill('0')
+    await expect(page.locator('.cart-link')).toHaveText('Cart (0)')
+    await travel.fill('2')
+    await expect(page.locator('.cart-link')).toHaveText('Cart (2)')
+  }
+  expect((await call(page, 'frames')).length).toBe(frames)
+  expect(await page.evaluate(() => globalThis.__qat_devtools_api.actions().length)).toBe(logged)
   // edit: one line of three
   const edit = main.locator('[data-edit="src/stores/cart.js#cart.items"]')
   await edit.fill(JSON.stringify([{ id: '1', name: 'Kettle', price: 40, qty: 3 }]))

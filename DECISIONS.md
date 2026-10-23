@@ -2890,3 +2890,18 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - **9:** the island tail profile.
     - **9c:** plain-module and `for await` attribution, the `--explore` prerequisite (D214).
     - **11:** Vercel Edge, verified in a CI job (D214); Windows in CI, once pushed.
+- **D220 — The devtools drawer's own events are not the app's** (owner, 2026-10-23: moving the
+  time-travel slider back and forth grew the log by about 12 entries each time).
+  - **Cause:** `@qat/devtools` attributes every user event on the page, and the slider is an
+    `<input>` in the drawer. Its `input` event became the current event, so the store writes that
+    `restore()` made were logged as that event's actions. Each new entry also added a time-travel
+    frame (the agent keeps a snapshot per action), so the frames grew too. Edits made in the
+    drawer were logged the same way.
+  - **Fix:** `begin()` ignores an event whose target is in `<qat-devtools>`. From its shadow root,
+    a browser retargets the event to the drawer itself. +20 B: `@qat/devtools` 6,919 B, `/hot`
+    6,997 B (limit 7 kB), `/replay` 7,853 B.
+  - **Tests:**
+    - unit: three slider moves and one edit inside the drawer log nothing (happy-dom does not
+      retarget, so the controls are the drawer's children there);
+    - shop devtools e2e: three round trips over the frames leave the frame count and the log
+      unchanged, in the real shadow DOM.

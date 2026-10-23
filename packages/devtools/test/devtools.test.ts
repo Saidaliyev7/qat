@@ -157,6 +157,34 @@ describe('the action log', () => {
     b.remove()
   })
 
+  it("the devtools drawer's own events are not the app's: time travel and edits in it log nothing", async () => {
+    const n = hot.signal('src/travel.js', 'travel', signal, 0)
+    const b = button('src/travel.qx', 'Travel.on:click<button>', () => n.set(n() + 1), 'travel')
+    b.click()
+    const snap = snapshot()
+    b.click()
+    await tick()
+    const before = actions().length
+    // (the drawer, <qat-devtools>: its panel is in a shadow root, where a browser retargets the event
+    // to the drawer; happy-dom does not, so here the panel's controls are its children — the shadow
+    // case runs in the shop's devtools e2e suite)
+    const drawer = document.createElement('qat-devtools')
+    const range = document.createElement('input')
+    range.type = 'range'
+    range.addEventListener('input', () => void restore(snap))
+    const edit = document.createElement('button')
+    edit.addEventListener('click', () => n.set(5))
+    drawer.append(range, edit)
+    document.body.append(drawer)
+    for (let i = 0; i < 3; i++) range.dispatchEvent(new Event('input', { bubbles: true, composed: true }))
+    edit.click()
+    await tick()
+    expect(n()).toBe(5)
+    expect(actions().length).toBe(before)
+    drawer.remove()
+    b.remove()
+  })
+
   it('a ring buffer: at most 200 entries, at most 64 kB', () => {
     const n = hot.signal('src/ring.js', 'ring', signal, 0)
     const b = button('src/ring.qx', 'Ring.on:click<button>', () => n.set(n() + 1), 'ring')

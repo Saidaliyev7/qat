@@ -675,6 +675,9 @@ export function lastWriter(id: string): Entry | undefined {
 const USER_EVENTS = ['click', 'dblclick', 'input', 'change', 'submit', 'reset', 'keydown', 'keyup']
 let clearing: any
 function begin(e: Event) {
+  // (the devtools drawer's own events — time travel, an edit — are not the app's)
+  // (from its shadow root, the event's target here is the drawer itself)
+  if ((e.target as any)?.closest?.('qat-devtools')) return
   // a new start state every half log, before the event's handlers run
   if (!bases.length || sinceBase.count >= maxEntries / 2 || sinceBase.bytes >= maxBytes / 2) takeBase()
   const t: any = e.target
