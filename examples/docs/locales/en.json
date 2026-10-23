@@ -32,6 +32,7 @@
   "groups": {
     "start": "Getting started",
     "data": "Data and state",
+    "backend": "Backend",
     "tooling": "Tooling",
     "reference": "Reference",
     "tools": "Try and compare"
@@ -47,6 +48,7 @@
     "form": "Forms",
     "router": "Routing",
     "head": "The <Head>",
+    "backend": "Backend contracts",
     "dev": "Developing",
     "debug": "Debugging",
     "compress": "Shipping",

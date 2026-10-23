@@ -32,6 +32,7 @@
   "groups": {
     "start": "Başlanğıc",
     "data": "Məlumat və vəziyyət",
+    "backend": "Backend",
     "tooling": "Alətlər",
     "reference": "Arayış",
     "tools": "Sına və müqayisə et"
@@ -47,6 +48,7 @@
     "form": "Formalar",
     "router": "Marşrutlaşdırma",
     "head": "<Head> elementi",
+    "backend": "Backend müqavilələri",
     "dev": "İnkişaf",
     "debug": "Sazlama",
     "compress": "Buraxılış",

@@ -40,13 +40,17 @@ export interface Contract {
   readonly skipped: readonly string[]
 }
 /** the Standard Schema interface (v1): what zod, valibot and arktype implement */
-export interface StandardSchema {
+export interface StandardSchema<Output = unknown> {
   readonly '~standard': {
     readonly version: 1
     readonly vendor: string
     validate(value: unknown): { value?: unknown; issues?: readonly { message: string; path?: readonly (PropertyKey | { key: PropertyKey })[] }[] } | Promise<unknown>
+    /** the validated value's type (zod, valibot and arktype give it): the form's fields */
+    readonly types?: { readonly input: unknown; readonly output: Output }
   }
 }
+/** what a Standard Schema validator gives: its output type, else any record */
+export type OutputOf<S> = S extends { readonly '~standard': { readonly types?: { readonly output: infer O } } } ? (unknown extends O ? Record<string, unknown> : O) : Record<string, unknown>
 export interface ContractOptions {
   /** a Standard Schema validator: refines the contract's fields, or alone gives them */
   schema?: StandardSchema
@@ -60,7 +64,7 @@ export interface ContractOptions {
 type Op = ((params: any, init?: any) => Promise<unknown>) | null
 
 /** a body's field names: its keys, nested objects' as `address.city` */
-export type Paths<T> = T extends readonly unknown[] ? never : T extends object ? { [K in keyof T & string]: NonNullable<T[K]> extends readonly unknown[] ? K : NonNullable<T[K]> extends Blob ? never : NonNullable<T[K]> extends object ? `${K}.${Paths<NonNullable<T[K]>>}` : K }[keyof T & string] : never
+export type Paths<T> = T extends readonly unknown[] ? never : string extends keyof T ? string : T extends object ? { [K in keyof T & string]: NonNullable<T[K]> extends readonly unknown[] ? K : NonNullable<T[K]> extends Blob ? never : NonNullable<T[K]> extends object ? `${K}.${Paths<NonNullable<T[K]>>}` : K }[keyof T & string] : never
 type Rules = Record<string, FieldRule<any>>
 /** `form()`'s form, over a body `B`: `submit()` calls the operation, `submit(handler)` the handler with the body */
 export interface ContractForm<B> extends Omit<Form<Rules>, 'submit' | 'field' | 'errors' | 'touched' | 'setError'> {

@@ -31,6 +31,7 @@ const pkgDir = (name) => dirname(require.resolve(name + '/package.json'))
 export const GROUPS = [
   ['start', ['README', 'reactivity', 'components', 'styling', 'tsx']],
   ['data', ['state', 'load', 'form', 'router', 'head']],
+  ['backend', ['backend']],
   ['tooling', ['dev', 'debug', 'compress', 'server', 'migrate', 'federation']],
   ['reference', ['runtime', 'security', 'browsers', 'scale']],
 ]

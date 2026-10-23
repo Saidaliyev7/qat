@@ -3238,3 +3238,22 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
       in dev `report()` carries the instance's state at the throw;
     - unit tests for the three packages;
     - `custom-elements.test.ts`: slots, the federate manifests, the schema, Storybook.
+- **D231 — Phase 9a B6: the Backend docs, as tests (2026-10-23).**
+  - **`docs/backend.md`**, its own sidebar group in the docs site ("Backend", in en and az). It
+    covers `qat api` (a file or a URL, the auth header, `configure`, `ApiError`, drift,
+    validate), forms from the contract and from Standard Schema, `@qat/policy`, `qat/i18n`, and
+    the error adapters.
+  - **Docs as tests** (`docs-backend.test.ts`): every ```jsx and ```ts example is written into a
+    copy of examples/shop and `qat check` type-checks it against the shop's generated client,
+    policy.d.ts and i18n.d.ts, with no error allowed. Every JSON block must parse. Every command
+    shown runs in that copy and exits 0, except the one with a URL. `qat api` must regenerate
+    the same client. A typo in a permission and a changed default text must raise
+    `QX-POLICY-UNKNOWN` and `QX-I18N-DEFAULT-DRIFT`.
+  - **A B2 type bug the page found:** `form({ schema })` typed its fields as `never` (the result
+    was `ContractForm<Record<string, unknown>>`, and `Paths` of a string record is `never`), so a
+    zod or valibot form failed type-checking in a strict app. The runtime test passed, but no
+    test type-checked it. The fields now come from the schema's Standard Schema
+    `types.output` (`OutputOf<S>`), and a string record's `Paths` is `string`. Types only:
+    @qat/form's bytes are unchanged (the frozen check passes).
+  - The shop gets `zod` (4.6.6, already pinned for @qat/form) and the three report packages as
+    devDependencies, so its copy resolves the page's examples. Its app does not import them.

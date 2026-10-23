@@ -24,10 +24,14 @@
     "@playwright/test": "1.64.1",
     "@qat/compiler": "workspace:*",
     "@qat/devtools": "workspace:*",
+    "@qat/report-otel": "workspace:*",
+    "@qat/report-sentry": "workspace:*",
+    "@qat/stack": "workspace:*",
     "@qat/toolchain": "workspace:*",
     "esbuild": "^0.28.2",
     "lighthouse": "13.5.0",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "zod": "4.6.6"
   },
   "qat": {
     "api": {

@@ -16,7 +16,7 @@
  */
 import { effect, onCleanup, signal } from 'qat'
 import { deep, raw } from 'qat/deep'
-import type { ContractForm, ContractOptions, StandardSchema } from './contract'
+import type { ContractForm, ContractOptions, OutputOf, StandardSchema } from './contract'
 
 type Messages = string | Partial<Record<Exclude<keyof ValidityState, 'valid'>, string>>
 
@@ -80,7 +80,7 @@ export const serverForms = (fn: typeof server) => void (server = fn)
  */
 export function form<P>(op: (params: P, init?: any) => Promise<unknown>, options?: ContractOptions): ContractForm<P extends { body?: infer B } ? NonNullable<B> : Record<string, unknown>>
 /** a form of a Standard Schema validator (zod, valibot, arktype): written as `formFor` too */
-export function form(options: ContractOptions & { schema: StandardSchema }): ContractForm<Record<string, unknown>>
+export function form<S extends StandardSchema>(options: ContractOptions & { schema: S }): ContractForm<OutputOf<S>>
 export function form<S extends Schema>(schema: S, options?: { initial?: Partial<Values<S>> }): Form<S>
 export function form(schema: any, options: { initial?: any } = {}): any {
   const names = Object.keys(schema)
