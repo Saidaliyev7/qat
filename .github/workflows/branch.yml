@@ -1,10 +1,11 @@
-# Working branches (D229): ubuntu only, a smoke and the typecheck — the cheap signal while a
-# branch is in progress. The full matrix (ci.yml: Node 22/24 × TS 6/7 × Linux/Windows, the e2e,
-# the minimum Node, vsix, deterministic) runs on main and on pull requests, never here.
+# Every push (D229, D235): ubuntu only, a smoke and the typecheck — the cheap signal while a phase is
+# in progress, main included. The full matrix (ci.yml: Node 22/24 × TS 6/7 × Linux/Windows, the
+# e2e, the minimum Node, vsix, deterministic) runs only when a phase closes (its `phase-*` tag) or
+# by hand, until the repository is public.
 name: branch
 on:
   push:
-    branches-ignore: [main]
+    branches: ['**']
 concurrency:
   group: branch-${{ github.ref }}
   cancel-in-progress: true

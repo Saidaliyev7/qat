@@ -6,11 +6,18 @@
 name: calibrate
 on:
   workflow_dispatch:
+    inputs:
+      jobs:
+        description: 'all: every gate, 5 runs per OS, and the minimum Node; minimum-node: only its one run (D235)'
+        type: choice
+        options: [all, minimum-node]
+        default: all
 permissions:
   contents: read
 jobs:
   calibrate:
     name: calibrate · ${{ matrix.os }} · run ${{ matrix.run }}
+    if: inputs.jobs != 'minimum-node'
     strategy:
       fail-fast: false
       matrix:
@@ -45,9 +52,37 @@ jobs:
           path: calibration.ndjson
           if-no-files-found: error
 
+  minimum-node:
+    # (the minimum Node's own limits, one run, D235: the gates run on 22.12 as CI's minimum-node job runs them)
+    name: calibrate · ubuntu · node 22.12
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      QAT_CALIBRATE: ${{ github.workspace }}/calibration.ndjson
+      QAT_PERF_KEY: node22.12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build && node scripts/ci/built.mjs # (an empty or partial build fails, D232)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.12.0
+      - run: node node_modules/vitest/vitest.mjs run packages/toolchain/test/compress.test.ts packages/toolchain/test/dev.test.ts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: calibration-node22.12
+          path: calibration.ndjson
+          if-no-files-found: error
+
   entries:
     name: the entries for ci.budgets.json
-    needs: calibrate
+    needs: [calibrate, minimum-node]
+    if: always() && needs.minimum-node.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

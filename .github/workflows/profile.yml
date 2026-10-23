@@ -1,0 +1,45 @@
+# Where `qat dev`'s cold start spends its time, per OS (D235, 9b A2: Windows' 116 ms against the
+# 100 ms target): a CPU profile of exactly what `ready` measures (scripts/ci/dev-start.mjs), 5 fresh
+# processes per OS, each summarized by share (scripts/ci/profile-shares.mjs) into the run's summary;
+# the profiles are kept as the run's artifact. Relative shares only: no quiet machine needed.
+# Run by hand (workflow_dispatch) — before and after a fix.
+name: profile
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dev-start:
+    name: dev cold start · ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - if: runner.os == 'Windows'
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.longpaths true
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build && node scripts/ci/built.mjs # (an empty or partial build fails, D232)
+      - name: 5 starts, each profiled
+        run: |
+          mkdir -p prof
+          for i in 1 2 3 4 5; do node scripts/ci/dev-start.mjs examples/shop --profile prof/start-$i.cpuprofile; done
+      - name: the shares
+        run: for f in prof/*.cpuprofile; do node scripts/ci/profile-shares.mjs "$f" "${{ runner.os }} · $(basename "$f")" | tee -a "$GITHUB_STEP_SUMMARY"; echo >> "$GITHUB_STEP_SUMMARY"; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: profile-${{ matrix.os }}
+          path: prof

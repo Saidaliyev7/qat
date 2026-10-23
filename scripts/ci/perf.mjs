@@ -9,6 +9,9 @@ import { appendFileSync, readFileSync } from 'node:fs'
 export const CI = !!process.env.CI
 const calibrating = process.env.QAT_CALIBRATE
 
+/** where a gate's limit is kept: the runner's OS, and the job's QAT_PERF_KEY when it has one (`linux@node22.12`) */
+const key = process.platform + (process.env.QAT_PERF_KEY ? '@' + process.env.QAT_PERF_KEY : '')
+
 /** how many samples a gate takes: 9 in CI (and when calibrating), else its own count */
 export const samples = (/** @type {number} */ local) => (CI || calibrating ? 9 : local)
 
@@ -27,15 +30,14 @@ const budgets = JSON.parse(readFileSync(new URL('../../ci.budgets.json', import.
  */
 export function limit(/** @type {string} */ name, /** @type {number} */ value, /** @type {number} */ local) {
   if (calibrating) {
-    appendFileSync(calibrating, JSON.stringify({ name, platform: process.platform, median: value }) + '\n')
+    appendFileSync(calibrating, JSON.stringify({ name, platform: key, median: value }) + '\n')
     return Infinity
   }
   if (!CI) return local
-  // (a job the limits were not calibrated for — the minimum Node, 22.12 — measures, does not gate, D234)
-  if (process.env.QAT_PERF_GATES === 'off') return console.log(`perf gate ${name}: ${value} (not gated in this job)`), Infinity
-  // (per runner OS: a Windows runner is not an ubuntu one)
-  const b = budgets.gates?.[name]?.[process.platform]
-  if (!b) throw new Error(`ci.budgets.json has no gate '${name}' for ${process.platform}: run .github/workflows/calibrate.yml and record its median`)
+  // (per runner OS — a Windows runner is not an ubuntu one — and per job where it differs: the
+  // minimum Node's `linux@node22.12`, D235)
+  const b = budgets.gates?.[name]?.[key]
+  if (!b) throw new Error(`ci.budgets.json has no gate '${name}' for ${key}: run .github/workflows/calibrate.yml and record its median`)
   return limitOf(b.median_max)
 }
 

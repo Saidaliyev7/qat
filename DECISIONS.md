@@ -3400,3 +3400,24 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     and pass.
   - **macOS jobs (deterministic, vsix)** failed within 2 s with no runner assigned (no logs,
     BlobNotFound): a GitHub provisioning failure, not a code one.
+- **D235 — Phase 9b Part A, prepared; Part B waits for `design/`** (owner's 9b prompt, 2026-10-23).
+  - **A5:** `design/` (the Claude Design export) is not in the repository. So Part B cannot start,
+    and the work stops after A1–A4.
+  - **A4, CI minutes:** until the repository is public, `ci.yml` (the full matrix) runs only on a
+    `phase-*` tag push (the main commit that closes a phase) or by hand. Every other push, main
+    included, runs `branch.yml`: one ubuntu job with build, typecheck and smoke. `pull_request` no
+    longer starts the matrix.
+  - **A3, the minimum Node's perf gates:** `QAT_PERF_GATES=off` is gone. The minimum-Node job sets
+    `QAT_PERF_KEY=node22.12`, and `perf.mjs` keeps its limits under `<os>@node22.12`
+    (`linux@node22.12`), same D233 formula. `calibrate.yml` has a `jobs` input; `minimum-node` runs
+    its one run alone, without the 10 others. Not run yet: the account's Actions minutes appear
+    used up (every job of run 40009557902 got no runner).
+  - **A2, Windows' cold start:** `.github/workflows/profile.yml` (by hand, ubuntu and Windows) runs 5
+    fresh processes of `scripts/ci/dev-start.mjs`. Each profiles exactly what `ready` measures,
+    with the inspector's profiler started just before `dev()` and stopped at ready.
+    `scripts/ci/profile-shares.mjs` turns each profile into a share table: module loading, file
+    system, path resolution, the fs watcher, child processes, parse/compile, the rest of Qat, the
+    rest of Node. The profiler's own calls are left out. Local reference (macOS, 39 ms ready):
+    module loading 44 %, file system 23 %, other Node 14 %, Qat 11 %, path resolution 5 %. The
+    Windows tables, and the fix after them, wait for CI minutes.
+  - **A1:** waits for the owner's "start the quiet window".

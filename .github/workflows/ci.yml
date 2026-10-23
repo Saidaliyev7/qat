@@ -20,10 +20,12 @@
 # Plus: the minimum Node (22.12), the shop end to end in Chrome (Linux), Bun, and deterministic
 # output (two fresh directories per OS, then Linux against macOS).
 name: ci
+# (until the repository is public, D235: the full matrix runs only when a phase closes — its tag,
+# `phase-*`, pushed with the main commit that closes it — or by hand; every other push, main
+# included, runs branch.yml's ubuntu smoke. No matrix re-run mid-phase.)
 on:
   push:
-    branches: [main]
-  pull_request:
+    tags: ['phase-*']
   workflow_dispatch:
 permissions:
   contents: read
@@ -83,7 +85,7 @@ jobs:
     name: node 22.12 (minimum) · tests
     runs-on: ubuntu-latest
     env:
-      QAT_PERF_GATES: 'off' # (the CI limits are calibrated on the latest Node 22: this job checks compatibility, D234)
+      QAT_PERF_KEY: node22.12 # (its own calibrated limits: ci.budgets.json's `linux@node22.12`, D235)
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
