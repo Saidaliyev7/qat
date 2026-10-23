@@ -3498,3 +3498,64 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
       each letter with.
     - Unit tests: 3130.
     - Sizes: no frozen package grew.
+- **D237 — 9b B3: the event layer, `qat/events`** (owner's 9b prompt; additions §6.4, 2026-10-24).
+  - **Built as written:**
+    - parameterized modifiers (`|debounce:300`, `|throttle:100`, `|key:Ctrl+K`, `|long:800`),
+      literal only, with no defaults and errors with fix-its;
+    - the existing modifiers, unchanged;
+    - the gestures (`on:outside`, `on:escape`, `on:enter`, `on:long`, `on:swipe:*`,
+      `on:doubletap`, `on:drag`);
+    - events as signals (`let y = on:scroll|throttle:100(window, map)`, with a third argument as
+      another signal to write);
+    - forwarding (`on:*={props}`);
+    - React's names on elements;
+    - `QX-EVENT-UNDEBOUNCED` and `QX-EVENT-UNTHROTTLED`, whose fix-its add the modifier;
+    - the dev shortcut-conflict warning.
+  - **What the compiler can say from literals, it says inline** (principle 3). This is how the
+    layer fits the budget:
+    - **compiled inline:** a `|key:` combination, `on:escape` and `on:enter` are a keydown test;
+      `on:swipe:*` and `on:doubletap` are a test over `pointer`;
+    - **runtime helpers:** `debounce` (with `|throttle` as its leading form,
+      `debounce(f, 100, /* throttle */ 1)`), `pointer`, `long`, `drag`, `outside`, `listen`.
+    The spec asked for "each a separate runtime unit". A swipe, a double tap and a key are not
+    runtime units: each is a few characters of test in the output.
+  - **The size gate measures the cost over the core.** `qat/events` costs **397 B** with every
+    helper used. That is the gzip of the core and the entry bundled together, minus the core's own
+    (`scripts/size/over-core.mjs`, in `pnpm size`, limit 400 B). Measured alone, the file is
+    larger: most of it is the fixed cost of a separate small file (the gzip header, the import,
+    the export list), which an app pays once. size-limit reports the file alone, with a limit set
+    as measured (560 B).
+  - **Algorithmic savings that paid for the bytes:**
+    - `throttle` is `debounce`'s leading form, not an export of its own (−19 B);
+    - the gestures share one `pointer` listener;
+    - the dev conflict registry lives in `qat dev`'s HMR client, so builds carry none of it.
+  - **A timed handler's `e.currentTarget` is the element.** The delegated dispatcher leaves
+    `currentTarget` on the last node of the path, here the window. So the most common case,
+    `on:input|debounce:300={(e) => (q = e.currentTarget.value)}`, would have read the window's
+    `value`. `debounce` pins it when the call is delayed, after the dispatch is over. A
+    synchronous call (throttle's first) changes nothing, so ancestors in the same dispatch still
+    see their own `currentTarget`.
+  - **Two handlers of one event on one element** (`on:escape` with `on:enter`, both keydown) listen
+    directly. A delegated event has one handler slot per element, so the second would replace the
+    first.
+  - **`on:drag` is the gesture.** HTML's drag-and-drop `drag` event is reached through React's
+    `onDrag`, or through the rest of its family (`on:dragstart`, `on:dragover`, …). Its type is
+    left out of `on:`'s.
+  - **`.tsx` spellings, for what TSX cannot write:** `on:swipe-left` (a TSX attribute name has one
+    colon), `on:_={props}` for `on:*`, `withModifiers(fn, ['debounce:300'])`, and `listen(…)`
+    from `qat/events` for an event as a signal. The `.qx` shadow maps to the same types.
+  - **An event as a signal** starts as `undefined` (no hidden initial value). A space keeps
+    `{ on: x }` an object key.
+  - **React's names:** `onClick` and the rest compile to `on:<name>` (lowercased; `onDoubleClick`
+    is `on:dblclick`). They take no modifiers (`QX-EVENT-ALIAS`, whose fix-it gives the `on:`
+    form). On a component, `onClick` stays an ordinary prop. `qat migrate` stops rewriting them,
+    except `onChange` on a text field: React's every-keystroke event is `on:input`, and leaving it
+    would change what the page does.
+  - **Tests:**
+    - the corpus (`packages/compiler/test/corpus/events.test.ts`, 71): every modifier and
+      parameter error, timing with fake timers, the gestures, events as signals and their
+      disposal, forwarding, the aliases, both lints, the shortcut warning, and `.tsx`;
+    - the runtime used directly (8);
+    - the types in both surfaces (`packages/language/test/events.test.ts`, 11);
+    - the grammar.
+    The `qat/ui` dialog and combobox on `on:outside`/`on:escape` come with B2's first wave.

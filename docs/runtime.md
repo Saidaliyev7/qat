@@ -313,7 +313,7 @@ check(el.style.color, 'green')
 
 Delegated for bubbling UI events (one document listener per type); attached directly for others
 and whenever `options` (`capture`, `passive`) are given. Modifiers like `|prevent` are compiled into
-`fn`.
+`fn`; `|debounce`, `|throttle` and the gestures come from `qat/events` ([events](events.md)).
 
 ```js
 import { on, template } from 'qat'

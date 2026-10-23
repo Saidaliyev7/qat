@@ -88,11 +88,12 @@ describe('the dictionary (main spec §11), --to tsx', () => {
     expect(c()).toContain('<If when={shippingQuery.loading()} fallback={<p class="shipping">Shipping: ${shippingQuery.data().price}</p>}>')
     expect(c()).toContain('disabled={!valid() || orderPending()}')
   })
-  it('JSX: class, for, on:event, bind:value / bind:checked, && → <If>, .map → <For key>', () => {
+  it('JSX: class, for, onEvent kept, bind:value / bind:checked, && → <If>, .map → <For key>', () => {
     expect(c()).toContain('<label for="name">Name</label>')
     expect(c()).toContain('<input bind:value={name} id="name" ref={nameInput} />')
     expect(c()).toContain('<input bind:checked={agree} type="checkbox" />')
-    expect(c()).toContain('<form class="form" on:submit={submit}>')
+    // (React's onSubmit stays: Qat's name for on:submit on an element, 9b B3)
+    expect(c()).toContain('<form class="form" onSubmit={submit}>')
     expect(read('tsx', 'src/components/Summary.tsx')).toContain('<For each={items} key={(item) => item.id}>{(item) => <p class="row" style={{ \'--row-0\': (undefined) ? 700 : 400 }}>')
   })
   it('zustand → store(): state, derived, actions as writes; selectors → the store’s signals', () => {

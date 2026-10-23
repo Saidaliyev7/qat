@@ -66,7 +66,7 @@ test('every docs page is in the sidebar, in reading order, and one route each', 
   await page.goto('/')
   await ready(page)
   const hrefs = await page.locator('nav.sidebar a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))
-  expect(hrefs.slice(0, 5)).toEqual(['/', '/reactivity', '/components', '/styling', '/tsx'])
+  expect(hrefs.slice(0, 6)).toEqual(['/', '/reactivity', '/components', '/events', '/styling', '/tsx'])
   expect(hrefs).toEqual(expect.arrayContaining(['/runtime', '/security', '/browsers', '/scale', '/play', '/play/migrate', '/benchmark', '/agents']))
   expect(new Set(hrefs).size).toBe(hrefs.length)
   expect(hrefs.length).toBe(LINKS)

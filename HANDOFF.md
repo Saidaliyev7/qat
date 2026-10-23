@@ -5,7 +5,7 @@ agent, or a person. Read this, then `DECISIONS.md` from the end backwards until 
 
 ## What to read, in which order of authority
 
-1. **`DECISIONS.md`** — every decision, with its reason (D1…D236). The owner's decisions here win
+1. **`DECISIONS.md`** — every decision, with its reason (D1…D237). The owner's decisions here win
    over everything below.
 2. **The owner's phase prompts** in the repository root: `qat-main-prompt.md` (the original
    build prompt, also `CLAUDE.md`), `qat-additions-prompt.md`, `qat-fix-prompt.md`,
@@ -31,8 +31,9 @@ agent, or a person. Read this, then `DECISIONS.md` from the end backwards until 
        per-stage timings; the owner's questions answered with numbers; carry-overs for 9b/9c. It
        includes the B3 report.
     3. **Phase 9b** (`qat-phase9b-prompt.md`): `design/` is in (A5). **B1 is done** (D236): tokens,
-       type and brand. Next, in this order: B3 (the event layer, `qat/events`), the B2 waves, B4,
-       B5, B6, B7. A4 is done; A2 and A3 are prepared and wait for CI minutes (D235).
+       type and brand. **B3 is done** (D237): the event layer, `qat/events` (397 B over the core).
+       Next, in this order: the B2 waves (wave 1 has the dialog and combobox on `on:outside` and
+       `on:escape`), B4, B5, B6, B7. A4 is done; A2 and A3 are prepared and wait for CI minutes (D235).
 - **CI** (github.com/Saidaliyev7/qat): green on Linux and macOS, including the TS 7 jobs, which
   run the full suite. Windows: see the open issues.
 

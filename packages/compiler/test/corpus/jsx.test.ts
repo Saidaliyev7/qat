@@ -317,10 +317,10 @@ describe('jsx: errors (React syntax and more)', () => {
   it('htmlFor with a fix-it', () => {
     expect(qx(`export default function A() { return <label htmlFor="a" /> }`).diagnostics[0].fix!.edits[0].text).toBe('for')
   })
-  it('onClick with a fix-it', () => {
-    const d = qx(`export default function A() { return <p onClick={() => 1} /> }`).diagnostics[0]
-    expect(d.message).toContain('on:click')
-    expect(d.fix!.edits[0].text).toBe('on:click')
+  it('onClick on an element is on:click (9b B3: React names are accepted on elements; corpus/events.test.ts)', () => {
+    const r = qx(`export default function A() { return <button onClick={() => 1}>x</button> }`)
+    expect(r.errors).toEqual([])
+    expect(r.code).toContain(`on(_button$1, 'click', () => 1)`)
   })
   it('fragments', () => {
     expect(codes(`export default function A() { return <><p/></> }`)).toContain('QX-FRAGMENT')

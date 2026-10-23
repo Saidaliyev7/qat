@@ -34,8 +34,10 @@ ${dictionary()}
   \`{count}\`, \`count * 2\`.
 - **The closure rule:** a \`state\` read inside a function is read when the function runs. Passing
   \`x\` to a function passes its current *value*; to pass the live signal, pass \`ref(x)\` or \`() => x\`.
-- **JSX:** \`class\` and \`for\` (not \`className\`/\`htmlFor\`); \`on:click\` (not \`onClick\`), with
-  modifiers \`on:submit|prevent\`; \`bind:value={x}\` instead of value + onChange; \`ref={el}\`;
+- **JSX:** \`class\` and \`for\` (not \`className\`/\`htmlFor\`); \`on:click\` (React's \`onClick\` works on
+  elements, without modifiers), with modifiers \`on:submit|prevent\`, \`on:input|debounce:300\`,
+  \`on:keydown|key:Enter\` (a number or key is always written: no defaults); gestures \`on:outside\`,
+  \`on:escape\`, \`on:swipe:left\`, \`on:drag\`; \`bind:value={x}\` instead of value + onChange; \`ref={el}\`;
   \`class:active={b}\`, \`style:color={c}\`. Several root elements are fine; no fragments.
 - **Control flow is blocks:** \`{if (a)} … {else} … {/if}\`, \`{for (const x of list)} <li key={x.id}>…</li> {/for}\`,
   \`{switch (v)} {case 1} … {/switch}\`, \`{try} … {catch (err)} … {/try}\` — not \`&&\`, \`? :\` or \`.map\` in JSX.

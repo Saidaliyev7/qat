@@ -9,6 +9,7 @@ import { type Ctx, ENTRY } from './context'
 import type { ComponentInfo } from './macros'
 import { type Code, gen } from './printer'
 import { patternIds } from './scope'
+import { type Mods, GESTURES, SWIPE, handlerLint, keyTest, modifierInName, parseMods, reactEvent } from './events'
 
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'])
 /** attributes whose value is a URL the browser may navigate to or load */
@@ -17,7 +18,6 @@ const PROPS = new Set(['value', 'checked', 'selected', 'muted', 'indeterminate',
 const SVG_ONLY = new Set([
   'circle', 'rect', 'path', 'g', 'line', 'polyline', 'polygon', 'ellipse', 'defs', 'use', 'symbol', 'linearGradient', 'radialGradient', 'stop', 'clipPath', 'mask', 'pattern', 'tspan', 'foreignObject', 'marker', 'filter',
 ])
-const MODIFIERS = new Set(['prevent', 'stop', 'self', 'once', 'capture', 'passive'])
 const BLOCKS = new Set(['QxIf', 'QxFor', 'QxSwitch', 'QxTry'])
 
 const escText = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -519,9 +519,20 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         ctx.error('QX-REACT-ATTR', n, { name, replacement: repl }, [{ message: `use ${repl}`, edits: [{ start: n.start, end: n.end, text: repl }] }])
         return ''
       }
-      if (/^on[A-Z]/.test(name)) {
-        const ev = 'on:' + name.slice(2).toLowerCase()
-        ctx.error('QX-REACT-ATTR', n, { name, replacement: ev }, [{ message: `use ${ev}`, edits: [{ start: n.start, end: n.end, text: ev }] }])
+      // React's names on an element are its events (9b B3): `onClick` is `on:click`, without modifiers
+      const alias = reactEvent(name)
+      if (alias) {
+        const written = ctx.scanned.modifiers.get(n.start)
+        if (written) {
+          const repl = `on:${alias}|${written.mods.join('|')}`
+          ctx.error('QX-EVENT-ALIAS', { start: n.start, end: written.modsStart + 1 + written.mods.join('|').length }, { name, replacement: repl }, [{ message: `write ${repl}`, edits: [{ start: n.start, end: written.modsStart + 1 + written.mods.join('|').length, text: repl }] }])
+          return ''
+        }
+        if (!expr) {
+          ctx.error('QX-ON-HANDLER', a, { event: alias })
+          return ''
+        }
+        op((el) => eventOp(el, alias, expr, { plain: [] }, a, true))
         return ''
       }
       if (name === 'ref') {
@@ -588,12 +599,40 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     // namespaced
     switch (ns) {
       case 'on': {
-        if (!expr) {
-          ctx.error('QX-ON-HANDLER', a, { event: name })
+        // (as written: `on:swipe:left` and `on:*` are scanned as `on:swipe-left` and `on:_`)
+        const written = ctx.scanned.eventNames?.get(n.start) ?? `on:${name}`
+        if (written === 'on:*' || (ctx.tsx && written === 'on:_')) {
+          if (!expr || mods.length) ctx.error('QX-EVENT-FORWARD', a, { why: 'on:* forwards the handlers a component received, as they are: on:*={props}' })
+          else op((el) => forwardOp(el, expr, a))
           return ''
         }
-        for (const m of mods) if (!MODIFIERS.has(m)) ctx.error('QX-MODIFIER', a, { mod: m })
-        op((el) => eventOp(el, name, expr, mods, a))
+        // .tsx writes a gesture's direction with a dash (`on:swipe-left`): TSX names have one colon
+        const event = ctx.tsx ? written.slice(3).replace(/^swipe-/, 'swipe:') : written.slice(3)
+        if (!expr) {
+          ctx.error('QX-ON-HANDLER', a, { event })
+          return ''
+        }
+        const inName = modifierInName(event)
+        if (inName) {
+          ctx.error('QX-EVENT-FORM', n, { written, fixed: inName.fixed }, [{ message: `write ${inName.fixed}`, edits: [{ start: n.start, end: n.end, text: inName.fixed }] }])
+          return ''
+        }
+        if (event.startsWith('swipe') && !GESTURES.has(event)) {
+          ctx.error('QX-EVENT-GESTURE', n, { name: event })
+          return ''
+        }
+        const modsStart = ctx.scanned.modifiers.get(n.start)?.modsStart ?? n.end
+        const parsed = parseMods(mods, modsStart, event, (code, at, args, fixes) => ctx.error(code, at, args, fixes))
+        if (!parsed) return ''
+        if (GESTURES.has(event)) {
+          const opt = parsed.plain.find((m) => m === 'capture' || m === 'passive')
+          if (opt) {
+            ctx.error('QX-MODIFIER-PLACE', a, { mod: opt, event, hint: ': a gesture listens on its own' })
+            return ''
+          }
+        }
+        lint(event, expr, parsed, a, modsStart + (mods.length ? 1 + mods.join('|').length : 0))
+        op((el) => eventOp(el, event, expr, parsed, a))
         return ''
       }
       case 'class': {
@@ -651,28 +690,143 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     ]
   }
 
-  function eventOp(el: string, event: string, handler: Node, mods: string[], a: Node): Code {
+  /**
+   * An `on:` handler (9b B3): the plain modifiers in a wrapper, `|key:` as a test in it, `|debounce`
+   * and `|throttle` around the handler (after the wrapper's checks, which run at the event: a
+   * `preventDefault` cannot wait), and the gestures through `qat/events` — or, for a swipe and a
+   * double tap, a test over `pointer` (D237).
+   */
+  function eventOp(el: string, event: string, handler: Node, mods: Mods, a: Node, native = false): Code {
     const on = ctx.core('on')
-    const options = mods.filter((m) => m === 'capture' || m === 'passive')
-    const opts = options.length ? `, { ${options.map((m) => m + ': true').join(', ')} }` : ''
-    const wrap = mods.filter((m) => m === 'prevent' || m === 'stop' || m === 'self' || m === 'once')
-    if (!wrap.length) return [gen(`${on}(${el}, ${quote(event)}, `, a.start), ...named(a, p.print(handler), a.start, a.end), gen(opts + ')', a.end)]
+    const ev = (name: string) => ctx.use(ENTRY.events, name)
+    const options = mods.plain.filter((m) => m === 'capture' || m === 'passive')
+    const dom = event === 'escape' || event === 'enter' ? 'keydown' : event
+    // a delegated event has one handler per element: two for one event (on:escape and on:enter,
+    // or two |key: handlers) listen directly, so neither replaces the other
+    const shared = (p.parentOf(a)!.attributes as Node[]).filter((x) => domEventOf(x) === dom).length > 1
+    const opts = options.length ? `, { ${options.map((m) => m + ': true').join(', ')} }` : shared ? ', { capture: false }' : ''
+    const key = event === 'escape' ? { key: 'Escape', mask: 0, text: 'Escape' } : event === 'enter' ? { key: 'Enter', mask: 0, text: 'Enter' } : mods.key
+    const timed = mods.debounce !== undefined ? ['debounce', mods.debounce] : mods.throttle !== undefined ? ['throttle', mods.throttle] : null
     const lines: string[] = []
-    let once = ''
-    if (wrap.includes('self')) lines.push('if (e.target !== e.currentTarget) return;')
-    if (wrap.includes('once')) {
-      once = ctx.uid('once')
+    const pre: string[] = []
+    if (mods.plain.includes('self')) lines.push('if (e.target !== e.currentTarget) return;')
+    if (key) lines.push(`if (!(${keyTest(key)})) return;`)
+    if (mods.plain.includes('once')) {
+      const once = ctx.uid('once')
+      pre.push(`let ${once} = false;`)
       lines.push(`if (${once}) return;`, `${once} = true;`)
     }
-    if (wrap.includes('prevent')) lines.push('e.preventDefault();')
-    if (wrap.includes('stop')) lines.push('e.stopPropagation();')
+    if (mods.plain.includes('prevent')) lines.push('e.preventDefault();')
+    if (mods.plain.includes('stop')) lines.push('e.stopPropagation();')
+    // dev: two mounted handlers of one |key: combination are a warning naming both components
+    if (mods.key && ctx.options.hmr) pre.push(`${ctx.core('onCleanup')}(${ctx.use('/@qat/hmr.js', 'hot')}.shortcut(${quote(mods.key.text)}, ${quote(componentName(a))}));`)
     const h = unparen(handler)
-    const call: Code = isFunction(h) ? [gen('(', handler.start), ...p.print(handler), gen(')(e);', handler.end)] : [...p.print(handler), gen('(e);', handler.end)]
+    const printed = p.print(handler)
+    // the handler, timed: `debounce(handler, 300)`
+    // (|throttle is debounce's leading form: `debounce(handler, 100, /* throttle */ 1)`)
+    const timedOf = (): Code => [gen(`${ev('debounce')}(`, handler.start), ...printed, gen(`, ${timed![1]}${timed![0] === 'throttle' ? ', /* throttle */ 1' : ''})`, handler.end)]
+    let fn: Code
+    let decl: Code = []
+    if (!lines.length) fn = timed ? timedOf() : printed
+    else {
+      let call: Code
+      if (timed) {
+        // (declared before the listener, once per element: the wrapper's checks run at the event)
+        const t = ctx.uid(timed[0] as string)
+        decl = [gen(`const ${t} = `, a.start), ...timedOf(), gen(';\n', a.start)]
+        call = [gen(`${t}(e);`, handler.end)]
+      } else call = isFunction(h) ? [gen('(', handler.start), ...printed, gen(')(e);', handler.end)] : [...printed, gen('(e);', handler.end)]
+      fn = [gen(`(e) => {\n  ${lines.join('\n  ')}\n  `, a.start), ...call, gen('\n}', a.end)]
+    }
+    return [gen(pre.map((l) => l + '\n').join(''), a.start), ...decl, ...listen(fn)]
+
+    /** the listener for `event`, its handler `fn` named (dev) */
+    function listen(fn: Code): Code {
+      const named$ = named(a, fn, a.start, a.end)
+      const callOf = (e: string): Code => (fn === printed && !isFunction(h) ? [...named$, gen(`(${e})`, a.end)] : [gen('(', a.start), ...named$, gen(`)(${e})`, a.end)])
+      switch (native ? '' : event) {
+        case 'outside':
+        case 'drag':
+          return [gen(`${ev(event)}(${el}, `, a.start), ...named$, gen(')', a.end)]
+        case 'long':
+          return [gen(`${ev('long')}(${el}, `, a.start), ...named$, gen(`, ${mods.long ?? 500})`, a.end)]
+        case 'doubletap': {
+          const at = ctx.uid('tap')
+          return [gen(`let ${at} = -300;\n${ev('pointer')}(${el}, (p, e) => p == 2 && (e.timeStamp - ${at} < 300 ? ((${at} = -300), `, a.start), ...callOf('e'), gen(`) : (${at} = e.timeStamp)))`, a.end)]
+        }
+        case 'swipe:left':
+        case 'swipe:right':
+        case 'swipe:up':
+        case 'swipe:down':
+          return [gen(`${ev('pointer')}(${el}, (p, e, x, y) => p == 2 && ${SWIPE[event.slice(6)]} && `, a.start), ...callOf('e'), gen(')', a.end)]
+        default:
+          return [gen(`${on}(${el}, ${quote(dom)}, `, a.start), ...named$, gen(opts + ')', a.end)]
+      }
+    }
+  }
+
+  /** the DOM event an attribute listens to through `on()` (null for a gesture or another attribute) */
+  function domEventOf(x: Node): string | null {
+    if (x.type !== 'JSXAttribute') return null
+    if (x.name.type === 'JSXIdentifier') return reactEvent(x.name.name) /* (onDrag: the native drag) */
+    if (x.name.namespace.name !== 'on') return null
+    const written = ctx.scanned.eventNames?.get(x.name.start) ?? `on:${x.name.name.name}`
+    const event = ctx.tsx ? written.slice(3).replace(/^swipe-/, 'swipe:') : written.slice(3)
+    return event === 'escape' || event === 'enter' ? 'keydown' : GESTURES.has(event) || event === '*' ? null : event
+  }
+
+  /** `on:*={props}`: every `on:<event>` handler the component received, on this element */
+  function forwardOp(el: string, props: Node, a: Node): Code {
+    const k = ctx.uid('k')
+    const src = ctx.uid('props')
     return [
-      gen((once ? `let ${once} = false;\n` : '') + `${on}(${el}, ${quote(event)}, `, a.start),
-      ...named(a, [gen(`(e) => {\n  ${lines.join('\n  ')}\n  `, a.start), ...call, gen(`\n}`, a.end)], a.start, a.end),
-      gen(`${opts})`, a.end),
+      gen(`const ${src} = `, a.start),
+      ...p.print(props),
+      gen(`;\nfor (const ${k} in ${src}) /^on:[^:]+$/.test(${k}) && ${ctx.core('on')}(${el}, ${k}.slice(3), (e) => ${src}[${k}](e))`, a.end),
     ]
+  }
+
+  /** the component an attribute is in (its name, for the dev shortcut warning) */
+  function componentName(a: Node): string {
+    for (let n: Node | null = a; n; n = p.parentOf(n)) {
+      const c = components.get(n)
+      if (c) return c.meta.name
+    }
+    return 'anonymous'
+  }
+
+  /** QX-EVENT-UNDEBOUNCED / QX-EVENT-UNTHROTTLED, with the fix-it that adds the modifier at `end` */
+  function lint(event: string, handler: Node, mods: Mods, a: Node, end: number) {
+    let h = unparen(handler)
+    if (h.type === 'Identifier') {
+      const b = ctx.binding(h)
+      const init = b?.decl?.type === 'FunctionDeclaration' ? b.decl : b?.init
+      if (!init || !(isFunction(init) || init.type === 'FunctionDeclaration')) return
+      h = init
+    }
+    if (!isFunction(h) && h.type !== 'FunctionDeclaration') return
+    const code = handlerLint(event, h.body, mods, {
+      isState: (id) => ctx.binding(id)?.role?.type === 'state',
+      isLoad: (id) => ctx.binding(id)?.role?.type === 'load',
+      readByLoad: (id) => loadReads().has(ctx.binding(id)!),
+      bindingOf: (id) => ctx.binding(id),
+    }, walk)
+    if (!code || ctx.ignored(a.start, code)) return
+    const add = code === 'QX-EVENT-UNDEBOUNCED' ? '|debounce:300' : '|throttle:100'
+    ctx.error(code, a, { event, what: code === 'QX-EVENT-UNDEBOUNCED' ? 'starts a request' : 'measures layout or writes several signals' }, [{ message: `add ${add}`, edits: [{ start: end, end, text: add }] }])
+  }
+
+  /** the state bindings some `load` of this file reads */
+  let loadReadsOf: Set<unknown> | null = null
+  function loadReads(): Set<unknown> {
+    if (loadReadsOf) return loadReadsOf
+    loadReadsOf = new Set()
+    for (const b of ctx.info.bindings)
+      if (b.role?.type === 'load' && b.init?.type === 'CallExpression')
+        for (const arg of b.init.arguments as Node[]) walk(arg, (n) => {
+          if (n.type === 'Identifier' && ctx.binding(n)?.role?.type === 'state') loadReadsOf!.add(ctx.binding(n))
+        })
+    return loadReadsOf
   }
 
   function assignable(e: Node): boolean {
@@ -853,6 +1007,10 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       return [[gen(`get ${keyText(name)}() { return `, a.start), ...p.print(expr), gen(' }', a.end)]]
     }
     if (ns === 'on') {
+      if (ctx.scanned.eventNames?.get(n.start) === 'on:*' || (ctx.tsx && name === '_')) {
+        ctx.error('QX-EVENT-FORWARD', a, { why: 'on:* forwards to an element; a component takes each handler as a prop: on:click={props["on:click"]}' })
+        return null
+      }
       if (!expr) {
         ctx.error('QX-ON-HANDLER', a, { event: name })
         return null

@@ -1,5 +1,5 @@
 // Test harness: compile .qx sources, load the output against the runtime sources, mount components.
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { compile } from '../src/index'
 import type { CompileOptions, Diagnostic } from '../src/index'
 
@@ -21,7 +21,10 @@ const ENTRIES: Record<string, string> = {
   'qat/keep': rt('keep.ts'),
   'qat/schedule': rt('schedule.ts'),
   '@qat/load': JSON.stringify(root + 'packages/compiler/test/load-stub.ts'),
+  'qat/events': JSON.stringify(out + 'qat-events.ts'),
 }
+// (qat/events imports `qat`: its copy here imports the runtime sources, so both share one owner tree)
+writeFileSync(out + 'qat-events.ts', readFileSync(root + 'packages/qat/src/on.ts', 'utf8').replace(/from 'qat'/, `from ${rt('index.ts')}`))
 
 let n = 0
 

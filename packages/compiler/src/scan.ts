@@ -4,7 +4,9 @@
  * A small JS/JSX-aware lexer: it tracks strings, template literals, comments, regex literals, JSX
  * tags, attributes and text, which is enough to find the `.qx` extensions that are not TSX:
  *   - block tags in JSX children (`{if (x)}` … `{/if}`),
- *   - event modifiers in attribute names (`on:click|prevent`),
+ *   - event modifiers in attribute names (`on:click|prevent`, `on:input|debounce:300`), a gesture's
+ *     second colon (`on:swipe:left`, scanned as `on:swipe-left`) and forwarding (`on:*`, as `on:_`),
+ *   - events as signals in JS (`on:scroll(window, map)`, scanned as the call `$o$scroll(window, map)`),
  *   - top-level `<style>` elements.
  * Each extension is replaced by a placeholder of exactly the same length (newlines kept), so the
  * result is valid TSX whose offsets are identical to the original source.
@@ -54,6 +56,17 @@ export interface Modifier {
   modsStart: number
 }
 
+/** `on:scroll|throttle:100(window, map)` in JS: an event as a signal (additions §6.4) */
+export interface EventSignal {
+  /** start of `on` */
+  start: number
+  /** the event, e.g. 'scroll' */
+  event: string
+  mods: string[]
+  /** end of the name and modifiers (the `(` follows) */
+  end: number
+}
+
 export interface ScanResult {
   code: string
   blocks: Map<number, BlockTag>
@@ -62,6 +75,10 @@ export interface ScanResult {
   diagnostics: Diagnostic[]
   /** synthetic fragments around blocks that are a component's result (`return ({if (x)}…{/if})`) */
   rootBlocks: Set<number>
+  /** events as signals, by the offset of `on` */
+  eventSignals?: Map<number, EventSignal>
+  /** attribute names written with a second colon (`on:swipe:left`) or as `on:*`, by name start */
+  eventNames?: Map<number, string>
 }
 
 const ROOT_BLOCK = /^\{\s*(?:(?:if|for|switch)\s*\(|try\s*\})/
@@ -82,6 +99,8 @@ export function scan(src: string, file = 'input.qx'): ScanResult {
   const blocks = new Map<number, BlockTag>()
   const styles: StyleBlock[] = []
   const modifiers = new Map<number, Modifier>()
+  const eventSignals = new Map<number, EventSignal>()
+  const eventNames = new Map<number, string>()
   const diagnostics: Diagnostic[] = []
   const rootBlocks = new Set<number>()
   let i = 0
@@ -175,8 +194,32 @@ export function scan(src: string, file = 'input.qx'): ScanResult {
       }
       if (isWord(c)) {
         const s = i
+        const before = exprAllowed()
         while (i < n && isWord(src[i])) i++
         const w = src.slice(s, i)
+        // an event as a signal: `on:<event>[|modifiers](` where an expression may start
+        // (`{ on: x }` — with a space — stays an object key)
+        if (w === 'on' && before && src[i] === ':' && /[a-z]/.test(src[i + 1] || '')) {
+          let k = i + 1
+          while (k < n && /\w/.test(src[k])) k++
+          const event = src.slice(i + 1, k)
+          let mods: string[] = []
+          const modsAt = k
+          if (src[k] === '|') {
+            while (k < n && (src[k] === '|' || src[k] === ':' || src[k] === '+' || isId(src[k]))) k++
+            mods = src.slice(modsAt + 1, k).split('|')
+          }
+          if (src[k] === '(') {
+            out[s] = '$'
+            out[s + 1] = 'o'
+            out[s + 2] = '$'
+            blank(modsAt, k)
+            eventSignals.set(s, { start: s, event, mods, end: k })
+            i = k
+            prev = 'value'
+            continue
+          }
+        }
         prev = /^\d/.test(w) || !isNaN(Number(w)) ? 'value' : EXPR_KEYWORDS.has(w) ? 'word:' + w : 'value'
         continue
       }
@@ -368,14 +411,28 @@ export function scan(src: string, file = 'input.qx'): ScanResult {
       }
       const nameStart = i
       while (i < n && (isId(src[i]) || src[i] === ':')) i++
-      const name = src.slice(nameStart, i)
+      let name = src.slice(nameStart, i)
+      // forwarding: `on:*={props}` (TSX has no `*` in a name: `on:_`)
+      if (name === 'on:' && src[i] === '*') {
+        out[i] = '_'
+        i++
+        name = 'on:*'
+        eventNames.set(nameStart, name)
+      }
       if (!name) {
         i++
         continue
       }
+      // a gesture's direction: `on:swipe:left` (TSX allows one colon: `on:swipe-left`)
+      const second = name.startsWith('on:') ? name.indexOf(':', 3) : -1
+      if (second > 0) {
+        out[nameStart + second] = '-'
+        eventNames.set(nameStart, name)
+      }
       if (src[i] === '|') {
         const modsStart = i
-        while (i < n && (src[i] === '|' || isId(src[i]))) i++
+        // (a parameter follows a colon: `|debounce:300`, `|key:Ctrl+K`)
+        while (i < n && (src[i] === '|' || src[i] === ':' || src[i] === '+' || src[i] === '.' || isId(src[i]))) i++
         const mods = src.slice(modsStart + 1, i).split('|')
         modifiers.set(nameStart, { nameStart, name, mods, modsStart })
         blank(modsStart, i)
@@ -587,7 +644,7 @@ export function scan(src: string, file = 'input.qx'): ScanResult {
   }
 
   js(null, true)
-  return { code: out.join(''), blocks, styles, modifiers, diagnostics, rootBlocks }
+  return { code: out.join(''), blocks, styles, modifiers, diagnostics, rootBlocks, eventSignals, eventNames }
 }
 
 export function lineOf(src: string, at: number): number {

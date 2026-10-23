@@ -80,6 +80,8 @@ export default function Panel({ items, user }: Props) {
       <input bind:value={user.name} />
       <input type="checkbox" bind:checked={open} on:keydown|once|passive|capture|self={() => {}} />
       <Card bind:title={user.name} on:pick={() => {}} />
+      <input on:input|debounce:300={() => {}} on:keydown|key:Ctrl+K|prevent={() => {}} />
+      <div on:swipe:left={() => {}} on:*={props} />
     </form>
     {if (open && items.length > 0)}
       <p>{total}</p>
@@ -166,6 +168,15 @@ export function Root({ ok }: { ok: boolean }) {
       // the value is TSX again
       expect(at('<form on:submit', '=>')).toContain('storage.type.function.arrow.tsx')
       expect(last(at('<Card bind:title', 'pick'))).toBe('entity.other.attribute-name.event.qat')
+    })
+    it('the event layer: parameterized modifiers, a gesture direction, forwarding (9b B3)', () => {
+      expect(last(at('on:input|debounce', 'debounce'))).toBe('storage.modifier.event.qat')
+      expect(last(at('on:input|debounce:', '300'))).toBe('constant.numeric.decimal.qat')
+      expect(last(at('on:keydown|key', 'key'))).toBe('storage.modifier.event.qat')
+      expect(last(at('on:keydown|key:', 'Ctrl+K'))).toBe('constant.other.key.qat')
+      expect(last(at('on:keydown|key:Ctrl+K|', 'prevent'))).toBe('storage.modifier.event.qat')
+      expect(last(at('<div on:swipe', 'swipe:left'))).toBe('entity.other.attribute-name.event.qat')
+      expect(last(at('on:*', '*'))).toBe('entity.other.attribute-name.event.qat')
     })
 
     it('bind:value|checked|group|files, and a component binding', () => {

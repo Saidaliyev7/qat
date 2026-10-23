@@ -71,6 +71,51 @@ type Handler<E extends Element, Ev> = { bivarianceHack(event: Ev & { currentTarg
 
 type EventAttrs<E extends Element, Map> = { [K in keyof Map & string as `on:${K}`]?: Handler<E, Map[K]> }
 
+/** `on:drag`'s one stream (9b B3): offsets from where the drag started */
+export interface Drag {
+  dx: number
+  dy: number
+  phase: 'start' | 'move' | 'end'
+  event: PointerEvent
+}
+/**
+ * The gestures (9b B3). `.qx` writes a swipe's direction after a colon (`on:swipe:left`), `.tsx`
+ * after a dash (`on:swipe-left`): a TSX name has one colon. `on:drag` is the gesture; HTML's own
+ * drag-and-drop `drag` event is React's `onDrag` (or `on:dragstart`, `on:dragover`, …).
+ */
+type GestureAttrs<E extends Element> = {
+  'on:outside'?: Handler<E, PointerEvent>
+  'on:escape'?: Handler<E, KeyboardEvent>
+  'on:enter'?: Handler<E, KeyboardEvent>
+  'on:long'?: Handler<E, PointerEvent>
+  'on:doubletap'?: Handler<E, PointerEvent>
+  'on:swipe-left'?: Handler<E, PointerEvent>
+  'on:swipe-right'?: Handler<E, PointerEvent>
+  'on:swipe-up'?: Handler<E, PointerEvent>
+  'on:swipe-down'?: Handler<E, PointerEvent>
+  'on:drag'?: (drag: Drag) => void
+}
+/** React's event names on an element, compiled to `on:` (no modifiers): `onClick` is `on:click` */
+interface ReactEventNames {
+  onCopy: 'copy'; onCut: 'cut'; onPaste: 'paste'; onCompositionEnd: 'compositionend'; onCompositionStart: 'compositionstart'; onCompositionUpdate: 'compositionupdate'
+  onFocus: 'focus'; onBlur: 'blur'; onChange: 'change'; onBeforeInput: 'beforeinput'; onInput: 'input'; onReset: 'reset'
+  onSubmit: 'submit'; onInvalid: 'invalid'; onLoad: 'load'; onError: 'error'; onKeyDown: 'keydown'; onKeyPress: 'keypress'
+  onKeyUp: 'keyup'; onAbort: 'abort'; onCanPlay: 'canplay'; onCanPlayThrough: 'canplaythrough'; onDurationChange: 'durationchange'; onEmptied: 'emptied'
+  onEnded: 'ended'; onLoadedData: 'loadeddata'; onLoadedMetadata: 'loadedmetadata'; onLoadStart: 'loadstart'; onPause: 'pause'; onPlay: 'play'
+  onPlaying: 'playing'; onProgress: 'progress'; onRateChange: 'ratechange'; onSeeked: 'seeked'; onSeeking: 'seeking'; onStalled: 'stalled'
+  onSuspend: 'suspend'; onTimeUpdate: 'timeupdate'; onVolumeChange: 'volumechange'; onWaiting: 'waiting'; onAuxClick: 'auxclick'; onClick: 'click'
+  onContextMenu: 'contextmenu'; onDoubleClick: 'dblclick'; onDrag: 'drag'; onDragEnd: 'dragend'; onDragEnter: 'dragenter'; onDragExit: 'dragexit'
+  onDragLeave: 'dragleave'; onDragOver: 'dragover'; onDragStart: 'dragstart'; onDrop: 'drop'; onMouseDown: 'mousedown'; onMouseEnter: 'mouseenter'
+  onMouseLeave: 'mouseleave'; onMouseMove: 'mousemove'; onMouseOut: 'mouseout'; onMouseOver: 'mouseover'; onMouseUp: 'mouseup'; onSelect: 'select'
+  onTouchCancel: 'touchcancel'; onTouchEnd: 'touchend'; onTouchMove: 'touchmove'; onTouchStart: 'touchstart'; onPointerDown: 'pointerdown'; onPointerMove: 'pointermove'
+  onPointerUp: 'pointerup'; onPointerCancel: 'pointercancel'; onPointerEnter: 'pointerenter'; onPointerLeave: 'pointerleave'; onPointerOver: 'pointerover'; onPointerOut: 'pointerout'
+  onGotPointerCapture: 'gotpointercapture'; onLostPointerCapture: 'lostpointercapture'; onScroll: 'scroll'; onWheel: 'wheel'; onAnimationStart: 'animationstart'; onAnimationEnd: 'animationend'
+  onAnimationIteration: 'animationiteration'; onTransitionEnd: 'transitionend'; onToggle: 'toggle'
+}
+type ReactAttrs<E extends Element, Map> = { [K in keyof ReactEventNames]?: ReactEventNames[K] extends keyof Map ? Handler<E, Map[ReactEventNames[K]]> : never }
+/** `on:*={props}` (`.tsx`: `on:_`): the handlers a component received, forwarded to the element */
+type Forwarded<E extends Element, Map> = { [K in keyof Map & string as `on:${K}`]?: Handler<E, Map[K]> }
+
 type Equal<X, Y> = (<T>() => T extends X ? 1 : 2) extends <T>() => T extends Y ? 1 : 2 ? true : false
 /** settable, non-function properties of `E` (readonly ones like `children: HTMLCollection` are left out) */
 type Writable<E> = {
@@ -142,7 +187,8 @@ export type ElementAttributes<E extends Element, Events = HTMLElementEventMap, N
   [K in Exclude<Writable<E>, Own> & string]?: (string extends E[K] ? E[K] | number : E[K]) | (K extends keyof EnumeratedValues ? EnumeratedValues[K] : never) | null
 } & {
   [K in Exclude<Names, Writable<E> | Own>]?: AttributeValue
-} & EventAttrs<E, Events> & {
+} & EventAttrs<E, Omit<Events, 'drag'>> & GestureAttrs<E> & ReactAttrs<E, Events> & {
+    'on:_'?: Forwarded<E, Events>
     children?: QatNode
     class?: string | null
     for?: string | null

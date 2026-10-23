@@ -63,6 +63,10 @@
       "types": "./dist/i18n.d.ts",
       "default": "./dist/i18n.js"
     },
+    "./events": {
+      "types": "./dist/on.d.ts",
+      "default": "./dist/on.js"
+    },
     "./schedule": {
       "types": "./dist/schedule.d.ts",
       "default": "./dist/schedule.js"

@@ -11,7 +11,7 @@
     "test": "vitest run",
     "lint": "eslint packages",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p packages/toolchain/tsconfig.json && tsc -p packages/schemas/tsconfig.json && tsc -p packages/graph/tsconfig.json && tsc -p packages/devtools-panel/tsconfig.json",
-    "size": "size-limit && node scripts/size/frozen.mjs",
+    "size": "size-limit && node scripts/size/frozen.mjs && node scripts/size/over-core.mjs",
     "bench": "pnpm --filter js-framework-benchmark bench",
     "changeset": "changeset",
     "check": "pnpm build && pnpm typecheck && pnpm lint && pnpm test && pnpm size"
@@ -81,6 +81,14 @@
       "ignore": [
         "qat"
       ]
+    },
+    {
+      "name": "qat/events alone (its file: what over-core.mjs gates is its cost over the core, ≤ 400 B)",
+      "path": "packages/qat/dist/min/on.js",
+      "import": "*",
+      "ignore": ["qat"],
+      "limit": "560 B",
+      "gzip": true
     },
     {
       "name": "@qat/policy",

@@ -227,7 +227,7 @@ src/theme.js → src/theme.js: 2/2 automatic
 | `useQuery({ queryKey, queryFn })`, `useMutation` | `load(queryFn, { key: () => queryKey })`; an object with `mutate()` and a pending state |
 | zustand `create((set, get) => …)`, `useStore(s => s.x)` | `store({ state, derived, actions })`; the store's signal |
 | styled-components / emotion | a class rule (`<style>`, or a `.css` imported `with { scope: 'component' }`) and a CSS custom property per interpolation |
-| `className`, `htmlFor`, `onClick`, `value` + `onChange` | `class`, `for`, `on:click`, `bind:value` |
+| `className`, `htmlFor`, `onClick`, `value` + `onChange` | `class`, `for`, `onClick` (kept: Qat accepts it on elements; `onChange` on a text field becomes `on:input`), `bind:value` |
 | `{a && <B/>}`, `? :`, `.map(x => <li key>)`, `<>…</>` | `{if}` / `<If>`, `{for}` / `<For key>`, several roots |
 | `ReactDOM.createRoot(el).render(<App />)` | `render(routes, el)` |
 

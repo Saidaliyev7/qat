@@ -30,18 +30,17 @@ describe.each([
     const messages = lint('counter.qx')
     expect(messages.map((m) => [m.ruleId, m.severity, m.line, m.column, m.endLine, m.endColumn, m.message])).toEqual([
       ['qat/check', 2, 3, 18, 3, 27, 'QX-REACT-ATTR: `className` is React syntax; in Qat write `class`'],
-      ['qat/check', 2, 3, 34, 3, 41, 'QX-REACT-ATTR: `onClick` is React syntax; in Qat write `on:click`'],
     ])
+    // (`onClick` on an element is Qat's alias for on:click: no diagnostic, 9b B3)
     const src = read('counter.qx')
     expect(messages[0].fix).toEqual({ range: [src.indexOf('className'), src.indexOf('className') + 9], text: 'class' })
-    expect(messages[1].suggestions?.map((s) => s.desc)).toEqual(['use on:click'])
   })
 
   it('applies the fix-its (verifyAndFix)', () => {
     const r = linter.verifyAndFix(read('counter.qx'), config, { filename: join(fixtures, 'counter.qx') })
     expect(r.fixed).toBe(true)
     expect(r.messages).toEqual([])
-    expect(r.output).toContain('<button class="btn" on:click={() => count++}>')
+    expect(r.output).toContain('<button class="btn" onClick={() => count++}>')
     expect(r.output).toContain('<style>') // the rest of the file is untouched
   })
 
@@ -51,7 +50,7 @@ describe.each([
     // the compiler's further fix-its are suggestions
     expect(messages[0].suggestions?.map((s) => s.desc)).toEqual(['pass the signal: ref(n)', 'pass a getter: () => n'])
     const asWarnings = [...qat.configs.recommended, { files: ['**/*.qx'], rules: { 'qat/check': 'warn' } }]
-    expect(lint('counter.qx', asWarnings).map((m) => m.severity)).toEqual([1, 1])
+    expect(lint('counter.qx', asWarnings).map((m) => m.severity)).toEqual([1])
   })
 
   it('reads package.json#qat.lint (key-outside-for is off in the fixtures)', () => {
@@ -93,7 +92,7 @@ describe.each([
     const engine = new ESLint({ cwd: dir, fix: true, overrideConfigFile: true, overrideConfig: config as any })
     const results = await engine.lintFiles(['counter.qx', 'counter.tsx', 'warn.qx'])
     await ESLint.outputFixes(results)
-    expect(readFileSync(join(dir, 'counter.qx'), 'utf8')).toContain('<button class="btn" on:click={() => count++}>')
+    expect(readFileSync(join(dir, 'counter.qx'), 'utf8')).toContain('<button class="btn" onClick={() => count++}>')
     expect(readFileSync(join(dir, 'counter.tsx'), 'utf8')).toContain('<button class="btn" on:click=')
     // a warning's fix is applied too; the source now passes `ref(n)`
     expect(readFileSync(join(dir, 'warn.qx'), 'utf8')).toContain('track(ref(n))')

@@ -40,7 +40,7 @@ import. Your `tsconfig.json` needs `"jsx": "preserve"` and `"jsxImportSource": "
 | `{for (const [i, x] of entries(xs))}` | `<For each={xs}>{(x, i) => …}</For>` (`i()` is the index) |
 | `{switch (m)} {case 'a'} A {default} D {/switch}` | `<Switch on={m}><Case value="a">A</Case><Default>D</Default></Switch>` |
 | `{try} … {catch (err, retry)} … {/try}` | `<Try fallback={(err, retry) => …}>…</Try>` (`err()` is the error) |
-| `on:submit\|prevent={fn}` | `on:submit={withModifiers(fn, ['prevent'])}` |
+| `on:submit\|prevent={fn}` | `on:submit={withModifiers(fn, ['prevent'])}` (`['debounce:300']` too; the event layer's other `.tsx` spellings: [events](events.md#in-tsx)) |
 | `<style>…</style>` | `import './card.css' with { scope: 'component' }` |
 | `return <h1/> <p/>` | `return [<h1/>, <p/>]` |
 

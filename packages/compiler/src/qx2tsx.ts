@@ -10,7 +10,10 @@
  *   - identifiers the compiler reads through `u()` are wrapped in `__qx_u()` (typed unwrap, B1);
  *   - a component's returns carry its `expose()` handle and `emits()` events (`__qx_ret`), which
  *     the `JSX` namespace turns into `ref`, `on:x` and `bind:x` prop types (A2, A3, A7);
- *   - `<style>` and `|modifiers` are removed; adjacent roots become an array.
+ *   - `<style>` and `|modifiers` are removed; adjacent roots become an array;
+ *   - the event layer's names TSX cannot spell are its `.tsx` names (`on:swipe:left` →
+ *     `on:swipe-left`, `on:*` → `on:_`), and an event as a signal (`on:scroll(window, map)`) is
+ *     `__qx_on.scroll(window, map)`, typed from the event maps (9b B3).
  * Copied text is mapped 1:1 (Volar code mappings), so diagnostics, completion and navigation land
  * on the `.qx` source.
  */
@@ -65,6 +68,11 @@ export function qx2tsx(source: string, options: { filename?: string; env?: strin
   // removed: <style>, |modifiers
   for (const st of scanned.styles) replace(st.start, st.end, [])
   for (const m of scanned.modifiers.values()) replace(m.modsStart, m.modsStart + 1 + m.mods.join('|').length, [])
+  for (const [at, name] of scanned.eventNames ?? []) {
+    const k = name === 'on:*' ? 3 : name.indexOf(':', 3)
+    replace(at + k, at + k + 1, [name === 'on:*' ? '_' : '-'])
+  }
+  for (const s of scanned.eventSignals?.values() ?? []) replace(s.start, s.end, [`__qx_on.${s.event}`])
 
   let diagnostics: Diagnostic[] = [...scanned.diagnostics, ...parsed.diagnostics]
   if (!parsed.diagnostics.length) {

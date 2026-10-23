@@ -31,6 +31,7 @@ export const ENTRY = {
   style: 'qat/style',
   schedule: 'qat/schedule',
   load: '@qat/load',
+  events: 'qat/events',
 } as const
 
 export interface ComponentMeta {

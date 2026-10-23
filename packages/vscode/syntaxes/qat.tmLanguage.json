@@ -1160,10 +1160,10 @@
       ]
     },
     "directive": {
-      "comment": "on:click|prevent|stop, bind:value, class:active, style:color, transition:fade (from the whitespace before them, like TSX attribute names)",
+      "comment": "on:click|prevent|stop, on:input|debounce:300, on:swipe:left, on:*, bind:value, class:active, style:color, transition:fade (from the whitespace before them, like TSX attribute names)",
       "patterns": [
         {
-          "match": "(\\s*)(?<![\\w$.-])(on)(:)([\\w-]+)((?:\\|[\\w-]*)*)",
+          "match": "(\\s*)(?<![\\w$.-])(on)(:)([\\w-]+(?::[\\w-]+)?|\\*)((?:\\|[\\w:+.-]*)*)",
           "captures": {
             "2": {
               "name": "keyword.other.directive.qat"
@@ -1258,8 +1258,42 @@
       ]
     },
     "modifier": {
-      "comment": "event modifiers; an unknown one is marked invalid (QX-MODIFIER)",
+      "comment": "event modifiers; an unknown one is marked invalid (QX-MODIFIER); the parameterized ones take a literal (9b B3)",
       "patterns": [
+        {
+          "match": "(\\|)(debounce|throttle|long)(:)(\\d+)(?![\\w-])",
+          "captures": {
+            "1": {
+              "name": "punctuation.separator.modifier.qat"
+            },
+            "2": {
+              "name": "storage.modifier.event.qat"
+            },
+            "3": {
+              "name": "punctuation.separator.modifier.qat"
+            },
+            "4": {
+              "name": "constant.numeric.decimal.qat"
+            }
+          }
+        },
+        {
+          "match": "(\\|)(key)(:)([\\w.+]+)",
+          "captures": {
+            "1": {
+              "name": "punctuation.separator.modifier.qat"
+            },
+            "2": {
+              "name": "storage.modifier.event.qat"
+            },
+            "3": {
+              "name": "punctuation.separator.modifier.qat"
+            },
+            "4": {
+              "name": "constant.other.key.qat"
+            }
+          }
+        },
         {
           "match": "(\\|)(prevent|stop|once|passive|capture|self)(?![\\w-])",
           "captures": {

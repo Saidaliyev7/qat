@@ -29,7 +29,7 @@ const pkgDir = (name) => dirname(require.resolve(name + '/package.json'))
 
 /** the sidebar: groups in reading order; a page not listed here goes to the last group */
 export const GROUPS = [
-  ['start', ['README', 'reactivity', 'components', 'styling', 'tsx']],
+  ['start', ['README', 'reactivity', 'components', 'events', 'styling', 'tsx']],
   ['data', ['state', 'load', 'form', 'router', 'head']],
   ['backend', ['backend']],
   ['tooling', ['dev', 'debug', 'compress', 'server', 'migrate', 'federation']],

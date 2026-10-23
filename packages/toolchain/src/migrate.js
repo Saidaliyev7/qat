@@ -987,10 +987,11 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
         out.push(`innerHTML={${src(a.value.expression)}.__html}`)
         continue
       } else if (/^on[A-Z]/.test(name)) {
-        const ev = name === 'onChange' && DOM_EVENTS_ON_CHANGE_INPUT(tag, attrs) ? 'input' : name === 'onDoubleClick' ? 'dblclick' : name.slice(2).toLowerCase()
-        // (on an element: an event; on a component: a callback prop, kept)
+        // (on an element React's name is Qat's too, `onClick` is `on:click`: kept, 9b B3 — but
+        // `onChange` on a text field is React's every-keystroke event, Qat's `on:input`; on a
+        // component: a callback prop, kept)
         count('onEvent', true, a.start)
-        name = /^[a-z]/.test(tag) || st ? `on:${ev}` : name
+        if ((/^[a-z]/.test(tag) || st) && name === 'onChange' && DOM_EVENTS_ON_CHANGE_INPUT(tag, attrs)) name = 'on:input'
       }
       if (a.name.name === 'className' || a.name.name === 'htmlFor') count(a.name.name, true, a.start)
       // a function prop or child that renders JSX: a render prop (Qat calls it like React does)
@@ -1278,7 +1279,7 @@ export function residual(/** @type {string} */ code, /** @type {any} */ ext, hoo
       if (/^[a-z]/.test(tag))
         for (const a of n.attributes) {
           const name = a.type === 'JSXAttribute' && a.name.type === 'JSXIdentifier' ? a.name.name : null
-          if (name === 'className' || name === 'htmlFor' || (name && /^on[A-Z]/.test(name))) add(`JSX ${/^on[A-Z]/.test(name) ? 'onEvent' : name} on an element`)
+          if (name === 'className' || name === 'htmlFor') add(`JSX ${name} on an element`)
         }
       else if (!declared.has(tag) && !QAT_NAMES.has(tag)) add(`<${tag}> (React component, undefined after migrate)`)
     }

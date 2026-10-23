@@ -20,7 +20,7 @@ A component function runs once; updates go straight to the DOM nodes that depend
 | `useTransition` | `transition()` / `defer()` |
 | `{a && <B/>}`, `? :` | `{if}{else}{/if}` |
 | `.map(... key)` | `{for}{/for}` + `key` |
-| `className`, `htmlFor`, `onClick` | `class`, `for`, `on:click` |
+| `className`, `htmlFor`, `onClick` | `class`, `for`, `on:click` (`onClick` is accepted on elements too) |
 | `value` + `onChange` | `bind:value` |
 
 **Reserved in `.qx` files** (compiler globals — they cannot be imported, declared or shadowed):
@@ -70,7 +70,7 @@ usable directly from JavaScript: [runtime.md](./runtime.md).
 
 - **`qat`** is the runtime, and **`qat/*`** are its entry points: `qat/deep`, `qat/deep/collections`,
   `qat/boundary`, `qat/transition`, `qat/element`, `qat/props`, `qat/portal`, `qat/dynamic`,
-  `qat/style`, `qat/keep`, `qat/schedule`. In `.qx` and `.tsx` you never import them: the compiler
+  `qat/style`, `qat/keep`, `qat/schedule`, `qat/events` ([the event layer](events.md)). In `.qx` and `.tsx` you never import them: the compiler
   does, from the syntax you use. Plain `.ts`/`.js` files import them explicitly.
 - **`@qat/*`** are separate packages you import yourself: `@qat/router`, `@qat/store`,
   `@qat/load`, `@qat/form`, `@qat/head`, `@qat/federate`, `@qat/bridge-react`, `@qat/ui`

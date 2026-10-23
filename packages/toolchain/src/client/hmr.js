@@ -282,7 +282,22 @@ const own = {
     if (!sheet) sheets.set(id, (sheet = new CSSStyleSheet())), (document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet])
     sheet.replaceSync(text)
   },
+  /**
+   * a mounted `|key:` combination (9b B3): a second one in view is a conflict, named by both
+   * components; returns the unregistration, which the compiled code runs on unmount
+   */
+  shortcut(/** @type {string} */ combo, /** @type {string} */ by) {
+    const other = shortcuts.get(combo)
+    if (other) {
+      console.warn(`[qat] |key:${combo} is handled twice in view: <${other}> and <${by}>; one of them will also run for the other's shortcut`)
+      return () => {}
+    }
+    shortcuts.set(combo, by)
+    return () => shortcuts.get(combo) === by && shortcuts.delete(combo)
+  },
 }
+/** the mounted `|key:` combinations → the component that handles each */
+const shortcuts = new Map()
 /** each instance's component owner → the instance (the devtools: an owner's nearest instance) */
 const owners = new WeakMap()
 /** the page's one client (this instance, or the one loaded first) */

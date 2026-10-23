@@ -29,6 +29,10 @@ export interface LoadOptions {
   stream?: 'critical' | 'deferred'
 }
 
+/** every event a target can fire, by name (an event as a signal is typed from it) */
+type AnyEvents = WindowEventMap & DocumentEventMap & HTMLElementEventMap
+type EventSignal<E> = <T>(target: EventTarget, map: (event: E) => T, into?: T | undefined) => T | undefined
+
 type Unwrap<T> = T extends { readonly [K in typeof import('qat').SIG]: unknown } & (() => infer V) ? V : T
 
 declare global {
@@ -72,6 +76,8 @@ declare global {
 
   // ---- generated code only
   function __qx_u<T>(value: T): Unwrap<T>
+  /** `on:<event>(target, map)`: the value `map` gives for the last event, undefined before one */
+  const __qx_on: { [K in keyof AnyEvents]: EventSignal<AnyEvents[K]> } & { [event: string]: EventSignal<Event> }
   function __qx_ret<H, E extends QatEvents = never>(content: unknown, handle: H, emit: Emit<E> | undefined): QatComponentResult<H, E>
   const __qx_block: QatNode
   const __qx_retry: () => void

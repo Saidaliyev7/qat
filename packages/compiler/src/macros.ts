@@ -7,6 +7,7 @@ import { type ComponentMeta, Ctx, ENTRY, NOT_AVAILABLE, RESERVED_SET } from './c
 import type { FixSpec } from './diagnostics'
 import { type Code, type Printer, gen } from './printer'
 import { type Binding, patternIds } from './scope'
+import { keyTest, parseMods } from './events'
 
 const FN = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression'])
 const DECL_MACROS = new Set(['state', 'shallow', 'derived', 'load', 'emits'])
@@ -228,6 +229,8 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
           const init = d.init
           p.replace(init, (pr) => [gen(`${ctx.hot()}.n(${JSON.stringify(d.id.name)}, "form", `, init.start), ...pr.slice(init.start, init.end, init), gen(")", init.end)])
         }
+    // an event as a signal (`let pos = on:pointermove(el, map)`): read like a derived value
+    for (const d of n.declarations as Node[]) if (d.id.type === 'Identifier' && d.init && eventSignal(d.init)) info.decls.get(d.id)!.role = { type: 'derived' }
     const macroDecls = n.declarations.filter((d: Node) => d.init?.type === 'CallExpression' && DECL_MACROS.has(macroName(d.init.callee) ?? ''))
     if (!macroDecls.length) return
     for (const d of macroDecls) declarationMacro(d)
@@ -847,8 +850,44 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
 
   contractForms()
   tCalls()
+  eventSignals()
   stripTypes(ctx, p)
   return components
+
+  /** the scanner's `$o$<event>(…)` for `on:<event>[|modifiers](…)`, or null */
+  function eventSignal(n: Node) {
+    const c = unparenNode(n)
+    return c.type === 'CallExpression' && c.callee.type === 'Identifier' && c.callee.name.startsWith('$o$') ? (ctx.scanned.eventSignals?.get(c.callee.start) ?? null) : null
+  }
+
+  /**
+   * Events as signals (9b B3): `on:scroll|throttle:100(window, () => scrollY > 100)` is
+   * `listen(window, 'scroll', () => scrollY > 100, undefined, (h) => debounce(h, 100, 1))` — a signal
+   * the listener writes, the listener going with the owner. A third argument is another such signal
+   * to write (`on:online(window, () => true, on:offline(window, () => false))`).
+   */
+  function eventSignals() {
+    walk(ctx.program, (n) => {
+      const sig = n.type === 'CallExpression' ? eventSignal(n) : null
+      if (!sig) return
+      const args = n.arguments as Node[]
+      if (args.length < 2 || args.length > 3 || args.some((x) => x.type === 'SpreadElement'))
+        return ctx.error('QX-EVENT-SIGNAL', n, { why: `on:${sig.event}(target, map) takes the target, a function of the event, and optionally another on:…() signal to write` })
+      const mods = parseMods(sig.mods, sig.start + 3 + sig.event.length, sig.event, (code, at, a, fixes) => ctx.error(code, at, a, fixes))
+      if (!mods) return
+      if (mods.plain.length || mods.long !== undefined) return ctx.error('QX-EVENT-SIGNAL', n.callee, { why: 'an event as a signal takes |debounce, |throttle or |key: it does not handle the event, it reads it' })
+      const ev = (name: string) => ctx.use(ENTRY.events, name)
+      const wrap = mods.debounce !== undefined ? `(h) => ${ev('debounce')}(h, ${mods.debounce})` : mods.throttle !== undefined ? `(h) => ${ev('debounce')}(h, ${mods.throttle}, /* throttle */ 1)` : mods.key ? `(h) => (e) => ${keyTest(mods.key)} && h(e)` : null
+      p.replace(n, (pr) => [
+        gen(`${ev('listen')}(`, n.start),
+        ...pr.print(args[0]),
+        gen(`, ${JSON.stringify(sig.event)}, `, args[0].end),
+        ...pr.print(args[1]),
+        ...(args[2] ? [gen(', ', args[2].start), ...pr.print(args[2])] : wrap ? [gen(', undefined', args[1].end)] : []),
+        gen(wrap ? `, ${wrap})` : ')', n.end),
+      ])
+    })
+  }
 
   // ---------------------------------------------------------------- helpers
   function stripTypeArgs(call: Node) {

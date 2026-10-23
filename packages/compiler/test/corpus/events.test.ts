@@ -1,0 +1,439 @@
+// @vitest-environment happy-dom
+// Corpus: the event layer (9b B3, additions §6.4) — parameterized modifiers and their errors, the
+// gestures, events as signals, forwarding, React's names on elements, the two lints, and the dev
+// shortcut-conflict warning; timing with fake timers.
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { app, codes, qx } from '../harness'
+
+afterEach(() => {
+  document.body.innerHTML = ''
+  vi.useRealTimers()
+})
+const one = (body: string, props?: Record<string, unknown>) => app(`export default function A(props) { ${body} }`, props)
+/** an event with `init`'s fields (as own properties: timeStamp, clientX, … are getters on Event) */
+const fire = (el: Element | Window, type: string, init: Record<string, unknown> = {}) => {
+  const e = new Event(type, { bubbles: true, cancelable: true })
+  for (const [k, v] of Object.entries(init)) Object.defineProperty(e, k, { value: v })
+  return el.dispatchEvent(e)
+}
+const key = (el: Element, k: string, mods: Record<string, boolean> = {}) => el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...mods }))
+/** a pointer event at (x, y), at time `t` */
+const pt = (el: Element, type: string, x = 0, y = 0, t = 0) => fire(el, type, { clientX: x, clientY: y, x, y, pointerId: 1, timeStamp: t })
+const err = (src: string) => qx(`export default function A() { let n = state(0); return ${src} }`).errors
+
+describe('|debounce:ms', () => {
+  beforeEach(() => vi.useFakeTimers())
+  it('one call, ms after the last event, with that event', async () => {
+    const t = await one(`let v = state(''); let calls = state(0); return <input on:input|debounce:300={(e) => (calls++, v = e.currentTarget.value)} data-v={v} data-c={calls} />`)
+    const input = t.q('input') as HTMLInputElement
+    for (const s of ['a', 'ab', 'abc']) (input.value = s), fire(input, 'input'), vi.advanceTimersByTime(100)
+    expect(input.dataset.c).toBe('0')
+    vi.advanceTimersByTime(199)
+    expect(input.dataset.c).toBe('0')
+    vi.advanceTimersByTime(1)
+    expect([input.dataset.c, input.dataset.v]).toEqual(['1', 'abc'])
+  })
+  it('the pending call is dropped when the component goes', async () => {
+    const t = await one(`return <input on:input|debounce:300={() => (globalThis.__debounced = 1)} />`)
+    fire(t.q('input'), 'input')
+    t.dispose()
+    vi.advanceTimersByTime(1000)
+    expect((globalThis as any).__debounced).toBeUndefined()
+  })
+  it('compiles to debounce(handler, 300) from qat/events', () => {
+    expect(qx(`export default function A() { return <input on:input|debounce:300={() => 1} /> }`).code).toMatch(/import \{ debounce \} from 'qat\/events'[\s\S]*on\(_input\$1, 'input', debounce\(\(\) => 1, 300\)\)/)
+  })
+  it('|prevent runs at the event, the handler after the wait', async () => {
+    const t = await one(`let c = state(0); return <form on:submit|prevent|debounce:200={() => c++} data-c={c}><button>go</button></form>`)
+    const ev = new Event('submit', { cancelable: true, bubbles: true })
+    t.q('form').dispatchEvent(ev)
+    expect(ev.defaultPrevented).toBe(true)
+    expect(t.q('form').dataset.c).toBe('0')
+    vi.advanceTimersByTime(200)
+    expect(t.q('form').dataset.c).toBe('1')
+  })
+})
+
+describe('|throttle:ms', () => {
+  beforeEach(() => vi.useFakeTimers())
+  it('the first at once, then at most one per ms, the last one kept (as watch counts it)', async () => {
+    const t = await one(`let c = state(0); let last = state(0); return <div on:pointermove|throttle:100={(e) => (c++, last = e.clientX)} data-c={c} data-last={last} />`)
+    const d = t.q('div')
+    pt(d, 'pointermove', 1)
+    expect([d.dataset.c, d.dataset.last]).toEqual(['1', '1'])
+    pt(d, 'pointermove', 2)
+    vi.advanceTimersByTime(50)
+    pt(d, 'pointermove', 3)
+    expect(d.dataset.c).toBe('1')
+    vi.advanceTimersByTime(50)
+    expect([d.dataset.c, d.dataset.last]).toEqual(['2', '3'])
+  })
+})
+
+describe('|key:combo', () => {
+  it('the key, with exactly the modifiers written', async () => {
+    const t = await one(`let c = state(0); return <input on:keydown|key:Ctrl+K={() => c++} data-c={c} />`)
+    const i = t.q('input')
+    key(i, 'k')
+    key(i, 'k', { ctrlKey: true, shiftKey: true })
+    expect(i.dataset.c).toBe('0')
+    key(i, 'k', { ctrlKey: true })
+    key(i, 'K', { ctrlKey: true })
+    expect(i.dataset.c).toBe('2')
+  })
+  it('a named key; the test is in the output, nothing at runtime', async () => {
+    const r = qx(`export default function A() { return <input on:keydown|key:Enter={() => 1} /> }`)
+    expect(r.code).toContain(`e.key == "Enter" && !e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey`)
+    expect(r.code).not.toContain('qat/events')
+    const t = await one(`let c = state(0); return <input on:keyup|key:Shift+Enter={() => c++} data-c={c} />`)
+    t.q('input').dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', shiftKey: true, bubbles: true }))
+    expect(t.q('input').dataset.c).toBe('1')
+  })
+  it('|prevent only when the key matches', async () => {
+    const t = await one(`return <input on:keydown|key:Escape|prevent={() => 1} />`)
+    const a = new KeyboardEvent('keydown', { key: 'a', cancelable: true, bubbles: true })
+    const esc = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true, bubbles: true })
+    t.q('input').dispatchEvent(a)
+    t.q('input').dispatchEvent(esc)
+    expect([a.defaultPrevented, esc.defaultPrevented]).toEqual([false, true])
+  })
+  it('Space is the space bar', () => {
+    expect(qx(`export default function A() { return <div on:keydown|key:Space={() => 1} /> }`).code).toContain(`e.key == " "`)
+  })
+})
+
+describe('modifier errors, with fix-its', () => {
+  for (const [mod, fixed] of [
+    ['debounce', '|debounce:300'],
+    ['throttle', '|throttle:100'],
+    ['key', '|key:Enter'],
+  ] as const)
+    it(`|${mod} without a parameter: no default, a fix-it`, () => {
+      const event = mod === 'key' ? 'keydown' : 'input'
+      const [d] = err(`<input on:${event}|${mod}={() => 1} />`)
+      expect(d.code).toBe('QX-MODIFIER-PARAM')
+      expect(d.message).toContain('no default')
+      expect(d.fix!.edits[0].text).toBe(fixed)
+    })
+  it('on:long|long without a parameter', () => {
+    expect(err(`<div on:long|long={() => 1} />`).map((d) => d.code)).toEqual(['QX-MODIFIER-PARAM'])
+  })
+  it('|debounce|300: the parameter as a modifier, fixed to |debounce:300', () => {
+    const d = err(`<input on:input|debounce|300={() => 1} />`).find((x) => x.code === 'QX-MODIFIER-VALUE')!
+    expect(d.fix!.edits[0].text).toBe('|debounce:300')
+  })
+  for (const bad of ['0', '-5', '1.5', 'abc', '300ms'])
+    it(`|debounce:${bad} is not a positive whole number`, () => {
+      expect(err(`<input on:input|debounce:${bad}={() => 1} />`).map((d) => d.code)).toContain('QX-MODIFIER-VALUE')
+    })
+  it('|debounce and |throttle on one handler', () => {
+    expect(err(`<input on:input|debounce:100|throttle:100={() => 1} />`).map((d) => d.code)).toEqual(['QX-MODIFIER-CONFLICT'])
+  })
+  for (const [k, why] of [
+    ['Ctl+K', 'not a modifier'],
+    ['Ctrl+Ctrl+K', 'written twice'],
+    ['Ctrl+', 'missing'],
+    ['Enterr', 'not a KeyboardEvent.key name'],
+    ['escape', 'not a KeyboardEvent.key name'],
+  ])
+    it(`|key:${k} — ${why}`, () => {
+      const [d] = err(`<input on:keydown|key:${k}={() => 1} />`)
+      expect([d.code, d.message.includes(why)]).toEqual(['QX-MODIFIER-VALUE', true])
+    })
+  it('|key on a pointer event', () => {
+    expect(err(`<div on:click|key:Enter={() => 1} />`).map((d) => d.code)).toEqual(['QX-MODIFIER-PLACE'])
+  })
+  it('|long on another event points at on:long', () => {
+    const [d] = err(`<div on:pointerdown|long:500={() => 1} />`)
+    expect([d.code, d.message]).toEqual(['QX-MODIFIER-PLACE', expect.stringContaining('on:long|long:500')])
+  })
+  it('|prevent:1 — a plain modifier takes no parameter', () => {
+    expect(err(`<a on:click|prevent:1={() => 1} />`)[0].fix!.edits[0].text).toBe('|prevent')
+  })
+  it('an unknown modifier lists the known ones', () => {
+    const [d] = err(`<a on:click|later={() => 1} />`)
+    expect([d.code, d.message]).toEqual(['QX-MODIFIER', expect.stringContaining('|debounce:<ms>')])
+  })
+  it('on:debounce-click: the modifier form as the fix-it', () => {
+    const [d] = err(`<button on:debounce-click={() => 1} />`)
+    expect(d.code).toBe('QX-EVENT-FORM')
+    expect(d.fix!.edits[0].text).toBe('on:click|debounce:300')
+  })
+  it('|capture on a gesture', () => {
+    expect(err(`<div on:outside|capture={() => 1} />`).map((d) => d.code)).toEqual(['QX-MODIFIER-PLACE'])
+  })
+  it('an unknown swipe direction', () => {
+    expect(err(`<div on:swipe:diagonal={() => 1} />`).map((d) => d.code)).toEqual(['QX-EVENT-GESTURE'])
+  })
+  it('modifiers on a component’s on: stay an error', () => {
+    expect(codes(`function B(p) { return <p /> }\nexport default function A() { return <B on:pick|debounce:300={() => 1} /> }`)).toContain('QX-MODIFIER')
+  })
+  it('existing modifiers are unchanged, chained in any order', async () => {
+    const t = await one(`let c = state(0); return <div on:click={() => (c += 10)} data-c={c}><a href="#x" on:click|stop|prevent|once={() => c++}>x</a></div>`)
+    const ev = new MouseEvent('click', { bubbles: true, cancelable: true })
+    t.q('a').dispatchEvent(ev)
+    // (|once: the second click is not handled — nor stopped, so the div has it)
+    t.q('a').click()
+    expect([ev.defaultPrevented, t.q('div').dataset.c]).toEqual([true, '11'])
+  })
+})
+
+describe('gestures', () => {
+  it('on:escape and on:enter are keydown with that key', async () => {
+    const t = await one(`let c = state(''); return <input on:escape={() => (c += 'x')} on:enter={() => (c += 'n')} data-c={c} />`)
+    const i = t.q('input')
+    key(i, 'Enter')
+    key(i, 'Escape')
+    key(i, 'Escape', { ctrlKey: true })
+    key(i, 'a')
+    expect(i.dataset.c).toBe('nx')
+  })
+  it('on:outside: a pointerdown outside the element, not inside; gone with the component', async () => {
+    const t = await one(`let c = state(0); return <div><p on:outside={() => c++}><b>in</b></p><i data-c={c}>out</i></div>`)
+    pt(t.q('b'), 'pointerdown')
+    expect(t.q('i').dataset.c).toBe('0')
+    pt(t.q('i'), 'pointerdown')
+    pt(document.body, 'pointerdown')
+    expect(t.q('i').dataset.c).toBe('2')
+    const i = t.q('i')
+    t.dispose()
+    pt(document.body, 'pointerdown')
+    expect(i.dataset.c).toBe('2')
+  })
+  it('on:long: held 500 ms; released early or cancelled, nothing; |long:800 waits 800', async () => {
+    vi.useFakeTimers()
+    const t = await one(`let a = state(0); let b = state(0); return <div><p on:long={() => a++} data-a={a} /><s on:long|long:800={() => b++} data-b={b} /></div>`)
+    const p = t.q('p')
+    pt(p, 'pointerdown')
+    vi.advanceTimersByTime(400)
+    pt(p, 'pointerup')
+    vi.advanceTimersByTime(500)
+    expect(p.dataset.a).toBe('0')
+    pt(p, 'pointerdown')
+    pt(p, 'pointermove', 2, 2)
+    vi.advanceTimersByTime(500)
+    expect(p.dataset.a).toBe('1')
+    const s = t.q('s')
+    pt(s, 'pointerdown')
+    vi.advanceTimersByTime(799)
+    expect(s.dataset.b).toBe('0')
+    vi.advanceTimersByTime(1)
+    expect(s.dataset.b).toBe('1')
+    pt(s, 'pointerdown')
+    pt(s, 'pointercancel')
+    vi.advanceTimersByTime(1000)
+    expect(s.dataset.b).toBe('1')
+  })
+  for (const [dir, x, y] of [
+    ['left', -60, 5],
+    ['right', 60, -5],
+    ['up', 4, -50],
+    ['down', -4, 50],
+  ] as const)
+    it(`on:swipe:${dir}: more than 30 px, mostly along the axis`, async () => {
+      const t = await one(`let c = state(''); return <div on:swipe:left={() => (c += 'L')} on:swipe:right={() => (c += 'R')} on:swipe:up={() => (c += 'U')} on:swipe:down={() => (c += 'D')} data-c={c} />`)
+      const d = t.q('div')
+      pt(d, 'pointerdown', 100, 100)
+      pt(d, 'pointerup', 100 + x, 100 + y)
+      // too short, and diagonal: neither is a swipe
+      pt(d, 'pointerdown', 100, 100)
+      pt(d, 'pointerup', 100 + x / 3, 100 + y / 3)
+      pt(d, 'pointerdown', 0, 0)
+      pt(d, 'pointerup', 50, 50)
+      expect(d.dataset.c).toBe(dir[0].toUpperCase())
+    })
+  it('a swipe is a test over pointer (no swipe helper)', () => {
+    expect(qx(`export default function A() { return <div on:swipe:left={go} /> }\nfunction go() {}`).code).toContain('pointer(_div$1, (p, e, x, y) => p == 2 && x < -30 && x * x > y * y && go(e))')
+  })
+  it('on:doubletap: two taps within 300 ms', async () => {
+    const t = await one(`let c = state(0); return <div on:doubletap={() => c++} data-c={c} />`)
+    const d = t.q('div')
+    const tap = (at: number) => (pt(d, 'pointerdown', 0, 0, at), pt(d, 'pointerup', 0, 0, at))
+    tap(1000)
+    tap(1500)
+    expect(d.dataset.c).toBe('0')
+    tap(1700)
+    expect(d.dataset.c).toBe('1')
+    // (the pair is used up: a third tap starts a new one)
+    tap(1800)
+    expect(d.dataset.c).toBe('1')
+  })
+  it('on:drag: one stream, start / move / end, offsets from the start', async () => {
+    const t = await one(`let log = state([]); return <div on:drag={(d) => log.push(d.phase + ':' + d.dx + ',' + d.dy)} data-log={log.join(' ')} />`)
+    const d = t.q('div')
+    pt(d, 'pointermove', 5, 5) // (not down: nothing)
+    pt(d, 'pointerdown', 10, 10)
+    pt(d, 'pointermove', 15, 12)
+    pt(d, 'pointerup', 30, 20)
+    pt(d, 'pointermove', 40, 40)
+    expect(d.dataset.log).toBe('start:0,0 move:5,2 end:20,10')
+  })
+})
+
+describe('events as signals', () => {
+  it('a signal of the last event, undefined before one; read like a derived value', async () => {
+    const t = await one(`let y = on:scroll(window, () => globalThis.__y ?? 0); return <p>{y ?? 'none'}</p>`)
+    expect(t.text()).toBe('none')
+    ;(globalThis as any).__y = 120
+    window.dispatchEvent(new Event('scroll'))
+    expect(t.text()).toBe('120')
+  })
+  it('the listener goes with the owner', async () => {
+    const t = await one(`let n = on:resize(window, () => (globalThis.__resized = (globalThis.__resized ?? 0) + 1)); return <p>{n}</p>`)
+    window.dispatchEvent(new Event('resize'))
+    t.dispose()
+    window.dispatchEvent(new Event('resize'))
+    expect((globalThis as any).__resized).toBe(1)
+  })
+  it('one signal, two events: on:online(window, …, on:offline(window, …))', async () => {
+    const t = await one(`let online = on:online(window, () => true, on:offline(window, () => false)); return <p>{String(online)}</p>`)
+    window.dispatchEvent(new Event('offline'))
+    expect(t.text()).toBe('false')
+    window.dispatchEvent(new Event('online'))
+    expect(t.text()).toBe('true')
+  })
+  it('modifiers apply: |throttle:100', async () => {
+    vi.useFakeTimers()
+    const t = await one(`let x = on:pointermove|throttle:100(window, (e) => e.clientX); return <p>{x}</p>`)
+    for (const x of [1, 2, 3]) fire(window, 'pointermove', { clientX: x })
+    expect(t.text()).toBe('1')
+    vi.advanceTimersByTime(100)
+    expect(t.text()).toBe('3')
+  })
+  it('compiles to listen(target, event, map, into, wrap)', () => {
+    const code = qx(`export default function A() { let s = on:scroll|throttle:100(window, () => scrollY > 100); return <p>{s}</p> }`).code
+    expect(code).toContain(`listen(window, "scroll", () => scrollY > 100, undefined, (h) => debounce(h, 100, /* throttle */ 1))`)
+  })
+  it('read-only: assigning to it is an error', () => {
+    expect(codes(`export default function A() { let s = on:scroll(window, () => 1); s = 2; return <p /> }`)).toContain('QX-DERIVED-ASSIGN')
+  })
+  it('|prevent on an event as a signal is an error; so are the wrong arguments', () => {
+    expect(codes(`export default function A() { let s = on:click|prevent(window, () => 1); return <p /> }`)).toContain('QX-EVENT-SIGNAL')
+    expect(codes(`export default function A() { let s = on:click(window); return <p /> }`)).toContain('QX-EVENT-SIGNAL')
+  })
+  it('`{ on: x }` with a space is an object key', () => {
+    expect(qx(`const scroll = (x) => x\nexport const o = { on: scroll(1) }`).code).toContain('on: scroll(1)')
+  })
+})
+
+describe('forwarding: on:*={props}', () => {
+  it('every on:<event> handler the component received, on the element', async () => {
+    const files = {
+      'main.qx': `import Btn from './btn.qx'\nexport default function A() { let c = state(0); return <div data-c={c}><Btn on:click={() => c++} on:focus={() => (c += 10)} label="go" /></div> }`,
+      'btn.qx': `export default function Btn(props) { return <button on:*={props}>{props.label}</button> }`,
+    }
+    const t = await app(files)
+    t.q('button').click()
+    t.q('button').dispatchEvent(new FocusEvent('focus'))
+    expect(t.q('div').dataset.c).toBe('11')
+  })
+  it('on:* on a component, or without a value, is an error', () => {
+    expect(codes(`function B(p) { return <p /> }\nexport default function A(props) { return <B on:*={props} /> }`)).toContain('QX-EVENT-FORWARD')
+    expect(codes(`export default function A(props) { return <p on:* /> }`)).toContain('QX-EVENT-FORWARD')
+  })
+})
+
+describe("React's names on elements", () => {
+  it('onClick is on:click on an element', async () => {
+    const t = await one(`let c = state(0); return <button onClick={() => c++} onDoubleClick={() => (c += 10)} data-c={c}>x</button>`)
+    t.q('button').click()
+    t.q('button').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }))
+    expect(t.q('button').dataset.c).toBe('11')
+  })
+  it('with a modifier: an error whose fix-it is the on: form', () => {
+    const [d] = err(`<a onClick|prevent={() => 1} />`)
+    expect([d.code, d.fix!.edits[0].text]).toEqual(['QX-EVENT-ALIAS', 'on:click|prevent'])
+  })
+  it('on a component it is an ordinary prop', async () => {
+    const files = {
+      'main.qx': `import B from './b.qx'\nexport default function A() { let c = state(0); return <div data-c={c}><B onClick={() => c++} /></div> }`,
+      'b.qx': `export default function B(props) { return <i on:click={() => props.onClick()}>b</i> }`,
+    }
+    const t = await app(files)
+    t.q('i').click()
+    expect(t.q('div').dataset.c).toBe('1')
+  })
+})
+
+describe('QX-EVENT-UNDEBOUNCED and QX-EVENT-UNTHROTTLED (warnings, fix-its add the modifier)', () => {
+  const warn = (src: string) => qx(`export default function A() { ${src} }`).warnings.filter((d) => d.code.startsWith('QX-EVENT'))
+  it('on:input calling fetch', () => {
+    const [d] = warn(`return <input aria-label="q" on:input={(e) => fetch('/s?q=' + e.currentTarget.value)} />`)
+    expect(d.code).toBe('QX-EVENT-UNDEBOUNCED')
+    expect(d.fix!.edits[0].text).toBe('|debounce:300')
+  })
+  it('on:keyup writing a state a load reads', () => {
+    expect(warn(`let q = state(''); let r = load(() => fetch('/s?q=' + q)); return <input aria-label="q" on:keyup={(e) => (q = e.currentTarget.value)} />`).map((d) => d.code)).toEqual(['QX-EVENT-UNDEBOUNCED'])
+  })
+  it('on:input reloading a load, through a named handler', () => {
+    expect(warn(`let r = load(() => fetch('/s')); const go = () => r.reload(); return <input aria-label="q" on:input={go} />`).map((d) => d.code)).toEqual(['QX-EVENT-UNDEBOUNCED'])
+  })
+  it('none with |debounce, and none for a state no load reads', () => {
+    expect(warn(`let q = state(''); return <input aria-label="q" on:input|debounce:300={(e) => fetch(q)} on:keyup={(e) => (q = 'x')} />`)).toEqual([])
+  })
+  it('on:scroll measuring layout', () => {
+    const [d] = warn(`let top = state(0); return <div on:scroll={(e) => (top = e.currentTarget.scrollTop)} />`)
+    expect([d.code, d.fix!.edits[0].text]).toEqual(['QX-EVENT-UNTHROTTLED', '|throttle:100'])
+  })
+  it('on:pointermove writing two signals; one is fine', () => {
+    expect(warn(`let x = state(0); let y = state(0); return <div on:pointermove={(e) => ((x = e.clientX), (y = e.clientY))} />`).map((d) => d.code)).toEqual(['QX-EVENT-UNTHROTTLED'])
+    expect(warn(`let x = state(0); return <div on:pointermove={(e) => (x = e.clientX)} />`)).toEqual([])
+  })
+  it('on:resize calling getBoundingClientRect; none with |throttle', () => {
+    expect(warn(`let w = state(0); let el; return <div ref={el} on:resize={() => (w = el.getBoundingClientRect().width)} />`).map((d) => d.code)).toEqual(['QX-EVENT-UNTHROTTLED'])
+    expect(warn(`let w = state(0); let el; return <div ref={el} on:resize|throttle:100={() => (w = el.getBoundingClientRect().width)} />`)).toEqual([])
+  })
+  it('the fix-it lands after the modifiers already written', () => {
+    const src = `export default function A() { let top = state(0); return <div on:scroll|passive={(e) => (top = e.currentTarget.scrollTop)} /> }`
+    const d = qx(src).warnings.find((x) => x.code === 'QX-EVENT-UNTHROTTLED')!
+    const e = d.fix!.edits[0]
+    expect(src.slice(0, e.start) + e.text + src.slice(e.end)).toContain('on:scroll|passive|throttle:100={')
+  })
+})
+
+describe('the shortcut-conflict warning (dev)', () => {
+  it('in dev each |key: handler registers with the HMR client, named by its component; not in builds', () => {
+    const src = `export default function Search() { return <input aria-label="s" on:keydown|key:Ctrl+K={() => 1} /> }`
+    expect(qx(src, { hmr: true }).code).toContain(`onCleanup(hot.shortcut('Ctrl+K', 'Search'))`)
+    expect(qx(src).code).not.toContain('shortcut')
+  })
+  it('the client warns on a second mounted handler of one combination, naming both, and forgets on unmount', async () => {
+    // (the client's mode is filled in by qat dev; off here)
+    ;(globalThis as any).__QAT_HMR__ = false
+    // @ts-expect-error -- the dev client is plain JS
+    const { hot } = await import('../../../toolchain/src/client/hmr.js')
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const off = hot.shortcut('Ctrl+K', 'Search')
+    hot.shortcut('Ctrl+K', 'Palette')
+    expect(warn.mock.calls[0][0]).toMatch(/Ctrl\+K.*<Search> and <Palette>/)
+    off()
+    warn.mockClear()
+    hot.shortcut('Ctrl+K', 'Palette')
+    expect(warn).not.toHaveBeenCalled()
+    warn.mockRestore()
+  })
+})
+
+describe('.tsx: the same layer, spelled for TSX', () => {
+  const tsx = (src: string) => qx(src, { filename: 'case.tsx' })
+  it("withModifiers(fn, ['debounce:300', 'prevent']) is on:x|debounce:300|prevent", () => {
+    const r = tsx(`import { withModifiers } from 'qat'\nexport default function A() { return <form on:submit={withModifiers(() => 1, ['prevent', 'debounce:300'])} /> }`)
+    expect(r.errors).toEqual([])
+    expect(r.code).toMatch(/const _debounce\$1 = debounce\(\(\) => 1, 300\);[\s\S]*e\.preventDefault\(\);\s*_debounce\$1\(e\);/)
+  })
+  it("withModifiers(fn, ['debounce']) — the same error and fix-it as .qx", () => {
+    expect(tsx(`import { withModifiers } from 'qat'\nexport default function A() { return <input on:input={withModifiers(() => 1, ['debounce'])} /> }`).errors.map((d) => d.code)).toEqual(['QX-MODIFIER-PARAM'])
+  })
+  it('on:swipe-left, on:_={props}, onClick', async () => {
+    const r = tsx(`export default function A(props: any) { return <div on:swipe-left={() => 1} on:_={props} onClick={() => 2} /> }`)
+    expect(r.errors).toEqual([])
+    expect(r.code).toContain('pointer(_div$1, (p, e, x, y) => p == 2 && x < -30 && x * x > y * y && (() => 1)(e))')
+    expect(r.code).toContain(`for (const _k$1 in _props$1) /^on:[^:]+$/.test(_k$1) && on(_div$1, _k$1.slice(3), (e) => _props$1[_k$1](e))`)
+    expect(r.code).toContain(`on(_div$1, 'click', () => 2)`)
+  })
+  it('listen from qat/events is an ordinary import', () => {
+    const r = tsx(`import { listen } from 'qat/events'\nexport default function A() { const y = listen(window, 'scroll', () => scrollY); return <p>{y()}</p> }`)
+    expect(r.errors).toEqual([])
+    expect(r.code).toContain(`import { listen } from 'qat/events'`)
+  })
+})

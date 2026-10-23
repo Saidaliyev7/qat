@@ -5,7 +5,7 @@ import { parseSync } from 'oxc-parser'
 import { compile, compileRoutes } from '../src/index'
 
 const root = process.cwd() + '/'
-const DOCS = ['docs/README.md', 'docs/reactivity.md', 'docs/tsx.md', 'docs/components.md', 'docs/state.md', 'docs/load.md', 'docs/router.md', 'docs/form.md', 'docs/head.md', 'docs/backend.md', 'docs/vitals.md', 'docs/styling.md', 'docs/dev.md', 'docs/debug.md', 'docs/compress.md', 'docs/graph.md', 'docs/server.md', 'docs/federation.md', 'docs/migrate.md', 'docs/security.md', 'docs/runtime.md', 'docs/browsers.md', 'docs/scale.md', 'docs/why.md']
+const DOCS = ['docs/README.md', 'docs/reactivity.md', 'docs/tsx.md', 'docs/components.md', 'docs/events.md', 'docs/state.md', 'docs/load.md', 'docs/router.md', 'docs/form.md', 'docs/head.md', 'docs/backend.md', 'docs/vitals.md', 'docs/styling.md', 'docs/dev.md', 'docs/debug.md', 'docs/compress.md', 'docs/graph.md', 'docs/server.md', 'docs/federation.md', 'docs/migrate.md', 'docs/security.md', 'docs/runtime.md', 'docs/browsers.md', 'docs/scale.md', 'docs/why.md']
 // (the docs site, examples/docs, renders every docs/*.md: each one is listed here)
 it('every page of docs/ is in the list', () => {
   expect(readdirSync(root + 'docs').filter((f) => f.endsWith('.md')).map((f) => 'docs/' + f).sort()).toEqual([...DOCS].sort())
