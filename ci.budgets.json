@@ -1,35 +1,89 @@
 {
-  "$comment": "CI's performance limits (D232, D233): every gate's limit is the formula below of its median_max — the largest of the medians (9 samples each) that 5 calibration runs measured on GitHub runners of that OS (.github/workflows/calibrate.yml). Local limits stay in the tests.",
+  "$comment": "CI's performance limits (D232, D233): every gate's limit is the formula below of its median_max — the largest of the medians (9 samples each) that 5 calibration runs measured on GitHub runners of that OS (.github/workflows/calibrate.yml). Local limits stay in the tests. Calibrated by run 40006352268.",
   "limit": "max(median_max * 1.5, median_max + 3)",
   "gates": {
-    "ssr.prioritized-resume.large": {
-      "linux": {
-        "median": 70.3,
-        "runner": "ubuntu24",
-        "measured": "2026-10-23"
-      }
-    },
     "compress.10k-loc.ms": {
       "linux": {
-        "median": 1124.6,
-        "runner": "ubuntu24",
+        "median_max": 1200.6,
+        "medians": [
+          1120.3,
+          1093.3,
+          1200.6,
+          1189.8,
+          1115.4
+        ],
         "measured": "2026-10-23"
       },
       "win32": {
-        "median": 1550,
-        "runner": "win25-vs2026",
+        "median_max": 1556.8,
+        "medians": [
+          1556.8,
+          1014.8,
+          1539.4,
+          975.6,
+          1534.6
+        ],
+        "measured": "2026-10-23"
+      }
+    },
+    "dev.cold-start.shop-ms": {
+      "linux": {
+        "median_max": 61,
+        "medians": [
+          57,
+          46,
+          61,
+          50,
+          59
+        ],
+        "measured": "2026-10-23"
+      },
+      "win32": {
+        "median_max": 116,
+        "medians": [
+          116,
+          66,
+          102,
+          59,
+          106
+        ],
         "measured": "2026-10-23"
       }
     },
     "dev.hmr-component.server-ms": {
       "linux": {
-        "median": 1.5,
-        "runner": "ubuntu24",
+        "median_max": 2.1,
+        "medians": [
+          1.6,
+          1.4,
+          2.1,
+          1.6,
+          1.6
+        ],
         "measured": "2026-10-23"
       },
       "win32": {
-        "median": 2.1,
-        "runner": "win25-vs2026",
+        "median_max": 2.6,
+        "medians": [
+          2.4,
+          2.3,
+          2.3,
+          2.1,
+          2.6
+        ],
+        "measured": "2026-10-23"
+      }
+    },
+    "ssr.prioritized-resume.large": {
+      "linux": {
+        "median_max": 99.6,
+        "medians": [
+          97.9,
+          86.1,
+          84.1,
+          99.6,
+          73.6
+        ],
         "measured": "2026-10-23"
       }
     }
