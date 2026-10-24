@@ -165,3 +165,18 @@ describe('a package’s theme: its CSS imported, its fonts emitted, a preload of
     expect(readFileSync(join(at, 'dist/index.html'), 'utf8')).toContain(`<link rel="preload" href="/assets/${fonts[0]}"`)
   })
 })
+
+describe('a component’s plain CSS import (qat/ui’s theme files) in a build', () => {
+  it('compresses: Rolldown is not handed CSS to bundle, and the rules reach dist/', async () => {
+    const at = join(process.cwd(), 'packages/toolchain/test/.out/css-plain')
+    rmSync(at, { recursive: true, force: true })
+    write('package.json', JSON.stringify({ name: 'css-plain', private: true, type: 'module', dependencies: { qat: '*' } }), at)
+    write('index.html', '<!doctype html><html><head></head><body><script type="module" src="/src/main.js"></script></body></html>', at)
+    write('src/main.js', "import { render } from 'qat'\nimport B from './ui/b.qx'\nrender(B, document.body)\n", at)
+    write('src/ui/b.qx', "import './b.css'\nexport default function B() {\n  return <button class=\"ui-b\">b</button>\n}\n", at)
+    write('src/ui/b.css', '.ui-b { color: rgb(1, 2, 3); }\n', at)
+    await compress({ root: at, log: null })
+    const out = [readFileSync(join(at, 'dist/index.html'), 'utf8'), ...readdirSync(join(at, 'dist/assets')).filter((f) => f.endsWith('.css')).map((f) => readFileSync(join(at, 'dist/assets', f), 'utf8'))].join('\n')
+    expect(out).toMatch(/\.ui-b\{color:#010203\}/)
+  })
+})

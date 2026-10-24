@@ -37,8 +37,10 @@ function MenuList(props: { items: MenuEntry[]; anchor: Element; at?: { x: number
     const at = all.indexOf(document.activeElement as HTMLElement)
     const next = step(k.key, at, all.length, (i) => all[i].getAttribute('aria-disabled') === 'true') ?? find(k.key, all.map((r) => r.textContent ?? ''), at)
     if (next !== null) return k.preventDefault(), focus(next)
-    const entry = props.items.filter(isItem)[at]
-    if (entry && (k.key === 'Enter' || k.key === ' ' || (k.key === 'ArrowRight' && entry.items))) return k.preventDefault(), pick(entry, props.items.indexOf(entry), all[at])
+    // (read once: an items prop written as a literal is a fresh array at each read)
+    const items = props.items
+    const entry = items.filter(isItem)[at]
+    if (entry && (k.key === 'Enter' || k.key === ' ' || (k.key === 'ArrowRight' && entry.items))) return k.preventDefault(), pick(entry, items.indexOf(entry), all[at])
     if (k.key === 'ArrowLeft' && props.side === 'right') k.preventDefault(), props.close(false)
   }
   return (

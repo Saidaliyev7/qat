@@ -1037,6 +1037,9 @@ importers:
       '@qat/server':
         specifier: workspace:*
         version: link:../server
+      '@qat/ui':
+        specifier: workspace:*
+        version: link:../ui
       browserslist:
         specifier: ^4.29.3
         version: 4.29.3

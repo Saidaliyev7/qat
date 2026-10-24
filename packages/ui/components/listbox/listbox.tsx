@@ -81,8 +81,7 @@ export default function Listbox(props: {
         )}
       </For>
       <If when={props.create}>
-        <If when={props.options.length}><li role="separator" class="ui-menu-separator"></li></If>
-        <li id={`${props.id}-${props.options.length}`} role="option" aria-selected="false" class="ui-menu-item ui-option-create" data-active={props.active === props.options.length ? '' : undefined} on:click={() => props.pick(props.options.length)} on:pointermove={() => props.hover(props.options.length)}>
+        <li id={`${props.id}-${props.options.length}`} role="option" aria-selected="false" class="ui-menu-item ui-option-create" class:ui-after={props.options.length > 0} data-active={props.active === props.options.length ? '' : undefined} on:click={() => props.pick(props.options.length)} on:pointermove={() => props.hover(props.options.length)}>
           <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M10 4v12M4 10h12"></path></svg>
           Create "{props.create}"
         </li>

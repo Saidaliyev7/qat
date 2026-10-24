@@ -37,7 +37,7 @@ export default function Segmented(props: { options: SegmentedOption[]; value?: s
             aria-checked={o().value === chosen() ? 'true' : 'false'}
             tabindex={o().value === chosen() ? 0 : -1}
             disabled={props.disabled || o().disabled}
-            on:click={() => choose(props.options.indexOf(o()))}
+            on:click={() => choose(props.options.findIndex((x) => x.value === o().value))}
           >
             {o().label}
           </button>

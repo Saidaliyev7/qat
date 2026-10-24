@@ -45,7 +45,7 @@ function One(props: { t: Item }) {
   watch(() => props.t.kind, run)
   unmount(() => clearTimeout(timer))
   return (
-    <li
+    <div
       class={`ui-toast ui-toast-${props.t.kind ?? 'info'}`}
       role={props.t.kind === 'error' ? 'alert' : 'status'}
       style={{ '--ui-toast-ms': `${props.t.duration ?? 5000}ms` }}
@@ -82,7 +82,7 @@ function One(props: { t: Item }) {
         <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"></path></svg>
       </button>
       <If when={props.t.kind !== 'pending'}><span class="ui-toast-progress" aria-hidden="true"></span></If>
-    </li>
+    </div>
   )
 }
 
@@ -90,11 +90,11 @@ function One(props: { t: Item }) {
 export function Toaster(props: { label?: string }) {
   return (
     <section class="ui-toaster" aria-label={props.label ?? 'Notifications'}>
-      <ol class="ui-toast-list" aria-live="polite">
+      <div class="ui-toast-list" aria-live="polite">
         <For each={items().slice(-3)} key={(t) => t.id}>
           {(t) => <One t={t()} />}
         </For>
-      </ol>
+      </div>
     </section>
   )
 }

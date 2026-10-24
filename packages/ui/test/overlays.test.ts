@@ -42,7 +42,7 @@ for (const surface of ['qx', 'tsx']) {
       for (const n of [1, 2, 3, 4]) toast({ title: `Order ${n} saved`, kind: 'success' })
       toast({ title: "Couldn't refund", kind: 'error' })
       const shown = () => t.all('.ui-toast-title').map((x) => x.textContent)
-      expect([t.q('ol').getAttribute('aria-live'), shown(), t.all('.ui-toast').map((x) => x.getAttribute('role'))]).toEqual(['polite', ['Order 3 saved', 'Order 4 saved', "Couldn't refund"], ['status', 'status', 'alert']])
+      expect([t.q('.ui-toast-list').getAttribute('aria-live'), shown(), t.all('.ui-toast').map((x) => x.getAttribute('role'))]).toEqual(['polite', ['Order 3 saved', 'Order 4 saved', "Couldn't refund"], ['status', 'status', 'alert']])
       vi.advanceTimersByTime(5000)
       expect(shown().filter((x) => x === "Couldn't refund")).toEqual([])
     })

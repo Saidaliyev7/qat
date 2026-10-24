@@ -27,14 +27,15 @@ export function float(el: HTMLElement, anchor: Element, o: { gap?: number; at?: 
     const above = a.top - gap - h
     const [top, left] =
       o.side === 'right'
-        ? [a.top - 6, a.right + gap + w <= innerWidth ? a.right + gap : a.left - gap - w]
+        ? [Math.max(8, Math.min(a.top - 6, innerHeight - h - 8)), a.right + gap + w <= innerWidth ? a.right + gap : a.left - gap - w]
         : o.side === 'above'
           ? [above >= 0 ? above : below, a.left + (a.width - w) / 2]
           : [below + h <= innerHeight || above < 0 ? below : above, a.left]
     if (!o.at && o.side !== 'above') s.minWidth = `${a.width}px`
     s.position = 'fixed'
     s.margin = '0'
-    s.top = `${Math.max(8, Math.min(top, innerHeight - h - 8))}px`
+    // (not held inside the viewport: when the page scrolls its anchor away, it goes with it)
+    s.top = `${top}px`
     s.left = `${Math.max(8, Math.min(left, innerWidth - w - 8))}px`
   }
   place()
@@ -85,6 +86,14 @@ export function typeahead() {
     }
     return null
   }
+}
+
+/** a Tab inside `root` wraps around its focusable elements (a dialog's focus trap): Tab past the last goes to the first, Shift+Tab before the first to the last */
+export function trapTab(e: KeyboardEvent, root: Element) {
+  if (e.key !== 'Tab') return
+  const all = [...root.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]')].filter((el) => !el.matches(':disabled, [tabindex="-1"]') && el.getClientRects().length)
+  const edge = e.shiftKey ? all[0] : all[all.length - 1]
+  if (!edge || document.activeElement === edge) e.preventDefault(), all[e.shiftKey ? all.length - 1 : 0]?.focus()
 }
 
 /** remember what has focus now; the returned function puts it back (an overlay closing) */

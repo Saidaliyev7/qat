@@ -7,5 +7,7 @@
 .ui-match { font-weight: 500; }
 .ui-option-check { width: 14px; height: 14px; color: var(--accent); flex: none; }
 .ui-option-note { height: var(--control-height); display: flex; align-items: center; gap: 8px; padding: 0 10px; color: var(--text-2); }
+.ui-option-create.ui-after { margin-top: 6px; box-shadow: 0 -1px 0 var(--line); border-radius: 0 0 var(--radius-control) var(--radius-control); }
+/* (a border, not a separator: a listbox holds options and groups only) */
 .ui-option-create { color: var(--accent); justify-content: flex-start !important; gap: 8px; }
 .ui-option-create svg { width: 16px; height: 16px; }

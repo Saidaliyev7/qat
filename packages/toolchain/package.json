@@ -31,6 +31,7 @@
     "@qat/resume": "workspace:*",
     "@qat/schemas": "workspace:*",
     "@qat/server": "workspace:*",
+    "@qat/ui": "workspace:*",
     "browserslist": "^4.29.3",
     "esbuild": "^0.28.2",
     "lightningcss": "1.33.0",

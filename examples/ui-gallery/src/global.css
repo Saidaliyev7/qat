@@ -1,11 +1,18 @@
-:root { font: 16px/1.5 system-ui, sans-serif; color: #1a1a1a; background: #fff; }
+@import '@qat/ui/theme/fonts.css';
+@import '@qat/ui/theme/tokens.css';
+
+:root { font: 400 15px/1.55 var(--font-sans); color: var(--text); background: var(--bg); font-feature-settings: 'cv11', 'ss01'; }
 body { margin: 0; }
-main { max-width: 48rem; margin: 0 auto; padding: 1rem; }
-section { margin: 2rem 0; }
-.virtual-list { border: 1px solid #767676; }
-.virtual-list:focus-visible { outline: 3px solid #1a5fb4; outline-offset: 2px; }
-.virtual-list-row { display: flex; align-items: center; gap: .5rem; padding: 0 .5rem; box-sizing: border-box; border-bottom: 1px solid #ddd; }
-.virtual-list-row button { font: inherit; color: #1a1a1a; background: #f0f0f0; border: 1px solid #767676; }
-.virtual-list-row button[aria-pressed='true'] { background: #1a5fb4; color: #fff; }
-.virtual-list-row button:disabled { color: #595959; background: #f6f6f6; }
-.hint { color: #595959; }
+main { max-width: 60rem; margin: 0 auto; padding: 1rem 1rem 6rem; }
+h1 { font-size: 32px; font-weight: 600; letter-spacing: -0.02em; }
+h2 { font-size: 20px; font-weight: 500; margin: 0 0 12px; }
+section { margin: 2.5rem 0; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; align-items: start; }
+.hint { color: var(--text-2); }
+.virtual-list { border: 1px solid var(--line-strong); border-radius: var(--radius-panel); }
+.virtual-list:focus-visible { outline: none; box-shadow: var(--ring); }
+.virtual-list-row { display: flex; align-items: center; gap: .5rem; padding: 0 .5rem; box-sizing: border-box; border-bottom: 1px solid var(--line); }
+.virtual-list-row button { font: inherit; color: var(--text); background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: var(--radius-control); }
+.virtual-list-row button[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
+.virtual-list-row button:disabled { color: var(--text-2); background: var(--surface); }

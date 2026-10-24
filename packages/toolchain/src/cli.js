@@ -125,6 +125,10 @@ const USAGE = `usage: qat <command>
   mcp     an MCP server on stdio for agents: check, compile, explain, migrate --audit, docs search
   env [dir] [--mode development] [--build] [--show] [--json]
           every variable, its value (secrets masked unless --show) and the file it came from
+  add <component…> [--qx | --tsx] [--to src/ui] [--update | --force] | add --list
+          qat/ui by copy: the component (.qx, or its .tsx twin), its theme CSS and what it builds
+          on, into src/ui/; the theme once. A file you changed is kept; --update shows how it
+          differs from qat/ui, --force replaces it. Prints the size copied (gzip)
   init [dir] [--shell | --remote <name>] | init [dir] --agents
           a new app with no config file; --shell / --remote add qat.federate.js (federation);
           --agents writes AGENTS.md and CLAUDE.md (again) into an existing project
@@ -171,6 +175,7 @@ const COMMANDS = {
   verify: { values: ['--key'], flags: [] },
   preview: { values: ['--out', '--port', '--target'], flags: [] },
   init: { values: ['--remote'], flags: ['--shell', '--agents'] },
+  add: { values: ['--to'], flags: ['--qx', '--tsx', '--update', '--force', '--list'] },
   migrate: { values: ['--to', '--config'], flags: ['--audit', '--json', '--dry', '--write-package', '--keep-unconverted', '--ai', '--yes'] },
   env: { values: ['--mode'], flags: ['--show', '--json', '--build'] },
   explain: { values: [], flags: ['--json'] },
@@ -214,7 +219,7 @@ export function parseArgs(args) {
     else if (spec) error ??= `qat ${cmd}: unknown option ${a}`
   }
   const two = cmd === 'explain' || cmd === 'compare' || cmd === 'replay' || cmd === 'repro' || cmd === 'i18n'
-  if (positional.length > 1 && cmd !== 'migrate' && !(two && positional.length === 2)) error ??= `qat ${cmd}: one directory, got ${positional.join(' ')}`
+  if (positional.length > 1 && cmd !== 'migrate' && cmd !== 'add' && !(two && positional.length === 2)) error ??= `qat ${cmd}: one directory, got ${positional.join(' ')}`
   if ((cmd === 'replay' || cmd === 'repro') && !positional.length) error ??= `qat ${cmd}: which file? qat ${cmd} <${cmd === 'replay' ? 'snapshot' : 'bug'}.json> [dir]`
   if (cmd === 'explain' && !positional.length) error ??= 'qat explain: which file? qat explain <file> [component]'
   if (cmd === 'compare' && positional.length !== 2) error ??= 'qat compare: two reports, qat compare <prev/report.json> <next/report.json>'
@@ -225,7 +230,8 @@ export function parseArgs(args) {
   return {
     cmd,
     // (`qat api <source>`: the source is a file or a URL; the app is the current directory)
-    dir: resolve(cmd === 'api' ? '.' : cmd === 'i18n' ? (positional[1] ?? '.') : (positional[0] ?? '.')),
+    // (`qat add <components…>`: the names are positional; the project is the current directory)
+    dir: resolve(cmd === 'api' || cmd === 'add' ? '.' : cmd === 'i18n' ? (positional[1] ?? '.') : (positional[0] ?? '.')),
     flag: (name) => flags.has(name),
     opt: (name) => values.get(name)?.at(-1),
     all: (name) => values.get(name) ?? [],
@@ -358,6 +364,18 @@ export async function main(args) {
   if (cmd === 'env') {
     const { printEnv } = await import('./env.js')
     printEnv(dir, { mode: opt('--mode') ?? (a.flag('--build') ? 'production' : 'development'), build: a.flag('--build'), show: a.flag('--show'), json: a.flag('--json') })
+    return 0
+  }
+  if (cmd === 'add') {
+    const { add, list } = await import('./add.js')
+    const surface = a.flag('--tsx') ? 'tsx' : a.flag('--qx') ? 'qx' : undefined
+    if (a.flag('--list') || !a.positional.length) return await list(dir, { surface }), 0
+    try {
+      await add(dir, a.positional, { surface, to: opt('--to'), update: a.flag('--update'), force: a.flag('--force') })
+    } catch (e) {
+      console.error(/** @type {Error} */ (e).message)
+      return 1
+    }
     return 0
   }
   if (cmd === 'init') {

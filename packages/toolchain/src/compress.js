@@ -122,7 +122,8 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       const file = id.split('?')[0]
       if (/\.(css|scss|sass)$/.test(file)) {
         moduleCSS.set(file, await processCSS(readFileSync(file, 'utf8'), file, { root, build: true, plugins: user }))
-        return { code: 'export default undefined', moduleSideEffects: true }
+        // (a JS module: Rolldown takes a .css id for CSS by its extension, and bundles none)
+        return { code: 'export default undefined', moduleSideEffects: true, moduleType: 'js' }
       }
       if (ASSET.test(file)) {
         /** @type {any} */ const ref = this.emitFile({ type: 'asset', name: basename(file), source: readFileSync(file) })
@@ -227,15 +228,20 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       handler: (/** @type {string} */ id) => (resumable && /^@qat\/resume(\/|$)/.test(id) && !(fed && isShared(shared, id)) ? serverBuild.resumePath(id) : null),
     },
     // per chunk: its modules' CSS as one hashed file; a lazy chunk loads its own
+    /** @this {any} */
     renderChunk(/** @type {string} */ code, /** @type {any} */ chunk, /** @type {any} */ _o, /** @type {any} */ meta) {
-      const css = chunk.moduleIds.map((/** @type {any} */ m) => moduleCSS.get(m.split('?')[0])).filter(Boolean).join('\n')
+      // (its modules' CSS, and the stylesheets they import: an imported .css is an empty module,
+      // which the bundler leaves out of the chunk, so it is found through its importer)
+      const ids = new Set(chunk.moduleIds.flatMap((/** @type {string} */ m) => [m, ...(this.getModuleInfo?.(m)?.importedIds ?? []).filter((/** @type {string} */ i) => /\.(css|scss|sass)(\?|$)/.test(i))]))
+      const parts = [...ids].map((m) => [m.split('?')[0], moduleCSS.get(m.split('?')[0])]).filter(([, c]) => c)
+      const css = parts.map(([, c]) => c).join('\n')
       if (!css) return null
       const name = `assets/${chunk.name}-${hash8(css)}.css`
       // a page's entry and what it imports statically (per-route sets split it into several chunks):
       // their CSS is the first paint's, inlined into index.html; a lazy chunk loads its own
       const first = isPage(chunk) || initialOf(meta?.chunks).has(chunk.fileName)
       // (file names are not final yet here: keyed by the chunk's modules)
-      chunkCSS.set(chunkKey(chunk), { name, css, entry: first })
+      chunkCSS.set(chunkKey(chunk), { name, css, parts, entry: first })
       if (first) return null // inlined into index.html
       // next to the chunk (assets/): right on any route, and from another origin (a remote's expose)
       return `(function(h){if(!document.querySelector('link[href="'+h+'"]')){var l=document.createElement('link');l.rel='stylesheet';l.href=h;document.head.append(l)}})(new URL(${JSON.stringify('./' + basename(name))},import.meta.url).href);\n` + code
@@ -470,7 +476,9 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     const seen = new Set()
     const visit = (/** @type {any} */ c) => { if (!c || seen.has(c.fileName)) return; seen.add(c.fileName); for (const i of c.imports) visit(chunks.find((x) => x.fileName === i)); order.push(c) }
     visit(chunk)
-    const css = order.map((c) => cssOf(c)).filter((x) => x?.entry).map((x) => x.css).join('\n')
+    // (each stylesheet once: one that several of these chunks import is inlined a single time)
+    const once = new Map(order.map((c) => cssOf(c)).filter((x) => x?.entry).flatMap((x) => x.parts))
+    const css = [...once.values()].join('\n')
     page = page.replace(s.tag, `${css ? `<style>${await finishCSS(css, '')}</style>` : ''}${preload}<script type="module" src="${urlOf(base, 'assets/' + chunk.fileName)}"></script>`)
   }
   /** a package's file a sheet or a preload names: emitted once, named by its content */

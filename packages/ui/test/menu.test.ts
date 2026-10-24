@@ -111,3 +111,33 @@ for (const surface of ['qx', 'tsx'])
       expect(!!t.q('[role=menu]')).toBe(true)
     })
   })
+
+for (const surface of ['qx', 'tsx'])
+  describe(`props written as literals (.${surface})`, () => {
+    it('items that are a fresh array at each read (a literal prop): → still opens the submenu, Enter still picks', async () => {
+      const { Menu } = await load(`menu/menu.${surface}`)
+      const log: string[] = []
+      const t = await mount(Menu, {
+        label: () => 'Actions',
+        get items() {
+          return [{ label: 'Move to', items: [{ label: 'Archive', onSelect: () => log.push('archive') }] }, { label: 'Edit', onSelect: () => log.push('edit') }]
+        },
+      })
+      ;(t.q('button') as HTMLButtonElement).click()
+      key('ArrowRight')
+      expect(focused()).toBe('Archive')
+      key('Enter')
+      expect(log).toEqual(['archive'])
+    })
+    it('a segmented control’s options as a fresh array: a click chooses', async () => {
+      const { default: Segmented } = await load(`segmented/segmented.${surface}`)
+      const t = await mount(Segmented, {
+        label: 'Target',
+        get options() {
+          return [{ value: 'a', label: 'A' }, { value: 'b', label: 'B' }]
+        },
+      })
+      ;(t.all('[role=radio]')[1] as HTMLButtonElement).click()
+      expect(t.all('[role=radio]')[1].getAttribute('aria-checked')).toBe('true')
+    })
+  })

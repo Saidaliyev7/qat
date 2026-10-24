@@ -41,13 +41,16 @@ export default function Tabs(props: { items: TabItem[]; value?: string; label: s
     if (typeof ResizeObserver === 'undefined') return
     const measure = () => {
       fit = props.items.length
-      const room = list.clientWidth - 40
+      // (the room is the tabs' container: an enclosed list is only as wide as its tabs; the
+      // "More tabs" button takes 40 px only when they do not all fit)
+      const room = (list.parentElement ?? list).clientWidth
+      const widths = tabs().map((t) => t.offsetWidth + 4)
       let used = 0
-      const n = tabs().findIndex((t) => (used += t.offsetWidth + 4) > room)
-      fit = n < 0 ? props.items.length : n
+      const n = widths.findIndex((w) => (used += w) > room - 40)
+      fit = n < 0 || widths.reduce((a, b) => a + b, 0) <= room ? props.items.length : n
     }
     const ro = new ResizeObserver(measure)
-    ro.observe(list)
+    ro.observe(list.parentElement ?? list)
     return () => ro.disconnect()
   })
   return (

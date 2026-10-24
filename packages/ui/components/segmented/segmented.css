@@ -1,5 +1,5 @@
 /* <Segmented>'s theme (qat/ui, from the design). Yours to edit. */
-.ui-segmented { display: inline-flex; padding: 2px; border-radius: var(--radius-control); background: var(--surface-2); height: var(--control-height); }
+.ui-segmented { display: inline-flex; width: max-content; max-width: 100%; padding: 2px; border-radius: var(--radius-control); background: var(--surface-2); height: var(--control-height); }
 .ui-segmented[aria-disabled='true'] { opacity: 0.4; }
 .ui-segmented-option {
   font: inherit;

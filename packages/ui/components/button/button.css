@@ -33,7 +33,8 @@
 .ui-button-tertiary { border-color: transparent; }
 .ui-button-tertiary:hover { background: var(--surface-2); }
 .ui-button-tertiary:active { background: var(--surface-3); }
-.ui-button-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+/* (on-accent, not the design's #fff: white on dark mode's light danger is 2.3:1; on-accent is white in light, near-black in dark) */
+.ui-button-danger { background: var(--danger); border-color: var(--danger); color: var(--on-accent); }
 .ui-button-danger:hover { opacity: 0.92; }
 .ui-button-danger:active { opacity: 0.85; }
 .ui-button-danger-tertiary { border-color: transparent; color: var(--danger); }

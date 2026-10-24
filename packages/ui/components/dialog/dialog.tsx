@@ -1,6 +1,6 @@
 // <Dialog>, <Confirm> (qat/ui, 9b B2), the .tsx twin of dialog.qx: the same components, the same output.
 import { If, emits, mount, state, unmount, watch, withModifiers, type Events, type QatNode } from 'qat'
-import { keepFocus, uid } from '../_core/core.ts'
+import { keepFocus, trapTab, uid } from '../_core/core.ts'
 import '../_core/core.css'
 import '../button/button.css'
 import './dialog.css'
@@ -12,7 +12,8 @@ function Panel(props: { title: QatNode; size?: 'sm' | 'md' | 'lg'; variant?: 'di
   const title = `${uid('dialog')}` // (a template literal: a string, not a signal)
   const dismiss = () => props.dismissible !== false && props.close()
   mount(() => (dialog.showModal ? dialog.showModal() : dialog.setAttribute('open', '')))
-  unmount(() => back())
+  // (closed first: while it is modal the page is inert, and the focus could not go back)
+  unmount(() => (dialog.open && dialog.close?.(), back()))
   return (
     <dialog
       ref={dialog}
@@ -22,7 +23,7 @@ function Panel(props: { title: QatNode; size?: 'sm' | 'md' | 'lg'; variant?: 'di
       aria-modal="true"
       on:cancel={withModifiers(() => {}, ['prevent'])}
     >
-      <div class="ui-dialog-panel" on:outside={dismiss} on:escape={dismiss}>
+      <div class="ui-dialog-panel" on:outside={dismiss} on:escape={dismiss} on:keydown={(e, el) => trapTab(e, el)}>
         <header class="ui-dialog-head">
           <h2 id={title} class="ui-dialog-title">{props.title}</h2>
           <If when={props.dismissible !== false && !props.alert}>
