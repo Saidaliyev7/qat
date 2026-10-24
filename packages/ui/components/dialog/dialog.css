@@ -1,0 +1,61 @@
+/* <Dialog> and <Confirm>'s theme (qat/ui, from the design). Yours to edit. */
+.ui-dialog {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  width: min(480px, calc(100% - 32px));
+  max-width: none;
+  max-height: calc(100% - 48px);
+  overflow: visible;
+}
+.ui-dialog-md { width: min(640px, calc(100% - 32px)); }
+.ui-dialog-lg { width: min(880px, calc(100% - 32px)); }
+.ui-dialog::backdrop { background: rgba(0, 0, 0, 0.3); }
+.ui-dialog-panel {
+  background: var(--surface);
+  border-radius: var(--radius-overlay);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 48px);
+  font-size: 15px;
+  animation: ui-pop var(--motion-base) var(--motion-ease) both;
+}
+.ui-dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: var(--inset-lg) var(--inset-lg) 16px; }
+.ui-dialog-title { margin: 0; font-size: var(--type-title-20); font-weight: 500; line-height: 1.3; }
+.ui-dialog-close {
+  width: 32px;
+  height: 32px;
+  margin: -6px -8px 0 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex: none;
+}
+.ui-dialog-close:hover { background: var(--surface-2); color: var(--text); }
+.ui-dialog-close:focus-visible { outline: none; box-shadow: var(--ring); }
+.ui-dialog-close svg { width: 16px; height: 16px; }
+/* the body scrolls between hairlines */
+.ui-dialog-body { padding: 0 var(--inset-lg) 16px; overflow: auto; color: var(--text-2); display: flex; flex-direction: column; gap: 16px; }
+.ui-dialog-body:not(:first-child) { border-top: 1px solid transparent; }
+.ui-dialog-actions, .ui-dialog-buttons { display: flex; justify-content: flex-end; gap: 8px; }
+.ui-dialog-actions { padding: 16px var(--inset-lg) 24px; }
+[role='alertdialog'] .ui-dialog-head { padding: var(--inset-md) var(--inset-md) 8px; }
+[role='alertdialog'] .ui-dialog-body { padding: 0 var(--inset-md); }
+[role='alertdialog'] .ui-dialog-actions { padding: 20px var(--inset-md) var(--inset-md); }
+
+/* the sheet: from the bottom, full width — and every dialog on a phone */
+.ui-dialog-sheet { margin: auto 0 0; width: 100%; max-height: 90vh; }
+.ui-dialog-sheet .ui-dialog-panel { border-radius: var(--radius-overlay) var(--radius-overlay) 0 0; }
+@media (max-width: 640px) {
+  .ui-dialog { margin: auto 0 0; width: 100%; max-height: 90vh; }
+  .ui-dialog-panel { border-radius: var(--radius-overlay) var(--radius-overlay) 0 0; }
+  .ui-dialog-buttons { flex-direction: column-reverse; width: 100%; }
+}
+@keyframes ui-pop { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: none; } }
