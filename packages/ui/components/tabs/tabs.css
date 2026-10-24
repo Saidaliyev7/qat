@@ -1,0 +1,37 @@
+/* <Tabs>'s theme (qat/ui, from the design). Yours to edit. */
+.ui-tabs { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.ui-tablist { display: flex; gap: 4px; min-width: 0; overflow: hidden; }
+.ui-tab {
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  height: 40px;
+  padding: 0 12px;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  flex: none;
+}
+.ui-tab:hover { color: var(--text); }
+.ui-tab[aria-selected='true'] { color: var(--text); }
+.ui-tab:focus-visible { outline: none; box-shadow: var(--ring); border-radius: var(--radius-control); }
+.ui-tab:disabled { opacity: 0.4; cursor: not-allowed; }
+.ui-tab[hidden] { display: none; }
+.ui-tab-count { display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--surface-3); color: var(--text-2); font-size: 12px; }
+.ui-tab-more { margin-left: auto; display: inline-flex; align-items: center; }
+.ui-tab-more .ui-menu-trigger { width: 36px; padding: 0; justify-content: center; border-color: transparent; }
+
+.ui-tabs-underline .ui-tablist { border-bottom: 1px solid var(--line); }
+.ui-tabs-underline .ui-tab { border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.ui-tabs-underline .ui-tab[aria-selected='true'] { border-bottom-color: var(--accent); }
+
+.ui-tabs-enclosed .ui-tablist { display: inline-flex; align-self: flex-start; padding: 2px; border-radius: var(--radius-control); background: var(--surface-2); }
+.ui-tabs-enclosed .ui-tab { height: 32px; padding: 0 14px; border-radius: 3px; }
+.ui-tabs-enclosed .ui-tab[aria-selected='true'] { background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+
+.ui-tab-panel:focus-visible { outline: none; box-shadow: var(--ring); border-radius: var(--radius-control); }

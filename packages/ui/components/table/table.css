@@ -1,0 +1,52 @@
+/* <Table>'s theme (qat/ui, from the design). Yours to edit. */
+.ui-table-wrap { border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); overflow: auto; }
+.ui-table { width: 100%; border-collapse: collapse; font-size: 15px; color: var(--text); }
+.ui-table th {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+  text-align: left;
+  padding: 0 12px;
+  height: 40px;
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  white-space: nowrap;
+}
+.ui-table td { padding: 0 12px; height: 44px; border-bottom: 1px solid var(--line); }
+.ui-density-compact .ui-table td { height: 36px; }
+.ui-table tbody tr:last-child td { border-bottom: 0; }
+.ui-table tbody tr:hover { background: var(--surface-2); }
+.ui-table tbody tr[data-selected] { background: var(--accent-soft); }
+.ui-table .ui-num { text-align: right; }
+.ui-table .ui-mono { font-family: var(--font-mono); font-size: 14px; font-variant-numeric: tabular-nums; }
+.ui-col-check { width: 40px; }
+.ui-col-actions { width: 88px; }
+.ui-table-check { width: 18px; height: 18px; margin: 0; vertical-align: middle; accent-color: var(--accent); cursor: pointer; }
+.ui-table-check:focus-visible { outline: none; box-shadow: var(--ring); border-radius: 4px; }
+.ui-sort { font: inherit; background: none; border: 0; color: inherit; padding: 0; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; border-radius: 2px; }
+.ui-sort:focus-visible { outline: none; box-shadow: var(--ring); }
+.ui-sort svg { width: 12px; height: 12px; }
+.ui-sort-desc { transform: rotate(180deg); }
+.ui-sort-off { opacity: 0.35; }
+th[aria-sort='ascending'], th[aria-sort='descending'] { color: var(--text); }
+.ui-row-actions { padding: 0 8px; text-align: right; white-space: nowrap; }
+.ui-row-actions > * { opacity: 0; transition: opacity var(--motion-fast) var(--motion-ease); }
+.ui-table tr:hover .ui-row-actions > *, .ui-table tr:focus-within .ui-row-actions > * { opacity: 1; }
+@media (hover: none) { .ui-row-actions > * { opacity: 1; } }
+.ui-table-state { text-align: center; padding: 32px 24px; color: var(--text-2); height: auto; }
+.ui-skeleton { display: block; height: 12px; width: 60%; border-radius: var(--radius-control); background: var(--surface-2); animation: ui-shimmer 1.6s ease-in-out infinite; }
+.ui-table-foot { margin: 0; padding: 8px 12px; font-size: 13px; color: var(--text-2); border-top: 1px solid var(--line); }
+@keyframes ui-shimmer { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ui-skeleton { animation: none; } }
+
+/* a phone: one card per row, each cell with its column's name */
+@media (max-width: 640px) {
+  .ui-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .ui-table, .ui-table tbody, .ui-table tr, .ui-table td { display: block; }
+  .ui-table tbody tr { padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .ui-table td { height: auto; padding: 2px 0; border: 0; display: flex; justify-content: space-between; gap: 12px; }
+  .ui-table td[data-label]::before { content: attr(data-label); color: var(--text-2); font-size: 13px; }
+  .ui-row-actions > * { opacity: 1; }
+}

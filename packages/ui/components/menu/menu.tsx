@@ -106,7 +106,7 @@ function MenuList(props: { items: MenuEntry[]; anchor: Element; at?: { x: number
 }
 
 /** a menu button: the trigger reads like a secondary button with a chevron; ↓/↑ on it open the menu */
-export function Menu(props: { label: QatNode; items: MenuEntry[]; disabled?: boolean; size?: 'sm' | 'md' | 'lg' }) {
+export function Menu(props: { label: QatNode; items: MenuEntry[]; disabled?: boolean; size?: 'sm' | 'md' | 'lg'; /** the trigger's accessible name, when `label` is an icon */ ariaLabel?: string; /** no chevron (an icon trigger) */ plain?: boolean }) {
   const open = state(false)
   let trigger!: HTMLButtonElement
   const id = `${uid('menu')}` // (a template literal: a string, not a signal)
@@ -119,6 +119,7 @@ export function Menu(props: { label: QatNode; items: MenuEntry[]; disabled?: boo
         type="button"
         class={`ui-button ui-button-secondary ui-menu-trigger ui-size-${props.size ?? 'md'}`}
         aria-haspopup="menu"
+        aria-label={props.ariaLabel}
         aria-expanded={open() ? 'true' : 'false'}
         aria-controls={open() ? id : undefined}
         disabled={props.disabled}
@@ -126,7 +127,7 @@ export function Menu(props: { label: QatNode; items: MenuEntry[]; disabled?: boo
         on:keydown={(e) => (e.key === 'ArrowDown' || e.key === 'ArrowUp') && (e.preventDefault(), show())}
       >
         {props.label}
-        <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l5 5 5-5"></path></svg>
+        <If when={!props.plain}><svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l5 5 5-5"></path></svg></If>
       </button>
       <If when={open()}>
         <MenuList
