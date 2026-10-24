@@ -16,29 +16,26 @@ export const uid = (prefix: string) => `${prefix}-${++n}`
  */
 export function float(el: HTMLElement, anchor: Element, o: { gap?: number; at?: { x: number; y: number }; side?: 'below' | 'above' | 'right' } = {}): () => void {
   const gap = o.gap ?? 8
+  const s = el.style
   el.setAttribute('popover', 'manual')
   el.showPopover?.()
   const place = () => {
-    const a = o.at ? { left: o.at.x, right: o.at.x, top: o.at.y, bottom: o.at.y, width: 0 } : anchor.getBoundingClientRect()
+    const a = o.at ? new DOMRect(o.at.x, o.at.y) : anchor.getBoundingClientRect()
     const w = el.offsetWidth
     const h = el.offsetHeight
-    let top: number
-    let left: number
-    if (o.side === 'right') {
-      left = a.right + w + gap <= innerWidth ? a.right + gap : a.left - gap - w
-      top = Math.min(a.top - 6, innerHeight - h - 8)
-    } else if (o.side === 'above') {
-      top = a.top - gap - h >= 0 ? a.top - gap - h : a.bottom + gap
-      left = a.left + a.width / 2 - w / 2
-    } else {
-      top = a.bottom + gap + h <= innerHeight || a.top - gap - h < 0 ? a.bottom + gap : a.top - gap - h
-      left = a.left
-      el.style.minWidth = o.at ? '' : `${a.width}px`
-    }
-    el.style.position = 'fixed'
-    el.style.margin = '0'
-    el.style.top = `${Math.max(8, top)}px`
-    el.style.left = `${Math.max(8, Math.min(left, innerWidth - w - 8))}px`
+    const below = a.bottom + gap
+    const above = a.top - gap - h
+    const [top, left] =
+      o.side === 'right'
+        ? [a.top - 6, a.right + gap + w <= innerWidth ? a.right + gap : a.left - gap - w]
+        : o.side === 'above'
+          ? [above >= 0 ? above : below, a.left + (a.width - w) / 2]
+          : [below + h <= innerHeight || above < 0 ? below : above, a.left]
+    if (!o.at && o.side !== 'above') s.minWidth = `${a.width}px`
+    s.position = 'fixed'
+    s.margin = '0'
+    s.top = `${Math.max(8, Math.min(top, innerHeight - h - 8))}px`
+    s.left = `${Math.max(8, Math.min(left, innerWidth - w - 8))}px`
   }
   place()
   addEventListener('scroll', place, true)

@@ -1,7 +1,7 @@
 import { insert, template } from 'qat'
 import { fade, transition } from 'qat/transition'
 import { css as _css$ } from 'qat/style'
-const _tpl$1 = template('<span class="badge" q-1ebd87></span>')
+const _tpl$1 = /*#__PURE__*/ template('<span class="badge" q-1ebd87></span>')
 _css$("q-1ebd87", ".badge[q-1ebd87] { color: white }\n.badge[q-1ebd87]::after { content: '!' }\n.dark .badge[q-1ebd87] { color: black }")
 export default function Badge(props) {
   return (() => {

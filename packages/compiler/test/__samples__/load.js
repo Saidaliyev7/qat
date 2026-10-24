@@ -1,6 +1,6 @@
 import { branch, insert, template } from 'qat'
 import { createLoad } from '@qat/load'
-const _tpl$1 = template('<p></p>')
+const _tpl$1 = /*#__PURE__*/ template('<p></p>')
 export default function User(props) {
   const user = createLoad(({ signal }) => fetch('/api/users/' + props.id, { signal }).then((r) => r.json()))
   return (() => {

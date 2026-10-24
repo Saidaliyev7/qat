@@ -1,7 +1,7 @@
 import { component, signal, template } from 'qat'
 import { mergeProps } from 'qat/props'
-const _tpl$1 = template('<p>Body</p>')
-const _tpl$2 = template('<h2>Header</h2>')
+const _tpl$1 = /*#__PURE__*/ template('<p>Body</p>')
+const _tpl$2 = /*#__PURE__*/ template('<h2>Header</h2>')
 import Card from './card.qx'
 export default function Page() {
   const open = signal(false)

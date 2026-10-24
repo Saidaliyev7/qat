@@ -294,7 +294,8 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     const rootT: TNode = { index: 0, children: [], ref: false, tag: rootTag, el: rootEl }
     const html = build(rootEl, rootT, rootTag === 'svg' || svg, queue)
     const tplName = ctx.uid('tpl')
-    ctx.hoist(`const ${tplName} = ${ctx.core('template')}(${quote(html)}${svg ? ', true' : ''})`)
+    // (pure: a component nobody imports takes its templates with it when a bundler shakes the file)
+    ctx.hoist(`const ${tplName} = /*#__PURE__*/ ${ctx.core('template')}(${quote(html)}${svg ? ', true' : ''})`)
     // fill in ops (needs var names) — build() queued closures
     const names = new Map<TNode, string>()
     const decls: string[] = []

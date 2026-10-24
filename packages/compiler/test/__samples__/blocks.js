@@ -1,7 +1,7 @@
 import { branch, insert, list, signal, template, toggleClass } from 'qat'
 import { deep } from 'qat/deep'
-const _tpl$1 = template('<ul></ul>')
-const _tpl$2 = template('<li></li>')
+const _tpl$1 = /*#__PURE__*/ template('<ul></ul>')
+const _tpl$2 = /*#__PURE__*/ template('<li></li>')
 export default function List() {
   const todos = signal(deep([{ id: 1, text: 'milk', done: false }]))
   const filter = signal('all')

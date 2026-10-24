@@ -1,5 +1,5 @@
 import { onCleanup, onMount, template } from 'qat'
-const _tpl$1 = template('<input>')
+const _tpl$1 = /*#__PURE__*/ template('<input>')
 export default function Focus() {
   let input
   onMount(() => input.focus())

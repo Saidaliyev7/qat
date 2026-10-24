@@ -1,6 +1,6 @@
 import { insert, on, signal, template } from 'qat'
 import { deep } from 'qat/deep'
-const _tpl$1 = template('<button><!> / <!></button>')
+const _tpl$1 = /*#__PURE__*/ template('<button><!> / <!></button>')
 export default function Counter() {
   const count = signal(0)
   const todos = signal(deep([{ text: 'milk', done: false }]))

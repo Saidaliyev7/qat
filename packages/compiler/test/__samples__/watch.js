@@ -1,5 +1,5 @@
 import { on, prop, signal, template, watch } from 'qat'
-const _tpl$1 = template('<input>')
+const _tpl$1 = /*#__PURE__*/ template('<input>')
 export default function Search() {
   const query = signal('')
   watch(() => query(), (now, before) => console.log(before, '→', now))
