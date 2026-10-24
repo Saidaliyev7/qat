@@ -27,8 +27,8 @@ interface FieldProps {
   name?: string
 }
 
-/** the label, the control (children), the help or the error */
-function Field(props: FieldProps & { id: string; children: QatNode }) {
+/** the label, the control (children), the help or the error (the other field components use it too) */
+export function Field(props: FieldProps & { id: string; children: QatNode }) {
   return (
     <div class={`ui-field ui-size-${props.size ?? 'md'}`} class:ui-invalid={!!props.error} class:ui-disabled={props.disabled}>
       {if (props.label)}

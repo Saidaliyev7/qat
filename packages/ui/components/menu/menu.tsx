@@ -42,7 +42,7 @@ function MenuList(props: { items: MenuEntry[]; anchor: Element; at?: { x: number
     if (k.key === 'ArrowLeft' && props.side === 'right') k.preventDefault(), props.close(false)
   }
   return (
-    <ul ref={list} role="menu" aria-label={props.label} class="ui-menu" on:outside={() => props.close(false)} on:escape={withModifiers(() => props.close(true), ['stop'])} on:keydown={key}>
+    <ul ref={list} role="menu" aria-label={props.label} class="ui-menu" on:outside={(e) => (props.at || !props.anchor.contains(e.target as Node)) && props.close(false)} on:escape={withModifiers(() => props.close(true), ['stop'])} on:keydown={key}>
       <For each={props.items}>
         {(e, i) => (
           <If

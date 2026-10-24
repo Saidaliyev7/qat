@@ -172,7 +172,10 @@ function compileFile(source: string, options: CompileOptions): CompileResult {
   // header: auto-imports (D2), hoisted templates, styles
   const header: Code = []
   const used = body.map((p) => p.text).join('') + ctx.hoisted.join('\n')
-  for (const [entry, names] of ctx.imports) {
+  // (entries in a fixed order — the core first, then by name — not in order of first use, so the
+  // same program written in .qx or .tsx imports the same way)
+  const entries = [...ctx.imports].sort(([a], [b]) => (a === ENTRY.core ? -1 : b === ENTRY.core ? 1 : a < b ? -1 : a > b ? 1 : 0))
+  for (const [entry, names] of entries) {
     const list = [...names]
       .filter(([, local]) => new RegExp(`(^|[^\\w$.])${local.replace(/\$/g, '\\$')}\\b`).test(used))
       .sort(([a], [b]) => (a < b ? -1 : 1))
