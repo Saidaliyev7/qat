@@ -119,6 +119,23 @@ export function qx2tsx(source: string, options: { filename?: string; env?: strin
         })
     }
 
+    // (e, el, value) on a field (9b B3): `value` typed exactly from the field's literal `type`
+    walk(program, (n) => {
+      if (n.type !== 'JSXAttribute' || n.value?.type !== 'JSXExpressionContainer') return
+      const name = n.name.type === 'JSXNamespacedName' && n.name.namespace.name === 'on' ? n.name.name.name : n.name.type === 'JSXIdentifier' && /^on(Input|Change)$/.test(n.name.name) ? n.name.name.slice(2).toLowerCase() : null
+      if (name !== 'input' && name !== 'change') return
+      const fn = n.value.expression
+      const v = /Function/.test(fn.type) ? fn.params[2] : null
+      if (!v || v.type !== 'Identifier' || v.typeAnnotation) return
+      const opening = parentOf(n)
+      if (!opening) return
+      const tag = opening?.name?.type === 'JSXIdentifier' ? opening.name.name : ''
+      const attr = (k: string) => opening.attributes.find((x: Node) => x.type === 'JSXAttribute' && x.name.type === 'JSXIdentifier' && x.name.name === k)
+      const type = attr('type')?.value?.type === 'Literal' ? String(attr('type').value.value) : 'text'
+      const t = tag === 'textarea' ? 'string' : tag === 'select' ? (attr('multiple') ? 'string[]' : 'string') : tag !== 'input' ? null : type === 'checkbox' || type === 'radio' ? 'boolean' : type === 'number' || type === 'range' ? 'number' : type === 'file' ? 'FileList | null' : 'string'
+      if (t) insert(v.end, `: ${t}`, 0)
+    })
+
     // blocks as statements
     const tag = (n: { start: number }) => scanned.blocks.get(n.start) as BlockTag
     // a tag becomes `pre` + its head + `post`: two edits around the head, so the head's own edits

@@ -49,6 +49,32 @@ export default function Search() {
 The framework never debounces or throttles on its own: the warning tells you, and the number is
 yours.
 
+## The handler: `(e, el, value)`
+
+```jsx
+export default function Form() {
+  let qty = state(1)
+  let note = state('')
+  return (
+    <form>
+      <input type="number" aria-label="Quantity" on:input={(e, el, v) => (qty = v)} />
+      <textarea aria-label="Note" on:input|debounce:300={(e, el, v) => (note = v)} />
+    </form>
+  )
+}
+```
+
+A handler that declares more than the event also gets the element and, for `input` and `change`,
+the field's value:
+- **`el` is the element the attribute is on.** The compiler binds it, so it is never
+  `currentTarget`, and it is the same after a `|debounce` as at the event.
+- **`value` is typed by the field.** A number or range input gives a number; a checkbox or radio
+  gives `checked`, a boolean; a file input gives `files`; a `<select multiple>` gives the selected
+  values; everything else gives the string.
+- **A handler that takes only `e`** gets only `e`, and nothing is added to the output.
+- **A component's event** passes its payload as the handler's argument, as before:
+  `<Picker on:pick={(value) => …} />`. There is no element there to bind.
+
 ## Gestures
 
 ```jsx
@@ -74,9 +100,9 @@ export default function Card() {
 | `on:doubletap` | two taps within 300 ms |
 | `on:drag` | one stream `{ dx, dy, phase: 'start' \| 'move' \| 'end', event }`, the pointer captured |
 
-`on:drag` is the gesture. HTML's own drag-and-drop event is `on:dragstart`, `on:dragover`, and the
-rest of that family. In development, two mounted handlers of one `|key:` combination are a
-console warning that names both components.
+`on:drag` is the pointer gesture; HTML drag and drop (a `draggable` element dropped elsewhere) is
+`on:dragstart`, `on:dragover`, `on:drop`. In development, two mounted handlers of one `|key:`
+combination are a console warning that names both components.
 
 ## Events as signals
 

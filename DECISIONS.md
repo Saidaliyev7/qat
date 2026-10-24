@@ -3559,3 +3559,26 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - the types in both surfaces (`packages/language/test/events.test.ts`, 11);
     - the grammar.
     The `qat/ui` dialog and combobox on `on:outside`/`on:escape` come with B2's first wave.
+- **D238 — the handler is `(e, el, value)`** (owner, B3 acceptance, 2026-10-24).
+  - **The extra arguments:**
+    - A handler that declares more than the event also gets **`el`**, the element the attribute
+      is on, bound at compile time and never `currentTarget`.
+    - For `input`/`change`, it also gets **`value`**, the field's value, typed by its literal
+      `type`: a number or range gives `valueAsNumber`; a checkbox or radio gives `checked`; a file
+      input gives `files`; a `<select multiple>` gives the selected values; otherwise the string.
+  - **Zero runtime:**
+    - An inline function, or a function named in the same file, is counted by its parameters, and
+      one that takes only `e` is output unchanged.
+    - A handler the compiler cannot see (a prop, an import) gets all three.
+    - Gestures get `el` too: `on:drag={(d, el) => …}`.
+  - **Types:**
+    - `.qx`: the shadow annotates `value` exactly from the literal `type`.
+    - `.tsx`: `value` is what the element can give (`FieldValue<E>`, a union on `<input>`).
+  - **The `currentTarget` fix stays**, for handlers that read `e`. With `el` the bug class is gone:
+    `el` is the same after a `|debounce` as at the event.
+  - **A component's event keeps its payload as the handler's argument**
+    (`<Picker on:pick={(value) => …} />`). A component event has no DOM event and no element to
+    bind. Making the payload third would break every existing handler and every tuple event
+    (`emits<{ move: [from, to] }>`), so the payload is the argument, as before.
+  - **Docs:** `docs/events.md` has a section on the signature, and one line separating `on:drag`
+    (the pointer gesture) from HTML drag and drop (`on:dragstart`, `on:dragover`, `on:drop`).

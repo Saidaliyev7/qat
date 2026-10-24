@@ -437,3 +437,45 @@ describe('.tsx: the same layer, spelled for TSX', () => {
     expect(r.code).toContain(`import { listen } from 'qat/events'`)
   })
 })
+
+describe('(e, el, value): the element, bound at compile time, and the field’s typed value', () => {
+  beforeEach(() => vi.useFakeTimers())
+  it('el is the element even after a debounce; value is the field’s value then', async () => {
+    const t = await one(`let got = state(''); return <div data-got={got}><input aria-label="q" on:input|debounce:300={(e, el, v) => (got = el.tagName + ':' + v)} /></div>`)
+    const i = t.q('input') as HTMLInputElement
+    i.value = 'abc'
+    fire(i, 'input')
+    vi.advanceTimersByTime(300)
+    expect(t.q('div').dataset.got).toBe('INPUT:abc')
+  })
+  it('typed by the literal type: number, checkbox, select multiple', async () => {
+    const t = await one(`let log = state([]); return <div data-log={log.join(' ')}>
+      <input type="number" aria-label="n" on:input={(e, el, v) => log.push(typeof v + v)} />
+      <input type="checkbox" aria-label="c" on:change={(e, el, v) => log.push(typeof v + v)} />
+      <select multiple aria-label="s" on:change={(e, el, v) => log.push(v.join('+'))}><option value="a">a</option><option value="b">b</option></select>
+    </div>`)
+    const [n, c] = t.all('input') as HTMLInputElement[]
+    n.value = '42'
+    fire(n, 'input')
+    c.checked = true
+    fire(c, 'change')
+    const s = t.q('select') as HTMLSelectElement
+    for (const o of s.options) o.selected = true
+    fire(s, 'change')
+    expect(t.q('div').dataset.log).toBe('number42 booleantrue a+b')
+  })
+  it('a handler that takes only the event gets only the event: nothing added to the output', () => {
+    expect(qx(`export default function A() { return <button on:click={(e) => e.preventDefault()}>x</button> }`).code).toContain(`on(_button$1, 'click', (e) => e.preventDefault())`)
+  })
+  it('a named function’s parameters count; one we cannot see gets all three', () => {
+    const code = qx(`import { h } from './x.js'\nexport default function A(props) { const two = (e, el) => el.focus(); return <div><input aria-label="a" on:input={two} /><input aria-label="b" on:input={h} /><input aria-label="c" on:input={props.go} /></div> }`).code
+    expect(code).toContain(`on(_input$1, 'input', (e) => two(e, _input$1))`)
+    expect(code).toContain(`on(_input$2, 'input', (e) => u(h)(e, _input$2, _input$2.value))`) // (an import is read through u(), as every imported value)
+    expect(code).toContain(`on(_input$3, 'input', (e) => props.go(e, _input$3, _input$3.value))`)
+  })
+  it('gestures get el too: on:drag={(d, el) => …}', async () => {
+    const t = await one(`let tag = state(''); return <div data-tag={tag} on:drag={(d, el) => (tag = el.tagName)} />`)
+    pt(t.q('div'), 'pointerdown', 0, 0)
+    expect(t.q('div').dataset.tag).toBe('DIV')
+  })
+})

@@ -721,7 +721,17 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     // dev: two mounted handlers of one |key: combination are a warning naming both components
     if (mods.key && ctx.options.hmr) pre.push(`${ctx.core('onCleanup')}(${ctx.use('/@qat/hmr.js', 'hot')}.shortcut(${quote(mods.key.text)}, ${quote(componentName(a))}));`)
     const h = unparen(handler)
-    const printed = p.print(handler)
+    // (e, el, value) (9b B3): a handler that takes more than the event gets the element — bound
+    // here, never currentTarget — and, for input/change, the field's typed value; none otherwise
+    const arity = handlerArity(h)
+    const value = arity >= 3 ? fieldValue(el, event, p.parentOf(a)!) : null
+    const extra = arity >= 2 ? `, ${el}${value ? ', ' + value : ''}` : ''
+    const printed: Code = extra
+      ? isFunction(h)
+        ? [gen('(e) => (', handler.start), ...p.print(handler), gen(`)(e${extra})`, handler.end)]
+        : [gen('(e) => ', handler.start), ...p.print(handler), gen(`(e${extra})`, handler.end)]
+      : p.print(handler)
+    const fnLike = isFunction(h) || !!extra
     // the handler, timed: `debounce(handler, 300)`
     // (|throttle is debounce's leading form: `debounce(handler, 100, /* throttle */ 1)`)
     const timedOf = (): Code => [gen(`${ev('debounce')}(`, handler.start), ...printed, gen(`, ${timed![1]}${timed![0] === 'throttle' ? ', /* throttle */ 1' : ''})`, handler.end)]
@@ -735,7 +745,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         const t = ctx.uid(timed[0] as string)
         decl = [gen(`const ${t} = `, a.start), ...timedOf(), gen(';\n', a.start)]
         call = [gen(`${t}(e);`, handler.end)]
-      } else call = isFunction(h) ? [gen('(', handler.start), ...printed, gen(')(e);', handler.end)] : [...printed, gen('(e);', handler.end)]
+      } else call = fnLike ? [gen('(', handler.start), ...printed, gen(')(e);', handler.end)] : [...printed, gen('(e);', handler.end)]
       fn = [gen(`(e) => {\n  ${lines.join('\n  ')}\n  `, a.start), ...call, gen('\n}', a.end)]
     }
     return [gen(pre.map((l) => l + '\n').join(''), a.start), ...decl, ...listen(fn)]
@@ -743,7 +753,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     /** the listener for `event`, its handler `fn` named (dev) */
     function listen(fn: Code): Code {
       const named$ = named(a, fn, a.start, a.end)
-      const callOf = (e: string): Code => (fn === printed && !isFunction(h) ? [...named$, gen(`(${e})`, a.end)] : [gen('(', a.start), ...named$, gen(`)(${e})`, a.end)])
+      const callOf = (e: string): Code => (fn === printed && !fnLike ? [...named$, gen(`(${e})`, a.end)] : [gen('(', a.start), ...named$, gen(`)(${e})`, a.end)])
       switch (native ? '' : event) {
         case 'outside':
         case 'drag':
@@ -763,6 +773,32 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
           return [gen(`${on}(${el}, ${quote(dom)}, `, a.start), ...named$, gen(opts + ')', a.end)]
       }
     }
+  }
+
+  /**
+   * How many arguments a handler takes: an inline function's parameters, a named function's (in
+   * this file); 3 when it cannot be seen (a prop, an import: it gets everything)
+   */
+  function handlerArity(h: Node): number {
+    let f: Node | null | undefined = isFunction(h) ? h : null
+    if (!f && h.type === 'Identifier') {
+      const b = ctx.binding(h)
+      f = b?.decl?.type === 'FunctionDeclaration' ? b.decl : b?.init && isFunction(unparen(b.init)) ? unparen(b.init) : null
+      if (!f) return 3
+    }
+    if (!f) return 3
+    return f.params.some((x: Node) => x.type === 'RestElement') ? 3 : f.params.length
+  }
+
+  /** an input/change handler's third argument: the field's value, typed by its literal `type` */
+  function fieldValue(el: string, event: string, opening: Node): string | null {
+    if (event !== 'input' && event !== 'change') return null
+    const tag = opening.name.type === 'JSXIdentifier' ? opening.name.name : ''
+    if (tag === 'textarea') return `${el}.value`
+    if (tag === 'select') return opening.attributes.some((x: Node) => x.type === 'JSXAttribute' && x.name.name === 'multiple') ? `[...${el}.selectedOptions].map((o) => o.value)` : `${el}.value`
+    if (tag !== 'input') return null
+    const type = attrValue(opening, 'type')
+    return type === 'checkbox' || type === 'radio' ? `${el}.checked` : type === 'number' || type === 'range' ? `${el}.valueAsNumber` : type === 'file' ? `${el}.files` : `${el}.value`
   }
 
   /** the DOM event an attribute listens to through `on()` (null for a gesture or another attribute) */

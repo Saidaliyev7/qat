@@ -39,6 +39,23 @@ const FILES: Record<string, string> = {
   return <p>{n}{String(b)}</p>
 }
 `,
+  'p-field-value.qx': `export default function A() {
+  let n = state(0)
+  let on = state(false)
+  let q = state('')
+  return <form>
+    <input type="number" aria-label="n" on:input={(e, el, v) => (n = v)} />
+    <input type="checkbox" aria-label="c" on:change={(e, el, v) => (on = v)} />
+    <input aria-label="q" on:input|debounce:300={(e, el, v) => (q = v + el.value)} />
+    <div on:drag={(d, el) => el.focus()} />
+  </form>
+}
+`,
+  'e-field-value.qx': `export default function A() {
+  let n = state(0)
+  return <input type="checkbox" aria-label="c" on:change={(e, el, v) => (@@n = v)} />
+}
+`,
   'e-drag.qx': `export default function A() {
   return <div on:drag={(d) => d.@@phas} />
 }
@@ -68,6 +85,12 @@ export default function A(props: { 'on:click'?: (e: MouseEvent) => void }) {
     <input aria-label="q" on:input={withModifiers((e) => q.set(e.currentTarget.value), ['debounce:300'])} />
     <button on:_={props} onClick={(e) => e.clientX}>{n}</button>
   </div>
+}
+`,
+  'p-surface-value.tsx': `import { state } from 'qat'
+export default function A() {
+  const q = state('')
+  return <input aria-label="q" on:input={(e, el, v) => q.set(el.value + String(v))} />
 }
 `,
   'e-surface.tsx': `export default function A() {

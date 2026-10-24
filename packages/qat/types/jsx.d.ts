@@ -67,9 +67,14 @@ type Protocol<R> = R extends QatComponentResult<infer H, infer E> ? EventProps<E
 /** Event handler with `currentTarget` typed as the element (also for delegated events). */
 // (a method's parameter is bivariant, as React's EventHandler: a handler typed for its own event — a
 // narrower `target`, from migrated code — is accepted, as it is in React)
-type Handler<E extends Element, Ev> = { bivarianceHack(event: Ev & { currentTarget: E }): void }['bivarianceHack']
+// `(e, el, value)` (9b B3): the element as the compiler bound it, and for input/change the field's
+// value (`.qx` types it exactly from a literal `type`; here it is what the element can give)
+type Handler<E extends Element, Ev, V = undefined> = { bivarianceHack(event: Ev & { currentTarget: E }, el: E, value: V): void }['bivarianceHack']
+/** what an input/change handler's `value` is for the element */
+export type FieldValue<E> = E extends HTMLInputElement ? string | number | boolean | FileList | null : E extends HTMLSelectElement ? string | string[] : E extends HTMLTextAreaElement ? string : undefined
+type ValueFor<E, K> = K extends 'input' | 'change' ? FieldValue<E> : undefined
 
-type EventAttrs<E extends Element, Map> = { [K in keyof Map & string as `on:${K}`]?: Handler<E, Map[K]> }
+type EventAttrs<E extends Element, Map> = { [K in keyof Map & string as `on:${K}`]?: Handler<E, Map[K], ValueFor<E, K>> }
 
 /** `on:drag`'s one stream (9b B3): offsets from where the drag started */
 export interface Drag {
@@ -93,7 +98,7 @@ type GestureAttrs<E extends Element> = {
   'on:swipe-right'?: Handler<E, PointerEvent>
   'on:swipe-up'?: Handler<E, PointerEvent>
   'on:swipe-down'?: Handler<E, PointerEvent>
-  'on:drag'?: (drag: Drag) => void
+  'on:drag'?: (drag: Drag, el: E) => void
 }
 /** React's event names on an element, compiled to `on:` (no modifiers): `onClick` is `on:click` */
 interface ReactEventNames {
@@ -112,7 +117,7 @@ interface ReactEventNames {
   onGotPointerCapture: 'gotpointercapture'; onLostPointerCapture: 'lostpointercapture'; onScroll: 'scroll'; onWheel: 'wheel'; onAnimationStart: 'animationstart'; onAnimationEnd: 'animationend'
   onAnimationIteration: 'animationiteration'; onTransitionEnd: 'transitionend'; onToggle: 'toggle'
 }
-type ReactAttrs<E extends Element, Map> = { [K in keyof ReactEventNames]?: ReactEventNames[K] extends keyof Map ? Handler<E, Map[ReactEventNames[K]]> : never }
+type ReactAttrs<E extends Element, Map> = { [K in keyof ReactEventNames]?: ReactEventNames[K] extends keyof Map ? Handler<E, Map[ReactEventNames[K]], ValueFor<E, ReactEventNames[K]>> : never }
 /** `on:*={props}` (`.tsx`: `on:_`): the handlers a component received, forwarded to the element */
 type Forwarded<E extends Element, Map> = { [K in keyof Map & string as `on:${K}`]?: Handler<E, Map[K]> }
 
