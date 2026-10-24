@@ -40,6 +40,8 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     return !!m && (!name || m === name)
   }
   const tsx = !!ctx.tsx
+  /** (refTargets' cache) */
+  let refsOf: Set<Binding> | null = null
 
   // ---------------------------------------------------------------- reserved names (B5)
   for (const b of info.bindings) {
@@ -693,10 +695,25 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
 
   function mayBeSignal(b: Binding): boolean {
     if (ctx.staticBinding(b)) return false
+    // (`let el` given by `ref={el}` holds an element: never a signal)
+    if (refTargets().has(b)) return false
     if (b.kind === 'param' && components.has(b.decl)) return false
     // {for} items/indices and {catch} errors compile by role (accessors) or are plain values (SPEC §3)
     if (b.kind === 'for-index' || b.kind === 'catch-param') return false
     return true
+  }
+
+  /** the bindings some `ref={x}` assigns */
+  function refTargets(): Set<Binding> {
+    if (refsOf) return refsOf
+    refsOf = new Set()
+    walk(ctx.program, (n) => {
+      if (n.type !== 'JSXAttribute' || n.name.type !== 'JSXIdentifier' || n.name.name !== 'ref' || n.value?.type !== 'JSXExpressionContainer') return
+      const x = n.value.expression
+      const b = x.type === 'Identifier' ? info.refs.get(x) : null
+      if (b) refsOf!.add(b)
+    })
+    return refsOf
   }
 
   function wrapU(id: Node, par: Node | null) {

@@ -161,6 +161,10 @@ describe('QX-A11Y-* in general', () => {
   it('a label for an id that no control has does not label another control', () => {
     expect(codes(qx('<p><label for="a">A</label><input id="b" /></p>'))).toEqual(['QX-A11Y-LABEL'])
   })
+  it('a control with a computed id is not checked for a label: a <label for> in another component can name it (9b B2)', () => {
+    expect(codes(qx('<p><input id={id} /></p>'))).toEqual([])
+    expect(codes(qx('<p><input id="x" /></p>'))).toEqual(['QX-A11Y-LABEL'])
+  })
   it('an element with a spread (in .tsx) is not checked: its attributes are unknown', () => {
     expect(codes(tsx('<button {...props} />'), 'case.tsx')).toEqual([])
   })

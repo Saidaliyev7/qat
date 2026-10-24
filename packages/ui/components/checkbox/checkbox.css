@@ -1,0 +1,37 @@
+/* <Checkbox> and <RadioGroup>'s theme (qat/ui, from the design). Yours to edit. */
+.ui-check { display: flex; align-items: flex-start; gap: 10px; min-height: var(--control-height-sm); font-size: 15px; cursor: pointer; position: relative; }
+.ui-check.ui-disabled { opacity: 0.4; cursor: not-allowed; }
+.ui-check-input { position: absolute; opacity: 0; width: 18px; height: 18px; margin: 5px 0 0; cursor: inherit; }
+.ui-check-box, .ui-radio-dot {
+  width: 18px;
+  height: 18px;
+  margin-top: 5px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: var(--on-accent);
+}
+.ui-check-box { border-radius: var(--radius-control); }
+.ui-check-box svg { width: 12px; height: 12px; display: none; }
+.ui-check-input:checked + .ui-check-box, .ui-check-input:indeterminate + .ui-check-box { background: var(--accent); border-color: var(--accent); }
+.ui-check-input:checked:not(:indeterminate) + .ui-check-box .ui-check-mark { display: block; }
+.ui-check-input:indeterminate + .ui-check-box .ui-check-bar { display: block; }
+.ui-check-input:focus-visible + .ui-check-box, .ui-check-input:focus-visible + .ui-radio-dot { box-shadow: var(--ring); }
+.ui-check-text { display: flex; flex-direction: column; gap: 2px; padding-top: 3px; }
+.ui-check-desc { font-size: 13px; color: var(--text-2); }
+
+.ui-radio-group { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ui-radio-group > legend { padding: 0; margin-bottom: 4px; }
+.ui-radio-dot { border-radius: 50%; }
+.ui-radio-dot::after { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--on-accent); display: none; }
+.ui-check-input:checked + .ui-radio-dot { background: var(--accent); border-color: var(--accent); }
+.ui-check-input:checked + .ui-radio-dot::after { display: block; }
+
+/* the card variant: the whole card is the control */
+.ui-radio-card .ui-radio { padding: 12px 14px; border-radius: var(--radius-panel); border: 1px solid var(--line-strong); background: var(--surface); }
+.ui-radio-card .ui-radio:has(:checked) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.ui-radio-card .ui-radio-label { font-weight: 500; }
+.ui-radio-card .ui-check-input { margin: 17px 0 0 14px; left: 0; top: 0; }

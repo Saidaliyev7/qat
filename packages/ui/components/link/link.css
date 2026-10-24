@@ -1,0 +1,5 @@
+/* <Link>'s theme (qat/ui, from the design). Yours to edit. */
+.ui-link { color: var(--accent); text-decoration: none; display: inline-flex; align-items: center; gap: 4px; border-radius: 2px; }
+.ui-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ui-link:focus-visible { outline: none; box-shadow: var(--ring); }
+.ui-link svg { width: 14px; height: 14px; flex: none; }

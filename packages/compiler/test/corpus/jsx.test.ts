@@ -317,6 +317,11 @@ describe('jsx: errors (React syntax and more)', () => {
   it('htmlFor with a fix-it', () => {
     expect(qx(`export default function A() { return <label htmlFor="a" /> }`).diagnostics[0].fix!.edits[0].text).toBe('for')
   })
+  it('a variable a ref={…} assigns holds an element: read as it is, never through u() (9b B2)', () => {
+    const code = qx(`export default function A() { let input; return <p><input aria-label="a" ref={input} /><button on:click={() => input.focus()}>x</button></p> }`).code
+    expect(code).toContain('() => input.focus()')
+    expect(code).not.toContain('u(input)')
+  })
   it('onClick on an element is on:click (9b B3: React names are accepted on elements; corpus/events.test.ts)', () => {
     const r = qx(`export default function A() { return <button onClick={() => 1}>x</button> }`)
     expect(r.errors).toEqual([])

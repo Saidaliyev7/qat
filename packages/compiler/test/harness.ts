@@ -7,7 +7,7 @@ const root = process.cwd() + '/'
 const out = root + 'packages/compiler/test/.out/'
 mkdirSync(out, { recursive: true })
 const rt = (f: string) => JSON.stringify(root + 'packages/qat/src/' + f)
-const ENTRIES: Record<string, string> = {
+export const ENTRIES: Record<string, string> = {
   qat: rt('index.ts'),
   'qat/deep': rt('deep.ts'),
   'qat/deep/collections': rt('deep-collections.ts'),

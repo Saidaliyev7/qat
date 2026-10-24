@@ -1,0 +1,18 @@
+/* <Segmented>'s theme (qat/ui, from the design). Yours to edit. */
+.ui-segmented { display: inline-flex; padding: 2px; border-radius: var(--radius-control); background: var(--surface-2); height: var(--control-height); }
+.ui-segmented[aria-disabled='true'] { opacity: 0.4; }
+.ui-segmented-option {
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  padding: 0 14px;
+  border-radius: 3px;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background var(--motion-base) var(--motion-ease);
+}
+.ui-segmented-option[aria-checked='true'] { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--line); }
+.ui-segmented-option:focus-visible { outline: none; box-shadow: var(--ring); }
+.ui-segmented-option:disabled { cursor: not-allowed; }

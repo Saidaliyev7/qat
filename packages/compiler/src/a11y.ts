@@ -126,8 +126,10 @@ export function checkA11y(ctx: Ctx) {
       const type = attr(el, 'type')
       const t = staticValue(type)?.toLowerCase()
       const exempt = tag === 'input' && ((type && t === undefined) || (t !== undefined && UNLABELED_INPUTS.has(t)))
-      const id = staticValue(attr(el, 'id'))
-      if (!exempt && !named() && !(id && labelled.has(id)) && !ancestors.some((a) => tagOf(a) === 'label'))
+      const idAttr = attr(el, 'id')
+      const id = staticValue(idAttr)
+      // (a computed id is how a <label for> in another component reaches it: not checkable here)
+      if (!exempt && !named() && !(idAttr && id === undefined) && !(id && labelled.has(id)) && !ancestors.some((a) => tagOf(a) === 'label'))
         insert('QX-A11Y-LABEL', ' aria-label=""', 'add aria-label=""')
     }
 
