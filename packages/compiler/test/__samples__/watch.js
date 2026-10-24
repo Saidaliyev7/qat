@@ -6,7 +6,7 @@ export default function Search() {
   return (() => {
     const _input$1 = _tpl$1();
     prop(_input$1, 'value', () => query())
-      on(_input$1, 'input', (e) => query.set(e.target.value));
+      on(_input$1, 'input', () => query.set(_input$1.value));
     return _input$1;
   })()
 }

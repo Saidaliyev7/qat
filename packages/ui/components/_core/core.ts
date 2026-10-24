@@ -8,23 +8,33 @@ let n = 0
 export const uid = (prefix: string) => `${prefix}-${++n}`
 
 /**
- * Show `el` in the top layer (the Popover API: never clipped by an `overflow` ancestor) and keep it
- * `gap` px below `anchor` — or above, when there is no room below — inside the viewport, while the
- * page scrolls or resizes. Returns the function that hides it again.
+ * Show `el` in the top layer (the Popover API: never clipped by an `overflow` ancestor) next to
+ * `anchor` — `gap` px below it (above when there is no room below), or to its right for a submenu
+ * (`side: 'right'`, left when there is no room), or at a point (`at`, a context menu) — inside the
+ * viewport, while the page scrolls or resizes. Returns the function that hides it again.
  */
-export function float(el: HTMLElement, anchor: Element, gap = 8, at?: { x: number; y: number }): () => void {
+export function float(el: HTMLElement, anchor: Element, o: { gap?: number; at?: { x: number; y: number }; side?: 'below' | 'right' } = {}): () => void {
+  const gap = o.gap ?? 8
   el.setAttribute('popover', 'manual')
   el.showPopover?.()
   const place = () => {
-    const a = at ? { left: at.x, right: at.x, top: at.y, bottom: at.y, width: 0 } : anchor.getBoundingClientRect()
+    const a = o.at ? { left: o.at.x, right: o.at.x, top: o.at.y, bottom: o.at.y, width: 0 } : anchor.getBoundingClientRect()
     const w = el.offsetWidth
     const h = el.offsetHeight
-    const below = a.bottom + gap + h <= innerHeight || a.top - gap - h < 0
+    let top: number
+    let left: number
+    if (o.side === 'right') {
+      left = a.right + w + gap <= innerWidth ? a.right + gap : a.left - gap - w
+      top = Math.min(a.top - 6, innerHeight - h - 8)
+    } else {
+      top = a.bottom + gap + h <= innerHeight || a.top - gap - h < 0 ? a.bottom + gap : a.top - gap - h
+      left = a.left
+      el.style.minWidth = o.at ? '' : `${a.width}px`
+    }
     el.style.position = 'fixed'
     el.style.margin = '0'
-    el.style.top = `${below ? a.bottom + gap : a.top - gap - h}px`
-    el.style.left = `${Math.max(8, Math.min(a.left, innerWidth - w - 8))}px`
-    el.style.minWidth = at ? '' : `${a.width}px`
+    el.style.top = `${Math.max(8, top)}px`
+    el.style.left = `${Math.max(8, Math.min(left, innerWidth - w - 8))}px`
   }
   place()
   addEventListener('scroll', place, true)

@@ -1,0 +1,175 @@
+// <Menu> and <ContextMenu> (qat/ui, 9b B2; design: "Menu and command palette"). Items 36 px,
+// groups with 13 px headers, separators, checkable items with a check column, a destructive item
+// in danger, a submenu with its chevron, shortcuts on the right. Keys (WAI-APG menu button): ↑/↓
+// move, Home/End jump, Enter and Space pick, → opens a submenu and ← closes it, Esc closes and
+// returns focus, typing jumps, Tab closes. A pointerdown outside closes it. The context menu is
+// the same list, opened at the pointer (or by the ContextMenu key and Shift+F10).
+//
+//   <Menu label="Actions" items={[{ group: 'Order 10482' }, { label: 'Edit', shortcut: 'E', onSelect: edit }, 'separator', { label: 'Cancel order', danger: true, onSelect: cancel }]} />
+import type { QatNode } from 'qat'
+import { float, keepFocus, step, typeahead, uid } from '../_core/core.ts'
+import '../_core/core.css'
+import '../button/button.css'
+import './menu.css'
+
+export type MenuEntry =
+  | { label: string; onSelect?: () => void; shortcut?: string; danger?: boolean; disabled?: boolean; checked?: boolean; items?: MenuEntry[] }
+  | { group: string }
+  | 'separator'
+type Item = Exclude<MenuEntry, 'separator' | { group: string }>
+
+const isItem = (e: MenuEntry): e is Item => e !== 'separator' && !('group' in e)
+
+/** the list: one level of a menu (a submenu is another), floating next to its anchor */
+function MenuList(props: { items: MenuEntry[]; anchor: Element; at?: { x: number; y: number }; side?: 'below' | 'right'; label?: string; close: (back: boolean) => void }) {
+  let list
+  let sub = shallow<{ i: number; el: HTMLElement } | null>(null)
+  const find = typeahead()
+  const rows = (): HTMLElement[] => [...list.children].filter((c) => c.getAttribute('role')?.startsWith('menuitem'))
+  const focus = (i: number) => rows()[i]?.focus()
+  const pick = (e: Item, i: number, el: HTMLElement) => {
+    if (e.disabled) return
+    if (e.items) sub = { i, el }
+    else e.onSelect?.(), props.close(true)
+  }
+  mount(() => {
+    float(list, props.anchor, { gap: 4, at: props.at, side: props.side })
+    focus(0)
+  })
+  const key = (k: KeyboardEvent) => {
+    // (Tab closes every level; the other keys belong to this one, not to the menu around it)
+    if (k.key === 'Tab') return props.close(false)
+    k.stopPropagation()
+    const all = rows()
+    const at = all.indexOf(document.activeElement as HTMLElement)
+    const next = step(k.key, at, all.length, (i) => all[i].getAttribute('aria-disabled') === 'true') ?? find(k.key, all.map((r) => r.textContent ?? ''), at)
+    if (next !== null) return k.preventDefault(), focus(next)
+    const entry = props.items.filter(isItem)[at]
+    if (entry && (k.key === 'Enter' || k.key === ' ' || (k.key === 'ArrowRight' && entry.items))) return k.preventDefault(), pick(entry, props.items.indexOf(entry), all[at])
+    if (k.key === 'ArrowLeft' && props.side === 'right') k.preventDefault(), props.close(false)
+  }
+  return (
+    <ul ref={list} role="menu" aria-label={props.label} class="ui-menu" on:outside={() => props.close(false)} on:escape|stop={() => props.close(true)} on:keydown={key}>
+      {for (const [i, e] of entries(props.items))}
+        {if (e === 'separator')}
+          <li role="separator" class="ui-menu-separator"></li>
+        {else if (!isItem(e))}
+          <li role="presentation" class="ui-menu-group">{e.group}</li>
+        {else}
+          <li
+            role={e.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
+            tabindex="-1"
+            class="ui-menu-item"
+            class:ui-danger={e.danger}
+            aria-checked={e.checked === undefined ? undefined : String(e.checked)}
+            aria-disabled={e.disabled ? 'true' : undefined}
+            aria-haspopup={e.items ? 'menu' : undefined}
+            aria-expanded={e.items ? String(sub?.i === i) : undefined}
+            on:click|stop={(ev, el) => pick(e, i, el)}
+            on:pointerenter={(ev, el) => {
+              el.focus()
+              sub = e.items ? { i, el } : null
+            }}
+          >
+            {if (e.checked !== undefined)}
+              <span class="ui-menu-check" aria-hidden="true">
+                {if (e.checked)}<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"></path></svg>{/if}
+              </span>
+            {/if}
+            <span class="ui-menu-label">{e.label}</span>
+            {if (e.shortcut)}<kbd class="ui-menu-kbd">{e.shortcut}</kbd>{/if}
+            {if (e.items)}
+              <svg class="ui-menu-chevron" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5l5 5-5 5"></path></svg>
+              {if (sub?.i === i)}
+                <MenuList
+                  items={e.items}
+                  anchor={sub.el}
+                  side="right"
+                  label={e.label}
+                  close={(back) => {
+                    if (back) return props.close(true)
+                    const el = sub?.el
+                    sub = null
+                    el?.focus()
+                  }}
+                />
+              {/if}
+            {/if}
+          </li>
+        {/if}
+      {/for}
+    </ul>
+  )
+}
+
+/** a menu button: the trigger reads like a secondary button with a chevron; ↓/↑ on it open the menu */
+export function Menu(props: { label: QatNode; items: MenuEntry[]; disabled?: boolean; size?: 'sm' | 'md' | 'lg' }) {
+  let open = state(false)
+  let trigger
+  const id = `${uid('menu')}` // (a template literal: a string, not a signal)
+  let back: () => void = () => {}
+  const show = () => ((back = keepFocus()), (open = true))
+  return (
+    <span class="ui-menu-anchor">
+      <button
+        ref={trigger}
+        type="button"
+        class={`ui-button ui-button-secondary ui-menu-trigger ui-size-${props.size ?? 'md'}`}
+        aria-haspopup="menu"
+        aria-expanded={open ? 'true' : 'false'}
+        aria-controls={open ? id : undefined}
+        disabled={props.disabled}
+        on:click={() => (open ? (open = false) : show())}
+        on:keydown={(e) => (e.key === 'ArrowDown' || e.key === 'ArrowUp') && (e.preventDefault(), show())}
+      >
+        {props.label}
+        <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l5 5 5-5"></path></svg>
+      </button>
+      {if (open)}
+        <MenuList
+          items={props.items}
+          anchor={trigger}
+          close={(b) => {
+            open = false
+            if (b) back()
+          }}
+        />
+      {/if}
+    </span>
+  )
+}
+
+/** the same list, opened at the pointer over `children` (or by the ContextMenu key and Shift+F10 when it has focus) */
+export function ContextMenu(props: { items: MenuEntry[]; label: string; children?: QatNode }) {
+  let at = shallow<{ x: number; y: number } | null>(null)
+  let area
+  let back: () => void = () => {}
+  const show = (x: number, y: number) => ((back = keepFocus()), (at = { x, y }))
+  return (
+    <div
+      ref={area}
+      class="ui-context-area"
+      on:contextmenu|prevent={(e) => show(e.clientX, e.clientY)}
+      on:keydown={(e, el) => {
+        if (e.key !== 'ContextMenu' && !(e.shiftKey && e.key === 'F10')) return
+        e.preventDefault()
+        const r = el.getBoundingClientRect()
+        show(r.left + 8, r.top + 8)
+      }}
+    >
+      {props.children}
+      {if (at)}
+        <MenuList
+          items={props.items}
+          anchor={area}
+          at={at}
+          label={props.label}
+          close={(b) => {
+            at = null
+            if (b) back()
+          }}
+        />
+      {/if}
+    </div>
+  )
+}

@@ -479,3 +479,25 @@ describe('(e, el, value): the element, bound at compile time, and the field’s 
     expect(t.q('div').dataset.tag).toBe('DIV')
   })
 })
+
+describe('the generated wrappers hide no variable of the handler (hygiene)', () => {
+  it('a {for} item called `e`, read by a handler with a modifier and with (e, el): the item, not the event', async () => {
+    const t = await one(`let got = state(''); const rows = [{ id: 'a' }, { id: 'b' }]; return <ul data-got={got}>{for (const e of rows)}<li key={e.id}><button on:click|stop={() => (got += e.id)}>x</button><a href="#" on:click|prevent={(ev, el) => (got += e.id + el.tagName)}>y</a></li>{/for}</ul>`)
+    ;(t.all('button')[1] as HTMLButtonElement).click()
+    ;(t.all('a')[0] as HTMLAnchorElement).click()
+    expect(t.q('ul').dataset.got).toBe('baA')
+  })
+  it('a swipe whose handler reads outer `x`', async () => {
+    const t = await one(`let x = state('X'); let got = state(''); return <div on:swipe:left={() => (got = x)} data-got={got} />`)
+    pt(t.q('div'), 'pointerdown', 100, 0)
+    pt(t.q('div'), 'pointerup', 20, 0)
+    expect(t.q('div').dataset.got).toBe('X')
+  })
+  it('bind:value on a {for} item called `e`', async () => {
+    const t = await one(`let rows = state([{ name: 'a' }]); return <div data-n={rows[0].name}>{for (const e of rows)}<input aria-label="n" bind:value={e.name} />{/for}</div>`)
+    const i = t.q('input') as HTMLInputElement
+    i.value = 'zz'
+    fire(i, 'input')
+    expect(t.q('div').dataset.n).toBe('zz')
+  })
+})

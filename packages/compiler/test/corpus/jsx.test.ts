@@ -281,10 +281,10 @@ describe('jsx: bind:', () => {
     expect(t.q('p').textContent).toBe('y')
   })
   it('bind:value on a range uses valueAsNumber', () => {
-    expect(qx(`export default function A() { let v = state(1); return <input type="range" bind:value={v} /> }`).code).toContain('e.target.valueAsNumber')
+    expect(qx(`export default function A() { let v = state(1); return <input type="range" bind:value={v} /> }`).code).toContain('v.set(_input$1.valueAsNumber)')
   })
   it('bind:files', () => {
-    expect(qx(`export default function A() { let f = state(null); return <input type="file" bind:files={f} /> }`).code).toContain('e.target.files')
+    expect(qx(`export default function A() { let f = state(null); return <input type="file" bind:files={f} /> }`).code).toContain('_input$1.files')
   })
   it('errors: non-assignable target, unknown binding', () => {
     expect(codes(`export default function A() { return <input bind:value={1 + 1} /> }`)).toContain('QX-BIND-TARGET')
