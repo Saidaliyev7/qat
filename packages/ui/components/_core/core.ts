@@ -9,11 +9,12 @@ export const uid = (prefix: string) => `${prefix}-${++n}`
 
 /**
  * Show `el` in the top layer (the Popover API: never clipped by an `overflow` ancestor) next to
- * `anchor` — `gap` px below it (above when there is no room below), or to its right for a submenu
- * (`side: 'right'`, left when there is no room), or at a point (`at`, a context menu) — inside the
+ * `anchor` — `gap` px below it (above when there is no room below), centred above it (`side:
+ * 'above'`, a tooltip; below when there is no room), to its right for a submenu (`side: 'right'`,
+ * left when there is no room), or at a point (`at`, a context menu) — inside the
  * viewport, while the page scrolls or resizes. Returns the function that hides it again.
  */
-export function float(el: HTMLElement, anchor: Element, o: { gap?: number; at?: { x: number; y: number }; side?: 'below' | 'right' } = {}): () => void {
+export function float(el: HTMLElement, anchor: Element, o: { gap?: number; at?: { x: number; y: number }; side?: 'below' | 'above' | 'right' } = {}): () => void {
   const gap = o.gap ?? 8
   el.setAttribute('popover', 'manual')
   el.showPopover?.()
@@ -26,6 +27,9 @@ export function float(el: HTMLElement, anchor: Element, o: { gap?: number; at?: 
     if (o.side === 'right') {
       left = a.right + w + gap <= innerWidth ? a.right + gap : a.left - gap - w
       top = Math.min(a.top - 6, innerHeight - h - 8)
+    } else if (o.side === 'above') {
+      top = a.top - gap - h >= 0 ? a.top - gap - h : a.bottom + gap
+      left = a.left + a.width / 2 - w / 2
     } else {
       top = a.bottom + gap + h <= innerHeight || a.top - gap - h < 0 ? a.bottom + gap : a.top - gap - h
       left = a.left

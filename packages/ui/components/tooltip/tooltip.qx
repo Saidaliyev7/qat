@@ -1,0 +1,39 @@
+// <Tooltip> (qat/ui, 9b B2; design: "Drawer, popover, tooltip"): inverted, 13 px, shown 400 ms
+// after the pointer rests or focus arrives, gone when either leaves or on Esc (on:escape) —
+// never interactive. Its text is the trigger's description (aria-describedby), there before it
+// shows. Wrap one focusable element; an icon-only button still needs its own label.
+//
+//   <Tooltip text="Copy order number"><Button label="Copy order number" icon={<CopyIcon />} /></Tooltip>
+import type { QatNode } from 'qat'
+import { float, uid } from '../_core/core.ts'
+import '../_core/core.css'
+import './tooltip.css'
+
+export default function Tooltip(props: { text: string; children: QatNode; delay?: number }) {
+  let open = state(false)
+  let wrap
+  let tip
+  const id = `${uid('tooltip')}` // (a template literal: a string, not a signal)
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const show = () => (clearTimeout(timer), (timer = setTimeout(() => (open = true), props.delay ?? 400)))
+  const hide = () => (clearTimeout(timer), (open = false))
+  mount(() => wrap.firstElementChild?.setAttribute('aria-describedby', id))
+  unmount(() => clearTimeout(timer))
+  effect(() => {
+    if (open) return float(tip, wrap.firstElementChild ?? wrap, { side: 'above' })
+  })
+  return (
+    <span
+      ref={wrap}
+      class="ui-tooltip-anchor"
+      on:pointerenter={show}
+      on:pointerleave={hide}
+      on:focusin={show}
+      on:focusout={hide}
+      on:escape={(e) => open && (e.stopPropagation(), hide())}
+    >
+      {props.children}
+      <span ref={tip} id={id} role="tooltip" class="ui-tooltip" popover="manual" data-open={open ? '' : undefined}>{props.text}</span>
+    </span>
+  )
+}
