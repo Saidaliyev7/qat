@@ -3802,3 +3802,40 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
       palette use `on:keydown(window, …)` in `.qx`.
     - `on:drag`'s `dx` starts after the gesture's slop of a few pixels, so a dragged column edge
       trails the pointer by that much.
+- **D241 — wave 2 accepted; the size gate, the az names, import order, the drag threshold** (owner, 2026-10-27).
+  - **The size gate is "own"; "alone" is reported.** Each component is measured in its own app:
+    - **alone** is the bundle of the component alone (`export { C } from F`);
+    - **own** is alone less its app, which is exactly the exports of other files that bundle keeps:
+      the core and the components it builds on.
+    - A file's other components, and what they import, never count.
+    - `own ≤ 0` fails the script, because then the method, not the component, is wrong.
+    - The D239/D240 method subtracted everything the *file* imported. For Calendar that was 988 B;
+      measured this way it is 1962 B (limit 2 kB). D240's table is replaced by the script's output.
+  - **The Azerbaijani date names are `@qat/ui/intl-az`** (`packages/ui/intl/az.js`), a registry
+    entry: `globalThis.__qat_intl.az = { date, today, ago }`.
+    - The dates keep only the test for Chromium's root-locale answer (the month name "M10"), and
+      ask the registry then.
+    - `qat dev` and `qat compress` add `import '@qat/ui/intl-az'` to a module that reads the
+      registry, only when the app is configured for az (`locales/az.json` or `<html lang="az">`).
+      The import goes at the module's end: imports hoist, and source-map lines stay put.
+    - An app not configured for az pays nothing. The gallery, an English page with an
+      Azerbaijani picker, imports it itself.
+    - The package's `exports` has `./intl-az`. The module comes from `@qat/ui`, which a project
+      already has for `qat add`, and a build bundles it.
+  - **Import order is identical in `.qx` and `.tsx` output.** A file's named imports from `qat`
+    and `qat/*` join the auto-import block (core first, then by name, before the templates).
+    Before, a `.tsx` import stayed after the templates while `.qx`'s auto-import came before them.
+    The command palette is back to `on:keydown(window, …)` in `.qx`.
+  - **`on:drag|threshold:<px>`:**
+    - A literal; a whole number; on `on:drag` only.
+    - The default is 0. `on:drag` never had a threshold: it starts at the pointerdown, and `dx` is
+      exact. D240's "4 px of slop" was wrong: the e2e test pressed the column edge's centre, 4 px
+      in. That test now expects exactly 170 px.
+    - With a threshold, the drag starts when the pointer has moved that far (`start`, then that
+      move). A press that moves less is a click, and fires no drag event.
+    - It compiles to a test inline, so `qat/events` stays at 397 B over the core.
+    - The list's grip uses `|threshold:4`, so a click that focuses it is not a drag. The grid's
+      column edge needs none.
+    - `.tsx` writes it as `withModifiers(fn, ['threshold:4'])` (the `Modifier` type has it).
+  - **Calendar month/year selection** comes with wave 3: PageUp/PageDown with Shift is for
+    keyboards, and touch needs a picker.
