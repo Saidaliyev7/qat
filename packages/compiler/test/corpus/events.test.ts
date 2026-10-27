@@ -473,6 +473,12 @@ describe('(e, el, value): the element, bound at compile time, and the field’s 
     expect(code).toContain(`on(_input$2, 'input', (e) => u(h)(e, _input$2, _input$2.value))`) // (an import is read through u(), as every imported value)
     expect(code).toContain(`on(_input$3, 'input', (e) => props.go(e, _input$3, _input$3.value))`)
   })
+  it('a handler made by a call is made once, at setup, when a wrapper passes (e, el) or runs a modifier', async () => {
+    const t = await one(`let made = 0; let got = state(''); const make = (tag) => { made++; return (e, el) => (got += tag + made) }; return <div data-got={got}><button on:click={make('a')}>a</button><button on:click|stop={make('b')}>b</button></div>`)
+    for (const b of [...t.all('button'), ...t.all('button')]) (b as HTMLButtonElement).click()
+    expect(t.q('div').dataset.got).toBe('a2b2a2b2')
+    expect(qx(`export default function A(props) { return <form on:submit={props.f.submit(() => 1)} /> }`).code).toContain(`const _handler$1 = props.f.submit(() => 1);\n  on(_form$1, 'submit', (e) => _handler$1(e, _form$1))`)
+  })
   it('gestures get el too: on:drag={(d, el) => …}', async () => {
     const t = await one(`let tag = state(''); return <div data-tag={tag} on:drag={(d, el) => (tag = el.tagName)} />`)
     pt(t.q('div'), 'pointerdown', 0, 0)

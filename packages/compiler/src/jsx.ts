@@ -741,11 +741,18 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     const arity = handlerArity(h)
     const value = arity >= 3 ? fieldValue(el, event, p.parentOf(a)!) : null
     const extra = arity >= 2 ? `, ${el}${value ? ', ' + value : ''}` : ''
+    // (a handler made by a call — `f.submit(() => navigate('/'))` — is made once, at setup, as when it
+    // is passed as it is: a wrapper calls the handler it made, never makes one per event)
+    const made = (h.type === 'CallExpression' || h.type === 'NewExpression' || (h.type === 'ChainExpression' && h.expression.type === 'CallExpression')) && (!!extra || lines.length > 0)
+    const hv = made ? ctx.uid('handler') : ''
+    const hoisted: Code = made ? [gen(`const ${hv} = `, handler.start), ...p.print(handler), gen(';\n', handler.end)] : []
     const printed: Code = extra
       ? isFunction(h)
         ? [gen(`(${E}) => (`, handler.start), ...p.print(handler), gen(`)(${E}${extra})`, handler.end)]
-        : [gen(`(${E}) => `, handler.start), ...p.print(handler), gen(`(${E}${extra})`, handler.end)]
-      : p.print(handler)
+        : [gen(`(${E}) => ${made ? hv : ''}`, handler.start), ...(made ? [] : p.print(handler)), gen(`(${E}${extra})`, handler.end)]
+      : made
+        ? [gen(hv, handler.start)]
+        : p.print(handler)
     const fnLike = isFunction(h) || !!extra
     // the handler, timed: `debounce(handler, 300)`
     // (|throttle is debounce's leading form: `debounce(handler, 100, /* throttle */ 1)`)
@@ -763,7 +770,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       } else call = fnLike ? [gen('(', handler.start), ...printed, gen(`)(${E});`, handler.end)] : [...printed, gen(`(${E});`, handler.end)]
       fn = [gen(`(${E}) => {\n  ${lines.join('\n  ')}\n  `, a.start), ...call, gen('\n}', a.end)]
     }
-    return [gen(pre.map((l) => l + '\n').join(''), a.start), ...decl, ...listen(fn)]
+    return [gen(pre.map((l) => l + '\n').join(''), a.start), ...hoisted, ...decl, ...listen(fn)]
 
     /** the listener for `event`, its handler `fn` named (dev) */
     function listen(fn: Code): Code {
