@@ -949,6 +949,135 @@
     },
     {
       "kind": "javascript-module",
+      "path": "components/chips/chips.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "ChipsInput",
+          "tagName": "ui-chips-input",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "placeholder",
+              "fieldName": "placeholder",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "max",
+              "fieldName": "max",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "disabled",
+              "fieldName": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "values",
+              "type": {
+                "text": "string[]"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "placeholder",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "help",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "error",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "max",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "validate",
+              "type": {
+                "text": "(v: string) => true | string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "removeLabel",
+              "type": {
+                "text": "(v: string) => string"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "update:values",
+              "type": {
+                "text": "CustomEvent<string[]>"
+              }
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "default",
+          "declaration": {
+            "name": "ChipsInput",
+            "module": "components/chips/chips.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-chips-input",
+          "declaration": {
+            "name": "ChipsInput",
+            "module": "components/chips/chips.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "components/color/color.qx",
       "declarations": [
         {

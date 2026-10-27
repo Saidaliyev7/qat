@@ -3901,3 +3901,23 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - Full suite: 3731.
   - **Not built:** the design's chips input, anchor nav and code block are not in the wave list.
     B5's docs site is where the code block and anchor nav belong.
+- **D243 — B2 accepted; ChipsInput; `qat add` prints both sizes; a note for 9c** (owner, 2026-10-27).
+  - **B2 is accepted: 65 components.** D239–D242 stand.
+  - **ChipsInput** (`chips/`; design: "Chips input, Backspace removes the last"). It was in the
+    design and missing from the wave list.
+    - Pills on surface-2 inside the control, each with its remove button.
+    - Enter or a comma adds what was typed; a pasted list adds each new value.
+    - Backspace in the empty input removes the last.
+    - `validate` refuses a value with a reason, said under the field; `max` caps the count.
+    - Each change is said in a live region. `bind:values`.
+    - Own 1.0 kB. Tests in both surfaces; the gallery's axe (a refused value) and keyboard flow.
+    The set has 66 components.
+  - **`qat add` prints both numbers for each component** it copies (gzip, qat not counted):
+    - **own:** what it adds once the app has what it builds on (the gate);
+    - **as the first component:** everything it copies (alone).
+    The gap is the sharing. `qat add --list` prints both too. The measurement moved into
+    `measure()` in `packages/toolchain/src/add.js`, and `pnpm size`'s script calls the same
+    function, so the number a user sees is the number gated.
+  - **Carried to 9c:** `QX-FOR-KEY-FOCUS`, a compiler warning for a focusable element in a `{for}`
+    keyed by a value that changes (the slider/OTP bug class, D242). It is written in ROADMAP.md
+    under Phase 9.

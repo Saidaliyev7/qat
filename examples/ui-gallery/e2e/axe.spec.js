@@ -44,7 +44,7 @@ for (const [state, id] of [
   ['Date and time fields (az and en), relative time', '#dates'],
   ['Data grid: 1,000 rows, selectable, sortable', '#datagrid'],
   ['Keyboard keys, pagination, breadcrumb (collapsed)', '#keys'],
-  ['OTP field, colour field with presets', '#otp-color'],
+  ['OTP field, chips input, colour field with presets', '#otp-color'],
   ['Slider, range slider with ticks, rating in halves', '#sliders'],
   ['File upload: drop zone, a file uploading', '#upload'],
   ['Top bar and sidebar', '#shell'],
@@ -150,6 +150,11 @@ const open = [
   ['a slider thumb focused (its value shown), a rating focused', async (page) => {
     await page.getByRole('slider', { name: 'Price, maximum' }).focus()
     await page.keyboard.press('ArrowLeft')
+  }],
+  ['the chips input, a refused value', async (page) => {
+    await page.getByRole('textbox', { name: 'Recipients' }).fill('leyla')
+    await page.keyboard.press('Enter')
+    await page.locator('#otp-color .ui-field-error').waitFor()
   }],
   ['the upload, a refused file', async (page) => {
     await page.locator('#upload input[type=file]').setInputFiles({ name: 'notes.zip', mimeType: 'application/zip', buffer: Buffer.from('x') })

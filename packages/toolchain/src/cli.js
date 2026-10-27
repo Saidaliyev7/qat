@@ -128,7 +128,8 @@ const USAGE = `usage: qat <command>
   add <component…> [--qx | --tsx] [--to src/ui] [--update | --force] | add --list
           qat/ui by copy: the component (.qx, or its .tsx twin), its theme CSS and what it builds
           on, into src/ui/; the theme once. A file you changed is kept; --update shows how it
-          differs from qat/ui, --force replaces it. Prints the size copied (gzip)
+          differs from qat/ui, --force replaces it. Prints each component's size (gzip): own (over
+          what it builds on, the gate) and as the first component (all it copies)
   init [dir] [--shell | --remote <name>] | init [dir] --agents
           a new app with no config file; --shell / --remote add qat.federate.js (federation);
           --agents writes AGENTS.md and CLAUDE.md (again) into an existing project

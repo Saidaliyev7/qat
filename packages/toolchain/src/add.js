@@ -3,13 +3,15 @@
 // every folder its imports reach (the shared _core, the components it builds on); the theme
 // (tokens, fonts) once, into src/ui/theme/. From then on the code is the project's: a file you
 // changed is never overwritten. `--update` shows how yours differ from the current version;
-// `--force` replaces them. It prints the size it copied (gzip, qat not counted).
+// `--force` replaces them. It prints each component's two sizes (gzip, qat not counted): own — what
+// it adds once the app has what it builds on, the number `pnpm size` gates — and as the first
+// component, everything it copies; the gap is the sharing.
 //
 //   qat add select menu [--qx | --tsx] [--to src/ui] [--update | --force]
 //   qat add --list
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { dirname, join, relative } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
 /**
@@ -105,30 +107,57 @@ export function diff(a, b, name) {
   return out.join('\n')
 }
 
+/** the names a module of the set exports: [name, isDefault] (functions, consts, classes; `export { … }` lists) */
+const exportsIn = (/** @type {string} */ src) => [
+  ...[...src.matchAll(/^export (default )?(?:async )?(?:function\*?|const|let|var|class) ([\w$]+)/gm)].map((m) => /** @type {[string, boolean]} */ ([m[2], !!m[1]])),
+  ...[...src.matchAll(/^export \{([^}]+)\}(?! from)/gm)].flatMap((m) => m[1].split(',').map((x) => /** @type {string} */ (x.trim().split(/\s+as\s+/).pop()))).filter((n) => n && !n.startsWith('type ')).map((n) => /** @type {[string, boolean]} */ ([n, n === 'default'])),
+]
+
 /**
- * the gzip size of what a component needs, compiled and bundled (qat not counted)
- * @param {string} ui
- * @param {string} folder
- * @param {string} surface
+ * Each component a file exports, measured in its own app (D241), gzip, qat not counted:
+ *   alone — the component with all it uses from the set: what it costs as an app's first one;
+ *   own   — alone less the shared code it builds on (the core, the components it uses), exactly what
+ *           of them its bundle keeps: what it adds once an app has those (`pnpm size` gates this).
+ * A component is never measured with the other components of its file.
+ * @param {string} file a component file (.qx or .tsx) of qat/ui's set
+ * @returns {Promise<{ name: string, own: number, alone: number }[]>}
  */
-async function sizeOf(ui, folder, surface) {
+export async function measure(file) {
   const { build } = await import('esbuild')
   const { compile } = await import('@qat/compiler')
-  const file = join(ui, 'components', folder, `${folder}.${surface}`)
-  if (!existsSync(file)) return null
+  const dir = resolve(dirname(file), '..')
   /** @type {import('esbuild').Plugin} */
   const plugin = {
     name: 'qat',
     setup(b) {
       b.onResolve({ filter: /^qat(\/|$)/ }, (a) => ({ path: a.path, external: true }))
       b.onResolve({ filter: /\.css$/ }, () => ({ path: 'css', namespace: 'empty' }))
-      b.onLoad({ filter: /.*/, namespace: 'empty' }, () => ({ contents: '' }))
+      b.onLoad({ filter: /.*/, namespace: 'empty' }, () => ({ contents: '', loader: 'js' }))
       b.onLoad({ filter: /\.(qx|tsx)$/ }, (a) => ({ contents: compile(readFileSync(a.path, 'utf8'), { filename: a.path }).code, loader: 'js', resolveDir: dirname(a.path) }))
     },
   }
-  const r = await build({ entryPoints: [file], bundle: true, minify: true, format: 'esm', write: false, plugins: [plugin], logLevel: 'silent' })
-  return gzipSync(r.outputFiles[0].contents, { level: 9 }).length
+  const bundle = (/** @type {string} */ contents, /** @type {Record<string, unknown>} */ o = {}) => build({ stdin: { contents, resolveDir: dir, loader: 'js' }, bundle: true, minify: true, format: 'esm', write: false, plugins: [plugin], logLevel: 'silent', absWorkingDir: dir, ...o })
+  const gz = (/** @type {any} */ r) => gzipSync(r.outputFiles[0].contents, { level: 9 }).length
+  const rows = []
+  for (const [name, isDefault] of exportsIn(readFileSync(file, 'utf8')).filter(([n]) => /^[A-Z]/.test(n))) {
+    const entry = `export { ${isDefault ? 'default' : name} } from ${JSON.stringify(file)}`
+    const alone = gz(await bundle(entry))
+    // (what of the other files survives in its bundle: read unminified, names kept, with the inputs it took)
+    const plain = /** @type {any} */ (await bundle(entry, { minify: false, metafile: true }))
+    const text = new TextDecoder().decode(plain.outputFiles[0].contents)
+    const deps = Object.keys(plain.metafile.inputs).map((p) => resolve(dir, p)).filter((p) => p !== file && p.startsWith(dir) && /\.(qx|tsx|ts|js)$/.test(p))
+    const kept = deps.flatMap((d) => {
+      const names = exportsIn(readFileSync(d, 'utf8')).filter(([n]) => new RegExp(`\\b(?:function\\*?|class|var|let|const) ${n.replace(/\$/g, '\\$')}\\d*\\b`).test(text))
+      return names.length ? [`export { ${names.map(([n, def], k) => `${def ? 'default' : n} as _${deps.indexOf(d)}_${k}`).join(', ')} } from ${JSON.stringify(d)}`] : []
+    })
+    const own = alone - (kept.length ? gz(await bundle(kept.join('\n'))) : 0)
+    if (own <= 0) throw new Error(`qat/ui sizes: ${name} (${file}) measures ${own} B over its app — the measurement is wrong`)
+    rows.push({ name, own, alone })
+  }
+  return rows
 }
+
+const kB = (/** @type {number} */ n) => `${(n / 1000).toFixed(1)} kB`
 
 /**
  * Copy (or, with `update`, compare) components into `root`.
@@ -173,9 +202,11 @@ export async function add(root, names, o = {}) {
     log(r.diffs.length ? r.diffs.join('\n\n') : `qat add --update: ${names.join(', ')} as in qat/ui`)
     return r
   }
+  // (both numbers: what each adds once an app has what it builds on, and what it costs as the first)
   for (const n of names) {
-    const bytes = await sizeOf(ui, n, surface)
-    log(`qat add ${n}: ${folders.filter((f) => f !== n).length ? `with ${folders.filter((f) => f !== n).join(', ')}, ` : ''}${bytes === null ? '' : `${(bytes / 1000).toFixed(1)} kB gzip (qat not counted)`}`)
+    const file = join(ui, 'components', n, `${n}.${surface}`)
+    log(`qat add ${n}${folders.filter((f) => f !== n).length ? `: with ${folders.filter((f) => f !== n).join(', ')}` : ''} (gzip, qat not counted)`)
+    if (existsSync(file)) for (const m of await measure(file)) log(`  ${m.name.padEnd(16)} ${kB(m.own)} own, ${kB(m.alone)} as the first component`)
   }
   log(`  ${r.copied.length} copied into ${relative(root, to) || '.'}${r.unchanged.length ? `, ${r.unchanged.length} already there` : ''}${surface === 'tsx' ? ' (.tsx)' : ''}`)
   if (r.kept.length) log(`  kept as you changed them (qat add --update ${names.join(' ')} shows how; --force replaces): ${r.kept.join(', ')}`)
@@ -185,7 +216,7 @@ export async function add(root, names, o = {}) {
 }
 
 /**
- * `qat add --list`: the components and their size
+ * `qat add --list`: the components and their sizes, own and as the first
  * @param {string} root
  * @param {{ surface?: 'qx' | 'tsx', log?: (s: string) => void }} [o]
  */
@@ -194,7 +225,8 @@ export async function list(root, o = {}) {
   const ui = uiRoot(root)
   const surface = o.surface ?? surfaceOf(root)
   for (const n of available(ui)) {
-    const bytes = await sizeOf(ui, n, surface)
-    log(`${n.padEnd(12)} ${bytes === null ? '' : `${(bytes / 1000).toFixed(1)} kB`}`)
+    const file = join(ui, 'components', n, `${n}.${surface}`)
+    const rows = existsSync(file) ? await measure(file) : []
+    log(`${n.padEnd(12)} ${rows.map((m) => `${m.name} ${kB(m.own)} own (${kB(m.alone)} first)`).join(', ')}`)
   }
 }

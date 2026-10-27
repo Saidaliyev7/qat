@@ -40,6 +40,7 @@ import FileUpload from './ui/upload/upload.qx'
 import { Sidebar, TopBar } from './ui/shell/shell.qx'
 import { ErrorFallback, Inspector, IslandMarker, LoadState } from './ui/framework/framework.qx'
 import WeekView from './ui/week/week.qx'
+import ChipsInput from './ui/chips/chips.qx'
 
 const rows = Array.from({ length: 1000 }, (_, i) => ({ id: i + 1, name: `Row ${i + 1}` }))
 const few = rows.slice(0, 3)
@@ -119,6 +120,7 @@ export default function Gallery() {
   let inspectorTab = state('Signals')
   let node = state('d1')
   let made = state('')
+  let recipients = state(['leyla@example.az'])
   return (
     <main>
       <h1>qat/ui gallery</h1>
@@ -425,11 +427,15 @@ export default function Gallery() {
       </section>
 
       <section id="otp-color" aria-labelledby="otp-color-h">
-        <h2 id="otp-color-h">OTP and colour</h2>
+        <h2 id="otp-color-h">OTP, chips and colour</h2>
         <div class="grid">
           <div>
             <OtpField label="Code from the SMS" bind:value={code} on:complete={(c) => (verified = c)} />
             <p>Code {code || 'empty'}{verified ? `, verified ${verified}` : ''}</p>
+          </div>
+          <div>
+            <ChipsInput label="Recipients" placeholder="Add a recipient" validate={(v) => /^[^@\s]+@[^@\s]+$/.test(v) || 'Not an email address'} bind:values={recipients} />
+            <p>To {recipients.join(', ') || 'nobody'}</p>
           </div>
           <ColorField label="Label colour" swatches={['#0A66C2', '#0F6E49', '#B22E36', '#8A4F00']} bind:value={colour} />
         </div>

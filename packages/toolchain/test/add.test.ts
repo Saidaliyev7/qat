@@ -32,7 +32,14 @@ describe('qat add', () => {
     const files = tree(join(dir, 'src/ui'))
     expect(files).toEqual(expect.arrayContaining(['select/select.qx', 'select/select.css', 'listbox/listbox.qx', 'input/input.qx', 'menu/menu.css', '_core/core.ts', '_core/core.css', 'theme/tokens.css', 'theme/fonts.css', 'theme/fonts/inter-latin.woff2']))
     expect(files.some((f) => f.endsWith('.tsx'))).toBe(false)
-    expect(lines[0]).toMatch(/^qat add select: with _core, input, listbox, menu, \d\.\d kB gzip \(qat not counted\)$/)
+    // (both numbers: own, what each adds over what it builds on, the gate; and as the app's first component)
+    expect(lines.slice(0, 3)).toEqual([
+      'qat add select: with _core, input, listbox, menu (gzip, qat not counted)',
+      expect.stringMatching(/^  Select {11}\d\.\d kB own, \d\.\d kB as the first component$/),
+      expect.stringMatching(/^  Combobox {9}\d\.\d kB own, \d\.\d kB as the first component$/),
+    ])
+    const [own, first] = lines[1].match(/\d\.\d/g)!.map(Number)
+    expect(first).toBeGreaterThan(own) // (the sharing: Listbox, the field and the core come once)
     expect(lines.join('\n')).toContain("import 'ui/theme/fonts.css' and 'ui/theme/tokens.css' once")
     // (what it copied compiles where it landed)
     for (const f of files.filter((f) => f.endsWith('.qx'))) {
