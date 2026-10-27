@@ -28,6 +28,7 @@ export default function Search() {
 | `\|throttle:100` | at most one call per 100 ms: the first at once, the last one kept |
 | `\|key:Enter`, `\|key:Ctrl+K` | that `KeyboardEvent.key`, with exactly those of Ctrl, Shift, Alt and Meta held (`Space` is the space bar) |
 | `\|long:800` | on `on:long`: how long the pointer is held (500 ms without it) |
+| `\|threshold:4` | on `on:drag`: the pixels the pointer moves before the drag starts (0 without it: at once). A press that moves less is a click, and no drag event fires. It compiles to a test inline, so `qat/events` does not grow |
 
 - **Parameters are literals** and the compiler checks them. Milliseconds are positive whole
   numbers, and a key must be a `KeyboardEvent.key` name or a single character.

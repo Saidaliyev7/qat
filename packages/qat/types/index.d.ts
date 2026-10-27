@@ -99,6 +99,6 @@ export declare function Default(props: { children?: QatNode }): QatNode
 /** `{try} children {catch (err, retry)} fallback {/try}`: `err` is an accessor. */
 export declare function Try(props: { fallback?: QatNode | ((err: () => any, retry: () => void) => QatNode); children?: QatNode }): QatNode
 
-export type Modifier = 'prevent' | 'stop' | 'self' | 'once' | 'capture' | 'passive' | `debounce:${number}` | `throttle:${number}` | `key:${string}` | `long:${number}`
+export type Modifier = 'prevent' | 'stop' | 'self' | 'once' | 'capture' | 'passive' | `debounce:${number}` | `throttle:${number}` | `key:${string}` | `long:${number}` | `threshold:${number}`
 /** `on:click={withModifiers(fn, ['prevent'])}` is `.qx`'s `on:click|prevent={fn}`; `['debounce:300']` is `|debounce:300`. */
 export declare function withModifiers<F extends (event: any) => unknown>(handler: F, modifiers: readonly Modifier[]): F

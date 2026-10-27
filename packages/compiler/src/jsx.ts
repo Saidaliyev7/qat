@@ -777,8 +777,19 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       const named$ = named(a, fn, a.start, a.end)
       const callOf = (e: string): Code => (fn === printed && !fnLike ? [...named$, gen(`(${e})`, a.end)] : [gen('(', a.start), ...named$, gen(`)(${e})`, a.end)])
       switch (native ? '' : event) {
-        case 'outside':
         case 'drag':
+          // (|threshold:8: the drag starts once the pointer has moved 8 px — a press that moves less is
+          // a click, and no drag event fires; tested inline, so qat/events stays as it is)
+          if (mods.threshold) {
+            const [st, dh, D] = [ctx.uid('drag'), ctx.uid('dh'), name('d')]
+            return [
+              gen(`let ${st} = 0;\nconst ${dh} = `, a.start),
+              ...named$,
+              gen(`;\n${ev('drag')}(${el}, (${D}) => ${D}.phase == 'start' ? (${st} = 0) : (${st} || (${D}.phase != 'end' && ${D}.dx * ${D}.dx + ${D}.dy * ${D}.dy >= ${mods.threshold ** 2} && ((${st} = 1), ${dh}({ ...${D}, phase: 'start' }), 1))) && ${dh}(${D}))`, a.end),
+            ]
+          }
+          return [gen(`${ev(event)}(${el}, `, a.start), ...named$, gen(')', a.end)]
+        case 'outside':
           return [gen(`${ev(event)}(${el}, `, a.start), ...named$, gen(')', a.end)]
         case 'long':
           return [gen(`${ev('long')}(${el}, `, a.start), ...named$, gen(`, ${mods.long ?? 500})`, a.end)]

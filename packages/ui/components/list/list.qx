@@ -1,9 +1,10 @@
 // <List>, <DescriptionList> (qat/ui, 9b B2 wave 2; design: "List, drag-to-reorder with drop
 // indicator", "Description list"). Rows on a surface with hairlines between them: a title, a line
 // in text-2, a trailing value or action. A reorderable list has a grip on each row: drag it (a
-// 2 px accent line shows where the row will land; the dragged row lifts with the shadow), or by
-// keyboard — the grip is a button: Space or Enter picks the row up, ↑/↓ move it, Space or Enter
-// drops it, Esc puts it back. Each move is said in a live region. `bind:items`, `on:reorder`.
+// 2 px accent line shows where the row will land; the dragged row lifts with the shadow; a press
+// that moves under 4 px is a click, not a drag), or by keyboard — the grip is a button: Space or
+// Enter picks the row up, ↑/↓ move it, Space or Enter drops it, Esc puts it back. Each move is
+// said in a live region. `bind:items`, `on:reorder`.
 //
 //   <List label="Delivery steps" items={steps} reorderable bind:items={steps} />
 //   <DescriptionList items={[{ term: 'Order', detail: '10482', mono: true }, { term: 'Courier', detail: 'Azərpoçt' }]} />
@@ -88,7 +89,7 @@ export function List(props: { label: string; items: ListItem[]; reorderable?: bo
             data-drop={drag < 0 || i === drag ? undefined : over === i && i !== drag + 1 ? 'before' : over === i + 1 && i === order.length - 1 ? 'after' : undefined}
           >
             {if (props.reorderable)}
-              <button type="button" class="ui-grip" aria-label={`Reorder ${name(it)}`} aria-pressed={held === i ? 'true' : 'false'} on:keydown={(e) => key(e, i)} on:blur={() => (held = -1)} on:drag={(d) => dragged(d, i)}>
+              <button type="button" class="ui-grip" aria-label={`Reorder ${name(it)}`} aria-pressed={held === i ? 'true' : 'false'} on:keydown={(e) => key(e, i)} on:blur={() => (held = -1)} on:drag|threshold:4={(d) => dragged(d, i)}>
                 <svg viewBox="0 0 20 20" aria-hidden="true" fill="currentColor"><circle cx="7.5" cy="5" r="1.25"></circle><circle cx="12.5" cy="5" r="1.25"></circle><circle cx="7.5" cy="10" r="1.25"></circle><circle cx="12.5" cy="10" r="1.25"></circle><circle cx="7.5" cy="15" r="1.25"></circle><circle cx="12.5" cy="15" r="1.25"></circle></svg>
               </button>
             {/if}

@@ -1,6 +1,6 @@
 /**
  * The event layer at compile time (Phase 9b B3, additions §6.4 "Event layer"): the modifiers and
- * their literal parameters (`|debounce:300`, `|throttle:100`, `|key:Ctrl+K`, `|long:500`), the
+ * their literal parameters (`|debounce:300`, `|throttle:100`, `|key:Ctrl+K`, `|long:500`, `|threshold:4`), the
  * gestures (`on:outside`, `on:escape`, `on:enter`, `on:long`, `on:swipe:*`, `on:doubletap`,
  * `on:drag`), React's `onClick` names on elements, and the two handler lints. Everything is checked
  * here, from literals; the output calls `qat/events` for what needs state at runtime and is a plain
@@ -17,6 +17,7 @@ export const PARAM: Record<string, { what: string; example: string }> = {
   throttle: { what: 'the milliseconds between calls', example: '100' },
   key: { what: 'a key, with Ctrl, Shift, Alt or Meta before it', example: 'Enter' },
   long: { what: 'the milliseconds the pointer is held', example: '500' },
+  threshold: { what: 'the pixels the pointer moves before the drag starts', example: '4' },
 }
 /** the gestures (`swipe:<direction>` as written in `.qx`; `.tsx` writes `swipe-<direction>`) */
 export const GESTURES = new Set(['outside', 'escape', 'enter', 'long', 'doubletap', 'drag', 'swipe:left', 'swipe:right', 'swipe:up', 'swipe:down'])
@@ -59,6 +60,8 @@ export interface Mods {
   debounce?: number
   throttle?: number
   long?: number
+  /** on:drag: the pixels moved before it starts (0, the default: at once) */
+  threshold?: number
   key?: Key
 }
 
@@ -108,6 +111,12 @@ export function parseMods(mods: string[], modsStart: number, event: string, repo
         ok = false
         report('QX-MODIFIER-PLACE', range, { mod: m, event, hint: ': a key is on:keydown or on:keyup' })
       } else out.key = k
+      continue
+    }
+    if (name === 'threshold') {
+      if (!/^(0|[1-9]\d*)$/.test(value)) (ok = false), report('QX-MODIFIER-VALUE', range, { mod: m, why: 'the pixels are a whole number, 0 or more' })
+      else if (event !== 'drag') (ok = false), report('QX-MODIFIER-PLACE', range, { mod: m, event, hint: `: a threshold is on:drag|threshold:${value}` })
+      else out.threshold = Number(value)
       continue
     }
     if (!/^[1-9]\d*$/.test(value)) {

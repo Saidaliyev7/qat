@@ -330,11 +330,10 @@ test('DataGrid: one Tab stop; arrows; Ctrl+End scrolls to the last row; Enter op
   const edge = await grid.locator('.ui-grid-resize').first().boundingBox()
   await page.mouse.move(edge.x + edge.width / 2, edge.y + edge.height / 2)
   await page.mouse.down()
-  await page.mouse.move(edge.x + 60, edge.y + edge.height / 2, { steps: 6 })
+  await page.mouse.move(edge.x + edge.width / 2 + 60, edge.y + edge.height / 2, { steps: 6 })
   await page.mouse.up()
-  // (the drag starts past a few pixels of slop: the column grows by the move less that)
-  const after = parseFloat(await grid.locator('col').nth(1).evaluate((c) => c.style.width))
-  expect([before, after > 160 && after <= 170]).toEqual(['110px', true])
+  // (the column follows the pointer exactly: 60 px moved, 60 px wider)
+  expect([before, await grid.locator('col').nth(1).evaluate((c) => c.style.width)]).toEqual(['110px', '170px'])
 })
 
 test('Stepper: a done step is a button that goes back to it; Banner: dismissed by keyboard', async ({ page }) => {

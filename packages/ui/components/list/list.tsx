@@ -1,5 +1,5 @@
 // <List>, <DescriptionList> (qat/ui, 9b B2 wave 2), the .tsx twin of list.qx: the same components, the same output.
-import { For, If, emits, shallow, state, watch, type Events, type QatNode } from 'qat'
+import { For, If, emits, shallow, state, watch, withModifiers, type Events, type QatNode } from 'qat'
 import '../_core/core.css'
 import './list.css'
 
@@ -80,7 +80,7 @@ export function List(props: { label: string; items: ListItem[]; reorderable?: bo
               data-drop={drag() < 0 || i() === drag() ? undefined : over() === i() && i() !== drag() + 1 ? 'before' : over() === i() + 1 && i() === order().length - 1 ? 'after' : undefined}
             >
               <If when={props.reorderable}>
-                <button type="button" class="ui-grip" aria-label={`Reorder ${name(it())}`} aria-pressed={held() === i() ? 'true' : 'false'} on:keydown={(e) => key(e, i())} on:blur={() => held.set(-1)} on:drag={(d) => dragged(d, i())}>
+                <button type="button" class="ui-grip" aria-label={`Reorder ${name(it())}`} aria-pressed={held() === i() ? 'true' : 'false'} on:keydown={(e) => key(e, i())} on:blur={() => held.set(-1)} on:drag={withModifiers((d: { phase: string; event: PointerEvent }) => dragged(d, i()), ['threshold:4'])}>
                   <svg viewBox="0 0 20 20" aria-hidden="true" fill="currentColor"><circle cx="7.5" cy="5" r="1.25"></circle><circle cx="12.5" cy="5" r="1.25"></circle><circle cx="7.5" cy="10" r="1.25"></circle><circle cx="12.5" cy="10" r="1.25"></circle><circle cx="7.5" cy="15" r="1.25"></circle><circle cx="12.5" cy="15" r="1.25"></circle></svg>
                 </button>
               </If>

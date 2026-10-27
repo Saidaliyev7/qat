@@ -268,6 +268,31 @@ describe('gestures', () => {
     pt(d, 'pointermove', 40, 40)
     expect(d.dataset.log).toBe('start:0,0 move:5,2 end:20,10')
   })
+  it('on:drag|threshold:8: it starts once the pointer has moved 8 px (start, then that move); a press that moves less fires nothing', async () => {
+    const t = await one(`let log = state([]); return <div on:drag|threshold:8={(d, el) => log.push(d.phase + ':' + d.dx + ',' + d.dy + el.tagName)} data-log={log.join(' ')} />`)
+    const d = t.q('div')
+    pt(d, 'pointerdown', 10, 10)
+    pt(d, 'pointermove', 13, 14) // (5 px)
+    pt(d, 'pointerup', 14, 14)
+    expect(d.dataset.log).toBe('')
+    pt(d, 'pointerdown', 10, 10)
+    pt(d, 'pointermove', 14, 14)
+    pt(d, 'pointermove', 18, 10) // (8 px: it starts here)
+    pt(d, 'pointermove', 30, 10)
+    pt(d, 'pointerup', 40, 12)
+    expect(d.dataset.log).toBe('start:8,0DIV move:8,0DIV move:20,0DIV end:30,2DIV')
+    pt(d, 'pointerdown', 0, 0)
+    pt(d, 'pointerup', 1, 0)
+    expect(d.dataset.log!.split(' ').length).toBe(4) // (a new press starts over)
+  })
+  it('|threshold:0 is the default (nothing added); the threshold is a whole number and belongs to on:drag; .tsx writes it in withModifiers', () => {
+    expect(qx(`export default function A() { return <div on:drag|threshold:0={(d) => d} /> }`).code).toContain(`drag(_div$1, (d) => d)`)
+    expect([err(`<div on:drag|threshold:-1={() => 1} />`), err(`<div on:click|threshold:4={() => 1} />`), err(`<div on:drag|threshold={() => 1} />`)].map((e) => e.map((x) => x.code))).toEqual([['QX-MODIFIER-VALUE'], ['QX-MODIFIER-PLACE'], ['QX-MODIFIER-PARAM']])
+    const q = qx(`export default function A() { return <div on:drag|threshold:4={(d) => d} /> }`).code
+    const t = qx(`import { withModifiers } from 'qat'\nexport default function A() { return <div on:drag={withModifiers((d: any) => d, ['threshold:4'])} /> }`, { filename: 'case.tsx' }).code
+    expect(t.replace(/\(d: any\)/, '(d)').replace(/\n\n/g, '\n')).toBe(q)
+    expect(q).toContain('d.dx * d.dx + d.dy * d.dy >= 16')
+  })
 })
 
 describe('events as signals', () => {
