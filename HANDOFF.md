@@ -5,7 +5,7 @@ agent, or a person. Read this, then `DECISIONS.md` from the end backwards until 
 
 ## What to read, in which order of authority
 
-1. **`DECISIONS.md`** — every decision, with its reason (D1…D240). The owner's decisions here win
+1. **`DECISIONS.md`** — every decision, with its reason (D1…D242). The owner's decisions here win
    over everything below.
 2. **The owner's phase prompts** in the repository root: `qat-main-prompt.md` (the original
    build prompt, also `CLAUDE.md`), `qat-additions-prompt.md`, `qat-fix-prompt.md`,
@@ -35,13 +35,12 @@ agent, or a person. Read this, then `DECISIONS.md` from the end backwards until 
        core). **B2 wave 1 is built** (D239): 24 components in `packages/ui/components/<name>/`
        (`.qx`, `.tsx` twin, `.css`, over `_core/`), `qat add`, `custom-elements.json`,
        `QX-UI-FOCUS-REMOVED`, the gallery (`examples/ui-gallery`, axe and keyboard flows). The
-       owner has to say whether the 2 kB limit is on "own" or "alone" (D239).
+       size gate is "own", measured in each component's own app (D241).
        **B2 wave 2 is built** (D240): dates (az works even where Chromium's ICU has no az), the
        command palette, the data grid, list with reorder, accordion/tree, stepper, popover,
        banner, card/KPI/badge/avatar/progress/skeleton/empty/timeline; 49 components in all.
-       Next, in this order: B2 wave 3 (in wave 1's pattern: the design read from
-       the Claude Design project, `.qx` + `.tsx` + `.css`, tests in both surfaces, gallery sections
-       with axe and keyboard flows, sizes, the manifest regenerated, a report), B4, B5, B6, B7.
+       **B2 wave 3 is built** (D241: own is the gate, @qat/ui/intl-az, import order, on:drag|threshold;
+       D242: the rest of the set, 65 components). Next, in this order: B4, B5, B6, B7.
        A4 is done; A2 and A3 are prepared and wait for CI minutes (D235).
 - **CI** (github.com/Saidaliyev7/qat): green on Linux and macOS, including the TS 7 jobs, which
   run the full suite. Windows: see the open issues.

@@ -3839,3 +3839,65 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - `.tsx` writes it as `withModifiers(fn, ['threshold:4'])` (the `Modifier` type has it).
   - **Calendar month/year selection** comes with wave 3: PageUp/PageDown with Shift is for
     keyboards, and touch needs a picker.
+- **D242 — 9b B2 wave 3: the rest of the set** (owner's go with the wave 2 acceptance, 2026-10-27).
+  - **Built** (each a folder: `.qx`, its `.tsx` twin with identical output, its theme CSS):
+    - `kbd/` Kbd; `pagination/` Pagination; `breadcrumb/` Breadcrumb (its middle collapses into a
+      `<Menu>` past four levels);
+    - `otp/` OtpField; `color/` ColorField;
+    - `slider/` Slider, RangeSlider and Rating;
+    - `upload/` FileUpload;
+    - `shell/` TopBar and Sidebar (collapsed to 56 px, each item named by a `<Tooltip>`);
+    - `framework/` LoadState (a `load()`'s three states and its reload overlay), ErrorFallback (for
+      `{try}…{catch}`), IslandMarker and Inspector (devtools' chrome);
+    - `week/` WeekView (the design's week calendar).
+    The set has 65 components in the manifest.
+  - **The calendar's month and year are `<Select>`s** (owner, wave 2 acceptance: PageUp/Shift is
+    for keyboards, not touch).
+    - The grid is named by a hidden live title.
+    - A date picker's popup does not close when a pick is made in their floating listbox.
+    - Calendar's own size is 1781 B (limit 2 kB): Select and Listbox are code it builds on.
+    - `@qat/ui/intl-az` gives the month on its own too ("oktyabr").
+  - **Choices:**
+    - **The rating is a slider** ("3.5 of 5": one Tab stop, ←/→ by a half), not the design's
+      radiogroup. Halves as radios would be ten of them.
+    - **FileUpload uploads nothing.** `add` gives the app the accepted files; `items` shows their
+      progress and errors back, with Retry and Remove. Files too large, or of a kind `accept` does
+      not name, are refused in place with the reason.
+    - **WeekView:**
+      - a drag down a day (`on:drag|threshold:4`) draws a new event, snapped to 15 minutes;
+      - the keyboard's way is each day's "New event" button, visible when focused;
+      - an event's own press stops at the event (`on:pointerdown|capture|stop`): the day's drag
+        captures the pointer at the press, and the click would go to the day.
+    - **Values that change are drawn by index, never by value: slider thumbs and OTP cells.** A
+      `{for}` over primitive values re-creates the node whose value changed, and the focus goes
+      with it. Each key press on a thumb lost the focus; the unit tests found this.
+      **Pagination** redraws its window of pages, so after a choice the focus goes to the current
+      page.
+  - **Found in Chrome, fixed:**
+    - A press on a slider's track gave the nearer thumb the focus, then the mousedown took it back
+      to the page. The press is held back now.
+    - A click on a week event went to the day (pointer capture, above).
+    - A week event's `aria-label` differed from its visible text (axe). Its name is now its text:
+      the title and the time.
+  - **The compiler:**
+    - **`QX-REDECLARED`:** a name declared twice in one scope is an error. Found writing the
+      gallery: a second `let tab = state(…)` compiled without a word, and the module would have
+      thrown a SyntaxError in the browser. The scope analysis records it; `var` twice, overloads
+      and inner shadowing stay fine.
+    - On the way: the upload's refusals are written as Prettier settles them (the repo-wide
+      idempotence test).
+  - **Sizes** (own, the gate; alone, reported):
+    - the largest own: Calendar 1781 B, WeekView 1665 B, FileUpload 1656 B, RangeSlider 1312 B,
+      Slider 1244 B, Inspector 1145 B; the rest under 1 kB;
+    - alone above 2 kB: Breadcrumb 2987 B (it carries Menu), WeekView 2405 B (the date
+      helpers), Calendar 5008 B, DatePicker 6142 B, DateRangePicker 6067 B (with the Selects).
+  - **Tests:**
+    - `packages/ui/test`: 234 (194 after wave 2). New files: inputs3, wave3; and the date header.
+    - `examples/ui-gallery`: 94 pass on `qat dev` and on the build (73 after wave 2). They cover
+      axe on every new section and in the open states (the breadcrumb's menu, the calendar's
+      month list, a focused thumb, a refused file, the collapsed sidebar with a tooltip, the
+      inspector on another tab), and keyboard flows, with pointer flows for a track press and a
+      week drag.
+    - Full suite: 3731.
+  - **Not built:** the design's chips input, anchor nav and code block are not in the wave list.
+    B5's docs site is where the code block and anchor nav belong.
