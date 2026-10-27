@@ -3690,8 +3690,18 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
         reopened it.
       - The dark danger button and the select placeholder were under 4.5:1.
       - A separator was inside a listbox, and toast `<li>`s had roles.
-    - repository: the ui harness's build output (`packages/ui/test/.out`, 1892 files) was
-      committed in b0c8dcc. It is untracked and ignored now.
+    - prettier-plugin (a B3 gap found by the repo-wide idempotence test on the new components):
+      the plugin restored only `|modifiers`. `|debounce:300` and `on:swipe:left|once` were a
+      syntax error. `on:*`, `on:swipe:left` and `on:scroll|throttle:100(…)` were written back as
+      the scanner's TSX, which compiles to another program. The layout now gives each such span
+      (`QxLayout.events`), and the plugin maps it to a same-width identifier and back.
+    - Tabs' "More tabs" items are written as Prettier settles them, in both surfaces. Prettier's
+      own second pass differs on an object literal written on one line inside a member chain.
+    - repository:
+      - The ui harness's build output (`packages/ui/test/.out`, 1892 files) was committed in
+        b0c8dcc. It is untracked and ignored now.
+      - Typecheck and lint had stopped passing during the wave (`qat add` had no JSDoc types,
+        plus an unused import and a null concatenation in tests). Both pass again.
   - **Tests:**
     - `packages/ui/test`: 113. These cover parity, behaviour in both surfaces, the 100-cycle
       listener-growth check on the dialog, the manifest drift test and the focus rule.
