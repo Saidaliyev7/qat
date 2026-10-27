@@ -1,3 +1,4 @@
+/// <reference path="./assets.d.ts" />
 /**
  * Types of the `qat` entry: the runtime (dist/) plus the compile targets of the standard `.tsx`
  * surface (additions prompt §3). Compile targets — `state`, `derived`, `mount`, `<If>`, `<For>`, … —

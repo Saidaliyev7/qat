@@ -272,6 +272,10 @@ describe('check: cross-file protocol errors', () => {
     expect(d.file).toBe('app.qx')
     expect(d.message).toContain('btn.qx')
   })
+  it('a component that forwards every event (on:*={props}) declares them all', () => {
+    const fwd = { 'app.qx': `import Btn from './btn.qx'\nexport default function App() { return <Btn on:click={() => 1} on:pointerenter={() => 2} /> }`, 'btn.qx': `export default function Btn(props) { return <button on:*={props}>x</button> }` }
+    expect(check(fwd).filter((d) => d.code === 'QX-EVENT-UNDECLARED')).toEqual([])
+  })
   it('ref on a component without expose', () => {
     expect(check(files).map((d) => d.code)).toContain('QX-REF-NO-EXPOSE')
   })

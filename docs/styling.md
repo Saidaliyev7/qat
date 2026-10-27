@@ -34,14 +34,17 @@ scoped the same way; a plain `import './x.css'` is global.
 ## Checked at compile time
 
 `qat check` (and the editor) checks styles against what actually exists — the file's `<style>`,
-the project's global stylesheets (those `index.html` links or its entry module imports), and
-Tailwind's utilities when the project uses Tailwind:
+the project's global stylesheets, and Tailwind's utilities when the project uses Tailwind. A
+stylesheet is global when anything on the page loads it (CSS is not scoped): those `index.html`
+links, and every plain CSS import anywhere in the import graph of its module scripts — a
+component's own `import './card.css'` included — with the `@import`s inside them, relative or from
+a package (`@import '@qat/ui/theme/tokens.css'`):
 
 | diagnostic | when |
 |---|---|
 | `QX-CLASS-UNKNOWN` (error) | a static class (`class="…"`, `class:name`) no stylesheet defines — with the nearest existing name as a fix-it |
 | `QX-CSS-UNUSED` (warning) | a `<style>` rule no element of the file can match; production builds drop it (mark it `/* keep */`, or use `:global()`) |
-| `QX-TOKEN-UNKNOWN` (warning) | a `var(--token)` declared nowhere in the file or the project's CSS (Tailwind's theme included) |
+| `QX-TOKEN-UNKNOWN` (warning) | a `var(--token)` declared nowhere in the file or the project's CSS (Tailwind's theme included) — in a `<style>`, and in the project's own `.css` files (a `var(--x, fallback)` needs no declaration). Lint key `token-unknown` |
 | `QX-VARIANT-UNSTYLED` (warning) | `class:size={value}` where `value` has a string-union type (`state<'s' \| 'l'>`, a typed prop) and a member has no `.size-<member>` rule |
 | `QX-UI-FOCUS-REMOVED` (error) | a rule of the project's `.css` files takes the focus outline away (`outline: none`, `0`, `transparent`) and nothing puts a ring back: neither the rule (`box-shadow`, a new `outline`) nor the selector's `:focus`/`:focus-visible`/`:focus-within` rule. Where the ring is drawn elsewhere, say so in the rule: `/* qat-ignore QX-UI-FOCUS-REMOVED — why */`. Lint key `ui-focus-removed` |
 

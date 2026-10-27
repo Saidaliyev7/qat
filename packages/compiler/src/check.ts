@@ -81,7 +81,7 @@ export function check(files: Record<string, string>, options: CheckOptions = {})
         out.push(diag(code, src, file, a.start, a.end, { component: use.name, file: target, ...args }))
       }
       for (const ev of use.events)
-        if (!child.hasEmits || (child.emits && !child.emits.has(ev))) at('QX-EVENT-UNDECLARED', 'on:' + ev, { name: ev })
+        if (!child.forwards && (!child.hasEmits || (child.emits && !child.emits.has(ev)))) at('QX-EVENT-UNDECLARED', 'on:' + ev, { name: ev })
       for (const b of use.binds)
         if (!child.hasEmits || (child.emits && !child.emits.has('update:' + b))) at('QX-BIND-UNDECLARED', 'bind:' + b, { name: b })
       if (use.ref && !child.hasExpose) at('QX-REF-NO-EXPOSE', 'ref', {})

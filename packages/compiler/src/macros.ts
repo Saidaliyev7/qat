@@ -99,7 +99,8 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     if (!name || !(name === 'default' ? returnsJSX(n) : /^[A-Z]/.test(name) && returnsJSX(n))) return
     const binding = n.id ? info.decls.get(n.id) : par?.type === 'VariableDeclarator' ? info.decls.get(par.id) : null
     const exported = par?.type === 'ExportDefaultDeclaration' ? 'default' : binding ? (exportsOf.get(binding) ?? null) : null
-    const meta: ComponentMeta = { name, exported, props: [], emits: null, hasEmits: false, hasExpose: false }
+    // (forwarding, `on:*={props}` — `on:_` in .tsx: every event the component receives goes to an element)
+    const meta: ComponentMeta = { name, exported, props: [], emits: null, hasEmits: false, hasExpose: false, forwards: /\bon:[*_]\s*=\s*\{/.test(ctx.src.slice(n.start, n.end)) }
     components.set(n, { fn: n, meta, props: null, prelude: [] })
     ctx.components.set(n, meta)
     if (n.async) ctx.error('QX-ASYNC-SETUP', { start: n.start, end: n.start + 5 })

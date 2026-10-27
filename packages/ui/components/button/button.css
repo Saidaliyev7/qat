@@ -19,6 +19,7 @@
   transition: background var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease);
 }
 .ui-button svg { width: 16px; height: 16px; flex: none; }
+.ui-button.ui-size-md { font-size: 15px; height: var(--control-height); }
 .ui-button.ui-size-sm { font-size: 13px; height: var(--control-height-sm); padding: 0 12px; }
 .ui-button.ui-size-lg { font-size: 17px; height: var(--control-height-lg); padding: 0 18px; }
 .ui-button.ui-icon-only { width: var(--control-height); padding: 0; }

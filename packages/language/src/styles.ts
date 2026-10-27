@@ -1,7 +1,7 @@
 /**
  * The project's styles for the class and token checks (additions §5.1): every stylesheet linked
- * from `index.html` or imported (plainly, not `with { scope: 'component' }`) by its entry module,
- * following `@import`s; and Tailwind when the project uses it — the utility set is resolved with
+ * from `index.html` or imported (plainly, not `with { scope: 'component' }`) anywhere in the import
+ * graph of its module scripts, following `@import`s (9b B4); and Tailwind when the project uses it — the utility set is resolved with
  * Tailwind's own compiler over the class candidates found in the sources.
  */
 import { indexCSS, type ProjectStyles } from '@qat/compiler'
@@ -12,15 +12,53 @@ import { pathToFileURL } from 'node:url'
 
 const read = (f: string) => (existsSync(f) ? readFileSync(f, 'utf8') : null)
 
-/** global stylesheets: path → CSS */
+/** a module's relative import, as the file it names (the extension and index.* tried) */
+const MODULE = ['', '.qx', '.tsx', '.ts', '.jsx', '.js', '.mjs', '/index.qx', '/index.tsx', '/index.ts', '/index.js']
+const moduleAt = (from: string, spec: string) => MODULE.map((x) => resolve(dirname(from), spec) + x).find((f) => existsSync(f) && !/\/$/.test(f) && /\.(qx|[jt]sx?|mjs)$/.test(f))
+
+/**
+ * global stylesheets: path → CSS. A stylesheet anything on the page loads is global — CSS is not
+ * scoped — so: those `index.html` links, and every plain CSS import reachable from its module
+ * scripts through the import graph (a component's own `import './badge.css'` included), with the
+ * `@import`s inside them, relative or from a package (`@qat/ui/theme/tokens.css`).
+ */
 export function globalStylesheets(root: string): Map<string, string> {
   const sheets = new Map<string, string>()
+  const seen = new Set<string>()
+  const req = createRequire(resolve(root, 'package.json'))
   const add = (f: string) => {
     if (sheets.has(f)) return
     const css = read(f)
     if (css === null) return
     sheets.set(f, css)
-    for (const m of css.matchAll(/@import\s+(?:url\()?["']([^"']+)["']/g)) if (m[1].startsWith('.')) add(resolve(dirname(f), m[1]))
+    for (const m of css.matchAll(/@import\s+(?:url\()?["']([^"']+)["']/g)) {
+      if (m[1].startsWith('.')) add(resolve(dirname(f), m[1]))
+      // (a package's stylesheet; `@import 'tailwindcss'` resolves to its JS — Tailwind is read on its own)
+      else if (!/^\w+:|^\/\//.test(m[1]))
+        try {
+          const at = req.resolve(m[1])
+          if (at.endsWith('.css')) add(at)
+        } catch {}
+    }
+  }
+  const visit = (file: string) => {
+    if (seen.has(file) || file.includes('node_modules')) return
+    seen.add(file)
+    const code = read(file) ?? ''
+    for (const im of code.matchAll(/(?<![\w$.])import\s+(?:[\w$*{}\s,]+\s+from\s+)?["']([^"']+)["'](\s*with\s*\{[^}]*\})?/g)) {
+      const spec = im[1]
+      if (/\.css$/.test(spec)) {
+        if (im[2]?.includes('component')) continue
+        if (spec.startsWith('.')) add(resolve(dirname(file), spec))
+        else
+          try {
+            add(req.resolve(spec))
+          } catch {}
+      } else if (spec.startsWith('.')) {
+        const next = moduleAt(file, spec)
+        if (next) visit(next)
+      }
+    }
   }
   const html = read(join(root, 'index.html')) ?? ''
   const at = (href: string) => (href.startsWith('/') ? join(root, href) : resolve(root, href))
@@ -28,10 +66,7 @@ export function globalStylesheets(root: string): Map<string, string> {
     const href = /href=["']([^"']+)["']/.exec(m[0])?.[1]
     if (href && !/^\w+:/.test(href)) add(at(href))
   }
-  for (const m of html.matchAll(/<script\b[^>]*type=["']module["'][^>]*src=["']([^"']+)["']/gi)) {
-    const entry = at(m[1])
-    for (const im of (read(entry) ?? '').matchAll(/import\s+["']([^"']+\.css)["']\s*(with\s*\{[^}]*\})?/g)) if (!im[2]?.includes('component')) add(resolve(dirname(entry), im[1]))
-  }
+  for (const m of html.matchAll(/<script\b[^>]*type=["']module["'][^>]*src=["']([^"']+)["']/gi)) visit(at(m[1]))
   return sheets
 }
 

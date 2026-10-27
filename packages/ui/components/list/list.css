@@ -20,3 +20,4 @@
 .ui-dl dt { color: var(--text-2); }
 .ui-dl dd { margin: 0; }
 .ui-dl .ui-mono { font-family: var(--font-mono); font-size: 14px; }
+.ui-list-wrap { display: flex; flex-direction: column; min-width: 0; }

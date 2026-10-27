@@ -13,6 +13,7 @@ packages/language/test/.events
 packages/language/test/.lsp
 packages/language/test/.dts
 packages/language/test/.focus
+packages/language/test/.styles-graph
 packages/toolchain/test/.out
 packages/ui/test/.out
 packages/typescript-plugin/test/.out

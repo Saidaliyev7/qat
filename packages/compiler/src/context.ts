@@ -44,6 +44,8 @@ export interface ComponentMeta {
   emits: Map<string, boolean> | null
   hasEmits: boolean
   hasExpose: boolean
+  /** it forwards every event it receives to an element (`on:*={props}`): any element event is declared */
+  forwards?: boolean
 }
 
 export interface CompileOptions {

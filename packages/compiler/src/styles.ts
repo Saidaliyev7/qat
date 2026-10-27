@@ -301,3 +301,23 @@ export function focusRingRemoved(css: string, file: string): Diagnostic[] {
   }
   return out
 }
+
+/**
+ * QX-TOKEN-UNKNOWN over a stylesheet (9b B4): a `var(--name)` with no fallback whose custom property
+ * no stylesheet of the project declares (`declared`: the global sheets' and every project sheet's
+ * `--name:`). A theme's own CSS passes with none.
+ */
+export function tokensUnknown(css: string, file: string, declared: Set<string>): Diagnostic[] {
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, (c) => ' '.repeat(c.length))
+  const own = new Set([...text.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]))
+  const out: Diagnostic[] = []
+  for (const m of text.matchAll(/var\(\s*(--[\w-]+)\s*([,)])/g))
+    if (m[2] === ')' && !own.has(m[1]) && !declared.has(m[1])) {
+      const at = m.index! + m[0].indexOf(m[1])
+      out.push(diag('QX-TOKEN-UNKNOWN', css, file, at, at + m[1].length, { name: m[1] }))
+    }
+  return out
+}
+
+/** the custom properties a stylesheet declares (`--name:`) */
+export const declaredTokens = (css: string) => new Set([...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]))

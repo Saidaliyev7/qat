@@ -30,7 +30,7 @@
 .ui-toast-action:hover, .ui-toast-dismiss:hover { background: var(--surface-2); }
 .ui-toast-action:focus-visible, .ui-toast-dismiss:focus-visible { outline: none; box-shadow: var(--ring); }
 .ui-toast-dismiss svg { width: 14px; height: 14px; }
-.ui-toast-progress { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--line-strong); transform-origin: left; animation: ui-toast-left var(--ui-toast-ms) linear both; }
+.ui-toast-progress { position: absolute; left: 0; bottom: 0; height: 2px; width: 100%; background: var(--line-strong); transform-origin: left; animation: ui-toast-left var(--ui-toast-ms, 5s) linear both; /* (the toast sets it: its duration) */ }
 .ui-toast:hover .ui-toast-progress, .ui-toast:focus-within .ui-toast-progress { animation-play-state: paused; }
 @keyframes ui-toast-left { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 @keyframes ui-pop { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: none; } }
