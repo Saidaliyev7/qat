@@ -3709,3 +3709,96 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - The compiler corpus gained the handler-made-once case.
     - `examples/ui-gallery`: axe (WCAG 2.1 AA) on every section, in the open states and in the dark
       scheme, plus keyboard-only flows. 45 pass, on `qat dev` and on the build (`QAT_SERVER=preview`).
+- **D240 — 9b B2 wave 2: dates, the palette, the data grid, and what shows and discloses** (owner's 9b prompt, owner's go 2026-10-27).
+  - **Built** (each a folder: `.qx`, its `.tsx` twin with identical output, its theme CSS):
+    - `date/`: Calendar, DatePicker, DateRangePicker (presets: today, last 7 days, this month),
+      TimePicker (hour and minute columns), RelativeTime;
+    - `command/`: CommandPalette, a `<Listbox>` in place in a modal dialog;
+    - `grid/`: DataGrid;
+    - `list/`: List (reorderable) and DescriptionList;
+    - `disclosure/`: Accordion, Tree and Disclosure ("Show more");
+    - stepper, popover, banner (Banner, Callout), card, kpi, badge, avatar (Avatar, AvatarGroup),
+      progress (Progress, ProgressCircle), skeleton, empty (EmptyState), timeline.
+    With wave 1, that is 49 components in the manifest.
+  - **Dates are ISO strings ('2026-10-23'), times 'HH:MM'.** No time zone is ever involved, and the
+    values compare as strings (min/max, ranges).
+  - **Names and the first weekday come from `Intl`; Azerbaijani has its own fallback.** Chromium
+    ships a reduced ICU: for `az` it resolves the locale but answers with the root locale's data
+    ("2026 M10", "Fri", "2026-10-23"). Node has full ICU, so the unit tests could not see it; the
+    gallery in Chrome did. When `Intl` answers `az` that way (`bare()`: its month name is "M10"),
+    the dates use their own month and weekday names, the 23.10.2026 order, "bu gün" and the
+    relative-time words ("3 saat öncə"). Parsing takes the day/month/year order from the locale's
+    own sample date, so it follows either source. Azerbaijani is Qat's own language, and the
+    design shows it, so it is not left to the browser.
+  - **The data grid has no page in the design.** It is built in the table's visual language, and its
+    keys follow WAI-APG's grid:
+    - only the rows in view are drawn (fixed height, aria-rowcount and aria-rowindex);
+    - one Tab stop; the arrows move from cell to cell, the header row included; Home/End,
+      Ctrl+Home/End, PageUp/PageDown;
+    - Enter sorts a header or activates a row; Space selects;
+    - a column is resized by dragging its edge, or by Shift+←/→ on its header.
+  - **Deviations from the design:**
+    - The calendar header's month and year are a label with prev/next buttons, not month and year
+      views. PageUp/PageDown move a month, and with Shift a year.
+    - Weekday abbreviations are CLDR's: "B.E." (the design has "B.e."), and in English "Mon" (the
+      design has "Mo").
+    - Neutral badges and avatar initials sit on `--surface-2`, not `--surface-3`. Text-2 on
+      surface-3 is 4.4:1; on surface-2 it is 4.8:1.
+    - A done step reads "Delivery (done)". Chrome's name for ", done" in a visually hidden span
+      was "Delivery , done".
+  - **Choices:**
+    - **The popover's panel stays in the page while closed (hidden).** Opening it a second time
+      would otherwise insert its children twice. The browser found this. What was chosen in it
+      (filter checkboxes) is also still there when it opens again.
+    - **The command palette's Ctrl+K / ⌘K uses `listen(window, 'keydown', …)`, written out in
+      both surfaces.** `on:keydown(window, …)` in `.qx` auto-imports `listen` before the
+      templates, while a `.tsx` import stays after them, so the outputs differed (open issue
+      below). The palette can leave the key to the app (`hotkey={false}`).
+    - **`<Listbox>` gains `inline`** (in place, not floating) and an option `hint` (a shortcut on
+      the right), for the palette.
+    - **The reorderable list's rows are keyed.** After a keyboard move the grip gets the focus back
+      explicitly: a moved node can lose it.
+  - **Sizes** (gzip, `qat` not counted). Own, with its limit, then alone:
+
+    | component | own (limit) | alone |
+    |---|---|---|
+    | DatePicker | 2988 B (4 kB) | 4284 B |
+    | DateRangePicker | 2560 B (4 kB) | 3856 B |
+    | TimePicker | 1531 B (4 kB) | 2827 B |
+    | Calendar | 988 B (2 kB) | 2284 B |
+    | DataGrid | 2671 B (5 kB) | 2671 B |
+    | CommandPalette | 1048 B (2 kB) | 2987 B |
+    | List | 1353 B | |
+    | Tree | 1073 B | |
+
+    The rest are under 800 B. Every component is within its limit on "own" (D239). The Azerbaijani
+    fallback costs about 300 B, and it puts DatePicker over 4 kB and Calendar over 2 kB on
+    "alone". That depends on the owner's own/alone answer (still open, D239).
+    - **The "own" number undercounts when a file's components import different things.** It
+      subtracts everything the file imports from other files. Calendar uses neither Field nor the
+      floating layer, yet both are subtracted, and RelativeTime shows a negative "own". The table
+      above gives "alone" too for that reason.
+    - The size script now counts only components (capitalised exports), not helpers such as
+      `shownRows`.
+  - **`QX-UI-FOCUS-REMOVED`:** a ring on the element's `::before` or `::after` counts. That covers
+    a card whose title link is stretched over it.
+  - **Tests:**
+    - `packages/ui/test`: 194 (103 in wave 1). New files: display, disclosure, date, command, grid.
+      The az fallback is tested by giving `Intl` Chromium's answer.
+    - `examples/ui-gallery`: 73 pass on `qat dev` and on the build (45 in wave 1). They cover:
+      - axe on every new section;
+      - axe in the open states: popover, date picker (az), range picker with the end previewed,
+        time picker, palette filtered, a list row picked up, accordion and tree all open, the
+        grid with rows selected and a cell active;
+      - the dark scheme, with the range picker and the palette open;
+      - keyboard flows, plus two pointer flows in Chrome: dragging a list row past another and a
+        grid column's edge.
+    - Wave 1's e2e selectors are scoped to their sections, because "Select all rows" and "Clear"
+      now also match the grid and the empty state.
+    - The full suite: 3624 unit tests; typecheck, lint, sizes (no frozen package grew).
+  - **Open issues:**
+    - In `.tsx` a user import from `qat/events` is emitted after the hoisted templates, while
+      `.qx`'s auto-import comes before them. Fixing the compiler's import order would let the
+      palette use `on:keydown(window, …)` in `.qx`.
+    - `on:drag`'s `dx` starts after the gesture's slop of a few pixels, so a dragged column edge
+      trails the pointer by that much.
