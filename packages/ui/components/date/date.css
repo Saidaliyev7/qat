@@ -1,0 +1,128 @@
+/* The dates' theme: <Calendar>, <DatePicker>, <DateRangePicker>, <TimePicker> (qat/ui, from the design). Yours to edit. */
+.ui-date { padding-right: 4px; }
+.ui-date.ui-open { box-shadow: var(--ring); }
+.ui-date-toggle {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.ui-date-toggle:hover { background: var(--surface-2); color: var(--text); }
+.ui-date-toggle:focus-visible { outline: none; box-shadow: var(--ring); }
+.ui-date-toggle svg, .ui-date-trigger svg { width: 16px; height: 16px; flex: none; }
+
+/* the popup: the overlay radius, the one shadow, scaled in */
+.ui-date-popup {
+  margin: 0;
+  border: 0;
+  padding: 12px;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: var(--radius-overlay);
+  box-shadow: var(--shadow);
+  font-size: 15px;
+  animation: ui-pop var(--motion-base) var(--motion-ease) both;
+}
+@keyframes ui-pop { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: none; } }
+
+/* the month: cells 36 px; today outlined, the chosen day filled, the days between soft */
+.ui-calendar { width: 272px; }
+.ui-cal-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 8px; }
+.ui-cal-title { font-weight: 500; }
+.ui-cal-nav {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.ui-cal-nav:hover { background: var(--surface-2); }
+.ui-cal-nav:focus-visible { outline: none; box-shadow: var(--ring); }
+.ui-cal-nav svg { width: 16px; height: 16px; }
+.ui-cal-grid { border-collapse: collapse; table-layout: fixed; width: 100%; }
+.ui-cal-grid th { font-size: 13px; font-weight: 500; color: var(--text-2); line-height: 28px; padding: 0; text-align: center; }
+.ui-cal-grid td { padding: 0; text-align: center; }
+.ui-cal-day {
+  font: inherit;
+  font-size: 14px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.ui-cal-day:hover { background: var(--surface-2); }
+.ui-cal-day:focus-visible { outline: none; box-shadow: var(--ring); }
+/* (the other months' days in text-2, not text-3: they are numbers someone reads, held to 4.5:1) */
+.ui-cal-day.ui-other { color: var(--text-2); }
+.ui-cal-day[aria-current='date'] { border-color: var(--accent); }
+.ui-cal-day.ui-between { background: var(--accent-soft); color: var(--text); }
+.ui-cal-day.ui-chosen { background: var(--accent); color: var(--on-accent); }
+.ui-cal-day[aria-disabled='true'] { color: var(--text-3); background: transparent; cursor: not-allowed; }
+.ui-cal-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0; padding: 8px 4px 0; font-size: 13px; color: var(--text-2); }
+.ui-cal-today {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+}
+.ui-cal-today:hover { background: var(--surface-2); }
+.ui-cal-today:focus-visible { outline: none; box-shadow: var(--ring); }
+
+/* the range: a trigger that reads like a control, presets on the left of the calendar */
+.ui-date-range { display: inline-flex; }
+.ui-date-trigger { font: inherit; font-size: 15px; padding: 0 12px; cursor: pointer; white-space: nowrap; }
+.ui-date-trigger svg { color: var(--text-2); }
+.ui-date-trigger:focus-visible { outline: none; box-shadow: var(--ring); }
+.ui-range-body { display: flex; flex-wrap: wrap; margin: -12px; }
+.ui-range-presets { display: flex; flex-direction: column; padding: 12px 6px; border-right: 1px solid var(--line); min-width: 140px; }
+.ui-range-preset {
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+.ui-range-preset:hover { background: var(--surface-2); }
+.ui-range-preset[aria-pressed='true'] { background: var(--accent-soft); color: var(--accent); }
+.ui-range-preset:focus-visible { outline: none; box-shadow: var(--ring); }
+.ui-range-cal { padding: 12px; }
+@media (max-width: 640px) { .ui-range-presets { border-right: 0; border-bottom: 1px solid var(--line); flex-direction: row; flex-wrap: wrap; width: 100%; } }
+
+/* the time: an hours column and a minutes column, in mono */
+.ui-time-cols { display: flex; margin: -6px; font-family: var(--font-mono); font-size: 14px; }
+.ui-time-col { display: flex; flex-direction: column; max-height: 160px; overflow: auto; scrollbar-width: none; padding: 6px 2px; }
+.ui-time-col + .ui-time-col { border-left: 1px solid var(--line); }
+.ui-time-cell { height: 32px; width: 44px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-control); cursor: pointer; }
+.ui-time-cell:hover { background: var(--surface-2); }
+.ui-time-cell[aria-selected='true'] { background: var(--accent-soft); color: var(--accent); }
+.ui-time-cell:focus-visible { outline: none; box-shadow: var(--ring); }
+
+.ui-relative { border-bottom: 1px dotted var(--line-strong); }

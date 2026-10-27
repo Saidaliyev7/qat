@@ -10,6 +10,8 @@ export interface SelectOption {
   label: string
   group?: string
   disabled?: boolean
+  /** shown on the right: a shortcut (the command palette) */
+  hint?: string
 }
 
 /** the label split around the first match of `q`: [before, match, after] */
@@ -34,11 +36,13 @@ export default function Listbox(props: {
   loading?: boolean
   empty?: string
   create?: string
+  /** in place, not floating: the list of a command palette */
+  inline?: boolean
 }) {
   let list!: HTMLUListElement
   // (the rows: a group's header before its first option)
   const rows = derived(() => props.options.flatMap((o, i): { o?: SelectOption; i: number; group?: string; p?: string[] }[] => { const row = { o, i, p: parts(o.label, props.query ?? '') }; return o.group && o.group !== props.options[i - 1]?.group ? [{ group: o.group, i: -1 }, row] : [row] }))
-  mount(() => float(list, props.anchor, { gap: 4 }))
+  mount(() => !props.inline && float(list, props.anchor, { gap: 4 }))
   effect(() => props.active >= 0 && list.querySelector('[data-active]')?.scrollIntoView?.({ block: 'nearest' }))
   return (
     <ul
@@ -75,6 +79,7 @@ export default function Listbox(props: {
               on:pointermove={() => props.active !== r.i && props.hover(r.i)}
             >
               <span class="ui-menu-label">{r.p![0]}<strong class="ui-match">{r.p![1]}</strong>{r.p![2]}</span>
+              <If when={r.o!.hint}><kbd class="ui-menu-kbd">{r.o!.hint}</kbd></If>
               <If when={props.chosen(r.o!)}><svg class="ui-option-check" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"></path></svg></If>
             </li>
           </If>

@@ -862,6 +862,845 @@
     },
     {
       "kind": "javascript-module",
+      "path": "components/command/command.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "CommandPalette",
+          "tagName": "ui-command-palette",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "open",
+              "fieldName": "open",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "placeholder",
+              "fieldName": "placeholder",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "empty",
+              "fieldName": "empty",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "hotkey",
+              "fieldName": "hotkey",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "commands",
+              "type": {
+                "text": "Command[]"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "open",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "placeholder",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "empty",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "hotkey",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "update:open",
+              "type": {
+                "text": "CustomEvent<boolean>"
+              }
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "default",
+          "declaration": {
+            "name": "CommandPalette",
+            "module": "components/command/command.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-command-palette",
+          "declaration": {
+            "name": "CommandPalette",
+            "module": "components/command/command.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "components/date/date.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "Calendar",
+          "tagName": "ui-calendar",
+          "customElement": true,
+          "description": "a month to choose a day — or, with `range`, two — from; `bind:value`, or `bind:start` and `bind:end`",
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "value",
+              "fieldName": "value",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "start",
+              "fieldName": "start",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "end",
+              "fieldName": "end",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "range",
+              "fieldName": "range",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "min",
+              "fieldName": "min",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "max",
+              "fieldName": "max",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "locale",
+              "fieldName": "locale",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "autofocus",
+              "fieldName": "autofocus",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "start",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "end",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "range",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "min",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "max",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "locale",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "autofocus",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "update:value",
+              "type": {
+                "text": "CustomEvent<string>"
+              }
+            },
+            {
+              "name": "update:start",
+              "type": {
+                "text": "CustomEvent<string>"
+              }
+            },
+            {
+              "name": "update:end",
+              "type": {
+                "text": "CustomEvent<string>"
+              }
+            },
+            {
+              "name": "pick",
+              "type": {
+                "text": "CustomEvent<string>"
+              }
+            }
+          ],
+          "slots": [
+            {
+              "name": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "DatePicker",
+          "tagName": "ui-date-picker",
+          "customElement": true,
+          "description": "one date: typed in the locale's numeric format, or chosen from the calendar; `bind:value`",
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "required",
+              "fieldName": "required",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "disabled",
+              "fieldName": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "size",
+              "fieldName": "size",
+              "type": {
+                "text": "'sm' | 'md' | 'lg'"
+              }
+            },
+            {
+              "name": "value",
+              "fieldName": "value",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "min",
+              "fieldName": "min",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "max",
+              "fieldName": "max",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "locale",
+              "fieldName": "locale",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "invalid-text",
+              "fieldName": "invalidText",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "help",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "error",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "required",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "size",
+              "type": {
+                "text": "'sm' | 'md' | 'lg'"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "min",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "max",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "locale",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "invalidText",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "update:value",
+              "type": {
+                "text": "CustomEvent<string | undefined>"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "DateRangePicker",
+          "tagName": "ui-date-range-picker",
+          "customElement": true,
+          "description": "two dates: a button showing the range, a popup with presets and the calendar; `bind:start`, `bind:end`",
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "start",
+              "fieldName": "start",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "end",
+              "fieldName": "end",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "min",
+              "fieldName": "min",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "max",
+              "fieldName": "max",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "locale",
+              "fieldName": "locale",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "placeholder",
+              "fieldName": "placeholder",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "start",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "end",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "presets",
+              "type": {
+                "text": "RangePreset[]"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "min",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "max",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "locale",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "placeholder",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "update:start",
+              "type": {
+                "text": "CustomEvent<string>"
+              }
+            },
+            {
+              "name": "update:end",
+              "type": {
+                "text": "CustomEvent<string>"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "TimePicker",
+          "tagName": "ui-time-picker",
+          "customElement": true,
+          "description": "a time of day, 24 h: typed (14:30) or chosen from hour and minute columns; `bind:value`",
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "required",
+              "fieldName": "required",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "disabled",
+              "fieldName": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "size",
+              "fieldName": "size",
+              "type": {
+                "text": "'sm' | 'md' | 'lg'"
+              }
+            },
+            {
+              "name": "value",
+              "fieldName": "value",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "step",
+              "fieldName": "step",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "invalid-text",
+              "fieldName": "invalidText",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "help",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "error",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "required",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "size",
+              "type": {
+                "text": "'sm' | 'md' | 'lg'"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "step",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "invalidText",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "update:value",
+              "type": {
+                "text": "CustomEvent<string | undefined>"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "RelativeTime",
+          "tagName": "ui-relative-time",
+          "customElement": true,
+          "description": "when something happened, in words (\"3 hours ago\"), the full date and time in its title",
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "date",
+              "fieldName": "date",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "locale",
+              "fieldName": "locale",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "now",
+              "fieldName": "now",
+              "type": {
+                "text": "number"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "date",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "locale",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "now",
+              "type": {
+                "text": "number"
+              }
+            }
+          ],
+          "events": []
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "Calendar",
+          "declaration": {
+            "name": "Calendar",
+            "module": "components/date/date.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-calendar",
+          "declaration": {
+            "name": "Calendar",
+            "module": "components/date/date.qx"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "DatePicker",
+          "declaration": {
+            "name": "DatePicker",
+            "module": "components/date/date.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-date-picker",
+          "declaration": {
+            "name": "DatePicker",
+            "module": "components/date/date.qx"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "DateRangePicker",
+          "declaration": {
+            "name": "DateRangePicker",
+            "module": "components/date/date.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-date-range-picker",
+          "declaration": {
+            "name": "DateRangePicker",
+            "module": "components/date/date.qx"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "TimePicker",
+          "declaration": {
+            "name": "TimePicker",
+            "module": "components/date/date.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-time-picker",
+          "declaration": {
+            "name": "TimePicker",
+            "module": "components/date/date.qx"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "RelativeTime",
+          "declaration": {
+            "name": "RelativeTime",
+            "module": "components/date/date.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-relative-time",
+          "declaration": {
+            "name": "RelativeTime",
+            "module": "components/date/date.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "components/dialog/dialog.qx",
       "declarations": [
         {
@@ -2923,6 +3762,14 @@
               "type": {
                 "text": "string"
               }
+            },
+            {
+              "name": "inline",
+              "fieldName": "inline",
+              "description": "in place, not floating: the list of a command palette",
+              "type": {
+                "text": "boolean"
+              }
             }
           ],
           "members": [
@@ -3022,6 +3869,14 @@
               "name": "create",
               "type": {
                 "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "inline",
+              "description": "in place, not floating: the list of a command palette",
+              "type": {
+                "text": "boolean"
               }
             }
           ],

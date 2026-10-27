@@ -1,0 +1,22 @@
+/* <CommandPalette>'s theme (qat/ui, from the design). Yours to edit. */
+.ui-palette {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  width: min(560px, calc(100% - 32px));
+  max-width: none;
+  margin: 12vh auto auto;
+  overflow: visible;
+}
+.ui-palette::backdrop { background: rgba(0, 0, 0, 0.3); }
+.ui-palette-panel { background: var(--surface); border-radius: var(--radius-overlay); box-shadow: var(--shadow); overflow: hidden; font-size: 15px; animation: ui-pop var(--motion-base) var(--motion-ease) both; }
+.ui-palette-search { display: flex; align-items: center; gap: 10px; padding: 0 16px; height: 52px; border-bottom: 1px solid var(--line); }
+.ui-palette-search:focus-within { box-shadow: inset 0 -2px 0 var(--accent); }
+.ui-palette-search svg { width: 18px; height: 18px; color: var(--text-2); flex: none; }
+.ui-palette-input { font: inherit; font-size: var(--type-body-17); flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); outline: none; /* qat-ignore QX-UI-FOCUS-REMOVED — the search row underlines on :focus-within */ }
+.ui-palette-esc { font-family: var(--font-mono); font-size: 12px; color: var(--text-2); border: 1px solid var(--line); border-radius: var(--radius-control); padding: 1px 6px; background: var(--surface-2); }
+/* the list in place: no shadow of its own, the panel's corners */
+.ui-palette .ui-menu { box-shadow: none; border-radius: 0; animation: none; max-height: min(360px, 60vh); }
+@keyframes ui-pop { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: none; } }
+@media (max-width: 640px) { .ui-palette { margin: 16px auto auto; } }
