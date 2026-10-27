@@ -28,7 +28,8 @@ export default function FileUpload(props: { label: string; accept?: string; maxS
   const take = (list: FileList | null) => {
     const files = [...(list ?? [])].slice(0, props.multiple ? undefined : 1)
     const why = (f: File) => (!accepts(f, props.accept) ? `Not a kind this takes (${props.accept})` : props.maxSize && f.size > props.maxSize ? `Too large. The limit is ${bytes(props.maxSize)}.` : '')
-    refused.set([...refused(), ...files.filter(why).map((f) => ({ id: uid('refused'), name: f.name, size: f.size, error: why(f) }))])
+    const refuse = (f: File) => ({ id: uid('refused'), name: f.name, size: f.size, error: why(f) })
+    refused.set([...refused(), ...files.filter(why).map(refuse)])
     const ok = files.filter((f) => !why(f))
     if (ok.length) emit('add', ok)
   }
