@@ -72,7 +72,7 @@ function Panel(props: { commands: Command[]; label: string; placeholder: string;
             autocomplete="off"
             placeholder={props.placeholder}
             value={query()}
-            on:input={(e, el, v) => (query.set(v), active.set(step('Home', 0, shown().length, skip) ?? 0))}
+            on:input={(e, el, v: string) => (query.set(v), active.set(step('Home', 0, shown().length, skip) ?? 0))}
             on:keydown={key}
           />
           <kbd class="ui-palette-esc">Esc</kbd>

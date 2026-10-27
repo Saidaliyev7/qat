@@ -57,7 +57,7 @@ export default function DataGrid<T extends Record<string, any>>(props: {
   let ac = state(0)
   let scroller
   let shown = derived(
-    !order || props.manualSort ? props.rows : [...props.rows].sort((a, b) => compare(a[order.key], b[order.key]) * (order.dir === 'asc' ? 1 : -1)),
+    !order || props.manualSort ? props.rows : [...props.rows].sort((a, b) => compare(a[order!.key], b[order!.key]) * (order!.dir === 'asc' ? 1 : -1)),
   )
   let rh = derived(props.density === 'compact' ? 36 : 44)
   let view = derived((props.height ?? 400) - HEAD)
@@ -80,7 +80,7 @@ export default function DataGrid<T extends Record<string, any>>(props: {
   }
   const setWidth = (key: string, px: number) => {
     widths = { ...widths, [key]: Math.max(48, Math.round(px)) }
-    emit('resize', [key, widths[key]])
+    emit('resize', key, widths[key])
   }
   /** make cell (r, c) the active one: scroll its row into view, then focus it */
   const go = (r: number, c: number) => {

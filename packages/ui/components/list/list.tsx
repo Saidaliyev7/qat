@@ -33,7 +33,7 @@ export function List(props: { label: string; items: ListItem[]; reorderable?: bo
     if (from === to) return
     order.set(moved(order(), from, to))
     emit('update:items', order())
-    emit('reorder', [from, to])
+    emit('reorder', from, to)
   }
   const tell = (it: ListItem, i: number, what: string) => said.set(`${name(it)}, ${what} ${i + 1} of ${order().length}`)
   const key = (e: KeyboardEvent, i: number) => {

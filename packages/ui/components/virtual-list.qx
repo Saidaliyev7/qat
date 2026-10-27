@@ -23,7 +23,7 @@ export default function VirtualList<T>({ items, itemHeight, height = 400, oversc
   let last = derived(Math.min(items.length, Math.ceil((top + height) / itemHeight) + overscan))
   let rows = derived(items.slice(first, last).map((item, i) => ({ item, index: first + i })))
   return (
-    <div class="virtual-list" role="list" aria-label={label} tabindex="0" style={{ height: height + 'px', overflowY: 'auto', position: 'relative' }} on:scroll|passive={(e) => (top = e.currentTarget.scrollTop)}>
+    <div class="virtual-list" role="list" aria-label={label} tabindex="0" style={{ height: height + 'px', overflowY: 'auto', position: 'relative' }} on:scroll|passive|throttle:16={(e, el) => (top = el.scrollTop)}>
       <div role="none" style={{ height: items.length * itemHeight + 'px', position: 'relative' }}>
         {for (const row of rows)}
           <div key={row.index} class="virtual-list-row" role="listitem" aria-setsize={items.length} aria-posinset={row.index + 1} style={{ position: 'absolute', top: row.index * itemHeight + 'px', left: 0, right: 0, height: itemHeight + 'px' }}>

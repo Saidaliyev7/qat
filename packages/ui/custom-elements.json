@@ -6511,7 +6511,7 @@
             {
               "name": "update:value",
               "type": {
-                "text": "CustomEvent<[number, number]>"
+                "text": "CustomEvent<number[]>"
               }
             }
           ]

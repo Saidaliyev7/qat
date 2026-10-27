@@ -48,7 +48,7 @@ export default function FileUpload(props: { label: string; accept?: string; maxS
         <svg class="ui-drop-icon" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13V4M6 8l4-4 4 4M4 13v2a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-2"></path></svg>
         <span>Drop {props.multiple ? 'files' : 'a file'} here or <button type="button" class="ui-drop-choose" disabled={props.disabled} on:click={() => input.click()}>choose {props.multiple ? 'files' : 'one'}</button></span>
         <If when={props.hint}><span class="ui-drop-hint">{props.hint}</span></If>
-        <input ref={input} type="file" hidden aria-label={props.label} accept={props.accept} multiple={props.multiple} on:change={(e, el, files) => ((take(files)), (el.value = ''))} />
+        <input ref={input} type="file" hidden aria-label={props.label} accept={props.accept} multiple={props.multiple} on:change={(e, el, files: FileList | null) => ((take(files)), (el.value = ''))} />
       </div>
       <If when={(props.items ?? []).length || refused().length}>
         <ul class="ui-files" aria-label={`${props.label}: files`}>

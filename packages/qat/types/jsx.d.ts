@@ -6,7 +6,7 @@
 /** Anything a component or block may render. A function is reactive content. */
 export type QatNode = Node | string | number | bigint | boolean | null | undefined | QatNode[] | (() => QatNode)
 
-/** Emitted events: name → payload (a tuple declares positional arguments). */
+/** Emitted events: name → payload (a tuple declares positional arguments; an array, `string[]`, is one value). */
 export type QatEvents = Record<string, unknown>
 
 /** Options of `emit(name, payload, options)` (custom elements: `bubbles`). */
@@ -14,7 +14,9 @@ export interface EmitOptions {
   bubbles?: boolean
 }
 
-type Args<P> = P extends readonly unknown[] ? P : [P] | [P, EmitOptions]
+/** a tuple's members are the arguments; an array (its length a number, not a literal) is one argument */
+type Positional<P> = P extends readonly unknown[] ? (number extends P['length'] ? false : true) : false
+type Args<P> = Positional<P> extends true ? Extract<P, readonly unknown[]> : [P] | [P, EmitOptions]
 
 /** The `emit` function returned by `emits<E>()`. */
 export type Emit<E extends QatEvents> = <K extends keyof E & string>(name: K, ...args: Args<E[K]>) => void
@@ -29,11 +31,11 @@ export type Expose<C> = C extends (props: any) => QatComponentResult<infer H, an
 
 /** `on:name` props for the events `E` declares. */
 export type EventProps<E> = {
-  [K in keyof E & string as `on:${K}`]?: (...args: E[K] extends readonly unknown[] ? E[K] : [E[K]]) => void
+  [K in keyof E & string as `on:${K}`]?: (...args: Positional<E[K]> extends true ? Extract<E[K], readonly unknown[]> : [E[K]]) => void
 }
 
-/** what `bind:` takes in `.tsx`: the signal itself (`.qx` binds the variable, typed as its value) */
-export type Bound<T> = (() => T) & { set(value: T): void }
+/** what `bind:` takes in `.tsx`: the signal itself (`.qx` binds the variable, typed as its value); one that may hold undefined binds an optional prop */
+export type Bound<T> = (() => T | undefined) & { set(value: T): void }
 
 /** `bind:x` props for the `update:x` events `E` declares. */
 export type BindProps<E> = {
@@ -119,7 +121,8 @@ interface ReactEventNames {
 }
 type ReactAttrs<E extends Element, Map> = { [K in keyof ReactEventNames]?: ReactEventNames[K] extends keyof Map ? Handler<E, Map[ReactEventNames[K]], ValueFor<E, ReactEventNames[K]>> : never }
 /** `on:*={props}` (`.tsx`: `on:_`): the handlers a component received, forwarded to the element */
-type Forwarded<E extends Element, Map> = { [K in keyof Map & string as `on:${K}`]?: Handler<E, Map[K]> }
+/** `on:*={props}`: the element's events, typed; the props object brings the rest (so it is never a weak type) */
+type Forwarded<E extends Element, Map> = { [K in keyof Map & string as `on:${K}`]?: Handler<E, Map[K]> } & { [key: string]: unknown }
 
 type Equal<X, Y> = (<T>() => T extends X ? 1 : 2) extends <T>() => T extends Y ? 1 : 2 ? true : false
 /** settable, non-function properties of `E` (readonly ones like `children: HTMLCollection` are left out) */

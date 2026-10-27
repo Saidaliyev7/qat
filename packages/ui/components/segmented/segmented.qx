@@ -16,7 +16,7 @@ export interface SegmentedOption {
 export default function Segmented(props: { options: SegmentedOption[]; value?: string; label: string; disabled?: boolean }) {
   let emit = emits<{ 'update:value': string }>()
   let chosen = state(props.value ?? props.options[0]?.value)
-  watch(props.value, (v) => (chosen = v))
+  watch(props.value, (v) => (chosen = v ?? chosen))
   let group
   const choose = (i: number) => {
     chosen = props.options[i].value

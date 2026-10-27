@@ -38,8 +38,8 @@ import ColorField from './ui/color/color.qx'
 import { RangeSlider, Rating, Slider } from './ui/slider/slider.qx'
 import FileUpload from './ui/upload/upload.qx'
 import { Sidebar, TopBar } from './ui/shell/shell.qx'
-import { ErrorFallback, Inspector, IslandMarker, LoadState } from './ui/framework/framework.qx'
-import WeekView from './ui/week/week.qx'
+import { ErrorFallback, Inspector, IslandMarker, LoadState, type Loadable } from './ui/framework/framework.qx'
+import WeekView, { type WeekEvent } from './ui/week/week.qx'
 import ChipsInput from './ui/chips/chips.qx'
 
 const rows = Array.from({ length: 1000 }, (_, i) => ({ id: i + 1, name: `Row ${i + 1}` }))
@@ -63,13 +63,14 @@ const answers: Record<string, string> = {
 }
 const statuses = ['Delivered', 'On the way', 'Failed', 'New']
 const many = Array.from({ length: 1000 }, (_, i) => ({ id: String(10482 - i), name: `Customer ${i + 1}`, status: statuses[i % 4], total: ((i * 37) % 400) + 0.5 }))
-const pending = { loading: () => true, data: () => undefined, error: () => undefined, reload: () => {} }
-const failed = { loading: () => false, data: () => undefined, error: () => new Error('api.user(42) answered 503 after 2 tries.'), reload: () => {} }
-const week = [
+const pending: Loadable<{ name: string }> = { loading: () => true, data: () => undefined, error: () => undefined, reload: () => {} }
+const failed: Loadable<{ name: string }> = { loading: () => false, data: () => undefined, error: () => new Error('api.user(42) answered 503 after 2 tries.'), reload: () => {} }
+const week: WeekEvent[] = [
   { id: 'brief', title: 'Courier briefing', start: '2026-10-22T09:00', end: '2026-10-22T10:30', tone: 'neutral' },
   { id: 'call', title: 'Supplier call', start: '2026-10-23T10:00', end: '2026-10-23T11:00' },
   { id: 'stock', title: 'Stocktake', start: '2026-10-23', allDay: true },
 ]
+const noOrders: { id: string }[] = []
 const orders = [
   { id: '10482', name: 'Leyla Məmmədova', status: 'Delivered', total: 84 },
   { id: '10481', name: 'Rəşad Əliyev', status: 'On the way', total: 212.5 },
@@ -116,7 +117,7 @@ export default function Gallery() {
   let uploads = state([{ id: 'u1', name: 'invoice-10482.pdf', size: 188416, progress: 70 }])
   let narrow = state(false)
   let reloads = state(0)
-  let ready = { loading: () => reloads % 2 === 1, data: () => ({ name: 'Leyla Məmmədova', since: 2021 }), error: () => undefined, reload: () => reloads++ }
+  let ready: Loadable<{ name: string; since: number }> = { loading: () => reloads % 2 === 1, data: () => ({ name: 'Leyla Məmmədova', since: 2021 }), error: () => undefined, reload: () => reloads++ }
   let inspectorTab = state('Signals')
   let node = state('d1')
   let made = state('')
@@ -278,8 +279,8 @@ export default function Gallery() {
           bind:selected={selected}
           actions={(o) => <Button size="sm" variant="tertiary" label={`Edit order ${o.id}`} icon={<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 16l1-4 8-8 3 3-8 8z"></path></svg>} />}
         />
-        <Table label="Orders, loading" columns={[{ key: 'id', label: 'Order' }]} rows={[]} rowKey={(o) => o.id} loading />
-        <Table label="Orders, none" columns={[{ key: 'id', label: 'Order' }]} rows={[]} rowKey={(o) => o.id} empty="No orders match" />
+        <Table label="Orders, loading" columns={[{ key: 'id', label: 'Order' }]} rows={noOrders} rowKey={(o) => o.id} loading />
+        <Table label="Orders, none" columns={[{ key: 'id', label: 'Order' }]} rows={noOrders} rowKey={(o) => o.id} empty="No orders match" />
       </section>
 
       <section id="status" aria-labelledby="status-h">

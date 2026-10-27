@@ -72,10 +72,10 @@ export default function Listbox(props: {
             aria-selected={props.chosen(r.o) ? 'true' : 'false'}
             aria-disabled={r.o.disabled ? 'true' : undefined}
             data-active={props.active === r.i ? '' : undefined}
-            on:click={() => !r.o.disabled && props.pick(r.i)}
+            on:click={() => !r.o!.disabled && props.pick(r.i)}
             on:pointermove={() => props.active !== r.i && props.hover(r.i)}
           >
-            <span class="ui-menu-label">{r.p[0]}<strong class="ui-match">{r.p[1]}</strong>{r.p[2]}</span>
+            <span class="ui-menu-label">{r.p![0]}<strong class="ui-match">{r.p![1]}</strong>{r.p![2]}</span>
             {if (r.o.hint)}<kbd class="ui-menu-kbd">{r.o.hint}</kbd>{/if}
             {if (props.chosen(r.o))}<svg class="ui-option-check" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"></path></svg>{/if}
           </li>

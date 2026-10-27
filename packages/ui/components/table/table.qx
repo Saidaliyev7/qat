@@ -48,7 +48,7 @@ export default function Table<T extends Record<string, any>>(props: {
   let order = shallow<Sort>(props.sort ?? null)
   watch(props.sort, (v) => (order = v ?? null))
   let shown = derived(
-    !order || props.manualSort ? props.rows : [...props.rows].sort((a, b) => compare(a[order.key], b[order.key]) * (order.dir === 'asc' ? 1 : -1)),
+    !order || props.manualSort ? props.rows : [...props.rows].sort((a, b) => compare(a[order!.key], b[order!.key]) * (order!.dir === 'asc' ? 1 : -1)),
   )
   let all = derived(shown.length > 0 && shown.every((r) => picked.includes(props.rowKey(r))))
   let some = derived(!all && shown.some((r) => picked.includes(props.rowKey(r))))

@@ -67,7 +67,7 @@ export default function ChipsInput(props: { label: QatNode; values?: string[]; p
           aria-invalid={why() || props.error ? 'true' : undefined}
           aria-describedby={why() || props.error || props.help ? id + '-help' : undefined}
           disabled={props.disabled}
-          on:input={(e, el, v) => (/[,\n]/.test(v) ? take(v) : (text.set(v), why.set('')))}
+          on:input={(e, el, v: string) => (/[,\n]/.test(v) ? take(v) : (text.set(v), why.set('')))}
           on:keydown={key}
           on:blur={() => text().trim() && take(text())}
         />

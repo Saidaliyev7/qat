@@ -65,7 +65,7 @@ for (const surface of ['qx', 'tsx']) {
     it('Shift+→ on a header widens its column by 16 px (emits resize); scrolling moves the window of rows; no rows: the empty state', async () => {
       const { default: DataGrid } = await load(`grid/grid.${surface}`)
       const sized: [string, number][] = []
-      const t = await mount(DataGrid, { label: 'Orders', columns, rows, rowKey: (r: any) => r.id, height: 400, density: 'compact', 'on:resize': (r: [string, number]) => sized.push(r) })
+      const t = await mount(DataGrid, { label: 'Orders', columns, rows, rowKey: (r: any) => r.id, height: 400, density: 'compact', 'on:resize': (k: string, px: number) => sized.push([k, px]) })
       ;(t.q('[data-cell="-1:0"]') as HTMLElement).focus()
       key(t.q('[role=grid]'), 'ArrowRight', { shiftKey: true })
       expect([sized, t.all('col')[0].style.width]).toEqual([[['id', 116]], '116px'])

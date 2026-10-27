@@ -55,7 +55,7 @@ export default function OtpField(props: { label: string; length?: number; value?
               aria-describedby={props.error || props.help ? id + '-help' : undefined}
               value={digits()[i]}
               disabled={props.disabled}
-              on:input={(e, el, v) => typed(i, v, el)}
+              on:input={(e, el, v: string) => typed(i, v, el)}
               on:keydown={(e) => key(e, i)}
               on:focus={(e, el) => el.select()}
             />

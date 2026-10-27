@@ -93,7 +93,7 @@ for (const surface of ['qx', 'tsx']) {
     it('by keyboard: Space picks up, ↓ moves (said in the status), Space drops; Esc puts it back; the grip keeps the focus', async () => {
       const { List } = await load(`list/list.${surface}`)
       const moves: number[][] = []
-      const t = await mount(List, { label: 'Delivery steps', items: steps, reorderable: true, 'on:reorder': (m: number[]) => moves.push(m) })
+      const t = await mount(List, { label: 'Delivery steps', items: steps, reorderable: true, 'on:reorder': (a: number, b: number) => moves.push([a, b]) })
       const titles = () => t.all('.ui-list-text > span:first-child').map((s) => s.textContent)
       const grip = t.all('.ui-grip')[0]
       grip.focus()

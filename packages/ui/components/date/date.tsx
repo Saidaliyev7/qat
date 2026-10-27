@@ -251,7 +251,7 @@ export function DatePicker(props: FieldProps & { value?: string; min?: string; m
           aria-describedby={bad() || props.error || props.help ? id + '-help' : undefined}
           required={props.required}
           disabled={props.disabled}
-          on:change={(e, el, v) => typed(v)}
+          on:change={(e, el, v: string) => typed(v)}
           on:keydown={(e) => e.key === 'ArrowDown' && e.altKey && (e.preventDefault(), open.set(true))}
         />
         <button type="button" class="ui-date-toggle" aria-label="Choose date" aria-haspopup="dialog" aria-expanded={open() ? 'true' : 'false'} disabled={props.disabled} on:click={() => open.set(!open())}>
@@ -384,7 +384,7 @@ export function TimePicker(props: FieldProps & { value?: string; step?: number; 
           aria-describedby={bad() || props.error || props.help ? id + '-help' : undefined}
           required={props.required}
           disabled={props.disabled}
-          on:change={(e, el, v) => typed(v)}
+          on:change={(e, el, v: string) => typed(v)}
         />
         <button type="button" class="ui-date-toggle" aria-label="Choose time" aria-haspopup="dialog" aria-expanded={open() ? 'true' : 'false'} disabled={props.disabled} on:click={() => open.set(!open())}>
           <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="10" cy="10" r="7"></circle><path d="M10 6v4l3 2"></path></svg>

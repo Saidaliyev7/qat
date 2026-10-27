@@ -20,7 +20,7 @@ export function Checkbox(props: { checked?: boolean; indeterminate?: boolean; la
         value={props.value}
         checked={on()}
         disabled={props.disabled}
-        on:change={(e, el, v) => {
+        on:change={(e, el, v: boolean) => {
           on.set(v)
           emit('update:checked', v)
         }}

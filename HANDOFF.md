@@ -5,7 +5,7 @@ agent, or a person. Read this, then `DECISIONS.md` from the end backwards until 
 
 ## What to read, in which order of authority
 
-1. **`DECISIONS.md`** — every decision, with its reason (D1…D242). The owner's decisions here win
+1. **`DECISIONS.md`** — every decision, with its reason (D1…D244). The owner's decisions here win
    over everything below.
 2. **The owner's phase prompts** in the repository root: `qat-main-prompt.md` (the original
    build prompt, also `CLAUDE.md`), `qat-additions-prompt.md`, `qat-fix-prompt.md`,
@@ -40,7 +40,8 @@ agent, or a person. Read this, then `DECISIONS.md` from the end backwards until 
        command palette, the data grid, list with reorder, accordion/tree, stepper, popover,
        banner, card/KPI/badge/avatar/progress/skeleton/empty/timeline; 49 components in all.
        **B2 wave 3 is built** (D241: own is the gate, @qat/ui/intl-az, import order, on:drag|threshold;
-       D242: the rest of the set, 65 components). Next, in this order: B4, B5, B6, B7.
+       D242: the rest of the set; D243: ChipsInput, 66 components). **B4 is done** (D244: every style a
+       page loads is checked; qat/ui passes `qat check` with zero). Next, in this order: B5, B6, B7.
        A4 is done; A2 and A3 are prepared and wait for CI minutes (D235).
 - **CI** (github.com/Saidaliyev7/qat): green on Linux and macOS, including the TS 7 jobs, which
   run the full suite. Windows: see the open issues.

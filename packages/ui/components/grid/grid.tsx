@@ -69,7 +69,7 @@ export default function DataGrid<T extends Record<string, any>>(props: {
   }
   const setWidth = (key: string, px: number) => {
     widths.set({ ...widths(), [key]: Math.max(48, Math.round(px)) })
-    emit('resize', [key, widths()[key]])
+    emit('resize', key, widths()[key])
   }
   /** make cell (r, c) the active one: scroll its row into view, then focus it */
   const go = (r: number, c: number) => {

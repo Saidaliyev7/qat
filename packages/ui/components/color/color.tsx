@@ -31,7 +31,7 @@ export default function ColorField(props: { label: QatNode; value?: string; swat
     <Field label={props.label} help={props.help} error={bad() ? (props.invalidText ?? 'Enter a colour as #RRGGBB') : props.error} disabled={props.disabled} id={id}>
       <span class="ui-control ui-color">
         <label class="ui-color-swatch" style:background={value()}>
-          <input type="color" class="ui-sr-only" aria-label={props.pickLabel ?? 'Choose a colour'} value={value().toLowerCase()} disabled={props.disabled} on:input={(e, el, v) => set(hex(v))} />
+          <input type="color" class="ui-sr-only" aria-label={props.pickLabel ?? 'Choose a colour'} value={value().toLowerCase()} disabled={props.disabled} on:input={(e, el, v: string) => set(hex(v))} />
         </label>
         <input
           id={id}
@@ -42,7 +42,7 @@ export default function ColorField(props: { label: QatNode; value?: string; swat
           aria-invalid={bad() || props.error ? 'true' : undefined}
           aria-describedby={bad() || props.error || props.help ? id + '-help' : undefined}
           disabled={props.disabled}
-          on:change={(e, el, v) => set(hex(v))}
+          on:change={(e, el, v: string) => set(hex(v))}
         />
       </span>
       <If when={props.swatches}>

@@ -82,8 +82,8 @@ export function Slider(props: { label: string; value?: number; min?: number; max
 }
 
 /** a range between two thumbs that never cross; `bind:value` ([low, high]) */
-export function RangeSlider(props: { label: string; value?: [number, number]; min?: number; max?: number; step?: number; ticks?: number; text?: (v: number) => string; names?: [string, string]; disabled?: boolean } & Events<{ 'update:value': [number, number] }>) {
-  const emit = emits<{ 'update:value': [number, number] }>()
+export function RangeSlider(props: { label: string; value?: [number, number]; min?: number; max?: number; step?: number; ticks?: number; text?: (v: number) => string; names?: [string, string]; disabled?: boolean } & Events<{ 'update:value': number[] }>) {
+  const emit = emits<{ 'update:value': number[] }>()
   const v = shallow<[number, number]>(props.value ?? [props.min ?? 0, props.max ?? 100])
   watch(() => props.value, (x) => v.set(x ?? v()))
   const set = (i: number, x: number) => {

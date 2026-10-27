@@ -3919,5 +3919,50 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     `measure()` in `packages/toolchain/src/add.js`, and `pnpm size`'s script calls the same
     function, so the number a user sees is the number gated.
   - **Carried to 9c:** `QX-FOR-KEY-FOCUS`, a compiler warning for a focusable element in a `{for}`
-    keyed by a value that changes (the slider/OTP bug class, D242). It is written in ROADMAP.md
-    under Phase 9.
+    keyed by a value that changes (the slider/OTP bug class, D242). It is recorded here, not in
+    ROADMAP.md: that file is generated from the owner's prompts (`scripts/roadmap.mjs`).
+- **D244 — 9b B4: every style a page loads is checked; `qat/ui` passes `qat check` with zero** (owner's 9b prompt, 2026-10-27).
+  - **What was open from additions §5.1–5.3**, found by running `qat check` on the gallery (all of
+    `qat/ui`, both surfaces): 854 `QX-CLASS-UNKNOWN`, 172 `TS2882`, 9 `QX-EVENT-UNDECLARED` and
+    67 type errors.
+  - **A stylesheet anything on the page loads is global, because CSS is not scoped.** The global
+    stylesheets are:
+    - the `index.html` links;
+    - every plain CSS import anywhere in the import graph of its module scripts, a component's
+      own `import './badge.css'` included;
+    - the `@import`s inside them, relative or from a package (a package's stylesheet only:
+      `@import 'tailwindcss'` resolves to its JS, and Tailwind is read on its own).
+    Before, only the entry module's own CSS imports counted, so no component's classes were known.
+  - The 11 unknown classes left were real hook classes with no rule. Each has a rule now (an
+    explicit `.ui-size-md`; the list wrapper's and the context area's layout; skeleton rows
+    without hover; the toggle's label).
+  - **`QX-TOKEN-UNKNOWN` runs over the project's own `.css` files.** Every `var(--x)` without a
+    fallback must name a custom property that some stylesheet declares: a global one (the theme's
+    tokens through the graph) or any project sheet. Lint key `token-unknown`. `qat/ui`'s theme
+    passes with zero. The toast's duration, set inline, gained its fallback
+    (`var(--ui-toast-ms, 5s)`).
+  - **TypeScript 6 checks side-effect imports.** `qat`'s types declare `*.css` (its CSS text) and
+    the asset kinds (their URL), as the toolchain serves them (`types/assets.d.ts`). Every project
+    that imports CSS got `TS2882` before.
+  - **A component that forwards every event (`on:*={props}`) declares them all.** The compiler
+    marks it (`forwards` in its meta), and `<Button on:click>` is no longer `QX-EVENT-UNDECLARED`.
+  - **The types `qat/ui` needed, fixed in `qat`'s types:**
+    - **An array payload is one value; a tuple is positional arguments.** `'update:values':
+      string[]` was read as variadic strings. A tuple has a literal length; an array's length is
+      `number`. The runtime always did it this way.
+    - `Bound<T>` takes a signal that may hold `undefined`, so it can bind an optional prop.
+    - `on:*`'s type has an index signature: a props object passed to it is never a weak type.
+    - `withModifiers` takes `(e, el, value)` handlers.
+  - **The components:**
+    - Positional events are emitted positionally: the grid's `resize(key, px)`, the list's
+      `reorder(from, to)`.
+    - The range slider's value is declared `number[]`.
+    - `.tsx` handlers name the field value's type (`v: string`), so D238's union is narrowed.
+    - `!` where a closure loses TypeScript's narrowing; `autocomplete` as `AutoFill`.
+    - The virtual list's scroll is `|throttle:16` (`QX-EVENT-UNTHROTTLED`).
+  - **Variants and `@apply`** were done in Phases 3–4 (D91; the corpus covers string, union,
+    boolean and nullable variants; Tailwind v4 `@apply` without `@reference`). They are unchanged.
+  - **The gate:** `packages/ui/test/check.test.ts` copies every component into the gallery, as
+    `qat add` does, and expects `checkAll` to report nothing.
+  - **Tests:** language `styles-graph` (the import graph, the token check); compiler protocol
+    (forwarding). The full suite is 3747; the gallery is 96 on dev and the build.

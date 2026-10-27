@@ -1,3 +1,4 @@
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference -- assets.d.ts is an ambient script (declare module '*.css'): an import would make it a module
 /// <reference path="./assets.d.ts" />
 /**
  * Types of the `qat` entry: the runtime (dist/) plus the compile targets of the standard `.tsx`
@@ -102,4 +103,4 @@ export declare function Try(props: { fallback?: QatNode | ((err: () => any, retr
 
 export type Modifier = 'prevent' | 'stop' | 'self' | 'once' | 'capture' | 'passive' | `debounce:${number}` | `throttle:${number}` | `key:${string}` | `long:${number}` | `threshold:${number}`
 /** `on:click={withModifiers(fn, ['prevent'])}` is `.qx`'s `on:click|prevent={fn}`; `['debounce:300']` is `|debounce:300`. */
-export declare function withModifiers<F extends (event: any) => unknown>(handler: F, modifiers: readonly Modifier[]): F
+export declare function withModifiers<F extends (event: any, el?: any, value?: any) => unknown>(handler: F, modifiers: readonly Modifier[]): F

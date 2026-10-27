@@ -70,7 +70,7 @@ export function TextField(props: FieldProps & { value?: string; type?: 'text' | 
           value={text()}
           name={props.name}
           placeholder={props.placeholder}
-          autocomplete={props.autocomplete}
+          autocomplete={props.autocomplete as AutoFill | undefined}
           inputmode={props.inputmode}
           maxlength={props.maxLength}
           required={props.required}
@@ -189,7 +189,7 @@ export function PasswordField(props: FieldProps & { value?: string; strength?: 0
           type={shown() ? 'text' : 'password'}
           value={props.value ?? ''}
           name={props.name}
-          autocomplete={props.autocomplete ?? 'current-password'}
+          autocomplete={(props.autocomplete ?? 'current-password') as AutoFill}
           placeholder={props.placeholder}
           required={props.required}
           disabled={props.disabled}

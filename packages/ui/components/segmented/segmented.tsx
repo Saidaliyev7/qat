@@ -13,7 +13,7 @@ export interface SegmentedOption {
 export default function Segmented(props: { options: SegmentedOption[]; value?: string; label: string; disabled?: boolean } & Events<{ 'update:value': string }>) {
   const emit = emits<{ 'update:value': string }>()
   const chosen = state(props.value ?? props.options[0]?.value)
-  watch(() => props.value, (v) => chosen.set(v))
+  watch(() => props.value, (v) => chosen.set(v ?? chosen()))
   let group!: HTMLDivElement
   const choose = (i: number) => {
     chosen.set(props.options[i].value)
