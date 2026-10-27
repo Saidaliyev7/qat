@@ -2273,6 +2273,183 @@
     },
     {
       "kind": "javascript-module",
+      "path": "components/grid/grid.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "DataGrid",
+          "tagName": "ui-data-grid",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "height",
+              "fieldName": "height",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "density",
+              "fieldName": "density",
+              "type": {
+                "text": "'comfortable' | 'compact'"
+              }
+            },
+            {
+              "name": "selectable",
+              "fieldName": "selectable",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "manual-sort",
+              "fieldName": "manualSort",
+              "description": "the rows come sorted (the server sorts): emit update:sort, do not sort here",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "columns",
+              "type": {
+                "text": "GridColumn<T>[]"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "rows",
+              "type": {
+                "text": "T[]"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "rowKey",
+              "type": {
+                "text": "(row: T) => string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "height",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "density",
+              "type": {
+                "text": "'comfortable' | 'compact'"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "selectable",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "selected",
+              "type": {
+                "text": "string[]"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "sort",
+              "type": {
+                "text": "GridSort"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "manualSort",
+              "description": "the rows come sorted (the server sorts): emit update:sort, do not sort here",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "empty",
+              "type": {
+                "text": "QatNode"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "update:selected",
+              "type": {
+                "text": "CustomEvent<string[]>"
+              }
+            },
+            {
+              "name": "update:sort",
+              "type": {
+                "text": "CustomEvent<GridSort>"
+              }
+            },
+            {
+              "name": "activate",
+              "type": {
+                "text": "CustomEvent<string>"
+              }
+            },
+            {
+              "name": "resize",
+              "type": {
+                "text": "CustomEvent<[string, number]>"
+              }
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "default",
+          "declaration": {
+            "name": "DataGrid",
+            "module": "components/grid/grid.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-data-grid",
+          "declaration": {
+            "name": "DataGrid",
+            "module": "components/grid/grid.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "components/input/input.qx",
       "declarations": [
         {

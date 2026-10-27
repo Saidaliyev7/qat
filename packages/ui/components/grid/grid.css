@@ -1,0 +1,24 @@
+/* <DataGrid>'s theme (qat/ui, from the design's table; its cells are the table's). Yours to edit. */
+.ui-grid-outer { border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); overflow: hidden; }
+.ui-grid-wrap { overflow: auto; position: relative; }
+.ui-grid { table-layout: fixed; }
+.ui-grid th, .ui-grid td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-grid th { z-index: 1; }
+.ui-grid-head { display: inline-flex; align-items: center; gap: 4px; }
+.ui-grid-head svg { width: 12px; height: 12px; }
+.ui-grid th[aria-sort] { cursor: pointer; }
+.ui-grid th:focus-visible, .ui-grid td:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+/* the edge a column is resized by */
+.ui-grid-resize { position: absolute; top: 8px; bottom: 8px; right: 0; width: 8px; cursor: col-resize; touch-action: none; }
+.ui-grid-resize::after { content: ''; position: absolute; top: 0; bottom: 0; right: 3px; width: 1px; background: var(--line); }
+.ui-grid-resize:hover::after { background: var(--accent); width: 2px; right: 2px; }
+.ui-grid-pad, .ui-grid-pad:hover { background: none; }
+.ui-grid-pad td { padding: 0; border: 0; }
+/* a phone: still a grid, scrolled sideways (not the table's cards) */
+@media (max-width: 640px) {
+  .ui-grid thead { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+  .ui-grid { display: table; }
+  .ui-grid tbody { display: table-row-group; }
+  .ui-grid tr { display: table-row; padding: 0; }
+  .ui-grid td { display: table-cell; height: 44px; padding: 0 12px; border-bottom: 1px solid var(--line); }
+}
