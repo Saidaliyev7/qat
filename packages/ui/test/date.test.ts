@@ -136,6 +136,23 @@ for (const surface of ['qx', 'tsx']) {
       key(document.activeElement!, 'Enter')
       expect([t.q('[role=dialog]'), document.activeElement, input.value]).toEqual([null, input, '10:45'])
     })
+    it('Azerbaijani where Intl has none (Chromium answers az with the root locale): names, 23.10.2026, Bu gün, parsing, relative time from qat/ui', async () => {
+      const { DatePicker, RelativeTime, parse, bare } = await load(`date/date.${surface}`)
+      const Real = Intl.DateTimeFormat
+      // (the reduced ICU: az resolves, its data is the root locale's)
+      ;(Intl as any).DateTimeFormat = Object.assign(function (l: string, o: object) { return /^az/.test(String(l)) ? { format: () => 'M10' } : new Real(l, o) }, Real)
+      try {
+        expect([bare('az'), bare('en'), parse('23.10.2026', 'az')]).toEqual([true, false, '2026-10-23'])
+        const t = await mount(DatePicker, { label: () => 'Tarix', locale: 'az', value: '2026-10-23' })
+        expect((t.q('input') as HTMLInputElement).value).toBe('23.10.2026')
+        ;(t.q('.ui-date-toggle') as HTMLButtonElement).click()
+        expect([t.q('.ui-cal-title').textContent, t.all('th').map((h) => h.textContent).join(' '), t.q('.ui-chosen').getAttribute('aria-label'), t.q('.ui-cal-foot span').textContent, t.q('.ui-cal-today').textContent]).toEqual(['Oktyabr 2026', 'B.E. Ç.A. Ç. C.A. C. Ş. B.', '23 oktyabr 2026, cümə', '23 oktyabr 2026', 'Bu gün'])
+        const r = await mount(RelativeTime, { date: '2026-10-23T11:12', locale: 'az', now: new Date('2026-10-23T14:12').getTime() })
+        expect([r.q('time').textContent?.trim(), r.q('time').title]).toEqual(['3 saat öncə', '23 oktyabr 2026, 11:12'])
+      } finally {
+        ;(Intl as any).DateTimeFormat = Real
+      }
+    })
     it('RelativeTime: words in the locale, the date in datetime, the full date in title', async () => {
       const { RelativeTime } = await load(`date/date.${surface}`)
       const t = await mount(RelativeTime, { date: '2026-10-23T11:12', locale: 'en-GB', now: new Date('2026-10-23T14:12').getTime() })

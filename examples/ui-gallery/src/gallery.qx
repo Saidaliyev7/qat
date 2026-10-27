@@ -14,6 +14,22 @@ import Tooltip from './ui/tooltip/tooltip.qx'
 import { Toaster, toast } from './ui/toast/toast.qx'
 import Tabs from './ui/tabs/tabs.qx'
 import Table from './ui/table/table.qx'
+import Badge from './ui/badge/badge.qx'
+import { Avatar, AvatarGroup } from './ui/avatar/avatar.qx'
+import { Progress, ProgressCircle } from './ui/progress/progress.qx'
+import Skeleton from './ui/skeleton/skeleton.qx'
+import Card from './ui/card/card.qx'
+import Kpi from './ui/kpi/kpi.qx'
+import Timeline from './ui/timeline/timeline.qx'
+import EmptyState from './ui/empty/empty.qx'
+import { DescriptionList, List } from './ui/list/list.qx'
+import { Accordion, Disclosure, Tree } from './ui/disclosure/disclosure.qx'
+import Stepper from './ui/stepper/stepper.qx'
+import Popover from './ui/popover/popover.qx'
+import { Banner, Callout } from './ui/banner/banner.qx'
+import { DatePicker, DateRangePicker, RelativeTime, TimePicker } from './ui/date/date.qx'
+import CommandPalette from './ui/command/command.qx'
+import DataGrid from './ui/grid/grid.qx'
 
 const rows = Array.from({ length: 1000 }, (_, i) => ({ id: i + 1, name: `Row ${i + 1}` }))
 const few = rows.slice(0, 3)
@@ -25,6 +41,17 @@ const couriers = [
   { value: 'dhl', label: 'DHL', group: 'International' },
   { value: 'ups', label: 'UPS', group: 'International' },
 ]
+const files = [
+  { id: 'src', label: 'src', children: [{ id: 'components', label: 'components', children: [{ id: 'cart', label: 'Cart.qx' }, { id: 'total', label: 'Total.qx' }] }, { id: 'routes', label: 'routes', children: [{ id: 'home', label: 'home.qx' }] }] },
+  { id: 'config', label: 'qat.config.js' },
+]
+const answers: Record<string, string> = {
+  time: 'Baku within a day; other cities two to three days. The courier calls before arriving.',
+  address: 'Until the order is handed to the courier. After that, call us and we will redirect it.',
+  damaged: 'Photograph it and reply to the delivery SMS. We send a replacement the same day.',
+}
+const statuses = ['Delivered', 'On the way', 'Failed', 'New']
+const many = Array.from({ length: 1000 }, (_, i) => ({ id: String(10482 - i), name: `Customer ${i + 1}`, status: statuses[i % 4], total: ((i * 37) % 400) + 0.5 }))
 const orders = [
   { id: '10482', name: 'Leyla Məmmədova', status: 'Delivered', total: 84 },
   { id: '10481', name: 'Rəşad Əliyev', status: 'On the way', total: 212.5 },
@@ -45,6 +72,22 @@ export default function Gallery() {
   let menuPick = state('')
   let tab = state('details')
   let selected = state<string[]>([])
+  let steps = state([
+    { id: 'confirm', title: 'Confirm the order', description: 'Sends an SMS to the customer', meta: '1' },
+    { id: 'pack', title: 'Pack', description: 'Two boxes' },
+    { id: 'hand', title: 'Hand to courier', description: 'Starts tracking' },
+  ])
+  let file = state('cart')
+  let opened = state(['components', 'src'])
+  let step = state(1)
+  let day = state<string | undefined>('2026-10-23')
+  let from = state<string | undefined>('2026-10-01')
+  let to = state<string | undefined>('2026-10-23')
+  let time = state<string | undefined>('14:30')
+  let palette = state(false)
+  let ran = state('')
+  let rowsPicked = state<string[]>([])
+  let activated = state('')
   return (
     <main>
       <h1>qat/ui gallery</h1>
@@ -204,6 +247,142 @@ export default function Gallery() {
         />
         <Table label="Orders, loading" columns={[{ key: 'id', label: 'Order' }]} rows={[]} rowKey={(o) => o.id} loading />
         <Table label="Orders, none" columns={[{ key: 'id', label: 'Order' }]} rows={[]} rowKey={(o) => o.id} empty="No orders match" />
+      </section>
+
+      <section id="status" aria-labelledby="status-h">
+        <h2 id="status-h">Badge, avatar, progress, skeleton</h2>
+        <div class="grid">
+          <div class="row">
+            <Badge tone="success">Delivered</Badge>
+            <Badge tone="warning">On the way</Badge>
+            <Badge tone="danger">Failed</Badge>
+            <Badge tone="info">New</Badge>
+            <Badge>Draft</Badge>
+            <Badge tone="success" dot>Online</Badge>
+          </div>
+          <div class="row">
+            <Avatar name="Leyla Məmmədova" size={24} />
+            <Avatar name="Rəşad Əliyev" />
+            <Avatar name="Nigar Hüseynova" size={40} status="online" />
+            <AvatarGroup names={['Leyla Məmmədova', 'Rəşad Əliyev', 'Nigar Hüseynova', 'Orxan Qasımov', 'Aysel Rzayeva', 'Elçin Nəbiyev']} max={2} label="The team" />
+          </div>
+          <div>
+            <Progress label="Upload" value={62} />
+            <Progress label="Exporting orders" />
+            <p class="row"><ProgressCircle label="Sync" value={40} size={16} /><ProgressCircle label="Sync" value={75} /><ProgressCircle label="Loading" size={40} /></p>
+          </div>
+          <Skeleton avatar button />
+        </div>
+      </section>
+
+      <section id="cards" aria-labelledby="cards-h">
+        <h2 id="cards-h">Card, KPI, description list, timeline, empty state</h2>
+        <div class="grid">
+          <Card title="Saffron tea, 50 g" description="Harvested in Bilgəh, packed this month." media={<span>media, product photo</span>} footer={(<span class="mono">7.90 ₼</span> <Button>Add to order</Button>)} />
+          <Card title="Express delivery" description="Tomorrow before 12:00" href="#delivery" selected />
+          <div class="ui-kpi-grid">
+            <Kpi label="Orders today" value="184" delta={12} deltaText="12 % on yesterday" spark={[120, 132, 128, 150, 141, 163, 184]} />
+            <Kpi label="Late deliveries" value="7" delta={3} deltaText="3 more than yesterday" good="down" spark={[4, 3, 5, 4, 6, 4, 7]} />
+          </div>
+          <DescriptionList items={[{ term: 'Order', detail: '10482', mono: true }, { term: 'Placed', detail: '23 Oct 2026, 09:41' }, { term: 'Courier', detail: 'Azərpoçt' }, { term: 'Total', detail: '84.00 ₼', mono: true }]} />
+          <Timeline label="History" items={[{ title: 'Delivered', time: '11:12', datetime: '2026-10-23T11:12', tone: 'success' }, { title: 'Handed to Azərpoçt', time: '09:58' }, { title: 'Placed', time: '09:41' }]} />
+          <div class="framed"><EmptyState title="No orders match" action={<Button>Clear filters</Button>}>Try fewer filters or a wider date range.</EmptyState></div>
+        </div>
+      </section>
+
+      <section id="list" aria-labelledby="list-h">
+        <h2 id="list-h">List, drag to reorder</h2>
+        <List label="Delivery steps" items={steps} reorderable bind:items={steps} actions={() => <Button size="sm" variant="tertiary">Edit</Button>} />
+        <p>Order: {steps.map((x) => x.id).join(', ')}</p>
+      </section>
+
+      <section id="disclosure" aria-labelledby="disclosure-h">
+        <h2 id="disclosure-h">Accordion, tree, disclosure</h2>
+        <div class="grid">
+          <Accordion items={[{ id: 'time', title: 'How long does delivery take?' }, { id: 'address', title: 'Can I change the address?' }, { id: 'damaged', title: 'What if the item is damaged?' }]} open={['time']}>
+            {(id) => <p>{answers[id]}</p>}
+          </Accordion>
+          <div>
+            <Tree label="Files" items={files} bind:selected={file} bind:expanded={opened} />
+            <p>Selected: {file}</p>
+          </div>
+          <div>
+            <p class="hint">Orders placed before 2024 are archived and load more slowly.</p>
+            <Disclosure>They are kept for seven years as the tax code requires, then deleted.</Disclosure>
+          </div>
+        </div>
+      </section>
+
+      <section id="stepper" aria-labelledby="stepper-h">
+        <h2 id="stepper-h">Stepper</h2>
+        <Stepper label="Checkout" steps={['Recipient', 'Delivery', 'Payment']} current={step} navigable on:step={(i) => (step = i)} />
+        <div class="row"><Button on:click={() => (step = Math.min(2, step + 1))}>Next step</Button></div>
+      </section>
+
+      <section id="popover" aria-labelledby="popover-h">
+        <h2 id="popover-h">Popover</h2>
+        <Popover label="Filters" title="Show orders that are">
+          <Checkbox label="New" checked />
+          <Checkbox label="On the way" checked />
+          <Checkbox label="Delivered" />
+          <div class="row"><Button size="sm" variant="tertiary">Clear</Button><Button size="sm" variant="primary">Apply</Button></div>
+        </Popover>
+      </section>
+
+      <section id="banner" aria-labelledby="banner-h">
+        <h2 id="banner-h">Banner and callout</h2>
+        <Banner tone="warning" dismissible action={<Button size="sm" variant="tertiary">Change courier</Button>}>Azərpoçt is not collecting today. Orders placed now ship tomorrow.</Banner>
+        <Banner tone="info" action={<Link href="#changes">What changed</Link>}>Kassa 4.1 is available with a codemod for the new load() signature.</Banner>
+        <Banner tone="danger">Payments are down since 09:12. Orders are saved and will charge when the provider recovers.</Banner>
+        <Callout>Derived values are lazy. Nothing is computed until something reads it, so a derived value nobody reads costs nothing.</Callout>
+      </section>
+
+      <section id="dates" aria-labelledby="dates-h">
+        <h2 id="dates-h">Date and time</h2>
+        <div class="grid">
+          <div lang="az"><DatePicker label="Çatdırılma tarixi" locale="az" min="2026-10-05" bind:value={day} /></div>
+          <div>
+            <DateRangePicker label="Placed" locale="en" bind:start={from} bind:end={to} />
+            <p>From {from ?? 'any'} to {to ?? 'any'}</p>
+          </div>
+          <TimePicker label="Window starts" step={15} bind:value={time} />
+          <p>Delivered <RelativeTime date="2026-10-23T11:12" locale="en" now={Date.parse('2026-10-23T14:12')} />; day {day ?? 'none'}, at {time ?? 'no time'}</p>
+        </div>
+      </section>
+
+      <section id="palette" aria-labelledby="palette-h">
+        <h2 id="palette-h">Command palette</h2>
+        <div class="row"><Button on:click={() => (palette = true)}>Open the palette</Button><span class="hint">or press Ctrl+K</span></div>
+        <p>Ran: {ran || 'nothing'}</p>
+        <CommandPalette
+          bind:open={palette}
+          commands={[
+            { id: 'orders', label: 'Open orders', group: 'Recent', hint: 'G O', run: () => (ran = 'orders') },
+            { id: 'new', label: 'New order', group: 'Recent', hint: 'N', run: () => (ran = 'new') },
+            { id: 'numbering', label: 'Order numbering', group: 'Settings', keywords: 'invoice prefix', run: () => (ran = 'numbering') },
+            { id: 'team', label: 'Team', group: 'Settings', run: () => (ran = 'team') },
+          ]}
+        />
+      </section>
+
+      <section id="datagrid" aria-labelledby="datagrid-h">
+        <h2 id="datagrid-h">Data grid: 1,000 orders</h2>
+        <DataGrid
+          label="All orders"
+          columns={[
+            { key: 'id', label: 'Order', mono: true, width: 110 },
+            { key: 'name', label: 'Customer', sortable: true, width: 220 },
+            { key: 'status', label: 'Status', width: 140 },
+            { key: 'total', label: 'Total', align: 'end', mono: true, sortable: true, width: 120, cell: (o) => o.total.toFixed(2) + ' ₼' },
+          ]}
+          rows={many}
+          rowKey={(o) => o.id}
+          height={360}
+          selectable
+          bind:selected={rowsPicked}
+          on:activate={(k) => (activated = k)}
+        />
+        <p>Opened: {activated || 'none'}</p>
       </section>
 
       <section id="virtual-list-text" aria-labelledby="virtual-list-text-h">

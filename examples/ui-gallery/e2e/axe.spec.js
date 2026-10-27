@@ -34,6 +34,15 @@ for (const [state, id] of [
   ['Menu and context menu (closed)', '#menu'],
   ['Tabs: underline with a count, enclosed', '#tabs'],
   ['Table: selectable, sortable, actions; loading; empty', '#table'],
+  ['Badge, avatar, progress (determinate, indeterminate, circular), skeleton', '#status'],
+  ['Card (linked, selected), KPI, description list, timeline, empty state', '#cards'],
+  ['List with grips', '#list'],
+  ['Accordion (one open), tree (opened, selected), disclosure', '#disclosure'],
+  ['Stepper with a done, a current and a next step', '#stepper'],
+  ['Popover (closed)', '#popover'],
+  ['Banners: warning with an action, info with a link, danger; callout', '#banner'],
+  ['Date and time fields (az and en), relative time', '#dates'],
+  ['Data grid: 1,000 rows, selectable, sortable', '#datagrid'],
   ['VirtualList with 1,000 text rows', '#virtual-list-text'],
   ['VirtualList with fewer rows than fit', '#virtual-list-short'],
   ['VirtualList, empty', '#virtual-list-empty'],
@@ -98,9 +107,36 @@ const open = [
     await page.getByRole('button', { name: 'Show an error' }).click()
     await page.locator('.ui-toast').nth(1).waitFor()
   }],
+  ['the popover, open', async (page) => (await page.getByRole('button', { name: 'Filters', exact: true }).click(), page.getByRole('dialog', { name: 'Show orders that are' }).waitFor())],
+  ['the date picker (az), open', async (page) => (await page.getByRole('button', { name: 'Choose date' }).click(), page.getByRole('grid').first().waitFor())],
+  ['the range picker, open, the end previewed', async (page) => {
+    await page.getByRole('button', { name: /^Placed:/ }).click()
+    await page.getByRole('dialog', { name: 'Placed' }).locator('[data-date="2026-10-05"]').click()
+    await page.getByRole('dialog', { name: 'Placed' }).locator('[data-date="2026-10-12"]').hover()
+  }],
+  ['the time picker, open', async (page) => (await page.getByRole('button', { name: 'Choose time' }).click(), page.getByRole('listbox', { name: 'Hours' }).waitFor())],
+  ['the command palette, open and filtered', async (page) => {
+    await page.getByRole('button', { name: 'Open the palette' }).click()
+    await page.getByRole('combobox', { name: 'Search commands' }).fill('ord')
+  }],
+  ['the reorderable list, a row picked up', async (page) => {
+    await page.getByRole('button', { name: 'Reorder Pack' }).focus()
+    await page.keyboard.press('Space')
+    await page.keyboard.press('ArrowUp')
+  }],
+  ['the accordion, all open; the tree, all open', async (page) => {
+    await page.getByRole('button', { name: 'Can I change the address?' }).click()
+    await page.getByRole('button', { name: 'What if the item is damaged?' }).click()
+    await page.getByRole('treeitem', { name: 'routes' }).click()
+  }],
+  ['the data grid, rows selected, sorted, a cell active', async (page) => {
+    await page.locator('#datagrid').getByRole('checkbox', { name: 'Select 10481' }).check()
+    await page.locator('#datagrid').getByRole('columnheader', { name: 'Total' }).click()
+    await page.locator('#datagrid td').nth(2).focus()
+  }],
   ['the table, rows selected and sorted', async (page) => {
-    await page.getByRole('checkbox', { name: 'Select all rows' }).check()
-    await page.getByRole('button', { name: 'Total' }).click()
+    await page.locator('#table').getByRole('checkbox', { name: 'Select all rows' }).check()
+    await page.locator('#table').getByRole('button', { name: 'Total' }).click()
   }],
 ]
 for (const [state, act] of open)
@@ -116,3 +152,15 @@ for (const scheme of ['dark'])
     await expect(page.locator('h1')).toHaveText('qat/ui gallery')
     expect(await violations(page)).toEqual([])
   })
+
+// wave 2's popups in the dark scheme: the calendar's chosen, today and between days, the palette
+test('the dark scheme: the range picker and the palette, open', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await page.reload()
+  await page.getByRole('button', { name: /^Placed:/ }).click()
+  expect(await violations(page)).toEqual([])
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Open the palette' }).click()
+  await page.getByRole('combobox', { name: 'Search commands' }).fill('o')
+  expect(await violations(page)).toEqual([])
+})

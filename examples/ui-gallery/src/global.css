@@ -16,3 +16,5 @@ section { margin: 2.5rem 0; }
 .virtual-list-row button { font: inherit; color: var(--text); background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: var(--radius-control); }
 .virtual-list-row button[aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
 .virtual-list-row button:disabled { color: var(--text-2); background: var(--surface); }
+.framed { border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); }
+.mono { font-family: var(--font-mono); font-size: 14px; }

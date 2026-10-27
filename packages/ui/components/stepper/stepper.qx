@@ -1,5 +1,5 @@
 // <Stepper> (qat/ui, 9b B2 wave 2; design: "Stepper"). An ordered list of steps joined by lines: a
-// done step is an accent disc with a check (and "done" for a screen reader), the current one an
+// done step is an accent disc with a check (and "(done)" for a screen reader), the current one an
 // accent ring with its number and its label in 500 (aria-current="step"), the rest a hairline ring
 // in text-2. With `navigable`, the done steps are buttons that go back to them.
 //
@@ -17,13 +17,13 @@ export default function Stepper(props: { steps: string[]; current: number; label
           {if (i < props.current && props.navigable)}
             <button type="button" class="ui-step-go" on:click={() => emit('step', i)}>
               <span class="ui-step-mark"><svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"></path></svg></span>
-              <span class="ui-step-label">{s}<span class="ui-sr-only">, {props.doneLabel ?? 'done'}</span></span>
+              <span class="ui-step-label">{s}<span class="ui-sr-only"> ({props.doneLabel ?? 'done'})</span></span>
             </button>
           {else}
             <span class="ui-step-mark">
               {if (i < props.current)}<svg viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3 3 7-7"></path></svg>{else}{i + 1}{/if}
             </span>
-            <span class="ui-step-label">{s}{if (i < props.current)}<span class="ui-sr-only">, {props.doneLabel ?? 'done'}</span>{/if}</span>
+            <span class="ui-step-label">{s}{if (i < props.current)}<span class="ui-sr-only"> ({props.doneLabel ?? 'done'})</span>{/if}</span>
           {/if}
         </li>
       {/for}

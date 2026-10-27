@@ -41,7 +41,28 @@ export const firstDay = (locale: string) => {
   return ((l.getWeekInfo?.() ?? l.weekInfo)?.firstDay ?? 1) % 7
 }
 const cap = (s: string, locale: string) => s.charAt(0).toLocaleUpperCase(locale) + s.slice(1)
-const format = (s: string, locale: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, o).format(day(s))
+type Kind = 'n' | 'm' | 'ws' | 'wl' | 'f' | 'l' | 's'
+/** what each kind of date text is: numeric (23.10.2026), month (Oktyabr 2026), weekday short/long, full, long, short (23 okt) */
+const OPTS: Record<Kind, Intl.DateTimeFormatOptions> = { n: { day: '2-digit', month: '2-digit', year: 'numeric' }, m: { month: 'long', year: 'numeric' }, ws: { weekday: 'short' }, wl: { weekday: 'long' }, f: { dateStyle: 'full' }, l: { dateStyle: 'long' }, s: { day: 'numeric', month: 'short' } }
+const AZ_M = 'yanvar fevral mart aprel may iyun iyul avqust sentyabr oktyabr noyabr dekabr'.split(' ')
+const AZ_W = 'bazar,bazar ertəsi,çərşənbə axşamı,çərşənbə,cümə axşamı,cümə,şənbə'.split(',')
+const AZ_S = 'B.,B.E.,Ç.A.,Ç.,C.A.,C.,Ş.'.split(',')
+/**
+ * Intl without Azerbaijani: Chromium ships a reduced ICU, and for `az` it answers with the root
+ * locale ("2026 M10", "Fri", "2026-10-23"). Qat's own language then gets its names from here.
+ */
+export const bare = (locale: string) => /^az/.test(locale) && /^M\d/.test(new Intl.DateTimeFormat(locale, { month: 'long' }).format(0))
+/** `s` as the kind of date text `k`, in `locale` */
+export const format = (s: string, locale: string, k: Kind, az = bare(locale)) => {
+  if (!az) return new Intl.DateTimeFormat(locale, OPTS[k]).format(day(s))
+  const d = day(s)
+  const m = AZ_M[d.getMonth()]
+  const n = d.getDate()
+  const y = d.getFullYear()
+  return k === 'n' ? `${pad(n)}.${pad(d.getMonth() + 1)}.${y}` : k === 'm' ? `${m} ${y}` : k === 'ws' ? AZ_S[d.getDay()] : k === 'wl' ? AZ_W[d.getDay()] : k === 's' ? `${n} ${m.slice(0, 3)}` : `${n} ${m} ${y}${k === 'f' ? ', ' + AZ_W[d.getDay()] : ''}`
+}
+/** "today" in `locale`, as the relative-time word */
+const todayWord = (locale: string) => (bare(locale) ? 'bu gün' : new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(0, 'day'))
 /** the six weeks shown for the month of `s`, each seven ISO days from the locale's first weekday */
 export const weeks = (s: string, first: number) => {
   const d = day(s)
@@ -52,11 +73,12 @@ export const weeks = (s: string, first: number) => {
 }
 /** the date typed in the locale's numeric order (23.10.2026, 10/23/2026), or null */
 export const parse = (text: string, locale: string) => {
-  const order = new Intl.DateTimeFormat(locale).formatToParts(new Date(2026, 9, 23)).filter((p) => p.type !== 'literal').map((p) => p.type)
+  // (the order of day, month and year: where each stands in the locale's own 23.10.2026)
+  const sample = format('2026-10-23', locale, 'n')
   const n = text.trim().split(/\D+/).map(Number)
   if (n.length !== 3) return null
-  const at = (t: string) => n[order.indexOf(t as Intl.DateTimeFormatPartTypes)]
-  const s = `${at('year')}-${pad(at('month'))}-${pad(at('day'))}`
+  const at = (p: string) => n[['23', '10', '2026'].filter((q) => sample.indexOf(q) < sample.indexOf(p)).length]
+  const s = `${at('2026')}-${pad(at('10'))}-${pad(at('23'))}`
   return /^\d{4}-/.test(s) && iso(day(s)) === s ? s : null
 }
 
@@ -111,7 +133,7 @@ export function Calendar(props: { value?: string; start?: string; end?: string; 
         <button type="button" class="ui-cal-nav" aria-label="Previous month" on:click={() => (at = add(at, 0, -1))}>
           <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l-5 5 5 5"></path></svg>
         </button>
-        <span id={id} class="ui-cal-title" aria-live="polite">{cap(format(at, locale, { month: 'long', year: 'numeric' }), locale)}</span>
+        <span id={id} class="ui-cal-title" aria-live="polite">{cap(format(at, locale, 'm'), locale)}</span>
         <button type="button" class="ui-cal-nav" aria-label="Next month" on:click={() => (at = add(at, 0, 1))}>
           <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5l5 5-5 5"></path></svg>
         </button>
@@ -120,7 +142,7 @@ export function Calendar(props: { value?: string; start?: string; end?: string; 
         <thead>
           <tr>
             {for (const s of shown[0])}
-              <th scope="col" abbr={format(s, locale, { weekday: 'long' })}>{format(s, locale, { weekday: 'short' })}</th>
+              <th scope="col" abbr={format(s, locale, 'wl')}>{format(s, locale, 'ws')}</th>
             {/for}
           </tr>
         </thead>
@@ -134,7 +156,7 @@ export function Calendar(props: { value?: string; start?: string; end?: string; 
                     class="ui-cal-day"
                     data-date={s}
                     tabindex={s === at ? '0' : '-1'}
-                    aria-label={format(s, locale, { dateStyle: 'full' })}
+                    aria-label={format(s, locale, 'f')}
                     aria-current={s === today() ? 'date' : undefined}
                     aria-disabled={off(s) ? 'true' : undefined}
                     class:ui-other={s.slice(0, 7) !== at.slice(0, 7)}
@@ -193,18 +215,18 @@ export function DatePicker(props: FieldProps & { value?: string; min?: string; m
   const locale = `${lang(props.locale)}` // (a template literal: a string, not a signal)
   let value = state(props.value)
   watch(props.value, (v) => (value = v))
-  let text = state(props.value ? format(props.value, locale, { day: '2-digit', month: '2-digit', year: 'numeric' }) : '')
+  let text = state(props.value ? format(props.value, locale, 'n') : '')
   let bad = state(false)
   let open = state(false)
   let control
   let input
   const id = `${uid('date')}` // (a template literal: a string, not a signal)
   // (the format, as a hint: 23.10.2026 → dd.mm.yyyy)
-  const hint = `${format('2026-10-23', locale, { day: '2-digit', month: '2-digit', year: 'numeric' }).replace('23', 'dd').replace('10', 'mm').replace('2026', 'yyyy')}`
+  const hint = `${format('2026-10-23', locale, 'n').replace('23', 'dd').replace('10', 'mm').replace('2026', 'yyyy')}`
   const set = (s: string | undefined) => {
     value = s
     bad = false
-    text = s ? format(s, locale, { day: '2-digit', month: '2-digit', year: 'numeric' }) : ''
+    text = s ? format(s, locale, 'n') : ''
     emit('update:value', s)
   }
   const typed = (t: string) => {
@@ -239,8 +261,8 @@ export function DatePicker(props: FieldProps & { value?: string; min?: string; m
         <Popup anchor={control} label="Choose date" close={(back) => ((open = false), back && input.focus())}>
           <Calendar value={value} min={props.min} max={props.max} locale={locale} autofocus on:pick={(s) => (set(s), (open = false), input.focus())} />
           <div class="ui-cal-foot">
-            <span>{value ? format(value, locale, { dateStyle: 'long' }) : ''}</span>
-            <button type="button" class="ui-cal-today" on:click={() => (set(today()), (open = false), input.focus())}>{cap(new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(0, 'day'), locale)}</button>
+            <span>{value ? format(value, locale, 'l') : ''}</span>
+            <button type="button" class="ui-cal-today" on:click={() => (set(today()), (open = false), input.focus())}>{cap(todayWord(locale), locale)}</button>
           </div>
         </Popup>
       {/if}
@@ -255,7 +277,7 @@ export interface RangePreset {
 }
 
 /** a range in short dates: "Oct 1 – 23", "1–23 okt" */
-const span = (a: string, b: string, locale: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short' }).formatRange(day(a), day(b))
+const span = (a: string, b: string, locale: string) => (bare(locale) ? `${format(a, locale, 's')} – ${format(b, locale, 's')}` : new Intl.DateTimeFormat(locale, OPTS.s).formatRange(day(a), day(b)))
 
 /** the presets the design shows: today, the last seven days, this month */
 export const PRESETS: RangePreset[] = [
@@ -392,20 +414,22 @@ export function TimePicker(props: FieldProps & { value?: string; step?: number; 
   )
 }
 
+const AZ_U = { year: 'il', month: 'ay', week: 'həftə', day: 'gün', hour: 'saat', minute: 'dəqiqə', second: 'saniyə' }
 const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [['year', 31536e6], ['month', 2592e6], ['week', 6048e5], ['day', 864e5], ['hour', 36e5], ['minute', 6e4]]
 
 /** `date` from `now` in words: "3 hours ago", "in 2 days", "yesterday" */
 export const ago = (date: string, locale: string, now: number) => {
   const ms = new Date(date).getTime() - now
   const [unit, size] = UNITS.find(([, s]) => Math.abs(ms) >= s) ?? ['second', 1e3]
-  return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(Math.round(ms / size), unit)
+  const v = Math.round(ms / size)
+  return bare(locale) ? `${Math.abs(v)} ${AZ_U[unit as keyof typeof AZ_U]} ${v < 0 ? 'öncə' : 'sonra'}` : new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(v, unit)
 }
 
 /** when something happened, in words ("3 hours ago"), the full date and time in its title */
 export function RelativeTime(props: { date: string; locale?: string; now?: number }) {
   const locale = `${lang(props.locale)}` // (a template literal: a string, not a signal)
   return (
-    <time class="ui-relative" datetime={props.date} title={new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' }).format(new Date(props.date))}>
+    <time class="ui-relative" datetime={props.date} title={bare(locale) ? `${format(props.date.slice(0, 10), locale, 'l')}, ${props.date.slice(11, 16)}` : new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' }).format(new Date(props.date))}>
       {ago(props.date, locale, props.now ?? Date.now())}
     </time>
   )

@@ -3,7 +3,7 @@
 // split by a hairline. With `href` the title is a link that covers the whole card (one Tab stop; a
 // button in the footer stays its own). `selected` draws the accent border of a chosen card.
 //
-//   <Card title="Saffron tea, 50 g" description="Harvested in Bilgəh." media={<img alt="" src={tea} />} footer={<><span>7.90 ₼</span><Button>Add to order</Button></>} />
+//   <Card title="Saffron tea, 50 g" description="Harvested in Bilgəh." media={<img alt="" src={tea} />} footer={(<span>7.90 ₼</span> <Button>Add to order</Button>)} />
 import type { QatNode } from 'qat'
 import './card.css'
 

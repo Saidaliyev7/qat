@@ -80,7 +80,7 @@ for (const surface of ['qx', 'tsx']) {
       const got: number[] = []
       const t = await mount(Stepper, { label: 'Checkout', steps: ['Recipient', 'Delivery', 'Payment'], current: 1, navigable: true, 'on:step': (i: number) => got.push(i) })
       const steps = t.all('.ui-step')
-      expect([t.q('ol').getAttribute('aria-label'), steps.map((s) => s.textContent), steps.map((s) => s.getAttribute('aria-current')), t.all('.ui-step-line').length]).toEqual(['Checkout', ['Recipient, done', '2Delivery', '3Payment'], [null, 'step', null], 2])
+      expect([t.q('ol').getAttribute('aria-label'), steps.map((s) => s.textContent), steps.map((s) => s.getAttribute('aria-current')), t.all('.ui-step-line').length]).toEqual(['Checkout', ['Recipient (done)', '2Delivery', '3Payment'], [null, 'step', null], 2])
       ;(t.q('.ui-step-go') as HTMLButtonElement).click()
       expect(got).toEqual([0])
       const still = await mount(Stepper, { steps: ['A', 'B'], current: 1 })

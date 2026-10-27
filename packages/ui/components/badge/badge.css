@@ -16,7 +16,7 @@
 .ui-tone-warning { --tone: var(--warning); --tone-soft: var(--warning-soft); }
 .ui-tone-danger { --tone: var(--danger); --tone-soft: var(--danger-soft); }
 .ui-tone-info { --tone: var(--info); --tone-soft: var(--info-soft); }
-.ui-tone-neutral { --tone: var(--text-2); --tone-soft: var(--surface-3); }
+.ui-tone-neutral { --tone: var(--text-2); --tone-soft: var(--surface-2); } /* (surface-2, not the design's surface-3: text-2 on it is 4.8:1, on surface-3 4.4) */
 /* the dot: no fill, the text in the body colour */
 .ui-badge-dot { background: none; padding: 0; color: var(--text); font-weight: 400; }
 .ui-badge-dot::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--tone); flex: none; }
