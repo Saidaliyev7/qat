@@ -1,0 +1,30 @@
+/* <WeekView>'s theme (qat/ui, from the design). Yours to edit. */
+.ui-week { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-panel); overflow: hidden; font-size: 12px; color: var(--text); }
+.ui-week-head, .ui-week-allday { display: grid; border-bottom: 1px solid var(--line); }
+.ui-week-day { padding: 6px 8px; color: var(--text-2); font-size: 13px; }
+.ui-week-day.ui-today { color: var(--text); font-weight: 500; }
+.ui-week-allday { min-height: 30px; }
+.ui-week-allday > .ui-week-list { padding: 3px 4px; border-left: 1px solid var(--line); }
+.ui-week-hour { padding: 4px 8px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.ui-week-list { list-style: none; margin: 0; padding: 0; }
+.ui-week-scroll { overflow: auto; }
+.ui-week-grid { position: relative; display: grid; }
+.ui-week-hours { position: relative; }
+.ui-week-hours .ui-week-hour { position: absolute; left: 0; transform: translateY(-50%); padding: 0 8px; }
+.ui-week-hours .ui-week-hour:first-child { transform: none; }
+.ui-week-col { position: relative; border-left: 1px solid var(--line); background-image: linear-gradient(var(--line) 1px, transparent 1px); background-size: 100% 48px; touch-action: none; cursor: crosshair; }
+/* an event: the tone's 2 px rule, its soft fill */
+.ui-week-event { font: inherit; font-size: 12px; display: block; width: 100%; text-align: left; border: 0; border-left: 2px solid var(--tone); padding: 2px 6px; background: var(--tone-soft); color: var(--text); cursor: pointer; overflow: hidden; border-radius: 0 var(--radius-control) var(--radius-control) 0; }
+.ui-week-event:focus-visible { outline: none; box-shadow: var(--ring); z-index: 2; }
+.ui-week-timed { position: absolute; left: 4px; width: calc(100% - 8px); display: flex; flex-direction: column; }
+.ui-week-time { color: var(--text-2); font-variant-numeric: tabular-nums; }
+.ui-week .ui-tone-accent { --tone: var(--accent); --tone-soft: var(--accent-soft); }
+.ui-week .ui-tone-neutral { --tone: var(--text-2); --tone-soft: var(--surface-2); }
+.ui-week .ui-tone-success { --tone: var(--success); --tone-soft: var(--success-soft); }
+.ui-week .ui-tone-warning { --tone: var(--warning); --tone-soft: var(--warning-soft); }
+.ui-week .ui-tone-danger { --tone: var(--danger); --tone-soft: var(--danger-soft); }
+.ui-week-draft { position: absolute; left: 4px; right: 4px; border: 1px dashed var(--accent); border-radius: var(--radius-control); padding: 2px 6px; color: var(--accent); pointer-events: none; }
+.ui-week-new { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ui-week-new:focus-visible { width: auto; height: auto; clip: auto; left: 4px; right: 4px; top: 4px; z-index: 3; font: inherit; padding: 4px 6px; border: 1px dashed var(--accent); border-radius: var(--radius-control); background: var(--surface); color: var(--accent); outline: none; box-shadow: var(--ring); }
+.ui-week-now { position: absolute; left: 48px; right: 0; height: 1px; background: var(--danger); pointer-events: none; z-index: 1; }
+.ui-week-now::before { content: ''; position: absolute; left: -4px; top: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); }

@@ -1,0 +1,140 @@
+// <LoadState>, <ErrorFallback>, <IslandMarker>, <Inspector> (qat/ui, 9b B2 wave 3; design: "What
+// the framework does"). What Qat itself shows: a `load()` as one component (pending as skeleton
+// lines, the error with Retry, the data — and while it reloads, the data under a 70 % surface with
+// "Refreshing"); the fallback of a {try}…{catch} block (a danger rule, the rest of the page goes
+// on, where it failed in a dev build, Try again); the dev-only island marker (a dashed outline,
+// its name and bytes); the signal inspector's chrome, in the product's tokens.
+//
+//   <LoadState of={user} name="user">{(u) => <p>{u.name}</p>}</LoadState>
+//   {try}<Checkout />{catch (err)}<ErrorFallback error={err} retry={() => location.reload()} />{/try}
+import type { QatNode } from 'qat'
+import { step } from '../_core/core.ts'
+import '../_core/core.css'
+import './framework.css'
+
+/** what LoadState reads of a `load()` */
+export interface Loadable<T> {
+  loading(): boolean
+  data(): T | undefined
+  error(): unknown
+  reload(): void
+}
+
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e ?? ''))
+
+export function LoadState<T>(props: { of: Loadable<T>; name?: string; label?: string; errorTitle?: QatNode; retryLabel?: string; children: (data: T) => QatNode }) {
+  return (
+    <div class="ui-load" aria-busy={props.of.loading() ? 'true' : undefined}>
+      {if (props.of.error() !== undefined && props.of.data() === undefined)}
+        <div class="ui-load-error" role="alert">
+          {if (props.name)}<code class="ui-load-name ui-load-failed">{props.name}.error</code>{/if}
+          <span class="ui-load-title">{props.errorTitle ?? "Couldn't load this"}</span>
+          <span class="ui-load-message">{message(props.of.error())}</span>
+          <button type="button" class="ui-load-retry" on:click={() => props.of.reload()}>{props.retryLabel ?? 'Retry'}</button>
+        </div>
+      {else if (props.of.data() === undefined)}
+        <div class="ui-load-pending" role="status" aria-label={props.label ?? 'Loading'}>
+          {if (props.name)}<code class="ui-load-name" aria-hidden="true">{props.name}.pending</code>{/if}
+          <span class="ui-load-line" aria-hidden="true"></span>
+          <span class="ui-load-line ui-load-long" aria-hidden="true"></span>
+        </div>
+      {else}
+        {props.children(props.of.data() as T)}
+        {if (props.of.loading())}<div class="ui-load-over" role="status"><span class="ui-spinner" aria-hidden="true"></span>Refreshing</div>{/if}
+      {/if}
+    </div>
+  )
+}
+
+export function ErrorFallback(props: { error?: unknown; title?: QatNode; children?: QatNode; where?: string; retry?: () => void; retryLabel?: string }) {
+  return (
+    <div class="ui-fallback" role="alert">
+      <span class="ui-fallback-title">{props.title ?? 'This part of the page failed'}</span>
+      <span class="ui-fallback-body">{props.children ?? 'The rest keeps working.'}</span>
+      {if (props.where || props.error)}<code class="ui-fallback-code">{props.where ? `${props.where} — ` : ''}{message(props.error)}</code>{/if}
+      {if (props.retry)}<button type="button" class="ui-load-retry" on:click={() => props.retry?.()}>{props.retryLabel ?? 'Try again'}</button>{/if}
+    </div>
+  )
+}
+
+/** a bytes count as the marker shows it: 612 B, 1.4 kB */
+const size = (n: number) => (n < 1000 ? `${n} B` : `${(n / 1000).toFixed(1)} kB`)
+
+export function IslandMarker(props: { name: string; bytes?: number; children?: QatNode }) {
+  return (
+    <div class="ui-island">
+      <span class="ui-island-label">island {props.name}{props.bytes === undefined ? '' : `, ${size(props.bytes)}`}</span>
+      {props.children}
+    </div>
+  )
+}
+
+export interface InspectorNode {
+  id: string
+  name: string
+  kind: 'component' | 'state' | 'derived' | 'effect' | 'load'
+  /** for a component, its file; for a signal, what it reads or writes */
+  detail?: string
+  value?: string
+  depth?: number
+}
+
+/** the devtools panel's chrome: tabs, a count, the graph as rows (WAI-APG tabs and a list to choose from) */
+export function Inspector(props: { tabs: string[]; tab?: string; summary?: string; nodes: InspectorNode[]; selected?: string; label?: string }) {
+  let emit = emits<{ 'update:tab': string; 'update:selected': string }>()
+  let tab = state(props.tab ?? props.tabs[0])
+  watch(props.tab, (v) => (tab = v ?? tab))
+  let chosen = state(props.selected)
+  watch(props.selected, (v) => (chosen = v))
+  const pickTab = (t: string, el?: Element) => ((tab = t), emit('update:tab', t), (el?.parentElement?.querySelector(`[data-tab="${t}"]`) as HTMLElement | null)?.focus())
+  const pick = (id: string) => ((chosen = id), emit('update:selected', id))
+  const tabKey = (e: KeyboardEvent) => {
+    const i = props.tabs.indexOf(tab)
+    const next = step(e.key, i, props.tabs.length, () => false, 'x')
+    if (next !== null) e.preventDefault(), pickTab(props.tabs[next], e.target as Element)
+  }
+  const rowKey = (e: KeyboardEvent, el: Element) => {
+    const i = props.nodes.findIndex((n) => n.id === chosen)
+    const next = step(e.key, i, props.nodes.length, () => false)
+    if (next === null) return
+    e.preventDefault()
+    pick(props.nodes[next].id)
+    ;(el.children[next] as HTMLElement | undefined)?.focus()
+  }
+  return (
+    <div class="ui-inspector">
+      <div class="ui-inspector-bar">
+        <div role="tablist" aria-label={props.label ?? 'Inspector'} class="ui-inspector-tabs" on:keydown={tabKey}>
+          {for (const t of props.tabs)}
+            <button type="button" role="tab" data-tab={t} class="ui-inspector-tab" aria-selected={t === tab ? 'true' : 'false'} tabindex={t === tab ? '0' : '-1'} on:click={() => pickTab(t)}>{t}</button>
+          {/for}
+        </div>
+        {if (props.summary)}<span class="ui-inspector-summary">{props.summary}</span>{/if}
+      </div>
+      <ul role="listbox" aria-label={tab} class="ui-inspector-rows" on:keydown={(e, el) => rowKey(e, el)}>
+        {for (const n of props.nodes)}
+          <li
+            key={n.id}
+            role="option"
+            class={`ui-inspector-row ui-kind-${n.kind}`}
+            style:padding-left={12 + (n.depth ?? 0) * 20 + 'px'}
+            aria-selected={chosen === n.id ? 'true' : 'false'}
+            tabindex={chosen === n.id || (!chosen && n === props.nodes[0]) ? '0' : '-1'}
+            on:click={() => pick(n.id)}
+          >
+            {if (n.kind === 'component')}
+              <svg class="ui-inspector-chevron" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l6 6 6-6"></path></svg>
+              <span class="ui-inspector-component">{n.name}</span>
+              {if (n.detail)}<span class="ui-inspector-file">{n.detail}</span>{/if}
+            {else}
+              <span class="ui-inspector-name">{n.name}</span>
+              <span class="ui-inspector-detail">{n.kind}{n.detail ? `, ${n.detail}` : ''}</span>
+              <span class="ui-inspector-value">{n.value}</span>
+              <span class="ui-inspector-id">#{n.id}</span>
+            {/if}
+          </li>
+        {/for}
+      </ul>
+    </div>
+  )
+}

@@ -126,3 +126,10 @@
 .ui-time-cell:focus-visible { outline: none; box-shadow: var(--ring); }
 
 .ui-relative { border-bottom: 1px dotted var(--line-strong); }
+
+/* the header's month and year: <Select>s that read as plain 15/500 text, their labels for screen readers */
+.ui-cal-title { display: flex; gap: 2px; }
+.ui-cal-title .ui-field { gap: 0; }
+.ui-cal-title .ui-field-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ui-cal-title .ui-select-trigger { height: 28px; width: auto; padding: 0 6px 0 8px; gap: 4px; border: 0; background: transparent; font-weight: 500; }
+.ui-cal-title .ui-select-trigger:hover { background: var(--surface-2); }

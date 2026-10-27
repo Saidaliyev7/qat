@@ -11,6 +11,8 @@ const key = (el: Element, k: string, o: KeyboardEventInit = {}) => el.dispatchEv
 const change = (i: HTMLInputElement, v: string) => ((i.value = v), i.dispatchEvent(new Event('change', { bubbles: true })))
 /** Intl's thin and no-break spaces as plain ones */
 const sp = (s: string | null | undefined) => s?.replace(/\s/g, ' ')
+/** the grid's name: the month shown, as a screen reader hears it */
+const title = (t: { q: (s: string) => HTMLElement }) => document.getElementById(t.q('[role=grid]').getAttribute('aria-labelledby')!)?.textContent
 const focusedDate = () => (document.activeElement as HTMLElement)?.dataset.date
 
 for (const surface of ['qx', 'tsx']) {
@@ -29,12 +31,27 @@ for (const surface of ['qx', 'tsx']) {
       const got: string[] = []
       const t = await mount(Calendar, { value: '2026-10-23', locale: 'az', 'on:update:value': (v: string) => got.push(v) })
       const days = t.all('.ui-cal-day')
-      expect([t.q('.ui-cal-title').textContent, t.all('th').map((h) => h.textContent).join(' '), days.length, t.q('[role=grid]').getAttribute('aria-labelledby') === t.q('.ui-cal-title').id]).toEqual(['Oktyabr 2026', 'B.E. Ç.A. Ç. C.A. C. Ş. B.', 42, true])
+      expect([title(t), t.all('th').map((h) => h.textContent).join(' '), days.length]).toEqual(['Oktyabr 2026', 'B.E. Ç.A. Ç. C.A. C. Ş. B.', 42])
       const chosen = t.q('.ui-chosen')
       expect([chosen.dataset.date, chosen.getAttribute('aria-label'), chosen.getAttribute('tabindex'), chosen.parentElement!.getAttribute('aria-selected'), t.all('[tabindex="0"]').length]).toEqual(['2026-10-23', '23 oktyabr 2026, cümə', '0', 'true', 1])
       expect(t.q('[aria-current=date]')?.dataset.date ?? iso(new Date())).toBe(iso(new Date()))
       ;(t.q('[data-date="2026-10-02"]') as HTMLButtonElement).click()
       expect([got, t.q('.ui-chosen').dataset.date]).toEqual([['2026-10-02'], '2026-10-02'])
+    })
+    it('Calendar header: the month and the year are selects (for touch); choosing one moves the month shown, keeping the day where it can', async () => {
+      const { Calendar } = await load(`date/date.${surface}`)
+      const t = await mount(Calendar, { value: '2026-01-31', locale: 'en-GB', min: '2020-01-01', max: '2030-12-31' })
+      const [month, year] = t.all('.ui-cal-title [role=combobox]') as HTMLButtonElement[]
+      expect([month.textContent, year.textContent, document.getElementById(month.id)?.closest('.ui-field')?.querySelector('label')?.textContent]).toEqual(['January', '2026', 'Month'])
+      month.click()
+      expect(t.all('[role=option]').length).toBe(12)
+      ;(t.all('[role=option]')[1] as HTMLElement).click()
+      expect([title(t), t.q('[tabindex="0"]').dataset.date, t.q('.ui-chosen').dataset.date]).toEqual(['February 2026', '2026-02-28', '2026-01-31']) // (31 Jan → the 28th of February; the choice stays)
+      year.click()
+      const opts = t.all('[role=option]')
+      expect([opts.length, opts[0].textContent, opts.at(-1)!.textContent]).toEqual([11, '2020', '2030'])
+      ;(opts.find((o) => o.textContent === '2028') as HTMLElement).click()
+      expect([title(t), (t.all('.ui-cal-title [role=combobox]')[1] as HTMLElement).textContent]).toEqual(['February 2028', '2028'])
     })
     it('Calendar keys: arrows a day or a week, PageDown a month (into the next month), Shift+PageUp a year, Home/End the week, Enter chooses', async () => {
       const { Calendar } = await load(`date/date.${surface}`)
@@ -46,7 +63,7 @@ for (const surface of ['qx', 'tsx']) {
       key(grid, 'ArrowDown')
       expect(focusedDate()).toBe('2026-10-31')
       key(grid, 'PageDown')
-      expect([focusedDate(), t.q('.ui-cal-title').textContent]).toEqual(['2026-11-30', 'November 2026'])
+      expect([focusedDate(), title(t)]).toEqual(['2026-11-30', 'November 2026'])
       key(grid, 'Home')
       expect(focusedDate()).toBe('2026-11-30') // (a Monday: the week starts on it)
       key(grid, 'End')
@@ -151,7 +168,7 @@ for (const surface of ['qx', 'tsx']) {
         const t = await mount(DatePicker, { label: () => 'Tarix', locale: 'az', value: '2026-10-23' })
         expect((t.q('input') as HTMLInputElement).value).toBe('23.10.2026')
         ;(t.q('.ui-date-toggle') as HTMLButtonElement).click()
-        expect([t.q('.ui-cal-title').textContent, t.all('th').map((h) => h.textContent).join(' '), t.q('.ui-chosen').getAttribute('aria-label'), t.q('.ui-cal-foot span').textContent, t.q('.ui-cal-today').textContent]).toEqual(['Oktyabr 2026', 'B.E. Ç.A. Ç. C.A. C. Ş. B.', '23 oktyabr 2026, cümə', '23 oktyabr 2026', 'Bu gün'])
+        expect([title(t), t.all('th').map((h) => h.textContent).join(' '), t.q('.ui-chosen').getAttribute('aria-label'), t.q('.ui-cal-foot span').textContent, t.q('.ui-cal-today').textContent]).toEqual(['Oktyabr 2026', 'B.E. Ç.A. Ç. C.A. C. Ş. B.', '23 oktyabr 2026, cümə', '23 oktyabr 2026', 'Bu gün'])
         const r = await mount(RelativeTime, { date: '2026-10-23T11:12', locale: 'az', now: new Date('2026-10-23T14:12').getTime() })
         expect([r.q('time').textContent?.trim(), r.q('time').title]).toEqual(['3 saat öncə', '23 oktyabr 2026, 11:12'])
       } finally {

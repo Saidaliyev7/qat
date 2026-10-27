@@ -13,8 +13,12 @@
 import type { QatNode } from 'qat'
 import { float, trapTab, uid } from '../_core/core.ts'
 import { Field } from '../input/input.qx'
+import { Select } from '../select/select.qx'
 import '../_core/core.css'
 import '../input/input.css'
+import '../menu/menu.css'
+import '../listbox/listbox.css'
+import '../select/select.css'
 import './date.css'
 
 // ---------------------------------------------------------------- dates as ISO strings
@@ -41,9 +45,9 @@ export const firstDay = (locale: string) => {
   return ((l.getWeekInfo?.() ?? l.weekInfo)?.firstDay ?? 1) % 7
 }
 const cap = (s: string, locale: string) => s.charAt(0).toLocaleUpperCase(locale) + s.slice(1)
-type Kind = 'n' | 'm' | 'ws' | 'wl' | 'f' | 'l' | 's'
-/** what each kind of date text is: numeric (23.10.2026), month (Oktyabr 2026), weekday short/long, full, long, short (23 okt) */
-const OPTS: Record<Kind, Intl.DateTimeFormatOptions> = { n: { day: '2-digit', month: '2-digit', year: 'numeric' }, m: { month: 'long', year: 'numeric' }, ws: { weekday: 'short' }, wl: { weekday: 'long' }, f: { dateStyle: 'full' }, l: { dateStyle: 'long' }, s: { day: 'numeric', month: 'short' } }
+type Kind = 'n' | 'm' | 'mo' | 'ws' | 'wl' | 'f' | 'l' | 's'
+/** what each kind of date text is: numeric (23.10.2026), month (oktyabr 2026), month alone, weekday short/long, full, long, short (23 okt) */
+const OPTS: Record<Kind, Intl.DateTimeFormatOptions> = { n: { day: '2-digit', month: '2-digit', year: 'numeric' }, m: { month: 'long', year: 'numeric' }, mo: { month: 'long' }, ws: { weekday: 'short' }, wl: { weekday: 'long' }, f: { dateStyle: 'full' }, l: { dateStyle: 'long' }, s: { day: 'numeric', month: 'short' } }
 /**
  * What Intl lacks for `locale`. Chromium ships a reduced ICU: for some languages, az among them, it
  * resolves the locale but answers with the root locale's data ("2026 M10", "Fri", "2026-10-23").
@@ -74,6 +78,13 @@ export const parse = (text: string, locale: string) => {
 }
 
 // ---------------------------------------------------------------- the month grid
+
+/** the header's choices: the months of `s`'s year, the years around it (or between min and max) */
+const months = (s: string, locale: string) => Array.from({ length: 12 }, (_, m) => ({ value: String(m), label: cap(format(`${s.slice(0, 4)}-${pad(m + 1)}-01`, locale, 'mo'), locale) }))
+const years = (s: string, min?: string, max?: string) => {
+  const a = min ? +min.slice(0, 4) : +s.slice(0, 4) - 10
+  return Array.from({ length: (max ? +max.slice(0, 4) : +s.slice(0, 4) + 10) - a + 1 }, (_, i) => ({ value: String(a + i), label: String(a + i) }))
+}
 
 /** a month to choose a day — or, with `range`, two — from; `bind:value`, or `bind:start` and `bind:end` */
 export function Calendar(props: { value?: string; start?: string; end?: string; range?: boolean; min?: string; max?: string; locale?: string; autofocus?: boolean }) {
@@ -124,7 +135,12 @@ export function Calendar(props: { value?: string; start?: string; end?: string; 
         <button type="button" class="ui-cal-nav" aria-label="Previous month" on:click={() => (at = add(at, 0, -1))}>
           <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l-5 5 5 5"></path></svg>
         </button>
-        <span id={id} class="ui-cal-title" aria-live="polite">{cap(format(at, locale, 'm'), locale)}</span>
+        {/* (the month and the year to choose, for a pointer and touch; the grid is named by the hidden title) */}
+        <span class="ui-cal-title">
+          <Select label="Month" size="sm" value={String(+at.slice(5, 7) - 1)} options={months(at, locale)} {...{ 'on:update:value': (m: string) => (at = add(at, 0, +m - +at.slice(5, 7) + 1)) }} />
+          <Select label="Year" size="sm" value={at.slice(0, 4)} options={years(at, props.min, props.max)} {...{ 'on:update:value': (y: string) => (at = add(at, 0, (+y - +at.slice(0, 4)) * 12)) }} />
+          <span id={id} class="ui-sr-only" aria-live="polite">{cap(format(at, locale, 'm'), locale)}</span>
+        </span>
         <button type="button" class="ui-cal-nav" aria-label="Next month" on:click={() => (at = add(at, 0, 1))}>
           <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5l5 5-5 5"></path></svg>
         </button>
@@ -182,7 +198,7 @@ function Popup(props: { anchor: Element; label: string; close: (back: boolean) =
       role="dialog"
       aria-label={props.label}
       class="ui-date-popup"
-      on:outside={(e) => !props.anchor.contains(e.target as Node) && props.close(false)}
+      on:outside={(e) => !props.anchor.contains(e.target as Node) && !(e.target as Element).closest('[role=listbox]') && props.close(false)}
       on:escape|stop={() => props.close(true)}
       on:keydown={(e, me) => trapTab(e, me)}
     >

@@ -1,0 +1,47 @@
+/* <LoadState>, <ErrorFallback>, <IslandMarker> and <Inspector>'s theme (qat/ui, from the design). Yours to edit. */
+.ui-load { position: relative; }
+.ui-load-pending, .ui-load-error { border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.ui-load-name { font-family: var(--font-mono); font-size: 12px; color: var(--warning); }
+.ui-load-failed { color: var(--danger); }
+.ui-load-line { display: block; height: 12px; width: 60%; border-radius: var(--radius-control); background: var(--surface-2); animation: ui-shimmer 1.6s ease-in-out infinite; }
+.ui-load-long { width: 90%; }
+.ui-load-title, .ui-fallback-title { font-weight: 500; }
+.ui-load-message, .ui-fallback-body { font-size: 13px; color: var(--text-2); }
+.ui-load-retry { font: inherit; font-size: 14px; font-weight: 500; height: 32px; padding: 0 12px; align-self: flex-start; border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: transparent; color: var(--text); cursor: pointer; }
+.ui-load-retry:hover { background: var(--surface-2); }
+.ui-load-retry:focus-visible { outline: none; box-shadow: var(--ring); }
+/* a reload: the data stays, a 70 % surface over the region, never the whole page */
+.ui-load-over { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px; border-radius: var(--radius-panel); background: color-mix(in srgb, var(--surface) 70%, transparent); font-size: 14px; color: var(--text-2); }
+.ui-load-over .ui-spinner { width: 24px; height: 24px; color: var(--accent); }
+@keyframes ui-shimmer { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .ui-load-line { animation: none; } }
+
+.ui-fallback { border: 1px solid var(--line); border-left: 2px solid var(--danger); border-radius: 0 var(--radius-panel) var(--radius-panel) 0; background: var(--surface); padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.ui-fallback-code { font-family: var(--font-mono); font-size: 13px; color: var(--text-2); overflow-wrap: anywhere; }
+
+.ui-island { position: relative; border: 1px dashed var(--accent); border-radius: var(--radius-control); padding: 20px 16px 16px; }
+.ui-island-label { position: absolute; top: -1px; left: -1px; font-family: var(--font-mono); font-size: 12px; color: var(--on-accent); background: var(--accent); padding: 1px 6px; border-radius: var(--radius-control) 0 var(--radius-control) 0; }
+
+.ui-inspector { border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); overflow: hidden; font-size: 14px; }
+.ui-inspector-bar { display: flex; align-items: center; gap: 2px; padding: 4px 8px 0; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+.ui-inspector-tabs { display: flex; gap: 2px; }
+.ui-inspector-tab { font: inherit; font-size: 13px; font-weight: 500; height: 32px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: transparent; color: var(--text-2); cursor: pointer; }
+.ui-inspector-tab[aria-selected='true'] { border-bottom-color: var(--accent); color: var(--text); }
+.ui-inspector-tab:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+.ui-inspector-summary { margin-left: auto; align-self: center; font-size: 12px; color: var(--text-2); padding-right: 4px; }
+.ui-inspector-rows { list-style: none; margin: 0; padding: 0; }
+.ui-inspector-row { height: 28px; display: flex; align-items: center; gap: 8px; padding-right: 12px; border-bottom: 1px solid var(--line); cursor: pointer; white-space: nowrap; }
+.ui-inspector-row:last-child { border-bottom: 0; }
+.ui-inspector-row[aria-selected='true'] { background: var(--accent-soft); }
+.ui-inspector-row:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--accent); }
+.ui-inspector-chevron { width: 12px; height: 12px; color: var(--text-2); flex: none; }
+.ui-inspector-component { font-weight: 500; }
+.ui-inspector-file, .ui-inspector-detail { font-size: 12px; color: var(--text-2); font-family: var(--font-mono); overflow: hidden; text-overflow: ellipsis; }
+.ui-inspector-detail { font-family: inherit; }
+.ui-inspector-name { font-family: var(--font-mono); }
+.ui-kind-state .ui-inspector-name { color: var(--code-state); }
+.ui-kind-derived .ui-inspector-name { color: var(--code-derived); }
+.ui-kind-effect .ui-inspector-name { color: var(--code-effect); }
+.ui-kind-load .ui-inspector-name { color: var(--code-load); }
+.ui-inspector-value { margin-left: auto; font-family: var(--font-mono); font-size: 13px; }
+.ui-inspector-id { font-family: var(--font-mono); font-size: 11px; padding: 1px 6px; border-radius: var(--radius-pill); background: var(--surface-2); color: var(--text-2); }

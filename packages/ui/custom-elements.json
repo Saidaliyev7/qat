@@ -2489,6 +2489,366 @@
     },
     {
       "kind": "javascript-module",
+      "path": "components/framework/framework.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "LoadState",
+          "tagName": "ui-load-state",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "name",
+              "fieldName": "name",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "retry-label",
+              "fieldName": "retryLabel",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "of",
+              "type": {
+                "text": "Loadable<T>"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "name",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "errorTitle",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "retryLabel",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "events": [],
+          "slots": [
+            {
+              "name": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "ErrorFallback",
+          "tagName": "ui-error-fallback",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "where",
+              "fieldName": "where",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "retry-label",
+              "fieldName": "retryLabel",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "error",
+              "type": {
+                "text": "unknown"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "title",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "where",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "retry",
+              "type": {
+                "text": "() => void"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "retryLabel",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "events": [],
+          "slots": [
+            {
+              "name": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "IslandMarker",
+          "tagName": "ui-island-marker",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "name",
+              "fieldName": "name",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "bytes",
+              "fieldName": "bytes",
+              "type": {
+                "text": "number"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "name",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "bytes",
+              "type": {
+                "text": "number"
+              }
+            }
+          ],
+          "events": [],
+          "slots": [
+            {
+              "name": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "Inspector",
+          "tagName": "ui-inspector",
+          "customElement": true,
+          "description": "the devtools panel's chrome: tabs, a count, the graph as rows (WAI-APG tabs and a list to choose from)",
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "tab",
+              "fieldName": "tab",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "summary",
+              "fieldName": "summary",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "selected",
+              "fieldName": "selected",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "tabs",
+              "type": {
+                "text": "string[]"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "tab",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "summary",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "nodes",
+              "type": {
+                "text": "InspectorNode[]"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "selected",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "update:tab",
+              "type": {
+                "text": "CustomEvent<string>"
+              }
+            },
+            {
+              "name": "update:selected",
+              "type": {
+                "text": "CustomEvent<string>"
+              }
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "LoadState",
+          "declaration": {
+            "name": "LoadState",
+            "module": "components/framework/framework.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-load-state",
+          "declaration": {
+            "name": "LoadState",
+            "module": "components/framework/framework.qx"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "ErrorFallback",
+          "declaration": {
+            "name": "ErrorFallback",
+            "module": "components/framework/framework.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-error-fallback",
+          "declaration": {
+            "name": "ErrorFallback",
+            "module": "components/framework/framework.qx"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "IslandMarker",
+          "declaration": {
+            "name": "IslandMarker",
+            "module": "components/framework/framework.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-island-marker",
+          "declaration": {
+            "name": "IslandMarker",
+            "module": "components/framework/framework.qx"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "Inspector",
+          "declaration": {
+            "name": "Inspector",
+            "module": "components/framework/framework.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-inspector",
+          "declaration": {
+            "name": "Inspector",
+            "module": "components/framework/framework.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "components/grid/grid.qx",
       "declarations": [
         {
@@ -5499,6 +5859,184 @@
     },
     {
       "kind": "javascript-module",
+      "path": "components/shell/shell.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "TopBar",
+          "tagName": "ui-top-bar",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "brand-href",
+              "fieldName": "brandHref",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "brand",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "brandHref",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "nav",
+              "type": {
+                "text": "NavItem[]"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "events": [],
+          "slots": [
+            {
+              "name": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "Sidebar",
+          "tagName": "ui-sidebar",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "collapsed",
+              "fieldName": "collapsed",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "collapsible",
+              "fieldName": "collapsible",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "groups",
+              "type": {
+                "text": "{ label?: string; items: NavItem[] }[]"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "collapsed",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "collapsible",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "footer",
+              "type": {
+                "text": "QatNode"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "update:collapsed",
+              "type": {
+                "text": "CustomEvent<boolean>"
+              }
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "TopBar",
+          "declaration": {
+            "name": "TopBar",
+            "module": "components/shell/shell.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-top-bar",
+          "declaration": {
+            "name": "TopBar",
+            "module": "components/shell/shell.qx"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "Sidebar",
+          "declaration": {
+            "name": "Sidebar",
+            "module": "components/shell/shell.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-sidebar",
+          "declaration": {
+            "name": "Sidebar",
+            "module": "components/shell/shell.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "components/skeleton/skeleton.qx",
       "declarations": [
         {
@@ -6652,6 +7190,296 @@
           "declaration": {
             "name": "Tooltip",
             "module": "components/tooltip/tooltip.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "components/upload/upload.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "FileUpload",
+          "tagName": "ui-file-upload",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "accept",
+              "fieldName": "accept",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "max-size",
+              "fieldName": "maxSize",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "multiple",
+              "fieldName": "multiple",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "disabled",
+              "fieldName": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "accept",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "maxSize",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "multiple",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "hint",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "items",
+              "type": {
+                "text": "UploadItem[]"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "add",
+              "type": {
+                "text": "CustomEvent<File[]>"
+              }
+            },
+            {
+              "name": "remove",
+              "type": {
+                "text": "CustomEvent<string>"
+              }
+            },
+            {
+              "name": "retry",
+              "type": {
+                "text": "CustomEvent<string>"
+              }
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "default",
+          "declaration": {
+            "name": "FileUpload",
+            "module": "components/upload/upload.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-file-upload",
+          "declaration": {
+            "name": "FileUpload",
+            "module": "components/upload/upload.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "components/week/week.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "WeekView",
+          "tagName": "ui-week-view",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "start",
+              "fieldName": "start",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "days",
+              "fieldName": "days",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "now",
+              "fieldName": "now",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "locale",
+              "fieldName": "locale",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "height",
+              "fieldName": "height",
+              "type": {
+                "text": "number"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "start",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "days",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "hours",
+              "type": {
+                "text": "[number, number]"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "events",
+              "type": {
+                "text": "WeekEvent[]"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "now",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "locale",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "height",
+              "type": {
+                "text": "number"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "open",
+              "type": {
+                "text": "CustomEvent<string>"
+              }
+            },
+            {
+              "name": "create",
+              "type": {
+                "text": "CustomEvent<{ start: string; end: string }>"
+              }
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "default",
+          "declaration": {
+            "name": "WeekView",
+            "module": "components/week/week.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-week-view",
+          "declaration": {
+            "name": "WeekView",
+            "module": "components/week/week.qx"
           }
         }
       ]

@@ -11,12 +11,12 @@ const pad = (/** @type {number} */ n) => String(n).padStart(2, '0')
 
 /** @type {import('./intl').IntlNames} */
 const az = {
-  // n 23.10.2026, m oktyabr 2026, ws B.E., wl bazar ertəsi, s 23 okt, l 23 oktyabr 2026, f … , cümə
+  // n 23.10.2026, m oktyabr 2026, mo oktyabr, ws B.E., wl bazar ertəsi, s 23 okt, l 23 oktyabr 2026, f … , cümə
   date: (d, k) => {
     const m = M[d.getMonth()]
     const n = d.getDate()
     const y = d.getFullYear()
-    return k === 'n' ? `${pad(n)}.${pad(d.getMonth() + 1)}.${y}` : k === 'm' ? `${m} ${y}` : k === 'ws' ? S[d.getDay()] : k === 'wl' ? W[d.getDay()] : k === 's' ? `${n} ${m.slice(0, 3)}` : `${n} ${m} ${y}${k === 'f' ? ', ' + W[d.getDay()] : ''}`
+    return k === 'n' ? `${pad(n)}.${pad(d.getMonth() + 1)}.${y}` : k === 'm' ? `${m} ${y}` : k === 'mo' ? m : k === 'ws' ? S[d.getDay()] : k === 'wl' ? W[d.getDay()] : k === 's' ? `${n} ${m.slice(0, 3)}` : `${n} ${m} ${y}${k === 'f' ? ', ' + W[d.getDay()] : ''}`
   },
   today: 'bu gün',
   ago: (v, unit) => `${Math.abs(v)} ${U[unit]} ${v < 0 ? 'öncə' : 'sonra'}`,

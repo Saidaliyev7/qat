@@ -1,0 +1,25 @@
+/* <FileUpload>'s theme (qat/ui, from the design). Yours to edit. */
+.ui-upload { display: flex; flex-direction: column; gap: 8px; }
+.ui-upload.ui-disabled { opacity: 0.4; }
+.ui-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 120px; padding: 16px; border: 1px dashed var(--line-strong); border-radius: var(--radius-panel); background: var(--surface); text-align: center; }
+.ui-drop.ui-over { border-color: var(--accent); background: var(--accent-soft); }
+.ui-drop-icon { width: 20px; height: 20px; color: var(--text-2); }
+.ui-drop-choose { font: inherit; border: 0; background: none; padding: 0; color: var(--accent); cursor: pointer; border-radius: 2px; }
+.ui-drop-choose:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ui-drop-choose:focus-visible { outline: none; box-shadow: var(--ring); }
+.ui-drop-hint { font-size: 13px; color: var(--text-2); }
+.ui-files { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); }
+.ui-file { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 16px; align-items: center; padding: 10px 12px; }
+.ui-file + .ui-file { border-top: 1px solid var(--line); }
+.ui-file-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ui-file-size { font-size: 13px; color: var(--text-2); font-family: var(--font-mono); }
+.ui-file-remove, .ui-file-action { height: 28px; border: 0; border-radius: var(--radius-control); background: transparent; cursor: pointer; }
+.ui-file-remove { width: 28px; color: var(--text-2); display: inline-flex; align-items: center; justify-content: center; }
+.ui-file-remove svg { width: 14px; height: 14px; }
+.ui-file-action { font: inherit; font-size: 13px; font-weight: 500; padding: 0 10px; color: var(--accent); }
+.ui-file-remove:hover, .ui-file-action:hover { background: var(--surface-2); }
+.ui-file-remove:focus-visible, .ui-file-action:focus-visible { outline: none; box-shadow: var(--ring); }
+.ui-file-progress { grid-column: 1 / -1; height: 4px; border-radius: 2px; background: var(--surface-3); overflow: hidden; }
+.ui-file-progress > span { display: block; height: 100%; background: var(--accent); transition: width var(--motion-base) var(--motion-ease); }
+.ui-file-error { grid-column: 1 / -1; font-size: 13px; color: var(--danger); display: flex; gap: 6px; align-items: center; }
+.ui-file-error svg { width: 14px; height: 14px; flex: none; }
