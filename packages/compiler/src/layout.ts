@@ -17,6 +17,12 @@ export interface QxLayout {
   blocks: BlockTag[]
   /** event modifiers (`on:click|prevent`), in source order */
   modifiers: Modifier[]
+  /**
+   * every name of the event layer the scanner wrote as TSX (9b B3), in source order: an attribute's
+   * name with its modifiers (`on:click|prevent`, `on:*`, `on:swipe:left|once`), or an event as a
+   * signal in JS (`on:scroll|throttle:100`, `js`); `end` is the end of the name and modifiers
+   */
+  events: { start: number; end: number; js: boolean }[]
   /** top-level `<style>` elements */
   styles: StyleBlock[]
   /**
@@ -63,9 +69,20 @@ export function layout(source: string, filename = 'input.qx'): QxLayout {
     code: scanned.code,
     blocks,
     modifiers: [...scanned.modifiers.values()].sort((a, b) => a.nameStart - b.nameStart),
+    events: eventSpans(scanned),
     styles: scanned.styles,
     roots,
     literals,
     diagnostics,
   }
+}
+
+/** the event layer's names in `scanned` (QxLayout.events): a name with modifiers is one span */
+function eventSpans(scanned: ScanResult): QxLayout['events'] {
+  const at = new Map<number, { start: number; end: number; js: boolean }>()
+  const add = (start: number, end: number, js: boolean) => at.set(start, { start, end: Math.max(end, at.get(start)?.end ?? end), js })
+  for (const [start, name] of scanned.eventNames ?? []) add(start, start + name.length, false)
+  for (const m of scanned.modifiers.values()) add(m.nameStart, m.modsStart + 1 + m.mods.join('|').length, false)
+  for (const e of scanned.eventSignals?.values() ?? []) add(e.start, e.end, true)
+  return [...at.values()].sort((a, b) => a.start - b.start)
 }

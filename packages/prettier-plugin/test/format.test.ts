@@ -56,6 +56,12 @@ describe('directives', () => {
     const out = await format(`export default function A() { return <input ${attrs} /> }`, { printWidth: 200 })
     expect(out).toContain(`<input ${attrs} />`)
   })
+  it('the event layer survives unchanged: on:*, a gesture’s second colon, parameters, an event as a signal (9b B3)', async () => {
+    const attrs = 'on:*={props} on:swipe:left|once={go} on:input|debounce:300={go} on:keydown|key:Ctrl+K={go}'
+    const out = await format(`export default function A(props) { let y = on:scroll|throttle:100(window, map); return <input ${attrs} /> }`, { printWidth: 200 })
+    expect(out).toContain(`<input ${attrs} />`)
+    expect(out).toContain('let y = on:scroll|throttle:100(window, map);')
+  })
   it('one per line when the tag is too long', async () => {
     const out = await format(`export default function A() { return <form on:submit|prevent={send} on:keydown|stop|once={(e) => handle(e)} class:busy={busy} /> }`)
     expect(out).toContain('    <form\n      on:submit|prevent={send}\n      on:keydown|stop|once={(e) => handle(e)}\n      class:busy={busy}\n    />')

@@ -10,7 +10,9 @@
  *   adjacent roots     `return <h1 /> <p />` and blocks as a result → `<$q3>…</$q3>`, removed with
  *                      its lines (content dedented) when Prettier put it in grouping parentheses,
  *                      otherwise written as `(`…`)`
- *   modifiers          `on:click|prevent` → `on:click$prevent` (same width)
+ *   event names        `on:click|prevent` → `on:click$prevent`, `on:*` → `on:_`, `on:swipe:left` →
+ *                      `on:swipe$left`, an event as a signal `on:scroll|throttle:100(…)` →
+ *                      `on$scroll$throttle$100(…)` (same width)
  *   `<style>`          → a statement `$qs0;`, replaced by the formatted stylesheet
  *
  * Block heads are formatted as the head of an `if`/`for` statement or a parameter list, on one
@@ -137,13 +139,14 @@ export async function formatQx(source: string, options: FormatOptions = {}): Pro
     for (const g of r.gaps) edit(g.start, g.end, /\n[^\n]*\n/.test(source.slice(g.start, g.end)) ? '\n\n' : '\n')
   }
   const attrNames = new Map<string, string>()
-  for (const m of L.modifiers) {
-    const end = m.modsStart + 1 + m.mods.join('|').length
-    const original = source.slice(m.nameStart, end)
-    let placeholder = original.replace(/\|/g, '$')
-    if (source.includes(placeholder) || attrNames.has(placeholder)) placeholder = m.name + marker + attrNames.size
+  for (const e of L.events) {
+    const original = source.slice(e.start, e.end)
+    // (an identifier's characters, the same width: `on:click$prevent`, `on:_`, `on:swipe$left$once`,
+    // `on:input$debounce$300`; in JS `on$scroll$throttle$100`)
+    let placeholder = e.js ? original.replace(/[^\w$]/g, '$') : 'on:' + original.slice(3).replace(/[^\w$]/g, '$')
+    if (source.includes(placeholder) || (attrNames.has(placeholder) && attrNames.get(placeholder) !== original)) placeholder = (e.js ? '' : 'on:') + marker + 'e' + attrNames.size
     attrNames.set(placeholder, original)
-    edit(m.nameStart, end, placeholder)
+    edit(e.start, e.end, placeholder)
   }
   L.styles.forEach((st, k) => edit(st.start, st.end, `;${marker}s${k};`))
 
@@ -281,7 +284,7 @@ export async function formatQx(source: string, options: FormatOptions = {}): Pro
   }
   let text = lines.join('\n')
   for (const [placeholder, original] of [...attrNames].sort((a, b) => b[0].length - a[0].length))
-    text = text.replace(new RegExp(esc(placeholder) + '(?![\\w$-])', 'g'), () => original)
+    text = text.replace(new RegExp('(?<![\\w$])' + esc(placeholder) + '(?![\\w$-])', 'g'), () => original)
   text = text.replace(new RegExp(esc(marker) + 's(\\d+);?', 'g'), (_, k: string) => sheets[+k])
   // without semicolons, `const a = <p />` then `<style>` would read as adjacent roots: end the statement
   for (let i = text.indexOf('<style'); i >= 0; i = text.indexOf('<style', i + 1)) {

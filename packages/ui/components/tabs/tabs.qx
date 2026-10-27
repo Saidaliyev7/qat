@@ -80,7 +80,12 @@ export default function Tabs(props: { items: TabItem[]; value?: string; label: s
               plain
               size="md"
               label={<svg viewBox="0 0 20 20" aria-hidden="true" fill="currentColor"><circle cx="5" cy="10" r="1.25"></circle><circle cx="10" cy="10" r="1.25"></circle><circle cx="15" cy="10" r="1.25"></circle></svg>}
-              items={props.items.slice(fit).map((t, k) => ({ label: t.label, disabled: t.disabled, checked: t.id === current ? true : undefined, onSelect: () => choose(fit + k, false) }))}
+              items={props.items.slice(fit).map((t, k) => ({
+                label: t.label,
+                disabled: t.disabled,
+                checked: t.id === current ? true : undefined,
+                onSelect: () => choose(fit + k, false),
+              }))}
             />
           </span>
         {/if}

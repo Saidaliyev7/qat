@@ -85,6 +85,11 @@ export default function Usage() {
   const submit = () => sent++
   return <form on:submit|prevent={submit} on:keydown|stop={(e) => e.key === 'Escape' && (sent = 0)}><button on:click|once={() => console.log('first click')}>Send</button><div on:scroll|passive={() => {}} on:click|self|capture={() => {}}>Sent {sent} times</div></form>
 }`,
+  'events-layer': `export default function Pad(props) {
+  let y = on:scroll|throttle:100(window, () => window.scrollY)
+  let q = state('')
+  return <div on:*={props} on:swipe:left={() => (q = 'left')} on:swipe:right|once={() => (q = 'right')} on:long|long:800={() => (q = 'long')}><input aria-label="q" on:input|debounce:300={(e, el, v) => (q = v)} on:keydown|key:Ctrl+K={() => (q = '')} />{y} {q}</div>
+}`,
   'bind-all': `export default function Settings() {
   let name = state('')
   let agree = state(false)
