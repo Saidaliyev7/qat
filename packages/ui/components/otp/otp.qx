@@ -1,0 +1,70 @@
+// <OtpField> (qat/ui, 9b B2 wave 3; design: "OTP, 6 cells, auto-advance"). One cell per digit,
+// 40 × 44 in 20 mono. Typing a digit moves to the next cell, Backspace in an empty one goes back,
+// ←/→ move; a code pasted or filled in by the phone (autocomplete="one-time-code") spreads over the
+// cells. When every cell holds a digit, `complete` fires with the code. `bind:value`.
+//
+//   <OtpField label="Code from the SMS" bind:value={code} on:complete={verify} />
+import type { QatNode } from 'qat'
+import { uid } from '../_core/core.ts'
+import { Field } from '../input/input.qx'
+import '../input/input.css'
+import './otp.css'
+
+export default function OtpField(props: { label: string; length?: number; value?: string; help?: QatNode; error?: QatNode; disabled?: boolean }) {
+  let emit = emits<{ 'update:value': string; complete: string }>()
+  const n = `${props.length ?? 6}` // (a template literal: a string, not a signal)
+  let digits = shallow<string[]>(Array.from({ length: +n }, (_, i) => props.value?.[i] ?? ''))
+  let cells
+  const id = `${uid('otp')}` // (a template literal: a string, not a signal)
+  const focus = (i: number) => cells.children[Math.max(0, Math.min(+n - 1, i))]?.focus()
+  const set = (next: string[]) => {
+    digits = next
+    const code = next.join('')
+    emit('update:value', code)
+    if (code.length === +n) emit('complete', code)
+  }
+  // (what was typed or pasted into cell i: its digits, from i on)
+  const typed = (i: number, text: string, el: HTMLInputElement) => {
+    const d = text.replace(/\D/g, '').slice(0, +n - i).split('')
+    el.value = digits[i]
+    if (!d.length) return
+    const next = [...digits]
+    d.forEach((c, k) => (next[i + k] = c))
+    set(next)
+    focus(i + d.length)
+  }
+  const key = (e: KeyboardEvent, i: number) => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') return e.preventDefault(), focus(i + (e.key === 'ArrowLeft' ? -1 : 1))
+    if (e.key !== 'Backspace') return
+    e.preventDefault()
+    const at = digits[i] ? i : i - 1
+    if (at < 0) return
+    const next = [...digits]
+    next[at] = ''
+    set(next)
+    focus(at)
+  }
+  return (
+    <Field label={props.label} help={props.help} error={props.error} disabled={props.disabled} id={id}>
+      <div ref={cells} class="ui-otp" role="group" aria-label={props.label}>
+        {/* (by index: a cell is the same node while its digit changes, and keeps the focus) */}
+        {for (const i of Array.from({ length: +n }, (_, k) => k))}
+          <input
+            id={i ? undefined : id}
+            class="ui-otp-cell"
+            inputmode="numeric"
+            autocomplete={i ? 'off' : 'one-time-code'}
+            aria-label={`Digit ${i + 1} of ${n}`}
+            aria-invalid={props.error ? 'true' : undefined}
+            aria-describedby={props.error || props.help ? id + '-help' : undefined}
+            value={digits[i]}
+            disabled={props.disabled}
+            on:input={(e, el, v) => typed(i, v, el)}
+            on:keydown={(e) => key(e, i)}
+            on:focus={(e, el) => el.select()}
+          />
+        {/for}
+      </div>
+    </Field>
+  )
+}

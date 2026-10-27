@@ -1,0 +1,13 @@
+// <Kbd> (qat/ui, 9b B2 wave 3; design: "Keyboard keys"). Keys in 13 mono on surface-2 with a
+// line-strong hairline; a combination is its keys side by side ("⌘", "K"), read as one.
+//
+//   <Kbd keys="⌘+K" /> opens the palette;  <Kbd keys="Esc" /> closes it
+import './kbd.css'
+
+export default function Kbd(props: { keys: string; label?: string }) {
+  return (
+    <span class="ui-kbds" aria-label={props.label}>
+      {for (const k of props.keys.split(/\+(?=.)/))}<kbd class="ui-kbd">{k}</kbd>{/for}
+    </span>
+  )
+}

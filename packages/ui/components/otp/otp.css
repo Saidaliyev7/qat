@@ -1,0 +1,7 @@
+/* <OtpField>'s theme (qat/ui, from the design). Yours to edit. */
+.ui-otp { display: flex; gap: 8px; }
+.ui-otp-cell { font-family: var(--font-mono); font-size: var(--type-title-20); width: 40px; height: 44px; padding: 0; text-align: center; border-radius: var(--radius-panel); border: 1px solid var(--line-strong); background: var(--surface); color: var(--text); caret-color: var(--accent); }
+.ui-otp-cell:hover { border-color: var(--text-3); }
+.ui-otp-cell:focus-visible, .ui-otp-cell:focus { outline: none; box-shadow: var(--ring); }
+.ui-otp-cell[aria-invalid='true'] { border-color: var(--danger); }
+.ui-otp-cell:disabled { opacity: 0.4; }

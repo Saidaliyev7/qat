@@ -384,6 +384,93 @@
     },
     {
       "kind": "javascript-module",
+      "path": "components/breadcrumb/breadcrumb.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "Breadcrumb",
+          "tagName": "ui-breadcrumb",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "max",
+              "fieldName": "max",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "more-label",
+              "fieldName": "moreLabel",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "items",
+              "type": {
+                "text": "Crumb[]"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "max",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "moreLabel",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "events": []
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "default",
+          "declaration": {
+            "name": "Breadcrumb",
+            "module": "components/breadcrumb/breadcrumb.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-breadcrumb",
+          "declaration": {
+            "name": "Breadcrumb",
+            "module": "components/breadcrumb/breadcrumb.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "components/button/button.qx",
       "declarations": [
         {
@@ -856,6 +943,135 @@
           "declaration": {
             "name": "RadioGroup",
             "module": "components/checkbox/checkbox.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "components/color/color.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "ColorField",
+          "tagName": "ui-color-field",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "value",
+              "fieldName": "value",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "disabled",
+              "fieldName": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "invalid-text",
+              "fieldName": "invalidText",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "pick-label",
+              "fieldName": "pickLabel",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "swatches",
+              "type": {
+                "text": "string[]"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "help",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "error",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "invalidText",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "pickLabel",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "update:value",
+              "type": {
+                "text": "CustomEvent<string>"
+              }
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "default",
+          "declaration": {
+            "name": "ColorField",
+            "module": "components/color/color.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-color-field",
+          "declaration": {
+            "name": "ColorField",
+            "module": "components/color/color.qx"
           }
         }
       ]
@@ -3557,6 +3773,72 @@
     },
     {
       "kind": "javascript-module",
+      "path": "components/kbd/kbd.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "Kbd",
+          "tagName": "ui-kbd",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "keys",
+              "fieldName": "keys",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "keys",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "events": []
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "default",
+          "declaration": {
+            "name": "Kbd",
+            "module": "components/kbd/kbd.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-kbd",
+          "declaration": {
+            "name": "Kbd",
+            "module": "components/kbd/kbd.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "components/kpi/kpi.qx",
       "declarations": [
         {
@@ -4245,6 +4527,228 @@
           "declaration": {
             "name": "ContextMenu",
             "module": "components/menu/menu.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "components/otp/otp.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "OtpField",
+          "tagName": "ui-otp-field",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "length",
+              "fieldName": "length",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "value",
+              "fieldName": "value",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "disabled",
+              "fieldName": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "length",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "help",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "error",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "update:value",
+              "type": {
+                "text": "CustomEvent<string>"
+              }
+            },
+            {
+              "name": "complete",
+              "type": {
+                "text": "CustomEvent<string>"
+              }
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "default",
+          "declaration": {
+            "name": "OtpField",
+            "module": "components/otp/otp.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-otp-field",
+          "declaration": {
+            "name": "OtpField",
+            "module": "components/otp/otp.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "components/pagination/pagination.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "Pagination",
+          "tagName": "ui-pagination",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "pages",
+              "fieldName": "pages",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "page",
+              "fieldName": "page",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "around",
+              "fieldName": "around",
+              "type": {
+                "text": "number"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "pages",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "page",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "around",
+              "type": {
+                "text": "number"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "update:page",
+              "type": {
+                "text": "CustomEvent<number>"
+              }
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "default",
+          "declaration": {
+            "name": "Pagination",
+            "module": "components/pagination/pagination.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-pagination",
+          "declaration": {
+            "name": "Pagination",
+            "module": "components/pagination/pagination.qx"
           }
         }
       ]
@@ -5083,6 +5587,408 @@
           "declaration": {
             "name": "Skeleton",
             "module": "components/skeleton/skeleton.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "components/slider/slider.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "Slider",
+          "tagName": "ui-slider",
+          "customElement": true,
+          "description": "one value on a track; `bind:value`",
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "value",
+              "fieldName": "value",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "min",
+              "fieldName": "min",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "max",
+              "fieldName": "max",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "step",
+              "fieldName": "step",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "ticks",
+              "fieldName": "ticks",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "disabled",
+              "fieldName": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "min",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "max",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "step",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "ticks",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "text",
+              "type": {
+                "text": "(v: number) => string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "update:value",
+              "type": {
+                "text": "CustomEvent<number>"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "RangeSlider",
+          "tagName": "ui-range-slider",
+          "customElement": true,
+          "description": "a range between two thumbs that never cross; `bind:value` ([low, high])",
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "min",
+              "fieldName": "min",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "max",
+              "fieldName": "max",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "step",
+              "fieldName": "step",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "ticks",
+              "fieldName": "ticks",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "disabled",
+              "fieldName": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "[number, number]"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "min",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "max",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "step",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "ticks",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "text",
+              "type": {
+                "text": "(v: number) => string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "names",
+              "type": {
+                "text": "[string, string]"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "update:value",
+              "type": {
+                "text": "CustomEvent<[number, number]>"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "Rating",
+          "tagName": "ui-rating",
+          "customElement": true,
+          "description": "stars as diamonds: 1 to `max` (5), in halves with `half`; a slider (\"3.5 of 5\"); `bind:value`",
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "value",
+              "fieldName": "value",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "max",
+              "fieldName": "max",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "half",
+              "fieldName": "half",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "disabled",
+              "fieldName": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "max",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "half",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "update:value",
+              "type": {
+                "text": "CustomEvent<number>"
+              }
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "Slider",
+          "declaration": {
+            "name": "Slider",
+            "module": "components/slider/slider.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-slider",
+          "declaration": {
+            "name": "Slider",
+            "module": "components/slider/slider.qx"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "RangeSlider",
+          "declaration": {
+            "name": "RangeSlider",
+            "module": "components/slider/slider.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-range-slider",
+          "declaration": {
+            "name": "RangeSlider",
+            "module": "components/slider/slider.qx"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "Rating",
+          "declaration": {
+            "name": "Rating",
+            "module": "components/slider/slider.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-rating",
+          "declaration": {
+            "name": "Rating",
+            "module": "components/slider/slider.qx"
           }
         }
       ]

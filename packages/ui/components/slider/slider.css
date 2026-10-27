@@ -1,0 +1,21 @@
+/* <Slider>, <RangeSlider> and <Rating>'s theme (qat/ui, from the design). Yours to edit. */
+.ui-slider { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ui-slider.ui-disabled, .ui-rating.ui-disabled { opacity: 0.4; }
+.ui-rail { position: relative; height: 20px; margin: 0 10px; touch-action: none; cursor: pointer; }
+.ui-rail::before { content: ''; position: absolute; left: -10px; right: -10px; top: 8px; height: 4px; border-radius: 2px; background: var(--surface-3); }
+.ui-rail-fill { position: absolute; top: 8px; height: 4px; border-radius: 2px; background: var(--accent); }
+.ui-tick { position: absolute; top: 16px; width: 1px; height: 8px; background: var(--line-strong); }
+.ui-thumb { position: absolute; top: 0; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); cursor: grab; }
+.ui-thumb:focus-visible, .ui-thumb[data-held] { outline: none; box-shadow: var(--ring); }
+.ui-thumb[data-held] { cursor: grabbing; }
+.ui-thumb-value { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); background: var(--text); color: var(--bg); font-size: 13px; padding: 2px 6px; border-radius: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity var(--motion-fast) var(--motion-ease); }
+.ui-thumb:focus-visible .ui-thumb-value, .ui-thumb[data-held] .ui-thumb-value { opacity: 1; }
+
+.ui-rating { display: inline-flex; align-items: center; gap: 8px; }
+.ui-rating-stars { display: inline-flex; gap: 4px; border-radius: var(--radius-control); }
+.ui-rating-stars:focus-visible { outline: none; box-shadow: var(--ring); }
+.ui-star { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.ui-star::before { content: ''; width: 18px; height: 18px; border-radius: var(--radius-control); transform: rotate(45deg); border: 1px solid var(--line-strong); background: var(--surface); }
+.ui-star.ui-full::before { background: var(--warning); border-color: var(--warning); }
+.ui-star.ui-half::before { background: linear-gradient(135deg, var(--warning) 50%, var(--surface) 50%); border-color: var(--warning); }
+.ui-rating-text { font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }

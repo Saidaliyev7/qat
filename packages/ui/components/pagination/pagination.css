@@ -1,0 +1,11 @@
+/* <Pagination>'s theme (qat/ui, from the design). Yours to edit. */
+.ui-pagination { display: inline-flex; font-size: 14px; }
+.ui-page { font: inherit; min-width: 32px; height: 32px; padding: 0 6px; border: 1px solid var(--line-strong); border-left-width: 0; background: transparent; color: var(--text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+.ui-page:first-child { border-left-width: 1px; border-radius: var(--radius-control) 0 0 var(--radius-control); }
+.ui-page:last-child { border-radius: 0 var(--radius-control) var(--radius-control) 0; }
+.ui-page:hover:not(:disabled):not(.ui-page-gap) { background: var(--surface-2); }
+.ui-page[aria-current='page'] { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
+.ui-page:focus-visible { outline: none; box-shadow: var(--ring); position: relative; z-index: 1; }
+.ui-page:disabled { color: var(--text-3); cursor: not-allowed; }
+.ui-page-gap { color: var(--text-2); cursor: default; }
+.ui-page-step svg { width: 14px; height: 14px; }
