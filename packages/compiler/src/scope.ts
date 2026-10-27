@@ -64,6 +64,8 @@ export interface ScopeInfo {
   scopes: Map<Node, Scope>
   /** declaring identifier → binding */
   decls: Map<Node, Binding>
+  /** a second declaration of a name in one scope where JavaScript forbids it (`let x` twice; `import { x }` and `const x`) */
+  redeclared: Node[]
   /** all bindings */
   bindings: Binding[]
 }
@@ -101,12 +103,15 @@ export function analyze(program: Node): ScopeInfo {
   const scopes = new Map<Node, Scope>()
   const decls = new Map<Node, Binding>()
   const bindings: Binding[] = []
+  const redeclared: Node[] = []
   const root = new Scope(program, null, true)
   scopes.set(program, root)
 
   const declare = (scope: Scope, id: Node, kind: DeclKind, decl: Node, init?: Node | null) => {
     const target = kind === 'var' ? scope.functionScope() : scope
     const existing = target.bindings.get(id.name)
+    const block = (k: DeclKind) => k === 'let' || k === 'const' || k === 'class' || k === 'import'
+    if (existing && (block(kind) || block(existing.kind))) redeclared.push(id)
     if (existing && (kind === 'var' || kind === 'function')) {
       decls.set(id, existing)
       return
@@ -238,7 +243,7 @@ export function analyze(program: Node): ScopeInfo {
     for (const c of childNodes(p)) if (c.type !== 'Identifier') visitDefaults(c, scope)
   }
   resolve(program, root, null)
-  return { root, refs, scopes, decls, bindings }
+  return { root, refs, scopes, decls, bindings, redeclared }
 }
 
 /** is this Identifier (not a declaration) read or written as a value? */

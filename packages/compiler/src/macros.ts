@@ -63,6 +63,9 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     ctx.error('QX-RESERVED', b.id, { name: b.name, how }, fixes)
   }
 
+  // a name declared twice in one scope: the output would not load (a SyntaxError in the browser)
+  for (const id of ctx.info.redeclared) ctx.error('QX-REDECLARED', id, { name: id.name })
+
   // ---------------------------------------------------------------- secondary entry points (D2)
   const AUTO = new Set<string>([ENTRY.deep, ENTRY.collections, ENTRY.boundary, ENTRY.transition, ENTRY.element, ENTRY.props, ENTRY.portal, ENTRY.dynamic, ENTRY.style, ENTRY.schedule])
   for (const s of ctx.program.body as Node[])

@@ -160,3 +160,12 @@ describe('diagnostic shape (check --json)', () => {
     expect(qx(`export default function A() { let n = state(0); use(n); return <p/> }`).code).not.toBe('')
   })
 })
+
+describe('QX-REDECLARED: a name declared twice in one scope (the output would not load)', () => {
+  it('let or const twice, an import and a const; not var twice, overloads, shadowing in an inner scope, or a function and its name in a block', () => {
+    expect(codes(`export default function A() { let tab = state(1); let tab = state(2); return <p>{tab}</p> }`)).toEqual(['QX-REDECLARED'])
+    expect(codes(`import { x } from './x.js'\nconst x = 1\nexport default function A() { return <p>{x}</p> }`)).toEqual(['QX-REDECLARED'])
+    expect(codes(`function f(a: string): void\nfunction f(a: number): void\nfunction f(a: any) { var b = 1; var b = 2; return b }\nexport default function A() { const n = 1; { const n = 2; f(n) } return <p>{n}</p> }`)).toEqual([])
+    expect(codes(`export default function A() { let x = state(0); return <ul>{for (const x of [1, 2])}<li>{x}</li>{/for}</ul> }`)).toEqual([])
+  })
+})

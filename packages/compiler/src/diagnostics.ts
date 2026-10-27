@@ -51,6 +51,7 @@ export const DIAGNOSTICS: Record<string, [Severity, string]> = {
   // TypeScript
   'QX-TS-UNSUPPORTED': ['error', '{what} is not supported in .qx files; move it to a .ts module'],
   // macros
+  'QX-REDECLARED': ['error', '`{name}` is declared twice in this scope: JavaScript refuses the second (rename one)'],
   'QX-RESERVED': ['error', '`{name}` is a reserved Qat name and cannot be {how} in .qx files'],
   'QX-NOT-AVAILABLE': ['error', '`{name}` is not available yet'],
   'QX-MACRO-DECL': ['error', '`{name}(…)` must initialize a variable: `let x = {name}(…)`'],
