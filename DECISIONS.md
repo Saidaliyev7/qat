@@ -3910,7 +3910,7 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - Backspace in the empty input removes the last.
     - `validate` refuses a value with a reason, said under the field; `max` caps the count.
     - Each change is said in a live region. `bind:values`.
-    - Own 1.0 kB. Tests in both surfaces; the gallery's axe (a refused value) and keyboard flow.
+    - Own 925 B, alone 1610 B. Tests in both surfaces; the gallery's axe (a refused value) and keyboard flow.
     The set has 66 components.
   - **`qat add` prints both numbers for each component** it copies (gzip, qat not counted):
     - **own:** what it adds once the app has what it builds on (the gate);
