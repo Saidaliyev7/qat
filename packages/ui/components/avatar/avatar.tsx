@@ -1,0 +1,31 @@
+// <Avatar>, <AvatarGroup> (qat/ui, 9b B2 wave 2), the .tsx twin of avatar.qx: the same components, the same output.
+import { For, If } from 'qat'
+import './avatar.css'
+
+/** the initials of a name: the first letter of its first two words */
+export const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase()
+
+export function Avatar(props: { name: string; src?: string; size?: 24 | 32 | 40; status?: 'online' | 'away' | 'busy' }) {
+  return (
+    <span class={`ui-avatar ui-avatar-${props.size ?? 32}`}>
+      <If when={props.src} fallback={<span role="img" aria-label={props.name}>{initials(props.name)}</span>}>
+        <img class="ui-avatar-img" src={props.src} alt={props.name} />
+      </If>
+      <If when={props.status}><span class={`ui-avatar-status ui-status-${props.status}`} role="img" aria-label={props.status}></span></If>
+    </span>
+  )
+}
+
+/** several people: the first `max` (3 by default), then "+N" */
+export function AvatarGroup(props: { names: string[]; max?: number; size?: 24 | 32 | 40; label?: string }) {
+  return (
+    <span class="ui-avatar-group" role="group" aria-label={props.label ?? `${props.names.length} people`}>
+      <For each={props.names.slice(0, props.max ?? 3)}>
+        {(n) => <span class={`ui-avatar ui-avatar-${props.size ?? 32}`} role="img" aria-label={n}>{initials(n)}</span>}
+      </For>
+      <If when={props.names.length > (props.max ?? 3)}>
+        <span class={`ui-avatar ui-avatar-${props.size ?? 32}`} role="img" aria-label={`and ${props.names.length - (props.max ?? 3)} more`}>+{props.names.length - (props.max ?? 3)}</span>
+      </If>
+    </span>
+  )
+}

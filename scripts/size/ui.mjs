@@ -20,7 +20,7 @@ const { compile } = await import(join(root, 'packages/compiler/dist/index.js'))
 export const limitOf = (name) => (/^(Table|DataGrid)$/.test(name) ? 5000 : /Picker$/.test(name) ? 4000 : 2000)
 
 /** the exports of a component file (from its .qx source) */
-const exportsOf = (src) => [...src.matchAll(/^export (?:default )?function (\w+)/gm)].map((m) => [m[1], /^export default/.test(m[0])])
+const exportsOf = (src) => [...src.matchAll(/^export (?:default )?function ([A-Z]\w*)/gm)].map((m) => [m[1], /^export default/.test(m[0])])
 
 /** esbuild over .qx: compiled by @qat/compiler, CSS left out, qat external */
 const qx = {

@@ -5,6 +5,385 @@
   "modules": [
     {
       "kind": "javascript-module",
+      "path": "components/avatar/avatar.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "Avatar",
+          "tagName": "ui-avatar",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "name",
+              "fieldName": "name",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "src",
+              "fieldName": "src",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "status",
+              "fieldName": "status",
+              "type": {
+                "text": "'online' | 'away' | 'busy'"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "name",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "src",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "size",
+              "type": {
+                "text": "24 | 32 | 40"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "status",
+              "type": {
+                "text": "'online' | 'away' | 'busy'"
+              }
+            }
+          ],
+          "events": []
+        },
+        {
+          "kind": "class",
+          "name": "AvatarGroup",
+          "tagName": "ui-avatar-group",
+          "customElement": true,
+          "description": "several people: the first `max` (3 by default), then \"+N\"",
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "max",
+              "fieldName": "max",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "names",
+              "type": {
+                "text": "string[]"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "max",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "size",
+              "type": {
+                "text": "24 | 32 | 40"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "events": []
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "Avatar",
+          "declaration": {
+            "name": "Avatar",
+            "module": "components/avatar/avatar.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-avatar",
+          "declaration": {
+            "name": "Avatar",
+            "module": "components/avatar/avatar.qx"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "AvatarGroup",
+          "declaration": {
+            "name": "AvatarGroup",
+            "module": "components/avatar/avatar.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-avatar-group",
+          "declaration": {
+            "name": "AvatarGroup",
+            "module": "components/avatar/avatar.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "components/badge/badge.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "Badge",
+          "tagName": "ui-badge",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "tone",
+              "fieldName": "tone",
+              "type": {
+                "text": "'success' | 'warning' | 'danger' | 'info' | 'neutral'"
+              }
+            },
+            {
+              "name": "dot",
+              "fieldName": "dot",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "tone",
+              "type": {
+                "text": "'success' | 'warning' | 'danger' | 'info' | 'neutral'"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "dot",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "events": [],
+          "slots": [
+            {
+              "name": ""
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "default",
+          "declaration": {
+            "name": "Badge",
+            "module": "components/badge/badge.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-badge",
+          "declaration": {
+            "name": "Badge",
+            "module": "components/badge/badge.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "components/banner/banner.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "Banner",
+          "tagName": "ui-banner",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "tone",
+              "fieldName": "tone",
+              "type": {
+                "text": "'info' | 'success' | 'warning' | 'danger'"
+              }
+            },
+            {
+              "name": "dismissible",
+              "fieldName": "dismissible",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "dismiss-label",
+              "fieldName": "dismissLabel",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "tone",
+              "type": {
+                "text": "'info' | 'success' | 'warning' | 'danger'"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "action",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "dismissible",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "dismissLabel",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "dismiss",
+              "type": {
+                "text": "CustomEvent<undefined>"
+              }
+            }
+          ],
+          "slots": [
+            {
+              "name": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "Callout",
+          "tagName": "ui-callout",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "tone",
+              "fieldName": "tone",
+              "type": {
+                "text": "'info' | 'success' | 'warning' | 'danger'"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "tone",
+              "type": {
+                "text": "'info' | 'success' | 'warning' | 'danger'"
+              }
+            }
+          ],
+          "events": [],
+          "slots": [
+            {
+              "name": ""
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "Banner",
+          "declaration": {
+            "name": "Banner",
+            "module": "components/banner/banner.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-banner",
+          "declaration": {
+            "name": "Banner",
+            "module": "components/banner/banner.qx"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "Callout",
+          "declaration": {
+            "name": "Callout",
+            "module": "components/banner/banner.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-callout",
+          "declaration": {
+            "name": "Callout",
+            "module": "components/banner/banner.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "components/button/button.qx",
       "declarations": [
         {
@@ -142,6 +521,105 @@
           "declaration": {
             "name": "Button",
             "module": "components/button/button.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "components/card/card.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "Card",
+          "tagName": "ui-card",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "href",
+              "fieldName": "href",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "selected",
+              "fieldName": "selected",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "title",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "description",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "media",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "footer",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "href",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "selected",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "events": [],
+          "slots": [
+            {
+              "name": ""
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "default",
+          "declaration": {
+            "name": "Card",
+            "module": "components/card/card.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-card",
+          "declaration": {
+            "name": "Card",
+            "module": "components/card/card.qx"
           }
         }
       ]
@@ -637,6 +1115,319 @@
           "declaration": {
             "name": "Confirm",
             "module": "components/dialog/dialog.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "components/disclosure/disclosure.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "Accordion",
+          "tagName": "ui-accordion",
+          "customElement": true,
+          "description": "sections that open and close: several at once, or one (`single`); `bind:open` (the open ids)",
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "single",
+              "fieldName": "single",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "items",
+              "type": {
+                "text": "{ id: string; title: QatNode }[]"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "open",
+              "type": {
+                "text": "string[]"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "single",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "level",
+              "type": {
+                "text": "2 | 3 | 4"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "update:open",
+              "type": {
+                "text": "CustomEvent<string[]>"
+              }
+            }
+          ],
+          "slots": [
+            {
+              "name": ""
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "Tree",
+          "tagName": "ui-tree",
+          "customElement": true,
+          "description": "a hierarchy: folders open and close, one item is selected; `bind:selected`, `bind:expanded`",
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "selected",
+              "fieldName": "selected",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "items",
+              "type": {
+                "text": "TreeNode[]"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "selected",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "expanded",
+              "type": {
+                "text": "string[]"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "update:selected",
+              "type": {
+                "text": "CustomEvent<string>"
+              }
+            },
+            {
+              "name": "update:expanded",
+              "type": {
+                "text": "CustomEvent<string[]>"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "Disclosure",
+          "tagName": "ui-disclosure",
+          "customElement": true,
+          "description": "more of a paragraph, behind \"Show more\" (`more`) / \"Show less\" (`less`)",
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "more",
+              "fieldName": "more",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "less",
+              "fieldName": "less",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "open",
+              "fieldName": "open",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "more",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "less",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "open",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "events": [],
+          "slots": [
+            {
+              "name": ""
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "Accordion",
+          "declaration": {
+            "name": "Accordion",
+            "module": "components/disclosure/disclosure.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-accordion",
+          "declaration": {
+            "name": "Accordion",
+            "module": "components/disclosure/disclosure.qx"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "Tree",
+          "declaration": {
+            "name": "Tree",
+            "module": "components/disclosure/disclosure.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-tree",
+          "declaration": {
+            "name": "Tree",
+            "module": "components/disclosure/disclosure.qx"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "Disclosure",
+          "declaration": {
+            "name": "Disclosure",
+            "module": "components/disclosure/disclosure.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-disclosure",
+          "declaration": {
+            "name": "Disclosure",
+            "module": "components/disclosure/disclosure.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "components/empty/empty.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "EmptyState",
+          "tagName": "ui-empty-state",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [],
+          "members": [
+            {
+              "kind": "field",
+              "name": "title",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "icon",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "action",
+              "type": {
+                "text": "QatNode"
+              }
+            }
+          ],
+          "events": [],
+          "slots": [
+            {
+              "name": ""
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "default",
+          "declaration": {
+            "name": "EmptyState",
+            "module": "components/empty/empty.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-empty-state",
+          "declaration": {
+            "name": "EmptyState",
+            "module": "components/empty/empty.qx"
           }
         }
       ]
@@ -1750,6 +2541,114 @@
     },
     {
       "kind": "javascript-module",
+      "path": "components/kpi/kpi.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "Kpi",
+          "tagName": "ui-kpi",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "delta",
+              "fieldName": "delta",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "delta-text",
+              "fieldName": "deltaText",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "good",
+              "fieldName": "good",
+              "type": {
+                "text": "'up' | 'down'"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "string | number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "delta",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "deltaText",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "good",
+              "type": {
+                "text": "'up' | 'down'"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "spark",
+              "type": {
+                "text": "number[]"
+              }
+            }
+          ],
+          "events": []
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "default",
+          "declaration": {
+            "name": "Kpi",
+            "module": "components/kpi/kpi.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-kpi",
+          "declaration": {
+            "name": "Kpi",
+            "module": "components/kpi/kpi.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "components/link/link.qx",
       "declarations": [
         {
@@ -1815,6 +2714,142 @@
           "declaration": {
             "name": "Link",
             "module": "components/link/link.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "components/list/list.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "List",
+          "tagName": "ui-list",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "reorderable",
+              "fieldName": "reorderable",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "items",
+              "type": {
+                "text": "ListItem[]"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "reorderable",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "actions",
+              "type": {
+                "text": "(item: ListItem) => QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "grabLabel",
+              "type": {
+                "text": "(item: ListItem) => string"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "update:items",
+              "type": {
+                "text": "CustomEvent<ListItem[]>"
+              }
+            },
+            {
+              "name": "reorder",
+              "type": {
+                "text": "CustomEvent<[number, number]>"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "DescriptionList",
+          "tagName": "ui-description-list",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [],
+          "members": [
+            {
+              "kind": "field",
+              "name": "items",
+              "type": {
+                "text": "{ term: QatNode; detail: QatNode; mono?: boolean }[]"
+              }
+            }
+          ],
+          "events": []
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "List",
+          "declaration": {
+            "name": "List",
+            "module": "components/list/list.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-list",
+          "declaration": {
+            "name": "List",
+            "module": "components/list/list.qx"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "DescriptionList",
+          "declaration": {
+            "name": "DescriptionList",
+            "module": "components/list/list.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-description-list",
+          "declaration": {
+            "name": "DescriptionList",
+            "module": "components/list/list.qx"
           }
         }
       ]
@@ -2178,6 +3213,287 @@
           "declaration": {
             "name": "ContextMenu",
             "module": "components/menu/menu.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "components/popover/popover.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "Popover",
+          "tagName": "ui-popover",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "open",
+              "fieldName": "open",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "size",
+              "fieldName": "size",
+              "type": {
+                "text": "'sm' | 'md'"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "trigger",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "title",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "open",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "size",
+              "type": {
+                "text": "'sm' | 'md'"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "update:open",
+              "type": {
+                "text": "CustomEvent<boolean>"
+              }
+            }
+          ],
+          "slots": [
+            {
+              "name": ""
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "default",
+          "declaration": {
+            "name": "Popover",
+            "module": "components/popover/popover.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-popover",
+          "declaration": {
+            "name": "Popover",
+            "module": "components/popover/popover.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "components/progress/progress.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "Progress",
+          "tagName": "ui-progress",
+          "customElement": true,
+          "description": "a bar: `value` of `max` (100), or indeterminate without a value",
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "value",
+              "fieldName": "value",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "max",
+              "fieldName": "max",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "show-value",
+              "fieldName": "showValue",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "max",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "showValue",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "events": []
+        },
+        {
+          "kind": "class",
+          "name": "ProgressCircle",
+          "tagName": "ui-progress-circle",
+          "customElement": true,
+          "description": "a ring: `value` of `max` (100), or a spinner without a value",
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "value",
+              "fieldName": "value",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "max",
+              "fieldName": "max",
+              "type": {
+                "text": "number"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "max",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "size",
+              "type": {
+                "text": "16 | 24 | 40"
+              }
+            }
+          ],
+          "events": []
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "Progress",
+          "declaration": {
+            "name": "Progress",
+            "module": "components/progress/progress.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-progress",
+          "declaration": {
+            "name": "Progress",
+            "module": "components/progress/progress.qx"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "ProgressCircle",
+          "declaration": {
+            "name": "ProgressCircle",
+            "module": "components/progress/progress.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-progress-circle",
+          "declaration": {
+            "name": "ProgressCircle",
+            "module": "components/progress/progress.qx"
           }
         }
       ]
@@ -2647,6 +3963,208 @@
     },
     {
       "kind": "javascript-module",
+      "path": "components/skeleton/skeleton.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "Skeleton",
+          "tagName": "ui-skeleton",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "lines",
+              "fieldName": "lines",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "avatar",
+              "fieldName": "avatar",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "button",
+              "fieldName": "button",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "lines",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "avatar",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "button",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "events": []
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "default",
+          "declaration": {
+            "name": "Skeleton",
+            "module": "components/skeleton/skeleton.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-skeleton",
+          "declaration": {
+            "name": "Skeleton",
+            "module": "components/skeleton/skeleton.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "components/stepper/stepper.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "Stepper",
+          "tagName": "ui-stepper",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "current",
+              "fieldName": "current",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "done-label",
+              "fieldName": "doneLabel",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "navigable",
+              "fieldName": "navigable",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "steps",
+              "type": {
+                "text": "string[]"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "current",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "doneLabel",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "navigable",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "step",
+              "type": {
+                "text": "CustomEvent<number>"
+              }
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "default",
+          "declaration": {
+            "name": "Stepper",
+            "module": "components/stepper/stepper.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-stepper",
+          "declaration": {
+            "name": "Stepper",
+            "module": "components/stepper/stepper.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "components/table/table.qx",
       "declarations": [
         {
@@ -2933,6 +4451,65 @@
           "declaration": {
             "name": "Tabs",
             "module": "components/tabs/tabs.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "components/timeline/timeline.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "Timeline",
+          "tagName": "ui-timeline",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "label",
+              "fieldName": "label",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "items",
+              "type": {
+                "text": "TimelineItem[]"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "events": []
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "default",
+          "declaration": {
+            "name": "Timeline",
+            "module": "components/timeline/timeline.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-timeline",
+          "declaration": {
+            "name": "Timeline",
+            "module": "components/timeline/timeline.qx"
           }
         }
       ]

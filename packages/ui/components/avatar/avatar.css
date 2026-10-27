@@ -1,0 +1,24 @@
+/* <Avatar> and <AvatarGroup>'s theme (qat/ui, from the design). Yours to edit. */
+.ui-avatar {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border-radius: 50%;
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-weight: 500;
+  line-height: 1;
+}
+.ui-avatar-24 { width: 24px; height: 24px; font-size: 11px; }
+.ui-avatar-32 { width: 32px; height: 32px; font-size: 13px; }
+.ui-avatar-40 { width: 40px; height: 40px; font-size: 15px; }
+.ui-avatar-img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.ui-avatar-status { position: absolute; right: 0; bottom: 0; width: 25%; height: 25%; min-width: 8px; min-height: 8px; border-radius: 50%; border: 2px solid var(--bg); box-sizing: content-box; }
+.ui-status-online { background: var(--success); }
+.ui-status-away { background: var(--warning); }
+.ui-status-busy { background: var(--danger); }
+.ui-avatar-group { display: inline-flex; }
+.ui-avatar-group .ui-avatar { border: 2px solid var(--bg); }
+.ui-avatar-group .ui-avatar + .ui-avatar { margin-left: -8px; }

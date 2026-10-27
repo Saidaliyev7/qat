@@ -1,0 +1,43 @@
+// <Banner>, <Callout> (qat/ui, 9b B2 wave 2; design: "Toast, banner, callout"). A banner is full
+// width, a soft fill in its tone with a 2 px rule on the left, an icon, the message, an optional
+// action and a dismiss button; danger is an alert (said at once), the rest a status. The docs'
+// callout is the rule alone.
+//
+//   <Banner tone="warning" action={<Button variant="tertiary">Change courier</Button>} dismissible on:dismiss={hide}>Azərpoçt is not collecting today.</Banner>
+//   <Callout>Derived values are lazy.</Callout>
+import type { QatNode } from 'qat'
+import '../button/button.css'
+import './banner.css'
+
+export function Banner(props: { tone?: 'info' | 'success' | 'warning' | 'danger'; action?: QatNode; dismissible?: boolean; dismissLabel?: string; children?: QatNode }) {
+  let emit = emits<{ dismiss: undefined }>()
+  let shown = state(true)
+  return (
+    {if (shown)}
+      <div class={`ui-banner ui-banner-${props.tone ?? 'info'}`} role={props.tone === 'danger' ? 'alert' : 'status'}>
+        <svg class="ui-banner-icon" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          {if (props.tone === 'warning')}
+            <path d="M10 3l8 14H2zM10 8v4M10 14.5v.5"></path>
+          {else if (props.tone === 'danger')}
+            <circle cx="10" cy="10" r="7"></circle><path d="M7.5 7.5l5 5M12.5 7.5l-5 5"></path>
+          {else if (props.tone === 'success')}
+            <circle cx="10" cy="10" r="7"></circle><path d="M6.5 10.5l2.5 2.5 4.5-5"></path>
+          {else}
+            <circle cx="10" cy="10" r="7"></circle><path d="M10 9v5M10 6.5v.5"></path>
+          {/if}
+        </svg>
+        <span class="ui-banner-text">{props.children}</span>
+        {if (props.action)}<span class="ui-banner-action">{props.action}</span>{/if}
+        {if (props.dismissible)}
+          <button type="button" class="ui-banner-dismiss" aria-label={props.dismissLabel ?? 'Dismiss'} on:click={() => ((shown = false), emit('dismiss', undefined))}>
+            <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"></path></svg>
+          </button>
+        {/if}
+      </div>
+    {/if}
+  )
+}
+
+export function Callout(props: { tone?: 'info' | 'success' | 'warning' | 'danger'; children?: QatNode }) {
+  return <div class={`ui-callout ui-banner-${props.tone ?? 'accent'}`}>{props.children}</div>
+}

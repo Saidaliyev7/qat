@@ -1,0 +1,69 @@
+// <Popover> (qat/ui, 9b B2 wave 2; design: "Drawer, popover, tooltip"). A non-modal panel by its
+// trigger: radius 14, inset 16, 8 px from the anchor, no arrow, the system's one shadow. The
+// trigger is a button (aria-expanded, aria-controls); the panel is a dialog named by `label` (or
+// its `title`), and focus moves into it. Esc and a pointerdown outside close it, as does Tab past
+// its end; focus goes back to the trigger. `bind:open`.
+//
+//   <Popover label="Filters" title="Show orders that are">…checkboxes…<Button on:click={apply}>Apply</Button></Popover>
+import type { QatNode } from 'qat'
+import { float, uid } from '../_core/core.ts'
+import '../_core/core.css'
+import '../button/button.css'
+import './popover.css'
+
+/** the open panel: floats by its anchor, takes the focus */
+function Panel(props: { id: string; anchor: Element; label: string; title?: QatNode; close: (back: boolean) => void; children?: QatNode }) {
+  let panel
+  mount(() => {
+    float(panel, props.anchor, { gap: 8 })
+    ;(panel.querySelector('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])') ?? panel).focus()
+  })
+  return (
+    <div
+      ref={panel}
+      id={props.id}
+      role="dialog"
+      aria-label={props.title ? undefined : props.label}
+      aria-labelledby={props.title ? props.id + '-t' : undefined}
+      tabindex="-1"
+      class="ui-popover"
+      on:outside={(e) => !props.anchor.contains(e.target as Node) && props.close(false)}
+      on:escape|stop={() => props.close(true)}
+      on:focusout={(e) => e.relatedTarget && !panel.contains(e.relatedTarget as Node) && e.relatedTarget !== props.anchor && props.close(false)}
+    >
+      {if (props.title)}<p id={props.id + '-t'} class="ui-popover-title">{props.title}</p>{/if}
+      {props.children}
+    </div>
+  )
+}
+
+export default function Popover(props: { label: string; trigger?: QatNode; title?: QatNode; open?: boolean; size?: 'sm' | 'md'; children?: QatNode }) {
+  let emit = emits<{ 'update:open': boolean }>()
+  let open = state(!!props.open)
+  watch(props.open, (v) => (open = !!v))
+  let button
+  const id = `${uid('popover')}` // (a template literal: a string, not a signal)
+  const set = (v: boolean, back = false) => {
+    open = v
+    emit('update:open', v)
+    if (back) button.focus()
+  }
+  return (
+    <span class="ui-popover-wrap">
+      <button
+        ref={button}
+        type="button"
+        class={`ui-button ui-button-secondary ui-size-${props.size ?? 'md'}`}
+        aria-label={props.trigger ? props.label : undefined}
+        aria-expanded={open ? 'true' : 'false'}
+        aria-controls={open ? id : undefined}
+        on:click={() => set(!open)}
+      >
+        {props.trigger ?? props.label}
+      </button>
+      {if (open)}
+        <Panel id={id} anchor={button} label={props.label} title={props.title} close={(back) => set(false, back)}>{props.children}</Panel>
+      {/if}
+    </span>
+  )
+}

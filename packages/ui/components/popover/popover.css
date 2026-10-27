@@ -1,0 +1,22 @@
+/* <Popover>'s theme (qat/ui, from the design). Yours to edit. */
+.ui-popover-wrap { display: inline-flex; }
+.ui-popover {
+  margin: 0;
+  border: 0;
+  width: max-content;
+  max-width: min(360px, calc(100vw - 16px));
+  min-width: 240px;
+  background: var(--surface);
+  color: var(--text);
+  border-radius: var(--radius-overlay);
+  box-shadow: var(--shadow);
+  padding: var(--inset-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 15px;
+  animation: ui-pop var(--motion-base) var(--motion-ease) both;
+}
+.ui-popover:focus-visible { outline: none; box-shadow: var(--shadow), var(--ring); }
+.ui-popover-title { margin: 0; font-weight: 500; }
+@keyframes ui-pop { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: none; } }

@@ -1,0 +1,14 @@
+/* <Timeline>'s theme (qat/ui, from the design). Yours to edit. */
+.ui-timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ui-timeline-item { position: relative; display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 0 12px; }
+.ui-timeline-dot { width: 8px; height: 8px; margin: 7px auto 0; border-radius: 50%; background: var(--text-3); }
+/* the newest in its tone; the line joins each dot to the next */
+.ui-timeline-item:first-child .ui-timeline-dot { background: var(--tone, var(--text-3)); }
+.ui-timeline-item:not(:last-child)::before { content: ''; position: absolute; left: 7.5px; top: 19px; bottom: 4px; width: 1px; background: var(--line); }
+.ui-timeline-text { display: flex; flex-direction: column; padding-bottom: 16px; }
+.ui-timeline-item:last-child .ui-timeline-text { padding-bottom: 0; }
+.ui-timeline-time { font-family: var(--font-mono); font-size: 13px; color: var(--text-2); }
+.ui-timeline .ui-tone-success { --tone: var(--success); }
+.ui-timeline .ui-tone-warning { --tone: var(--warning); }
+.ui-timeline .ui-tone-danger { --tone: var(--danger); }
+.ui-timeline .ui-tone-info { --tone: var(--info); }

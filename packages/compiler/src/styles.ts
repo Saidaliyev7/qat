@@ -275,7 +275,8 @@ function typeOfExpr(ctx: Ctx, e: Node): Node | null {
  * none | 0 | transparent`, `outline-style: none`, `outline-width: 0`) and nothing puts a ring back —
  * neither the rule itself (`box-shadow`, a new `outline`) nor another rule of the sheet for that
  * selector on `:focus`, `:focus-visible` or `:focus-within`, nor one for an ancestor in its selector
- * on `:focus-within` (`.editor:focus-within` rings `.editor textarea`). A `:hover`/`:active`-only
+ * on `:focus-within` (`.editor:focus-within` rings `.editor textarea`); a ring on its `::before` or
+ * `::after` counts. A `:hover`/`:active`-only
  * selector removes nothing. A ring drawn where the selector cannot show it (an input whose control
  * rings on `:focus-within`) says so: `/* qat-ignore QX-UI-FOCUS-REMOVED — why *\/` in the rule.
  */
@@ -285,7 +286,8 @@ export function focusRingRemoved(css: string, file: string): Diagnostic[] {
   for (const m of text.matchAll(/([^{}@;]+)\{([^{}]*)\}/g)) rules.push({ selector: m[1].trim(), body: m[2], start: m.index! + m[1].length - m[1].trimStart().length })
   const removes = (b: string) => /(^|;)\s*outline\s*:\s*(none|0|transparent)\b/.test(b) || /(^|;)\s*outline-style\s*:\s*none\b/.test(b) || /(^|;)\s*outline-width\s*:\s*0\b/.test(b)
   const rings = (b: string) => /(^|;)\s*box-shadow\s*:(?!\s*none)/.test(b) || /(^|;)\s*outline\s*:\s*(?!none|0\b|transparent)\S/.test(b)
-  const base = (s: string) => s.replace(/:(focus-visible|focus-within|focus)\b/g, '').trim()
+  // (a ring on the element's ::before or ::after is its ring: a link stretched over a card)
+  const base = (s: string) => s.replace(/:(focus-visible|focus-within|focus)\b|::?(before|after)\b/g, '').trim()
   // (a selector that applies only while hovered or pressed leaves the keyboard's ring alone)
   const pointerOnly = (s: string) => /:(hover|active)\b/.test(s) && !/:focus/.test(s)
   // the ring for `p`: a rule for p itself on :focus…, or for an ancestor in p's selector on :focus-within

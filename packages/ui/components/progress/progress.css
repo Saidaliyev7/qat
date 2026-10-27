@@ -1,0 +1,22 @@
+/* <Progress> and <ProgressCircle>'s theme (qat/ui, from the design). Yours to edit. */
+.ui-progress { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.ui-progress-track { position: relative; flex: 1; height: 4px; border-radius: 2px; background: var(--surface-3); overflow: hidden; }
+.ui-progress-fill { display: block; height: 100%; background: var(--accent); transition: width var(--motion-base) var(--motion-ease); }
+.ui-progress-value { font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; flex: none; }
+.ui-progress-track.ui-indeterminate .ui-progress-fill { position: absolute; width: 33%; animation: ui-slide 1.4s var(--motion-ease) infinite; }
+@keyframes ui-slide { from { transform: translateX(-100%); } to { transform: translateX(300%); } }
+
+.ui-progress-circle { flex: none; transform: rotate(-90deg); }
+.ui-circle-16 { width: 16px; height: 16px; }
+.ui-circle-24 { width: 24px; height: 24px; }
+.ui-circle-40 { width: 40px; height: 40px; }
+.ui-circle-track, .ui-circle-fill { fill: none; stroke-width: 2; }
+.ui-circle-track { stroke: var(--surface-3); }
+.ui-circle-fill { stroke: var(--accent); stroke-linecap: round; transition: stroke-dasharray var(--motion-base) var(--motion-ease); }
+.ui-progress-circle.ui-indeterminate { animation: ui-ring 0.8s linear infinite; }
+@keyframes ui-ring { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .ui-progress-track.ui-indeterminate .ui-progress-fill { animation: ui-breathe 2.4s ease-in-out infinite; width: 100%; transform: none; }
+  .ui-progress-circle.ui-indeterminate { animation-duration: 2.4s; }
+}
+@keyframes ui-breathe { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }

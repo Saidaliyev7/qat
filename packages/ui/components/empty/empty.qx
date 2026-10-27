@@ -1,0 +1,22 @@
+// <EmptyState> (qat/ui, 9b B2 wave 2; design: the orders page's "No orders match"). Centred, 48 px
+// above and below: an icon in text-3, the title 17/500, a sentence in text-2 saying what to do,
+// and the action that does it.
+//
+//   <EmptyState title="No orders match" action={<Button on:click={clear}>Clear filters</Button>}>Try fewer filters or a wider date range.</EmptyState>
+import type { QatNode } from 'qat'
+import './empty.css'
+
+export default function EmptyState(props: { title: QatNode; icon?: QatNode; action?: QatNode; children?: QatNode }) {
+  return (
+    <div class="ui-empty">
+      {if (props.icon)}
+        <span class="ui-empty-icon" aria-hidden="true">{props.icon}</span>
+      {else}
+        <svg class="ui-empty-icon" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="9" cy="9" r="5.5"></circle><path d="M13.5 13.5L17 17"></path></svg>
+      {/if}
+      <p class="ui-empty-title">{props.title}</p>
+      {if (props.children)}<p class="ui-empty-body">{props.children}</p>{/if}
+      {if (props.action)}<div class="ui-empty-action">{props.action}</div>{/if}
+    </div>
+  )
+}

@@ -1,0 +1,28 @@
+// <Card> (qat/ui, 9b B2 wave 2; design: "Card, and a selectable card"). Surface, hairline, radius 8:
+// optional media on top, the title 17/500 and a sentence in text-2, then the body, then a footer row
+// split by a hairline. With `href` the title is a link that covers the whole card (one Tab stop; a
+// button in the footer stays its own). `selected` draws the accent border of a chosen card.
+//
+//   <Card title="Saffron tea, 50 g" description="Harvested in Bilgəh." media={<img alt="" src={tea} />} footer={<><span>7.90 ₼</span><Button>Add to order</Button></>} />
+import type { QatNode } from 'qat'
+import './card.css'
+
+export default function Card(props: { title?: QatNode; description?: QatNode; media?: QatNode; footer?: QatNode; href?: string; selected?: boolean; children?: QatNode }) {
+  return (
+    <article class="ui-card" class:ui-card-link={!!props.href} class:ui-selected={props.selected}>
+      {if (props.media)}<div class="ui-card-media">{props.media}</div>{/if}
+      {if (props.title || props.description)}
+        <div class="ui-card-head">
+          {if (props.href)}
+            <a class="ui-card-title" href={props.href}>{props.title}</a>
+          {else if (props.title)}
+            <span class="ui-card-title">{props.title}</span>
+          {/if}
+          {if (props.description)}<span class="ui-card-desc">{props.description}</span>{/if}
+        </div>
+      {/if}
+      {if (props.children)}<div class="ui-card-body">{props.children}</div>{/if}
+      {if (props.footer)}<div class="ui-card-foot">{props.footer}</div>{/if}
+    </article>
+  )
+}

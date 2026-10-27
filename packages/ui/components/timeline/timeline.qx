@@ -1,0 +1,35 @@
+// <Timeline> (qat/ui, 9b B2 wave 2; design: "Timeline"). An ordered list, newest first: an 8 px dot
+// (the newest in its tone, the rest text-3) joined by a hairline, the event and its time in 13 mono
+// text-2 — a <time> when `datetime` is given.
+//
+//   <Timeline items={[{ title: 'Delivered', time: '11:12', tone: 'success' }, { title: 'Placed', time: '09:41' }]} />
+import type { QatNode } from 'qat'
+import './timeline.css'
+
+export interface TimelineItem {
+  title: QatNode
+  time?: string
+  /** the machine-readable time (ISO): the time is a <time> then */
+  datetime?: string
+  tone?: 'success' | 'warning' | 'danger' | 'info' | 'neutral'
+}
+
+export default function Timeline(props: { items: TimelineItem[]; label?: string }) {
+  return (
+    <ol class="ui-timeline" aria-label={props.label}>
+      {for (const it of props.items)}
+        <li class="ui-timeline-item">
+          <span class={`ui-timeline-dot ui-tone-${it.tone ?? 'neutral'}`} aria-hidden="true"></span>
+          <span class="ui-timeline-text">
+            <span>{it.title}</span>
+            {if (it.datetime)}
+              <time class="ui-timeline-time" datetime={it.datetime}>{it.time}</time>
+            {else if (it.time)}
+              <span class="ui-timeline-time">{it.time}</span>
+            {/if}
+          </span>
+        </li>
+      {/for}
+    </ol>
+  )
+}

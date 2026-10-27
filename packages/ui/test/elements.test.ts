@@ -1,6 +1,6 @@
 // qat/ui's custom-elements.json (9b B2): the whole set as the standard manifest, in step with the
 // components; each component's own props, events and slots.
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error -- the generator
@@ -21,6 +21,9 @@ describe('custom-elements.json', () => {
     expect(el('ui-text-field').attributes.map((a: any) => a.name)).toEqual(expect.arrayContaining(['required', 'value', 'max-length', 'clearable']))
     expect(el('ui-text-field').members.map((a: any) => a.name)).toEqual(expect.arrayContaining(['label', 'help', 'error']))
     expect(el('ui-menu').members.map((a: any) => a.name)).toEqual(expect.arrayContaining(['label', 'items', 'ariaLabel']))
-    expect(m.modules.flatMap((x: any) => x.exports).filter((e: any) => e.kind === 'custom-element-definition').length).toBe(23)
+    // (one element per exported component of every .qx)
+    const components = readdirSync(join(ui, 'components'), { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.qx') && !f.startsWith('_') && f.includes('/'))
+    const exported = components.flatMap((f) => [...readFileSync(join(ui, 'components', f), 'utf8').matchAll(/^export (?:default )?function ([A-Z]\w*)/gm)])
+    expect(m.modules.flatMap((x: any) => x.exports).filter((e: any) => e.kind === 'custom-element-definition').length).toBe(exported.length)
   })
 })

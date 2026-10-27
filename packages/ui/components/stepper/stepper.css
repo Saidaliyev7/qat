@@ -1,0 +1,14 @@
+/* <Stepper>'s theme (qat/ui, from the design). Yours to edit. */
+.ui-stepper { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.ui-step { display: flex; align-items: center; gap: 8px; color: var(--text-2); }
+.ui-step[aria-current='step'] { color: var(--text); font-weight: 500; }
+.ui-step-mark { width: 24px; height: 24px; flex: none; border-radius: 50%; border: 1px solid var(--line-strong); display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 400; color: var(--text-2); }
+.ui-step[aria-current='step'] .ui-step-mark { border: 2px solid var(--accent); color: var(--accent); font-weight: 500; }
+.ui-step.ui-done .ui-step-mark { border: 0; background: var(--accent); color: var(--on-accent); }
+.ui-step-mark svg { width: 12px; height: 12px; }
+.ui-step-line { flex: 1; min-width: 16px; height: 1px; background: var(--line-strong); }
+.ui-step-line.ui-done { background: var(--accent); }
+.ui-step-go { font: inherit; display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 0; color: inherit; cursor: pointer; border-radius: var(--radius-control); }
+.ui-step-go:hover .ui-step-label { text-decoration: underline; text-underline-offset: 3px; }
+.ui-step-go:focus-visible { outline: none; box-shadow: var(--ring); }
+@media (max-width: 640px) { .ui-step:not([aria-current='step']) .ui-step-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }

@@ -1,0 +1,18 @@
+/* <Card>'s theme (qat/ui, from the design). Yours to edit. */
+.ui-card { position: relative; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); color: var(--text); min-width: 0; }
+.ui-card.ui-selected { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.ui-card-media { height: 96px; background: var(--surface-2); border-radius: var(--radius-panel) var(--radius-panel) 0 0; overflow: hidden; display: flex; align-items: center; justify-content: center; color: var(--text-2); }
+.ui-card-media img { width: 100%; height: 100%; object-fit: cover; }
+.ui-card-head { padding: 16px var(--inset-md); display: flex; flex-direction: column; gap: 4px; }
+.ui-card-head:not(:last-child) { border-bottom: 1px solid var(--line); }
+.ui-card-title { font-weight: 500; font-size: var(--type-body-17); color: var(--text); text-decoration: none; }
+.ui-card-desc { color: var(--text-2); }
+.ui-card-body { padding: 16px var(--inset-md); }
+.ui-card-foot { padding: 12px var(--inset-md); display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.ui-card-body + .ui-card-foot { border-top: 1px solid var(--line); }
+/* a linked card: the title's link covers the card; the footer's controls stay above it */
+.ui-card-link .ui-card-title::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+.ui-card-link .ui-card-title:focus-visible { outline: none; }
+.ui-card-link .ui-card-title:focus-visible::after { box-shadow: var(--ring); }
+.ui-card-link:hover { border-color: var(--line-strong); }
+.ui-card-link .ui-card-foot { position: relative; }

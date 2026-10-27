@@ -1,0 +1,23 @@
+// <Skeleton> (qat/ui, 9b B2 wave 2; design: "Skeleton: text 60 / 90 / 75 %, avatar, button"). Grey
+// shapes on surface-2 where content will be, shimmering slowly (still under reduced motion). It is
+// one status, "Loading" (or `label`), for a screen reader; the shapes are hidden from it.
+//
+//   <Skeleton lines={3} avatar button />
+import './skeleton.css'
+
+/** the widths the lines take in turn */
+const WIDTHS = [60, 90, 75]
+
+export default function Skeleton(props: { lines?: number; avatar?: boolean; button?: boolean; label?: string }) {
+  return (
+    <div class="ui-skel" role="status" aria-label={props.label ?? 'Loading'}>
+      {if (props.avatar)}<span class="ui-skel-shape ui-skel-avatar" aria-hidden="true"></span>{/if}
+      <span class="ui-skel-lines" aria-hidden="true">
+        {for (const i of Array.from({ length: props.lines ?? 3 }, (_, i) => i))}
+          <span class="ui-skel-shape ui-skel-line" style:width={WIDTHS[i % 3] + '%'}></span>
+        {/for}
+        {if (props.button)}<span class="ui-skel-shape ui-skel-button"></span>{/if}
+      </span>
+    </div>
+  )
+}

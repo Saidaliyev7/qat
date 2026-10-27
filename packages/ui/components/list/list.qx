@@ -1,0 +1,118 @@
+// <List>, <DescriptionList> (qat/ui, 9b B2 wave 2; design: "List, drag-to-reorder with drop
+// indicator", "Description list"). Rows on a surface with hairlines between them: a title, a line
+// in text-2, a trailing value or action. A reorderable list has a grip on each row: drag it (a
+// 2 px accent line shows where the row will land; the dragged row lifts with the shadow), or by
+// keyboard — the grip is a button: Space or Enter picks the row up, ↑/↓ move it, Space or Enter
+// drops it, Esc puts it back. Each move is said in a live region. `bind:items`, `on:reorder`.
+//
+//   <List label="Delivery steps" items={steps} reorderable bind:items={steps} />
+//   <DescriptionList items={[{ term: 'Order', detail: '10482', mono: true }, { term: 'Courier', detail: 'Azərpoçt' }]} />
+import type { QatNode } from 'qat'
+import '../_core/core.css'
+import './list.css'
+
+export interface ListItem {
+  id: string
+  title: QatNode
+  description?: QatNode
+  meta?: QatNode
+}
+
+/** `list` with the item at `from` moved to `to` */
+export const moved = <T,>(list: T[], from: number, to: number) => {
+  const out = [...list]
+  out.splice(to, 0, ...out.splice(from, 1))
+  return out
+}
+
+export function List(props: { label: string; items: ListItem[]; reorderable?: boolean; actions?: (item: ListItem) => QatNode; grabLabel?: (item: ListItem) => string }) {
+  let emit = emits<{ 'update:items': ListItem[]; reorder: [number, number] }>()
+  let order = shallow<ListItem[]>(props.items)
+  watch(props.items, (v) => (order = v))
+  // (by keyboard: the row held and where it was; by pointer: the row dragged and the gap it is over)
+  let held = state(-1)
+  let start = 0
+  let drag = state(-1)
+  let over = state(-1)
+  let said = state('')
+  let list
+  const name = (it: ListItem) => props.grabLabel?.(it) ?? (typeof it.title === 'string' ? it.title : it.id)
+  const commit = (from: number, to: number) => {
+    if (from === to) return
+    order = moved(order, from, to)
+    emit('update:items', order)
+    emit('reorder', [from, to])
+  }
+  const tell = (it: ListItem, i: number, what: string) => (said = `${name(it)}, ${what} ${i + 1} of ${order.length}`)
+  const key = (e: KeyboardEvent, i: number) => {
+    const it = order[i]
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault()
+      if (held < 0) return (held = i), (start = i), tell(it, i, 'picked up, position')
+      held = -1
+      return tell(it, i, 'dropped, position')
+    }
+    if (held < 0) return
+    if (e.key === 'Escape') {
+      e.stopPropagation()
+      commit(i, start)
+      held = -1
+      return tell(it, start, 'put back, position')
+    }
+    const to = e.key === 'ArrowUp' ? i - 1 : e.key === 'ArrowDown' ? i + 1 : -1
+    if (to < 0 || to >= order.length) return
+    e.preventDefault()
+    commit(i, to)
+    // (a moved node can lose the focus: give it back, then hold it again — its blur let go)
+    list.querySelectorAll('.ui-grip')[to]?.focus()
+    held = to
+    tell(it, to, 'moved to position')
+  }
+  const dragged = (d: { phase: string; event: PointerEvent }, i: number) => {
+    if (d.phase === 'start') return (drag = i)
+    const rows: Element[] = [...list.querySelectorAll('.ui-list-row')]
+    const gap = rows.filter((r) => r.getBoundingClientRect().top + r.getBoundingClientRect().height / 2 < d.event.clientY).length
+    if (d.phase === 'move') return (over = gap)
+    commit(drag, gap > drag ? gap - 1 : gap)
+    drag = -1
+    over = -1
+  }
+  return (
+    <div class="ui-list-wrap">
+      <ul ref={list} class="ui-list" aria-label={props.label}>
+        {for (const [i, it] of entries(order))}
+          <li
+            key={it.id}
+            class="ui-list-row"
+            data-dragging={drag === i || held === i ? '' : undefined}
+            data-drop={drag < 0 || i === drag ? undefined : over === i && i !== drag + 1 ? 'before' : over === i + 1 && i === order.length - 1 ? 'after' : undefined}
+          >
+            {if (props.reorderable)}
+              <button type="button" class="ui-grip" aria-label={`Reorder ${name(it)}`} aria-pressed={held === i ? 'true' : 'false'} on:keydown={(e) => key(e, i)} on:blur={() => (held = -1)} on:drag={(d) => dragged(d, i)}>
+                <svg viewBox="0 0 20 20" aria-hidden="true" fill="currentColor"><circle cx="7.5" cy="5" r="1.25"></circle><circle cx="12.5" cy="5" r="1.25"></circle><circle cx="7.5" cy="10" r="1.25"></circle><circle cx="12.5" cy="10" r="1.25"></circle><circle cx="7.5" cy="15" r="1.25"></circle><circle cx="12.5" cy="15" r="1.25"></circle></svg>
+              </button>
+            {/if}
+            <span class="ui-list-text">
+              <span>{it.title}</span>
+              {if (it.description)}<span class="ui-list-desc">{it.description}</span>{/if}
+            </span>
+            {if (it.meta)}<span class="ui-list-meta">{it.meta}</span>{/if}
+            {if (props.actions)}{props.actions(it)}{/if}
+          </li>
+        {/for}
+      </ul>
+      <span class="ui-sr-only" role="status">{said}</span>
+    </div>
+  )
+}
+
+export function DescriptionList(props: { items: { term: QatNode; detail: QatNode; mono?: boolean }[] }) {
+  return (
+    <dl class="ui-dl">
+      {for (const it of props.items)}
+        <dt>{it.term}</dt>
+        <dd class:ui-mono={it.mono}>{it.detail}</dd>
+      {/for}
+    </dl>
+  )
+}

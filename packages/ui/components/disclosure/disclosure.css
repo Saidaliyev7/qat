@@ -1,0 +1,27 @@
+/* <Accordion>, <Tree> and <Disclosure>'s theme (qat/ui, from the design). Yours to edit. */
+.ui-chevron { width: 16px; height: 16px; flex: none; color: var(--text-2); transition: transform var(--motion-fast) var(--motion-ease); }
+[aria-expanded='true'] > .ui-chevron { transform: rotate(180deg); }
+
+.ui-accordion { border-top: 1px solid var(--line); }
+.ui-accordion-item { border-bottom: 1px solid var(--line); }
+.ui-accordion-heading { margin: 0; }
+.ui-accordion-button { font: inherit; font-size: 15px; font-weight: 500; width: 100%; height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 4px; border: 0; background: transparent; color: var(--text); cursor: pointer; text-align: left; border-radius: var(--radius-control); }
+.ui-accordion-button:focus-visible { outline: none; box-shadow: var(--ring); }
+.ui-accordion-panel { padding: 0 4px 16px; color: var(--text-2); text-wrap: pretty; }
+.ui-accordion-panel > :first-child { margin-top: 0; }
+.ui-accordion-panel > :last-child { margin-bottom: 0; }
+
+.ui-tree { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; font-size: 14px; }
+.ui-tree-row { height: 28px; display: flex; align-items: center; gap: 6px; padding-right: 6px; border-radius: var(--radius-control); cursor: pointer; white-space: nowrap; color: var(--text); }
+.ui-tree-row:hover { background: var(--surface-2); }
+.ui-tree-row[aria-selected='true'] { background: var(--accent-soft); color: var(--accent); }
+.ui-tree-row:focus-visible { outline: none; box-shadow: var(--ring); }
+.ui-tree-row > .ui-chevron { width: 14px; height: 14px; transform: rotate(-90deg); }
+.ui-tree-row[aria-expanded='true'] > .ui-chevron { transform: none; }
+
+.ui-disclosure { display: flex; flex-direction: column; gap: 8px; }
+.ui-disclosure-button { font: inherit; font-size: 14px; font-weight: 500; border: 0; background: transparent; color: var(--accent); cursor: pointer; padding: 0; display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; border-radius: var(--radius-control); }
+.ui-disclosure-button > .ui-chevron { color: currentColor; }
+.ui-disclosure-button:focus-visible { outline: none; box-shadow: var(--ring); }
+.ui-disclosure-body { color: var(--text-2); }
+.ui-disclosure-body[hidden] { display: none; }

@@ -37,6 +37,9 @@ describe('QX-UI-FOCUS-REMOVED', () => {
     expect(codes(`.a:hover,\n.a:focus { outline: none }\n.a:focus-visible { box-shadow: var(--ring) }`)).toEqual([])
     expect(codes(`.a:hover, .a:focus { outline: none }`)).toEqual(['QX-UI-FOCUS-REMOVED 1:1'])
   })
+  it('a ring on the element\u2019s ::after (a link stretched over a card) passes', () => {
+    expect(codes(`.card a:focus-visible { outline: none }\n.card a:focus-visible::after { box-shadow: var(--ring) }`)).toEqual([])
+  })
   it('a ring for one selector of a list does not pass the others; box-shadow: none is no ring', () => {
     expect(codes(`.a, .b { outline: none }\n.a:focus-visible { box-shadow: var(--ring) }`)).toEqual(['QX-UI-FOCUS-REMOVED 1:1'])
     expect(codes(`.a { outline: none; box-shadow: none }`)).toEqual(['QX-UI-FOCUS-REMOVED 1:1'])
