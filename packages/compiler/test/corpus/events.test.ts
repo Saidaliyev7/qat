@@ -436,6 +436,13 @@ describe('.tsx: the same layer, spelled for TSX', () => {
     expect(r.errors).toEqual([])
     expect(r.code).toContain(`import { listen } from 'qat/events'`)
   })
+  it('the same program imports the same way: qat entries a .tsx imports join the auto-imports, before the templates (§3)', () => {
+    const q = qx(`export default function A() { const y = on:scroll(window, () => scrollY); return <p>{y}</p> }`).code
+    const t = tsx(`import { listen } from 'qat/events'\nexport default function A() { const y = listen(window, 'scroll', () => scrollY); return <p>{y()}</p> }`).code
+    const head = (code: string) => code.split('\n').filter((l) => /^(import|const _tpl)/.test(l))
+    expect(head(t)).toEqual(head(q))
+    expect(head(q)).toEqual([`import { insert, template } from 'qat'`, `import { listen } from 'qat/events'`, expect.stringMatching(/^const _tpl\$1 = /)])
+  })
 })
 
 describe('(e, el, value): the element, bound at compile time, and the field’s typed value', () => {

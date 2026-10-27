@@ -104,8 +104,7 @@ export default function CommandPalette(props: { commands: Command[]; open?: bool
     open.set(v)
     emit('update:open', v)
   }
-  // (Ctrl+K or ⌘K, anywhere in the page: the time of the last press, false for any other key — `listen`
-  // is what `on:keydown(window, …)` compiles to, written out as the .tsx twin must: the two outputs match)
+  // (Ctrl+K or ⌘K, anywhere in the page: the time of the last press, false for any other key)
   const pressed = listen(window, 'keydown', (e: KeyboardEvent) => props.hotkey !== false && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && (e.preventDefault(), e.timeStamp))
   watch(() => pressed(), (t) => t && set(!open()))
   return (

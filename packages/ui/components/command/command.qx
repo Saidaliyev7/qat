@@ -6,7 +6,6 @@
 // and closes it from anywhere in the page (`hotkey={false}` to leave that to the app). `bind:open`.
 //
 //   <CommandPalette commands={[{ id: 'orders', label: 'Open orders', group: 'Recent', hint: 'G O', run: () => go('/orders') }]} bind:open={palette} />
-import { listen } from 'qat/events'
 import { keepFocus, step, uid } from '../_core/core.ts'
 import Listbox from '../listbox/listbox.qx'
 import '../_core/core.css'
@@ -110,10 +109,9 @@ export default function CommandPalette(props: { commands: Command[]; open?: bool
     open = v
     emit('update:open', v)
   }
-  // (Ctrl+K or ⌘K, anywhere in the page: the time of the last press, false for any other key — `listen`
-  // is what `on:keydown(window, …)` compiles to, written out as the .tsx twin must: the two outputs match)
-  const pressed = listen(window, 'keydown', (e: KeyboardEvent) => props.hotkey !== false && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && (e.preventDefault(), e.timeStamp))
-  watch(pressed(), (t) => t && set(!open))
+  // (Ctrl+K or ⌘K, anywhere in the page: the time of the last press, false for any other key)
+  const pressed = on:keydown(window, (e: KeyboardEvent) => props.hotkey !== false && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && (e.preventDefault(), e.timeStamp))
+  watch(pressed, (t) => t && set(!open))
   return (
     {if (open)}
       <Panel commands={props.commands} label={props.label ?? 'Command palette'} placeholder={props.placeholder ?? 'Search commands'} empty={props.empty} close={() => set(false)} />

@@ -1091,6 +1091,18 @@ function stripTypes(ctx: Ctx, p: Printer) {
       // type import, and goes — `import { Props } from './types'` has no runtime export to bind
       const typeOnly = (s: Node) => ts && (ctx.info.decls.get(s.local)?.references.length ?? 1) === 0
       const kept = n.specifiers.filter((s: Node) => s.importKind !== 'type' && !target(s) && !typeOnly(s))
+      // (qat's own entries join the auto-imports, in their fixed order before the templates: the same
+      // program imports the same way written in .qx — where the compiler adds them — or in .tsx)
+      const entry = String(n.source.value)
+      if ((entry === 'qat' || entry.startsWith('qat/')) && kept.every((s: Node) => s.type === 'ImportSpecifier')) {
+        let m = ctx.imports.get(entry)
+        const name = (s: Node) => s.imported.name ?? s.imported.value
+        if (kept.every((s: Node) => !m?.has(name(s)) || m.get(name(s)) === s.local.name)) {
+          if (!m) ctx.imports.set(entry, (m = new Map()))
+          for (const s of kept) m.set(name(s), s.local.name)
+          return void p.replace(n, '')
+        }
+      }
       if (kept.length !== n.specifiers.length) {
         if (!kept.length) return void p.replace(n, '')
         p.replace(n, () => [gen(importText(ctx, n, kept), n.start)])
