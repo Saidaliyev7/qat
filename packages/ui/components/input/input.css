@@ -26,7 +26,7 @@
 .ui-invalid .ui-control { border-color: var(--danger); }
 .ui-control:has(.ui-input[readonly]) { background: var(--surface-2); }
 
-.ui-input { font: inherit; font-size: 15px; flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); outline: none; height: 100%; padding: 0; }
+.ui-input { font: inherit; font-size: 15px; flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); outline: none; height: 100%; padding: 0; /* qat-ignore QX-UI-FOCUS-REMOVED — the control around it rings on :focus-within */ }
 .ui-size-sm .ui-input { font-size: 13px; }
 .ui-size-lg .ui-input { font-size: 17px; }
 .ui-input::placeholder { color: var(--text-3); }

@@ -323,7 +323,7 @@ main {
   padding: 2rem clamp(1rem, 4vw, 3rem) 3rem;
 }
 main:focus {
-  outline: none;
+  outline: none; /* qat-ignore QX-UI-FOCUS-REMOVED — the skip link's target, focused only by the link and by navigation: not a control */
 }
 .foot {
   padding: 1.25rem 1rem;

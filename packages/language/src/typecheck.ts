@@ -4,7 +4,7 @@
  * `.qx` locations. Also emits `<name>.qx.d.ts`.
  */
 import { proxyCreateProgram } from '@volar/typescript'
-import { DIAGNOSTICS, type Diagnostic, type EnvNames, check as compilerCheck, compileRoutes } from '@qat/compiler'
+import { DIAGNOSTICS, type Diagnostic, type EnvNames, check as compilerCheck, compileRoutes, focusRingRemoved } from '@qat/compiler'
 import { existsSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { availableParallelism } from 'node:os'
@@ -198,7 +198,20 @@ export async function checkAll(
   // a TS error inside the span of a compiler error is the same problem seen twice
   const types = (await typesPending).filter((t) => !errorsAt.some((e) => e.file === t.file && t.start >= e.start && t.start <= e.end))
   // files with compiler errors have no usable shadow semantics beyond them; keep both kinds otherwise
-  return [...own, ...types, ...ts7Plugin(root)].sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.start - b.start))
+  return [...own, ...types, ...ts7Plugin(root), ...focusRings(root, options.lint)].sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.start - b.start))
+}
+
+/**
+ * QX-UI-FOCUS-REMOVED over the project's own stylesheets (9b B2): a rule that takes the focus
+ * outline away with no ring in its place. Lint key `ui-focus-removed` (off | warn | error).
+ */
+function focusRings(root: string, lint?: Record<string, 'off' | 'warn' | 'error'>): Diagnostic[] {
+  const level = lint?.['ui-focus-removed']
+  if (level === 'off') return []
+  const sheets = ts.sys.readDirectory(root, ['.css'], ['**/node_modules/**', '**/dist/**'], undefined).filter((f) => !/(^|\/)\.[^/]+\//.test(relativePosix(root, f)))
+  const out = sheets.flatMap((f) => focusRingRemoved(readFileSync(f, 'utf8'), relativePosix(root, f)))
+  if (level === 'warn') for (const d of out) d.severity = 'warning'
+  return out
 }
 
 /**

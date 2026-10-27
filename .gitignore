@@ -12,6 +12,7 @@ packages/language/test/.corpus
 packages/language/test/.events
 packages/language/test/.lsp
 packages/language/test/.dts
+packages/language/test/.focus
 packages/toolchain/test/.out
 packages/ui/test/.out
 packages/typescript-plugin/test/.out

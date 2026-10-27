@@ -43,6 +43,7 @@ Tailwind's utilities when the project uses Tailwind:
 | `QX-CSS-UNUSED` (warning) | a `<style>` rule no element of the file can match; production builds drop it (mark it `/* keep */`, or use `:global()`) |
 | `QX-TOKEN-UNKNOWN` (warning) | a `var(--token)` declared nowhere in the file or the project's CSS (Tailwind's theme included) |
 | `QX-VARIANT-UNSTYLED` (warning) | `class:size={value}` where `value` has a string-union type (`state<'s' \| 'l'>`, a typed prop) and a member has no `.size-<member>` rule |
+| `QX-UI-FOCUS-REMOVED` (error) | a rule of the project's `.css` files takes the focus outline away (`outline: none`, `0`, `transparent`) and nothing puts a ring back: neither the rule (`box-shadow`, a new `outline`) nor the selector's `:focus`/`:focus-visible`/`:focus-within` rule. Where the ring is drawn elsewhere, say so in the rule: `/* qat-ignore QX-UI-FOCUS-REMOVED — why */`. Lint key `ui-focus-removed` |
 
 Dynamic `class={…}` expressions are not checked, except that the string literals they can produce
 count as used for `QX-CSS-UNUSED`.

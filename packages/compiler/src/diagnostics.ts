@@ -103,6 +103,7 @@ export const DIAGNOSTICS: Record<string, [Severity, string]> = {
   'QX-CLASS-UNKNOWN': ['error', 'unknown class `{name}`: no rule in this file, the global stylesheets or Tailwind defines it'],
   'QX-CSS-UNUSED': ['warning', '`{selector}` matches no element of this file and will be dropped; mark it /* keep */ or use :global() to keep it'],
   'QX-TOKEN-UNKNOWN': ['warning', '`{name}` is not declared in this file or the project\'s stylesheets'],
+  'QX-UI-FOCUS-REMOVED': ['error', '`{selector}` takes the focus outline away and nothing puts a ring back: add `box-shadow: var(--ring)` (or an outline) to it or to its :focus-visible rule'],
   'QX-VARIANT-UNSTYLED': ['warning', 'class:{name} has values no rule styles: add {missing}'],
   // accessibility (additions §6.1)
   'QX-A11Y-ALT': ['error', '<img> needs an `alt` text (alt="" if the image is decorative)'],
