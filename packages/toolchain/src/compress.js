@@ -9,6 +9,7 @@ import { gzipSync } from 'node:zlib'
 import { createRequire } from 'node:module'
 import { envBootHTML, envManifest, loadEnv } from './env.js'
 import { REACT_ISLAND, instrument, reactJSX } from './transform.js'
+import { intlImports, intlLocales } from './intl.js'
 import { addIntegrity, addNonce, auditOf, cspOf } from './secure.js'
 import { relativeURL, toURLPath } from './paths.js'
 import { stamp } from '@qat/schemas'
@@ -71,6 +72,8 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   const env = loadEnv(root, mode, { command: 'build', base })
   // (QX-POLICY-UNKNOWN on can(): the permissions policy.json declares, @qat/policy)
   const policy = (await import('./policy.js')).loadPolicy(root)?.names
+  // (qat/ui's language modules the app is configured for, D241)
+  const intl = intlLocales(root)
   // (QX-I18N-MISSING-KEY and QX-I18N-BARE-TEXT: the catalogs' keys, qat/i18n)
   const i18n = (await import('./i18n.js')).i18nKeys(root)
   const { compile, compileRoutes, checkEnv, moduleGraph } = await import('@qat/compiler')
@@ -172,7 +175,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
         const frag = programOf(r)
         if (frag) programs.set(file, { key: inc.keyOf(r), text: frag, fresh: !!(/** @type {any} */ (r).programText) })
         // (--sourcemap: the compiler's map under Rolldown's, so a build's maps reach the .qx line)
-        return { code: r.code, ...(sourcemap && r.map ? { map: /** @type {any} */ (r.map) } : {}), moduleType: 'js' }
+        return { code: intlImports(r.code, intl), ...(sourcemap && r.map ? { map: /** @type {any} */ (r.map) } : {}), moduleType: 'js' }
       }
       if (routes) {
         const routeOptions = { resume: !!resumable, mode: resumable ? serverBuild.defaultMode() : undefined, base: routeBase(base), prefix, program: true, ...(recording ? { record: relativeURL(root, file) } : {}) }

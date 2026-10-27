@@ -136,13 +136,18 @@ for (const surface of ['qx', 'tsx']) {
       key(document.activeElement!, 'Enter')
       expect([t.q('[role=dialog]'), document.activeElement, input.value]).toEqual([null, input, '10:45'])
     })
-    it('Azerbaijani where Intl has none (Chromium answers az with the root locale): names, 23.10.2026, Bu gün, parsing, relative time from qat/ui', async () => {
-      const { DatePicker, RelativeTime, parse, bare } = await load(`date/date.${surface}`)
+    it('Azerbaijani where Intl has none (Chromium answers az with the root locale): with @qat/ui/intl-az, names, 23.10.2026, Bu gün, parsing, relative time; without it, Intl as it is', async () => {
+      const { DatePicker, RelativeTime, parse, extra, format } = await load(`date/date.${surface}`)
       const Real = Intl.DateTimeFormat
-      // (the reduced ICU: az resolves, its data is the root locale's)
-      ;(Intl as any).DateTimeFormat = Object.assign(function (l: string, o: object) { return /^az/.test(String(l)) ? { format: () => 'M10' } : new Real(l, o) }, Real)
+      // (the reduced ICU: az resolves, its data is the root locale's — here, its month name)
+      ;(Intl as any).DateTimeFormat = Object.assign(function (l: string, o: any) { return /^az/.test(String(l)) ? { format: () => (o?.month === 'long' && !o.year ? 'M10' : '2026-10-23') } : new Real(l, o) }, Real)
+      const saved = (globalThis as any).__qat_intl
       try {
-        expect([bare('az'), bare('en'), parse('23.10.2026', 'az')]).toEqual([true, false, '2026-10-23'])
+        delete (globalThis as any).__qat_intl
+        expect([extra('az'), format('2026-10-23', 'az', 'n')]).toEqual([undefined, '2026-10-23'])
+        // (the module registers itself on import; imported once per run, so the second surface puts it back)
+        ;((globalThis as any).__qat_intl ||= {}).az = (await import('../intl/az.js')).default
+        expect([!!extra('az'), extra('en'), parse('23.10.2026', 'az')]).toEqual([true, undefined, '2026-10-23'])
         const t = await mount(DatePicker, { label: () => 'Tarix', locale: 'az', value: '2026-10-23' })
         expect((t.q('input') as HTMLInputElement).value).toBe('23.10.2026')
         ;(t.q('.ui-date-toggle') as HTMLButtonElement).click()
@@ -151,6 +156,7 @@ for (const surface of ['qx', 'tsx']) {
         expect([r.q('time').textContent?.trim(), r.q('time').title]).toEqual(['3 saat öncə', '23 oktyabr 2026, 11:12'])
       } finally {
         ;(Intl as any).DateTimeFormat = Real
+        ;(globalThis as any).__qat_intl = saved
       }
     })
     it('RelativeTime: words in the locale, the date in datetime, the full date in title', async () => {

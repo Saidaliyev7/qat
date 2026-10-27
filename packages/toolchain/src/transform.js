@@ -3,6 +3,7 @@
 // from JS as small modules. Results are cached by file and mtime.
 import { loadPolicy } from './policy.js'
 import { i18nKeys } from './i18n.js'
+import { intlImports, intlLocales } from './intl.js'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFile, writeFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
@@ -211,6 +212,8 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
       self.onGlobs?.(file)
     }
     if (result.code.includes('Worker')) result.code = (await import('./workers.js')).devWorkers(result.code)
+    // (qat/ui's language modules, for the languages the app is configured for, D241)
+    if (!file.includes('node_modules')) result.code = intlImports(result.code, intlLocales(root))
     const body = rewriteImports(result.code)
     result.code = envPrelude(body, self.env.client, self.env.runtime)
     // a component's source map, inline: the browser's stacks and devtools (and @qat/report-*) show
