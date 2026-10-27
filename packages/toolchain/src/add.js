@@ -12,7 +12,10 @@ import { createRequire } from 'node:module'
 import { dirname, join, relative } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
-/** where @qat/ui is: the project's own, else the one beside the toolchain */
+/**
+ * where @qat/ui is: the project's own, else the one beside the toolchain
+ * @param {string} root
+ */
 export function uiRoot(root) {
   for (const from of [join(root, 'package.json'), import.meta.filename]) {
     try {
@@ -23,13 +26,17 @@ export function uiRoot(root) {
 }
 
 /** the components there: folder names, without the shared ones (`_core`) */
-export const available = (ui) => readdirSync(join(ui, 'components'), { withFileTypes: true }).filter((d) => d.isDirectory() && !d.name.startsWith('_')).map((d) => d.name).sort()
+export const available = (/** @type {string} */ ui) => readdirSync(join(ui, 'components'), { withFileTypes: true }).filter((d) => d.isDirectory() && !d.name.startsWith('_')).map((d) => d.name).sort()
 
-/** the project's surface: .qx unless it has .tsx files and no .qx */
+/**
+ * the project's surface: .qx unless it has .tsx files and no .qx
+ * @param {string} root
+ * @returns {'qx' | 'tsx'}
+ */
 function surfaceOf(root) {
   let qx = 0
   let tsx = 0
-  const walk = (d, depth) => {
+  const walk = (/** @type {string} */ d, /** @type {number} */ depth) => {
     if (depth > 6 || !existsSync(d)) return
     for (const e of readdirSync(d, { withFileTypes: true })) {
       if (e.name === 'node_modules' || e.name.startsWith('.') || e.name === 'dist') continue
@@ -43,14 +50,20 @@ function surfaceOf(root) {
 }
 
 /** a folder's files for a surface: its CSS, its helpers (.ts), and the components in that surface */
-const filesOf = (ui, folder, surface) =>
+const filesOf = (/** @type {string} */ ui, /** @type {string} */ folder, /** @type {string} */ surface) =>
   readdirSync(join(ui, 'components', folder)).filter((f) => f.endsWith('.css') || f.endsWith('.ts') || f.endsWith('.' + surface))
 
-/** the files `names` need (relative to components/): their folders' files, and every file their imports name */
+/**
+ * the files `names` need (relative to components/): their folders' files, and every file their imports name
+ * @param {string} ui
+ * @param {string[]} names
+ * @param {string} surface
+ */
 function closure(ui, names, surface) {
   const base = join(ui, 'components')
+  /** @type {Set<string>} */
   const seen = new Set()
-  const visit = (rel) => {
+  const visit = (/** @type {string} */ rel) => {
     if (seen.has(rel)) return
     seen.add(rel)
     for (const [, spec] of readFileSync(join(base, rel), 'utf8').matchAll(/(?:from |import )'(\.\.?\/[^']+)'/g)) visit(relative(base, join(base, dirname(rel), spec)).replaceAll('\\', '/'))
@@ -59,13 +72,19 @@ function closure(ui, names, surface) {
   return [...seen].sort()
 }
 
-/** a line diff of `a` (yours) against `b` (the current version), unified, three lines of context */
+/**
+ * a line diff of `a` (yours) against `b` (the current version), unified, three lines of context
+ * @param {string} a
+ * @param {string} b
+ * @param {string} name
+ */
 export function diff(a, b, name) {
   const x = a.split('\n')
   const y = b.split('\n')
   // (the longest common subsequence, by dynamic programming: these files are small)
   const L = Array.from({ length: x.length + 1 }, () => new Uint32Array(y.length + 1))
   for (let i = x.length - 1; i >= 0; i--) for (let j = y.length - 1; j >= 0; j--) L[i][j] = x[i] === y[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1])
+  /** @type {[string, string][]} */
   const ops = []
   let i = 0
   let j = 0
@@ -86,12 +105,18 @@ export function diff(a, b, name) {
   return out.join('\n')
 }
 
-/** the gzip size of what a component needs, compiled and bundled (qat not counted) */
+/**
+ * the gzip size of what a component needs, compiled and bundled (qat not counted)
+ * @param {string} ui
+ * @param {string} folder
+ * @param {string} surface
+ */
 async function sizeOf(ui, folder, surface) {
   const { build } = await import('esbuild')
   const { compile } = await import('@qat/compiler')
   const file = join(ui, 'components', folder, `${folder}.${surface}`)
   if (!existsSync(file)) return null
+  /** @type {import('esbuild').Plugin} */
   const plugin = {
     name: 'qat',
     setup(b) {
@@ -122,8 +147,10 @@ export async function add(root, names, o = {}) {
   const to = join(root, o.to ?? 'src/ui')
   const files = closure(ui, names, surface)
   const folders = [...new Set(files.map((f) => f.split('/')[0]))]
+  /** @type {{ copied: string[], unchanged: string[], kept: string[], diffs: string[] }} */
   const r = { copied: [], unchanged: [], kept: [], diffs: [] }
-  const put = (from, dest) => {
+  /** @returns {unknown} */
+  const put = (/** @type {string} */ from, /** @type {string} */ dest) => {
     const rel = relative(root, dest)
     const now = readFileSync(from)
     if (existsSync(dest)) {
@@ -139,6 +166,7 @@ export async function add(root, names, o = {}) {
   for (const f of files) put(join(ui, 'components', f), join(to, f))
   // the theme, once
   const theme = join(ui, 'theme')
+  /** @type {(d: string) => string[]} */
   const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]))
   for (const f of walk(theme).filter((f) => !f.endsWith('.js'))) put(f, join(to, 'theme', relative(theme, f)))
   if (o.update) {
@@ -156,7 +184,11 @@ export async function add(root, names, o = {}) {
   return r
 }
 
-/** `qat add --list`: the components and their size */
+/**
+ * `qat add --list`: the components and their size
+ * @param {string} root
+ * @param {{ surface?: 'qx' | 'tsx', log?: (s: string) => void }} [o]
+ */
 export async function list(root, o = {}) {
   const log = o.log ?? console.log
   const ui = uiRoot(root)

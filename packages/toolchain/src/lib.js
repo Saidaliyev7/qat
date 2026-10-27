@@ -123,7 +123,7 @@ export async function componentInterface(source, name, meta) {
       // members and a type literal's; anything else — Events<…> — adds no prop)
       const parts = !ann ? [] : ann.type === 'TSIntersectionType' ? ann.types : [ann]
       const texts = parts.map((/** @type {any} */ t) => (t.type === 'TSTypeReference' ? localType(source, code.slice(t.typeName.start, t.typeName.end)) : t.type === 'TSTypeLiteral' ? code.slice(t.start, t.end) : null)).filter(Boolean)
-      const typed = (await Promise.all(texts.map(async (t) => (await members(/** @type {string} */ (t))) ?? []))).flat()
+      const typed = (await Promise.all(texts.map(async (/** @type {string} */ t) => (await members(t)) ?? []))).flat()
       /** @type {Map<string, string>} */
       const defaults = new Map()
       if (pattern.type === 'ObjectPattern')

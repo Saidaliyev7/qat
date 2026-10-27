@@ -30,7 +30,7 @@ for (const surface of ['qx', 'tsx']) {
       const picks: string[] = []
       const t = await mount(Segmented, { label: 'Target', options, 'on:update:value': (v: string) => picks.push(v) })
       const group = t.q('[role=radiogroup]')
-      const checked = () => t.all('[role=radio]').map((b) => b.getAttribute('aria-checked') + b.getAttribute('tabindex'))
+      const checked = () => t.all('[role=radio]').map((b) => `${b.getAttribute('aria-checked')}${b.getAttribute('tabindex')}`)
       expect(group.getAttribute('aria-label')).toBe('Target')
       expect(checked()).toEqual(['true0', 'false-1', 'false-1'])
       key(group, 'ArrowRight')

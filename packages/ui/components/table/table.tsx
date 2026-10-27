@@ -124,7 +124,7 @@ export default function Table<T extends Record<string, any>>(
             }
           >
             <For each={[0, 1, 2]} key={(n) => n}>
-              {(n) => (
+              {(n) => ( /* eslint-disable-line @typescript-eslint/no-unused-vars -- the item is named as in the .qx (parity) */
                 <tr class="ui-skeleton-row">
                   <td colspan={span()}><span class="ui-skeleton"></span></td>
                 </tr>

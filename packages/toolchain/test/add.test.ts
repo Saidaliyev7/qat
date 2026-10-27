@@ -1,7 +1,6 @@
 // `qat add` (9b B2): copy a component with what it builds on and the theme, in the project's
 // surface; keep what you changed; --update shows the diff, --force replaces; the copy compiles.
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
-import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { compile } from '@qat/compiler'
