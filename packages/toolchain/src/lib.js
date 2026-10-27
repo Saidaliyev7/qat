@@ -36,7 +36,10 @@ function balanced(/** @type {string} */ text, /** @type {number} */ open) {
   const stack = [pairs[text[open]]]
   for (let i = open + 1; i < text.length; i++) {
     const c = text[i]
-    if (c === '"' || c === "'" || c === '`') {
+    // (a comment is not code: `/** the trigger's name */` opens no string)
+    if (c === '/' && text[i + 1] === '*') i = text.indexOf('*/', i + 2) < 0 ? text.length : text.indexOf('*/', i + 2) + 1
+    else if (c === '/' && text[i + 1] === '/') i = text.indexOf('\n', i) < 0 ? text.length : text.indexOf('\n', i)
+    else if (c === '"' || c === "'" || c === '`') {
       for (i++; i < text.length && text[i] !== c; i++) if (text[i] === '\\') i++
     } else if (c === '=' && text[i + 1] === '>') i++ // (an arrow's `>` inside `<…>` is not a bracket)
     else if (pairs[c]) stack.push(pairs[c])
@@ -116,8 +119,11 @@ export async function componentInterface(source, name, meta) {
     if (param) {
       const pattern = param.type === 'AssignmentPattern' ? param.left : param
       const ann = pattern.typeAnnotation?.typeAnnotation
-      const typeText = !ann ? null : ann.type === 'TSTypeReference' ? localType(source, code.slice(ann.typeName.start, ann.typeName.end)) : code.slice(ann.start, ann.end)
-      const typed = typeText ? ((await members(typeText)) ?? []) : []
+      // (an intersection, `FieldProps & { value?: string } & Events<…>`, part by part: a local type's
+      // members and a type literal's; anything else — Events<…> — adds no prop)
+      const parts = !ann ? [] : ann.type === 'TSIntersectionType' ? ann.types : [ann]
+      const texts = parts.map((/** @type {any} */ t) => (t.type === 'TSTypeReference' ? localType(source, code.slice(t.typeName.start, t.typeName.end)) : t.type === 'TSTypeLiteral' ? code.slice(t.start, t.end) : null)).filter(Boolean)
+      const typed = (await Promise.all(texts.map(async (t) => (await members(/** @type {string} */ (t))) ?? []))).flat()
       /** @type {Map<string, string>} */
       const defaults = new Map()
       if (pattern.type === 'ObjectPattern')
@@ -134,7 +140,12 @@ export async function componentInterface(source, name, meta) {
   }
   /** @type {{ name: string, detail: string }[]} */
   let events = [...(meta?.emits?.keys() ?? [])].map((e) => ({ name: e, detail: 'unknown' }))
-  const at = source.search(/\bemits\s*</)
+  // (this component's emits<…>: in its own body, when the file has several)
+  const from = head ? head.index : 0
+  const bodyOpen = head ? source.indexOf('{', balanced(source, head.index + head[0].length - 1)) : -1
+  const bodyEnd = bodyOpen < 0 ? source.length : balanced(source, bodyOpen)
+  const rel = source.slice(from, bodyEnd < 0 ? source.length : bodyEnd).search(/\bemits\s*</)
+  const at = rel < 0 ? -1 : from + rel
   if (at >= 0) {
     const open = source.indexOf('<', at)
     const close = balanced(source, open)

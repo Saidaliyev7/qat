@@ -86,3 +86,22 @@ describe('qat compress --lib', () => {
     await expect(compress({ root: join(process.cwd(), 'examples/build-targets'), out: '.out/lib', lib: true, log: null })).rejects.toThrow(/no src\/index\.ts or src\/index\.js/)
   })
 })
+
+describe('componentInterface: what qat/ui needed (9b B2)', () => {
+  it('props of an intersection type; a comment with an apostrophe in them; each component’s own emits', async () => {
+    const { componentInterface } = await import('../src/lib.js')
+    const src = `interface Base { /** the field's label */ label?: string }
+export function A(props: Base & { /** the trigger's name */ size?: 'sm' | 'md' } & Events<{ x: number }>) {
+  let emit = emits<{ 'pick': string }>()
+  return <p />
+}
+export function B(props: { n?: number }) {
+  let emit = emits<{ 'other': number }>()
+  return <p />
+}
+`
+    const a = await componentInterface(src, 'A', null)
+    const b = await componentInterface(src, 'B', null)
+    expect([a.props.map((p: any) => p.name), a.events.map((e: any) => e.name), b.events.map((e: any) => e.name)]).toEqual([['label', 'size'], ['pick'], ['other']])
+  })
+})
