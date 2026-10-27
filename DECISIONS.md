@@ -3582,3 +3582,120 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     (`emits<{ move: [from, to] }>`), so the payload is the argument, as before.
   - **Docs:** `docs/events.md` has a section on the signature, and one line separating `on:drag`
     (the pointer gesture) from HTML drag and drop (`on:dragstart`, `on:dragover`, `on:drop`).
+- **D239 — 9b B2 wave 1: `qat/ui`'s first components** (owner's 9b prompt, 2026-10-27).
+  - **Built:** button, link, segmented, toggle; the input family (TextField, TextArea,
+    NumberField, PasswordField, SearchField, Field); Checkbox and RadioGroup; Listbox; Select and
+    Combobox; Menu and ContextMenu; Dialog and Confirm (a bottom sheet on a phone or with
+    `variant="sheet"`); Tooltip; `toast()` and Toaster; Tabs; the Table core. They follow the
+    design's anatomy, variants, sizes, states and key maps. The overlays use the event layer
+    (`on:outside`, `on:escape`, `|key:`), with no ad-hoc listeners.
+  - **Layout:** `packages/ui/components/<name>/` holds the `.qx`, its `.tsx` twin and its theme
+    `.css`. `_core/` (`core.ts`, `core.css`) is shared: ids, the floating layer, roving focus,
+    typeahead and focus return. A folder whose name starts with `_` is not a component.
+  - **The parity rule:** a `.qx` and its `.tsx` twin compile to the same output, byte for byte
+    after the same esbuild formatting (`test/parity.test.ts`). A twin imports its sibling's twin
+    (`select.tsx` imports `../listbox/listbox.tsx`), so either surface stands alone in a project.
+    Three things keep the outputs the same:
+    - The twin's formatting stays close to the `.qx` (esbuild keeps some line breaks).
+    - Ids are written `${uid('…')}`, not `const x = uid('…')`. `.qx` reads the const through
+      `u()`; a template literal is static.
+    - Nothing looks an item up by identity across two reads of a literal array prop. Each read is
+      a fresh array.
+  - **Sizes, "own" and "alone"** (`scripts/size/ui.mjs`, in `pnpm size`). Each exported component
+    is compiled, bundled and gzipped; `qat` is not counted. It is measured two ways:
+    - **alone:** with everything it imports. This is what a lone `qat add` of it copies.
+    - **own:** over the shared `_core` and the components it builds on. This is the cost of the
+      component itself once a project has more than one.
+    **The limit is on "own"** (2 kB; the table 5 kB). On "alone", the cost of `_core` and of
+    Listbox or Menu would be counted again in every component that uses them. A project with a
+    Select and a Combobox pays for Listbox once.
+    - Measured, own: largest Table 1767 B, Menu 1630 B, ContextMenu 1516 B, Combobox 1229 B. All
+      are within.
+    - Measured, alone: Combobox 3608 B, Tabs 3398 B (it carries Menu for "More tabs"), Select
+      3144 B, Menu 2483 B, ContextMenu 2369 B. These are over 2 kB alone. The owner decides
+      whether the spec's "no single component over 2 kB" means own or alone (open).
+  - **`<Listbox>` is its own component.** It is the list that Select and Combobox show, and wave 2's
+    command palette will show it too. It is no longer a part of `select`.
+  - **`qat add <component…>`** (`packages/toolchain/src/add.js`):
+    - It copies the component's folder into `src/ui/<name>/` (or `--to`) in the project's surface:
+      `.qx`, or `.tsx` when the project has `.tsx` files and no `.qx` (or `--qx` / `--tsx`).
+    - It also copies every folder the component's relative imports reach (`_core`, the components
+      it builds on), and the theme (tokens, fonts) once, into `src/ui/theme/`.
+    - The code is then the project's. A file the project changed is kept, never overwritten.
+      `--update` prints a diff against the current version; `--force` replaces the file.
+    - It prints the gzip size it copied, with `qat` not counted. `--list` names the components.
+    - Consumers need no runtime package beyond `qat`.
+  - **`custom-elements.json`** (`packages/ui/scripts/elements.mjs`, with `--check`; a drift test).
+    It is the standard Custom Elements Manifest, schema 2.1.0, with one module per `.qx`.
+    - Each exported component is declared as the element `define('ui-<kebab>', Component)` makes
+      of it: 23 elements. `toast()` is a function, not an element.
+    - It is read with the same `componentInterface` that `qat federate` uses (9a B5).
+    - A string, number, boolean or string-union prop is an attribute and a property. Anything else
+      (a node, an array, a function) is a property only.
+    - Events come from the component's own `emits<…>`.
+    - `package.json` names the file in its `customElements` field and exports it.
+    - `componentInterface` gained three things: props of an intersection type (each part a local
+      type or a type literal; `Events<…>` adds no prop); the `emits<…>` of each component when one
+      file holds several; and a `balanced()` that skips comments (an apostrophe in a doc comment
+      opened a string).
+  - **`QX-UI-FOCUS-REMOVED`** (an error). A rule that takes the focus outline away (`outline: none`,
+    `0`, `transparent`, `outline-style: none`, `outline-width: 0`) must put a ring back. These count
+    as a ring:
+    - the same rule (`box-shadow` other than `none`, or a new `outline`);
+    - the selector's rule on `:focus`, `:focus-visible` or `:focus-within`;
+    - an ancestor in the selector with a ring on `:focus-within` (`.editor:focus-within` rings
+      `.editor textarea`).
+    A selector list needs a ring for each of its parts. A `:hover`- or `:active`-only part removes
+    nothing. Where the ring is drawn somewhere the selector cannot show it, the rule says so:
+    `/* qat-ignore QX-UI-FOCUS-REMOVED — why */`. There are two such rules: `.ui-input` (its
+    `.ui-control` rings on `:focus-within`) and the docs site's `main:focus` (the skip link's
+    target). The rule runs in two places:
+    - over every `qat/ui` sheet, as a test;
+    - over the project's own `.css` files in `qat check`, but not `node_modules`, `dist` or a
+      dot-directory. Lint key `ui-focus-removed` (off, warn or error).
+    One React fixture of the agent benchmark (`migrate-06-tag-input`, `.tags input`) breaks the
+    rule. It is left as it is. That benchmark is graded by e2e tests, and an agent that carries the
+    CSS into a Qat app is now told about a real accessibility problem, with the fix.
+  - **Contrast deviations from the design (WCAG AA, 4.5:1):**
+    - The danger button's text is `var(--on-accent)`. White on the dark scheme's danger is 2.3:1.
+    - The select placeholder is `--text-2`, not `--text-3`.
+  - **Bugs found and fixed during the wave:**
+    - compiler:
+      - The a11y label lint skips a control with a computed id, which a `<label for>` in another
+        component names.
+      - A `ref={x}` variable is never read through `u()`.
+      - A generated wrapper's parameter (`e`; a swipe's `p`, `x`, `y`) is renamed when the handler
+        reads an outer variable of that name. A `{for}` item called `e` read the event. `bind:`
+        listeners read the element and take no parameter.
+      - Hoisted templates are `/*#__PURE__*/`, so an unused component sheds them (an input family
+        member alone: −30–40 %).
+      - Auto-imports are emitted core first, then by name. Order of first use differed between
+        `.qx` and `.tsx`.
+      - **A D238 regression:** a handler made by a call (`on:submit={f.submit(cb)}`) was wrapped as
+        `(e) => f.submit(cb)(e, el)`, which made a new handler on every event. The server's
+        progressive form never saw `cb` (the edge-cloudflare adapter test answered 303 to the page
+        itself). With modifiers, the same already happened before D238. The call is now made
+        once, at setup, into a const before the listener.
+    - toolchain:
+      - A component's plain CSS import was dropped from builds. It is an empty module that
+        Rolldown leaves out of the chunk, and before that it failed outright (`moduleType`). The
+        stylesheet is now found through its importer and inlined once.
+      - `componentInterface`: the three fixes above.
+    - components:
+      - A dialog's focus did not return: it was given back while the dialog was still modal.
+      - Tab left the dialog. Focus is now trapped.
+      - Menu and segmented items were looked up by identity in a literal prop.
+      - A floating list stayed in the viewport when its anchor scrolled away.
+      - A pointerdown on a menu's trigger counted as outside: the menu closed and the click
+        reopened it.
+      - The dark danger button and the select placeholder were under 4.5:1.
+      - A separator was inside a listbox, and toast `<li>`s had roles.
+    - repository: the ui harness's build output (`packages/ui/test/.out`, 1892 files) was
+      committed in b0c8dcc. It is untracked and ignored now.
+  - **Tests:**
+    - `packages/ui/test`: 113. These cover parity, behaviour in both surfaces, the 100-cycle
+      listener-growth check on the dialog, the manifest drift test and the focus rule.
+    - `qat check`'s focus rule: 2.
+    - The compiler corpus gained the handler-made-once case.
+    - `examples/ui-gallery`: axe (WCAG 2.1 AA) on every section, in the open states and in the dark
+      scheme, plus keyboard-only flows. 45 pass, on `qat dev` and on the build (`QAT_SERVER=preview`).

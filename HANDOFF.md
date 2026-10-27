@@ -5,7 +5,7 @@ agent, or a person. Read this, then `DECISIONS.md` from the end backwards until 
 
 ## What to read, in which order of authority
 
-1. **`DECISIONS.md`** — every decision, with its reason (D1…D237). The owner's decisions here win
+1. **`DECISIONS.md`** — every decision, with its reason (D1…D239). The owner's decisions here win
    over everything below.
 2. **The owner's phase prompts** in the repository root: `qat-main-prompt.md` (the original
    build prompt, also `CLAUDE.md`), `qat-additions-prompt.md`, `qat-fix-prompt.md`,
@@ -14,7 +14,7 @@ agent, or a person. Read this, then `DECISIONS.md` from the end backwards until 
 3. **`SPEC-FIX.md`**, then **`CLAUDE.md`**.
 4. **`ROADMAP.md`** — what is planned, by phase.
 
-## Where the work is (2026-10-23)
+## Where the work is (2026-10-27)
 
 - **Phase 8** is tagged `phase-8`.
 - **Phase 9a** (backend contracts) is in progress:
@@ -31,9 +31,15 @@ agent, or a person. Read this, then `DECISIONS.md` from the end backwards until 
        per-stage timings; the owner's questions answered with numbers; carry-overs for 9b/9c. It
        includes the B3 report.
     3. **Phase 9b** (`qat-phase9b-prompt.md`): `design/` is in (A5). **B1 is done** (D236): tokens,
-       type and brand. **B3 is done** (D237): the event layer, `qat/events` (397 B over the core).
-       Next, in this order: the B2 waves (wave 1 has the dialog and combobox on `on:outside` and
-       `on:escape`), B4, B5, B6, B7. A4 is done; A2 and A3 are prepared and wait for CI minutes (D235).
+       type and brand. **B3 is done** (D237, D238): the event layer, `qat/events` (397 B over the
+       core). **B2 wave 1 is built** (D239): 24 components in `packages/ui/components/<name>/`
+       (`.qx`, `.tsx` twin, `.css`, over `_core/`), `qat add`, `custom-elements.json`,
+       `QX-UI-FOCUS-REMOVED`, the gallery (`examples/ui-gallery`, axe and keyboard flows). The
+       owner has to say whether the 2 kB limit is on "own" or "alone" (D239).
+       Next, in this order: B2 wave 2, then wave 3 (each in wave 1's pattern: the design read from
+       the Claude Design project, `.qx` + `.tsx` + `.css`, tests in both surfaces, gallery sections
+       with axe and keyboard flows, sizes, the manifest regenerated, a report), B4, B5, B6, B7.
+       A4 is done; A2 and A3 are prepared and wait for CI minutes (D235).
 - **CI** (github.com/Saidaliyev7/qat): green on Linux and macOS, including the TS 7 jobs, which
   run the full suite. Windows: see the open issues.
 
@@ -70,6 +76,10 @@ cd examples/shop && npx playwright test                   # e2e; QAT_SERVER=dev|
 node scripts/ci/use-typescript.mjs 7                      # the workspace on TypeScript 7 (… 6 puts it back)
 ```
 
+- `qat/ui`: `npx vitest run packages/ui`; the gallery `cd examples/ui-gallery && npx playwright test`
+  (and `QAT_SERVER=preview`). The gallery copies `packages/ui/components` into its `src/ui/` on
+  every server start: edit the package, never the copy. After changing a component's props or
+  emits, `node packages/ui/scripts/elements.mjs` (the drift test fails otherwise).
 - Federation e2e needs `export PATH=$HOME/.nvm/versions/node/v24.22.0/bin:$PATH`.
 - **Performance gates in CI** take 9 samples against `ci.budgets.json`: one formula,
   `max(median * 1.5, median + 2)`, of the medians that `.github/workflows/calibrate.yml` measured.
