@@ -18,3 +18,5 @@ section { margin: 2.5rem 0; }
 .virtual-list-row button:disabled { color: var(--text-2); background: var(--surface); }
 .framed { border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); }
 .mono { font-family: var(--font-mono); font-size: 14px; }
+.shell-body { display: flex; min-height: 280px; }
+.shell-body > p { padding: 16px; margin: 0; }

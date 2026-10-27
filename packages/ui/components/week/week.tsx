@@ -79,11 +79,11 @@ export default function WeekView(props: { label: string; start: string; days?: n
                           class={`ui-week-event ui-week-timed ui-tone-${e.tone ?? 'accent'}`}
                           style:top={y(minutes(e.start)) + 'px'}
                           style:height={Math.max(20, y(minutes(e.end ?? e.start)) - y(minutes(e.start))) + 'px'}
-                          aria-label={`${e.title}, ${span(e)}`}
+                          on:pointerdown={withModifiers(() => {}, ['capture', 'stop'])}
                           on:click={() => emit('open', e.id)}
                         >
-                          {e.title}
-                          <span class="ui-week-time" aria-hidden="true">{span(e)}</span>
+                          <span>{e.title}</span>
+                          <span class="ui-week-time">{span(e)}</span>
                         </button>
                       </li>
                     )}

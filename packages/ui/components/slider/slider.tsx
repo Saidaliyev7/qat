@@ -29,6 +29,8 @@ function Rail(props: { label: string; values: number[]; min: number; max: number
     if (props.disabled) return
     const v = at(d.event.clientX)
     if (d.phase === 'start') {
+      // (held back: the press would otherwise take the focus off the thumb it gives it to)
+      d.event.preventDefault()
       const near = props.values.reduce((b, x, i) => (Math.abs(x - v) < Math.abs(props.values[b] - v) ? i : b), 0)
       held.set(near)
       track.querySelectorAll<HTMLElement>('[role=slider]')[near]?.focus()

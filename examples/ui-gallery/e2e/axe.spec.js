@@ -43,6 +43,13 @@ for (const [state, id] of [
   ['Banners: warning with an action, info with a link, danger; callout', '#banner'],
   ['Date and time fields (az and en), relative time', '#dates'],
   ['Data grid: 1,000 rows, selectable, sortable', '#datagrid'],
+  ['Keyboard keys, pagination, breadcrumb (collapsed)', '#keys'],
+  ['OTP field, colour field with presets', '#otp-color'],
+  ['Slider, range slider with ticks, rating in halves', '#sliders'],
+  ['File upload: drop zone, a file uploading', '#upload'],
+  ['Top bar and sidebar', '#shell'],
+  ['Load states (pending, error, ready), error fallback, island marker, inspector', '#framework'],
+  ['Week view: events, the all-day row, the now line', '#week'],
   ['VirtualList with 1,000 text rows', '#virtual-list-text'],
   ['VirtualList with fewer rows than fit', '#virtual-list-short'],
   ['VirtualList, empty', '#virtual-list-empty'],
@@ -97,8 +104,8 @@ const open = [
     await page.getByRole('menu').nth(1).waitFor()
   }],
   ['the context menu, open', async (page) => (await page.locator('.context-target').click({ button: 'right' }), page.getByRole('menu').waitFor())],
-  ['the select, open', async (page) => (await page.getByRole('combobox', { name: 'Region' }).click(), page.getByRole('listbox').waitFor())],
-  ['the combobox, filtered, with the create row', async (page) => (await page.getByRole('combobox', { name: 'Courier' }).fill('Az'), page.getByRole('listbox').waitFor())],
+  ['the select, open', async (page) => (await page.getByRole('combobox', { name: 'Region' }).click(), page.locator('.ui-options').waitFor())],
+  ['the combobox, filtered, with the create row', async (page) => (await page.getByRole('combobox', { name: 'Courier' }).fill('Az'), page.locator('.ui-options').waitFor())],
   ['the dialog, open', async (page) => (await page.getByRole('button', { name: 'Edit delivery window' }).click(), page.getByRole('dialog').waitFor())],
   ['the confirm, open', async (page) => (await page.locator('#dialog').getByRole('button', { name: 'Cancel order' }).click(), page.getByRole('alertdialog').waitFor())],
   ['the tooltip, shown', async (page) => (await page.getByRole('button', { name: 'Copy order number' }).focus(), page.getByRole('tooltip').waitFor())],
@@ -133,6 +140,29 @@ const open = [
     await page.locator('#datagrid').getByRole('checkbox', { name: 'Select 10481' }).check()
     await page.locator('#datagrid').getByRole('columnheader', { name: 'Total' }).click()
     await page.locator('#datagrid td').nth(2).focus()
+  }],
+  ['the breadcrumb’s hidden levels, open', async (page) => (await page.getByRole('button', { name: 'Show hidden levels' }).click(), page.getByRole('menu').waitFor())],
+  ['the date picker’s month list, open', async (page) => {
+    await page.getByRole('button', { name: 'Choose date' }).click()
+    await page.getByRole('combobox', { name: 'Month' }).click()
+    await page.locator('.ui-options').waitFor()
+  }],
+  ['a slider thumb focused (its value shown), a rating focused', async (page) => {
+    await page.getByRole('slider', { name: 'Price, maximum' }).focus()
+    await page.keyboard.press('ArrowLeft')
+  }],
+  ['the upload, a refused file', async (page) => {
+    await page.locator('#upload input[type=file]').setInputFiles({ name: 'notes.zip', mimeType: 'application/zip', buffer: Buffer.from('x') })
+    await page.locator('#upload .ui-file-error').waitFor()
+  }],
+  ['the sidebar collapsed, a tooltip shown', async (page) => {
+    await page.getByRole('button', { name: 'Collapse navigation' }).click()
+    await page.locator('#shell .ui-side-item').nth(1).hover()
+    await page.locator('#shell [role=tooltip][data-open]').waitFor()
+  }],
+  ['the inspector on another tab, another row chosen', async (page) => {
+    await page.getByRole('tab', { name: 'Resources' }).click()
+    await page.getByRole('option', { name: /^tip/ }).click()
   }],
   ['the table, rows selected and sorted', async (page) => {
     await page.locator('#table').getByRole('checkbox', { name: 'Select all rows' }).check()

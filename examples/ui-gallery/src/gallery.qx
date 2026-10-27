@@ -30,6 +30,16 @@ import { Banner, Callout } from './ui/banner/banner.qx'
 import { DatePicker, DateRangePicker, RelativeTime, TimePicker } from './ui/date/date.qx'
 import CommandPalette from './ui/command/command.qx'
 import DataGrid from './ui/grid/grid.qx'
+import Kbd from './ui/kbd/kbd.qx'
+import Pagination from './ui/pagination/pagination.qx'
+import Breadcrumb from './ui/breadcrumb/breadcrumb.qx'
+import OtpField from './ui/otp/otp.qx'
+import ColorField from './ui/color/color.qx'
+import { RangeSlider, Rating, Slider } from './ui/slider/slider.qx'
+import FileUpload from './ui/upload/upload.qx'
+import { Sidebar, TopBar } from './ui/shell/shell.qx'
+import { ErrorFallback, Inspector, IslandMarker, LoadState } from './ui/framework/framework.qx'
+import WeekView from './ui/week/week.qx'
 
 const rows = Array.from({ length: 1000 }, (_, i) => ({ id: i + 1, name: `Row ${i + 1}` }))
 const few = rows.slice(0, 3)
@@ -52,6 +62,13 @@ const answers: Record<string, string> = {
 }
 const statuses = ['Delivered', 'On the way', 'Failed', 'New']
 const many = Array.from({ length: 1000 }, (_, i) => ({ id: String(10482 - i), name: `Customer ${i + 1}`, status: statuses[i % 4], total: ((i * 37) % 400) + 0.5 }))
+const pending = { loading: () => true, data: () => undefined, error: () => undefined, reload: () => {} }
+const failed = { loading: () => false, data: () => undefined, error: () => new Error('api.user(42) answered 503 after 2 tries.'), reload: () => {} }
+const week = [
+  { id: 'brief', title: 'Courier briefing', start: '2026-10-22T09:00', end: '2026-10-22T10:30', tone: 'neutral' },
+  { id: 'call', title: 'Supplier call', start: '2026-10-23T10:00', end: '2026-10-23T11:00' },
+  { id: 'stock', title: 'Stocktake', start: '2026-10-23', allDay: true },
+]
 const orders = [
   { id: '10482', name: 'Leyla Məmmədova', status: 'Delivered', total: 84 },
   { id: '10481', name: 'Rəşad Əliyev', status: 'On the way', total: 212.5 },
@@ -88,6 +105,20 @@ export default function Gallery() {
   let ran = state('')
   let rowsPicked = state<string[]>([])
   let activated = state('')
+  let page = state(2)
+  let code = state('')
+  let verified = state('')
+  let colour = state('#0A66C2')
+  let volume = state(62)
+  let price = state<[number, number]>([100, 350])
+  let stars = state(3.5)
+  let uploads = state([{ id: 'u1', name: 'invoice-10482.pdf', size: 188416, progress: 70 }])
+  let narrow = state(false)
+  let reloads = state(0)
+  let ready = { loading: () => reloads % 2 === 1, data: () => ({ name: 'Leyla Məmmədova', since: 2021 }), error: () => undefined, reload: () => reloads++ }
+  let inspectorTab = state('Signals')
+  let node = state('d1')
+  let made = state('')
   return (
     <main>
       <h1>qat/ui gallery</h1>
@@ -383,6 +414,101 @@ export default function Gallery() {
           on:activate={(k) => (activated = k)}
         />
         <p>Opened: {activated || 'none'}</p>
+      </section>
+
+      <section id="keys" aria-labelledby="keys-h">
+        <h2 id="keys-h">Keyboard keys, pagination, breadcrumb</h2>
+        <p><Kbd keys="⌘+K" /> opens the palette; <Kbd keys="Esc" /> closes it</p>
+        <Pagination pages={25} bind:page={page} />
+        <p>Page {page}</p>
+        <Breadcrumb items={[{ label: 'Kassa', href: '#kassa' }, { label: 'Orders', href: '#orders' }, { label: '2026', href: '#2026' }, { label: 'October', href: '#october' }, { label: 'Order 10482' }]} />
+      </section>
+
+      <section id="otp-color" aria-labelledby="otp-color-h">
+        <h2 id="otp-color-h">OTP and colour</h2>
+        <div class="grid">
+          <div>
+            <OtpField label="Code from the SMS" bind:value={code} on:complete={(c) => (verified = c)} />
+            <p>Code {code || 'empty'}{verified ? `, verified ${verified}` : ''}</p>
+          </div>
+          <ColorField label="Label colour" swatches={['#0A66C2', '#0F6E49', '#B22E36', '#8A4F00']} bind:value={colour} />
+        </div>
+      </section>
+
+      <section id="sliders" aria-labelledby="sliders-h">
+        <h2 id="sliders-h">Slider and rating</h2>
+        <div class="grid">
+          <Slider label="Volume" bind:value={volume} text={(v) => `${v} %`} />
+          <RangeSlider label="Price" min={0} max={500} step={10} ticks={6} bind:value={price} text={(v) => `${v} ₼`} />
+          <Rating label="Delivery" half bind:value={stars} />
+        </div>
+        <p>Volume {volume}, price {price[0]}–{price[1]}, rating {stars}</p>
+      </section>
+
+      <section id="upload" aria-labelledby="upload-h">
+        <h2 id="upload-h">File upload</h2>
+        <FileUpload
+          label="Invoices"
+          accept=".pdf,image/*"
+          maxSize={10 * 1048576}
+          multiple
+          hint="PDF or images up to 10 MB each"
+          items={uploads}
+          on:add={(files) => (uploads = [...uploads, ...files.map((f, i) => ({ id: f.name + i, name: f.name, size: f.size, progress: 100 }))])}
+          on:remove={(id) => (uploads = uploads.filter((u) => u.id !== id))}
+        />
+      </section>
+
+      <section id="shell" aria-labelledby="shell-h">
+        <h2 id="shell-h">Top bar and sidebar</h2>
+        <div class="framed">
+          <TopBar brand="Kassa" brandHref="#kassa" label="Sections" nav={[{ label: 'Orders', href: '#orders', current: true }, { label: 'Products', href: '#products' }, { label: 'Customers', href: '#customers' }]}>
+            <Avatar name="Leyla Məmmədova" />
+          </TopBar>
+          <div class="shell-body">
+            <Sidebar
+              label="Areas"
+              collapsible
+              bind:collapsed={narrow}
+              groups={[
+                { items: [{ label: 'Dashboard', href: '#dashboard' }, { label: 'Orders', href: '#orders', count: 12, current: true }, { label: 'Products', href: '#products' }] },
+                { label: 'Settings', items: [{ label: 'Team', href: '#team', items: [{ label: 'Roles', href: '#roles' }] }] },
+              ]}
+              footer={<span class="hint">Kassa 4.0.2</span>}
+            />
+            <p class="hint">The sidebar is {narrow ? 'collapsed' : 'open'}.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="framework" aria-labelledby="framework-h">
+        <h2 id="framework-h">What the framework does</h2>
+        <div class="grid">
+          <LoadState of={pending} name="user">{(u) => <p>{u.name}</p>}</LoadState>
+          <LoadState of={failed} name="user" errorTitle="Couldn't load the account">{(u) => <p>{u.name}</p>}</LoadState>
+          <LoadState of={ready} name="user">{(u) => <p>{u.name}, customer since {u.since}. <Button size="sm" on:click={() => reloads++}>Refresh</Button></p>}</LoadState>
+          <ErrorFallback error={new Error('cart() is null')} where="src/Checkout.qx:41" retry={() => (made = 'retried')}>The rest keeps working. Your cart is saved.</ErrorFallback>
+          <IslandMarker name="Cart" bytes={612}><p>Tandir bread × 2</p></IslandMarker>
+        </div>
+        <Inspector
+          tabs={['Signals', 'Resources', 'Writes']}
+          bind:tab={inspectorTab}
+          bind:selected={node}
+          summary="3 nodes, 2 edges"
+          nodes={[
+            { id: 'c1', name: 'Bill', kind: 'component', detail: 'src/Bill.qx' },
+            { id: 's1', name: 'tip', kind: 'state', value: '5', depth: 1 },
+            { id: 'd1', name: 'total', kind: 'derived', detail: 'reads #s1', value: '88.2', depth: 1 },
+            { id: 'e1', name: 'text', kind: 'effect', detail: 'writes strong, reads #d1', value: '"88.20 ₼"', depth: 1 },
+          ]}
+        />
+        <p>Tab {inspectorTab}, node {node}{made ? `, ${made}` : ''}</p>
+      </section>
+
+      <section id="week" aria-labelledby="week-h">
+        <h2 id="week-h">Week view</h2>
+        <WeekView label="Deliveries" start="2026-10-22" days={3} hours={[8, 18]} events={week} now="2026-10-23T12:00" locale="en-GB" height={288} on:create={(e) => (made = `new ${e.start}–${e.end.slice(11)}`)} on:open={(id) => (made = `opened ${id}`)} />
+        <p>{made || 'Nothing yet'}</p>
       </section>
 
       <section id="virtual-list-text" aria-labelledby="virtual-list-text-h">

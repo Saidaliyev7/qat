@@ -105,7 +105,7 @@ for (const surface of ['qx', 'tsx']) {
       const t = await mount(WeekView, { label: 'Deliveries', start: '2026-10-22', days: 3, hours: [8, 18], events, now: '2026-10-23T12:00', locale: 'en-GB', 'on:create': (e: any) => made.push(e), 'on:open': (id: string) => opened.push(id) })
       expect([t.q('section').getAttribute('aria-label'), t.all('.ui-week-day').map((d) => d.textContent), t.q('.ui-today').textContent]).toEqual(['Deliveries', ['Thu 22', 'Fri 23', 'Sat 24'], 'Fri 23'])
       const call = t.q('.ui-week-timed') as HTMLElement
-      expect([call.getAttribute('aria-label'), call.style.top, call.style.height, t.q('.ui-week-allday .ui-week-event').textContent, (t.q('.ui-week-now') as HTMLElement).style.top]).toEqual(['Supplier call, 10:00–11:30', '96px', '72px', 'Stocktake', '192px'])
+      expect([call.textContent, call.style.top, call.style.height, t.q('.ui-week-allday .ui-week-event').textContent, (t.q('.ui-week-now') as HTMLElement).style.top]).toEqual(['Supplier call10:00–11:30', '96px', '72px', 'Stocktake', '192px'])
       call.click()
       const col = t.all('.ui-week-col')[2]
       fire(col, 'pointerdown', 10, 96)
