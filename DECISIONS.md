@@ -4051,3 +4051,33 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **Tests:** docs e2e 101 (site: the palette, the landing page, a qat/ui page, the phone sheet,
     Copy); docs unit 46 (code blocks; every folder has a route, an example and the manifest's
     props); router, compiler and schema tests as above.
+- **D246 — 9b B5, part 2: `examples/admin`, Kassa's orders page from qat/ui** (owner's 9b prompt, 2026-10-28).
+  - **Built as an app builds it:** `qat add button shell input select table badge avatar breadcrumb
+    dialog list timeline toggle toast empty --qx --force` copies the components (and what they
+    reach, and the theme) into `src/ui/` (ignored by git; the scripts and CI run it), then `qat
+    compress` and `qat preview`. One route, `mode: 'server'`: the orders come from the route's load
+    (`src/data.js`, a backend's answer in memory); `?q=` and `?status=` are `query()` signals, so the
+    server renders the list a shared link asks for. In the browser: search, the status filter
+    (`<Select>`), selection with its bar, the order's side sheet (details, history, a note, the
+    courier toggle), cancel behind `<Confirm>`, the toast whose Undo puts the order back. On a phone
+    the table is cards (qat/ui's Table) and the navigation a sheet behind Menu.
+  - **Deviations from the design:** a row click selects it (qat/ui's Table); the order opens from
+    its number and from the row's Open action. The phone's navigation is a bottom sheet (qat/ui's
+    Dialog), not a left drawer. The date-range button, rows-per-page and paging are left out (eight
+    orders). The sidebar's footer ("Kassa 4.0.2, 41.2 kB") is left out: a number nobody measured.
+  - **What it found, fixed:**
+    - **Dialog's `slot="actions"` never rendered.** Slotted content arrives as `slots.<name>` (the
+      compiler's protocol since Phase 2, in the corpus); Dialog read `props.actions`. It reads
+      `slots.actions` (or the `actions` prop) now, both surfaces; test in `dialog.test.ts`. The
+      gallery's dialog had no buttons. docs/components.md documented the same wrong form (slot
+      content "goes to the prop of that name"): corrected to `slots.name`.
+    - **`qat check` saw `on:update:open` on a component as `update-open`** (QX-EVENT-UNDECLARED): the
+      checker's usages use the written name too (D245's fix covered the output only). Test in the
+      events corpus.
+    - **Dialog `variant="side"`:** the design's 560 px panel the page's height at the right, a bottom
+      sheet on a phone (CSS; the body shrinks so the actions stay on screen).
+    - `qat add`'s "with …" line lists the whole batch's folders for each component, not each one's
+      own reach: cosmetic, noted for 9c.
+  - **Tests:** admin e2e 5 — without JavaScript (the server's list, filtered by the URL), the desktop
+    flow end to end, the phone, axe (WCAG 2.1 AA) in light and dark on the page, the sheet, the
+    confirm and the phone. In CI after the devtools cases.

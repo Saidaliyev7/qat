@@ -1,0 +1,14 @@
+import { Head } from '@qat/head'
+
+export default function NotFound() {
+  return (
+    <Head>
+      <title>Not found · Kassa</title>
+      <meta name="robots" content="noindex" />
+    </Head>
+    <main id="main" class="missing">
+      <h1>Page not found</h1>
+      <p><a href="/orders">Back to the orders</a></p>
+    </main>
+  )
+}
