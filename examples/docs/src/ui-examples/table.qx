@@ -1,0 +1,27 @@
+import Table from '../ui/table/table.qx'
+
+const orders = [
+  { id: '10482', name: 'Leyla Məmmədova', status: 'Delivered', total: 84 },
+  { id: '10481', name: 'Rəşad Əliyev', status: 'On the way', total: 212.5 },
+  { id: '10480', name: 'Aysel Quliyeva', status: 'New', total: 9.9 },
+]
+
+export default function Example() {
+  let selected = state<string[]>([])
+  return (
+    <Table
+      label="Orders"
+      columns={[
+        { key: 'id', label: 'Order', mono: true },
+        { key: 'name', label: 'Customer' },
+        { key: 'status', label: 'Status' },
+        { key: 'total', label: 'Total', align: 'end', mono: true, sortable: true, cell: (o) => o.total.toFixed(2) + ' ₼' },
+      ]}
+      rows={orders}
+      rowKey={(o) => o.id}
+      selectable
+      bind:selected={selected}
+    />
+    <p>Selected: {selected.join(', ') || 'none'}</p>
+  )
+}

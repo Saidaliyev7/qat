@@ -1,0 +1,14 @@
+import Button from '../ui/button/button.qx'
+import { Toaster, toast } from '../ui/toast/toast.qx'
+
+export default function Example() {
+  let undone = state(0)
+  return (
+    <div class="example-row">
+      <Button on:click={() => toast({ title: 'Order saved', body: 'The customer got an SMS.', kind: 'success', action: { label: 'Undo', run: () => undone++ } })}>Show a toast</Button>
+      <Button on:click={() => toast({ title: 'Couldn’t refund', body: 'The provider timed out.', kind: 'error' })}>Show an error</Button>
+    </div>
+    <p>Undone {undone} times</p>
+    <Toaster />
+  )
+}

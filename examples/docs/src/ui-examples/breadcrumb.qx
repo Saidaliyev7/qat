@@ -1,0 +1,5 @@
+import Breadcrumb from '../ui/breadcrumb/breadcrumb.qx'
+
+export default function Example() {
+  return <Breadcrumb items={[{ label: 'Kassa', href: '#kassa' }, { label: 'Orders', href: '#orders' }, { label: '2026', href: '#2026' }, { label: 'October', href: '#october' }, { label: 'Order 10482' }]} />
+}

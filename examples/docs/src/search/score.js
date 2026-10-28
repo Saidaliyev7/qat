@@ -98,4 +98,4 @@ export function snippet(text, terms, width = 140) {
  * the URL of a result (a route of the site, as `<a href>` takes it)
  * @returns {`/${string}`}
  */
-export const hrefOf = (r) => (r.slug === 'README' ? '/' : '/' + r.slug) + (r.id ? '#' + r.id : '')
+export const hrefOf = (r) => (r.slug === 'README' ? '/docs' : '/' + r.slug) + (r.id ? '#' + r.id : '')

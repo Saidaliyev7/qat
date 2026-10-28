@@ -1,9 +1,12 @@
-// The docs site: navigation, the nested layouts, search, the theme and the language (persisted).
-import { readdirSync } from 'node:fs'
+// The docs site: navigation, the nested layouts, search (the ⌘K palette), the theme and the
+// language (persisted), the landing page, qat/ui's pages and the phone's bottom sheet.
+import { readFileSync, readdirSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
+import { COMPONENTS } from '../src/data/components.js'
 
-/** the sidebar's links: every docs/*.md, the two playgrounds, the benchmark and the agents pages */
-const LINKS = readdirSync(new URL('../../../docs/', import.meta.url)).filter((f) => f.endsWith('.md')).length + 4
+/** the sidebar's links: every docs/*.md, qat/ui's index (its pages too, on a qat/ui page), the two playgrounds, the benchmark and the agents pages */
+const LINKS = readdirSync(new URL('../../../docs/', import.meta.url)).filter((f) => f.endsWith('.md')).length + 1 + 4
+const json = (f) => JSON.parse(readFileSync(new URL('../../../' + f, import.meta.url), 'utf8'))
 
 /** the app has taken over the prerendered page (one copy of it, the router live) */
 // (the prerendered copy alone matches the same selectors before the app renders, so a test that marks
@@ -14,7 +17,7 @@ const ready = async (page) => {
 }
 
 test('navigation: sidebar, previous/next, a table-of-contents link — client-side, the current page marked', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/docs')
   await ready(page)
   await expect(page.locator('h1')).toHaveText('Qat')
   // the dictionary comes first on page one
@@ -30,8 +33,10 @@ test('navigation: sidebar, previous/next, a table-of-contents link — client-si
   await expect(page.locator('.pager .next strong')).toHaveText('The <Head>')
   await page.locator('.pager .next').click()
   await expect(page.locator('h1')).toHaveText('<Head>')
+  // where the page is: its group, then the page
+  await expect(page.locator('.crumbs')).toHaveText(/Data and state\s*\/\s*The <Head>/)
   // a link inside the content goes to another page by route
-  await page.goto('/')
+  await page.goto('/docs')
   await ready(page)
   await page.evaluate(() => (globalThis.__spa = 1))
   await page.locator('article a[href="/reactivity"]').first().click()
@@ -62,48 +67,58 @@ test('nested layouts: the site layout survives every navigation, the docs layout
   expect(await page.evaluate(() => document.querySelector('.doc').__mark)).toBeUndefined() // a new docs layout
 })
 
-test('every docs page is in the sidebar, in reading order, and one route each', async ({ page }) => {
-  await page.goto('/')
+test('every docs page and every qat/ui page is in the sidebar, in reading order, and one route each', async ({ page }) => {
+  await page.goto('/docs')
   await ready(page)
   const hrefs = await page.locator('nav.sidebar a').evaluateAll((as) => as.map((a) => a.getAttribute('href')))
-  expect(hrefs.slice(0, 6)).toEqual(['/', '/reactivity', '/components', '/events', '/styling', '/tsx'])
-  expect(hrefs).toEqual(expect.arrayContaining(['/runtime', '/security', '/browsers', '/scale', '/play', '/play/migrate', '/benchmark', '/agents']))
+  expect(hrefs.slice(0, 6)).toEqual(['/docs', '/reactivity', '/components', '/events', '/styling', '/tsx'])
+  expect(hrefs).toEqual(expect.arrayContaining(['/runtime', '/security', '/browsers', '/scale', '/ui', '/play', '/play/migrate', '/benchmark', '/agents']))
   expect(new Set(hrefs).size).toBe(hrefs.length)
   expect(hrefs.length).toBe(LINKS)
+  // on a qat/ui page, the set's pages are listed under its index, the current one marked
+  await page.locator('nav.sidebar a[href="/ui"]').click()
+  await expect(page.locator('nav.sidebar a[href^="/ui/"]')).toHaveCount(COMPONENTS.length)
+  await page.locator('nav.sidebar a[href="/ui/date"]').click()
+  await expect(page.locator('nav.sidebar a[aria-current="page"]')).toHaveText('Date and time')
 })
 
-test('search: the index loads on first use; results by score; keyboard; Escape closes', async ({ page }) => {
+test('search: ⌘K or / opens the palette; the index loads on first use; results by score; Enter follows one; Esc closes', async ({ page }) => {
   const asked = []
   page.on('request', (r) => /search-[\w-]+\.json$/.test(r.url()) && asked.push(r.url()))
-  await page.goto('/')
+  await page.goto('/docs')
   await ready(page)
   await page.waitForLoadState('networkidle')
-  expect(asked).toEqual([]) // not before the search box is used
+  expect(asked).toEqual([]) // not before the palette opens
+  const palette = page.locator('dialog.ui-palette')
+  const input = palette.locator('input[role="combobox"]')
   await page.keyboard.press('/')
-  await expect(page.locator('.search input')).toBeFocused()
+  await expect(palette).toBeVisible()
+  await expect(input).toBeFocused()
+  // with no query: every page, by group
+  await expect(palette.locator('.ui-menu-group').first()).toHaveText('Getting started')
+  await expect(palette.getByRole('option', { name: 'Reactivity' })).toBeVisible()
   await page.keyboard.type('keep alive')
-  await expect(page.locator('.search-results li').first()).toBeVisible()
+  const first = palette.getByRole('option').first()
+  await expect(first).toContainText(/keep/i)
   expect(asked.length).toBe(1)
-  const first = page.locator('.search-results li a').first()
-  await expect(first.locator('.result-title')).toContainText('keep')
-  await expect(first.locator('mark').first()).toBeVisible()
-  // arrows move through the results, Enter follows one
-  await page.keyboard.press('ArrowDown')
-  await expect(first).toBeFocused()
-  const href = await first.getAttribute('href')
+  await expect(input).toHaveAttribute('aria-activedescendant', await first.getAttribute('id'))
   await page.keyboard.press('Enter')
-  await expect(page).toHaveURL(new RegExp(href.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'))
-  await expect(page.locator('.search-results')).not.toHaveClass(/open/)
-  // nothing found; Escape closes
-  await page.locator('.search input').fill('zzzqqq')
-  await expect(page.locator('#search-status')).toHaveText('No results for “zzzqqq”')
+  await expect(palette).toBeHidden()
+  await expect(page).toHaveURL(/\/[\w-]+#[\w-]+$/)
+  // nothing found; Esc closes and gives the focus back
+  await page.keyboard.press('ControlOrMeta+k')
+  await expect(palette).toBeVisible()
+  await page.keyboard.type('zzzqqq')
+  await expect(palette.locator('.ui-option-note')).toHaveText('Nothing matches')
   await page.keyboard.press('Escape')
-  await expect(page.locator('.search-results')).not.toHaveClass(/open/)
-  // Enter in the box opens the best result
-  await page.locator('.search input').fill('bind:value')
-  await expect(page.locator('.search-results li').first()).toBeVisible()
-  await page.locator('.search input').press('Enter')
-  await expect(page.locator('h1')).not.toHaveText('Qat')
+  await expect(palette).toBeHidden()
+  // a qat/ui component by its name; the button opens it too
+  await page.locator('.search-button').click()
+  await page.keyboard.type('DatePicker')
+  await expect(palette.getByRole('option', { name: 'Date and time' })).toBeVisible()
+  await palette.getByRole('option', { name: 'Date and time' }).click()
+  await expect(page).toHaveURL(/\/ui\/date$/)
+  await expect(page.locator('h1')).toHaveText('Date and time')
 })
 
 /** qat/ui's --bg (design/ui-tokens.js): #FBFBFA light, #0E0E0F dark */
@@ -142,21 +157,21 @@ test('theme: follows prefers-color-scheme by default; a choice is kept across re
 test('language: AZ/EN for the UI chrome, kept across reloads; the content stays English', async ({ page }) => {
   await page.goto('/router')
   await ready(page)
-  await expect(page.locator('nav.sidebar a[href="/"]')).toHaveText('Introduction')
+  await expect(page.locator('nav.sidebar a[href="/docs"]')).toHaveText('Introduction')
   await page.locator('.lang select').selectOption('az')
-  await expect(page.locator('nav.sidebar a[href="/"]')).toHaveText('Giriş')
+  await expect(page.locator('nav.sidebar a[href="/docs"]')).toHaveText('Giriş')
   await expect(page.locator('nav.sidebar h2').first()).toHaveText('Başlanğıc')
-  await expect(page.locator('.search input')).toHaveAttribute('placeholder', 'Sənədlərdə axtar')
+  await expect(page.locator('.search-button')).toContainText('Axtar')
   await expect(page.locator('nav.sidebar')).toHaveAttribute('lang', 'az')
-  await expect(page.locator('.pager .next span')).toHaveText('Növbəti →')
+  await expect(page.locator('.pager .next span')).toHaveText('Növbəti')
   await expect(page.locator('h1')).toHaveText('Routing') // content: English
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await page.reload()
   await ready(page)
-  await expect(page.locator('nav.sidebar a[href="/"]')).toHaveText('Giriş')
+  await expect(page.locator('nav.sidebar a[href="/docs"]')).toHaveText('Giriş')
   await expect(page.locator('.lang select')).toHaveValue('az')
   await page.locator('.lang select').selectOption('en')
-  await expect(page.locator('nav.sidebar a[href="/"]')).toHaveText('Introduction')
+  await expect(page.locator('nav.sidebar a[href="/docs"]')).toHaveText('Introduction')
 })
 
 test('an unknown address renders the 404 page (and /README is /)', async ({ page }) => {
@@ -164,7 +179,7 @@ test('an unknown address renders the 404 page (and /README is /)', async ({ page
   await expect(page.locator('h1')).toHaveText('Page not found')
   await expect(page).toHaveTitle('Not found · Qat')
   await page.goto('/README')
-  await expect(page).toHaveURL(/\/$/)
+  await expect(page).toHaveURL(/\/docs$/)
   await expect(page.locator('h1')).toHaveText('Qat')
 })
 
@@ -188,7 +203,7 @@ test('Azerbaijani letters and ₼ are drawn by the site’s own faces, in text a
   await page.goto('/router')
   await ready(page)
   await page.locator('.lang select').selectOption('az')
-  await expect(page.locator('nav.sidebar a[href="/"]')).toHaveText('Giriş')
+  await expect(page.locator('nav.sidebar a[href="/docs"]')).toHaveText('Giriş')
   const AZ = 'Ə ə Ğ ğ I ı İ i Ş ş Ç ç Ö ö Ü ü ₼'
   await page.evaluate((text) => {
     const p = Object.assign(document.createElement('p'), { id: 'az-text', textContent: text, lang: 'az' })
@@ -214,4 +229,100 @@ test('Azerbaijani letters and ₼ are drawn by the site’s own faces, in text a
   expect(Object.keys(code).sort(), JSON.stringify(code)).toEqual(['CommitMono', 'Inter', 'JetBrains Mono'])
   expect(Object.values({ ...text, ...code }).every(Boolean)).toBe(true)
   await page.locator('.lang select').selectOption('en')
+})
+
+test('the landing page: its numbers are the result files’, Bill.qx is live, the modes switch, the code is coloured by concept', async ({ page }) => {
+  await page.goto('/')
+  await ready(page)
+  await expect(page.locator('h1')).toHaveText('Your whole app, understood.')
+  const { sizes } = json('scripts/size/frozen.json')
+  const core = Object.entries(sizes).find(([k]) => k.startsWith('qat core'))[1]
+  const ssr = json('benchmarks/scale/results/phase-9a-a1-server.json')
+  await expect(page.locator('.number strong')).toHaveText([`${(core / 1000).toFixed(1)} kB`, '0', `${Math.round(ssr.p95)} ms`])
+  // the hero renders Bill.qx: a click writes one text node
+  await expect(page.locator('.bill-total strong')).toHaveText('84.00 ₼')
+  await page.evaluate(() => (globalThis.__total = document.querySelector('.bill-total strong')))
+  await page.locator('.bill-add').click()
+  await expect(page.locator('.bill-total strong')).toHaveText('88.20 ₼')
+  await expect(page.locator('.demo-foot')).toHaveText('Changed 1 value. Wrote 1 text node. Re-rendered nothing.')
+  expect(await page.evaluate(() => globalThis.__total === document.querySelector('.bill-total strong'))).toBe(true)
+  // the render mode: one table, the chosen cell lit
+  await page.getByRole('radio', { name: 'Island' }).click()
+  await expect(page.locator('.ships li.on')).toContainText('Island')
+  // the code blocks: state, derived in their colours; hovering a name lights its reads
+  const block = page.locator('.code', { hasText: 'Bill.qx' }).first()
+  await expect(block.locator('.q-call.q-state')).toHaveText('state')
+  await expect(block.locator('.code-status')).toHaveText(/14 lines, 2 reactive names/)
+  await block.locator('.q-id[data-id="tip"]').first().hover()
+  await expect(block.locator('.code-status')).toHaveText(/^tip is state, read in \d+ places$/)
+  await expect(block.locator('.q-id.on').first()).toHaveAttribute('data-id', 'tip')
+  // the .qx and the .tsx compile to the same output, measured at build
+  await expect(page.getByText(/^Same compiler, same output: both compile to \d+ B gzip/)).toBeVisible()
+  // az: the copy follows the language
+  await page.locator('.lang select').selectOption('az')
+  await expect(page.locator('h1')).toHaveText('Bütün tətbiqiniz, başa düşülmüş.')
+  await page.locator('.lang select').selectOption('en')
+})
+
+test('a qat/ui page: the component live above its source, `qat add`, each component’s props and events from the manifest, its keys', async ({ page }) => {
+  const manifest = json('packages/ui/custom-elements.json')
+  const mod = manifest.modules.find((m) => m.path === 'components/toggle/toggle.qx')
+  await page.goto('/ui/toggle')
+  await ready(page)
+  await expect(page.locator('h1')).toHaveText('Toggle')
+  // live: the example's own state
+  await expect(page.locator('.live p')).toHaveText('Emails on')
+  await page.locator('.live').getByRole('switch', { name: 'Email me on failures' }).click()
+  await expect(page.locator('.live p')).toHaveText('Emails off')
+  // its source, as it reads after `qat add` (./ui/), and the command
+  await expect(page.locator('.live-source .code-file')).toHaveText('Example.qx')
+  await expect(page.locator('.live-source pre')).toContainText("from './ui/toggle/toggle.qx'")
+  await expect(page.locator('pre', { hasText: 'npx qat add toggle' })).toBeVisible()
+  // the props and events tables: the manifest's
+  const d = mod.declarations[0]
+  const props = page.locator('table', { has: page.locator('caption', { hasText: 'Toggle: props' }) })
+  await expect(props.locator('tbody tr td:first-child')).toHaveText(d.members.map((m) => m.name))
+  const events = page.locator('table', { has: page.locator('caption', { hasText: 'Toggle: events' }) })
+  await expect(events.locator('tbody tr td:first-child')).toHaveText(d.events.map((e) => 'on:' + e.name))
+  await expect(page.locator('#keys + .table kbd').first()).toHaveText('Space, Enter')
+  // every component has its page: the index links each one
+  await page.goto('/ui')
+  await ready(page)
+  await expect(page.locator('.ui-cards a')).toHaveCount(COMPONENTS.length)
+})
+
+test('on a phone the sidebar is a bottom sheet behind Menu: Close, Escape and a followed link close it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/router')
+  await ready(page)
+  const sheet = page.locator('nav.sidebar')
+  await expect(sheet).toBeHidden()
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await expect(sheet).toBeVisible()
+  await expect(sheet.getByRole('button', { name: 'Close the menu' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(sheet).toBeHidden()
+  await page.getByRole('button', { name: 'Menu' }).click()
+  await sheet.locator('a[href="/state"]').click()
+  await expect(page.locator('h1')).toHaveText(/^State/)
+  await expect(sheet).toBeHidden()
+  // nothing is wider than the phone
+  for (const path of ['/', '/router', '/ui/grid']) {
+    await page.goto(path)
+    await ready(page)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBe(390)
+  }
+})
+
+test('a code block’s Copy copies the code without its line numbers', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/reactivity')
+  await ready(page)
+  const block = page.locator('.code').first()
+  await block.hover()
+  await block.locator('.code-copy').click()
+  await expect(block.locator('.code-copy')).toHaveText('Copied')
+  const copied = await page.evaluate(() => navigator.clipboard.readText())
+  expect(copied).toBe(await block.locator('pre').innerText())
+  expect(copied.startsWith('1')).toBe(false)
 })

@@ -5,10 +5,10 @@ import { setLocale, t } from 'qat/i18n'
 import { prefs } from './stores/prefs.js'
 
 /** a page's name in the active language, or its own title when the catalog has none */
+// (the key written inline: the build then gives this chunk the `nav.` messages only, not the whole catalog)
 export const pageName = (slug, title) => {
-  const k = `nav.${slug}`
-  const v = t(k)
-  return v === k ? title : v
+  const v = t(`nav.${slug}`)
+  return v === `nav.${slug}` ? title : v
 }
 
 // (the preference is the source: a switch, or the visitor's saved choice when the page resumes;

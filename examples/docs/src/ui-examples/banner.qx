@@ -1,0 +1,10 @@
+import { Banner, Callout } from '../ui/banner/banner.qx'
+import Button from '../ui/button/button.qx'
+
+export default function Example() {
+  return (
+    <Banner tone="warning" dismissible action={<Button size="sm" variant="tertiary">Change courier</Button>}>Azərpoçt is not collecting today. Orders placed now ship tomorrow.</Banner>
+    <Banner tone="danger">Payments are down since 09:12. Orders are saved and will charge when the provider recovers.</Banner>
+    <Callout>Derived values are lazy. Nothing is computed until something reads it.</Callout>
+  )
+}

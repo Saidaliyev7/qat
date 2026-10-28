@@ -1,0 +1,27 @@
+import Button from '../ui/button/button.qx'
+import { Confirm, Dialog } from '../ui/dialog/dialog.qx'
+import { TextField } from '../ui/input/input.qx'
+
+export default function Example() {
+  let editing = state(false)
+  let asking = state(false)
+  let answer = state('')
+  return (
+    <div class="example-row">
+      <Button on:click={() => (editing = true)}>Edit delivery window</Button>
+      <Button variant="danger" on:click={() => (asking = true)}>Cancel order</Button>
+    </div>
+    <p>Answer: {answer || 'none'}</p>
+    <Dialog title="Edit delivery window" bind:open={editing}>
+      <p>The customer will get an SMS with the new window.</p>
+      <TextField label="Window" value="Tomorrow, 10:00 – 12:00" />
+      <div slot="actions">
+        <Button on:click={() => (editing = false)}>Cancel</Button>
+        <Button variant="primary" on:click={() => ((editing = false), (answer = 'saved'))}>Save window</Button>
+      </div>
+    </Dialog>
+    <Confirm title="Cancel order 10482?" confirm="Cancel order" cancel="Keep order" danger bind:open={asking} on:confirm={() => (answer = 'cancelled')} on:cancel={() => (answer = 'kept')}>
+      The customer is refunded 84.00 ₼ within three days. This cannot be undone.
+    </Confirm>
+  )
+}

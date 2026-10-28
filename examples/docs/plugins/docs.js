@@ -11,15 +11,26 @@
 //   ~docs/samples      the playgrounds' samples with their output, compiled here (Node), so a
 //                      playground shows it before its compiler has loaded
 //   ~docs/data/<name>  data/benchmark.json, data/agents.json (the benchmark pages)
+//   ~docs/home         the landing page's numbers and code, every one read or computed here: the
+//                      runtime's size (scripts/size/frozen.json), the server render's p95 (the
+//                      scale benchmark's result file), migrate's coverage (launch/out/numbers.json),
+//                      Bill.qx compiled, the .qx/.tsx pair compiled, a real `qat check` finding
+//   ~docs/ui           `ui(slug)`: one qat/ui page's data (its own chunk)
+//   ~docs/ui/<slug>    { slug, name, add, keys, components, source } for one folder of qat/ui:
+//                      each component's props and events from @qat/ui's custom-elements.json,
+//                      the live example's source (src/ui-examples/<slug>.qx) as a code block
 //
 // In `qat compress` the JSON and the playground files are emitted as hashed assets; in `qat dev`
 // this plugin serves them under /@docs/.
 import { createHash } from 'node:crypto'
+import { gzipSync } from 'node:zlib'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, extname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { renderPage } from './markdown.js'
+import { renderCode, renderPage } from './markdown.js'
+import { COMPONENTS } from '../src/data/components.js'
+import { KEYS } from './ui-keys.js'
 import { copyUI } from '../copy-ui.js'
 
 // (qat/ui, by copy: the site's components are the set's own, fresh at every start)
@@ -180,6 +191,78 @@ async function samples() {
   }
 }
 
+const REPO = join(site, '../..')
+/** the server-render run the landing page quotes (benchmarks/scale: `node measure-ssr.js`) */
+const SSR_RESULT = 'benchmarks/scale/results/phase-9a-a1-server.json'
+
+/** the landing page's data: nothing typed, everything read from a result file or compiled here */
+export async function homeData() {
+  const { compile } = await import('@qat/compiler')
+  const { convert } = await import(pathToFileURL(join(pkgDir('@qat/toolchain'), 'src/migrate.js')).href)
+  const read = (f) => readFileSync(join(REPO, f), 'utf8')
+  const sample = (f) => readFileSync(join(site, f), 'utf8')
+  const gz = (code) => gzipSync(code).length
+  const { sizes } = JSON.parse(read('scripts/size/frozen.json'))
+  const size = (prefix) => Object.entries(sizes).find(([k]) => k.startsWith(prefix))[1]
+  const ssr = JSON.parse(read(SSR_RESULT))
+  const lines = /generated app of \*\*([\d,]+) lines/.exec(read('docs/scale.md'))?.[1]
+  const numbers = JSON.parse(read('launch/out/numbers.json'))
+  // Bill.qx, the hero's component: its compiled output, gzip
+  const bill = sample('src/home/Bill.qx')
+  const billCode = compile(bill, { filename: 'Bill.qx' }).code
+  // the same component in .qx and in .tsx: one compiler, the same output (blank lines aside)
+  const qx = sample('samples/Account.qx')
+  const tsx = sample('samples/Account.tsx')
+  const out = (src, filename) => compile(src, { filename }).code
+  const norm = (code) => code.replace(/\n\s*\n/g, '\n')
+  const qxCode = out(qx, 'Account.qx')
+  const tsxCode = out(tsx, 'Account.tsx')
+  // a finding `qat check` reports, as it prints it
+  const search = sample('samples/Search.qx')
+  const found = compile(search, { filename: 'src/Search.qx' }).diagnostics
+  const check = [
+    '$ qat check',
+    ...found.flatMap((d) => [`src/Search.qx:${d.line}:${d.col} ${d.severity} ${d.code} ${d.message}`, ...(d.fix ? [`  fix: ${d.fix.message}`] : [])]),
+    `1 files, ${found.filter((d) => d.severity === 'error').length} errors, ${found.filter((d) => d.severity === 'warning').length} warnings`,
+  ].join('\n')
+  // React in, .qx out: qat migrate, run here
+  const react = sample('samples/Total.jsx')
+  const migrated = convert(react, { file: 'Total.jsx', to: 'qx' }).code
+  return {
+    slug: 'home',
+    core: size('qat core'),
+    resume: size('@qat/resume (server'),
+    later: size('@qat/resume + /later'),
+    ssr: { p95: ssr.p95, p50: ssr.p50, requests: ssr.requests, lines, file: SSR_RESULT },
+    migrate: { ...numbers.qat.migrate, file: 'launch/out/numbers.json' },
+    bill: { html: renderCode(bill, 'jsx Bill.qx'), gzip: gz(billCode) },
+    account: { qx: renderCode(qx, 'jsx Account.qx'), tsx: renderCode(tsx, 'tsx Account.tsx'), same: norm(qxCode) === norm(tsxCode), gzip: gz(norm(qxCode)), tsxGzip: gz(norm(tsxCode)) },
+    check: { html: renderCode(check, 'sh Terminal'), findings: found.length },
+    react: { before: renderCode(react, 'jsx Total.jsx'), after: renderCode(migrated, 'jsx Total.qx') },
+  }
+}
+
+/** qat/ui's manifest: its modules by folder */
+const manifest = () => JSON.parse(readFileSync(join(pkgDir('@qat/ui'), 'custom-elements.json'), 'utf8'))
+
+/** one qat/ui page: the folder's components (props, events) and its example's source, highlighted */
+export function uiPage(slug) {
+  const page = COMPONENTS.find((c) => c.slug === slug)
+  const mod = manifest().modules.find((m) => m.path === `components/${slug}/${slug}.qx`)
+  if (!page || !mod) return null
+  const attrs = (d) => new Set((d.attributes ?? []).map((a) => a.fieldName))
+  const components = mod.declarations.map((d) => ({
+    name: d.name,
+    tag: d.tagName,
+    description: d.description ?? '',
+    props: d.members.filter((m) => m.kind === 'field').map((m) => ({ name: m.name, type: m.type?.text ?? '', attribute: attrs(d).has(m.name) })),
+    events: (d.events ?? []).map((e) => ({ name: e.name, type: e.type?.text ?? '' })),
+  }))
+  // (shown as it reads in an app after `qat add`: the components in ./ui/)
+  const source = readFileSync(join(site, 'src/ui-examples', slug + '.qx'), 'utf8').replace(/'\.\.\/ui\//g, "'./ui/")
+  return { slug, name: page.name, add: `qat add ${slug}`, keys: KEYS[slug] ?? [], components, source: renderCode(source, 'jsx Example.qx'), addCode: renderCode(`npx qat add ${slug}`, 'sh') }
+}
+
 /** @returns {any} */
 export default function docs() {
   let command = 'serve'
@@ -205,7 +288,7 @@ export default function docs() {
       const what = id.slice('\0~docs'.length).replace(/^\//, '')
       const pages = readDocs(DOCS, { command })
       if (what === '') {
-        const index = pages.map(({ slug, title, group, toc }) => ({ slug, title, group, toc }))
+        const index = pages.map(({ slug, title, group }) => ({ slug, title, group }))
         return [
           `export const groups = ${JSON.stringify(GROUPS.map(([g]) => g))}`,
           `export const pages = ${JSON.stringify(index)}`,
@@ -220,7 +303,20 @@ export default function docs() {
         if (!p) return null
         // (its images, beside the assets under their content-hashed names)
         if (command === 'build') for (const img of p.images) if (!emittedImages.has(img.fileName)) emittedImages.add(img.fileName), this.emitFile({ type: 'asset', fileName: img.fileName.replace(/^assets\//, ''), source: readFileSync(img.file) }) // (relative to the build's assets/)
-        return `export default ${JSON.stringify({ slug: p.slug, title: p.title, description: p.description, html: p.html })}\n`
+        return `export default ${JSON.stringify({ slug: p.slug, title: p.title, description: p.description, html: p.html, toc: p.toc })}\n`
+      }
+      if (what === 'home') return `export default ${JSON.stringify(await homeData())}\n`
+      if (what === 'ui') {
+        return [
+          `const pages = {\n${COMPONENTS.map((c) => `  ${JSON.stringify(c.slug)}: () => import(${JSON.stringify('~docs/ui/' + c.slug)}),`).join('\n')}\n}`,
+          '/** one qat/ui page: { slug, name, add, keys, components, source }, or null */',
+          'export const ui = async (slug) => (Object.hasOwn(pages, slug) ? (await pages[slug]()).default : null)',
+          '',
+        ].join('\n')
+      }
+      if (what.startsWith('ui/')) {
+        const data = uiPage(what.slice(3))
+        return data && `export default ${JSON.stringify(data)}\n`
       }
       if (what === 'samples') return `export default ${JSON.stringify(await samples())}\n`
       if (what.startsWith('data/')) return `export default ${JSON.stringify(readData(what.slice(5)))}\n`

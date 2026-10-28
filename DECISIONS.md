@@ -3966,3 +3966,88 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     `qat add` does, and expects `checkAll` to report nothing.
   - **Tests:** language `styles-graph` (the import graph, the token check); compiler protocol
     (forwarding). The full suite is 3747; the gallery is 96 on dev and the build.
+- **D245 — 9b B5, part 1: the docs on qat/ui — the chrome, the landing page, a page per qat/ui folder** (owner's 9b prompt, 2026-10-28).
+  - **Routes.** The landing page (design "Home v2") is `/`; the introduction (docs/README.md) moves
+    to `/docs`; every other docs page keeps `/<slug>`, so no link in docs/ changes. The docs layout
+    sits under the key `''` (it adds no path), which the router's flatten already allowed.
+    `/README` redirects to `/docs`.
+  - **The chrome (design "Docs v2").** A 56 px top bar on surface: the mark, the search button (⌘K
+    or Ctrl+K, and `/`) opening qat/ui's `<CommandPalette>` with its new `filter` over the docs'
+    search index (no query: every page by group; a query: the index's best sections, then the qat/ui
+    pages by component name), the theme and the language; on the landing page the site's sections
+    and "Get started" instead. Sidebar 240 on surface, the current page surface-2 with the 2 px
+    accent bar; page column 680 for text, 880 for code; "On this page" 200 with "Edit this page" and
+    "Report a problem"; where the page is (group / page). On a phone the sidebar is the design's
+    bottom sheet behind "Menu" (Close, Escape, a followed link close it).
+  - **The palette loads on first use** (`<Dynamic>` over a dynamic import); ⌘K is the site's own
+    listener, the palette's is off (`hotkey={false}`). A page that never searches never pays for it.
+  - **Code blocks (design "Code"), at build:** a bar with the file (a fence's second word, else its
+    language), the line count and the reactive names, "Open in the playground", Copy; numbered
+    lines (a CSS counter: never copied); highlight.js's classes, then Qat's: every macro call in its
+    concept's colour (state, derived, load, effect), every name a `state`/`derived`/`load` declares
+    coloured and underlined where it is read, with a legend. Hovering a name lights its reads and
+    says "tip is state, read in 3 places" (a delegated listener, src/code.js). A blockquote is the
+    design's callout.
+  - **The landing page:** every number is read or computed at build, never typed — the runtime
+    from `scripts/size/frozen.json` (4,135 B → "4.1 kB"), the server render's p95 from
+    `benchmarks/scale/results/phase-9a-a1-server.json` (20.9 ms) with the app's size from
+    docs/scale.md, migrate's coverage from `launch/out/numbers.json` (118 of 122, 97 %). Bill.qx
+    is a real component the hero renders; the mode table adds its compiled gzip (540 B) to the
+    gated runtime and resume sizes; the diagnostic block is `qat check`'s real finding on a real
+    search box (`QX-EVENT-UNDEBOUNCED`); the .qx/.tsx pair is compiled at build and says "the same
+    output" only when it is (298 B); "Comes from React" is `qat migrate` run at build. Copy in az
+    and en (`landing.*`, static keys, so the build files them under the landing page's catalog).
+    **Deviations from the design:** its sample code used a fictional API — the page shows the real
+    files. "Built for the long run" keeps route budgets and "nothing leaves your servers" (vitals
+    post to your own origin only; anything else throws) and replaces "codemods with every breaking
+    change" — there is no `qat upgrade` yet — with "components you own" (`qat add`). The footer
+    keeps its links; the theme and language are the top bar's (one of each per page). No version
+    select (there is one version).
+  - **qat/ui's pages: one per folder of the set** (41 — what `qat add <folder>` copies), each
+    component in its own section with its props and events (custom-elements.json) and its tag,
+    the folder's live example (src/ui-examples/<folder>.qx, the page itself, rendered at build and
+    resumed) above its source (shown as it reads after `qat add`: `./ui/`), the `npx qat add`
+    command, and the keys it answers (plugins/ui-keys.js: content, never in the site's code). The
+    sidebar lists them under the qat/ui index while one is open; elsewhere the index (`/ui`) and the
+    palette find them. VirtualList has no page: it is not one of the manifest's elements.
+  - **What running qat/ui on server-rendered (static) routes found, fixed:**
+    - **`routes.route()` on the server kept the first request's route** (a `computed` over a plain
+      variable): every prerendered page after the first rendered with the first one's path (the old
+      sidebar's `aria-current` had it too). It is read each time now; test in router `server-once`.
+    - **`on:update:open={fn}` on a component compiled to `'on:update-open'`** (the gesture spelling
+      the scanner uses for one-colon TSX names): the emit never reached it. The written name is
+      used now; test in the events corpus.
+    - **The stylesheet graph follows dynamic imports and the route table** (`page()`, `layout()`,
+      `catch:`): a route's components load their CSS into the same page. Before, every class of a
+      route-split app's components was `QX-CLASS-UNKNOWN` (863 in the docs).
+    - **qat/ui:** `href` props are `QatHref` (`qat` now exports the type): with typed routes a plain
+      `string` was `TS2322`; the manifest generator reads `QatHref` as an attribute type. The
+      palette's ⌘K listener and Popover's outside press moved into `mount` (setup has no `window` or
+      `document` on a server; Popover's panel renders while closed). The dates' and week's default
+      locale is `pageLang()` in `_core` ('en' on a server). Toast's module-scope list is marked
+      `qat-ignore QX-SERVER-GLOBAL` (toasts come from events, which happen in the browser).
+    - `qat/on`'s `outside()` itself still reads `document` at setup: changing it would grow a
+      frozen package. Decision for the owner below.
+  - **Sizes (gzip).** The site's code 47.6 kB (35.4 when set; gate 45 → 50 kB): the landing page,
+    the palette (lazy) and the chrome. CSS 10.8 kB (gate 8 → 12 kB). The gallery is gated on its
+    own: 65.4 kB JS in 60 chunks (gate 90 kB), 31.6 kB CSS (gate 40 kB). First load per route: docs
+    pages 50–56 kB, `/` 51.9 kB (gate 60); a qat/ui page carries the component it shows, so its own
+    gate is 80 kB (the week view 72.7). **The first-load gates no longer count the router's viewport
+    prefetch** (IntersectionObserver stubbed in those two tests): it is idle work after the load,
+    and the landing page's links lead to different pages where a docs page's share one chunk — with
+    it, `/` is 68.6 kB. Two savings on the way: `pageName` writes its key inline (a variable key
+    gave its chunk the whole catalog: /play's first load 62.5 → 59.6 kB), and each page's table of contents
+    moved from the page index into the page's own chunk, read by the docs layout's load.
+  - **Owner decisions:**
+    1. The first-load gates without viewport prefetch (above) — or keep counting it and trim the
+       landing page's links.
+    2. For 9c: `on:outside` (and `on:<event>(window, …)` event signals) on a server route — make
+       them inert on the server in `qat/on`, paying the bytes of a frozen package, or keep it a
+       component's job (`mount`).
+    3. For 9c: `QX-SEO-CLIENT-ONLY` flags the controlled-prop mirror (`watch(props.open, (v) => (open
+       = v))`), which the server renders from the prop: 17 false positives in qat/ui. And qat/ui's
+       own English words (aria labels, "New event") are `QX-I18N-BARE-TEXT` in an app with
+       catalogs: 134 warnings in the docs.
+  - **Tests:** docs e2e 101 (site: the palette, the landing page, a qat/ui page, the phone sheet,
+    Copy); docs unit 46 (code blocks; every folder has a route, an example and the manifest's
+    props); router, compiler and schema tests as above.

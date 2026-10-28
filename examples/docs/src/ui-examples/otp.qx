@@ -1,0 +1,10 @@
+import OtpField from '../ui/otp/otp.qx'
+
+export default function Example() {
+  let code = state('')
+  let verified = state('')
+  return (
+    <OtpField label="Code from the SMS" bind:value={code} on:complete={(c) => (verified = c)} />
+    <p>Code {code || 'empty'}{verified ? `, verified ${verified}` : ''}</p>
+  )
+}

@@ -1,0 +1,21 @@
+// qat/ui's index (/ui): every folder of the set, each a link to its page with its components' names.
+import { Head } from '@qat/head'
+import { COMPONENTS } from '../data/components.js'
+
+export default function UIIndex() {
+  return (
+    <Head>
+      <title>qat/ui · Qat</title>
+      <meta name="description" content="qat/ui: 66 accessible components in .qx and .tsx, copied into your app by qat add — each one with a live example, its props, events and keys." />
+    </Head>
+    <article class="prose">
+      <h1>qat/ui</h1>
+      <p class="lead">Components you own: <code>qat add &lt;name&gt;</code> copies one into your app’s <code>ui/</code>, in .qx and .tsx, with its stylesheet on the design’s tokens. Every page has the component live, its props, its events and its keys.</p>
+      <ul class="ui-cards">
+        {for (const c of COMPONENTS)}
+          <li><a href={`/ui/${c.slug}`}><strong>{c.name}</strong><span>{c.tag.split(' ').join(', ')}</span></a></li>
+        {/for}
+      </ul>
+    </article>
+  )
+}

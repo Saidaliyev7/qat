@@ -1,13 +1,15 @@
-// The docs layout, inside the site layout: the page (<qat-outlet />), its table of contents (h2/h3,
-// from the build's page index) and the previous/next pages in reading order.
+// The docs layout, inside the site layout (design: "Docs v2"): where the page is (its group, then
+// the page), the page (<qat-outlet />), the previous/next pages in reading order, and "On this
+// page" — its h2/h3, the layout's data (routes.js) — with "Edit this page" and "Report a problem".
 import { params } from '@qat/router'
-import { pages } from '~docs'
+import { type Heading, pages } from '~docs'
 import { locale, t } from 'qat/i18n'
 import { pageName } from '../i18n.js'
 
-const hrefOf = (slug: string): `/${string}` => (slug === 'README' ? '/' : `/${slug}`)
+const hrefOf = (slug: string): `/${string}` => (slug === 'README' ? '/docs' : `/${slug}`)
+const REPO = 'https://github.com/Saidaliyev7/qat'
 
-export default function DocLayout() {
+export default function DocLayout({ data }: { data: Heading[] }) {
   const p = params()
   let at = derived(pages.findIndex((x) => x.slug === (p.slug ?? 'README')))
   let current = derived(pages[at])
@@ -16,25 +18,36 @@ export default function DocLayout() {
 
   return (
     <div class="doc">
-      <div>
+      <div class="doc-main">
+        {if (current)}
+          <nav class="crumbs" aria-label={t('breadcrumb')} lang={locale()}>
+            <span>{t(`groups.${current.group}`)}</span>
+            <span aria-hidden="true">/</span>
+            <span aria-current="page">{pageName(current.slug, current.title)}</span>
+          </nav>
+        {/if}
         <qat-outlet />
-        <nav class="pager" aria-label={t('prev') + ' / ' + t('next')} lang={locale()}>
+        <nav class="pager" aria-label={t('pager')} lang={locale()}>
           {if (prev)}
-            <a href={hrefOf(prev.slug)} rel="prev"><span>← {t('prev')}</span><strong>{pageName(prev.slug, prev.title)}</strong></a>
+            <a href={hrefOf(prev.slug)} rel="prev"><span>{t('prev')}</span><strong>{pageName(prev.slug, prev.title)}</strong></a>
           {/if}
           {if (next)}
-            <a class="next" href={hrefOf(next.slug)} rel="next"><span>{t('next')} →</span><strong>{pageName(next.slug, next.title)}</strong></a>
+            <a class="next" href={hrefOf(next.slug)} rel="next"><span>{t('next')}</span><strong>{pageName(next.slug, next.title)}</strong></a>
           {/if}
         </nav>
       </div>
-      {if (current && current.toc.length)}
-        <aside class="toc" aria-labelledby="toc-title">
-          <h2 id="toc-title" lang={locale()}>{t('toc')}</h2>
+      {if (current)}
+        <aside class="toc" aria-labelledby="toc-title" lang={locale()}>
+          <h2 id="toc-title">{t('toc')}</h2>
           <ul>
-            {for (const h of current.toc)}
+            {for (const h of data)}
               <li class:sub={h.level === 3}><a href={`#${h.id}`}>{h.text}</a></li>
             {/for}
           </ul>
+          <p class="toc-links">
+            <a href={`${REPO}/edit/main/docs/${current.slug}.md`} rel="noopener">{t('editPage')}</a>
+            <a href={`${REPO}/issues/new?title=${encodeURIComponent('docs: ' + current.slug)}`} rel="noopener">{t('reportProblem')}</a>
+          </p>
         </aside>
       {/if}
     </div>

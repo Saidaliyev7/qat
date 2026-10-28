@@ -1,0 +1,20 @@
+import Button from '../ui/button/button.qx'
+import CommandPalette from '../ui/command/command.qx'
+
+export default function Example() {
+  let open = state(false)
+  let ran = state('')
+  return (
+    <Button on:click={() => (open = true)}>Open the palette</Button>
+    <p>Ran: {ran || 'nothing'}</p>
+    <CommandPalette
+      bind:open={open}
+      hotkey={false}
+      commands={[
+        { id: 'orders', label: 'Open orders', group: 'Recent', hint: 'G O', run: () => (ran = 'orders') },
+        { id: 'new', label: 'New order', group: 'Recent', hint: 'N', run: () => (ran = 'new') },
+        { id: 'numbering', label: 'Order numbering', group: 'Settings', keywords: 'invoice prefix', run: () => (ran = 'numbering') },
+      ]}
+    />
+  )
+}

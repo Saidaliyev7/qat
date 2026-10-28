@@ -1,0 +1,9 @@
+import { Progress, ProgressCircle } from '../ui/progress/progress.qx'
+
+export default function Example() {
+  return (
+    <Progress label="Upload" value={62} />
+    <Progress label="Exporting orders" />
+    <p class="example-row"><ProgressCircle label="Sync" value={40} size={16} /><ProgressCircle label="Sync" value={75} /><ProgressCircle label="Loading" size={40} /></p>
+  )
+}

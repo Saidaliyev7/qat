@@ -1,0 +1,5 @@
+import Timeline from '../ui/timeline/timeline.qx'
+
+export default function Example() {
+  return <Timeline label="History" items={[{ title: 'Delivered', time: '11:12', datetime: '2026-10-23T11:12', tone: 'success' }, { title: 'Handed to Azərpoçt', time: '09:58' }, { title: 'Placed', time: '09:41' }]} />
+}

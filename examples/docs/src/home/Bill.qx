@@ -1,0 +1,14 @@
+export default function Bill(props: { amount: number }) {
+  let emit = emits<{ tip: number }>()
+  let tip = state(0)
+  let total = derived(props.amount * (1 + tip / 100))
+  const add = () => {
+    tip += 5
+    emit('tip', tip)
+  }
+  return (
+    <p class="bill-row"><span>Dinner for two</span><span>{props.amount.toFixed(2)} ₼</span></p>
+    <p class="bill-total"><span>Total</span><strong>{total.toFixed(2)} ₼</strong></p>
+    <button type="button" class="bill-add" on:click={add}>Add 5 % tip</button>
+  )
+}

@@ -12,6 +12,7 @@ import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { readDocs } from './plugins/docs.js'
+import { COMPONENTS } from './src/data/components.js'
 
 const here = import.meta.dirname
 const qat = join(dirname(createRequire(join(here, 'package.json')).resolve('@qat/toolchain/package.json')), 'bin/qat.js')
@@ -19,8 +20,8 @@ const qat = join(dirname(createRequire(join(here, 'package.json')).resolve('@qat
 /** the base URL the e2e suite serves the site on: its sitemap.xml points there (no host exists yet, D153) */
 export const SITE = 'http://localhost:4196'
 
-/** every route of the site: one per docs page, the playgrounds, the benchmark pages */
-export const routes = () => [...readDocs().map((p) => (p.slug === 'README' ? '/' : '/' + p.slug)), '/play', '/play/migrate', '/benchmark', '/agents']
+/** every route of the site: the landing page, one per docs page (README at /docs), qat/ui's pages, the playgrounds, the benchmark pages */
+export const routes = () => ['/', ...readDocs().map((p) => (p.slug === 'README' ? '/docs' : '/' + p.slug)), '/ui', ...COMPONENTS.map((c) => '/ui/' + c.slug), '/play', '/play/migrate', '/benchmark', '/agents']
 
 /** the file a route is written to */
 export const fileOf = (route) => join(here, 'dist', route === '/' ? 'index.html' : route.slice(1) + '/index.html')

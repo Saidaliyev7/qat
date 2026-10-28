@@ -1,0 +1,8 @@
+export default function Search() {
+  let q = state('')
+  let orders = load(() => fetch(`/api/orders?q=${q}`).then((r) => r.json()))
+  return (
+    <input type="search" aria-label="Search orders" value={q} on:input={(e, el, v) => (q = v)} />
+    <p>{orders.loading ? 'Searching…' : `${orders.data?.length ?? 0} orders`}</p>
+  )
+}

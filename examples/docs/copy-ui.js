@@ -8,7 +8,8 @@ export function copyUI() {
   const from = fileURLToPath(import.meta.resolve('@qat/ui/package.json').replace(/package\.json$/, 'components'))
   const to = fileURLToPath(new URL('src/ui', import.meta.url))
   rmSync(to, { recursive: true, force: true })
-  cpSync(from, to, { recursive: true })
+  // (VirtualList has no page: it is a building block, not one of the set's elements)
+  cpSync(from, to, { recursive: true, filter: (f) => !f.endsWith('virtual-list.qx') })
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) copyUI()

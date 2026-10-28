@@ -1,0 +1,19 @@
+import Button from '../ui/button/button.qx'
+
+export default function Example() {
+  let saving = state(false)
+  const save = () => {
+    saving = true
+    setTimeout(() => (saving = false), 1200)
+  }
+  return (
+    <div class="example-row">
+      <Button variant="primary" loading={saving} on:click={save}>{saving ? 'Saving' : 'Save order'}</Button>
+      <Button>Preview</Button>
+      <Button variant="tertiary">Cancel</Button>
+      <Button variant="danger">Cancel order</Button>
+      <Button size="sm">Small</Button>
+      <Button disabled>Disabled</Button>
+    </div>
+  )
+}

@@ -1,0 +1,14 @@
+import Button from '../ui/button/button.qx'
+import { Checkbox } from '../ui/checkbox/checkbox.qx'
+import Popover from '../ui/popover/popover.qx'
+
+export default function Example() {
+  return (
+    <Popover label="Filters" title="Show orders that are">
+      <Checkbox label="New" checked />
+      <Checkbox label="On the way" checked />
+      <Checkbox label="Delivered" />
+      <div class="example-row"><Button size="sm" variant="tertiary">Clear</Button><Button size="sm" variant="primary">Apply</Button></div>
+    </Popover>
+  )
+}

@@ -1,0 +1,11 @@
+export default function Account(props: { user?: { name: string } }) {
+  return (
+    <section>
+      {if (props.user)}
+        <h2>{props.user.name}</h2>
+      {else}
+        <p>Loading your account…</p>
+      {/if}
+    </section>
+  )
+}

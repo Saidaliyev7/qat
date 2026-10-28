@@ -12,7 +12,10 @@
     "loading": "Loading the index…",
     "none": "No results for “{q}”",
     "count": "{n} results",
-    "failed": "The search index did not load"
+    "failed": "The search index did not load",
+    "open": "Search",
+    "empty": "Nothing matches",
+    "results": "In the docs"
   },
   "theme": {
     "label": "Theme",
@@ -35,7 +38,8 @@
     "backend": "Backend",
     "tooling": "Tooling",
     "reference": "Reference",
-    "tools": "Try and compare"
+    "tools": "Try and compare",
+    "ui": "qat/ui"
   },
   "nav": {
     "README": "Introduction",
@@ -61,7 +65,10 @@
     "play": "Playground",
     "migratePlay": "Migrate playground",
     "benchmark": "Benchmark",
-    "agents": "Agent benchmark"
+    "agents": "Agent benchmark",
+    "docs": "Docs",
+    "ui": "Components",
+    "start": "Get started"
   },
   "footer": "Built with Qat. The pages are the Markdown in the repository’s docs/.",
   "notFound": {
@@ -147,5 +154,71 @@
     "converted": "Converted in {ms} ms",
     "failed": "The converter did not load: {error}",
     "reset": "Reset the sample"
+  },
+  "sections": "Sections",
+  "breadcrumb": "Breadcrumb",
+  "pager": "Previous and next page",
+  "editPage": "Edit this page",
+  "reportProblem": "Report a problem",
+  "source": "The source",
+  "landing": {
+    "title": "Your whole app, understood.",
+    "lead": "Qat’s compiler reads every layer of your app before it ships — so it renders less, sends less, and finds the bugs you would have shipped.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "readDocs": "Read the docs",
+    "billRendered": "Bill.qx, rendered",
+    "knows": "What the compiler knows",
+    "graphSize": "4 nodes, 3 edges",
+    "graphLabel": "Update graph: tip is state, total is derived from tip and amount, one text node reads total.",
+    "isState": "state",
+    "isProp": "a prop",
+    "isDerived": "derived",
+    "oneText": "one text node",
+    "written": "written",
+    "tryIt": "Add a tip. Watch where the update goes.",
+    "changed": "Changed 1 value. Wrote 1 text node. Re-rendered nothing.",
+    "numbersLabel": "Three numbers",
+    "how": "How we measure",
+    "coreText": "The runtime every page loads, gzip, as the size gate measures it.",
+    "rerenders": "Re-renders. A component runs once; updates are written to nodes, never to components.",
+    "ssrText": "p95 server render of a typical route in a generated {lines}-line app.",
+    "onceTitle": "Write it once.",
+    "onceText": "Where a page renders is one option on its route. The component does not change when the mode does.",
+    "target": "Render mode",
+    "mode": {
+      "client": "Client",
+      "server": "Server",
+      "static": "Static",
+      "island": "Island"
+    },
+    "ships": {
+      "client": "The runtime and the component",
+      "server": "Rendered per request, resumed in place",
+      "static": "Rendered once at build, resumed in place",
+      "island": "Interactive parts resume when needed"
+    },
+    "shipsNote": "What the browser loads for Bill.qx, gzip: the runtime and resume sizes the build gates, plus Bill.qx compiled ({bill}). Nothing in the file changes.",
+    "findsTitle": "The compiler finds what you’d have shipped.",
+    "findsText": "A search box that starts a request on every keystroke: qat check names the line and the fix, before a user finds it.",
+    "speaksTitle": "It already speaks your language.",
+    "speaksText": "Write .qx with blocks, or the .tsx you already know. The compiler does not care.",
+    "same": "Same compiler, same output: both compile to {bytes} gzip, measured at build.",
+    "notSame": "Compiled at build: .qx {qx}, .tsx {tsx} gzip.",
+    "reactTitle": "Comes from React.",
+    "reactText": "converted {percent} % of a real checkout ({converted} of {constructs} constructs); the rest is listed, not guessed.",
+    "before": "Before",
+    "after": "After, from qat migrate",
+    "longTitle": "Built for the long run.",
+    "long": {
+      "budgets": "Budgets enforced at build",
+      "budgetsText": "Give a route a byte budget. qat compress fails when it is crossed, naming the route, the sizes and the files.",
+      "servers": "Nothing leaves your servers",
+      "serversText": "Field vitals go to an endpoint on your own origin; any other address throws. The framework sends nothing of its own.",
+      "own": "Components you own",
+      "ownText": "qat add copies a component into your app, in .qx and .tsx. No library version to chase: the code is yours."
+    },
+    "mit": "Open source under the MIT licence.",
+    "footerNav": "Site"
   }
 }

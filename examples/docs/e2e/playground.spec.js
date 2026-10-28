@@ -47,7 +47,7 @@ test('.qx playground: diagnostics with line:col; a fix-it button applies its edi
 })
 
 test('a .qx example in the docs opens in the playground with its source', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/docs')
   await ready(page)
   await page.locator('a.try').first().click()
   await expect(page).toHaveURL(/\/play#src=/)
@@ -132,6 +132,8 @@ for (const [path, edit] of [
     const fonts = new Set()
     cdp.on('Network.responseReceived', (e) => ((names[e.requestId] = new URL(e.response.url).pathname), e.type === 'Font' && fonts.add(e.requestId)))
     cdp.on('Network.loadingFinished', (e) => (bytes[e.requestId] = e.encodedDataLength))
+    // (the router's viewport prefetch — the sidebar's links — is idle work after the load: not counted, D245)
+    await page.addInitScript(() => (globalThis.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} }))
     await page.goto(path)
     await ready(page)
     await page.waitForLoadState('networkidle')

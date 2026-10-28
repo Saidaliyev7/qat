@@ -1,0 +1,11 @@
+// <Listbox> is the list inside <Select>, <Combobox> and <CommandPalette>: it holds no focus,
+// the control that opens it keeps it. Here, through a Combobox:
+import { Combobox } from '../ui/select/select.qx'
+
+export default function Example() {
+  let courier = state<string | undefined>(undefined)
+  return (
+    <Combobox label="Courier" options={[{ value: 'azp', label: 'Azərpoçt' }, { value: 'aze', label: 'AzərExpress' }, { value: 'dhl', label: 'DHL', disabled: true }]} bind:value={courier} />
+    <p>Courier: {courier ?? 'none'}</p>
+  )
+}

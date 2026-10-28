@@ -13,6 +13,7 @@ import scss from 'highlight.js/lib/languages/scss'
 import typescript from 'highlight.js/lib/languages/typescript'
 import xml from 'highlight.js/lib/languages/xml'
 import MarkdownIt from 'markdown-it'
+import { CONCEPTS, colour } from './code.js'
 
 for (const [name, lang] of Object.entries({ bash, css, ini, javascript, json, nginx, scss, typescript, xml })) hljs.registerLanguage(name, lang)
 /** a fence's info → the highlight.js language (jsx is .qx: JavaScript with JSX and blocks) */
@@ -21,6 +22,36 @@ const LANGS = { js: 'javascript', jsx: 'javascript', ts: 'typescript', tsx: 'typ
 const LABELS = { jsx: '.qx', tsx: '.tsx', js: 'JavaScript', ts: 'TypeScript', sh: 'shell', bash: 'shell', html: 'HTML', css: 'CSS', json: 'JSON', ini: '.env', nginx: 'nginx' }
 
 const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+/** the languages whose names a `state`/`derived`/`load` declares are coloured where read */
+const REACTIVE = new Set(['jsx', 'tsx', 'js', 'ts'])
+
+/**
+ * One code block, as the design's `Code` draws it: a bar (the file — a fence's second word, else its
+ * language — the line count and the reactive names, "Open in the playground" for a whole .qx
+ * component, Copy), the numbered lines, and a legend of the names in their concepts' colours.
+ * @param {string} source
+ * @param {string} infoString the fence's info: `jsx`, `jsx src/Bill.qx`
+ */
+export function renderCode(source, infoString = '') {
+  const [info = '', file] = infoString.trim().split(/\s+/)
+  const lang = LANGS[info]
+  const highlighted = lang ? hljs.highlight(source, { language: lang, ignoreIllegals: true }).value : escape(source)
+  const { html, lines, names } = colour(highlighted, source, { reactive: REACTIVE.has(info) })
+  const ids = Object.keys(names)
+  const name = file ?? LABELS[info] ?? ''
+  const kind = /\.qx$|^\.qx$/.test(name) ? 'qx' : /\.tsx?$|^\.tsx$|^TypeScript$/.test(name) ? 'ts' : 'other'
+  // a .qx example can be opened in the playground (the source travels in the URL's #fragment)
+  const tryIt = info === 'jsx' && /\bexport default function\b/.test(source) ? `<a class="try" href="/play#src=${encodeSource(source)}">Open in the playground</a>` : ''
+  const status = `${lines} ${lines === 1 ? 'line' : 'lines'}${ids.length ? `, ${ids.length} reactive ${ids.length === 1 ? 'name' : 'names'}` : ''}`
+  const legend = ids.length ? `<div class="code-legend">${ids.map((id) => `<span><span class="code-dot q-${names[id]}" aria-hidden="true"></span><code>${id}</code> ${CONCEPTS[names[id]]}</span>`).join('')}</div>` : ''
+  return (
+    `<div class="code">` +
+    `<div class="code-bar">${name ? `<span class="code-file"><span class="code-dot code-${kind}" aria-hidden="true"></span>${escape(name)}</span>` : ''}` +
+    `<span class="code-status" data-status="${status}">${status}</span>${tryIt}<button type="button" class="code-copy">Copy</button></div>` +
+    `<pre tabindex="0"><code class="hljs${lang ? ' language-' + info : ''}">${html}</code></pre>${legend}</div>\n`
+  )
+}
 
 /** GitHub's heading anchors (the docs link to them: `federation.md#developing-a-remote`) */
 export function slugger() {
@@ -33,11 +64,11 @@ export function slugger() {
   }
 }
 
-/** the page a docs link points at: `router.md#x` → `/router#x`, `./README.md` → `/`; null when it leaves docs/ */
+/** the page a docs link points at: `router.md#x` → `/router#x`, `./README.md` → `/docs`; null when it leaves docs/ */
 export function docHref(href, pages) {
   const m = /^(?:\.\/)?([\w-]+)\.md(#.*)?$/.exec(href)
   if (!m || (pages && !pages.has(m[1]))) return null
-  return (m[1] === 'README' ? '/' : '/' + m[1]) + (m[2] ?? '')
+  return (m[1] === 'README' ? '/docs' : '/' + m[1]) + (m[2] ?? '')
 }
 
 /** base64url of UTF-8 text (the playground reads `#src=` with the same encoding) */
@@ -92,16 +123,7 @@ export function renderPage(md, { pages, image } = {}) {
     return `<span class="repo" title="${escape('in the repository: ' + href.replace(/^(\.\.\/)+/, ''))}">`
   }
   it.renderer.rules.link_close = (ts, i, opts, env, self) => (ts[i].meta?.dropped ? '</span>' : self.renderToken(ts, i, opts))
-  it.renderer.rules.fence = (ts, i) => {
-    const t = ts[i]
-    const info = t.info.trim().split(/\s+/)[0]
-    const lang = LANGS[info]
-    const code = lang ? hljs.highlight(t.content, { language: lang, ignoreIllegals: true }).value : escape(t.content)
-    // a .qx example can be opened in the playground (the source travels in the URL's #fragment)
-    const tryIt = info === 'jsx' && /\bexport default function\b/.test(t.content) ? `<a class="try" href="/play#src=${encodeSource(t.content)}">Open in the playground</a>` : ''
-    const label = LABELS[info] ? `<span class="lang">${LABELS[info]}</span>` : ''
-    return `<div class="code">${label || tryIt ? `<div class="code-bar">${label}${tryIt}</div>` : ''}<pre tabindex="0"><code class="hljs${lang ? ' language-' + info : ''}">${code}</code></pre></div>\n`
-  }
+  it.renderer.rules.fence = (ts, i) => renderCode(ts[i].content, ts[i].info)
   // images: a file under docs/ (the screenshots in docs/assets/), resolved by `image` to its URL and
   // its size (width and height on the tag: no layout shift); lazy, since they are below the text
   it.renderer.rules.image = (ts, i) => {

@@ -1,0 +1,16 @@
+import { NumberField, PasswordField, SearchField, TextArea, TextField } from '../ui/input/input.qx'
+
+export default function Example() {
+  let email = state('')
+  return (
+    <div class="example-grid">
+      <TextField label="Email" type="email" required help="We only use it for the receipt." placeholder="name@example.az" bind:value={email} />
+      <TextField label="Email" error="That address has no @. Enter one like name@example.az." value="leyla.example.az" />
+      <TextField label="Price" prefix="₼" suffix="per kg" value="84.00" />
+      <TextArea label="Note to the courier" maxLength={200} value="Qapı zəngi işləmir, zəhmət olmasa zəng edin." />
+      <NumberField label="Weight" unit="kg" step={0.1} value={2.4} />
+      <PasswordField label="New password" value="correcthorse" strength={2} strengthText="Fair. Add a number or a symbol." autocomplete="new-password" />
+      <SearchField label="Search orders" placeholder="Search orders" />
+    </div>
+  )
+}

@@ -1,12 +1,19 @@
-// The site layout: header (brand, search, theme, language), the sidebar with every page in reading
-// order, and the page in <qat-outlet />. The UI chrome speaks the chosen language (lang on it);
-// the content stays English.
+// The site layout (design: "Docs v2", "Home v2"): the 56 px top bar — the mark, then on the landing
+// page the site's sections and "Get started", on every other page the search button (⌘K or Ctrl+K,
+// and `/`: qat/ui's <CommandPalette> over the docs' search index) — the theme and the language; the
+// sidebar with every page in reading order (on a phone, a bottom sheet behind "Menu"); the page in
+// <qat-outlet />. The palette's module loads when it first opens: a page that never searches never
+// pays for it. The UI chrome speaks the chosen language (lang on it); the content stays English.
 import { groups, pages } from '~docs'
+import indexURL from '~docs/search'
+import { navigate } from '@qat/router'
 import routes from '../routes.js'
-import Search from '../components/search.qx'
 import { locale, t } from 'qat/i18n'
+import { codeBlocks } from '../code.js'
 import { pageName } from '../i18n.js'
+import { hrefOf, prepare, search } from '../search/score.js'
 import { LANGS, prefs } from '../stores/prefs.js'
+import { COMPONENTS } from '../data/components.js'
 
 const TOOLS = [
   ['play', '/play'],
@@ -14,72 +21,159 @@ const TOOLS = [
   ['benchmark', '/benchmark'],
   ['agents', '/agents'],
 ] as const
-const hrefOf = (slug: string): `/${string}` => (slug === 'README' ? '/' : `/${slug}`)
+const GITHUB = 'https://github.com/Saidaliyev7/qat'
+const pageHref = (slug: string): `/${string}` => (slug === 'README' ? '/docs' : `/${slug}`)
+
+/** the prepared index, fetched once per page load, on the palette's first opening */
+let fetched
+const loadIndex = () =>
+  (fetched ??= fetch(indexURL)
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+    .then(prepare)
+    .catch((e) => ((fetched = undefined), Promise.reject(e))))
 
 export default function Site() {
   let open = state(false)
+  let palette = state(false)
+  let index = shallow<ReturnType<typeof prepare> | null>(null)
+  let failed = state(false)
+  let mac = state(false)
+  let Palette = shallow<any>(null)
+  let asked
+  let close
   let path = derived(routes.route().url.pathname.replace(/(.)\/$/, '$1'))
-  // the menu (narrow screens) closes when a link is followed
+  let home = derived(path === '/')
+  // the menu (phones) closes when a link is followed
   watch(path, () => (open = false))
+  watch(open, (now) => now && queueMicrotask(() => close?.focus()))
+  // the palette and the index load when it first opens
+  watch(palette, (now) => {
+    if (!now) return
+    asked ??= import('../ui/command/command.qx').then((m) => (Palette = m.default))
+    loadIndex().then((p) => (index = p), () => (failed = true))
+  })
+
+  /** with no query, every page by group; with one, the index's best sections */
+  const go = (href: string) => () => navigate(href)
+  const everyPage = () => [
+    ...pages.map((p) => ({ id: p.slug, label: pageName(p.slug, p.title), group: t(`groups.${p.group}`), run: go(pageHref(p.slug)) })),
+    ...COMPONENTS.map((c) => ({ id: `ui-${c.slug}`, label: c.name, group: t('groups.ui'), keywords: c.tag, run: go(`/ui/${c.slug}`) })),
+    ...TOOLS.map(([key, href]) => ({ id: key, label: t(`nav.${key}`), group: t('groups.tools'), run: go(href) })),
+  ]
+  const find = (q: string) => {
+    if (!q.trim()) return everyPage()
+    const named = COMPONENTS.filter((c) => `${c.name} ${c.tag}`.toLowerCase().includes(q.trim().toLowerCase())).map((c) => ({ id: `ui-${c.slug}`, label: c.name, group: t('groups.ui'), run: go(`/ui/${c.slug}`) }))
+    const found = index ? search(index, q).map((r) => ({ id: `${r.slug}#${r.id}`, label: r.heading ? `${r.page} › ${r.heading}` : r.page, group: t('search.results'), run: go(hrefOf(r)) })) : []
+    return [...found, ...named]
+  }
+
+  mount(() => {
+    mac = /Mac|iPhone|iPad/.test(navigator.platform)
+    // ⌘K or Ctrl+K opens and closes the search from anywhere; `/` opens it from anywhere but a field
+    const slash = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') return e.preventDefault(), (palette = !palette)
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select, [contenteditable]')) return
+      e.preventDefault()
+      palette = true
+    }
+    addEventListener('keydown', slash)
+    const stop = codeBlocks()
+    return () => (removeEventListener('keydown', slash), stop())
+  })
 
   return (
     <a class="skip" href="#main" lang={locale()}>{t('skip')}</a>
     <header class="top" lang={locale()}>
-      <button class="icon menu-button" type="button" aria-expanded={String(open)} aria-controls="sidebar" on:click={() => (open = !open)}>
-        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
-        <span class="sr-only">{open ? t('closeMenu') : t('menu')}</span>
-      </button>
       <a class="brand" href="/" aria-label={t('home')}>
-        <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><rect width="32" height="32" rx="7" class="logo-bg" /><path class="logo-fg" d="M16 6a10 10 0 1 0 5.6 18.3l3.2 3.2 2.1-2.1-3.1-3.1A10 10 0 0 0 16 6zm0 3.4a6.6 6.6 0 1 1 0 13.2 6.6 6.6 0 0 1 0-13.2z" /></svg>
-        <span i18n-ignore>Qat</span>
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M2.835 8A10 10 0 0 1 21.165 8ZM2.202 10A10 10 0 0 0 2.202 14H21.798A10 10 0 0 0 21.798 10ZM2.835 16A10 10 0 0 0 12 22H23V16Z" /></svg>
+        <span i18n-ignore>qat</span>
       </a>
-      <span class="tagline">{t('tagline')}</span>
-      <Search />
-      <div class="prefs">
-        <button class="icon" type="button" data-theme-mode={prefs.theme} aria-label={t('theme.next', { mode: t(`theme.${prefs.theme}`) })} title={t(`theme.${prefs.theme}`)} on:click={() => prefs.nextTheme()}>
-          {if (prefs.theme === 'light')}
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="4.5" /><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" /></svg>
-          {else if (prefs.theme === 'dark')}
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" /></svg>
-          {else}
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path class="fill" d="M12 3.5a8.5 8.5 0 0 1 0 17z" /></svg>
-          {/if}
+      {if (home)}
+        <nav class="top-nav" aria-label={t('sections')}>
+          <a href="/docs">{t('nav.docs')}</a>
+          <a href="/play">{t('nav.play')}</a>
+          <a href="/benchmark">{t('nav.benchmark')}</a>
+          <a href="/ui">{t('nav.ui')}</a>
+          <a href={GITHUB} rel="noopener">GitHub</a>
+        </nav>
+      {else}
+        <button class="search-button" type="button" aria-haspopup="dialog" aria-keyshortcuts={mac ? 'Meta+K /' : 'Control+K /'} on:click={() => (palette = true)}>
+          <span>{t('search.open')}</span>
+          <span class="search-keys" aria-hidden="true"><kbd>{mac ? '⌘' : 'Ctrl'}</kbd><kbd>K</kbd></span>
         </button>
-        <label class="lang">
-          <span class="sr-only">{t('language.label')}</span>
-          <select bind:value={prefs.lang} title={t('language.label')}>
-            {for (const l of LANGS)}
-              <option value={l} lang={l} selected={l === prefs.lang}>{t(`language.${l}`)}</option>
-            {/for}
-          </select>
-        </label>
-      </div>
+      {/if}
+      <span class="space"></span>
+      <button class="chip" type="button" data-theme-mode={prefs.theme} aria-label={t('theme.next', { mode: t(`theme.${prefs.theme}`) })} title={t(`theme.${prefs.theme}`)} on:click={() => prefs.nextTheme()}>
+        {if (prefs.theme === 'light')}
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.5" /><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" /></svg>
+        {else if (prefs.theme === 'dark')}
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" /></svg>
+        {else}
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path class="fill" d="M12 3.5a8.5 8.5 0 0 1 0 17z" /></svg>
+        {/if}
+      </button>
+      <label class="lang">
+        <span class="sr-only">{t('language.label')}</span>
+        <select class="chip" bind:value={prefs.lang} title={t('language.label')}>
+          {for (const l of LANGS)}
+            <option value={l} lang={l} selected={l === prefs.lang}>{t(`language.${l}`)}</option>
+          {/for}
+        </select>
+      </label>
+      {if (home)}
+        <a class="start" href="/docs">{t('nav.start')}</a>
+      {else}
+        <button class="chip menu-button" type="button" aria-expanded={String(open)} aria-controls="sidebar" on:click={() => (open = !open)}>{t('menu')}</button>
+      {/if}
     </header>
-    <div class="frame">
-      <nav id="sidebar" class="sidebar" class:open={open} aria-label={t('sidebar')} lang={locale()}>
-        {for (const g of groups)}
+    {if (Palette)}
+      <Dynamic component={Palette} bind:open={palette} hotkey={false} filter={find} label={t('search.label')} placeholder={t('search.placeholder')} empty={failed ? t('search.failed') : index ? t('search.empty') : t('search.loading')} />
+    {/if}
+    <div class="frame" class:home={home}>
+      {if (!home)}
+        {/* qat-ignore QX-A11Y-CLICK — the sheet's backdrop, for a pointer: the keyboard has Close and Escape */}
+        {if (open)}<div class="scrim" aria-hidden="true" on:click={() => (open = false)}></div>{/if}
+        <nav id="sidebar" class="sidebar" class:open={open} aria-label={t('sidebar')} lang={locale()} on:keydown={(e) => e.key === 'Escape' && open && (open = false)}>
+          <div class="sheet-head">
+            <span>{t('sidebar')}</span>
+            <button ref={close} class="chip" type="button" on:click={() => (open = false)}>{t('closeMenu')}</button>
+          </div>
+          {for (const g of groups)}
+            <section>
+              <h2>{t(`groups.${g}`)}</h2>
+              <ul>
+                {for (const p of pages.filter((x) => x.group === g))}
+                  <li><a href={pageHref(p.slug)} aria-current={path === pageHref(p.slug) ? 'page' : undefined}>{pageName(p.slug, p.title)}</a></li>
+                {/for}
+              </ul>
+            </section>
+          {/for}
           <section>
-            <h2>{t(`groups.${g}`)}</h2>
+            <h2>{t('groups.ui')}</h2>
             <ul>
-              {for (const p of pages.filter((x) => x.group === g))}
-                <li><a href={hrefOf(p.slug)} aria-current={path === hrefOf(p.slug) ? 'page' : undefined}>{pageName(p.slug, p.title)}</a></li>
+              <li><a href="/ui" aria-current={path === '/ui' ? 'page' : undefined}>{t('nav.ui')}</a></li>
+              {/* (the set's pages under its index while one of them is open; elsewhere the index and the palette find them) */}
+              {if (path.startsWith('/ui'))}
+                {for (const c of COMPONENTS)}
+                  <li><a href={`/ui/${c.slug}`} aria-current={path === `/ui/${c.slug}` ? 'page' : undefined}>{c.name}</a></li>
+                {/for}
+              {/if}
+            </ul>
+          </section>
+          <section>
+            <h2>{t('groups.tools')}</h2>
+            <ul>
+              {for (const [key, href] of TOOLS)}
+                <li><a href={href} aria-current={path === href ? 'page' : undefined}>{t(`nav.${key}`)}</a></li>
               {/for}
             </ul>
           </section>
-        {/for}
-        <section>
-          <h2>{t('groups.tools')}</h2>
-          <ul>
-            {for (const [key, href] of TOOLS)}
-              <li><a href={href} aria-current={path === href ? 'page' : undefined}>{t(`nav.${key}`)}</a></li>
-            {/for}
-          </ul>
-        </section>
-      </nav>
+        </nav>
+      {/if}
       <main id="main" tabindex="-1">
         <qat-outlet />
       </main>
     </div>
-    <footer class="foot" lang={locale()}>{t('footer')}</footer>
+    {if (!home)}<footer class="foot" lang={locale()}>{t('footer')}</footer>{/if}
   )
 }

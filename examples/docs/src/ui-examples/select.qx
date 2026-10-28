@@ -1,0 +1,20 @@
+import { Combobox, Select } from '../ui/select/select.qx'
+
+const couriers = [
+  { value: 'azp', label: 'Azərpoçt', group: 'Baku' },
+  { value: 'aze', label: 'AzərExpress', group: 'Baku' },
+  { value: 'dhl', label: 'DHL', group: 'International' },
+  { value: 'ups', label: 'UPS', group: 'International' },
+]
+
+export default function Example() {
+  let region = state<string | undefined>(undefined)
+  let tags = state(['azp', 'dhl'])
+  return (
+    <div class="example-grid">
+      <Select label="Region" placeholder="Choose a region" options={[{ value: 'bak', label: 'Baku' }, { value: 'gan', label: 'Ganja' }, { value: 'sum', label: 'Sumgait' }]} bind:value={region} />
+      <Combobox label="Couriers" multiple options={couriers} bind:values={tags} />
+    </div>
+    <p>Region: {region ?? 'none'}, couriers: {tags.join(', ')}</p>
+  )
+}

@@ -1,0 +1,10 @@
+import Toggle from '../ui/toggle/toggle.qx'
+
+export default function Example() {
+  let mails = state(true)
+  return (
+    <Toggle label="Email me on failures" bind:checked={mails} />
+    <Toggle label="Two-factor sign-in" checked disabled />
+    <p>Emails {mails ? 'on' : 'off'}</p>
+  )
+}

@@ -1,0 +1,28 @@
+import { Accordion, Disclosure, Tree } from '../ui/disclosure/disclosure.qx'
+
+const answers: Record<string, string> = {
+  time: 'Baku within a day; other cities two to three days.',
+  address: 'Until the order is handed to the courier.',
+}
+const files = [
+  { id: 'src', label: 'src', children: [{ id: 'cart', label: 'Cart.qx' }, { id: 'total', label: 'Total.qx' }] },
+  { id: 'readme', label: 'README.md' },
+]
+
+export default function Example() {
+  let file = state('cart')
+  let opened = state(['src'])
+  return (
+    <div class="example-grid">
+      <Accordion items={[{ id: 'time', title: 'How long does delivery take?' }, { id: 'address', title: 'Can I change the address?' }]} open={['time']}>
+        {(id) => <p>{answers[id]}</p>}
+      </Accordion>
+      <div>
+        <Tree label="Files" items={files} bind:selected={file} bind:expanded={opened} />
+        <p>Selected: {file}</p>
+      </div>
+    </div>
+    <p>Orders placed before 2024 are archived.</p>
+    <Disclosure>They are kept for seven years as the tax code requires, then deleted.</Disclosure>
+  )
+}

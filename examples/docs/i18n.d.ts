@@ -34,7 +34,9 @@ declare module 'qat/i18n' {
     "bench.source": void
     "bench.test": void
     "bench.title": void
+    "breadcrumb": void
     "closeMenu": void
+    "editPage": void
     "error.retry": void
     "error.title": void
     "footer": void
@@ -44,7 +46,60 @@ declare module 'qat/i18n' {
     "groups.start": void
     "groups.tooling": void
     "groups.tools": void
+    "groups.ui": void
     "home": void
+    "landing.after": void
+    "landing.before": void
+    "landing.billRendered": void
+    "landing.changed": void
+    "landing.copied": void
+    "landing.copy": void
+    "landing.coreText": void
+    "landing.findsText": void
+    "landing.findsTitle": void
+    "landing.footerNav": void
+    "landing.graphLabel": void
+    "landing.graphSize": void
+    "landing.how": void
+    "landing.isDerived": void
+    "landing.isProp": void
+    "landing.isState": void
+    "landing.knows": void
+    "landing.lead": void
+    "landing.long.budgets": void
+    "landing.long.budgetsText": void
+    "landing.long.own": void
+    "landing.long.ownText": void
+    "landing.long.servers": void
+    "landing.long.serversText": void
+    "landing.longTitle": void
+    "landing.mit": void
+    "landing.mode.client": void
+    "landing.mode.island": void
+    "landing.mode.server": void
+    "landing.mode.static": void
+    "landing.notSame": { qx: string | number; tsx: string | number }
+    "landing.numbersLabel": void
+    "landing.onceText": void
+    "landing.onceTitle": void
+    "landing.oneText": void
+    "landing.reactText": { percent: string | number; constructs: string | number; converted: string | number }
+    "landing.reactTitle": void
+    "landing.readDocs": void
+    "landing.rerenders": void
+    "landing.same": { bytes: string | number }
+    "landing.ships.client": void
+    "landing.ships.island": void
+    "landing.ships.server": void
+    "landing.ships.static": void
+    "landing.shipsNote": { bill: string | number }
+    "landing.speaksText": void
+    "landing.speaksTitle": void
+    "landing.ssrText": { lines: string | number }
+    "landing.target": void
+    "landing.title": void
+    "landing.tryIt": void
+    "landing.written": void
     "language.az": void
     "language.en": void
     "language.label": void
@@ -76,6 +131,7 @@ declare module 'qat/i18n' {
     "nav.compress": void
     "nav.debug": void
     "nav.dev": void
+    "nav.docs": void
     "nav.federation": void
     "nav.form": void
     "nav.head": void
@@ -88,13 +144,16 @@ declare module 'qat/i18n' {
     "nav.runtime": void
     "nav.scale": void
     "nav.security": void
+    "nav.start": void
     "nav.state": void
     "nav.styling": void
     "nav.tsx": void
+    "nav.ui": void
     "next": void
     "notFound.back": void
     "notFound.body": void
     "notFound.title": void
+    "pager": void
     "play.compiled": { ms: string | number }
     "play.diagnostics": void
     "play.failed": { error: string | number }
@@ -109,17 +168,23 @@ declare module 'qat/i18n' {
     "play.source": void
     "play.title": void
     "prev": void
+    "reportProblem": void
     "sample.label": void
     "sample.text": void
     "search.count": { n: string | number }
+    "search.empty": void
     "search.failed": void
     "search.label": void
     "search.loading": void
     "search.none": { q: string | number }
+    "search.open": void
     "search.placeholder": void
+    "search.results": void
     "search.shortcut": void
+    "sections": void
     "sidebar": void
     "skip": void
+    "source": void
     "tagline": void
     "theme.dark": void
     "theme.label": void

@@ -1,0 +1,17 @@
+import FileUpload from '../ui/upload/upload.qx'
+
+export default function Example() {
+  let uploads = state([{ id: 'u1', name: 'invoice-10482.pdf', size: 188416, progress: 70 }])
+  return (
+    <FileUpload
+      label="Invoices"
+      accept=".pdf,image/*"
+      maxSize={10 * 1048576}
+      multiple
+      hint="PDF or images up to 10 MB each"
+      items={uploads}
+      on:add={(files) => (uploads = [...uploads, ...files.map((f, i) => ({ id: f.name + i, name: f.name, size: f.size, progress: 100 }))])}
+      on:remove={(id) => (uploads = uploads.filter((u) => u.id !== id))}
+    />
+  )
+}

@@ -1,0 +1,17 @@
+import { Checkbox, RadioGroup } from '../ui/checkbox/checkbox.qx'
+
+export default function Example() {
+  let archived = state(true)
+  let delivery = state('std')
+  return (
+    <div class="example-grid">
+      <div>
+        <Checkbox label="Show archived" bind:checked={archived} />
+        <Checkbox label="Some rows" indeterminate />
+        <Checkbox label="Compact rows" description="36 px instead of 44" />
+      </div>
+      <RadioGroup label="Delivery" bind:value={delivery} options={[{ value: 'std', label: 'Standard, 2–3 days' }, { value: 'exp', label: 'Express, tomorrow' }, { value: 'pick', label: 'Pickup, unavailable', disabled: true }]} />
+    </div>
+    <p>Archived {archived ? 'shown' : 'hidden'}, delivery {delivery}</p>
+  )
+}

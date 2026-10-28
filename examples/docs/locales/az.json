@@ -12,7 +12,10 @@
     "loading": "İndeks yüklənir…",
     "none": "“{q}” üçün nəticə tapılmadı",
     "count": "{n} nəticə",
-    "failed": "Axtarış indeksi yüklənmədi"
+    "failed": "Axtarış indeksi yüklənmədi",
+    "open": "Axtar",
+    "empty": "Heç nə uyğun gəlmir",
+    "results": "Sənədlərdə"
   },
   "theme": {
     "label": "Mövzu",
@@ -35,7 +38,8 @@
     "backend": "Backend",
     "tooling": "Alətlər",
     "reference": "Arayış",
-    "tools": "Sına və müqayisə et"
+    "tools": "Sına və müqayisə et",
+    "ui": "qat/ui"
   },
   "nav": {
     "README": "Giriş",
@@ -61,7 +65,10 @@
     "play": "Sınaq meydançası",
     "migratePlay": "Köçürmə meydançası",
     "benchmark": "Performans testi",
-    "agents": "Agentlərin testi"
+    "agents": "Agentlərin testi",
+    "docs": "Sənədlər",
+    "ui": "Komponentlər",
+    "start": "Başla"
   },
   "footer": "Qat ilə qurulub. Səhifələr repozitoriyanın docs/ qovluğundakı Markdown fayllarıdır.",
   "notFound": {
@@ -147,5 +154,71 @@
     "converted": "{ms} ms-də çevrildi",
     "failed": "Çevirici yüklənmədi: {error}",
     "reset": "Nümunəni bərpa et"
+  },
+  "sections": "Bölmələr",
+  "breadcrumb": "Yol",
+  "pager": "Əvvəlki və növbəti səhifə",
+  "editPage": "Bu səhifəni redaktə et",
+  "reportProblem": "Problem bildir",
+  "source": "Mənbə kodu",
+  "landing": {
+    "title": "Bütün tətbiqiniz, başa düşülmüş.",
+    "lead": "Qat-ın kompilyatoru tətbiqin hər qatını göndərilmədən əvvəl oxuyur — buna görə az render edir, az göndərir və göndərəcəyiniz xətaları tapır.",
+    "copy": "Kopyala",
+    "copied": "Kopyalandı",
+    "readDocs": "Sənədləri oxu",
+    "billRendered": "Bill.qx, render olunmuş",
+    "knows": "Kompilyatorun bildikləri",
+    "graphSize": "4 düyün, 3 əlaqə",
+    "graphLabel": "Yeniləmə qrafı: tip vəziyyətdir, total tip və amount-dan törəyir, bir mətn düyünü total-u oxuyur.",
+    "isState": "vəziyyət",
+    "isProp": "prop",
+    "isDerived": "törəmə",
+    "oneText": "bir mətn düyünü",
+    "written": "yazılır",
+    "tryIt": "Bəxşiş əlavə edin. Yeniləmənin hara getdiyinə baxın.",
+    "changed": "1 dəyər dəyişdi. 1 mətn düyünü yazıldı. Heç nə yenidən render olunmadı.",
+    "numbersLabel": "Üç rəqəm",
+    "how": "Necə ölçürük",
+    "coreText": "Hər səhifənin yüklədiyi icra mühiti, gzip, ölçü yoxlamasının ölçdüyü kimi.",
+    "rerenders": "Yenidən render. Komponent bir dəfə işləyir; yeniləmələr komponentlərə yox, düyünlərə yazılır.",
+    "ssrText": "{lines} sətirlik generasiya olunmuş tətbiqdə adi marşrutun serverdə render-inin p95-i.",
+    "onceTitle": "Bir dəfə yazın.",
+    "onceText": "Səhifənin harada render olunması marşrutunun bir seçimidir. Rejim dəyişəndə komponent dəyişmir.",
+    "target": "Render rejimi",
+    "mode": {
+      "client": "Klient",
+      "server": "Server",
+      "static": "Statik",
+      "island": "Ada"
+    },
+    "ships": {
+      "client": "İcra mühiti və komponent",
+      "server": "Hər sorğuda render olunur, yerində davam edir",
+      "static": "Build zamanı bir dəfə render olunur, yerində davam edir",
+      "island": "İnteraktiv hissələr lazım olanda davam edir"
+    },
+    "shipsNote": "Brauzerin Bill.qx üçün yüklədikləri, gzip: build-in yoxladığı icra mühiti və resume ölçüləri, üstəgəl kompilyasiya olunmuş Bill.qx ({bill}). Faylda heç nə dəyişmir.",
+    "findsTitle": "Kompilyator göndərəcəyiniz xətanı tapır.",
+    "findsText": "Hər düymə basılışında sorğu başladan axtarış sahəsi: qat check istifadəçidən əvvəl sətri və düzəlişi göstərir.",
+    "speaksTitle": "Artıq sizin dildə danışır.",
+    "speaksText": "Bloklu .qx yazın, ya da artıq bildiyiniz .tsx. Kompilyatorun fərqi yoxdur.",
+    "same": "Eyni kompilyator, eyni nəticə: hər ikisi {bytes} gzip-ə kompilyasiya olunur, build zamanı ölçülüb.",
+    "notSame": "Build zamanı kompilyasiya: .qx {qx}, .tsx {tsx} gzip.",
+    "reactTitle": "React-dan gəlir.",
+    "reactText": "real bir checkout-un {percent} %-ni çevirdi ({constructs} konstruksiyadan {converted}); qalanı təxmin edilmir, siyahıya alınır.",
+    "before": "Əvvəl",
+    "after": "Sonra, qat migrate ilə",
+    "longTitle": "Uzun müddət üçün qurulub.",
+    "long": {
+      "budgets": "Build zamanı yoxlanan büdcələr",
+      "budgetsText": "Marşruta bayt büdcəsi verin. Aşılanda qat compress marşrutu, ölçüləri və faylları göstərərək dayanır.",
+      "servers": "Heç nə serverlərinizdən çıxmır",
+      "serversText": "Sahə göstəriciləri öz domeninizdəki ünvana gedir; başqa ünvan xəta verir. Freymvork özündən heç nə göndərmir.",
+      "own": "Sizə məxsus komponentlər",
+      "ownText": "qat add komponenti tətbiqinizə .qx və .tsx olaraq kopyalayır. İzləməli kitabxana versiyası yoxdur: kod sizindir."
+    },
+    "mit": "MIT lisenziyası ilə açıq mənbə.",
+    "footerNav": "Sayt"
   }
 }

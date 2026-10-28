@@ -1,0 +1,9 @@
+import Segmented from '../ui/segmented/segmented.qx'
+
+export default function Example() {
+  let target = state('server')
+  return (
+    <Segmented label="Target" options={[{ value: 'static', label: 'Static' }, { value: 'server', label: 'Server' }, { value: 'client', label: 'Client' }]} bind:value={target} />
+    <p>Target: {target}</p>
+  )
+}

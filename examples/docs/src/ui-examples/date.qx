@@ -1,0 +1,16 @@
+import { DatePicker, DateRangePicker, RelativeTime, TimePicker } from '../ui/date/date.qx'
+
+export default function Example() {
+  let day = state<string | undefined>('2026-10-23')
+  let from = state<string | undefined>('2026-10-01')
+  let to = state<string | undefined>('2026-10-23')
+  let time = state<string | undefined>('14:30')
+  return (
+    <div class="example-grid">
+      <DatePicker label="Delivery date" locale="en" min="2026-10-05" bind:value={day} />
+      <DateRangePicker label="Placed" locale="en" bind:start={from} bind:end={to} />
+      <TimePicker label="Window starts" step={15} bind:value={time} />
+    </div>
+    <p>Day {day ?? 'none'} at {time ?? 'no time'}; placed {from ?? 'any'} to {to ?? 'any'}; delivered <RelativeTime date="2026-10-23T11:12" locale="en" now={Date.parse('2026-10-23T14:12')} /></p>
+  )
+}

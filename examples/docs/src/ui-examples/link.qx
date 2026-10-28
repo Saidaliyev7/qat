@@ -1,0 +1,10 @@
+import Link from '../ui/link/link.qx'
+
+export default function Example() {
+  return (
+    <p class="example-row">
+      <Link href="/docs">Read the docs</Link>
+      <Link href="https://github.com/Saidaliyev7/qat" external>GitHub</Link>
+    </p>
+  )
+}

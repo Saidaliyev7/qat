@@ -1,0 +1,9 @@
+import Pagination from '../ui/pagination/pagination.qx'
+
+export default function Example() {
+  let page = state(2)
+  return (
+    <Pagination pages={25} bind:page={page} />
+    <p>Page {page}</p>
+  )
+}

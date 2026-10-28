@@ -1,0 +1,25 @@
+import { Avatar } from '../ui/avatar/avatar.qx'
+import { Sidebar, TopBar } from '../ui/shell/shell.qx'
+
+export default function Example() {
+  let narrow = state(false)
+  return (
+    <div class="example-frame">
+      <TopBar brand="Kassa" brandHref="#kassa" label="Sections" nav={[{ label: 'Orders', href: '#orders', current: true }, { label: 'Products', href: '#products' }]}>
+        <Avatar name="Leyla Məmmədova" />
+      </TopBar>
+      <div class="example-shell">
+        <Sidebar
+          label="Areas"
+          collapsible
+          bind:collapsed={narrow}
+          groups={[
+            { items: [{ label: 'Dashboard', href: '#dashboard' }, { label: 'Orders', href: '#orders', count: 12, current: true }] },
+            { label: 'Settings', items: [{ label: 'Team', href: '#team', items: [{ label: 'Roles', href: '#roles' }] }] },
+          ]}
+        />
+        <p>The sidebar is {narrow ? 'collapsed' : 'open'}.</p>
+      </div>
+    </div>
+  )
+}
