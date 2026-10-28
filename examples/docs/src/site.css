@@ -432,7 +432,8 @@ main:focus {
   font-size: 15px;
   color: var(--text);
 }
-.prose li + li {
+/* (the page's own lists: a live example's components keep theirs) */
+.prose li:not(.live *) + li {
   margin-top: 0.25rem;
 }
 /* a blockquote is a callout: the design's 2 px accent rule, text in text-2 */
@@ -456,8 +457,7 @@ main:focus {
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
 }
-.prose ul,
-.prose ol {
+.prose :is(ul, ol):not(.live *) {
   padding-left: 1.5rem;
 }
 .repo {
@@ -720,6 +720,20 @@ tbody tr:last-child td {
 .live > :first-child {
   margin-top: 0;
 }
+/* (an example's parts, one under another: the component, then what drives it — they are the page's,
+   inside its <qat-outlet>) */
+.live qat-outlet {
+  display: block;
+}
+.live qat-outlet > * + * {
+  margin-top: 16px;
+}
+.live qat-outlet > :first-child {
+  margin-top: 0;
+}
+.live qat-outlet > :last-child {
+  margin-bottom: 0;
+}
 .live > :last-child {
   margin-bottom: 0;
 }
@@ -760,7 +774,7 @@ tbody tr:last-child td {
   padding: 16px;
   color: var(--text-2);
 }
-.prose .ui-cards {
+.prose ul.ui-cards {
   list-style: none;
   padding: 0;
   display: grid;
