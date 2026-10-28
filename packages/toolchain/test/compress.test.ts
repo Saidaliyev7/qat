@@ -26,7 +26,7 @@ describe('qat compress on examples/shop', () => {
   it('every page() is its own chunk; what every route needs of qat and @qat/* is one chunk, the rest goes with the routes that use it', () => {
     const routes = r.chunks.filter((c) => c.route?.includes('pages/')).map((c) => c.route)
     expect(routes).toEqual(expect.arrayContaining(['src/pages/home.qx', 'src/pages/cart.tsx', 'src/pages/checkout.qx', 'src/pages/products/detail.qx', 'src/pages/products/list.qx']))
-    const shared = r.chunks.find((c) => c.file.startsWith('qat-'))!
+    const shared = r.chunks.find((c) => c.file.startsWith('qat-') && c.packages.includes('qat'))!
     expect(shared.packages).toEqual(expect.arrayContaining(['qat', '@qat/router', '@qat/store']))
     // (exact route sets: @qat/form only for the two routes with a form, never in the initial chunk)
     expect(shared.packages).not.toContain('@qat/form')
@@ -37,7 +37,8 @@ describe('qat compress on examples/shop', () => {
     expect(sets['/contact']).toContain('form.js')
     expect(sets['/']).not.toContain('form.js')
     // (an opt-in entry, @qat/form/offline, is merged into the one page that imports it)
-    for (const c of r.chunks.filter((c) => c !== shared && c !== form && c.route !== 'src/pages/contact.qx' && c.packages.length)) expect(c.packages.length).toBe(1)
+    // (@qat/ui/intl-az rides with the route whose copied qat/ui component reads its words: the checkout's <Field>, 9c B1)
+    for (const c of r.chunks.filter((c) => c !== shared && c !== form && c.route !== 'src/pages/contact.qx' && c.packages.length)) expect(c.packages.filter((p) => p !== '@qat/ui').length).toBe(1)
     const contact = readFileSync(join(dist, 'assets', r.chunks.find((c) => c.route === 'src/pages/contact.qx')!.file), 'utf8')
     expect(contact).toContain('qat-form') // the offline queue
     expect(readFileSync(join(dist, 'assets', shared.file), 'utf8')).not.toContain('qat-form')

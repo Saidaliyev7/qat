@@ -4300,3 +4300,51 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     lower for the same code.
   Reports quote the size-limit number for the core. Where they quote compress's per-app trimmed core,
   they name it as that.
+
+- **D254 (2026-10-28) — 9c B1: the docs site without bare text, `<Field>`, QX-FOR-KEY-FOCUS, and an
+  index a key can read.**
+  - **Docs: QX-I18N-BARE-TEXT 134 → 0** (the gate). The library's 30 went in D251. Of the site's own
+    103:
+    - the chrome (the qat/ui page layout and index) goes through `t()`, with en and az;
+    - brand names carry `i18n-ignore`;
+    - the live samples (src/ui-examples, home/Bill.qx) carry `i18n-ignore` on the element holding
+      the text. The site shows a sample's source without the mark (`shown()` in plugins/docs.js):
+      the mark is the check's and never reaches the output, so the source shown is the code that
+      runs.
+    The site's nine QX-HTML warnings are ignored where they stand, with the reason (its own
+    build-rendered HTML). Left on the docs site, not gated: QX-SERVER-INTERACTIVE 48 (its `<Doc>`
+    pages), QX-SEO-CLIENT-ONLY 2, QX-EVENT-UNTHROTTLED 1.
+  - **`<Form>`, `<Field>`** (`qat/ui` `form/`, 67 components). `<Field name label help?>`:
+    - the label, the control, the help or the error, and the required marker, bound to
+      `f.field(name)`;
+    - the control is an `<input>` whose type, required and limits come from the schema or the
+      contract (f.field sets them), or the one control given as its child (`<textarea>`, `<select>`);
+    - it is bound by `of={f}` or by the `<Form of={f} submit>` around it (context: `@qat/form` is
+      frozen and cannot provide).
+    Own sizes: Field 415 B, Form 368 B. Tests in both surfaces over a real form() (the source on the
+    same runtime). It is in the gallery (axe, keyboard) and the docs (`/ui/form`).
+    Uses:
+    - the shop template's checkout: `<Form>` replaces the aria-label workaround (D252);
+    - examples/admin: the note is a form() with `<Form>`;
+    - examples/shop's checkout: `<Field of={f}>` inside its own `<form on:submit>`. The program
+      graph, devtools and repro tests read that structure, so it stays.
+    The shop copies `form/`, `input/` and `_core/` into src/ui and commits them (the code is the
+    app's). It maps the tokens they read to its own palette in global.css; the copied theme is
+    unused and ignored. Its esbuild build collects the components' CSS into dist/src/ui.css.
+  - **QX-A11Y-LABEL:** a control given to a component with a `label`
+    (`<Field label><textarea /></Field>`) is that component's to label.
+  - **QX-FOR-KEY-FOCUS (warning, .qx).** It fires on a `{for}` over values (no key, or
+    `key={item}`) whose row both holds a focusable element and changes its own value in place:
+    it writes `list[…]`, or it edits a control bound to the value itself. A list of distinct values
+    that rows only add or remove is keyed right by value and not reported. With every focusable
+    row reported instead, qat/ui had 26 false findings; now it has 0.
+    Fix-it: `{for (const [i, x] of entries(list))}` with `key={i}`. Corpus 14, including the
+    OTP-cell round trip: before the fix the edited cell loses the focus, after it keeps it.
+  - **Found by that fix-it, fixed: an index key was broken.** `entries()` with `key={i}` compiled
+    to a key function that read `i` out of scope. `list()` now calls `key(item, index)`
+    (`vals.map(key)`), and the compiler passes the index when the key reads it.
+    **The core shrank 4 B: 4,135 → 4,131 B.** The frozen ceiling is lowered to the new size: the
+    core's size-limit limit is now `4131 B`, `frozen.json` has core 4,131 and package 6,486
+    (6,489 before). Freed bytes are not a budget (owner).
+  - **Docs site JS:** 49.5 kB of 50 (the chrome's messages). `@qat/form` is counted with the gallery:
+    only the Form example imports it.

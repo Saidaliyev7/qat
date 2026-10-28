@@ -16,10 +16,10 @@ export interface BoundForm {
 const FORM = Symbol('qat/ui form')
 
 /** the <form>: `of` is the form() its fields bind to, `submit` runs with the values once every field is valid */
-export function Form(props: { of: BoundForm; submit?: (values: any) => unknown; label?: string; children?: QatNode }) {
+export function Form(props: { of: BoundForm; submit?: (values: any) => unknown; label?: string; class?: string; children?: QatNode }) {
   provide(FORM, props.of)
   return (
-    <form class="ui-form" novalidate aria-label={props.label} on:submit={(e) => props.of.submit(props.submit)(e)}>
+    <form class={props.class ? `ui-form ${props.class}` : 'ui-form'} novalidate aria-label={props.label} on:submit={(e) => props.of.submit(props.submit)(e)}>
       {props.children}
     </form>
   )

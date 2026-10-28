@@ -25,7 +25,7 @@ function insertRow(parent: Node, row: Row, before: Node | null) {
 
 /**
  * Keyed list. `map` is called once per key, in order. Without `key` items are keyed by identity and
- * `map` receives the item itself; with `key` it receives an accessor that updates when a new item
+ * `map` receives the item itself; with `key` (called with the item and its index) it receives an accessor that updates when a new item
  * with the same key arrives. `map`'s second parameter (if declared) is a reactive index accessor.
  * Reconciliation: common prefix/suffix and end swaps, then longest increasing subsequence for
  * minimal moves. Compiled from `{for (const item of items)}…{/for}`.
@@ -34,7 +34,7 @@ function insertRow(parent: Node, row: Row, before: Node | null) {
 export function list<T>(
   each: () => readonly T[] | null | undefined,
   map: (item: any, index: () => number) => Content,
-  key?: (item: T) => unknown,
+  key?: (item: T, index: number) => unknown,
 ): Node {
   const [start, end, f] = range()
   const withIndex = __QAT_LIST_INDEX__ && map.length > 1
@@ -88,7 +88,7 @@ export function list<T>(
 
   renderEffect(() => {
     const vals = Array.from(each() || [])
-    const keys = __QAT_LIST_KEY__ && key ? vals.map((v) => key(v)) : vals
+    const keys = __QAT_LIST_KEY__ && key ? vals.map(key) : vals
     untrack(() => mountScope(() => reconcile(vals, keys)))
   })
 

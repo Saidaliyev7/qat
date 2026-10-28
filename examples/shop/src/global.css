@@ -38,6 +38,7 @@ body { margin: 0; }
 .toggle, .add, .remove, .retry { cursor: pointer; }
 .home, .cart, .checkout, .contact, .offline, .done, .not-found, .product-error, .shell-error, .more, .order, .total, .empty, .content, .blurb, .tab-state { display: block; }
 .checkout label, .contact label { display: block; margin-top: var(--gap); }
+.checkout .ui-field { margin-top: var(--gap); }
 .queued { color: var(--accent); }
 .cart-link { font-weight: 600; }
 .review { margin-top: var(--gap); }

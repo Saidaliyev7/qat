@@ -1,8 +1,8 @@
 {
   "$comment": "D188: frozen since Phase 8 (store, load, form, federate added in Phase 9a, D225); lowered by node scripts/size/frozen.mjs --update, never raised",
   "sizes": {
-    "qat core (entry every component loads)": 4135,
-    "qat package, all entry points (incl. qat/keep, qat/deep/collections)": 6489,
+    "qat core (entry every component loads)": 4131,
+    "qat package, all entry points (incl. qat/keep, qat/deep/collections)": 6486,
     "@qat/head": 397,
     "@qat/router": 2876,
     "@qat/resume (server-rendered routes only; outside the first-party total, D165)": 2500,

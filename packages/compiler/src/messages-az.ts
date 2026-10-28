@@ -36,6 +36,7 @@ export const AZ: Record<string, [string, string]> = {
   'QX-ADJACENT-ROOTS': ['İki kök elementin arasında heç nə yoxdur', 'Onları boşluq və ya yeni sətirlə ayırın'],
   'QX-SPREAD-ELEMENT': ['Atributlar elementə spread olunur, bu dəstəklənmir', 'Atributları bir-bir yazın'],
   'QX-HTML': ['`innerHTML` markup-ı olduğu kimi, escape etmədən qoyur, etibarsız mətn kod kimi işləyə bilər', 'Yalnız etibar etdiyiniz və ya təmizlədiyiniz markup-ı qoyun'],
+  'QX-FOR-KEY-FOCUS': ['Bu {for} sətirlərini dəyərlərinə görə key-ləyir (`{item}`), ona görə dəyər dəyişəndə sətir yenidən çəkilir və içindəki {what} focus-u itirir', 'Sətirləri index ilə key-ləyin: {for}-da `entries()`, key olaraq index'],
   'QX-KEY-OUTSIDE-FOR': ['`key` {for}-un birbaşa uşağından kənardadır, orada təsiri yoxdur', 'Onu silin, ya da {for}-un sətrinə keçirin'],
   'QX-BIND-TARGET': ['`bind:{what}`-ın mənimsədilə bilən hədəfi yoxdur, dəyər geri axa bilməz', 'State dəyişənini və ya onun xassəsini bağlayın'],
   'QX-BIND-UNKNOWN': ['`bind:{what}` Qat-ın tanıdığı bağlama deyil', '`bind:value`, `bind:checked`, `bind:group` və ya `bind:files` işlədin'],

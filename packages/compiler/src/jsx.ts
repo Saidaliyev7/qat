@@ -1245,12 +1245,16 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     if (key && (n as any).keyFn === key) out.push(gen(', ', key.start), ...p.print(key))
     else if (key) {
       const keyExpr = key.value?.type === 'JSXExpressionContainer' ? key.value.expression : key.value
-      // inside the key function the item is a plain value
-      const bindings = patternIds(n.item).map((id) => ctx.info.decls.get(id)!).filter(Boolean)
+      // inside the key function the item and the index are plain values (list() passes both: key(item, index))
+      const bindings = [...patternIds(n.item), ...(n.index ? [n.index] : [])].map((id) => ctx.info.decls.get(id)!).filter(Boolean)
       for (const b of bindings) ctx.plain.add(b)
       const keyCode = p.print(keyExpr)
       for (const b of bindings) ctx.plain.delete(b)
-      out.push(gen(', (', key.start), ...(n.item.type === 'Identifier' ? [gen(n.item.name, n.item.start)] : [{ text: ctx.src.slice(n.item.start, n.item.end), orig: n.item.start }]), gen(') => ', key.start), ...keyCode)
+      // (the index only when the key reads it: key={i})
+      let readsIndex = false
+      if (n.index) walk(keyExpr, (x) => void (x.type === 'Identifier' && ctx.info.refs.get(x) === ctx.info.decls.get(n.index) && (readsIndex = true)))
+      const indexParam: Code = readsIndex ? [gen(', ', n.index.start), gen(n.index.name, n.index.start)] : []
+      out.push(gen(', (', key.start), ...(n.item.type === 'Identifier' ? [gen(n.item.name, n.item.start)] : [{ text: ctx.src.slice(n.item.start, n.item.end), orig: n.item.start }]), ...indexParam, gen(') => ', key.start), ...keyCode)
     }
     out.push(gen(')', n.end))
     return out

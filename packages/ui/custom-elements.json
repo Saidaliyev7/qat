@@ -2646,6 +2646,13 @@
               "type": {
                 "text": "string"
               }
+            },
+            {
+              "name": "class",
+              "fieldName": "class",
+              "type": {
+                "text": "string"
+              }
             }
           ],
           "members": [
@@ -2666,6 +2673,13 @@
             {
               "kind": "field",
               "name": "label",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "class",
               "type": {
                 "text": "string"
               }

@@ -206,6 +206,11 @@ QX-FOR-HEAD {for} has a head it cannot read
 QX-FOR-HEAD {for}-un başlığı oxunmur
 → \`const item of list\` və ya \`const [i, item] of entries(list)\` yazın
 
+QX-FOR-KEY-FOCUS This {for} keys its rows by their value (\`‹item›\`), so a changed value draws its row again and the ‹what› in it loses the focus
+→ Key the rows by their index: \`entries()\` in the {for}, the index as the key
+QX-FOR-KEY-FOCUS Bu {for} sətirlərini dəyərlərinə görə key-ləyir (\`‹item›\`), ona görə dəyər dəyişəndə sətir yenidən çəkilir və içindəki ‹what› focus-u itirir
+→ Sətirləri index ilə key-ləyin: {for}-da \`entries()\`, key olaraq index
+
 QX-FRAGMENT A fragment wraps the roots, and Qat needs none
 → Return the elements directly
 QX-FRAGMENT Kökləri fragment bürüyür, Qat-a bu lazım deyil
