@@ -539,3 +539,12 @@ describe('the generated wrappers hide no variable of the handler (hygiene)', () 
     expect(t.q('div').dataset.n).toBe('zz')
   })
 })
+
+describe('a component’s event with a colon in its name', () => {
+  it('on:update:open={fn} on a component is the handler emit("update:open") calls (not the gesture spelling)', () => {
+    const { code } = qx(`function Box(props) { let emit = emits<{ 'update:open': boolean }>(); return <button on:click={() => emit('update:open', true)}>x</button> }
+export default function A() { let open = state(false); return <Box on:update:open={(v) => (open = v)} /> }`)
+    expect(code).toContain(`'on:update:open': `)
+    expect(code).not.toContain('on:update-open')
+  })
+})

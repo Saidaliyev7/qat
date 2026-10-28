@@ -1090,7 +1090,9 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       const mods = ctx.scanned.modifiers.get(n.start)?.mods
       if (mods?.length) ctx.error('QX-MODIFIER', a, { mod: mods[0] })
       if (expr.type === 'CallExpression' && ctx.target(expr.callee) === 'withModifiers') ctx.error('QX-MODIFIER', expr, { mod: 'withModifiers' })
-      return [[gen(`${quote('on:' + name)}: `, a.start), ...named(a, p.print(expr), a.start, expr.end)]]
+      // (as written: `on:update:open` is scanned as `on:update-open`, TSX names having one colon)
+      const event = ctx.scanned.eventNames?.get(n.start)?.slice(3) ?? name
+      return [[gen(`${quote('on:' + event)}: `, a.start), ...named(a, p.print(expr), a.start, expr.end)]]
     }
     if (ns === 'bind') {
       if (!expr || !assignable(expr)) {
