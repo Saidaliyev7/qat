@@ -6,7 +6,7 @@
 //
 //   <WeekView label="Deliveries" start="2026-10-19" events={events} on:open={show} on:create={({ start, end }) => add(start, end)} />
 import { pageLang } from '../_core/core.ts'
-import { add, format, iso } from '../date/date.qx'
+import { add, format, iso } from '../date/days.ts'
 import '../_core/core.css'
 import './week.css'
 

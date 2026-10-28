@@ -12,6 +12,7 @@
 //   Delivered <RelativeTime date="2026-10-23T11:12" />
 import type { QatNode } from 'qat'
 import { float, pageLang, trapTab, uid } from '../_core/core.ts'
+import { OPTS, add, day, extra, format, iso, pad } from './days.ts'
 import { Field } from '../input/input.qx'
 import { Select } from '../select/select.qx'
 import '../_core/core.css'
@@ -23,19 +24,9 @@ import './date.css'
 
 // ---------------------------------------------------------------- dates as ISO strings
 
-const pad = (n: number) => String(n).padStart(2, '0')
-/** a Date (local, at midnight) as '2026-10-23' */
-export const iso = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-/** '2026-10-23' as a local Date */
-export const day = (s: string) => new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10))
-/** `s` moved by `n` days, or `m` months (clamped to the month's end: 31 Jan + 1 month is 28 Feb) */
-export const add = (s: string, n: number, m = 0) => {
-  const d = day(s)
-  const want = d.getMonth() + m
-  d.setMonth(want, Math.min(d.getDate(), new Date(d.getFullYear(), want + 1, 0).getDate()))
-  d.setDate(d.getDate() + n)
-  return iso(d)
-}
+// (the plain helpers — no stylesheet with them — are days.ts: the week view needs no more)
+export { add, day, extra, format, iso } from './days.ts'
+
 const today = () => iso(new Date())
 const lang = pageLang
 /** 0 for Sunday … 6 for Saturday: the locale's first day of the week */
@@ -44,17 +35,6 @@ export const firstDay = (locale: string) => {
   return ((l.getWeekInfo?.() ?? l.weekInfo)?.firstDay ?? 1) % 7
 }
 const cap = (s: string, locale: string) => s.charAt(0).toLocaleUpperCase(locale) + s.slice(1)
-type Kind = 'n' | 'm' | 'mo' | 'ws' | 'wl' | 'f' | 'l' | 's'
-/** what each kind of date text is: numeric (23.10.2026), month (oktyabr 2026), month alone, weekday short/long, full, long, short (23 okt) */
-const OPTS: Record<Kind, Intl.DateTimeFormatOptions> = { n: { day: '2-digit', month: '2-digit', year: 'numeric' }, m: { month: 'long', year: 'numeric' }, mo: { month: 'long' }, ws: { weekday: 'short' }, wl: { weekday: 'long' }, f: { dateStyle: 'full' }, l: { dateStyle: 'long' }, s: { day: 'numeric', month: 'short' } }
-/**
- * What Intl lacks for `locale`. Chromium ships a reduced ICU: for some languages, az among them, it
- * resolves the locale but answers with the root locale's data ("2026 M10", "Fri", "2026-10-23").
- * The names then come from the language's module, @qat/ui/intl-<lang>, if the app has it.
- */
-export const extra = (locale: string) => (/^M\d/.test(new Intl.DateTimeFormat(locale, { month: 'long' }).format(0)) ? (globalThis as any).__qat_intl?.[locale.split('-')[0]] : undefined)
-/** `s` as the kind of date text `k`, in `locale` */
-export const format = (s: string, locale: string, k: Kind) => extra(locale)?.date(day(s), k) ?? new Intl.DateTimeFormat(locale, OPTS[k]).format(day(s))
 /** "today" in `locale`, as the relative-time word */
 const todayWord = (locale: string) => extra(locale)?.today ?? new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(0, 'day')
 /** the six weeks shown for the month of `s`, each seven ISO days from the locale's first weekday */

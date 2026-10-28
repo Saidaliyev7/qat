@@ -1,7 +1,7 @@
 // <WeekView> (qat/ui, 9b B2 wave 3), the .tsx twin of week.qx: the same component, the same output.
 import { For, If, derived, emits, shallow, withModifiers, type Events } from 'qat'
 import { pageLang } from '../_core/core.ts'
-import { add, format, iso } from '../date/date.tsx'
+import { add, format, iso } from '../date/days.ts'
 import '../_core/core.css'
 import './week.css'
 

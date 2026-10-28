@@ -221,8 +221,9 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       const moduleType = file.endsWith('.ts') ? 'ts' : 'js'
       // (--report: its stores and signals are told to @qat/devtools by graph id)
       const rec = recording ? relativeURL(root, file) : ''
-      codeKeys.set(id, inc.cache.key('js', moduleType, src.digest, first + (rec && '\0report')))
-      return { code: first + (rec ? instrument(code, rec) : code), moduleType }
+      codeKeys.set(id, inc.cache.key('js', moduleType, src.digest, first + (rec && '\0report') + intl.join()))
+      // (qat/ui's language modules, as for a component: a plain module of the app may read the registry too, D248)
+      return { code: first + intlImports(rec ? instrument(code, rec) : code, intl), moduleType }
     },
     // (@qat/resume comes with the toolchain: an app need not depend on it; filtered in Rolldown,
     // so other imports do not reach the hook)
