@@ -5,8 +5,8 @@ export default function Example() {
   let open = state(false)
   let ran = state('')
   return (
-    <Button on:click={() => (open = true)}>Open the palette</Button>
-    <p>Ran: {ran || 'nothing'}</p>
+    <Button i18n-ignore on:click={() => (open = true)}>Open the palette</Button>
+    <p i18n-ignore>Ran: {ran || 'nothing'}</p>
     <CommandPalette
       bind:open={open}
       hotkey={false}

@@ -4,6 +4,6 @@ export default function Example() {
   let target = state('server')
   return (
     <Segmented label="Target" options={[{ value: 'static', label: 'Static' }, { value: 'server', label: 'Server' }, { value: 'client', label: 'Client' }]} bind:value={target} />
-    <p>Target: {target}</p>
+    <p i18n-ignore>Target: {target}</p>
   )
 }

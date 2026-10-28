@@ -3,12 +3,12 @@ import Badge from '../ui/badge/badge.qx'
 export default function Example() {
   return (
     <p class="example-row">
-      <Badge tone="success">Delivered</Badge>
-      <Badge tone="warning">On the way</Badge>
-      <Badge tone="danger">Failed</Badge>
-      <Badge tone="info">New</Badge>
-      <Badge>Draft</Badge>
-      <Badge tone="success" dot>Online</Badge>
+      <Badge i18n-ignore tone="success">Delivered</Badge>
+      <Badge i18n-ignore tone="warning">On the way</Badge>
+      <Badge i18n-ignore tone="danger">Failed</Badge>
+      <Badge i18n-ignore tone="info">New</Badge>
+      <Badge i18n-ignore>Draft</Badge>
+      <Badge i18n-ignore tone="success" dot>Online</Badge>
     </p>
   )
 }

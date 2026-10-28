@@ -17,29 +17,29 @@ export default function UILayout({ data }: { data: UIPage }) {
     <div class="doc">
       <div class="doc-main">
         <nav class="crumbs" aria-label={t('breadcrumb')} lang={locale()}>
-          <a href="/ui">qat/ui</a>
+          <a href="/ui" i18n-ignore>qat/ui</a>
           <span aria-hidden="true">/</span>
           <span aria-current="page">{data.name}</span>
         </nav>
         <article class="prose">
           <h1>{data.name}</h1>
-          <p class="lead">{data.components.map((c) => c.name).join(', ')}. <code>{data.add}</code> copies {data.components.length === 1 ? 'it' : 'them'} into your app’s <code>ui/</code>: the code is yours to edit.</p>
-          <h2 id="example">Example</h2>
+          <p class="lead">{data.components.map((c) => c.name).join(', ')}. {t('ui.lead', { count: data.components.length, dir: 'ui/', command: data.add })}</p>
+          <h2 id="example">{t('ui.example')}</h2>
           <div class="live" lang="en"><qat-outlet /></div>
-          <div class="live-source" innerHTML={data.source}></div>
-          <h2 id="add">Add it</h2>
-          <div innerHTML={data.addCode}></div>
+          <div class="live-source" innerHTML={/* qat-ignore QX-HTML — the site’s own HTML, rendered at build (plugins/docs.js) */ data.source}></div>
+          <h2 id="add">{t('ui.add')}</h2>
+          <div innerHTML={/* qat-ignore QX-HTML — the site’s own HTML, rendered at build (plugins/docs.js) */ data.addCode}></div>
           {for (const c of data.components)}
             <h2 id={id(c.name)}>{c.name}</h2>
-            <p>{c.description ? c.description[0].toUpperCase() + c.description.slice(1) + '.' : ''} As a custom element: <code>{`<${c.tag}>`}</code>.</p>
+            <p>{c.description ? c.description[0].toUpperCase() + c.description.slice(1) + '.' : ''} {t('ui.element')} <code>{`<${c.tag}>`}</code>.</p>
             {if (c.props.length)}
               <div class="table" tabindex="0">
                 <table>
                   <caption class="sr-only">{`${c.name}: props`}</caption>
-                  <thead><tr><th scope="col">Prop</th><th scope="col">Type</th><th scope="col">Attribute</th></tr></thead>
+                  <thead><tr><th scope="col">{t('ui.prop')}</th><th scope="col">{t('ui.type')}</th><th scope="col">{t('ui.attribute')}</th></tr></thead>
                   <tbody>
                     {for (const p of c.props)}
-                      <tr><td><code>{p.name}</code></td><td><code>{p.type}</code></td><td>{p.attribute ? 'yes' : 'property only'}</td></tr>
+                      <tr><td><code>{p.name}</code></td><td><code>{p.type}</code></td><td>{p.attribute ? t('ui.yes') : t('ui.propertyOnly')}</td></tr>
                     {/for}
                   </tbody>
                 </table>
@@ -49,7 +49,7 @@ export default function UILayout({ data }: { data: UIPage }) {
               <div class="table" tabindex="0">
                 <table>
                   <caption class="sr-only">{`${c.name}: events`}</caption>
-                  <thead><tr><th scope="col">Event</th><th scope="col">Detail</th></tr></thead>
+                  <thead><tr><th scope="col">{t('ui.event')}</th><th scope="col">{t('ui.detail')}</th></tr></thead>
                   <tbody>
                     {for (const e of c.events)}
                       <tr><td><code>{`on:${e.name}`}</code></td><td><code>{e.type}</code></td></tr>
@@ -60,10 +60,10 @@ export default function UILayout({ data }: { data: UIPage }) {
             {/if}
           {/for}
           {if (data.keys.length)}
-            <h2 id="keys">Keys</h2>
+            <h2 id="keys">{t('ui.keys')}</h2>
             <div class="table" tabindex="0">
               <table>
-                <thead><tr><th scope="col">Key</th><th scope="col">Does</th></tr></thead>
+                <thead><tr><th scope="col">{t('ui.key')}</th><th scope="col">{t('ui.does')}</th></tr></thead>
                 <tbody>
                   {for (const [k, what] of data.keys)}
                     <tr><td><kbd>{k}</kbd></td><td>{what}</td></tr>
@@ -77,10 +77,10 @@ export default function UILayout({ data }: { data: UIPage }) {
       <aside class="toc" aria-labelledby="toc-title" lang={locale()}>
         <h2 id="toc-title">{t('toc')}</h2>
         <ul>
-          <li><a href="#example">Example</a></li>
-          <li><a href="#add">Add it</a></li>
+          <li><a href="#example">{t('ui.example')}</a></li>
+          <li><a href="#add">{t('ui.add')}</a></li>
           {for (const c of data.components)}<li><a href={`#${id(c.name)}`}>{c.name}</a></li>{/for}
-          {if (data.keys.length)}<li><a href="#keys">Keys</a></li>{/if}
+          {if (data.keys.length)}<li><a href="#keys">{t('ui.keys')}</a></li>{/if}
         </ul>
         <p class="toc-links">
           <a href={`https://github.com/Saidaliyev7/qat/tree/main/packages/ui/components/${data.slug}`} rel="noopener">{t('source')}</a>

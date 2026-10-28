@@ -7,8 +7,8 @@ export default function Bill(props: { amount: number }) {
     emit('tip', tip)
   }
   return (
-    <p class="bill-row"><span>Dinner for two</span><span>{props.amount.toFixed(2)} ₼</span></p>
-    <p class="bill-total"><span>Total</span><strong>{total.toFixed(2)} ₼</strong></p>
-    <button type="button" class="bill-add" on:click={add}>Add 5 % tip</button>
+    <p class="bill-row"><span i18n-ignore>Dinner for two</span><span>{props.amount.toFixed(2)} ₼</span></p>
+    <p class="bill-total"><span i18n-ignore>Total</span><strong>{total.toFixed(2)} ₼</strong></p>
+    <button i18n-ignore type="button" class="bill-add" on:click={add}>Add 5 % tip</button>
   )
 }

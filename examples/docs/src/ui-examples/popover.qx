@@ -8,7 +8,7 @@ export default function Example() {
       <Checkbox label="New" checked />
       <Checkbox label="On the way" checked />
       <Checkbox label="Delivered" />
-      <div class="example-row"><Button size="sm" variant="tertiary">Clear</Button><Button size="sm" variant="primary">Apply</Button></div>
+      <div class="example-row"><Button i18n-ignore size="sm" variant="tertiary">Clear</Button><Button i18n-ignore size="sm" variant="primary">Apply</Button></div>
     </Popover>
   )
 }

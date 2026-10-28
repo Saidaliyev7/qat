@@ -8,8 +8,8 @@ export default function Example() {
     { id: 'hand', title: 'Hand to courier', description: 'Starts tracking' },
   ])
   return (
-    <List label="Delivery steps" items={steps} reorderable bind:items={steps} actions={() => <Button size="sm" variant="tertiary">Edit</Button>} />
-    <p>Order: {steps.map((x) => x.id).join(', ')}</p>
+    <List label="Delivery steps" items={steps} reorderable bind:items={steps} actions={() => <Button i18n-ignore size="sm" variant="tertiary">Edit</Button>} />
+    <p i18n-ignore>Order: {steps.map((x) => x.id).join(', ')}</p>
     <DescriptionList items={[{ term: 'Order', detail: '10482', mono: true }, { term: 'Courier', detail: 'Azərpoçt' }, { term: 'Total', detail: '84.00 ₼', mono: true }]} />
   )
 }

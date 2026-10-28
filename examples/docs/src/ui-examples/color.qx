@@ -4,6 +4,6 @@ export default function Example() {
   let colour = state('#0A66C2')
   return (
     <ColorField label="Label colour" swatches={['#0A66C2', '#0F6E49', '#B22E36', '#8A4F00']} bind:value={colour} />
-    <p>Colour {colour}</p>
+    <p i18n-ignore>Colour {colour}</p>
   )
 }

@@ -18,7 +18,7 @@ export default function Example() {
             { label: 'Settings', items: [{ label: 'Team', href: '#team', items: [{ label: 'Roles', href: '#roles' }] }] },
           ]}
         />
-        <p>The sidebar is {narrow ? 'collapsed' : 'open'}.</p>
+        <p i18n-ignore>The sidebar is {narrow ? 'collapsed' : 'open'}.</p>
       </div>
     </div>
   )

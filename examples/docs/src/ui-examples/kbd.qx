@@ -2,6 +2,6 @@ import Kbd from '../ui/kbd/kbd.qx'
 
 export default function Example() {
   return (
-    <p><Kbd keys="⌘+K" /> opens the palette; <Kbd keys="Esc" /> closes it</p>
+    <p i18n-ignore><Kbd keys="⌘+K" /> opens the palette; <Kbd keys="Esc" /> closes it</p>
   )
 }

@@ -8,6 +8,6 @@ export default function Doc({ data }) {
       <title>{data.slug === 'README' ? 'Qat — React, finished' : data.title + ' · Qat'}</title>
       <meta name="description" content={data.description} />
     </Head>
-    <article class="prose" innerHTML={data.html} />
+    <article class="prose" innerHTML={/* qat-ignore QX-HTML — the site’s own HTML, rendered at build (plugins/docs.js) */ data.html} />
   )
 }

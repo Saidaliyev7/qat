@@ -15,6 +15,6 @@ export default function Example() {
       <Select label="Region" placeholder="Choose a region" options={[{ value: 'bak', label: 'Baku' }, { value: 'gan', label: 'Ganja' }, { value: 'sum', label: 'Sumgait' }]} bind:value={region} />
       <Combobox label="Couriers" multiple options={couriers} bind:values={tags} />
     </div>
-    <p>Region: {region ?? 'none'}, couriers: {tags.join(', ')}</p>
+    <p i18n-ignore>Region: {region ?? 'none'}, couriers: {tags.join(', ')}</p>
   )
 }

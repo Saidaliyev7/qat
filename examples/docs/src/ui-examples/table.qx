@@ -22,6 +22,6 @@ export default function Example() {
       selectable
       bind:selected={selected}
     />
-    <p>Selected: {selected.join(', ') || 'none'}</p>
+    <p i18n-ignore>Selected: {selected.join(', ') || 'none'}</p>
   )
 }

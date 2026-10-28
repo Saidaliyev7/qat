@@ -4,7 +4,7 @@ import Card from '../ui/card/card.qx'
 export default function Example() {
   return (
     <div class="example-grid">
-      <Card title="Saffron tea, 50 g" description="Harvested in Bilgəh, packed this month." footer={(<span>7.90 ₼</span> <Button>Add to order</Button>)} />
+      <Card title="Saffron tea, 50 g" description="Harvested in Bilgəh, packed this month." footer={(<span>7.90 ₼</span> <Button i18n-ignore>Add to order</Button>)} />
       <Card title="Express delivery" description="Tomorrow before 12:00" href="#delivery" selected />
     </div>
   )

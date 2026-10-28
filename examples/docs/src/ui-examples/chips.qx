@@ -4,6 +4,6 @@ export default function Example() {
   let recipients = state(['leyla@example.az'])
   return (
     <ChipsInput label="Recipients" placeholder="Add a recipient" validate={(v) => /^[^@\s]+@[^@\s]+$/.test(v) || 'Not an email address'} bind:values={recipients} />
-    <p>To {recipients.join(', ') || 'nobody'}</p>
+    <p i18n-ignore>To {recipients.join(', ') || 'nobody'}</p>
   )
 }

@@ -2,5 +2,5 @@ import Button from '../ui/button/button.qx'
 import EmptyState from '../ui/empty/empty.qx'
 
 export default function Example() {
-  return <EmptyState title="No orders match" action={<Button>Clear filters</Button>}>Try fewer filters or a wider date range.</EmptyState>
+  return <EmptyState i18n-ignore title="No orders match" action={<Button>Clear filters</Button>}>Try fewer filters or a wider date range.</EmptyState>
 }

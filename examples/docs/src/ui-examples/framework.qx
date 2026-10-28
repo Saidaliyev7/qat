@@ -8,10 +8,10 @@ export default function Example() {
   let ready: Loadable<{ name: string; since: number }> = { loading: () => reloads % 2 === 1, data: () => ({ name: 'Leyla Məmmədova', since: 2021 }), error: () => undefined, reload: () => reloads++ }
   return (
     <div class="example-grid">
-      <LoadState of={ready} name="user">{(u) => <p>{u.name}, customer since {u.since}. <Button size="sm" on:click={() => reloads++}>Refresh</Button></p>}</LoadState>
+      <LoadState of={ready} name="user">{(u) => <p i18n-ignore>{u.name}, customer since {u.since}. <Button i18n-ignore size="sm" on:click={() => reloads++}>Refresh</Button></p>}</LoadState>
       <LoadState of={failed} name="user" errorTitle="Couldn’t load the account">{(u) => <p>{u.name}</p>}</LoadState>
-      <ErrorFallback error={new Error('cart() is null')} where="src/Checkout.qx:41">The rest keeps working. Your cart is saved.</ErrorFallback>
-      <IslandMarker name="Cart" bytes={612}><p>Tandir bread × 2</p></IslandMarker>
+      <ErrorFallback i18n-ignore error={new Error('cart() is null')} where="src/Checkout.qx:41">The rest keeps working. Your cart is saved.</ErrorFallback>
+      <IslandMarker name="Cart" bytes={612}><p i18n-ignore>Tandir bread × 2</p></IslandMarker>
     </div>
   )
 }

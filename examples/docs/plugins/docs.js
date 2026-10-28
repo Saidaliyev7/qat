@@ -38,6 +38,8 @@ copyUI()
 
 const here = import.meta.dirname
 const site = join(here, '..')
+/** a sample as the page shows it: without `i18n-ignore` (the check's mark: it never reaches the output; the samples' text is the demo's, not the site's prose) */
+const shown = (/** @type {string} */ src) => src.replace(/ i18n-ignore(?=[\s/>])/g, '')
 const DOCS = join(site, '../../docs')
 const require = createRequire(join(site, 'package.json'))
 const pkgDir = (name) => dirname(require.resolve(name + '/package.json'))
@@ -200,7 +202,7 @@ export async function homeData() {
   const { compile } = await import('@qat/compiler')
   const { convert } = await import(pathToFileURL(join(pkgDir('@qat/toolchain'), 'src/migrate.js')).href)
   const read = (f) => readFileSync(join(REPO, f), 'utf8')
-  const sample = (f) => readFileSync(join(site, f), 'utf8')
+  const sample = (f) => shown(readFileSync(join(site, f), 'utf8'))
   const gz = (code) => gzipSync(code).length
   const { sizes } = JSON.parse(read('scripts/size/frozen.json'))
   const size = (prefix) => Object.entries(sizes).find(([k]) => k.startsWith(prefix))[1]
@@ -259,7 +261,7 @@ export function uiPage(slug) {
     events: (d.events ?? []).map((e) => ({ name: e.name, type: e.type?.text ?? '' })),
   }))
   // (shown as it reads in an app after `qat add`: the components in ./ui/)
-  const source = readFileSync(join(site, 'src/ui-examples', slug + '.qx'), 'utf8').replace(/'\.\.\/ui\//g, "'./ui/")
+  const source = shown(readFileSync(join(site, 'src/ui-examples', slug + '.qx'), 'utf8')).replace(/'\.\.\/ui\//g, "'./ui/")
   return { slug, name: page.name, add: `qat add ${slug}`, keys: KEYS[slug] ?? [], components, source: renderCode(source, 'jsx Example.qx'), addCode: renderCode(`npx qat add ${slug}`, 'sh') }
 }
 

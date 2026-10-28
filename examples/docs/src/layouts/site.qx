@@ -94,12 +94,12 @@ export default function Site() {
           <a href="/play">{t('nav.play')}</a>
           <a href="/benchmark">{t('nav.benchmark')}</a>
           <a href="/ui">{t('nav.ui')}</a>
-          <a href={GITHUB} rel="noopener">GitHub</a>
+          <a i18n-ignore href={GITHUB} rel="noopener">GitHub</a>
         </nav>
       {else}
         <button class="search-button" type="button" aria-haspopup="dialog" aria-keyshortcuts={mac ? 'Meta+K /' : 'Control+K /'} on:click={() => (palette = true)}>
           <span>{t('search.open')}</span>
-          <span class="search-keys" aria-hidden="true"><kbd>{mac ? '⌘' : 'Ctrl'}</kbd><kbd>K</kbd></span>
+          <span class="search-keys" aria-hidden="true"><kbd>{mac ? '⌘' : 'Ctrl'}</kbd><kbd i18n-ignore>K</kbd></span>
         </button>
       {/if}
       <span class="space"></span>

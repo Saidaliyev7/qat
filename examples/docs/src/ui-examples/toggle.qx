@@ -5,6 +5,6 @@ export default function Example() {
   return (
     <Toggle label="Email me on failures" bind:checked={mails} />
     <Toggle label="Two-factor sign-in" checked disabled />
-    <p>Emails {mails ? 'on' : 'off'}</p>
+    <p i18n-ignore>Emails {mails ? 'on' : 'off'}</p>
   )
 }

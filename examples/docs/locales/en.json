@@ -220,5 +220,22 @@
     },
     "mit": "Open source under the MIT licence.",
     "footerNav": "Site"
+  },
+  "ui": {
+    "lead": "{count, plural, one {It is copied} other {They are copied}} into your app’s {dir} by {command}: the code is yours to edit.",
+    "example": "Example",
+    "add": "Add it",
+    "element": "As a custom element:",
+    "prop": "Prop",
+    "type": "Type",
+    "attribute": "Attribute",
+    "yes": "yes",
+    "propertyOnly": "property only",
+    "event": "Event",
+    "detail": "Detail",
+    "keys": "Keys",
+    "key": "Key",
+    "does": "Does",
+    "indexLead": "Components you own: {command} copies one into your app’s {dir}, in .qx and .tsx, with its stylesheet on the design’s tokens. Every page has the component live, its props, its events and its keys."
   }
 }

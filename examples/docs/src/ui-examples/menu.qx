@@ -15,9 +15,9 @@ export default function Example() {
         ]}
       />
       <ContextMenu label="Row actions" items={[{ label: 'Open', onSelect: () => (picked = 'open') }, { label: 'Copy number', onSelect: () => (picked = 'copy') }]}>
-        <p class="example-target" tabindex="0">Right-click (or Shift+F10) here</p>
+        <p i18n-ignore class="example-target" tabindex="0">Right-click (or Shift+F10) here</p>
       </ContextMenu>
     </div>
-    <p>Picked: {picked || 'nothing'}</p>
+    <p i18n-ignore>Picked: {picked || 'nothing'}</p>
   )
 }

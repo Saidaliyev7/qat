@@ -10,6 +10,6 @@ export default function Example() {
       <RangeSlider label="Price" min={0} max={500} step={10} ticks={6} bind:value={price} text={(v) => `${v} ₼`} />
       <Rating label="Delivery" half bind:value={stars} />
     </div>
-    <p>Volume {volume}, price {price[0]}–{price[1]}, rating {stars}</p>
+    <p i18n-ignore>Volume {volume}, price {price[0]}–{price[1]}, rating {stars}</p>
   )
 }

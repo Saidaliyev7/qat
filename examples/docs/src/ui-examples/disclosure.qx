@@ -19,10 +19,10 @@ export default function Example() {
       </Accordion>
       <div>
         <Tree label="Files" items={files} bind:selected={file} bind:expanded={opened} />
-        <p>Selected: {file}</p>
+        <p i18n-ignore>Selected: {file}</p>
       </div>
     </div>
-    <p>Orders placed before 2024 are archived.</p>
-    <Disclosure>They are kept for seven years as the tax code requires, then deleted.</Disclosure>
+    <p i18n-ignore>Orders placed before 2024 are archived.</p>
+    <Disclosure i18n-ignore>They are kept for seven years as the tax code requires, then deleted.</Disclosure>
   )
 }
