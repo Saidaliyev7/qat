@@ -6,7 +6,7 @@ import '../button/button.css'
 import './dialog.css'
 
 /** the open dialog: shown modal on mount, focus given back on unmount */
-function Panel(props: { title: QatNode; size?: 'sm' | 'md' | 'lg'; variant?: 'dialog' | 'sheet'; alert?: boolean; dismissible?: boolean; close: () => void; children?: QatNode; actions?: QatNode; closeLabel?: string }) {
+function Panel(props: { title: QatNode; size?: 'sm' | 'md' | 'lg'; variant?: 'dialog' | 'sheet' | 'side'; alert?: boolean; dismissible?: boolean; close: () => void; children?: QatNode; actions?: QatNode; closeLabel?: string }) {
   let dialog!: HTMLDialogElement
   const back = keepFocus()
   const title = `${uid('dialog')}` // (a template literal: a string, not a signal)
@@ -39,8 +39,8 @@ function Panel(props: { title: QatNode; size?: 'sm' | 'md' | 'lg'; variant?: 'di
   )
 }
 
-/** a dialog: its title, a body that scrolls, actions (`slot="actions"`); `bind:open` */
-export function Dialog(props: { open?: boolean; title: QatNode; size?: 'sm' | 'md' | 'lg'; variant?: 'dialog' | 'sheet'; dismissible?: boolean; closeLabel?: string; children?: QatNode; actions?: QatNode } & Events<{ 'update:open': boolean; close: undefined }>) {
+/** a dialog: its title, a body that scrolls, actions (`slot="actions"`, which arrives as `slots.actions`; or the `actions` prop); `bind:open` */
+export function Dialog(props: { open?: boolean; title: QatNode; size?: 'sm' | 'md' | 'lg'; variant?: 'dialog' | 'sheet' | 'side'; dismissible?: boolean; closeLabel?: string; children?: QatNode; actions?: QatNode; slots?: { actions?: QatNode } } & Events<{ 'update:open': boolean; close: undefined }>) {
   const emit = emits<{ 'update:open': boolean; close: undefined }>()
   const shown = state(!!props.open)
   watch(() => props.open, (v) => shown.set(!!v))
@@ -51,7 +51,7 @@ export function Dialog(props: { open?: boolean; title: QatNode; size?: 'sm' | 'm
   }
   return (
     <If when={shown()}>
-      <Panel title={props.title} size={props.size} variant={props.variant} dismissible={props.dismissible} closeLabel={props.closeLabel} close={close} actions={props.actions}>
+      <Panel title={props.title} size={props.size} variant={props.variant} dismissible={props.dismissible} closeLabel={props.closeLabel} close={close} actions={props.slots?.actions ?? props.actions}>
         {props.children}
       </Panel>
     </If>

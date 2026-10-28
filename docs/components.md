@@ -3,16 +3,17 @@
 ## Children and slots: placement
 
 A component receives what is written between its tags as `children`, a function it renders where
-it wants. Elements with `slot="name"` go to the prop of that name instead:
+it wants. Elements with `slot="name"` go to `slots.name` instead (`slots` is one prop, an object
+of them; one that was not given is `undefined`, so `slots?.footer ?? …` is its fallback):
 
 ```jsx
 // card.qx
-export default function Card({ header, children, footer }) {
+export default function Card({ children, slots }) {
   return (
     <article class="card">
-      <header>{header}</header>
+      <header>{slots?.header}</header>
       {children}
-      <footer>{footer}</footer>
+      <footer>{slots?.footer}</footer>
     </article>
   )
 }

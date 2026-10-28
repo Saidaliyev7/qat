@@ -68,6 +68,11 @@ for (const surface of ['qx', 'tsx'])
       ;(t.q('[aria-label=Close]') as HTMLButtonElement).click()
       expect([t.q('dialog'), closed, shown(), document.activeElement === opener]).toEqual([null, ['close'], false, true])
     })
+    it('its actions: what `slot="actions"` gives (slots.actions), in the footer', async () => {
+      const { t, shown } = await open({ slots: { actions: () => Object.assign(document.createElement('button'), { textContent: 'Save window' }) } })
+      shown.set(true)
+      expect(t.q('.ui-dialog-actions')?.textContent).toBe('Save window')
+    })
     it('Esc closes it; a pointerdown inside does not, one outside does', async () => {
       const { t, shown } = await open()
       shown.set(true)

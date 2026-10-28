@@ -2060,7 +2060,7 @@
           "name": "Dialog",
           "tagName": "ui-dialog",
           "customElement": true,
-          "description": "a dialog: its title, a body that scrolls, actions (`slot=\"actions\"`); `bind:open`",
+          "description": "a dialog: its title, a body that scrolls, actions (`slot=\"actions\"`, which arrives as `slots.actions`; or the `actions` prop); `bind:open`",
           "superclass": {
             "name": "HTMLElement"
           },
@@ -2083,7 +2083,7 @@
               "name": "variant",
               "fieldName": "variant",
               "type": {
-                "text": "'dialog' | 'sheet'"
+                "text": "'dialog' | 'sheet' | 'side'"
               }
             },
             {
@@ -2127,7 +2127,7 @@
               "kind": "field",
               "name": "variant",
               "type": {
-                "text": "'dialog' | 'sheet'"
+                "text": "'dialog' | 'sheet' | 'side'"
               }
             },
             {
@@ -2169,6 +2169,9 @@
           "slots": [
             {
               "name": ""
+            },
+            {
+              "name": "actions"
             }
           ]
         },

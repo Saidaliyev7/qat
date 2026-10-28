@@ -4,7 +4,8 @@
 // back to what had it when the dialog closes. Esc and a pointerdown outside close it (on:escape,
 // on:outside; the browser's own cancel is held back, so `open` stays the one truth). A confirm is
 // an alertdialog whose safe button has the focus, never the destructive one. On a phone, or with
-// `variant="sheet"`, it is a sheet from the bottom.
+// `variant="sheet"`, it is a sheet from the bottom; `variant="side"` is a panel the page's height at
+// the right, 560 px (a record's details beside its list), and a bottom sheet on a phone.
 //
 //   <Dialog title="Edit delivery window" bind:open={editing}>…<div slot="actions"><Button>Cancel</Button><Button variant="primary">Save</Button></div></Dialog>
 //   <Confirm title="Cancel order 10482?" confirm="Cancel order" cancel="Keep order" danger bind:open={asking} on:confirm={cancelOrder}>The customer is refunded…</Confirm>
@@ -15,7 +16,7 @@ import '../button/button.css'
 import './dialog.css'
 
 /** the open dialog: shown modal on mount, focus given back on unmount */
-function Panel(props: { title: QatNode; size?: 'sm' | 'md' | 'lg'; variant?: 'dialog' | 'sheet'; alert?: boolean; dismissible?: boolean; close: () => void; children?: QatNode; actions?: QatNode; closeLabel?: string }) {
+function Panel(props: { title: QatNode; size?: 'sm' | 'md' | 'lg'; variant?: 'dialog' | 'sheet' | 'side'; alert?: boolean; dismissible?: boolean; close: () => void; children?: QatNode; actions?: QatNode; closeLabel?: string }) {
   let dialog
   const back = keepFocus()
   const title = `${uid('dialog')}` // (a template literal: a string, not a signal)
@@ -48,8 +49,8 @@ function Panel(props: { title: QatNode; size?: 'sm' | 'md' | 'lg'; variant?: 'di
   )
 }
 
-/** a dialog: its title, a body that scrolls, actions (`slot="actions"`); `bind:open` */
-export function Dialog(props: { open?: boolean; title: QatNode; size?: 'sm' | 'md' | 'lg'; variant?: 'dialog' | 'sheet'; dismissible?: boolean; closeLabel?: string; children?: QatNode; actions?: QatNode }) {
+/** a dialog: its title, a body that scrolls, actions (`slot="actions"`, which arrives as `slots.actions`; or the `actions` prop); `bind:open` */
+export function Dialog(props: { open?: boolean; title: QatNode; size?: 'sm' | 'md' | 'lg'; variant?: 'dialog' | 'sheet' | 'side'; dismissible?: boolean; closeLabel?: string; children?: QatNode; actions?: QatNode; slots?: { actions?: QatNode } }) {
   let emit = emits<{ 'update:open': boolean; close: undefined }>()
   let shown = state(!!props.open)
   watch(props.open, (v) => (shown = !!v))
@@ -60,7 +61,7 @@ export function Dialog(props: { open?: boolean; title: QatNode; size?: 'sm' | 'm
   }
   return (
     {if (shown)}
-      <Panel title={props.title} size={props.size} variant={props.variant} dismissible={props.dismissible} closeLabel={props.closeLabel} close={close} actions={props.actions}>
+      <Panel title={props.title} size={props.size} variant={props.variant} dismissible={props.dismissible} closeLabel={props.closeLabel} close={close} actions={props.slots?.actions ?? props.actions}>
         {props.children}
       </Panel>
     {/if}
