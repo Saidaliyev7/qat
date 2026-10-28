@@ -62,7 +62,7 @@ export const shapeText = (text) => digest(text.replace(/,"span":\[[\d,]*\]/g, ''
  * @typedef {import('@qat/compiler').Endpoint} Endpoint
  * @typedef {{
  *   key: string, iface: string, deps: [string, string][], nodeCount: number, edgeCount: number,
- *   tokens: { id: string, kind: string, token: string }[], remotes: string[],
+ *   tokens: { id: string, kind: string, token: string, value?: string }[], remotes: string[],
  *   at?: [number, number, number, number], shape?: string,
  * }} SegRecord
  *   what outlives a build: `deps` [file, its interface when the segment was made]; `at`: where its
@@ -298,7 +298,9 @@ export function graphBuilder({ root, name = null, remotes = [], exists, previous
       }
       if (n.token) {
         const t = tokenId(file, n.token, deps)
-        if (t) (out.token = t), tokens.push({ id, kind: n.kind, token: t })
+        // (a provide's value: what an inject of the same token reads, 9c B1)
+        const v = n.kind === 'provide' && n.value ? endpoint(file, n.value, deps) : null
+        if (t) (out.token = t), tokens.push({ id, kind: n.kind, token: t, ...(v ? { value: v } : {}) })
       }
       nodeLines.push(JSON.stringify(out))
       sliceNodes.push(`{"id":${JSON.stringify(id)},"kind":"${n.kind}"}`)
@@ -442,14 +444,19 @@ export function graphBuilder({ root, name = null, remotes = [], exists, previous
       for (const i of c.imports) edges.push([`chunk:${c.name}`, 'imports', `chunk:${i}`])
     }
     for (const r of chunks.routes) for (const c of r.own) edges.push([r.route, 'chunk', `chunk:${c}`])
-    /** @type {Map<string, string[]>} */ const provides = new Map()
+    /** @type {Map<string, { id: string, value?: string }[]>} */ const provides = new Map()
     /** @type {{ id: string, token: string }[]} */ const injects = []
     for (const p of parts)
       for (const t of p.tokens) {
-        if (t.kind === 'provide') provides.set(t.token, [...(provides.get(t.token) ?? []), t.id])
+        if (t.kind === 'provide') provides.set(t.token, [...(provides.get(t.token) ?? []), t])
         else injects.push(t)
       }
-    for (const i of injects) for (const p of provides.get(i.token) ?? []) edges.push([p, 'provides', i.id])
+    // a provide reaches each inject of its token; the inject reads the value provided (9c B1)
+    for (const i of injects)
+      for (const p of provides.get(i.token) ?? []) {
+        edges.push([p.id, 'provides', i.id])
+        if (p.value) edges.push([i.id, 'reads', p.value])
+      }
     return { nodes, edges }
   }
 

@@ -65,6 +65,8 @@ export interface FileNode {
   calls?: Endpoint[]
   /** provide/inject: the context key */
   token?: Endpoint | { symbol: string }
+  /** provide: the value it provides (a store, a signal, a store factory's), which an inject of the same token reads (9c B1) */
+  value?: Endpoint
   /** component: its export name */
   exported?: string
   /** dom/handler: the element's tag */
@@ -306,6 +308,12 @@ function reads(env: Env, root: Node): Endpoint[] {
   return out
 }
 
+/** a destructured prop's name in the props (`{ a: b }` → a) */
+function propKey(b: Binding, parent: (n: Node) => Node | null): string {
+  const p = b.id && parent(b.id)
+  return p?.type === 'Property' && p.value === b.id && !p.computed ? (p.key.name ?? String(p.key.value)) : b.name
+}
+
 /** a primitive keyword type as a domain member: it stands for every value of that kind (D36) */
 const KIND: Record<string, string> = { TSNumberKeyword: 'number', TSStringKeyword: 'string', TSBigIntKeyword: 'bigint', TSSymbolKeyword: 'symbol', TSTemplateLiteralType: 'string' }
 /** a literal type's kind (`'a'` → string, `1` and `-1` → number), to leave out members a kind covers */
@@ -367,21 +375,87 @@ const isBoolExpr = (e: Node | null | undefined): boolean => {
   if (e.type === 'LogicalExpression') return e.operator !== '??' && isBoolExpr(e.left) && isBoolExpr(e.right)
   return false
 }
-/** a signal's domain from its declaration (`state(false)`, `state<'a' | 'b'>('a')`, `derived(a > b)`) */
-function domainOf(kind: NodeKind, call: Node | null | undefined, src: string): Domain {
+/** a literal expression as a domain member (`'a'`, `3`, `true`, `null`), or null */
+function literalMember(e: Node | null | undefined, src: string): string | null {
+  e = unwrap(e)
+  if (e?.type === 'Literal') return e.value === null ? 'null' : typeof e.value === 'boolean' ? String(e.value) : src.slice(e.start, e.end)
+  if (e?.type === 'Identifier' && e.name === 'undefined') return 'null'
+  if (e?.type === 'UnaryExpression' && e.operator === '-' && e.argument.type === 'Literal' && typeof e.argument.value === 'number') return src.slice(e.start, e.end)
+  return null
+}
+/** a value's domain from its expression (9c B1): a comparison or negation is boolean, a literal its own member, a conditional the union of its branches, a prop its type's members, `a ?? b` a's members with b for null */
+function exprDomain(e: Node | null | undefined, src: string, propOf: (e: Node) => Domain | null, widen = false): Domain {
+  e = unwrap(e)
+  if (!e) return 'opaque'
+  if (isBoolExpr(e)) return BOOL
+  const lit = literalMember(e, src)
+  if (lit === 'null') return NULLABLE
+  // (a state's first value widens to its kind, as TypeScript types `let`: state(0) holds any number)
+  if (lit) return widen && !/^(true|false)$/.test(lit) ? [/^['"`]/.test(lit) ? 'string' : 'number'] : [lit]
+  const prop = propOf(e)
+  if (prop) return prop
+  // (a literal its kind covers is left out, as in a type: `string | 'x'` → string)
+  const covered = (m: string, all: string[]) => (/^['"`]/.test(m) && all.includes('string')) || (/^-?\d/.test(m) && all.includes('number'))
+  const union = (a: Domain, b: Domain): Domain => {
+    if (a === 'opaque' || b === 'opaque') return 'opaque'
+    const all = [...a, ...b.filter((m) => !a.includes(m))]
+    return all.filter((m) => !covered(m, all))
+  }
+  if (e.type === 'ConditionalExpression') return union(exprDomain(e.consequent, src, propOf, widen), exprDomain(e.alternate, src, propOf, widen))
+  if (e.type === 'LogicalExpression' && e.operator === '??') {
+    const a = exprDomain(e.left, src, propOf, widen)
+    return a === 'opaque' || !a.includes('null') ? a : union(a.filter((m) => m !== 'null'), exprDomain(e.right, src, propOf, widen))
+  }
+  return 'opaque'
+}
+/** a signal's domain from its declaration (`state(false)`, `state<'a' | 'b'>('a')`, `derived(a > b)`, `state(!!props.open)`) */
+function domainOf(kind: NodeKind, call: Node | null | undefined, src: string, propOf: (e: Node) => Domain | null = () => null): Domain {
   if (kind === 'load') return LOAD
   if (kind === 'form') return FORM
   if (!call || call.type !== 'CallExpression') return 'opaque'
   if (kind === 'derived') {
     const a = unwrap(call.arguments[0])
-    return isBoolExpr(a && FN.has(a.type) ? (a.body.type === 'BlockStatement' ? null : a.body) : a) ? BOOL : 'opaque'
+    return exprDomain(a && FN.has(a.type) ? (a.body.type === 'BlockStatement' ? null : a.body) : a, src, propOf)
   }
   const t = call.typeArguments?.params?.[0]
   if (t) return typeDomain(t, src)
-  const init = unwrap(call.arguments[0])
-  if (init?.type === 'Literal' && typeof init.value === 'boolean') return BOOL
-  if ((init?.type === 'Literal' && init.value === null) || (init?.type === 'Identifier' && init.name === 'undefined')) return NULLABLE
-  return 'opaque'
+  return exprDomain(call.arguments[0], src, propOf, true)
+}
+
+/** the props' declared types (9c B1): the component parameter's annotation — a type literal, or an intersection with one — name → its type and whether it is optional */
+function propTypes(param: Node | undefined, local: (name: string) => Node | null): Map<string, { type: Node | undefined; optional: boolean }> {
+  const out = new Map<string, { type: Node | undefined; optional: boolean }>()
+  const members = (list: Node[]) => {
+    for (const m of list) if (m.type === 'TSPropertySignature' && !m.computed && (m.key?.type === 'Identifier' || m.key?.type === 'Literal')) out.set(m.key.name ?? String(m.key.value), { type: m.typeAnnotation?.typeAnnotation, optional: !!m.optional })
+  }
+  const seen = new Set<Node>()
+  const visit = (t: Node | undefined): void => {
+    if (!t || seen.has(t)) return
+    seen.add(t)
+    if (t.type === 'TSParenthesizedType') return visit(t.typeAnnotation)
+    if (t.type === 'TSIntersectionType') return (t.types as Node[]).forEach(visit)
+    if (t.type === 'TSTypeLiteral') return members(t.members)
+    // (a type of this file, by name: `interface FieldProps { … }`, `type P = { … }`)
+    if (t.type === 'TSTypeReference' && t.typeName?.type === 'Identifier' && !t.typeArguments) {
+      const d = local(t.typeName.name)
+      if (d?.type === 'TSInterfaceDeclaration') return members(d.body.body)
+      if (d?.type === 'TSTypeAliasDeclaration') return visit(d.typeAnnotation)
+    }
+  }
+  visit(param?.typeAnnotation?.typeAnnotation)
+  return out
+}
+/** a prop's domain from its declared type (an optional prop may also be absent: null); a type alias of this file is followed */
+function propDomain(t: { type: Node | undefined; optional: boolean } | undefined, src: string, local: (name: string) => Node | null = () => null): Domain {
+  if (!t) return 'opaque'
+  let ty = t.type
+  for (let i = 0; i < 5 && ty?.type === 'TSTypeReference' && ty.typeName?.type === 'Identifier' && !ty.typeArguments; i++) {
+    const d = local(ty.typeName.name)
+    if (d?.type !== 'TSTypeAliasDeclaration') break
+    ty = d.typeAnnotation
+  }
+  const d = typeDomain(ty, src)
+  return d === 'opaque' || !t.optional || d.includes('null') || d === NULLABLE ? d : [...d, 'null']
 }
 
 /** the value a `store({ state })` field starts with → its domain */
@@ -688,8 +762,27 @@ export function programGraph(ctx: Ctx, dynamic: string[] = [], ids?: Map<number,
       for (let s: any = b.scope; s; s = s.parent) if (s.node === fn) return true
       return false
     }
-    // props: destructured (a role each), or the props object (its member names)
+    // props: destructured (a role each), or the props object (its member names); each prop's domain from its declared type
     const param = fn.params[0]
+    /** a type declared in this file (exported or not), by name */
+    const local = (name: string): Node | null => {
+      for (const st of ctx.program.body as Node[]) {
+        const d = st.type === 'ExportNamedDeclaration' ? st.declaration : st
+        if ((d?.type === 'TSInterfaceDeclaration' || d?.type === 'TSTypeAliasDeclaration') && d.id?.name === name) return d
+      }
+      return null
+    }
+    const types = propTypes(param, local)
+    /** `props.x` (or a destructured prop) → that prop's domain */
+    const propOf = (e: Node): Domain | null => {
+      const u = unwrap(e)
+      if (u?.type === 'MemberExpression' && !u.computed && u.object.type === 'Identifier' && param?.type === 'Identifier' && ctx.info.refs.get(u.object) === ctx.info.decls.get(param)) return propDomain(types.get(u.property.name), ctx.src, local)
+      if (u?.type === 'Identifier') {
+        const b = ctx.info.refs.get(u)
+        if (b?.role?.type === 'prop') return propDomain(types.get(propKey(b, parent)), ctx.src, local)
+      }
+      return null
+    }
     if (param?.type === 'Identifier') {
       const b = ctx.info.decls.get(param)
       if (b) {
@@ -699,7 +792,7 @@ export function programGraph(ctx: Ctx, dynamic: string[] = [], ids?: Map<number,
           const p = parent(r)
           if (p?.type === 'MemberExpression' && p.object === r && !p.computed && !names.includes(p.property.name)) names.push(p.property.name)
         }
-        for (const nm of names) g.add(`${comp}.${nm}`, 'prop', param, { in: comp, domain: 'opaque' })
+        for (const nm of names) g.add(`${comp}.${nm}`, 'prop', param, { in: comp, domain: propDomain(types.get(nm), ctx.src, local) })
       }
     }
     for (const b of ctx.info.bindings) {
@@ -715,7 +808,7 @@ export function programGraph(ctx: Ctx, dynamic: string[] = [], ids?: Map<number,
       }
       if (!kind) continue
       const at = role === 'prop' ? b.id : (parent(b.id) ?? b.id)
-      const node = g.add(`${comp}.${b.name}`, kind, at, { in: comp, domain: role === 'prop' ? 'opaque' : domainOf(kind, init, ctx.src) })
+      const node = g.add(`${comp}.${b.name}`, kind, at, { in: comp, domain: role === 'prop' ? propDomain(types.get(propKey(b, parent)), ctx.src, local) : domainOf(kind, init, ctx.src, propOf) })
       env.local.set(b, { id: node.id, deep: false, kind })
       if (init) siteNode.set(init, node.id)
       if (kind === 'load' && init?.type === 'CallExpression') loadFns.push([node, unwrap(init.arguments[0]) ?? null])
@@ -784,7 +877,10 @@ export function programGraph(ctx: Ctx, dynamic: string[] = [], ids?: Map<number,
       } else if (k === 'provide' || k === 'inject') {
         const token = tokenOf(n.arguments[0])
         const label = token ? (typeof token === 'string' ? token : 'symbol' in token ? token.symbol : [token.name === 'default' ? token.spec.replace(/^.*\//, '').replace(/\..*$/, '') : token.name, ...(token.path ?? [])].join('.')) : '?'
-        g.add(`${comp}.${k}:${label.replace(/[#.\s]/g, '_')}`, k, n, { in: comp, ...(token ? { token } : {}) })
+        // (the provided value: a store or signal by name, or the store a factory call makes — provide(View, viewStore()))
+        const v = k === 'provide' ? unwrap(n.arguments[1]) : null
+        const value = v ? (resolveChain(env, chain(v)) ?? (v.type === 'CallExpression' ? resolveChain(env, chain(unwrap(v.callee)!)) : null)) : null
+        g.add(`${comp}.${k}:${label.replace(/[#.\s]/g, '_')}`, k, n, { in: comp, ...(token ? { token } : {}), ...(value ? { value } : {}) })
       }
     } else if (n.type === 'JSXElement') {
       const child = childOf(n)

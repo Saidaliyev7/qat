@@ -68,14 +68,55 @@ export default function Cart(props: { label: string }) {
     expect(node(g, 'Cart.open').span.slice(0, 2)).toEqual([3, 7])
     expect(node(g, 'Cart').span.slice(0, 2)).toEqual([2, 16])
   })
-  it('value domains from the declaration: boolean, union members, null | non-null, load states; else opaque', () => {
+  it('value domains from the declaration: boolean, union members, null | non-null, load states; a first value widened to its kind (9c B1); else opaque', () => {
     expect(node(g, 'Cart.open').domain).toEqual(['false', 'true'])
     expect(node(g, 'Cart.mode').domain).toEqual(["'grid'", "'list'"])
     expect(node(g, 'Cart.user').domain).toEqual(['null', 'non-null'])
-    expect(node(g, 'Cart.count').domain).toBe('opaque')
+    expect(node(g, 'Cart.count').domain).toEqual(['number'])
     expect(node(g, 'Cart.many').domain).toEqual(['false', 'true'])
     expect(node(g, 'Cart.total').domain).toBe('opaque')
     expect(node(g, 'Cart.rows').domain).toEqual(['idle', 'pending', 'ready', 'error'])
+  })
+  it('type-derived domains (9c B1): props from their declared types (an optional one may be null); a state started from a prop, a comparison or a conditional; a derived conditional of literals', () => {
+    const d = graph(`export function Panel(props: { open?: boolean; tone: 'info' | 'danger'; count: number; label?: string; node?: QatNode } & Extra) {
+  let shown = state(!!props.open)
+  let picked = state(props.tone)
+  let size = state(props.count > 3 ? 'many' : 'few')
+  let caption = state(props.label ?? 'none')
+  let side = derived(shown ? 'left' : 'right')
+  let n = state(props.count)
+  return <p>{shown}{picked}{size}{caption}{side}{n}{props.node}{props.extra}</p>
+}
+export function Row({ selected = false, tone }: { selected?: boolean; tone: 'a' | 'b' }) {
+  let on = state(selected)
+  return <p>{on}{tone}</p>
+}`).nodes
+    const dom = (id: string) => d.find((n) => n.id === id)?.domain
+    expect(dom('Panel.open')).toEqual(['false', 'true', 'null'])
+    expect(dom('Panel.tone')).toEqual(["'info'", "'danger'"])
+    expect(dom('Panel.count')).toEqual(['number'])
+    expect(dom('Panel.label')).toEqual(['string', 'null'])
+    expect(dom('Panel.node')).toBe('opaque') // (a type the graph cannot name)
+    expect(dom('Panel.extra')).toBe('opaque') // (from an intersection with a named type)
+    expect(dom('Panel.shown')).toEqual(['false', 'true'])
+    expect(dom('Panel.picked')).toEqual(["'info'", "'danger'"]) // (a state started from a prop: the prop's type)
+    expect(dom('Panel.size')).toEqual(['string']) // (a state's first value widens, as TypeScript types it)
+    expect(dom('Panel.caption')).toEqual(['string']) // (label ?? 'none': never null)
+    expect(dom('Panel.side')).toEqual(["'left'", "'right'"]) // (a derived is its expression: no widening)
+    expect(dom('Panel.n')).toEqual(['number'])
+    expect(dom('Row.selected')).toEqual(['false', 'true', 'null'])
+    expect(dom('Row.on')).toEqual(['false', 'true', 'null'])
+    expect(dom('Row.tone')).toEqual(["'a'", "'b'"])
+  })
+  it('a props type of this file, by name: an interface, an alias, an alias of a union (9c B1)', () => {
+    const d = graph(`type Tone = 'info' | 'danger'
+interface Base { disabled?: boolean; tone: Tone }
+type Own = { size: 'sm' | 'md' }
+export function Chip(props: Base & Own & { label: string }) {
+  return <p>{props.disabled}{props.tone}{props.size}{props.label}</p>
+}`).nodes
+    const dom = (id: string) => d.find((n) => n.id === id)?.domain
+    expect([dom('Chip.disabled'), dom('Chip.tone'), dom('Chip.size'), dom('Chip.label')]).toEqual([['false', 'true', 'null'], ["'info'", "'danger'"], ["'sm'", "'md'"], ['string']])
   })
   it("a primitive-only type argument (D36's plain signal) gives its primitive kinds; a literal its kind covers is left out", () => {
     const d = graph(`export function P() {

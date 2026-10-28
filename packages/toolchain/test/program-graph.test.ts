@@ -35,10 +35,11 @@ const APP: Record<string, string> = {
   'package.json': '{ "name": "graph-app", "private": true, "type": "module" }',
   'src/main.js': "import { render } from 'qat'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n",
   'src/routes.js': "import { layout, page, router } from '@qat/router'\nexport default router({\n  '/': layout('./layouts/main.qx', {\n    '/': page('./pages/home.qx'),\n    '/lazy': page('./pages/lazy.qx'),\n  }),\n})\n",
-  'src/keys.js': "export const Theme = Symbol('theme')\n",
+  'src/keys.js': "export const Theme = Symbol('theme')\nexport const Prefs = Symbol('prefs')\n",
+  'src/prefs.js': "import { signal } from 'qat'\nexport const dark = signal(false)\n",
   'src/stores/cart.js': "import { store } from '@qat/store'\nexport const cart = store({\n  state: { items: [], open: false },\n  derived: { count: (s) => s.items.length },\n  actions: { add(s, x) { s.items.push(x) }, toggle(s) { s.open = !s.open } },\n})\n",
-  'src/layouts/main.qx': "import { Theme } from '../keys.js'\nexport default function Main() {\n  provide(Theme, 'dark')\n  return <div class=\"main\"><qat-outlet /></div>\n}\n",
-  'src/pages/lazy.qx': "import { Theme } from '../keys.js'\nexport default function Lazy() {\n  const theme = inject(Theme)\n  return <p>{theme}</p>\n}\n",
+  'src/layouts/main.qx': "import { Prefs, Theme } from '../keys.js'\nimport { dark } from '../prefs.js'\nexport default function Main() {\n  provide(Theme, 'dark')\n  provide(Prefs, dark)\n  return <div class=\"main\"><qat-outlet /></div>\n}\n",
+  'src/pages/lazy.qx': "import { Prefs, Theme } from '../keys.js'\nexport default function Lazy() {\n  const theme = inject(Theme)\n  const prefs = inject(Prefs)\n  return <p>{theme}{prefs}</p>\n}\n",
   'src/components/child.qx': "export default function Child() {\n  let emit = emits<{ pick: number }>()\n  return <button on:click={() => emit('pick', 1)}>pick</button>\n}\n",
   'src/components/parent.qx': "import Child from './child.qx'\nexport default function Parent() {\n  let emit = emits<{ pick: number }>()\n  return <Child on:pick={(v) => emit('pick', v)} />\n}\n",
   'src/components/grand.qx': "import Parent from './parent.qx'\nexport default function Grand() {\n  let last = state(0)\n  return <div><Parent on:pick={(v) => (last = v)} /><output>{last}</output></div>\n}\n",
@@ -103,6 +104,9 @@ describe('cross-file edges, resolved', () => {
   it('provide in a layout, inject in a lazily loaded page: provides → injects across the split point', () => {
     expect(g.out('src/layouts/main.qx#Main.provide:Theme', 'provides').map((e) => e[2])).toEqual(['src/pages/lazy.qx#Lazy.inject:Theme'])
     expect(g.node('src/pages/lazy.qx#Lazy.inject:Theme')?.token).toBe('src/keys.js#Theme')
+    // (9c B1: the inject reads the value provided — a module signal here; a literal provides no node)
+    expect(g.out('src/pages/lazy.qx#Lazy.inject:Prefs', 'reads').map((e) => e[2])).toEqual(['src/prefs.js#dark'])
+    expect(g.out('src/pages/lazy.qx#Lazy.inject:Theme', 'reads')).toEqual([])
     expect(g.out('src/routes.js#/lazy', 'renders').map((e) => e[2])).toEqual(['src/layouts/main.qx#Main', 'src/pages/lazy.qx#Lazy'])
   })
   it('a federation expose and the shell that mounts it: one graph when the two are merged', async () => {
