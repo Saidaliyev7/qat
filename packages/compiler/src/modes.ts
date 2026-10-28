@@ -24,7 +24,7 @@
  */
 import { type BoundaryFacts, type LoadPolicy, moduleCandidates, moduleFacts } from './boundary'
 import type { ComponentMeta } from './context'
-import { type Diagnostic, type FixSpec, diag, ignoredAt } from './diagnostics'
+import { type Diagnostic, type FixSpec, type Phrase, diag, ignoredAt, phrase } from './diagnostics'
 import type { ComponentGraph } from './graph'
 import { RENDER_MODES, type RouteSite, compileRoutes, routeMode } from './routes'
 
@@ -96,7 +96,7 @@ export function renderModeDiagnostics(input: ModesInput): Diagnostic[] {
   const { sources, tables, compiled, lint } = input
   const modeOf = (s: RouteSite) => routeMode(s.mode, input.mode)
   const out: Diagnostic[] = []
-  const report = (code: string, file: string, start: number, end: number, args: Record<string, string>, fixes: FixSpec[] = []) => {
+  const report = (code: string, file: string, start: number, end: number, args: Record<string, string | Phrase>, fixes: FixSpec[] = []) => {
     const level = lint?.[code.replace(/^QX-/, '').toLowerCase()]
     const src = sources[file]
     if (level === 'off' || ignoredAt(src, start, code)) return
@@ -177,7 +177,7 @@ export function renderModeDiagnostics(input: ModesInput): Diagnostic[] {
           }
         }
         if (!reader || !once(`global ${file} ${g.start}`)) continue
-        const remedy = g.kind === 'store' ? '`store.scoped(…)` and provide()/inject()' : 'state inside the component, or a `store.scoped(…)` with provide()/inject()'
+        const remedy = g.kind === 'store' ? phrase('`store.scoped(…)` and provide()/inject()') : phrase('state inside the component, or a `store.scoped(…)` with provide()/inject()')
         report('QX-SERVER-GLOBAL', file, g.start, g.end, { name: g.name, kind: g.kind === 'store' ? 'store()' : g.kind === 'signal' ? 'signal()' : 'state()', mode, route: site.path, reader, remedy })
       }
     }
@@ -187,7 +187,7 @@ export function renderModeDiagnostics(input: ModesInput): Diagnostic[] {
       // (at the literal mode, with the fix-it; a mode from QAT_MODE: at the page call, no fix-it)
       const at = site.modeAt ?? site.at ?? { start: 0, end: 0 }
       const q = site.modeAt ? quote(table, site.modeAt) : "'"
-      report('QX-SERVER-INTERACTIVE', table, at.start, at.end, { mode, route: site.path, count: names.length === 1 ? '1 component' : `${names.length} components`, components: names.join(', ') }, site.modeAt ? [
+      report('QX-SERVER-INTERACTIVE', table, at.start, at.end, { mode, route: site.path, count: names.length === 1 ? phrase('1 component') : phrase('{n} components', { n: String(names.length) }), components: names.join(', ') }, site.modeAt ? [
         { message: `render ${site.path} as an island`, edits: [{ start: at.start, end: at.end, text: `${q}island${q}` }] },
       ] : [])
     }
@@ -247,17 +247,17 @@ export function renderModeDiagnostics(input: ModesInput): Diagnostic[] {
         if (!visible) continue
         if (userOnly && mode === 'static' && l.cacheAt && once(`seo user ${file} ${l.start}`)) {
           const q = quote(file, l.cacheAt)
-          report('QX-SEO-CLIENT-ONLY', file, l.start, l.end, { what: `\`${l.name}\` is a cache: 'user' load shown in <${l.component}>`, mode, route: site.path, seen: 'its loading state (a build has no user)', remedy: "Render a shared value on the server and the user's own in the browser: cache: 'static', then: 'user'" }, [
+          report('QX-SEO-CLIENT-ONLY', file, l.start, l.end, { what: phrase("`{name}` is a cache: 'user' load shown in <{component}>", { name: l.name, component: l.component }), mode, route: site.path, seen: phrase('its loading state (a build has no user)'), remedy: phrase("Render a shared value on the server and the user's own in the browser: cache: 'static', then: 'user'") }, [
             { message: "render a shared value on the server (then: 'user')", edits: [{ start: l.cacheAt.start, end: l.cacheAt.end, text: `${q}static${q}, then: ${q}user${q}` }] },
           ])
         } else if (mode !== 'static' && file === page && l.cache !== 'user' && l.stream === null && shown.some((o) => HEADLINE.test(o.reader.target)) && once(`seo stream ${file} ${l.start}`))
-          report('QX-SEO-CLIENT-ONLY', file, l.start, l.end, { what: `\`${l.name}\` streams after the page (stream: 'deferred', the default) and fills ${shown.find((o) => HEADLINE.test(o.reader.target))!.reader.target} in <${l.component}>`, mode, route: site.path, seen: 'its loading state', remedy: "If it matters for search, send it with the page: stream: 'critical' (or write stream: 'deferred' to keep it streamed and silence this)" }, l.streamFix ? [{ message: "send it with the page (stream: 'critical')", edits: [{ start: l.streamFix.at, end: l.streamFix.at, text: l.streamFix.text }] }] : [])
+          report('QX-SEO-CLIENT-ONLY', file, l.start, l.end, { what: phrase("`{name}` streams after the page (stream: 'deferred', the default) and fills {target} in <{component}>", { name: l.name, target: shown.find((o) => HEADLINE.test(o.reader.target))!.reader.target, component: l.component }), mode, route: site.path, seen: phrase('its loading state'), remedy: phrase("If it matters for search, send it with the page: stream: 'critical' (or write stream: 'deferred' to keep it streamed and silence this)") }, l.streamFix ? [{ message: "send it with the page (stream: 'critical')", edits: [{ start: l.streamFix.at, end: l.streamFix.at, text: l.streamFix.text }] }] : [])
       }
       for (const w of f.afterMount ?? []) {
         // (what it decides: a block — a list, a branch — or a heading; a number shown in a <p> is not content)
         if (!outputs(file, w.component, w.name).some((o) => o.reader.kind === 'block' || HEADLINE.test(o.reader.target))) continue
         if (once(`seo mount ${file} ${w.start}`))
-          report('QX-SEO-CLIENT-ONLY', file, w.start, w.end, { what: `\`${w.name}\` is filled in ${w.via} and shown in <${w.component}>`, mode, route: site.path, seen: 'its first value only', remedy: "Load it with load(…), which the server renders (stream: 'critical' holds the page for it)" })
+          report('QX-SEO-CLIENT-ONLY', file, w.start, w.end, { what: phrase('`{name}` is filled in {via} and shown in <{component}>', { name: w.name, via: w.via, component: w.component }), mode, route: site.path, seen: phrase('its first value only'), remedy: phrase("Load it with load(…), which the server renders (stream: 'critical' holds the page for it)") })
       }
     }
   }

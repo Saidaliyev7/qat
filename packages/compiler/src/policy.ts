@@ -5,7 +5,7 @@
  */
 import { parseSync } from 'oxc-parser'
 import { type Node, walk } from './ast'
-import { type Diagnostic, diag } from './diagnostics'
+import { type Diagnostic, diag, phrase } from './diagnostics'
 
 /** `can('x')` calls in a program: the literal and its node */
 export function policyUses(program: Node): { name: string; node: Node }[] {
@@ -57,7 +57,7 @@ export function policyDiagnostics(program: Node, src: string, file: string, name
     .map(({ name, node }) => {
       const near = nearest(name, names)
       const q = src[node.start]
-      return diag('QX-POLICY-UNKNOWN', src, file, node.start, node.end, { name, hint: near ? ` — did you mean '${near}'?` : names.length ? ` (declared: ${names.slice(0, 8).join(', ')}${names.length > 8 ? ', …' : ''})` : ' (policy.json declares none)' }, near ? [{ message: `Use '${near}'`, edits: [{ start: node.start, end: node.end, text: q + near + q }] }] : [])
+      return diag('QX-POLICY-UNKNOWN', src, file, node.start, node.end, { name, hint: near ? phrase(" — did you mean '{near}'?", { near }) : names.length ? phrase(' (declared: {names})', { names: names.slice(0, 8).join(', ') + (names.length > 8 ? ', …' : '') }) : phrase(' (policy.json declares none)') }, near ? [{ message: `Use '${near}'`, edits: [{ start: node.start, end: node.end, text: q + near + q }] }] : [])
     })
 }
 

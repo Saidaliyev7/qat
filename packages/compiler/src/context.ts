@@ -1,6 +1,6 @@
 /** Shared compile state: printer, scopes, auto-imports, hoisted templates, diagnostics. */
 import type { Node } from './ast'
-import type { Diagnostic, FixSpec } from './diagnostics'
+import type { Diagnostic, FixSpec, Phrase } from './diagnostics'
 import { diag, ignoredAt } from './diagnostics'
 import { type Code, Printer, gen } from './printer'
 import type { ScanResult } from './scan'
@@ -166,7 +166,7 @@ export class Ctx {
   /** every name the user's code declares or refers to */
   private userNames: Set<string>
 
-  error(code: string, n: { start: number; end: number }, args: Record<string, string> = {}, fixes: FixSpec[] = []) {
+  error(code: string, n: { start: number; end: number }, args: Record<string, string | Phrase> = {}, fixes: FixSpec[] = []) {
     const level = this.lintLevel(code)
     if (level === 'off') return
     const d = diag(code, this.src, this.file, n.start, n.end, args, fixes)

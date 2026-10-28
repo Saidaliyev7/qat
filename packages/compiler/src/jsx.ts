@@ -10,6 +10,7 @@ import type { ComponentInfo } from './macros'
 import { type Code, gen } from './printer'
 import { patternIds } from './scope'
 import { type Mods, GESTURES, SWIPE, handlerLint, keyTest, modifierInName, parseMods, reactEvent } from './events'
+import { phrase } from './diagnostics'
 
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'])
 /** attributes whose value is a URL the browser may navigate to or load */
@@ -603,7 +604,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         // (as written: `on:swipe:left` and `on:*` are scanned as `on:swipe-left` and `on:_`)
         const written = ctx.scanned.eventNames?.get(n.start) ?? `on:${name}`
         if (written === 'on:*' || (ctx.tsx && written === 'on:_')) {
-          if (!expr || mods.length) ctx.error('QX-EVENT-FORWARD', a, { why: 'on:* forwards the handlers a component received, as they are: on:*={props}' })
+          if (!expr || mods.length) ctx.error('QX-EVENT-FORWARD', a, { why: phrase('on:* forwards the handlers a component received, as they are: on:*={props}') })
           else op((el) => forwardOp(el, expr, a))
           return ''
         }
@@ -628,7 +629,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         if (GESTURES.has(event)) {
           const opt = parsed.plain.find((m) => m === 'capture' || m === 'passive')
           if (opt) {
-            ctx.error('QX-MODIFIER-PLACE', a, { mod: opt, event, hint: ': a gesture listens on its own' })
+            ctx.error('QX-MODIFIER-PLACE', a, { mod: opt, event, hint: phrase(': a gesture listens on its own') })
             return ''
           }
         }
@@ -884,7 +885,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     }, walk)
     if (!code || ctx.ignored(a.start, code)) return
     const add = code === 'QX-EVENT-UNDEBOUNCED' ? '|debounce:300' : '|throttle:100'
-    ctx.error(code, a, { event, what: code === 'QX-EVENT-UNDEBOUNCED' ? 'starts a request' : 'measures layout or writes several signals' }, [{ message: `add ${add}`, edits: [{ start: end, end, text: add }] }])
+    ctx.error(code, a, { event, what: code === 'QX-EVENT-UNDEBOUNCED' ? phrase('starts a request') : phrase('measures layout or writes several signals') }, [{ message: `add ${add}`, edits: [{ start: end, end, text: add }] }])
   }
 
   /** the state bindings some `load` of this file reads */
@@ -1080,7 +1081,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     }
     if (ns === 'on') {
       if (ctx.scanned.eventNames?.get(n.start) === 'on:*' || (ctx.tsx && name === '_')) {
-        ctx.error('QX-EVENT-FORWARD', a, { why: 'on:* forwards to an element; a component takes each handler as a prop: on:click={props["on:click"]}' })
+        ctx.error('QX-EVENT-FORWARD', a, { why: phrase('on:* forwards to an element; a component takes each handler as a prop: on:click={props["on:click"]}') })
         return null
       }
       if (!expr) {
@@ -1105,7 +1106,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         [gen(`${quote('on:update:' + name)}: `, a.start), ...named(a, [gen(`(${v}) => `, a.start), ...assignTo(expr, v, a.start)], a.start, a.start)],
       ]
     }
-    ctx.error('QX-MACRO-ARGS', a, { name: `${ns}:${name}`, expected: 'an element (directives do not apply to components)' })
+    ctx.error('QX-MACRO-ARGS', a, { name: `${ns}:${name}`, expected: phrase('an element (directives do not apply to components)') })
     return null
   }
 

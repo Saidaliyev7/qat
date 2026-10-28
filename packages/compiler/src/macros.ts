@@ -4,7 +4,7 @@
  */
 import { type Node, walk } from './ast'
 import { type ComponentMeta, Ctx, ENTRY, NOT_AVAILABLE, RESERVED_SET } from './context'
-import type { FixSpec } from './diagnostics'
+import { type FixSpec, phrase } from './diagnostics'
 import { type Code, type Printer, gen } from './printer'
 import { type Binding, patternIds } from './scope'
 import { keyTest, parseMods } from './events'
@@ -146,7 +146,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     }
     const pattern = param.type === 'AssignmentPattern' ? param.left : param
     if (pattern.type !== 'ObjectPattern') {
-      ctx.error('QX-MACRO-ARGS', param, { name: c.meta.name, expected: 'a props object (destructure it with { … })' })
+      ctx.error('QX-MACRO-ARGS', param, { name: c.meta.name, expected: phrase('a props object (destructure it with { … })') })
       continue
     }
     const name = (c.props = ctx.local('props'))
@@ -156,7 +156,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       for (const prop of pat.properties) {
         if (prop.type === 'RestElement') {
           if (path.length) {
-            ctx.error('QX-MACRO-ARGS', prop, { name: '...rest', expected: 'only at the top level of the props pattern' })
+            ctx.error('QX-MACRO-ARGS', prop, { name: '...rest', expected: phrase('only at the top level of the props pattern') })
             continue
           }
           const restId = prop.argument
@@ -165,7 +165,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
           continue
         }
         if (prop.computed) {
-          ctx.error('QX-MACRO-ARGS', prop.key, { name: 'props', expected: 'plain property names in the destructuring pattern' })
+          ctx.error('QX-MACRO-ARGS', prop.key, { name: 'props', expected: phrase('plain property names in the destructuring pattern') })
           continue
         }
         const key = keyName(prop)
@@ -184,7 +184,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
             ;(b as any).segments = seg
           }
         } else if (value.type === 'ObjectPattern') visitPattern(value, seg)
-        else ctx.error('QX-MACRO-ARGS', value, { name: 'props', expected: 'object destructuring (array patterns are not supported)' })
+        else ctx.error('QX-MACRO-ARGS', value, { name: 'props', expected: phrase('object destructuring (array patterns are not supported)') })
       }
     }
     visitPattern(pattern, [])
@@ -258,7 +258,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     const args = call.arguments as Node[]
     stripTypeArgs(call)
     if (name === 'state' || name === 'shallow') {
-      if (args.length > 1) ctx.error('QX-MACRO-ARGS', call, { name, expected: 'one initial value' })
+      if (args.length > 1) ctx.error('QX-MACRO-ARGS', call, { name, expected: phrase('one initial value') })
       const init = args[0]
       // D13 (revised): an empty initializer (none, null, undefined) is deep-capable — the signal
       // starts plain and every write goes through deep(); other primitive literals are plain
@@ -285,12 +285,12 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     } else if (name === 'derived' && tsx) {
       // .tsx: derived(() => a() + b()) is computed(() => a() + b())
       const fn = args[0] && unparenNode(args[0])
-      if (args.length !== 1 || !fn || !FN.has(fn.type)) return ctx.error('QX-MACRO-ARGS', call, { name, expected: 'one function: derived(() => a() + b())' })
+      if (args.length !== 1 || !fn || !FN.has(fn.type)) return ctx.error('QX-MACRO-ARGS', call, { name, expected: phrase('one function: derived(() => a() + b())') })
       b.role = { type: 'derived' }
       checkPure(fn.body)
       p.replace(call.callee, ctx.core('computed'))
     } else if (name === 'derived') {
-      if (args.length !== 1) ctx.error('QX-MACRO-ARGS', call, { name, expected: 'one expression: derived(a + b)' })
+      if (args.length !== 1) ctx.error('QX-MACRO-ARGS', call, { name, expected: phrase('one expression: derived(a + b)') })
       b.role = { type: 'derived' }
       const computed = ctx.core('computed')
       if (args[0] && !arrowSource(name, args[0])) {
@@ -516,9 +516,9 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     switch (name) {
       case 'effect':
       case 'watch':
-        if (nestedFn) return ctx.error('QX-MACRO-PLACEMENT', callee, { name, where: 'in a component body or at module top level' })
+        if (nestedFn) return ctx.error('QX-MACRO-PLACEMENT', callee, { name, where: phrase('in a component body or at module top level') })
         if (name === 'effect') {
-          if (args.length !== 1) return ctx.error('QX-MACRO-ARGS', n, { name, expected: 'one function: effect(() => …)' })
+          if (args.length !== 1) return ctx.error('QX-MACRO-ARGS', n, { name, expected: phrase('one function: effect(() => …)') })
           callTo(ctx.core('effect'))
         } else {
           // with options ({ debounce, throttle }) the wrapper in qat/schedule; the core's otherwise
@@ -542,7 +542,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       case 'unmount':
       case 'idle': {
         if (!needComponent('in a component body')) return
-        if (args.length !== 1) return ctx.error('QX-MACRO-ARGS', n, { name, expected: `one function: ${name}(() => …)` })
+        if (args.length !== 1) return ctx.error('QX-MACRO-ARGS', n, { name, expected: phrase('one function: {name}(() => …)', { name }) })
         if (name === 'idle') {
           const onMount = ctx.core('onMount')
           // (Safari has no requestIdleCallback: a timeout there, as the runtime's scheduler does)
@@ -571,7 +571,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       }
       case 'expose': {
         if (!needComponent('in a component body')) return
-        if (args.length !== 1) return ctx.error('QX-MACRO-ARGS', n, { name, expected: 'one object: expose({ focus })' })
+        if (args.length !== 1) return ctx.error('QX-MACRO-ARGS', n, { name, expected: phrase('one object: expose({ focus })') })
         comp!.meta.hasExpose = true
         const props = propsName(comp!)
         p.replace(n, (pr) => [gen(props + '.ref?.(', n.start), ...pr.print(args[0]), gen(')', n.end)])
@@ -780,7 +780,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     const role = b.role!
     const isWrite = (par?.type === 'AssignmentExpression' && par.left === id) || par?.type === 'UpdateExpression'
     if (par && (par.type === 'ArrayPattern' || par.type === 'ObjectPattern' || (par.type === 'Property' && p.parentOf(par)?.type === 'ObjectPattern') || par.type === 'AssignmentPattern' && par.left === id)) {
-      if (role.type !== 'prop') ctx.error('QX-MACRO-ARGS', id, { name: id.name, expected: 'direct assignment: destructuring assignment to state is not supported' })
+      if (role.type !== 'prop') ctx.error('QX-MACRO-ARGS', id, { name: id.name, expected: phrase('direct assignment: destructuring assignment to state is not supported') })
       return
     }
     if (isWrite) {
@@ -916,10 +916,10 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       if (!sig) return
       const args = n.arguments as Node[]
       if (args.length < 2 || args.length > 3 || args.some((x) => x.type === 'SpreadElement'))
-        return ctx.error('QX-EVENT-SIGNAL', n, { why: `on:${sig.event}(target, map) takes the target, a function of the event, and optionally another on:…() signal to write` })
+        return ctx.error('QX-EVENT-SIGNAL', n, { why: phrase('on:{event}(target, map) takes the target, a function of the event, and optionally another on:…() signal to write', { event: sig.event }) })
       const mods = parseMods(sig.mods, sig.start + 3 + sig.event.length, sig.event, (code, at, a, fixes) => ctx.error(code, at, a, fixes))
       if (!mods) return
-      if (mods.plain.length || mods.long !== undefined) return ctx.error('QX-EVENT-SIGNAL', n.callee, { why: 'an event as a signal takes |debounce, |throttle or |key: it does not handle the event, it reads it' })
+      if (mods.plain.length || mods.long !== undefined) return ctx.error('QX-EVENT-SIGNAL', n.callee, { why: phrase('an event as a signal takes |debounce, |throttle or |key: it does not handle the event, it reads it') })
       const ev = (name: string) => ctx.use(ENTRY.events, name)
       const wrap = mods.debounce !== undefined ? `(h) => ${ev('debounce')}(h, ${mods.debounce})` : mods.throttle !== undefined ? `(h) => ${ev('debounce')}(h, ${mods.throttle}, /* throttle */ 1)` : mods.key ? `(h) => (e) => ${keyTest(mods.key)} && h(e)` : null
       p.replace(n, (pr) => [
@@ -1109,7 +1109,7 @@ function stripTypes(ctx: Ctx, p: Printer) {
     }
     if (n.type === 'TSEnumDeclaration') return void ctx.error('QX-TS-UNSUPPORTED', n, { what: '`enum`' })
     if (n.type === 'TSModuleDeclaration') return void ctx.error('QX-TS-UNSUPPORTED', n, { what: '`namespace`' })
-    if (n.type === 'TSParameterProperty') return void ctx.error('QX-TS-UNSUPPORTED', n, { what: 'a constructor parameter property' })
+    if (n.type === 'TSParameterProperty') return void ctx.error('QX-TS-UNSUPPORTED', n, { what: phrase('a constructor parameter property') })
     if (n.type === 'ImportDeclaration') {
       if (n.importKind === 'type') return void p.replace(n, '')
       // .tsx compile targets (state, If, …) have no runtime export

@@ -1,5 +1,5 @@
 /** Diagnostics: one registry of codes, messages and severities (SPEC §10). */
-import { AZ } from './messages-az'
+import { AZ, AZ_PHRASES } from './messages-az'
 
 /** `info`: a fact about the setup, not a problem in the code (QX-TS7-NO-PLUGIN) */
 export type Severity = 'error' | 'warning' | 'info'
@@ -34,6 +34,8 @@ export interface Diagnostic {
   fixes?: Fix[]
   /** what the message was made from (B6: `render` makes it again in the editor's language) */
   args?: Record<string, string>
+  /** the args that are phrases of prose (9c B1): their English template and holes, which a locale says in its own words */
+  phrases?: Record<string, [string, Record<string, string>]>
   /** other places that matter — where a block was opened, the component that declares the events — listed, never written into the message */
   related?: { file: string; line: number; col: number; message: string }[]
   /** 0-based offsets */
@@ -179,15 +181,37 @@ function lineCol(src: string, at: number): [number, number] {
 }
 
 /** `template` with `args` (an unknown {name} stays as written: `{if}` is a block's name), its first letter in capitals */
+const holesOf = (template: string, args: Record<string, string>) => template.replace(/\{(\w+)\}/g, (_, k) => (k in args ? args[k] : '{' + k + '}'))
 const fill = (template: string, args: Record<string, string>) => {
-  const t = template.replace(/\{(\w+)\}/g, (_, k) => (k in args ? args[k] : '{' + k + '}'))
+  const t = holesOf(template, args)
   return /^[a-z]/.test(t) ? t[0].toUpperCase() + t.slice(1) : t
 }
 
-export function format(code: string, args: Record<string, string>): string {
+/**
+ * An argument that is a phrase of prose (9c B1): its English template and holes, kept so that each
+ * locale says it in its own words (messages-az.ts `AZ_PHRASES`; a test holds every phrase to it).
+ * @example ctx.error('QX-EVENT-UNDEBOUNCED', a, { event, what: phrase('starts a request') })
+ */
+export interface Phrase {
+  phrase: string
+  args: Record<string, string>
+}
+export const phrase = (template: string, args: Record<string, string> = {}): Phrase => ({ phrase: template, args })
+
+/** a diagnostic's args as text, and its phrases apart */
+function textArgs(args: Record<string, string | Phrase>): [Record<string, string>, Record<string, [string, Record<string, string>]> | undefined] {
+  const out: Record<string, string> = {}
+  let phrases: Record<string, [string, Record<string, string>]> | undefined
+  for (const [k, v] of Object.entries(args))
+    if (typeof v === 'string') out[k] = v
+    else ((out[k] = holesOf(v.phrase, v.args)), ((phrases ??= {})[k] = [v.phrase, v.args]))
+  return [out, phrases]
+}
+
+export function format(code: string, args: Record<string, string | Phrase>): string {
   const t = DIAGNOSTICS[code]
   if (!t) throw new Error('unknown diagnostic ' + code)
-  return fill(t[1], args)
+  return fill(t[1], textArgs(args)[0])
 }
 
 /**
@@ -201,7 +225,8 @@ export function render(d: Diagnostic, locale = 'en'): string {
   if (!t) return `${d.code} ${d.message}`
   const az = /^az(\b|-|_)/i.test(locale)
   const [message, fix] = az && AZ[d.code] ? AZ[d.code] : [t[1], t[2]]
-  const args = d.args ?? {}
+  // (a phrase in the args, in the locale's own words)
+  const args = az && d.phrases ? { ...d.args, ...Object.fromEntries(Object.entries(d.phrases).map(([k, [p, a]]) => [k, holesOf(AZ_PHRASES[p] ?? p, a)])) } : (d.args ?? {})
   const own = az ? [] : [d.fix, ...(d.fixes ?? [])].flatMap((f) => (f ? [fill(f.message, {})] : []))
   return `${d.code} ${d.args ? fill(message, args) : az ? fill(message, args) : d.message}\n→ ${(own.length ? own : [fill(fix, args)]).join(' · ')}`
 }
@@ -217,9 +242,10 @@ export function diag(
   file: string,
   start: number,
   end: number,
-  args: Record<string, string> = {},
+  given: Record<string, string | Phrase> = {},
   fixes: FixSpec[] = [],
 ): Diagnostic {
+  const [args, phrases] = textArgs(given)
   const [line, col] = lineCol(src, start)
   const [endLine, endCol] = lineCol(src, end)
   const toFix = (f: FixSpec): Fix => ({
@@ -231,6 +257,7 @@ export function diag(
     }),
   })
   const d: Diagnostic = { file, line, col, endLine, endCol, code, severity: DIAGNOSTICS[code][0], message: format(code, args), start, end, args }
+  if (phrases) d.phrases = phrases
   // (a location in the args is a related location: where a block was opened, the file that declares)
   if (args.line && args.col) d.related = [{ file: args.file ?? file, line: +args.line, col: +args.col, message: args.open ? `${args.open} opened here` : 'decided here' }]
   else if (args.file) d.related = [{ file: args.file, line: 1, col: 1, message: `<${args.component ?? 'component'}> is declared here` }]

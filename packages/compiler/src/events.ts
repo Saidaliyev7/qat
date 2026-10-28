@@ -7,7 +7,7 @@
  * test where a test is all it takes (D237).
  */
 import type { Node } from './ast'
-import type { FixSpec } from './diagnostics'
+import { type FixSpec, type Phrase, phrase } from './diagnostics'
 
 /** the modifiers without a parameter (Phase 2) */
 export const PLAIN = new Set(['prevent', 'stop', 'self', 'once', 'capture', 'passive'])
@@ -65,7 +65,7 @@ export interface Mods {
   key?: Key
 }
 
-type Report = (code: string, at: { start: number; end: number }, args?: Record<string, string>, fixes?: FixSpec[]) => void
+type Report = (code: string, at: { start: number; end: number }, args?: Record<string, string | Phrase>, fixes?: FixSpec[]) => void
 
 /**
  * Parse and check an `on:` attribute's modifiers. `modsStart` is the offset of the first `|` (each
@@ -83,7 +83,7 @@ export function parseMods(mods: string[], modsStart: number, event: string, repo
     const name = colon < 0 ? m : m.slice(0, colon)
     const value = colon < 0 ? null : m.slice(colon + 1)
     if (PLAIN.has(name)) {
-      if (value !== null) (ok = false), report('QX-MODIFIER-VALUE', range, { mod: m, why: `|${name} takes no parameter` }, [{ message: `write |${name}`, edits: [{ start: range.start, end: range.end, text: '|' + name }] }])
+      if (value !== null) (ok = false), report('QX-MODIFIER-VALUE', range, { mod: m, why: phrase('|{name} takes no parameter', { name }) }, [{ message: `write |${name}`, edits: [{ start: range.start, end: range.end, text: '|' + name }] }])
       else out.plain.push(name)
       continue
     }
@@ -93,40 +93,40 @@ export function parseMods(mods: string[], modsStart: number, event: string, repo
       // `|debounce|300`: the parameter written as a modifier of its own
       const prev = mods[i - 1]
       if (/^\d+$/.test(m) && prev && PARAM[prev] && !prev.includes(':'))
-        report('QX-MODIFIER-VALUE', range, { mod: m, why: `a parameter follows its modifier after a colon: |${prev}:${m}` }, [{ message: `write |${prev}:${m}`, edits: [{ start: range.start - 1 - prev.length, end: range.end, text: `|${prev}:${m}` }] }])
+        report('QX-MODIFIER-VALUE', range, { mod: m, why: phrase('a parameter follows its modifier after a colon: |{prev}:{m}', { prev, m }) }, [{ message: `write |${prev}:${m}`, edits: [{ start: range.start - 1 - prev.length, end: range.end, text: `|${prev}:${m}` }] }])
       else report('QX-MODIFIER', range, { mod: m })
       continue
     }
     if (value === null || value === '') {
       ok = false
-      report('QX-MODIFIER-PARAM', range, { mod: name, what: param.what, example: param.example }, [{ message: `write |${name}:${param.example}`, edits: [{ start: range.start, end: range.end, text: `|${name}:${param.example}` }] }])
+      report('QX-MODIFIER-PARAM', range, { mod: name, what: phrase(param.what), example: param.example }, [{ message: `write |${name}:${param.example}`, edits: [{ start: range.start, end: range.end, text: `|${name}:${param.example}` }] }])
       continue
     }
     if (name === 'key') {
       const k = parseKey(value)
-      if (typeof k === 'string') {
+      if ('phrase' in k) {
         ok = false
         report('QX-MODIFIER-VALUE', range, { mod: m, why: k })
       } else if (!/^key(down|up|press)$/.test(event)) {
         ok = false
-        report('QX-MODIFIER-PLACE', range, { mod: m, event, hint: ': a key is on:keydown or on:keyup' })
+        report('QX-MODIFIER-PLACE', range, { mod: m, event, hint: phrase(': a key is on:keydown or on:keyup') })
       } else out.key = k
       continue
     }
     if (name === 'threshold') {
-      if (!/^(0|[1-9]\d*)$/.test(value)) (ok = false), report('QX-MODIFIER-VALUE', range, { mod: m, why: 'the pixels are a whole number, 0 or more' })
-      else if (event !== 'drag') (ok = false), report('QX-MODIFIER-PLACE', range, { mod: m, event, hint: `: a threshold is on:drag|threshold:${value}` })
+      if (!/^(0|[1-9]\d*)$/.test(value)) (ok = false), report('QX-MODIFIER-VALUE', range, { mod: m, why: phrase('the pixels are a whole number, 0 or more') })
+      else if (event !== 'drag') (ok = false), report('QX-MODIFIER-PLACE', range, { mod: m, event, hint: phrase(': a threshold is on:drag|threshold:{value}', { value }) })
       else out.threshold = Number(value)
       continue
     }
     if (!/^[1-9]\d*$/.test(value)) {
       ok = false
-      report('QX-MODIFIER-VALUE', range, { mod: m, why: 'the milliseconds are a positive whole number' })
+      report('QX-MODIFIER-VALUE', range, { mod: m, why: phrase('the milliseconds are a positive whole number') })
       continue
     }
     if (name === 'long' && event !== 'long') {
       ok = false
-      report('QX-MODIFIER-PLACE', range, { mod: m, event, hint: `: a held pointer is on:long|long:${value}` })
+      report('QX-MODIFIER-PLACE', range, { mod: m, event, hint: phrase(': a held pointer is on:long|long:{value}', { value }) })
       continue
     }
     out[name as 'debounce' | 'throttle' | 'long'] = Number(value)
@@ -139,19 +139,19 @@ export function parseMods(mods: string[], modsStart: number, event: string, repo
 }
 
 /** `Ctrl+Shift+K` → the key and its modifiers, or why it is not one */
-export function parseKey(text: string): Key | string {
+export function parseKey(text: string): Key | Phrase {
   const parts = text.split('+')
   const last = parts.pop()!
   let mask = 0
   for (const p of parts) {
     const bit = MOD_BITS[p]
-    if (!bit) return `\`${p}\` is not a modifier: use Ctrl, Shift, Alt or Meta`
-    if (mask & bit) return `\`${p}\` is written twice`
+    if (!bit) return phrase('`{p}` is not a modifier: use Ctrl, Shift, Alt or Meta', { p })
+    if (mask & bit) return phrase('`{p}` is written twice', { p })
     mask |= bit
   }
-  if (!last) return 'the key is missing after the last +'
+  if (!last) return phrase('the key is missing after the last +')
   if ([...last].length === 1) return { key: last.toLowerCase(), mask, text }
-  if (!NAMED_KEYS.has(last)) return `\`${last}\` is not a KeyboardEvent.key name (Enter, Escape, ArrowUp, F1, a single character, …)`
+  if (!NAMED_KEYS.has(last)) return phrase('`{last}` is not a KeyboardEvent.key name (Enter, Escape, ArrowUp, F1, a single character, …)', { last })
   return { key: last === 'Space' ? ' ' : last, mask, text }
 }
 

@@ -3,8 +3,12 @@
 // case, without a final period, an exclamation mark or an "error:" prefix; and every code's rendered
 // message, in both locales, is a snapshot (a change to one is a reviewed change).
 import { describe, expect, it } from 'vitest'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { DIAGNOSTICS, render, type Diagnostic } from '../src/diagnostics'
-import { AZ } from '../src/messages-az'
+import { PARAM } from '../src/events'
+import { AZ, AZ_PHRASES } from '../src/messages-az'
+import { qx } from './harness'
 
 const codes = Object.keys(DIAGNOSTICS).sort()
 const holes = (t: string) => [...t.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).filter((k) => !['if', 'for', 'switch', 'try'].includes(k))
@@ -55,5 +59,24 @@ describe('the rendered message: line 1 the code and its sentence, line 2 → the
     const d = { ...sample('QX-EVENT-UNDEBOUNCED'), args: { event: 'input', what: 'starts a request' }, fix: { message: 'add |debounce:300', edits: [] } }
     expect(render(d, 'en')).toBe('QX-EVENT-UNDEBOUNCED This on:input handler starts a request on every keystroke, and the framework never debounces on its own\n→ Add |debounce:300')
     expect(render(d, 'az')).toBe('QX-EVENT-UNDEBOUNCED Bu on:input handler-i hər düymə basılışında işləyir (starts a request), freymvork isə özü debounce etmir\n→ |debounce:<ms> əlavə edin')
+  })
+})
+
+describe('the phrases diagnostics pass as arguments (9c B1): each in Azerbaijani too', () => {
+  // (every phrase('…') literal in the compiler's source, and the modifiers' parameter descriptions, which go through phrase(param.what))
+  const dir = join(process.cwd(), 'packages/compiler/src')
+  const found = new Set<string>(Object.values(PARAM).map((p) => p.what))
+  for (const f of readdirSync(dir).filter((f) => f.endsWith('.ts')))
+    for (const m of readFileSync(join(dir, f), 'utf8').matchAll(/\bphrase\((?:'((?:[^'\\]|\\.)*)'|"((?:[^"\\]|\\.)*)")/g)) found.add((m[1] ?? m[2]).replace(/\\'/g, "'"))
+  it('the catalog has every phrase, and only those', () => {
+    expect(Object.keys(AZ_PHRASES).sort()).toEqual([...found].sort())
+  })
+  it.each([...found])('%s: the same holes in az', (en) => {
+    expect(new Set(holes(AZ_PHRASES[en] ?? ''))).toEqual(new Set(holes(en)))
+  })
+  it('a compiled diagnostic says its phrases in az', () => {
+    const d = qx(`export default function A() { return <input aria-label="q" on:input={(e) => fetch('/s?q=' + e.currentTarget.value)} /> }`).warnings.find((w) => w.code === 'QX-EVENT-UNDEBOUNCED')!
+    expect(render(d, 'en')).toContain('handler starts a request on every keystroke')
+    expect(render(d, 'az')).toContain('(sorğu göndərir)')
   })
 })

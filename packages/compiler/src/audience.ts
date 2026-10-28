@@ -16,7 +16,7 @@
  */
 import { type Node, type OxcOptions, RAW, oxcParse } from './ast'
 import { moduleCandidates } from './boundary'
-import { type Diagnostic, diag, ignoredAt } from './diagnostics'
+import { type Diagnostic, type Phrase, diag, ignoredAt, phrase } from './diagnostics'
 import type { BundleFacts, LinkFact } from './facts'
 import { compileRoutes } from './routes'
 
@@ -45,7 +45,7 @@ export interface AudienceTable {
   /** every audience the table names, sorted */
   audiences: string[]
   /** `audience` values that cannot be read */
-  invalid: { start: number; end: number; why: string }[]
+  invalid: { start: number; end: number; why: Phrase }[]
 }
 
 const isRoutesFile = (f: string) => /(^|\/)routes\.[jt]s$/.test(f)
@@ -64,7 +64,7 @@ export function audienceTable(source: string, file: string): AudienceTable | nul
   const audienceOf = (n: Node | undefined): string[] | null => {
     if (!n) return null
     if (n.type !== 'ArrayExpression' || !n.elements.length || n.elements.some((e: Node | null) => e?.type !== 'Literal' || typeof e.value !== 'string')) {
-      invalid.push({ start: n.start, end: n.end, why: 'it is read at build time: write it as an array of string literals, e.g. `audience: [\'admin\']`' })
+      invalid.push({ start: n.start, end: n.end, why: phrase("it is read at build time: write it as an array of string literals, e.g. `audience: ['admin']`") })
       return null
     }
     return n.elements.map((e: Node) => String(e.value))
@@ -84,7 +84,7 @@ export function audienceTable(source: string, file: string): AudienceTable | nul
     if (fn === 'remote') return void pages.push({ path, file: null, layouts, audience: null, name: null, prop, above, option: null })
     if (fn === 'layout') {
       const a = option(third, 'audience')
-      if (a) invalid.push({ start: a.start, end: a.end, why: 'an audience belongs to page(): a layout goes when all its pages do' })
+      if (a) invalid.push({ start: a.start, end: a.end, why: phrase('an audience belongs to page(): a layout goes when all its pages do') })
       if (second?.type === 'ObjectExpression') table(second, path, spec(first) !== null ? [...layouts, spec(first)!] : layouts, [...above, prop])
       return
     }
