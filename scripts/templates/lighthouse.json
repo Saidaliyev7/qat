@@ -1,0 +1,136 @@
+{
+  "date": "2026-10-28T11:02:24.878Z",
+  "lighthouse": "13.5.0",
+  "chrome": "Chrome/156.0.0.0",
+  "profile": "Lighthouse default: mobile (Moto G Power emulation), simulated throttling (150 ms RTT, 1.6 Mbps, 4× CPU)",
+  "served": "qat preview of the built template app, localhost",
+  "minimum": 95,
+  "pages": [
+    {
+      "template": "admin",
+      "route": "/orders",
+      "scheme": "light",
+      "performance": 96,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100,
+      "metrics": {
+        "FCP": "2.3 s",
+        "LCP": "2.3 s",
+        "TBT": "0 ms",
+        "CLS": "0",
+        "SI": "2.3 s"
+      },
+      "misses": [
+        "performance: first-contentful-paint (0.76)",
+        "performance: largest-contentful-paint (0.93)",
+        "performance: speed-index (0.99)"
+      ]
+    },
+    {
+      "template": "admin",
+      "route": "/orders",
+      "scheme": "dark",
+      "performance": 96,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100,
+      "metrics": {
+        "FCP": "2.3 s",
+        "LCP": "2.3 s",
+        "TBT": "0 ms",
+        "CLS": "0",
+        "SI": "2.3 s"
+      },
+      "misses": [
+        "performance: first-contentful-paint (0.76)",
+        "performance: largest-contentful-paint (0.94)",
+        "performance: speed-index (0.99)"
+      ]
+    },
+    {
+      "template": "shop",
+      "route": "/",
+      "scheme": "light",
+      "performance": 97,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100,
+      "metrics": {
+        "FCP": "2.0 s",
+        "LCP": "2.1 s",
+        "TBT": "0 ms",
+        "CLS": "0.009",
+        "SI": "2.0 s"
+      },
+      "misses": [
+        "performance: first-contentful-paint (0.85)",
+        "performance: largest-contentful-paint (0.96)",
+        "performance: speed-index (0.99)"
+      ]
+    },
+    {
+      "template": "shop",
+      "route": "/",
+      "scheme": "dark",
+      "performance": 98,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100,
+      "metrics": {
+        "FCP": "2.0 s",
+        "LCP": "2.0 s",
+        "TBT": "0 ms",
+        "CLS": "0.026",
+        "SI": "2.0 s"
+      },
+      "misses": [
+        "performance: first-contentful-paint (0.85)",
+        "performance: largest-contentful-paint (0.97)",
+        "performance: speed-index (0.99)"
+      ]
+    },
+    {
+      "template": "docs",
+      "route": "/",
+      "scheme": "light",
+      "performance": 98,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100,
+      "metrics": {
+        "FCP": "2.0 s",
+        "LCP": "2.0 s",
+        "TBT": "0 ms",
+        "CLS": "0",
+        "SI": "2.0 s"
+      },
+      "misses": [
+        "performance: first-contentful-paint (0.85)",
+        "performance: largest-contentful-paint (0.97)"
+      ]
+    },
+    {
+      "template": "docs",
+      "route": "/",
+      "scheme": "dark",
+      "performance": 97,
+      "accessibility": 100,
+      "best-practices": 100,
+      "seo": 100,
+      "metrics": {
+        "FCP": "2.1 s",
+        "LCP": "2.1 s",
+        "TBT": "0 ms",
+        "CLS": "0",
+        "SI": "2.1 s"
+      },
+      "misses": [
+        "performance: first-contentful-paint (0.81)",
+        "performance: largest-contentful-paint (0.96)",
+        "performance: speed-index (0.99)"
+      ]
+    }
+  ],
+  "pass": true
+}

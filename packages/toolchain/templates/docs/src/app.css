@@ -168,7 +168,7 @@ main {
 }
 .pager a span {
   font-size: 13px;
-  color: var(--text-3);
+  color: var(--text-2);
 }
 .pager .next {
   margin-left: auto;
