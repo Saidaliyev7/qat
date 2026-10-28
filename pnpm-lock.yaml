@@ -179,6 +179,9 @@ importers:
 
   examples/admin:
     dependencies:
+      '@qat/form':
+        specifier: workspace:*
+        version: link:../../packages/form
       '@qat/head':
         specifier: workspace:*
         version: link:../../packages/head
@@ -258,6 +261,9 @@ importers:
 
   examples/docs:
     dependencies:
+      '@qat/form':
+        specifier: workspace:*
+        version: link:../../packages/form
       '@qat/head':
         specifier: workspace:*
         version: link:../../packages/head
@@ -581,6 +587,9 @@ importers:
       '@qat/store':
         specifier: workspace:*
         version: link:../../packages/store
+      '@qat/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       qat:
         specifier: workspace:*
         version: link:../../packages/qat
@@ -649,6 +658,9 @@ importers:
 
   examples/ui-gallery:
     dependencies:
+      '@qat/form':
+        specifier: workspace:*
+        version: link:../../packages/form
       '@qat/ui':
         specifier: workspace:*
         version: link:../../packages/ui

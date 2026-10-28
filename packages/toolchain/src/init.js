@@ -131,7 +131,7 @@ export default {
 /** the templates (`qat init --template <name>`) and the qat/ui components each one copies in */
 export const TEMPLATES = /** @type {Record<string, string[]>} */ ({
   admin: ['button', 'shell', 'input', 'select', 'table', 'badge', 'avatar', 'breadcrumb', 'dialog', 'list', 'timeline', 'toggle', 'toast', 'empty'],
-  shop: ['shell', 'button', 'card', 'badge', 'input', 'toast', 'empty'],
+  shop: ['shell', 'button', 'card', 'badge', 'input', 'form', 'toast', 'empty'],
   docs: ['shell', 'button', 'command', 'dialog', 'kbd'],
 })
 

@@ -6,6 +6,8 @@ import Link from './ui/link/link.qx'
 import Segmented from './ui/segmented/segmented.qx'
 import Toggle from './ui/toggle/toggle.qx'
 import { NumberField, PasswordField, SearchField, TextArea, TextField } from './ui/input/input.qx'
+import { Field, Form } from './ui/form/form.qx'
+import { form } from '@qat/form'
 import { Checkbox, RadioGroup } from './ui/checkbox/checkbox.qx'
 import { Combobox, Select } from './ui/select/select.qx'
 import { ContextMenu, Menu } from './ui/menu/menu.qx'
@@ -82,6 +84,13 @@ export default function Gallery() {
   let target = state('server')
   let mails = state(true)
   let email = state('')
+  let delivery = form({
+    name: { required: true, minLength: 2, message: 'Enter the name on the door' },
+    phone: { type: 'tel', required: true, pattern: '\\+?[0-9 ]{9,}', message: { valueMissing: 'Enter a phone number', patternMismatch: 'A phone number has nine digits or more' } },
+    note: { maxLength: 200 },
+    leave: { type: 'checkbox' },
+  })
+  let sent = state('')
   let region = state<string | undefined>(undefined)
   let courier = state<string | undefined>(undefined)
   let tags = state(['azp', 'dhl', 'ups'])
@@ -174,6 +183,18 @@ export default function Gallery() {
           <PasswordField label="New password" value="correcthorse" strength={2} strengthText="Fair. Add a number or a symbol." autocomplete="new-password" />
           <SearchField label="Search orders" placeholder="Search orders" hint="⌘K" />
         </div>
+      </section>
+
+      <section id="form" aria-labelledby="form-h">
+        <h2 id="form-h">Form and field</h2>
+        <Form of={delivery} submit={(v) => (sent = `Saved for ${v.name}`)} label="Delivery details">
+          <Field name="name" label="Name" autocomplete="name" />
+          <Field name="phone" label="Phone" help="The courier calls before arriving." autocomplete="tel" />
+          <Field name="note" label="Note to the courier"><textarea rows={3}></textarea></Field>
+          <Field name="leave" label="Leave it at the door" />
+          <Button type="submit" variant="primary">Save</Button>
+        </Form>
+        {if (sent)}<p role="status">{sent}</p>{/if}
       </section>
 
       <section id="checks" aria-labelledby="checks-h">

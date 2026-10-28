@@ -1,12 +1,14 @@
 // Checkout: a form from the backend's contract (`form(api.orders.create)`, Phase 9a B2): the
 // fields, required, length and pattern come from openapi.json's OrderRequest; the shop's own
-// messages; a 422 from the backend lands on its field.
+// messages; a 422 from the backend lands on its field. qat/ui's <Form> and <Field> (copied into
+// src/ui by `qat add form`) give each field its label, its error and the required marker.
 import { t } from 'qat/i18n'
 import { Head } from '@qat/head'
 import { form } from '@qat/form'
 import routes, { to } from '../routes.js'
 import { api } from '../contract/index.ts'
 import { cart } from '../stores/cart.js'
+import { Field, Form } from '../ui/form/form.qx'
 
 export default function Checkout() {
   let f = form(api.orders.create, {
@@ -23,16 +25,13 @@ export default function Checkout() {
     await routes.navigate(to.done())
   }
   return (
-    <form class="checkout" novalidate on:submit={f.submit(place)}>
-      <Head><title>{t('title.checkout')}</title></Head>
-      <h1>{t('checkout.heading')}</h1>
-      <label>{t('checkout.email')} <input ref={f.field('email')} /></label>
-      {if (f.errors.email)}<p class="error" data-for="email">{f.errors.email}</p>{/if}
-      <label>{t('checkout.name')} <input ref={f.field('name')} /></label>
-      {if (f.errors.name)}<p class="error" data-for="name">{f.errors.name}</p>{/if}
-      <label>{t('checkout.zip')} <input ref={f.field('zip')} /></label>
-      {if (f.errors.zip)}<p class="error" data-for="zip">{f.errors.zip}</p>{/if}
+    <Head><title>{t('title.checkout')}</title></Head>
+    <h1>{t('checkout.heading')}</h1>
+    <Form of={f} submit={place} label={t('checkout.heading')}>
+      <Field name="email" label={t('checkout.email')} />
+      <Field name="name" label={t('checkout.name')} />
+      <Field name="zip" label={t('checkout.zip')} />
       <button class="btn" type="submit" disabled={f.submitting}>{t('checkout.place')}</button>
-    </form>
+    </Form>
   )
 }

@@ -9,7 +9,8 @@
   },
   "dependencies": {
     "qat": "workspace:*",
-    "@qat/ui": "workspace:*"
+    "@qat/ui": "workspace:*",
+    "@qat/form": "workspace:*"
   },
   "devDependencies": {
     "@qat/toolchain": "workspace:*",

@@ -26,6 +26,7 @@ export const KEYS = {
   week: [['Tab', 'to an event, to a day’s “New event”'], ['Enter', 'open, create']],
   otp: [['digit', 'fills, moves on'], ['Backspace', 'back from an empty cell'], ['← →', 'move']],
   chips: [['Enter, comma', 'add'], ['Backspace', 'in the empty input, remove the last']],
+  form: [['Enter', 'in a field, submit: every error shown, the first invalid field focused']],
   color: [['Tab', 'to each preset, a button (aria-pressed)'], ['Enter', 'take a typed hex value']],
   slider: [['← ↓, → ↑', 'a step'], ['PageUp, PageDown', 'ten steps'], ['Home, End', 'the ends']],
   upload: [['Enter, Space', 'on “choose files”: the system’s file dialog']],

@@ -192,5 +192,20 @@ declare module 'qat/i18n' {
     "theme.next": { mode: string | number }
     "theme.system": void
     "toc": void
+    "ui.add": void
+    "ui.attribute": void
+    "ui.detail": void
+    "ui.does": void
+    "ui.element": void
+    "ui.event": void
+    "ui.example": void
+    "ui.indexLead": { command: string | number; dir: string | number }
+    "ui.key": void
+    "ui.keys": void
+    "ui.lead": { command: string | number; count: number; dir: string | number }
+    "ui.prop": void
+    "ui.propertyOnly": void
+    "ui.type": void
+    "ui.yes": void
   }
 }

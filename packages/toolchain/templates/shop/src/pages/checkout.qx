@@ -1,5 +1,6 @@
 // The checkout: form() puts the fields on the browser's own validation (the rules are the schema's,
-// the messages ours) and keeps the values; qat/ui's Field gives each its label and error.
+// the messages ours) and keeps the values; qat/ui's <Form> and <Field> give each field its label,
+// its error once it was left or a submit tried, and the required marker.
 import { Head } from '@qat/head'
 import { form } from '@qat/form'
 import { t } from 'qat/i18n'
@@ -7,7 +8,7 @@ import routes, { to } from '../routes.js'
 import { api, money } from '../data.js'
 import { cart } from '../stores/cart.js'
 import Button from '../ui/button/button.qx'
-import { Field } from '../ui/input/input.qx'
+import { Field, Form } from '../ui/form/form.qx'
 
 export default function Checkout() {
   let f = form({
@@ -26,14 +27,10 @@ export default function Checkout() {
     </Head>
     <h1>{t('checkout.heading', 'Checkout')}</h1>
     <p>{t('checkout.summary', '{count, plural, one {# item} other {# items}}, {total}', { count: cart.count, total: money(cart.total) })}</p>
-    <form class="checkout" novalidate on:submit={f.submit(place)}>
-      <Field id="email" label={t('checkout.email', 'Email')} error={f.errors.email} required>
-        <span class="ui-control"><input id="email" class="ui-input" autocomplete="email" aria-label={t('checkout.email', 'Email')} ref={f.field('email')} /></span>
-      </Field>
-      <Field id="name" label={t('checkout.name', 'Name')} error={f.errors.name} required>
-        <span class="ui-control"><input id="name" class="ui-input" autocomplete="name" aria-label={t('checkout.name', 'Name')} ref={f.field('name')} /></span>
-      </Field>
+    <Form of={f} submit={place} label={t('checkout.heading', 'Checkout')}>
+      <Field name="email" label={t('checkout.email', 'Email')} autocomplete="email" />
+      <Field name="name" label={t('checkout.name', 'Name')} autocomplete="name" />
       <Button variant="primary" type="submit" loading={f.submitting} disabled={cart.count === 0}>{t('checkout.place', 'Place the order')}</Button>
-    </form>
+    </Form>
   )
 }

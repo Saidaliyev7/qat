@@ -7,7 +7,9 @@ import { Head } from '@qat/head'
 import { query } from '@qat/router'
 import Button from '../ui/button/button.qx'
 import { type NavItem, Sidebar, TopBar } from '../ui/shell/shell.qx'
-import { SearchField, TextArea } from '../ui/input/input.qx'
+import { SearchField } from '../ui/input/input.qx'
+import { Field, Form } from '../ui/form/form.qx'
+import { form } from '@qat/form'
 import { Select } from '../ui/select/select.qx'
 import Table from '../ui/table/table.qx'
 import Badge from '../ui/badge/badge.qx'
@@ -16,7 +18,6 @@ import Breadcrumb from '../ui/breadcrumb/breadcrumb.qx'
 import { Confirm, Dialog } from '../ui/dialog/dialog.qx'
 import { DescriptionList } from '../ui/list/list.qx'
 import Timeline from '../ui/timeline/timeline.qx'
-import Toggle from '../ui/toggle/toggle.qx'
 import { Toaster, toast } from '../ui/toast/toast.qx'
 import EmptyState from '../ui/empty/empty.qx'
 import type { Order, Status } from '../data.js'
@@ -35,8 +36,7 @@ export default function Orders({ data }: { data: Order[] }) {
   let picked = state<string[]>([])
   let open = state('')
   let asking = state('')
-  let note = state('')
-  let notify = state(true)
+  let note = form({ note: { required: true, maxLength: 500, message: 'Write the note first' }, notify: { type: 'checkbox', value: true } })
   let menu = state(false)
   let dark = state(false)
 
@@ -57,7 +57,7 @@ export default function Orders({ data }: { data: Order[] }) {
   }
   const save = () => {
     toast({ title: `Note added to order ${open}.`, kind: 'success' })
-    note = ''
+    note.reset()
   }
   const theme = () => {
     dark = document.documentElement.dataset.theme !== 'dark'
@@ -150,7 +150,7 @@ export default function Orders({ data }: { data: Order[] }) {
       <Sidebar label="Main" groups={nav()} />
     </Dialog>
 
-    <Dialog title={current ? `Order ${current.id}` : ''} variant="side" open={!!current} on:update:open={(v) => !v && ((open = ''), (note = ''))}>
+    <Dialog title={current ? `Order ${current.id}` : ''} variant="side" open={!!current} on:update:open={(v) => !v && ((open = ''), note.reset())}>
       {if (current)}
         <p class="sub">{current.name}</p>
         <DescriptionList
@@ -175,14 +175,16 @@ export default function Orders({ data }: { data: Order[] }) {
           }
         />
         <h3>Add a note</h3>
-        <TextArea label="Visible to the team, not the customer" placeholder="What happened?" value={note} on:update:value={(v) => (note = v)} />
-        <Toggle label="Notify the courier" bind:checked={notify} />
+        <Form of={note} submit={save} label="Add a note">
+          <Field name="note" label="Visible to the team, not the customer"><textarea rows={3} placeholder="What happened?"></textarea></Field>
+          <Field name="notify" label="Notify the courier" />
+          <Button variant="primary" type="submit" disabled={!note.values.note.trim()}>Save note</Button>
+        </Form>
       {/if}
       <div slot="actions" class="sheet-actions">
         {if (current && current.status !== 'Cancelled' && current.status !== 'Delivered')}<Button variant="danger-tertiary" on:click={() => (asking = open)}>Cancel order</Button>{/if}
         <span class="push"></span>
         <Button on:click={() => (open = '')}>Close</Button>
-        <Button variant="primary" disabled={!note.trim()} on:click={save}>Save note</Button>
       </div>
     </Dialog>
 

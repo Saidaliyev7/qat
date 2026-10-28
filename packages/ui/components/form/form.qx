@@ -1,0 +1,67 @@
+// <Form>, <Field> (qat/ui, 9c B1): a form() and its fields as components. <Form of={f} submit={save}>
+// is the <form> — novalidate, f.submit(save) on submit — and gives `f` to the fields inside it.
+// <Field name="email" label="Email" /> is the label, the control, the help or the error, and the
+// required marker, bound to f.field('email'). Its control is an <input> whose type, required and
+// limits come from the form's schema or contract (f.field sets them), or the one control given as
+// its child (a <textarea>, a <select>). The error shows once the field was left or a submit tried.
+//
+//   let f = form({ email: { type: 'email', required: true, message: 'Enter your email' } })
+//   <Form of={f} submit={save}><Field name="email" label="Email" /><Button type="submit">Save</Button></Form>
+import type { QatNode } from 'qat'
+import { uid } from '../_core/core.ts'
+import { Field as Frame } from '../input/input.qx'
+import '../input/input.css'
+import './form.css'
+
+/** what <Field> reads of a form(): a schema's form or a contract's */
+export interface BoundForm {
+  field(name: string): (el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) => void
+  readonly errors: Record<string, string>
+  readonly submitting: boolean
+  submit(handler?: (values: any) => unknown): (event?: Event) => Promise<void>
+}
+
+const FORM = Symbol('qat/ui form')
+
+/** the <form>: `of` is the form() its fields bind to, `submit` runs with the values once every field is valid */
+export function Form(props: { of: BoundForm; submit?: (values: any) => unknown; label?: string; children?: QatNode }) {
+  provide(FORM, props.of)
+  return (
+    <form class="ui-form" novalidate aria-label={props.label} on:submit={(e) => props.of.submit(props.submit)(e)}>
+      {props.children}
+    </form>
+  )
+}
+
+/** a field of the form around it (or of `of`): label, control, help or error, the required marker */
+export function Field(props: { name: string; label: QatNode; help?: QatNode; of?: BoundForm; placeholder?: string; autocomplete?: string; size?: 'sm' | 'md' | 'lg'; children?: QatNode }) {
+  const f: BoundForm = props.of ?? inject<BoundForm>(FORM)
+  const id = `${uid('field')}` // (a template literal: a string, not a signal)
+  let required = state(false)
+  let box
+  /** the control, bound: f.field sets its type, name, required and limits; the marker follows `required` */
+  const bind = (el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) => {
+    f.field(props.name)(el)
+    required = el.required || !!el.getAttribute?.('required')
+  }
+  // (a control given as the child: bound once it is in the field)
+  mount(() => {
+    const el = props.children && box?.querySelector('input, select, textarea')
+    if (!el) return
+    el.id ||= id
+    bind(el)
+  })
+  const error = () => f.errors[props.name]
+  const described = () => (error() || props.help ? id + '-help' : undefined)
+  return (
+    <Frame id={id} label={props.label} help={props.help} error={error()} required={required} size={props.size}>
+      {if (props.children)}
+        <span ref={box} class="ui-control ui-field-given">{props.children}</span>
+      {else}
+        <span class="ui-control">
+          <input ref={(el) => bind(el)} id={id} class="ui-input" placeholder={props.placeholder} autocomplete={props.autocomplete as AutoFill | undefined} aria-describedby={described()} />
+        </span>
+      {/if}
+    </Frame>
+  )
+}

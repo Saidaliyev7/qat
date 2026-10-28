@@ -36,6 +36,7 @@ export default router({
       '/ui/toggle': layout('./layouts/ui.qx', { '/': page('./ui-examples/toggle.qx', { mode: 'static' }) }, { load: () => component('toggle') }),
       '/ui/input': layout('./layouts/ui.qx', { '/': page('./ui-examples/input.qx', { mode: 'static' }) }, { load: () => component('input') }),
       '/ui/checkbox': layout('./layouts/ui.qx', { '/': page('./ui-examples/checkbox.qx', { mode: 'static' }) }, { load: () => component('checkbox') }),
+      '/ui/form': layout('./layouts/ui.qx', { '/': page('./ui-examples/form.qx', { mode: 'static' }) }, { load: () => component('form') }),
       '/ui/select': layout('./layouts/ui.qx', { '/': page('./ui-examples/select.qx', { mode: 'static' }) }, { load: () => component('select') }),
       '/ui/listbox': layout('./layouts/ui.qx', { '/': page('./ui-examples/listbox.qx', { mode: 'static' }) }, { load: () => component('listbox') }),
       '/ui/menu': layout('./layouts/ui.qx', { '/': page('./ui-examples/menu.qx', { mode: 'static' }) }, { load: () => component('menu') }),

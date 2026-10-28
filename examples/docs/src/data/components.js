@@ -14,6 +14,7 @@ export const COMPONENTS = [
   { slug: 'toggle', name: 'Toggle', tag: 'Toggle' },
   { slug: 'input', name: 'Text fields', tag: 'Field TextField TextArea NumberField PasswordField SearchField' },
   { slug: 'checkbox', name: 'Checkbox and radio', tag: 'Checkbox RadioGroup' },
+  { slug: 'form', name: 'Form and field', tag: 'Form Field' },
   { slug: 'select', name: 'Select and combobox', tag: 'Select Combobox' },
   { slug: 'listbox', name: 'Listbox', tag: 'Listbox' },
   { slug: 'menu', name: 'Menu', tag: 'Menu ContextMenu' },

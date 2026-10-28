@@ -2,7 +2,7 @@
   "name": "docs-site",
   "private": true,
   "type": "module",
-  "description": "The docs site, built with Qat: docs/*.md rendered at build time (a local plugin), nested layouts, client-side search, theme and AZ/EN UI through @qat/store, the .qx and migrate playgrounds in Web Workers, prerendered by qat compress --static (resumed, never hydrated) and measured with Lighthouse — all on this machine (D116).",
+  "description": "The docs site, built with Qat: docs/*.md rendered at build time (a local plugin), nested layouts, client-side search, theme and AZ/EN UI through @qat/store, the .qx and migrate playgrounds in Web Workers, prerendered by qat compress --static (resumed, never hydrated) and measured with Lighthouse \u2014 all on this machine (D116).",
   "scripts": {
     "dev": "qat dev",
     "build": "qat compress --static",
@@ -24,7 +24,8 @@
     "@qat/router": "workspace:*",
     "@qat/store": "workspace:*",
     "@qat/ui": "workspace:*",
-    "qat": "workspace:*"
+    "qat": "workspace:*",
+    "@qat/form": "workspace:*"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.0",

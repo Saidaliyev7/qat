@@ -1,0 +1,40 @@
+/* <Form>, <Field> (qat/ui, 9c B1): the fields one under the other, 16 px apart; a checkbox field is
+   its box, then its label, on one row. */
+.ui-form {
+  display: grid;
+  gap: 16px;
+}
+.ui-form > .ui-button {
+  justify-self: start;
+}
+.ui-field:has(> .ui-control input[type='checkbox']) {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 8px;
+}
+.ui-field:has(> .ui-control input[type='checkbox']) > .ui-control {
+  grid-row: 1;
+  grid-column: 1;
+  border: 0;
+  background: none;
+  padding: 0;
+  min-height: 0;
+}
+.ui-field:has(> .ui-control input[type='checkbox']) > .ui-field-label {
+  grid-row: 1;
+  grid-column: 2;
+  margin: 0;
+}
+.ui-field-given > textarea,
+.ui-field-given > select {
+  flex: 1;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  padding: 8px 0;
+  outline: none;
+  min-width: 0;
+  /* qat-ignore QX-UI-FOCUS-REMOVED — the control around it rings on :focus-within */
+}

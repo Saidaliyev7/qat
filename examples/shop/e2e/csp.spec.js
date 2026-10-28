@@ -49,7 +49,7 @@ test('csp.json: the shop works under its strict policy, with no violation', asyn
   await page.locator('.cart-link').click()
   await page.getByText('Checkout').click()
   await page.getByText('Place order').click()
-  await expect(page.locator('.error[data-for=email]')).toHaveText('Enter your email')
+  await expect(page.locator('.ui-field:has(input[name=email]) .ui-field-error')).toHaveText('Enter your email')
   await page.locator('input[name=email]').fill('ann@example.com')
   await page.locator('input[name=name]').fill('Ann')
   await page.locator('input[name=zip]').fill('12345')

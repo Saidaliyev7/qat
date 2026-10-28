@@ -165,6 +165,10 @@ describe('QX-A11Y-* in general', () => {
     expect(codes(qx('<p><input id={id} /></p>'))).toEqual([])
     expect(codes(qx('<p><input id="x" /></p>'))).toEqual(['QX-A11Y-LABEL'])
   })
+  it('a control given to a component with a label is that component’s to label (<Field label><textarea /></Field>, 9c B1)', () => {
+    expect(codes(qx('<Field name="note" label="Note"><textarea /></Field>'))).toEqual([])
+    expect(codes(qx('<Panel title="Note"><textarea /></Panel>'))).toEqual(['QX-A11Y-LABEL'])
+  })
   it('an element with a spread (in .tsx) is not checked: its attributes are unknown', () => {
     expect(codes(tsx('<button {...props} />'), 'case.tsx')).toEqual([])
   })

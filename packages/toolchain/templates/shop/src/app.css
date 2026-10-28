@@ -133,11 +133,6 @@ main {
 .total {
   font-weight: 500;
 }
-.checkout {
-  display: grid;
-  gap: 16px;
+.ui-form {
   max-width: 400px;
-}
-.checkout .ui-button {
-  justify-self: start;
 }

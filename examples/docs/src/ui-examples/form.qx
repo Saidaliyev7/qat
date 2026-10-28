@@ -1,0 +1,21 @@
+import { form } from '@qat/form'
+import Button from '../ui/button/button.qx'
+import { Field, Form } from '../ui/form/form.qx'
+
+export default function Example() {
+  let f = form({
+    email: { type: 'email', required: true, message: { valueMissing: 'Enter your email', typeMismatch: 'That is not an email address' } },
+    note: { maxLength: 200 },
+    receipt: { type: 'checkbox', value: true },
+  })
+  let sent = state('')
+  return (
+    <Form of={f} submit={(v) => (sent = v.email)} label="Delivery">
+      <Field name="email" label="Email" help="For the receipt only." autocomplete="email" />
+      <Field name="note" label="Note to the courier"><textarea rows={3}></textarea></Field>
+      <Field name="receipt" label="Send a receipt" />
+      <Button type="submit" variant="primary">Save</Button>
+    </Form>
+    {if (sent)}<p role="status" i18n-ignore>Saved for {sent}</p>{/if}
+  )
+}
