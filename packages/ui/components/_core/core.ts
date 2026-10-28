@@ -11,6 +11,16 @@ export const uid = (prefix: string) => `${prefix}-${++n}`
 export const pageLang = (l?: string) => l || (globalThis.document ? document.documentElement.lang || navigator.language : 'en')
 
 /**
+ * qat/ui's own words in the page's language (9c B1): the registry's (`@qat/ui/intl-<lang>`), else
+ * the English written at the call, with its `{name}` holes filled from `vars`.
+ * @example say('close', 'Close') // 'Bağla' on an az page (the toolchain imports @qat/ui/intl-az)
+ */
+export function say(key: string, en: string, vars?: Record<string, string | number | undefined>): string {
+  const w: string = (globalThis as any).__qat_intl?.[pageLang().split('-')[0]]?.words?.[key] ?? en
+  return vars ? w.replace(/\{(\w+)\}/g, (_, k) => String(vars[k])) : w
+}
+
+/**
  * Show `el` in the top layer (the Popover API: never clipped by an `overflow` ancestor) next to
  * `anchor` — `gap` px below it (above when there is no room below), centred above it (`side:
  * 'above'`, a tooltip; below when there is no room), to its right for a submenu (`side: 'right'`,

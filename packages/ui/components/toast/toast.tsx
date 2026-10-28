@@ -2,6 +2,7 @@
 import { For, If, mount, shallow, unmount, watch } from 'qat'
 import '../_core/core.css'
 import './toast.css'
+import { say } from '../_core/core.ts'
 
 export interface ToastOptions {
   title: string
@@ -79,7 +80,7 @@ function One(props: { t: Item }) {
       <If when={props.t.action}>
         <button type="button" class="ui-toast-action" on:click={() => (props.t.action?.run(), go())}>{props.t.action?.label}</button>
       </If>
-      <button type="button" class="ui-toast-dismiss" aria-label="Dismiss" on:click={go}>
+      <button type="button" class="ui-toast-dismiss" aria-label={say('dismiss', 'Dismiss')} on:click={go}>
         <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"></path></svg>
       </button>
       <If when={props.t.kind !== 'pending'}><span class="ui-toast-progress" aria-hidden="true"></span></If>
@@ -90,7 +91,7 @@ function One(props: { t: Item }) {
 /** where the toasts show: the last three, the newest at the bottom */
 export function Toaster(props: { label?: string }) {
   return (
-    <section class="ui-toaster" aria-label={props.label ?? 'Notifications'}>
+    <section class="ui-toaster" aria-label={props.label ?? say('notifications', 'Notifications')}>
       <div class="ui-toast-list" aria-live="polite">
         <For each={items().slice(-3)} key={(t) => t.id}>
           {(t) => <One t={t()} />}

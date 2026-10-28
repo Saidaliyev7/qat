@@ -11,6 +11,7 @@
 import type { QatNode } from 'qat'
 import '../_core/core.css'
 import './list.css'
+import { say } from '../_core/core.ts'
 
 export interface ListItem {
   id: string
@@ -44,21 +45,21 @@ export function List(props: { label: string; items: ListItem[]; reorderable?: bo
     emit('update:items', order)
     emit('reorder', from, to)
   }
-  const tell = (it: ListItem, i: number, what: string) => (said = `${name(it)}, ${what} ${i + 1} of ${order.length}`)
+  const tell = (it: ListItem, i: number, what: string) => (said = say('position', '{name}, {what} {n} of {count}', { name: name(it), what, n: i + 1, count: order.length }))
   const key = (e: KeyboardEvent, i: number) => {
     const it = order[i]
     if (e.key === ' ' || e.key === 'Enter') {
       e.preventDefault()
-      if (held < 0) return (held = i), (start = i), tell(it, i, 'picked up, position')
+      if (held < 0) return (held = i), (start = i), tell(it, i, say('pickedUp', 'picked up, position'))
       held = -1
-      return tell(it, i, 'dropped, position')
+      return tell(it, i, say('dropped', 'dropped, position'))
     }
     if (held < 0) return
     if (e.key === 'Escape') {
       e.stopPropagation()
       commit(i, start)
       held = -1
-      return tell(it, start, 'put back, position')
+      return tell(it, start, say('putBack', 'put back, position'))
     }
     const to = e.key === 'ArrowUp' ? i - 1 : e.key === 'ArrowDown' ? i + 1 : -1
     if (to < 0 || to >= order.length) return
@@ -67,7 +68,7 @@ export function List(props: { label: string; items: ListItem[]; reorderable?: bo
     // (a moved node can lose the focus: give it back, then hold it again — its blur let go)
     list.querySelectorAll('.ui-grip')[to]?.focus()
     held = to
-    tell(it, to, 'moved to position')
+    tell(it, to, say('moved', 'moved to position'))
   }
   const dragged = (d: { phase: string; event: PointerEvent }, i: number) => {
     if (d.phase === 'start') return (drag = i)

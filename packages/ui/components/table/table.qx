@@ -10,6 +10,7 @@
 import type { QatNode } from 'qat'
 import '../_core/core.css'
 import './table.css'
+import { say } from '../_core/core.ts'
 
 export interface Column<T> {
   key: string
@@ -72,7 +73,7 @@ export default function Table<T extends Record<string, any>>(props: {
           <tr>
             {if (props.selectable)}
               <th scope="col" class="ui-col-check">
-                <input ref={head} type="checkbox" class="ui-table-check" aria-label="Select all rows" checked={all} on:change={(e, el, v) => pick(v ? shown.map(props.rowKey) : [])} />
+                <input ref={head} type="checkbox" class="ui-table-check" aria-label={say('selectAll', 'Select all rows')} checked={all} on:change={(e, el, v) => pick(v ? shown.map(props.rowKey) : [])} />
               </th>
             {/if}
             {for (const c of props.columns)}
@@ -87,7 +88,7 @@ export default function Table<T extends Record<string, any>>(props: {
                 {/if}
               </th>
             {/for}
-            {if (props.actions)}<th scope="col" class="ui-col-actions"><span class="ui-sr-only">{props.actionsLabel ?? 'Actions'}</span></th>{/if}
+            {if (props.actions)}<th scope="col" class="ui-col-actions"><span class="ui-sr-only">{props.actionsLabel ?? say('actions', 'Actions')}</span></th>{/if}
           </tr>
         </thead>
         <tbody>
@@ -100,7 +101,7 @@ export default function Table<T extends Record<string, any>>(props: {
           {else if (props.error)}
             <tr><td colspan={span()} class="ui-table-state">{props.error}</td></tr>
           {else if (!shown.length)}
-            <tr><td colspan={span()} class="ui-table-state">{props.empty ?? 'Nothing here yet'}</td></tr>
+            <tr><td colspan={span()} class="ui-table-state">{props.empty ?? say('nothingYet', 'Nothing here yet')}</td></tr>
           {else}
             {for (const row of shown)}
               {/* qat-ignore QX-A11Y-CLICK — a row click is the mouse's shortcut; the keys use the row's checkbox */}
@@ -123,7 +124,7 @@ export default function Table<T extends Record<string, any>>(props: {
           {/if}
         </tbody>
       </table>
-      {if (props.selectable && picked.length)}<p class="ui-table-foot" role="status">{picked.length} selected</p>{/if}
+      {if (props.selectable && picked.length)}<p class="ui-table-foot" role="status">{say('selected', '{n} selected', { n: picked.length })}</p>{/if}
     </div>
   )
 }

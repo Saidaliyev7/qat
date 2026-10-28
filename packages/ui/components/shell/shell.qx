@@ -11,6 +11,7 @@ import type { QatHref, QatNode } from 'qat'
 import Tooltip from '../tooltip/tooltip.qx'
 import '../_core/core.css'
 import './shell.css'
+import { say } from '../_core/core.ts'
 
 export interface NavItem {
   label: string
@@ -26,7 +27,7 @@ export function TopBar(props: { brand: QatNode; brandHref?: QatHref; nav?: NavIt
     <header class="ui-topbar">
       <a class="ui-topbar-brand" href={props.brandHref ?? '/'}>{props.brand}</a>
       {if (props.nav)}
-        <nav class="ui-topbar-nav" aria-label={props.label ?? 'Main'}>
+        <nav class="ui-topbar-nav" aria-label={props.label ?? say('main', 'Main')}>
           {for (const it of props.nav)}<a href={it.href} aria-current={it.current ? 'page' : undefined}>{it.label}</a>{/for}
         </nav>
       {/if}
@@ -71,7 +72,7 @@ export function Sidebar(props: { label: string; groups: { label?: string; items:
       <div class="ui-side-foot">
         {if (props.footer && !narrow)}{props.footer}{/if}
         {if (props.collapsible)}
-          <button type="button" class="ui-side-toggle" aria-label={narrow ? 'Expand navigation' : 'Collapse navigation'} aria-expanded={narrow ? 'false' : 'true'} on:click={() => ((narrow = !narrow), emit('update:collapsed', narrow))}>
+          <button type="button" class="ui-side-toggle" aria-label={narrow ? say('expandNav', 'Expand navigation') : say('collapseNav', 'Collapse navigation')} aria-expanded={narrow ? 'false' : 'true'} on:click={() => ((narrow = !narrow), emit('update:collapsed', narrow))}>
             <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l-5 5 5 5"></path></svg>
           </button>
         {/if}

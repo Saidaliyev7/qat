@@ -1,6 +1,6 @@
 // The input family (qat/ui, 9b B2), the .tsx twin of input.qx: the same components, the same output.
 import { If, emits, state, watch, type Events, type QatNode } from 'qat'
-import { uid } from '../_core/core.ts'
+import { uid, say } from '../_core/core.ts'
 import '../_core/core.css'
 import './input.css'
 
@@ -83,7 +83,7 @@ export function TextField(props: FieldProps & { value?: string; type?: 'text' | 
         <If when={props.suffix}><span class="ui-affix ui-suffix">{props.suffix}</span></If>
         <If when={props.maxLength}><span class="ui-affix ui-counter">{text().length} / {props.maxLength}</span></If>
         <If when={props.clearable && text() && !props.disabled && !props.readonly}>
-          <button type="button" class="ui-clear" aria-label="Clear" on:click={() => (set(''), input.focus())}>
+          <button type="button" class="ui-clear" aria-label={say('clear', 'Clear')} on:click={() => (set(''), input.focus())}>
             <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l8 8M14 6l-8 8"></path></svg>
           </button>
         </If>
@@ -163,10 +163,10 @@ export function NumberField(props: FieldProps & { value?: number | null; unit?: 
         />
         <If when={props.unit}><span class="ui-affix ui-suffix">{props.unit}</span></If>
         <span class="ui-stepper">
-          <button type="button" tabindex="-1" aria-label="Increase" disabled={props.disabled || props.readonly} on:click={() => by(true)}>
+          <button type="button" tabindex="-1" aria-label={say('increase', 'Increase')} disabled={props.disabled || props.readonly} on:click={() => by(true)}>
             <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12l4-4 4 4"></path></svg>
           </button>
-          <button type="button" tabindex="-1" aria-label="Decrease" disabled={props.disabled || props.readonly} on:click={() => by(false)}>
+          <button type="button" tabindex="-1" aria-label={say('decrease', 'Decrease')} disabled={props.disabled || props.readonly} on:click={() => by(false)}>
             <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8l4 4 4-4"></path></svg>
           </button>
         </span>
@@ -197,7 +197,7 @@ export function PasswordField(props: FieldProps & { value?: string; strength?: 0
           aria-describedby={described(props, id)}
           on:input={(e, el, v) => emit('update:value', v as string)}
         />
-        <button type="button" class="ui-clear" aria-label="Show password" aria-pressed={shown() ? 'true' : 'false'} disabled={props.disabled} on:click={() => shown.set(!shown())}>
+        <button type="button" class="ui-clear" aria-label={say('showPassword', 'Show password')} aria-pressed={shown() ? 'true' : 'false'} disabled={props.disabled} on:click={() => shown.set(!shown())}>
           <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10s3-5.5 8-5.5S18 10 18 10s-3 5.5-8 5.5S2 10 2 10z"></path><circle cx="10" cy="10" r="2.5"></circle></svg>
         </button>
       </span>

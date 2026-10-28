@@ -1,6 +1,6 @@
 // <ChipsInput> (qat/ui, 9b B2), the .tsx twin of chips.qx: the same component, the same output.
 import { For, emits, shallow, state, watch, withModifiers, type Events, type QatNode } from 'qat'
-import { uid } from '../_core/core.ts'
+import { uid, say } from '../_core/core.ts'
 import { Field } from '../input/input.tsx'
 import '../_core/core.css'
 import '../input/input.css'
@@ -27,7 +27,7 @@ export default function ChipsInput(props: { label: QatNode; values?: string[]; p
     for (const v of typed.split(/[,\n]/).map((x) => x.trim()).filter(Boolean)) {
       const ok = props.validate ? props.validate(v) : true
       if (ok !== true) why.set(ok)
-      else if (props.max && out.length >= props.max) why.set(`At most ${props.max}`)
+      else if (props.max && out.length >= props.max) why.set(say('atMost', 'At most {n}', { n: props.max }))
       else if (!out.includes(v)) out.push(v)
     }
     text.set(why() ? typed : '')
@@ -51,7 +51,7 @@ export default function ChipsInput(props: { label: QatNode; values?: string[]; p
           {(c) => (
             <span class="ui-chips-item">
               {c()}
-              <button type="button" class="ui-chips-remove" aria-label={props.removeLabel?.(c()) ?? `Remove ${c()}`} disabled={props.disabled} on:click={withModifiers(() => remove(c()), ['stop'])}>
+              <button type="button" class="ui-chips-remove" aria-label={props.removeLabel?.(c()) ?? say('removeItem', 'Remove {name}', { name: c() })} disabled={props.disabled} on:click={withModifiers(() => remove(c()), ['stop'])}>
                 <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l8 8M14 6l-8 8"></path></svg>
               </button>
             </span>

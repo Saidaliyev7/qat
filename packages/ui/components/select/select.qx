@@ -11,7 +11,7 @@
 //   <Combobox label="Courier" options={couriers} creatable bind:value={courier} on:create={add} />
 //   <Combobox label="Tags" multiple options={tags} bind:values={picked} />
 import type { QatNode } from 'qat'
-import { step, typeahead, uid } from '../_core/core.ts'
+import { step, typeahead, uid, say } from '../_core/core.ts'
 import { Field } from '../input/input.qx'
 import Listbox, { type SelectOption } from '../listbox/listbox.qx'
 
@@ -149,7 +149,7 @@ export function Combobox(props: FieldProps & { options: SelectOption[]; value?: 
           {for (const v of many.slice(0, props.maxChips ?? 2))}
             <span key={v} class="ui-chip">
               {labelOf(v)}
-              <button type="button" class="ui-chip-remove" aria-label={`Remove ${labelOf(v)}`} disabled={props.disabled} on:click|stop={() => remove(v)}>
+              <button type="button" class="ui-chip-remove" aria-label={say('removeItem', 'Remove {name}', { name: labelOf(v) })} disabled={props.disabled} on:click|stop={() => remove(v)}>
                 <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l8 8M14 6l-8 8"></path></svg>
               </button>
             </span>

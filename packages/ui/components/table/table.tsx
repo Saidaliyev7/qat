@@ -2,6 +2,7 @@
 import { For, If, derived, effect, emits, shallow, watch, type Events, type QatNode } from 'qat'
 import '../_core/core.css'
 import './table.css'
+import { say } from '../_core/core.ts'
 
 export interface Column<T> {
   key: string
@@ -64,7 +65,7 @@ export default function Table<T extends Record<string, any>>(
           <tr>
             <If when={props.selectable}>
               <th scope="col" class="ui-col-check">
-                <input ref={head} type="checkbox" class="ui-table-check" aria-label="Select all rows" checked={all()} on:change={(e, el, v) => pick(v ? shown().map(props.rowKey) : [])} />
+                <input ref={head} type="checkbox" class="ui-table-check" aria-label={say('selectAll', 'Select all rows')} checked={all()} on:change={(e, el, v) => pick(v ? shown().map(props.rowKey) : [])} />
               </th>
             </If>
             <For each={props.columns}>
@@ -79,7 +80,7 @@ export default function Table<T extends Record<string, any>>(
                 </th>
               )}
             </For>
-            <If when={props.actions}><th scope="col" class="ui-col-actions"><span class="ui-sr-only">{props.actionsLabel ?? 'Actions'}</span></th></If>
+            <If when={props.actions}><th scope="col" class="ui-col-actions"><span class="ui-sr-only">{props.actionsLabel ?? say('actions', 'Actions')}</span></th></If>
           </tr>
         </thead>
         <tbody>
@@ -115,7 +116,7 @@ export default function Table<T extends Record<string, any>>(
                       </For>
                     }
                   >
-                    <tr><td colspan={span()} class="ui-table-state">{props.empty ?? 'Nothing here yet'}</td></tr>
+                    <tr><td colspan={span()} class="ui-table-state">{props.empty ?? say('nothingYet', 'Nothing here yet')}</td></tr>
                   </If>
                 }
               >
@@ -133,7 +134,7 @@ export default function Table<T extends Record<string, any>>(
           </If>
         </tbody>
       </table>
-      <If when={props.selectable && picked().length}><p class="ui-table-foot" role="status">{picked().length} selected</p></If>
+      <If when={props.selectable && picked().length}><p class="ui-table-foot" role="status">{say('selected', '{n} selected', { n: picked().length })}</p></If>
     </div>
   )
 }

@@ -4232,3 +4232,25 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   test nothing more. The gate also fails if an exempt file stops having a port, so the list stays
   true. Runs: federation 15 passed + 1 skipped (devtools runs in its own config), dev 6, devtools 1,
   workerd 10.
+
+- **D251 (2026-10-28) — 9c B1, first two debts (pulled ahead of A2; owner accepted the order):
+  qat/ui's own words, and QX-SEO-CLIENT-ONLY on controlled props.**
+  - **Words.** Every user-facing string of a qat/ui component (80: labels, aria-labels, defaults,
+    status text) goes through `say('key', 'English', vars?)` in `_core` — the registry's word for the
+    page's language (`__qat_intl.<lang>.words`), else the English written at the call, `{name}` holes
+    filled. English stays in the components: zero bytes for an English app (owner: accepted). The
+    lint sees no bare text in library code, because the text is an expression with its catalog key.
+    `@qat/ui/intl-en` is the catalog only, generated from the components' say() calls by
+    `scripts/words.mjs`. The toolchain never imports it (owner: accepted as catalog-only).
+    `@qat/ui/intl-az` gains `words`, every key, the same holes; it replaces a word, never adds one.
+    Test (`words.test.ts`): en.js is up to date, every .tsx twin says the keys its .qx says, az has
+    every key with the same holes, say() on an az / other page. On the docs site, library bare text
+    30 → 0. The site's own 103 remain: the rest of the 134 → 0 gate, later in B1. Sizes: every
+    component within its limit (Table own 1,706 B, WeekView 1,678 B); frozen packages unchanged.
+  - **QX-SEO-CLIENT-ONLY.** A `watch(src, (v) => (x = …))` whose write is the state's initial value
+    with `src` as `v` (`let x = state(!!props.open)`, `x = !!v`) mirrors a prop: the server renders that
+    value, so it is not reported. Text comparison, whitespace ignored; anything else is still
+    reported. Corpus: four mirrored forms not reported, three near-misses reported. Tabs' width
+    measure (`fit`, filled in mount) carries a `qat-ignore` with its reason (the server renders every
+    tab, which is what a crawler should see). Library diagnostics on the docs site: 0.
+  - **Template second locale: `az`** (owner): qat/ui has its words there.

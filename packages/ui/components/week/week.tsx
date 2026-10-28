@@ -1,6 +1,6 @@
 // <WeekView> (qat/ui, 9b B2 wave 3), the .tsx twin of week.qx: the same component, the same output.
 import { For, If, derived, emits, shallow, withModifiers, type Events } from 'qat'
-import { pageLang } from '../_core/core.ts'
+import { pageLang, say } from '../_core/core.ts'
 import { add, format, iso } from '../date/days.ts'
 import '../_core/core.css'
 import './week.css'
@@ -51,10 +51,10 @@ export default function WeekView(props: { label: string; start: string; days?: n
         <For each={dates()}>{(d) => <span class="ui-week-day" class:ui-today={d === now().slice(0, 10)}>{format(d, locale, 'ws')} {+d.slice(8)}</span>}</For>
       </div>
       <div class="ui-week-allday" style:grid-template-columns={`48px repeat(${dates().length}, minmax(0, 1fr))`}>
-        <span class="ui-week-hour">All day</span>
+        <span class="ui-week-hour">{say('allDay', 'All day')}</span>
         <For each={dates()}>
           {(d) => (
-            <ul class="ui-week-list" aria-label={`${format(d, locale, 'f')}, all day`}>
+            <ul class="ui-week-list" aria-label={say('allDayOn', '{date}, all day', { date: format(d, locale, 'f') })}>
               <For each={props.events.filter((x) => x.allDay && x.start.slice(0, 10) === d)}>
                 {(e) => <li><button type="button" class={`ui-week-event ui-tone-${e.tone ?? 'accent'}`} on:click={() => emit('open', e.id)}>{e.title}</button></li>}
               </For>
@@ -70,7 +70,7 @@ export default function WeekView(props: { label: string; start: string; days?: n
           <For each={dates()}>
             {(d) => (
               <div class="ui-week-col" on:drag={withModifiers((dd: { phase: string; dy: number; event: PointerEvent }, el: HTMLDivElement) => drawn(dd, d, el), ['threshold:4'])}>
-                <button type="button" class="ui-week-new" on:click={() => emit('create', { start: at(d, from() + 60), end: at(d, from() + 120) })}>New event on {format(d, locale, 'f')}</button>
+                <button type="button" class="ui-week-new" on:click={() => emit('create', { start: at(d, from() + 60), end: at(d, from() + 120) })}>{say('newEventOn', 'New event on {date}', { date: format(d, locale, 'f') })}</button>
                 <ul class="ui-week-list" aria-label={format(d, locale, 'f')}>
                   <For each={props.events.filter((x) => !x.allDay && x.start.slice(0, 10) === d)}>
                     {(e) => (
@@ -91,7 +91,7 @@ export default function WeekView(props: { label: string; start: string; days?: n
                   </For>
                 </ul>
                 <If when={draft()?.d === d}>
-                  <span class="ui-week-draft" aria-hidden="true" style:top={y(Math.min(draft()!.a, draft()!.b)) + 'px'} style:height={Math.max(12, Math.abs(y(draft()!.b) - y(draft()!.a))) + 'px'}>New event</span>
+                  <span class="ui-week-draft" aria-hidden="true" style:top={y(Math.min(draft()!.a, draft()!.b)) + 'px'} style:height={Math.max(12, Math.abs(y(draft()!.b) - y(draft()!.a))) + 'px'}>{say('newEvent', 'New event')}</span>
                 </If>
               </div>
             )}

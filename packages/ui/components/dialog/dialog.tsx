@@ -1,6 +1,6 @@
 // <Dialog>, <Confirm> (qat/ui, 9b B2), the .tsx twin of dialog.qx: the same components, the same output.
 import { If, emits, mount, state, unmount, watch, withModifiers, type Events, type QatNode } from 'qat'
-import { keepFocus, trapTab, uid } from '../_core/core.ts'
+import { keepFocus, trapTab, uid, say } from '../_core/core.ts'
 import '../_core/core.css'
 import '../button/button.css'
 import './dialog.css'
@@ -27,7 +27,7 @@ function Panel(props: { title: QatNode; size?: 'sm' | 'md' | 'lg'; variant?: 'di
         <header class="ui-dialog-head">
           <h2 id={title} class="ui-dialog-title">{props.title}</h2>
           <If when={props.dismissible !== false && !props.alert}>
-            <button type="button" class="ui-dialog-close" aria-label={props.closeLabel ?? 'Close'} on:click={() => props.close()}>
+            <button type="button" class="ui-dialog-close" aria-label={props.closeLabel ?? say('close', 'Close')} on:click={() => props.close()}>
               <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"></path></svg>
             </button>
           </If>
@@ -77,7 +77,7 @@ export function Confirm(props: { open?: boolean; title: QatNode; confirm: string
         close={() => answer(false)}
         actions={
           <span class="ui-dialog-buttons">
-            <button type="button" class="ui-button ui-button-secondary ui-size-md" autofocus on:click={() => answer(false)}>{props.cancel ?? 'Cancel'}</button>
+            <button type="button" class="ui-button ui-button-secondary ui-size-md" autofocus on:click={() => answer(false)}>{props.cancel ?? say('cancel', 'Cancel')}</button>
             <button type="button" class={`ui-button ui-size-md ${props.danger ? 'ui-button-danger' : 'ui-button-primary'}`} on:click={() => answer(true)}>{props.confirm}</button>
           </span>
         }

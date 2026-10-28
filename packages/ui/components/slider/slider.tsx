@@ -1,6 +1,6 @@
 // <Slider>, <RangeSlider>, <Rating> (qat/ui, 9b B2 wave 3), the .tsx twin of slider.qx: the same components, the same output.
 import { For, If, emits, shallow, state, watch, type Events } from 'qat'
-import { uid } from '../_core/core.ts'
+import { uid, say } from '../_core/core.ts'
 import '../_core/core.css'
 import './slider.css'
 
@@ -121,7 +121,7 @@ export function Rating(props: { label: string; value?: number; max?: number; hal
         aria-valuemin={step()}
         aria-valuemax={max}
         aria-valuenow={v() || undefined}
-        aria-valuetext={`${v()} of ${max}`}
+        aria-valuetext={say('outOf', '{n} of {count}', { n: v(), count: max })}
         aria-disabled={props.disabled ? 'true' : undefined}
         on:keydown={(e) => !props.disabled && key(e)}
       >
@@ -137,7 +137,7 @@ export function Rating(props: { label: string; value?: number; max?: number; hal
           )}
         </For>
       </span>
-      <span class="ui-rating-text" aria-hidden="true">{v() ? `${v()} of ${max}` : ''}</span>
+      <span class="ui-rating-text" aria-hidden="true">{v() ? say('outOf', '{n} of {count}', { n: v(), count: max }) : ''}</span>
     </span>
   )
 }

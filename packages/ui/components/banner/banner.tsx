@@ -2,6 +2,7 @@
 import { If, emits, state, type Events, type QatNode } from 'qat'
 import '../button/button.css'
 import './banner.css'
+import { say } from '../_core/core.ts'
 
 export function Banner(props: { tone?: 'info' | 'success' | 'warning' | 'danger'; action?: QatNode; dismissible?: boolean; dismissLabel?: string; children?: QatNode } & Events<{ dismiss: undefined }>) {
   const emit = emits<{ dismiss: undefined }>()
@@ -31,7 +32,7 @@ export function Banner(props: { tone?: 'info' | 'success' | 'warning' | 'danger'
         <span class="ui-banner-text">{props.children}</span>
         <If when={props.action}><span class="ui-banner-action">{props.action}</span></If>
         <If when={props.dismissible}>
-          <button type="button" class="ui-banner-dismiss" aria-label={props.dismissLabel ?? 'Dismiss'} on:click={() => (shown.set(false), emit('dismiss', undefined))}>
+          <button type="button" class="ui-banner-dismiss" aria-label={props.dismissLabel ?? say('dismiss', 'Dismiss')} on:click={() => (shown.set(false), emit('dismiss', undefined))}>
             <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"></path></svg>
           </button>
         </If>

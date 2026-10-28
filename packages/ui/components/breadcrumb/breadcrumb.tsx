@@ -2,6 +2,7 @@
 import { For, If, derived, type QatHref } from 'qat'
 import { Menu } from '../menu/menu.tsx'
 import './breadcrumb.css'
+import { say } from '../_core/core.ts'
 
 export interface Crumb {
   label: string
@@ -15,7 +16,7 @@ export default function Breadcrumb(props: { items: Crumb[]; max?: number; label?
   const hidden = derived(() => (props.items.length > (props.max ?? 4) ? props.items.slice(1, -2) : []))
   const shown = derived(() => (hidden().length ? [props.items[0], ...props.items.slice(-2)] : props.items))
   return (
-    <nav class="ui-breadcrumb" aria-label={props.label ?? 'Breadcrumb'}>
+    <nav class="ui-breadcrumb" aria-label={props.label ?? say('breadcrumb', 'Breadcrumb')}>
       <ol class="ui-crumbs">
         <For each={shown()}>
           {(c, i) => (
@@ -29,7 +30,7 @@ export default function Breadcrumb(props: { items: Crumb[]; max?: number; label?
               <If when={i() === 0 && hidden().length}>
                 <li class="ui-crumb">
                   {chevron()}
-                  <Menu label="…" plain size="sm" ariaLabel={props.moreLabel ?? 'Show hidden levels'} items={hidden().map((h) => ({ label: h.label, onSelect: () => h.href && location.assign(h.href) }))} />
+                  <Menu label="…" plain size="sm" ariaLabel={props.moreLabel ?? say('hiddenLevels', 'Show hidden levels')} items={hidden().map((h) => ({ label: h.label, onSelect: () => h.href && location.assign(h.href) }))} />
                 </li>
               </If>
             </>

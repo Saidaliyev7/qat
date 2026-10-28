@@ -1,6 +1,6 @@
 // <Tabs> (qat/ui, 9b B2), the .tsx twin of tabs.qx: the same component, the same output.
 import { For, If, emits, mount, state, watch, type Events, type QatNode } from 'qat'
-import { step, uid } from '../_core/core.ts'
+import { step, uid, say } from '../_core/core.ts'
 import { Menu } from '../menu/menu.tsx'
 import '../_core/core.css'
 import './tabs.css'
@@ -72,7 +72,7 @@ export default function Tabs(props: { items: TabItem[]; value?: string; label: s
         <If when={fit() < props.items.length}>
           <span class="ui-tab-more">
             <Menu
-              ariaLabel="More tabs"
+              ariaLabel={say('moreTabs', 'More tabs')}
               plain
               size="md"
               label={<svg viewBox="0 0 20 20" aria-hidden="true" fill="currentColor"><circle cx="5" cy="10" r="1.25"></circle><circle cx="10" cy="10" r="1.25"></circle><circle cx="15" cy="10" r="1.25"></circle></svg>}

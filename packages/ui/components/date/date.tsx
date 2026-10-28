@@ -1,7 +1,7 @@
 // <Calendar>, <DatePicker>, <DateRangePicker>, <TimePicker>, <RelativeTime> (qat/ui, 9b B2 wave 2), the .tsx twin of
 // date.qx: the same components, the same output.
 import { For, If, derived, emits, mount, state, watch, withModifiers, type Events, type QatNode } from 'qat'
-import { float, pageLang, trapTab, uid } from '../_core/core.ts'
+import { float, pageLang, trapTab, uid, say } from '../_core/core.ts'
 import { OPTS, add, day, extra, format, iso, pad } from './days.ts'
 import { Field } from '../input/input.tsx'
 import { Select } from '../select/select.tsx'
@@ -101,16 +101,16 @@ export function Calendar(props: { value?: string; start?: string; end?: string; 
   return (
     <div class="ui-calendar">
       <div class="ui-cal-head">
-        <button type="button" class="ui-cal-nav" aria-label="Previous month" on:click={() => at.set(add(at(), 0, -1))}>
+        <button type="button" class="ui-cal-nav" aria-label={say('prevMonth', 'Previous month')} on:click={() => at.set(add(at(), 0, -1))}>
           <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l-5 5 5 5"></path></svg>
         </button>
         {/* (the month and the year to choose, for a pointer and touch; the grid is named by the hidden title) */}
         <span class="ui-cal-title">
-          <Select label="Month" size="sm" value={String(+at().slice(5, 7) - 1)} options={months(at(), locale)} {...{ 'on:update:value': (m: string) => at.set(add(at(), 0, +m - +at().slice(5, 7) + 1)) }} />
-          <Select label="Year" size="sm" value={at().slice(0, 4)} options={years(at(), props.min, props.max)} {...{ 'on:update:value': (y: string) => at.set(add(at(), 0, (+y - +at().slice(0, 4)) * 12)) }} />
+          <Select label={say('month', 'Month')} size="sm" value={String(+at().slice(5, 7) - 1)} options={months(at(), locale)} {...{ 'on:update:value': (m: string) => at.set(add(at(), 0, +m - +at().slice(5, 7) + 1)) }} />
+          <Select label={say('year', 'Year')} size="sm" value={at().slice(0, 4)} options={years(at(), props.min, props.max)} {...{ 'on:update:value': (y: string) => at.set(add(at(), 0, (+y - +at().slice(0, 4)) * 12)) }} />
           <span id={id} class="ui-sr-only" aria-live="polite">{cap(format(at(), locale, 'm'), locale)}</span>
         </span>
-        <button type="button" class="ui-cal-nav" aria-label="Next month" on:click={() => at.set(add(at(), 0, 1))}>
+        <button type="button" class="ui-cal-nav" aria-label={say('nextMonth', 'Next month')} on:click={() => at.set(add(at(), 0, 1))}>
           <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5l5 5-5 5"></path></svg>
         </button>
       </div>
@@ -216,7 +216,7 @@ export function DatePicker(props: FieldProps & { value?: string; min?: string; m
     bad.set(true)
   }
   return (
-    <Field {...props} error={bad() ? (props.invalidText ?? `Enter a date as ${hint}`) : props.error} id={id}>
+    <Field {...props} error={bad() ? (props.invalidText ?? say('dateFormat', 'Enter a date as {hint}', { hint })) : props.error} id={id}>
       <span ref={control} class="ui-control ui-date" class:ui-open={open()}>
         <input
           ref={input}
@@ -233,12 +233,12 @@ export function DatePicker(props: FieldProps & { value?: string; min?: string; m
           on:change={(e, el, v: string) => typed(v)}
           on:keydown={(e) => e.key === 'ArrowDown' && e.altKey && (e.preventDefault(), open.set(true))}
         />
-        <button type="button" class="ui-date-toggle" aria-label="Choose date" aria-haspopup="dialog" aria-expanded={open() ? 'true' : 'false'} disabled={props.disabled} on:click={() => open.set(!open())}>
+        <button type="button" class="ui-date-toggle" aria-label={say('chooseDate', 'Choose date')} aria-haspopup="dialog" aria-expanded={open() ? 'true' : 'false'} disabled={props.disabled} on:click={() => open.set(!open())}>
           {calendarIcon()}
         </button>
       </span>
       <If when={open()}>
-        <Popup anchor={control} label="Choose date" close={(back) => (open.set(false), back && input.focus())}>
+        <Popup anchor={control} label={say('chooseDate', 'Choose date')} close={(back) => (open.set(false), back && input.focus())}>
           <Calendar value={value()} min={props.min} max={props.max} locale={locale} autofocus on:pick={(s) => (set(s), open.set(false), input.focus())} />
           <div class="ui-cal-foot">
             <span>{value() ? format(value()!, locale, 'l') : ''}</span>
@@ -261,9 +261,9 @@ const span = (a: string, b: string, locale: string) => (extra(locale) ? `${forma
 
 /** the presets the design shows: today, the last seven days, this month */
 export const PRESETS: RangePreset[] = [
-  { label: 'Today', range: (t) => [t, t] },
-  { label: 'Last 7 days', range: (t) => [add(t, -6), t] },
-  { label: 'This month', range: (t) => [t.slice(0, 8) + '01', add(t.slice(0, 8) + '01', -1, 1)] },
+  { get label() { return say('today', 'Today') }, range: (t) => [t, t] },
+  { get label() { return say('last7', 'Last 7 days') }, range: (t) => [add(t, -6), t] },
+  { get label() { return say('thisMonth', 'This month') }, range: (t) => [t.slice(0, 8) + '01', add(t.slice(0, 8) + '01', -1, 1)] },
 ]
 
 /** two dates: a button showing the range, a popup with presets and the calendar; `bind:start`, `bind:end` */
@@ -276,7 +276,7 @@ export function DateRangePicker(props: { label: string; start?: string; end?: st
   watch(() => props.end, (v) => b.set(v))
   const open = state(false)
   let button!: HTMLButtonElement
-  const text = derived(() => (a() && b() ? span(a()!, b()!, locale) : (props.placeholder ?? 'Any date')))
+  const text = derived(() => (a() && b() ? span(a()!, b()!, locale) : (props.placeholder ?? say('anyDate', 'Any date'))))
   const set = (s: string, e: string) => {
     a.set(s)
     b.set(e)
@@ -292,14 +292,14 @@ export function DateRangePicker(props: { label: string; start?: string; end?: st
       <If when={open()}>
         <Popup anchor={button} label={props.label} close={(back) => (open.set(false), back && button.focus())}>
           <div class="ui-range-body">
-            <div class="ui-range-presets" role="group" aria-label="Presets">
+            <div class="ui-range-presets" role="group" aria-label={say('presets', 'Presets')}>
               <For each={props.presets ?? PRESETS}>
                 {(p) => <button type="button" class="ui-range-preset" aria-pressed={a() === p.range(today())[0] && b() === p.range(today())[1] ? 'true' : 'false'} on:click={() => (set(...p.range(today())), open.set(false), button.focus())}>{p.label}</button>}
               </For>
             </div>
             <div class="ui-range-cal">
               <Calendar range bind:start={a} bind:end={b} min={props.min} max={props.max} locale={locale} autofocus on:pick={() => (set(a()!, b()!), open.set(false), button.focus())} />
-              <p class="ui-cal-foot" aria-live="polite">{a() && b() ? `${span(a()!, b()!, locale)}, ${Math.round((+day(b()!) - +day(a()!)) / 864e5) + 1} days` : 'Choose the first day, then the last'}</p>
+              <p class="ui-cal-foot" aria-live="polite">{a() && b() ? say('rangeDays', '{range}, {n} days', { range: span(a()!, b()!, locale), n: Math.round((+day(b()!) - +day(a()!)) / 864e5) + 1 }) : say('pickRange', 'Choose the first day, then the last')}</p>
             </div>
           </div>
         </Popup>
@@ -349,7 +349,7 @@ export function TimePicker(props: FieldProps & { value?: string; step?: number; 
     ;(cols.querySelectorAll('[role=listbox]')[col].children[i] as HTMLElement | undefined)?.focus()
   }
   return (
-    <Field {...props} error={bad() ? (props.invalidText ?? 'Enter a time as hh:mm') : props.error} id={id}>
+    <Field {...props} error={bad() ? (props.invalidText ?? say('timeFormat', 'Enter a time as hh:mm')) : props.error} id={id}>
       <span ref={control} class="ui-control ui-date" class:ui-open={open()}>
         <input
           ref={input}
@@ -365,16 +365,16 @@ export function TimePicker(props: FieldProps & { value?: string; step?: number; 
           disabled={props.disabled}
           on:change={(e, el, v: string) => typed(v)}
         />
-        <button type="button" class="ui-date-toggle" aria-label="Choose time" aria-haspopup="dialog" aria-expanded={open() ? 'true' : 'false'} disabled={props.disabled} on:click={() => open.set(!open())}>
+        <button type="button" class="ui-date-toggle" aria-label={say('chooseTime', 'Choose time')} aria-haspopup="dialog" aria-expanded={open() ? 'true' : 'false'} disabled={props.disabled} on:click={() => open.set(!open())}>
           <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="10" cy="10" r="7"></circle><path d="M10 6v4l3 2"></path></svg>
         </button>
       </span>
       <If when={open()}>
-        <Popup anchor={control} label="Choose time" close={(back) => (open.set(false), back && input.focus())}>
+        <Popup anchor={control} label={say('chooseTime', 'Choose time')} close={(back) => (open.set(false), back && input.focus())}>
           <div ref={cols} class="ui-time-cols">
             <For each={[steps(24, 1), steps(60, props.step ?? 15)]}>
               {(list, col) => (
-                <div role="listbox" aria-label={col() ? 'Minutes' : 'Hours'} class="ui-time-col" on:keydown={(e) => key(e, list, col() ? 1 : 0)}>
+                <div role="listbox" aria-label={col() ? say('minutes', 'Minutes') : say('hours', 'Hours')} class="ui-time-col" on:keydown={(e) => key(e, list, col() ? 1 : 0)}>
                   <For each={list}>
                     {(v) => (
                       <div

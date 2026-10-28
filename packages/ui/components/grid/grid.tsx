@@ -3,6 +3,7 @@ import { For, If, derived, emits, shallow, state, watch, withModifiers, type Eve
 import '../_core/core.css'
 import '../table/table.css'
 import './grid.css'
+import { say } from '../_core/core.ts'
 
 export interface GridColumn<T> {
   key: string
@@ -119,7 +120,7 @@ export default function DataGrid<T extends Record<string, any>>(props: {
             <tr aria-rowindex="1">
               <If when={props.selectable}>
                 <th role="columnheader" class="ui-col-check" data-cell="-1:0" tabindex={stop() === -1 && ac() === 0 ? '0' : '-1'} on:focus={() => (ar.set(-1), ac.set(0))}>
-                  <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label="Select all rows" checked={all()} on:change={(e, el, v) => pick(v ? shown().map(props.rowKey) : [])} />
+                  <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label={say('selectAll', 'Select all rows')} checked={all()} on:change={(e, el, v) => pick(v ? shown().map(props.rowKey) : [])} />
                 </th>
               </If>
               <For each={props.columns}>
@@ -185,12 +186,12 @@ export default function DataGrid<T extends Record<string, any>>(props: {
                 </>
               }
             >
-              <tr><td colspan={props.columns.length + extra()} class="ui-table-state">{props.empty ?? 'Nothing here yet'}</td></tr>
+              <tr><td colspan={props.columns.length + extra()} class="ui-table-state">{props.empty ?? say('nothingYet', 'Nothing here yet')}</td></tr>
             </If>
           </tbody>
         </table>
       </div>
-      <If when={props.selectable && picked().length}><p class="ui-table-foot" role="status">{picked().length} selected</p></If>
+      <If when={props.selectable && picked().length}><p class="ui-table-foot" role="status">{say('selected', '{n} selected', { n: picked().length })}</p></If>
     </div>
   )
 }

@@ -12,6 +12,7 @@ import type { QatNode } from 'qat'
 import '../_core/core.css'
 import '../table/table.css'
 import './grid.css'
+import { say } from '../_core/core.ts'
 
 export interface GridColumn<T> {
   key: string
@@ -130,7 +131,7 @@ export default function DataGrid<T extends Record<string, any>>(props: {
             <tr aria-rowindex="1">
               {if (props.selectable)}
                 <th role="columnheader" class="ui-col-check" data-cell="-1:0" tabindex={stop === -1 && ac === 0 ? '0' : '-1'} on:focus={() => ((ar = -1), (ac = 0))}>
-                  <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label="Select all rows" checked={all} on:change={(e, el, v) => pick(v ? shown.map(props.rowKey) : [])} />
+                  <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label={say('selectAll', 'Select all rows')} checked={all} on:change={(e, el, v) => pick(v ? shown.map(props.rowKey) : [])} />
                 </th>
               {/if}
               {for (const [i, c] of entries(props.columns))}
@@ -156,7 +157,7 @@ export default function DataGrid<T extends Record<string, any>>(props: {
           </thead>
           <tbody>
             {if (!shown.length)}
-              <tr><td colspan={props.columns.length + extra} class="ui-table-state">{props.empty ?? 'Nothing here yet'}</td></tr>
+              <tr><td colspan={props.columns.length + extra} class="ui-table-state">{props.empty ?? say('nothingYet', 'Nothing here yet')}</td></tr>
             {else}
               <tr class="ui-grid-pad" aria-hidden="true" style:height={first * rh + 'px'}></tr>
               {for (const [k, row] of entries(win))}
@@ -191,7 +192,7 @@ export default function DataGrid<T extends Record<string, any>>(props: {
           </tbody>
         </table>
       </div>
-      {if (props.selectable && picked.length)}<p class="ui-table-foot" role="status">{picked.length} selected</p>{/if}
+      {if (props.selectable && picked.length)}<p class="ui-table-foot" role="status">{say('selected', '{n} selected', { n: picked.length })}</p>{/if}
     </div>
   )
 }

@@ -3,7 +3,7 @@
 // active one by aria-activedescendant, the chosen ones checked), the match in 500, and the empty,
 // loading and "create" rows — floating by its anchor; a pointerdown outside it and its anchor
 // closes it (on:outside). It holds no focus: the control that opens it keeps it and its keys.
-import { float } from '../_core/core.ts'
+import { float, say } from '../_core/core.ts'
 import '../_core/core.css'
 import '../menu/menu.css'
 import './listbox.css'
@@ -59,9 +59,9 @@ export default function Listbox(props: {
       on:pointerdown|prevent={() => {}}
     >
       {if (props.loading)}
-        <li role="presentation" class="ui-option-note"><span class="ui-spinner" aria-hidden="true"></span>Loading</li>
+        <li role="presentation" class="ui-option-note"><span class="ui-spinner" aria-hidden="true"></span>{say('loading', 'Loading')}</li>
       {else if (!props.options.length && !props.create)}
-        <li role="presentation" class="ui-option-note">{props.empty ?? 'No match'}</li>
+        <li role="presentation" class="ui-option-note">{props.empty ?? say('noMatch', 'No match')}</li>
       {/if}
       {for (const r of rows)}
         {if (r.o)}
@@ -86,7 +86,7 @@ export default function Listbox(props: {
       {if (props.create)}
         <li id={`${props.id}-${props.options.length}`} role="option" aria-selected="false" class="ui-menu-item ui-option-create" class:ui-after={props.options.length > 0} data-active={props.active === props.options.length ? '' : undefined} on:click={() => props.pick(props.options.length)} on:pointermove={() => props.hover(props.options.length)}>
           <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M10 4v12M4 10h12"></path></svg>
-          Create "{props.create}"
+          {say('create', 'Create "{text}"', { text: props.create })}
         </li>
       {/if}
     </ul>

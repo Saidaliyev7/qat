@@ -7,7 +7,7 @@
 //   <Slider label="Volume" bind:value={volume} />
 //   <RangeSlider label="Price" min={0} max={500} step={10} ticks={5} bind:value={range} />
 //   <Rating label="Delivery" half bind:value={stars} />
-import { uid } from '../_core/core.ts'
+import { uid, say } from '../_core/core.ts'
 import '../_core/core.css'
 import './slider.css'
 
@@ -126,7 +126,7 @@ export function Rating(props: { label: string; value?: number; max?: number; hal
         aria-valuemin={step()}
         aria-valuemax={max}
         aria-valuenow={v || undefined}
-        aria-valuetext={`${v} of ${max}`}
+        aria-valuetext={say('outOf', '{n} of {count}', { n: v, count: max })}
         aria-disabled={props.disabled ? 'true' : undefined}
         on:keydown={(e) => !props.disabled && key(e)}
       >
@@ -140,7 +140,7 @@ export function Rating(props: { label: string; value?: number; max?: number; hal
           ></span>
         {/for}
       </span>
-      <span class="ui-rating-text" aria-hidden="true">{v ? `${v} of ${max}` : ''}</span>
+      <span class="ui-rating-text" aria-hidden="true">{v ? say('outOf', '{n} of {count}', { n: v, count: max }) : ''}</span>
     </span>
   )
 }

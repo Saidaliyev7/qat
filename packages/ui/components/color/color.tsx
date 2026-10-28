@@ -1,6 +1,6 @@
 // <ColorField> (qat/ui, 9b B2 wave 3), the .tsx twin of color.qx: the same component, the same output.
 import { For, If, emits, state, watch, type Events, type QatNode } from 'qat'
-import { uid } from '../_core/core.ts'
+import { uid, say } from '../_core/core.ts'
 import { Field } from '../input/input.tsx'
 import '../_core/core.css'
 import '../input/input.css'
@@ -28,10 +28,10 @@ export default function ColorField(props: { label: QatNode; value?: string; swat
     emit('update:value', v)
   }
   return (
-    <Field label={props.label} help={props.help} error={bad() ? (props.invalidText ?? 'Enter a colour as #RRGGBB') : props.error} disabled={props.disabled} id={id}>
+    <Field label={props.label} help={props.help} error={bad() ? (props.invalidText ?? say('colourFormat', 'Enter a colour as #RRGGBB')) : props.error} disabled={props.disabled} id={id}>
       <span class="ui-control ui-color">
         <label class="ui-color-swatch" style:background={value()}>
-          <input type="color" class="ui-sr-only" aria-label={props.pickLabel ?? 'Choose a colour'} value={value().toLowerCase()} disabled={props.disabled} on:input={(e, el, v: string) => set(hex(v))} />
+          <input type="color" class="ui-sr-only" aria-label={props.pickLabel ?? say('chooseColour', 'Choose a colour')} value={value().toLowerCase()} disabled={props.disabled} on:input={(e, el, v: string) => set(hex(v))} />
         </label>
         <input
           id={id}
@@ -46,7 +46,7 @@ export default function ColorField(props: { label: QatNode; value?: string; swat
         />
       </span>
       <If when={props.swatches}>
-        <span class="ui-swatches" role="group" aria-label="Presets">
+        <span class="ui-swatches" role="group" aria-label={say('presets', 'Presets')}>
           <For each={props.swatches!}>
             {(s) => <button type="button" class="ui-swatch" style:background={s} aria-label={s} aria-pressed={hex(s) === value() ? 'true' : 'false'} disabled={props.disabled} on:click={() => set(hex(s))}></button>}
           </For>

@@ -1,6 +1,6 @@
 // <CommandPalette> (qat/ui, 9b B2 wave 2), the .tsx twin of command.qx: the same component, the same output.
 import { If, derived, emits, mount, state, unmount, watch, withModifiers, type Events } from 'qat'
-import { keepFocus, step, uid } from '../_core/core.ts'
+import { keepFocus, step, uid, say } from '../_core/core.ts'
 import Listbox from '../listbox/listbox.tsx'
 import '../_core/core.css'
 import '../menu/menu.css'
@@ -74,7 +74,7 @@ function Panel(props: { commands: Command[]; filter?: (query: string) => Command
             on:input={(e, el, v: string) => (query.set(v), active.set(step('Home', 0, shown().length, skip) ?? 0))}
             on:keydown={key}
           />
-          <kbd class="ui-palette-esc">Esc</kbd>
+          <kbd class="ui-palette-esc">{say('esc', 'Esc')}</kbd>
         </div>
         <Listbox
           id={id}
@@ -88,7 +88,7 @@ function Panel(props: { commands: Command[]; filter?: (query: string) => Command
           hover={(i) => active.set(i)}
           close={props.close}
           query={query().trim()}
-          empty={props.empty ?? 'No command matches'}
+          empty={props.empty ?? say('noCommand', 'No command matches')}
         />
       </div>
     </dialog>
@@ -111,7 +111,7 @@ export default function CommandPalette(props: { commands?: Command[]; filter?: (
   })
   return (
     <If when={open()}>
-      <Panel commands={props.commands ?? []} filter={props.filter} label={props.label ?? 'Command palette'} placeholder={props.placeholder ?? 'Search commands'} empty={props.empty} close={() => set(false)} />
+      <Panel commands={props.commands ?? []} filter={props.filter} label={props.label ?? say('palette', 'Command palette')} placeholder={props.placeholder ?? say('searchCommands', 'Search commands')} empty={props.empty} close={() => set(false)} />
     </If>
   )
 }

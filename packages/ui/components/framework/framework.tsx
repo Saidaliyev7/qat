@@ -1,7 +1,7 @@
 // <LoadState>, <ErrorFallback>, <IslandMarker>, <Inspector> (qat/ui, 9b B2 wave 3), the .tsx twin of
 // framework.qx: the same components, the same output.
 import { For, If, emits, state, watch, type Events, type QatNode } from 'qat'
-import { step } from '../_core/core.ts'
+import { step, say } from '../_core/core.ts'
 import '../_core/core.css'
 import './framework.css'
 
@@ -26,11 +26,11 @@ export function LoadState<T>(props: { of: Loadable<T>; name?: string; label?: st
             fallback={
               <>
                 {props.children(props.of.data() as T)}
-                <If when={props.of.loading()}><div class="ui-load-over" role="status"><span class="ui-spinner" aria-hidden="true"></span>Refreshing</div></If>
+                <If when={props.of.loading()}><div class="ui-load-over" role="status"><span class="ui-spinner" aria-hidden="true"></span>{say('refreshing', 'Refreshing')}</div></If>
               </>
             }
           >
-            <div class="ui-load-pending" role="status" aria-label={props.label ?? 'Loading'}>
+            <div class="ui-load-pending" role="status" aria-label={props.label ?? say('loading', 'Loading')}>
               <If when={props.name}><code class="ui-load-name" aria-hidden="true">{props.name}.pending</code></If>
               <span class="ui-load-line" aria-hidden="true"></span>
               <span class="ui-load-line ui-load-long" aria-hidden="true"></span>
@@ -40,9 +40,9 @@ export function LoadState<T>(props: { of: Loadable<T>; name?: string; label?: st
       >
         <div class="ui-load-error" role="alert">
           <If when={props.name}><code class="ui-load-name ui-load-failed">{props.name}.error</code></If>
-          <span class="ui-load-title">{props.errorTitle ?? "Couldn't load this"}</span>
+          <span class="ui-load-title">{props.errorTitle ?? say('loadFailed', "Couldn't load this")}</span>
           <span class="ui-load-message">{message(props.of.error())}</span>
-          <button type="button" class="ui-load-retry" on:click={() => props.of.reload()}>{props.retryLabel ?? 'Retry'}</button>
+          <button type="button" class="ui-load-retry" on:click={() => props.of.reload()}>{props.retryLabel ?? say('retry', 'Retry')}</button>
         </div>
       </If>
     </div>
@@ -52,10 +52,10 @@ export function LoadState<T>(props: { of: Loadable<T>; name?: string; label?: st
 export function ErrorFallback(props: { error?: unknown; title?: QatNode; children?: QatNode; where?: string; retry?: () => void; retryLabel?: string }) {
   return (
     <div class="ui-fallback" role="alert">
-      <span class="ui-fallback-title">{props.title ?? 'This part of the page failed'}</span>
-      <span class="ui-fallback-body">{props.children ?? 'The rest keeps working.'}</span>
+      <span class="ui-fallback-title">{props.title ?? say('partFailed', 'This part of the page failed')}</span>
+      <span class="ui-fallback-body">{props.children ?? say('restWorks', 'The rest keeps working.')}</span>
       <If when={props.where || props.error}><code class="ui-fallback-code">{props.where ? `${props.where} — ` : ''}{message(props.error)}</code></If>
-      <If when={props.retry}><button type="button" class="ui-load-retry" on:click={() => props.retry?.()}>{props.retryLabel ?? 'Try again'}</button></If>
+      <If when={props.retry}><button type="button" class="ui-load-retry" on:click={() => props.retry?.()}>{props.retryLabel ?? say('tryAgain', 'Try again')}</button></If>
     </div>
   )
 }
@@ -66,7 +66,7 @@ const size = (n: number) => (n < 1000 ? `${n} B` : `${(n / 1000).toFixed(1)} kB`
 export function IslandMarker(props: { name: string; bytes?: number; children?: QatNode }) {
   return (
     <div class="ui-island">
-      <span class="ui-island-label">island {props.name}{props.bytes === undefined ? '' : `, ${size(props.bytes)}`}</span>
+      <span class="ui-island-label">{say('island', 'island {name}', { name: props.name })}{props.bytes === undefined ? '' : `, ${size(props.bytes)}`}</span>
       {props.children}
     </div>
   )
@@ -107,7 +107,7 @@ export function Inspector(props: { tabs: string[]; tab?: string; summary?: strin
   return (
     <div class="ui-inspector">
       <div class="ui-inspector-bar">
-        <div role="tablist" aria-label={props.label ?? 'Inspector'} class="ui-inspector-tabs" on:keydown={tabKey}>
+        <div role="tablist" aria-label={props.label ?? say('inspector', 'Inspector')} class="ui-inspector-tabs" on:keydown={tabKey}>
           <For each={props.tabs}>
             {(t) => <button type="button" role="tab" data-tab={t} class="ui-inspector-tab" aria-selected={t === tab() ? 'true' : 'false'} tabindex={t === tab() ? '0' : '-1'} on:click={() => pickTab(t)}>{t}</button>}
           </For>

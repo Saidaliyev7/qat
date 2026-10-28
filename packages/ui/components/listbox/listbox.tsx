@@ -1,6 +1,6 @@
 // <Listbox> (qat/ui, 9b B2), the .tsx twin of listbox.qx: the same component, the same output.
 import { For, If, derived, effect, mount, withModifiers } from 'qat'
-import { float } from '../_core/core.ts'
+import { float, say } from '../_core/core.ts'
 import '../_core/core.css'
 import '../menu/menu.css'
 import './listbox.css'
@@ -59,11 +59,11 @@ export default function Listbox(props: {
         when={props.loading}
         fallback={
           <If when={!props.options.length && !props.create}>
-            <li role="presentation" class="ui-option-note">{props.empty ?? 'No match'}</li>
+            <li role="presentation" class="ui-option-note">{props.empty ?? say('noMatch', 'No match')}</li>
           </If>
         }
       >
-        <li role="presentation" class="ui-option-note"><span class="ui-spinner" aria-hidden="true"></span>Loading</li>
+        <li role="presentation" class="ui-option-note"><span class="ui-spinner" aria-hidden="true"></span>{say('loading', 'Loading')}</li>
       </If>
       <For each={rows()}>
         {(r) => (
@@ -88,7 +88,7 @@ export default function Listbox(props: {
       <If when={props.create}>
         <li id={`${props.id}-${props.options.length}`} role="option" aria-selected="false" class="ui-menu-item ui-option-create" class:ui-after={props.options.length > 0} data-active={props.active === props.options.length ? '' : undefined} on:click={() => props.pick(props.options.length)} on:pointermove={() => props.hover(props.options.length)}>
           <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M10 4v12M4 10h12"></path></svg>
-          Create "{props.create}"
+          {say('create', 'Create "{text}"', { text: props.create })}
         </li>
       </If>
     </ul>

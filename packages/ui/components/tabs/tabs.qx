@@ -6,7 +6,7 @@
 //     {(id) => (id === 'details' ? <Details /> : <History />)}
 //   </Tabs>
 import type { QatNode } from 'qat'
-import { step, uid } from '../_core/core.ts'
+import { step, uid, say } from '../_core/core.ts'
 import { Menu } from '../menu/menu.qx'
 import '../_core/core.css'
 import './tabs.css'
@@ -40,6 +40,7 @@ export default function Tabs(props: { items: TabItem[]; value?: string; label: s
   mount(() => {
     if (typeof ResizeObserver === 'undefined') return
     const measure = () => {
+      // qat-ignore QX-SEO-CLIENT-ONLY — a layout measure: the server renders every tab, which is what a crawler should see
       fit = props.items.length
       // (the room is the tabs' container: an enclosed list is only as wide as its tabs; the
       // "More tabs" button takes 40 px only when they do not all fit)
@@ -76,7 +77,7 @@ export default function Tabs(props: { items: TabItem[]; value?: string; label: s
         {if (fit < props.items.length)}
           <span class="ui-tab-more">
             <Menu
-              ariaLabel="More tabs"
+              ariaLabel={say('moreTabs', 'More tabs')}
               plain
               size="md"
               label={<svg viewBox="0 0 20 20" aria-hidden="true" fill="currentColor"><circle cx="5" cy="10" r="1.25"></circle><circle cx="10" cy="10" r="1.25"></circle><circle cx="15" cy="10" r="1.25"></circle></svg>}

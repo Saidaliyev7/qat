@@ -1,6 +1,6 @@
 // <Accordion>, <Tree>, <Disclosure> (qat/ui, 9b B2 wave 2), the .tsx twin of disclosure.qx: the same components, the same output.
 import { For, If, derived, emits, shallow, state, watch, type Events, type QatNode } from 'qat'
-import { step, typeahead, uid } from '../_core/core.ts'
+import { step, typeahead, uid, say } from '../_core/core.ts'
 import '../_core/core.css'
 import './disclosure.css'
 
@@ -132,7 +132,7 @@ export function Disclosure(props: { more?: string; less?: string; open?: boolean
   return (
     <div class="ui-disclosure">
       <button type="button" class="ui-disclosure-button" aria-expanded={open() ? 'true' : 'false'} aria-controls={id} on:click={() => open.set(!open())}>
-        {open() ? (props.less ?? 'Show less') : (props.more ?? 'Show more')}
+        {open() ? (props.less ?? say('showLess', 'Show less')) : (props.more ?? say('showMore', 'Show more'))}
         {chevron()}
       </button>
       <div id={id} class="ui-disclosure-body" hidden={!open()}>{props.children}</div>

@@ -1,6 +1,6 @@
 // <Select> and <Combobox> (qat/ui, 9b B2), the .tsx twin of select.qx: the same components, the same output.
 import { For, If, derived, emits, shallow, state, watch, withModifiers, type Events, type QatNode } from 'qat'
-import { step, typeahead, uid } from '../_core/core.ts'
+import { step, typeahead, uid, say } from '../_core/core.ts'
 import { Field } from '../input/input.tsx'
 import Listbox, { type SelectOption } from '../listbox/listbox.tsx'
 
@@ -139,7 +139,7 @@ export function Combobox(props: FieldProps & { options: SelectOption[]; value?: 
             {(v) => (
               <span class="ui-chip">
                 {labelOf(v())}
-                <button type="button" class="ui-chip-remove" aria-label={`Remove ${labelOf(v())}`} disabled={props.disabled} on:click={withModifiers(() => remove(v()), ['stop'])}>
+                <button type="button" class="ui-chip-remove" aria-label={say('removeItem', 'Remove {name}', { name: labelOf(v()) })} disabled={props.disabled} on:click={withModifiers(() => remove(v()), ['stop'])}>
                   <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l8 8M14 6l-8 8"></path></svg>
                 </button>
               </span>

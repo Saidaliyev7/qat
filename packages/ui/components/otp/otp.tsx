@@ -1,6 +1,6 @@
 // <OtpField> (qat/ui, 9b B2 wave 3), the .tsx twin of otp.qx: the same component, the same output.
 import { For, emits, shallow, type Events, type QatNode } from 'qat'
-import { uid } from '../_core/core.ts'
+import { uid, say } from '../_core/core.ts'
 import { Field } from '../input/input.tsx'
 import '../input/input.css'
 import './otp.css'
@@ -50,7 +50,7 @@ export default function OtpField(props: { label: string; length?: number; value?
               class="ui-otp-cell"
               inputmode="numeric"
               autocomplete={i ? 'off' : 'one-time-code'}
-              aria-label={`Digit ${i + 1} of ${n}`}
+              aria-label={say('digit', 'Digit {n} of {count}', { n: i + 1, count: n })}
               aria-invalid={props.error ? 'true' : undefined}
               aria-describedby={props.error || props.help ? id + '-help' : undefined}
               value={digits()[i]}

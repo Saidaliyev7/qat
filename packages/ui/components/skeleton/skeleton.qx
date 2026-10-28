@@ -4,13 +4,14 @@
 //
 //   <Skeleton lines={3} avatar button />
 import './skeleton.css'
+import { say } from '../_core/core.ts'
 
 /** the widths the lines take in turn */
 const WIDTHS = [60, 90, 75]
 
 export default function Skeleton(props: { lines?: number; avatar?: boolean; button?: boolean; label?: string }) {
   return (
-    <div class="ui-skel" role="status" aria-label={props.label ?? 'Loading'}>
+    <div class="ui-skel" role="status" aria-label={props.label ?? say('loading', 'Loading')}>
       {if (props.avatar)}<span class="ui-skel-shape ui-skel-avatar" aria-hidden="true"></span>{/if}
       <span class="ui-skel-lines" aria-hidden="true">
         {for (const i of Array.from({ length: props.lines ?? 3 }, (_, i) => i))}
