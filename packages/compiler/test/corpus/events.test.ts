@@ -548,3 +548,14 @@ export default function A() { let open = state(false); return <Box on:update:ope
     expect(code).not.toContain('on:update-open')
   })
 })
+
+describe('qat check: a component’s event with a colon in its name', () => {
+  it('on:update:open on a component that emits update:open is declared', async () => {
+    const { check } = await import('../../src/index')
+    const files = {
+      'src/box.qx': `export default function Box(props) { let emit = emits<{ 'update:open': boolean }>(); return <button on:click={() => emit('update:open', true)}>x</button> }`,
+      'src/app.qx': `import Box from './box.qx'\nexport default function A() { let open = state(false); return <Box on:update:open={(v) => (open = v)} /> }`,
+    }
+    expect(check(files).filter((d) => d.code === 'QX-EVENT-UNDECLARED')).toEqual([])
+  })
+})

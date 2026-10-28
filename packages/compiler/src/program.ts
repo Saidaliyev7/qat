@@ -578,7 +578,8 @@ export function collectSites(ctx: Ctx): { usages: Usage[]; at: { node: Node; com
       const name = n.openingElement.name
       if (name.type === 'JSXIdentifier' && /^[A-Z]/.test(name.name)) {
         const attrs = n.openingElement.attributes.filter((a: Node) => a.type === 'JSXAttribute')
-        const ns = (k: string) => attrs.filter((a: Node) => a.name.type === 'JSXNamespacedName' && a.name.namespace.name === k).map((a: Node) => a.name.name.name)
+        // (an event as written: `on:update:open` is scanned as `on:update-open`, TSX names having one colon)
+        const ns = (k: string) => attrs.filter((a: Node) => a.name.type === 'JSXNamespacedName' && a.name.namespace.name === k).map((a: Node) => (k === 'on' && ctx.scanned.eventNames?.get(a.name.start)?.slice(3)) || a.name.name.name)
         usages.push({
           name: name.name,
           start: name.start,
