@@ -86,14 +86,14 @@ export function serverAliases() {
 export const resumePath = (/** @type {string} */ entry = '@qat/resume') => here(entry)
 
 /**
- * Loader number → the client chunk of that module, what it imports, its stylesheet (URLs from
+ * Loader number → the client chunk of that module, what it imports, its stylesheets (URLs from
  * `base`: '/' for an app, '' for a remote, whose URLs are relative to its qat.json). A remote's
  * numbers carry its name (`prefix`).
  * @param {{ file: string, loaders?: string[] } | undefined} table
  * @param {any[]} chunks
  * @param {(c: any) => any} cssOf
  */
-function moduleMap(table, chunks, cssOf, base = '/', prefix = '') {
+export function moduleMap(table, chunks, cssOf, base = '/', prefix = '') {
   /** @type {Record<string, { file: string, imports: string[], css: string[] }>} */
   const modules = {}
   const byFile = new Map(chunks.map((c) => [c.fileName, c]))
@@ -106,8 +106,12 @@ function moduleMap(table, chunks, cssOf, base = '/', prefix = '') {
     const id = resolve(dirname(/** @type {any} */ (table).file), spec)
     const c = chunks.find((c) => c.facadeModuleId && resolve(c.facadeModuleId) === id)
     if (!c) continue
-    const css = cssOf(c)
-    modules[prefix ? `${prefix}:${n}` : n] = { file: urlOf(base, 'assets/' + c.fileName), imports: [...closure(c.imports)].map((i) => urlOf(base, 'assets/' + i)), css: css && !css.entry ? [urlOf(base, css.name)] : [] }
+    const imports = [...closure(c.imports)]
+    // (its stylesheets: its own chunk's and every chunk it imports statically — a component the
+    // bundler moved into a shared chunk has its CSS there; without it, the page paints unstyled
+    // and shifts when the module loads the sheet)
+    const css = [...new Set([c, ...imports.map((f) => byFile.get(f))].map(cssOf).filter((s) => s && !s.entry).map((s) => urlOf(base, s.name)))]
+    modules[prefix ? `${prefix}:${n}` : n] = { file: urlOf(base, 'assets/' + c.fileName), imports: imports.map((i) => urlOf(base, 'assets/' + i)), css }
   }
   return modules
 }

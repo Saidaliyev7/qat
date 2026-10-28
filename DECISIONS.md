@@ -4081,3 +4081,39 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **Tests:** admin e2e 5 — without JavaScript (the server's list, filtered by the URL), the desktop
     flow end to end, the phone, axe (WCAG 2.1 AA) in light and dark on the page, the sheet, the
     confirm and the phone. In CI after the devtools cases.
+- **D247 — 9b B5, part 3: the owner's review of D245/D246, Lighthouse on every page** (owner, 2026-10-28).
+  - **Owner's decisions:** D245 accepted — the first-load limits exclude the router's viewport
+    prefetch, and the report gives both numbers. D246 accepted — the site 50 kB JS / 12 kB CSS, the
+    gallery 90 / 40; the 80 kB first load of a qat/ui page is **provisional**: re-measured in 9c with
+    the example's source lazy-loaded (a component page should not need 80 kB). The design deviations
+    stand (the landing page's honest claim, row-click selection, the bottom sheet on a phone).
+    QX-SEO-CLIENT-ONLY's false positive on controlled props goes to 9c. **qat/ui's own English
+    strings as a catalog (`@qat/ui/intl-en`, intl-az's mechanism):** estimated over a day (about 80
+    strings — 15 bare texts, 26 default labels, the aria labels — across some 30 components and
+    their twins, an az catalog, a key check, sizes and gallery tests re-measured), so it is **the
+    first item of 9c**.
+  - **Lighthouse, run 1** (67 routes × light and dark, Lighthouse 13.5, mobile, simulated
+    throttling): 126 of 134 runs ≥ 95; `/ui/checkbox` 84, `/ui/disclosure` 85, `/ui/select` 87,
+    `/ui/input` 94 in both schemes, each from layout shift (CLS 0.11–0.27).
+  - **The cause, fixed in the toolchain: a server-rendered page linked only its route chunk's own
+    stylesheet.** A component the bundler moves into a shared chunk (checkbox, input, select, the
+    accordion: used by more than one page) keeps its CSS there; the page painted unstyled and
+    shifted when the module loaded the sheet. `moduleMap` (server-build.js) now lists the
+    stylesheets of every chunk the route's module imports statically, once each. Every server and
+    static app gets it. Test: `server-css.test.ts`. Those four pages: CLS 0, 95–97.
+  - **Run 2, every page again** (results/lighthouse.json): 142 of 144 runs ≥ 95 (72 routes now);
+    accessibility, best practices and SEO 100 everywhere; performance median 97. **Under 95:
+    `/ui/week`, 84 in both schemes (CLS 0.238).** `/ui/grid` dark passes at 95 with CLS 0.10.
+  - **Why: a server renders no style.** D132 keeps inline styles out of server HTML (the site's CSP
+    is `style-src 'self'`), and `style:` bindings are applied through the CSSOM when the page
+    resumes. A component whose layout comes from `style:` — the week view's height, columns and
+    event positions; the grid's height and column widths; the slider's thumbs — is laid out without
+    them until then, and moves. Not fixed in B5: the fix is the framework's, and the owner's call
+    (below).
+  - **Owner decision:** how a server-rendered page carries `style:` values under a strict CSP.
+    Recommended: the server collects them into one stylesheet per page — `[data-qs="n"] { top:
+    96px }` rules, the elements marked — linked as a file in a static build (`style-src 'self'`
+    holds) or inline with the request's nonce in server mode, removed once the page resumes; as its
+    own entry point with its own limit (`@qat/server` is frozen). Until then a component can keep
+    its default layout in CSS (the week view's 7 columns and 384 px), which helps only when the app
+    uses the defaults.
