@@ -44,8 +44,11 @@ agent, or a person. Read this, then `DECISIONS.md` from the end backwards until 
        page loads is checked; qat/ui passes `qat check` with zero). **B5 is built** (D245–D247): the
        docs on qat/ui (Docs v2 chrome, the ⌘K palette, the Home v2 landing page at `/`, README at
        `/docs`, 41 qat/ui pages), `examples/admin` (the orders page, server mode, `qat add`), axe
-       clean; Lighthouse 142 of 144 runs ≥ 95 — `/ui/week` waits for the owner's call on server-
-       rendered `style:` values (D247). Next: that call, then B6, B7. 9c starts with
+       clean; Lighthouse 143 of 144 runs ≥ 95 after `@qat/server/styles` (D248: server-rendered
+       `style:` values in one per-page stylesheet; test servers on picked ports). **B6 is built**
+       (D249: diagnostics in one template, en + az; QX-SNAPSHOT; hover cards, inlay hints, CodeLens;
+       the VS Code extension's colours, gutter marks, Explain). Next: federation and workerd test
+       servers on picked ports, then B7 (`qat init --template`). 9c starts with
        `@qat/ui/intl-en`, then the 80 kB qat/ui-page re-measure and QX-SEO-CLIENT-ONLY.
        A4 is done; A2 and A3 are prepared and wait for CI minutes (D235).
 - **CI** (github.com/Saidaliyev7/qat): green on Linux and macOS, including the TS 7 jobs, which
