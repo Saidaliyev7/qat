@@ -2,13 +2,14 @@
 // expose route tables, and a React remote through @qat/bridge-react.
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
+import { origin, port } from '../ports.js'
 
 // (the account remote declares the workspace's qat, whatever version it is at)
 const workspaceQat = JSON.parse(readFileSync(new URL('../../../packages/qat/package.json', import.meta.url), 'utf8')).version
 
 /** serve a remote's qat.json with its shared qat declared at another version */
-async function qatVersion(page, remote, port, version) {
-  await page.route(`http://localhost:${port}/qat.json`, async (route) => {
+async function qatVersion(page, remote, version) {
+  await page.route(`${origin(remote)}/qat.json`, async (route) => {
     const m = await (await route.fetch()).json()
     m.shared.qat.version = version
     await route.fulfill({ json: m })
@@ -16,7 +17,7 @@ async function qatVersion(page, remote, port, version) {
 }
 /** the shell's own shared qat version, in its inline boot */
 async function shellVersion(page, version) {
-  await page.route((url) => url.port === '4300' && !url.pathname.includes('.'), async (route) => {
+  await page.route((url) => url.port === String(port.shell) && !url.pathname.includes('.'), async (route) => {
     const html = await (await route.fetch()).text()
     await route.fulfill({ body: html.replace(/("qat":\{"version":)"[^"]*"/, `$1"${version}"`), contentType: 'text/html' })
   })
@@ -25,12 +26,12 @@ const qatLoads = (page) => page.evaluate(() => performance.getEntriesByType('res
 
 test('singleton merge: qat@1.2 and qat@1.5 remotes (shell 1.3) → the 1.5 copy, loaded once; a shell signal is reactive in both', async ({ page }) => {
   await shellVersion(page, '1.3.0')
-  await qatVersion(page, 'payments', 4301, '1.2.0')
-  await qatVersion(page, 'account', 4303, '1.5.0')
+  await qatVersion(page, 'payments', '1.2.0')
+  await qatVersion(page, 'account', '1.5.0')
   await page.goto('/pay')
   await expect(page.locator('.payer')).toHaveText('Paying as Ada')
   const map = await page.evaluate(() => JSON.parse([...document.querySelectorAll('script[type=importmap]')].at(-1).textContent))
-  expect(map.imports.qat).toMatch(/^http:\/\/localhost:4303\/assets\/shared\/qat-[\w-]{8}\.js$/)
+  expect(map.imports.qat).toMatch(new RegExp(`^${origin('account')}/assets/shared/qat-[\\w-]{8}\\.js$`))
   expect(map.scopes).toEqual({})
   await page.locator('header a', { hasText: 'Account' }).click()
   await expect(page.locator('.profile .name')).toHaveText('Profile of Ada')
@@ -42,7 +43,7 @@ test('singleton merge: qat@1.2 and qat@1.5 remotes (shell 1.3) → the 1.5 copy,
 
 test('major mismatch: a remote on qat@2 → QatFederationError naming each app and version; the app does not start', async ({ page }) => {
   await shellVersion(page, '1.4.0')
-  await qatVersion(page, 'payments', 4301, '2.0.0')
+  await qatVersion(page, 'payments', '2.0.0')
   const errors = []
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
   await page.goto('/')
@@ -60,7 +61,7 @@ test('core trimming: the shell core is the union of every party units; a remote 
   const payments = JSON.parse(readFileSync(new URL('../payments/dist/qat.json', import.meta.url), 'utf8'))
   for (const u of payments.uses) expect(core.removed).not.toContain(u.split(':')[0]) // (built with payments' uses)
   // payments, redeployed with a `transition:` the shell's core does not have
-  await page.route('http://localhost:4301/qat.json', async (route) => {
+  await page.route(`${origin('payments')}/qat.json`, async (route) => {
     const m = await (await route.fetch()).json()
     m.uses = [...m.uses, 'transition']
     await route.fulfill({ json: m })
@@ -74,14 +75,14 @@ test('core trimming: the shell core is the union of every party units; a remote 
 })
 
 test('core trimming: a delegated event type missing from the shell table is refused too; a remote within the union boots', async ({ page }) => {
-  await page.route('http://localhost:4301/qat.json', async (route) => {
+  await page.route(`${origin('payments')}/qat.json`, async (route) => {
     const m = await (await route.fetch()).json()
     m.uses = [...m.uses, 'events.delegated:pointerdown']
     await route.fulfill({ json: m })
   })
   await page.goto('/')
   await expect(page.locator('[data-qat-federation-error]')).toContainText('remote payments uses events.delegated:pointerdown')
-  await page.unroute('http://localhost:4301/qat.json')
+  await page.unroute(`${origin('payments')}/qat.json`)
   await page.goto('/pay')
   await expect(page.locator('.payer')).toHaveText('Paying as Ada')
   await expect(page.locator('[data-qat-federation-error]')).toHaveCount(0)
@@ -101,7 +102,7 @@ test('React remote isolation: its own React copy behind a Custom Element; props 
   expect(Object.keys(map.imports).filter((k) => /react(?!-)|react-dom/.test(k) && !k.startsWith('@qat/'))).toEqual([])
   expect(await page.evaluate(() => typeof globalThis.React)).toBe('undefined')
   const files = await page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name))
-  expect(files.filter((f) => f.startsWith('http://localhost:4302/'))).toEqual([expect.stringMatching(/\/qat\.json$/), expect.stringMatching(/\/assets\/Rating-[\w-]{8}\.js$/)])
+  expect(files.filter((f) => f.startsWith(`${origin('widgets')}/`))).toEqual([expect.stringMatching(/\/qat\.json$/), expect.stringMatching(/\/assets\/Rating-[\w-]{8}\.js$/)])
 })
 
 test('a shell signal is reactive inside the Qat remote (no re-mount); the remote’s routes and loads work below the prefix', async ({ page }) => {
@@ -126,12 +127,12 @@ test('env isolation: a remote reads only what the shell passes (ShellEnv) plus i
   // what the remote was given is exactly the passed names
   expect(await page.evaluate(() => globalThis.__qat_shell_env)).toEqual({ PUBLIC_API_URL: 'https://api.shop.example' })
   // qat.json records what the remote expects
-  expect((await (await request.get('http://localhost:4301/qat.json')).json()).env).toEqual(['PUBLIC_API_URL'])
+  expect((await (await request.get(`${origin('payments')}/qat.json`)).json()).env).toEqual(['PUBLIC_API_URL'])
   // no value crosses a build: every script the page loaded, by origin
   const scripts = await page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.endsWith('.js')))
   const text = async (origin) => (await Promise.all(scripts.filter((s) => s.startsWith(origin)).map(async (s) => (await request.get(s)).text()))).join('\n')
-  const remote = await text('http://localhost:4301')
-  const shell = (await text('http://localhost:4300')) + (await (await request.get('/')).text())
+  const remote = await text(origin('payments'))
+  const shell = (await text(origin('shell'))) + (await (await request.get('/')).text())
   expect(remote).toContain('pk_test_payments_51')
   expect(remote).not.toContain('shell-build-7f3a')
   expect(remote).not.toContain('api.shop.example')

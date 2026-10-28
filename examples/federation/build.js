@@ -13,7 +13,9 @@ for (const app of ['payments', 'account', 'widgets', 'angular-widgets']) execFil
 // `qat federate shell` reads the remotes' manifests at their URLs (as a deployed shell would): here,
 // while the shell builds, each remote's qat.json is served on its port (unless its preview server
 // already is).
-const remotes = { payments: 4301, widgets: 4302, account: 4303, 'angular-widgets': 4304 }
+// (the federation tests pick each remote's port: QAT_TEST_PORT_FED_<APP>, ports.js)
+const at = (app, port) => Number(process.env[`QAT_TEST_PORT_FED_${app.toUpperCase().replace(/\W/g, '_')}`] ?? port)
+const remotes = { payments: at('payments', 4301), widgets: at('widgets', 4302), account: at('account', 4303), 'angular-widgets': at('angular-widgets', 4304) }
 const servers = await Promise.all(
   Object.entries(remotes).map(
     ([app, port]) =>

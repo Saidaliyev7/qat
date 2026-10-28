@@ -1,6 +1,7 @@
 // An Angular remote (built by the Angular CLI, @angular/elements, @qat/bridge-angular) in the Qat
 // shell: the same four checks as for the other remotes, from the Angular side.
 import { expect, test } from '@playwright/test'
+import { origin } from '../ports.js'
 
 const map = (page) => page.evaluate(() => JSON.parse([...document.querySelectorAll('script[type=importmap]')].at(-1).textContent))
 
@@ -10,11 +11,11 @@ test('isolation: the Angular remote brings its own Angular; the shell has none',
   await expect(rating.locator('.rating')).toHaveAttribute('data-angular', '22.2.3')
   const m = await map(page)
   expect(Object.keys(m.imports).filter((k) => /angular|rxjs|zone/.test(k) && !k.startsWith('@qat/'))).toEqual([])
-  expect(m.imports['ngwidgets/Rating']).toMatch(/^http:\/\/localhost:4304\/angular\/browser\/main-\w+\.js$/)
+  expect(m.imports['ngwidgets/Rating']).toMatch(new RegExp(`^${origin('angular-widgets')}/angular/browser/main-\\w+\\.js$`))
   expect(await page.evaluate(() => typeof globalThis.ng === 'undefined' || !globalThis.ng.getComponent)).toBe(true)
-  const shellFiles = await page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.startsWith('http://localhost:4300/')))
+  const shellFiles = await page.evaluate((shell) => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.startsWith(shell)), `${origin('shell')}/`)
   // (the shell loads the bridge, which has no Angular in it, and nothing else of Angular's)
-  expect(shellFiles.filter((f) => /angular/i.test(f)).map((f) => f.replace(/-[\w-]{8}\.js$/, ''))).toEqual(['http://localhost:4300/assets/shared/qat-bridge-angular'])
+  expect(shellFiles.filter((f) => /angular/i.test(f)).map((f) => f.replace(/-[\w-]{8}\.js$/, ''))).toEqual([`${origin('shell')}/assets/shared/qat-bridge-angular`])
 })
 
 test('props in, events out: value and max as properties, rate as a CustomEvent', async ({ page }) => {
@@ -37,7 +38,7 @@ test('a shell signal is reactive inside the Angular remote (props re-passed at t
 })
 
 test('framework remotes share nothing: an Angular remote with a qat of another major does not stop the boot', async ({ page }) => {
-  await page.route('http://localhost:4304/qat.json', async (route) => {
+  await page.route(`${origin('angular-widgets')}/qat.json`, async (route) => {
     const m = await (await route.fetch()).json()
     m.shared = { qat: { version: '9.0.0', imports: { qat: 'nope.js' } } }
     await route.fulfill({ json: m })

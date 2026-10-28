@@ -1,10 +1,14 @@
-// HMR across federation (Phase 4 addition), against `qat dev` for the shell (4310) and the payments
-// remote (4311): the shell's one client listens to both servers; a remote's update is two hops
+// HMR across federation (Phase 4 addition), against `qat dev` for the shell and the payments
+// remote (each on a port the system picks, ../ports.js): the shell's one client listens to both servers; a remote's update is two hops
 // (remote server → shell page), applied by the same swap mechanism over the one shared runtime.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
 import { dev } from '../../../packages/toolchain/src/dev.js'
+import { origin, port } from '../ports.js'
+
+/** a remote's URL as it appears in ?__qat_remote= */
+const param = (app) => encodeURIComponent(`payments=${origin(app)}/qat.json`)
 
 const file = (f) => fileURLToPath(new URL(`../${f}`, import.meta.url))
 const originals = new Map()
@@ -86,37 +90,37 @@ test('add an expose to the remote: a full reload, and the overlay says why', asy
   await expect(overlay).toBeAttached()
   expect(await overlay.evaluate((o) => o.shadowRoot.textContent)).toContain('payments: qat.federate.js changed — exposes and shared packages are part of the import map, which cannot change in place')
   const map = await page.evaluate(() => JSON.parse([...document.querySelectorAll('script[type=importmap]')].at(-1).textContent))
-  expect(map.imports['payments/receipt']).toBe('http://localhost:4311/src/pages/receipt.qx')
+  expect(map.imports['payments/receipt']).toBe(`${origin('payments-dev')}/src/pages/receipt.qx`)
 })
 
 test.describe('qat dev --shell (a local remote inside the built shell)', () => {
   let remote
   test.beforeAll(async () => {
-    remote = await dev({ root: file('payments'), port: 4312, shell: 'http://localhost:4300/', token: 'demo-override', log: null })
+    remote = await dev({ root: file('payments'), port: port['payments-local'], shell: `${origin('shell')}/`, token: 'demo-override', log: null })
   })
   test.afterAll(() => remote?.close())
   const checkoutFrom = (page) => page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).find((n) => n.includes('checkout')))
 
   test('with the shell’s token: the remote comes from the dev server', async ({ page }) => {
-    expect(remote.shellURL).toBe('http://localhost:4300/?__qat_override=demo-override&__qat_remote=payments%3Dhttp%3A%2F%2Flocalhost%3A4312%2Fqat.json')
+    expect(remote.shellURL).toBe(`${origin('shell')}/?__qat_override=demo-override&__qat_remote=${param('payments-local')}`)
     await page.goto(remote.shellURL)
     await page.locator('header a', { hasText: 'Pay' }).click()
     await expect(page.locator('.payer')).toHaveText('Paying as Ada')
-    expect(await checkoutFrom(page)).toBe('http://localhost:4312/src/pages/checkout.qx')
+    expect(await checkoutFrom(page)).toBe(`${origin('payments-local')}/src/pages/checkout.qx`)
     // kept for this browser (localStorage) until ?__qat_override=off
-    await page.goto('http://localhost:4300/pay')
+    await page.goto(`${origin('shell')}/pay`)
     await expect(page.locator('.payer')).toHaveText('Paying as Ada')
-    expect(await checkoutFrom(page)).toBe('http://localhost:4312/src/pages/checkout.qx')
-    await page.goto('http://localhost:4300/pay?__qat_override=off')
+    expect(await checkoutFrom(page)).toBe(`${origin('payments-local')}/src/pages/checkout.qx`)
+    await page.goto(`${origin('shell')}/pay?__qat_override=off`)
     await expect(page.locator('.payer')).toHaveText('Paying as Ada')
-    expect(await checkoutFrom(page)).toMatch(/^http:\/\/localhost:4301\/assets\//)
+    expect(await checkoutFrom(page)).toMatch(new RegExp(`^${origin('payments')}/assets/`))
   })
 
   test('without the token (or a wrong one): ignored', async ({ page }) => {
-    for (const q of ['?__qat_remote=payments%3Dhttp%3A%2F%2Flocalhost%3A4312%2Fqat.json', '?__qat_override=guess&__qat_remote=payments%3Dhttp%3A%2F%2Flocalhost%3A4312%2Fqat.json']) {
-      await page.goto('http://localhost:4300/pay' + q)
+    for (const q of [`?__qat_remote=${param('payments-local')}`, `?__qat_override=guess&__qat_remote=${param('payments-local')}`]) {
+      await page.goto(`${origin('shell')}/pay` + q)
       await expect(page.locator('.payer')).toHaveText('Paying as Ada')
-      expect(await checkoutFrom(page)).toMatch(/^http:\/\/localhost:4301\/assets\//)
+      expect(await checkoutFrom(page)).toMatch(new RegExp(`^${origin('payments')}/assets/`))
     }
   })
 })

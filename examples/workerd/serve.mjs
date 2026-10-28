@@ -3,17 +3,19 @@
 // (the adapter is the app's own choice: a copy keeps examples/ssr on node), built by `qat
 // compress`, and its dist/_worker.js run by workerd with the flags a deployment would set:
 //
-//   4390  examples/ssr, edge-cloudflare (nodejs_compat): the progressive-form suite runs on it
-//   4391  shell/, edge (no flags): a remote by fragment, and by import (refused: the browser's)
-//   4392  shell/, edge-cloudflare (nodejs_compat): the same
+//   ssr              examples/ssr, edge-cloudflare (nodejs_compat): the progressive-form suite runs on it
+//   edge             shell/, edge (no flags): a remote by fragment, and by import (refused: the browser's)
+//   edge-cloudflare  shell/, edge-cloudflare (nodejs_compat): the same
 //
-// The remote (examples/federation/account, its own Node server on 4393) is started by
+// each on the port ports.js picked (the environment carries it here). The remote
+// (examples/federation/account, its own Node server) is started by
 // playwright.config.js; the shells are built once it answers (`qat compress` reads its qat.json).
 // Static files come from an ASSETS service binding over dist/, as Workers static assets give them.
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { extname, join } from 'node:path'
 import { Miniflare } from 'miniflare'
+import { origin, port } from './ports.js'
 
 const here = import.meta.dirname
 const qat = join(here, '../../packages/toolchain/bin/qat.js')
@@ -68,11 +70,11 @@ async function until(url, ms = 90_000) {
 
 const ssr = join(here, '../ssr')
 const workers = []
-workers.push(await run(build(ssr, ['src', 'index.html', 'env.d.ts'], 'ssr', 'edge-cloudflare', JSON.parse(readFileSync(join(ssr, 'package.json'), 'utf8'))), 'edge-cloudflare', 4390))
+workers.push(await run(build(ssr, ['src', 'index.html', 'env.d.ts'], 'ssr', 'edge-cloudflare', JSON.parse(readFileSync(join(ssr, 'package.json'), 'utf8'))), 'edge-cloudflare', port.ssr))
 
-await until('http://localhost:4393/qat.json')
+await until(`${origin('account')}/qat.json`)
 const shell = { name: 'edge-shell', private: true, type: 'module', dependencies: { qat: 'workspace:*', '@qat/router': 'workspace:*', '@qat/federate': 'workspace:*', '@qat/resume': 'workspace:*', '@qat/load': 'workspace:*' } }
-for (const [target, port] of [['edge', 4391], ['edge-cloudflare', 4392]]) workers.push(await run(build(join(here, 'shell'), ['src', 'index.html', 'qat.federate.js'], 'shell', target, shell), target, port))
+for (const target of ['edge', 'edge-cloudflare']) workers.push(await run(build(join(here, 'shell'), ['src', 'index.html', 'qat.federate.js'], 'shell', target, shell), target, port[target]))
 
 const stop = async () => {
   await Promise.allSettled(workers.map((w) => w.dispose()))

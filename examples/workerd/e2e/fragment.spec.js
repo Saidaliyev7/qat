@@ -4,10 +4,11 @@
 // remote. `ssr: 'import'` cannot run on Workers (they refuse a module from a string): the edge build
 // mounts it as a remote without `ssr`, which the browser renders.
 import { expect, test } from '@playwright/test'
+import { origin } from '../ports.js'
 
 const TARGETS = [
-  ['edge', 'http://localhost:4391'],
-  ['edge-cloudflare', 'http://localhost:4392'],
+  ['edge', origin('edge')],
+  ['edge-cloudflare', origin('edge-cloudflare')],
 ]
 /** the markup the worker wrote into the app's container */
 const serverHTML = async (request, url) => {

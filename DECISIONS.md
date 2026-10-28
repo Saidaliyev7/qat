@@ -4217,3 +4217,18 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **Tests:** compiler 1330 + template lint over every code (2 × codes) + snapshot; language 167
     with `lsp-cards.test.ts` (shop: hovers are cards, hints ≤ 24, CodeLens); vscode
     `surface.test.ts`; whole suite 4311 passed. Sizes: no runtime change, frozen packages unchanged.
+
+- **D250 (2026-10-28) — 9c A1: no test server on a fixed port.** Federation (three Playwright
+  configs) and workerd now pick every port (`examples/federation/ports.js`,
+  `examples/workerd/ports.js`, over `scripts/test/free-port.mjs`). The ports reach the apps through
+  the environment (`QAT_TEST_PORT_FED_<APP>`, `QAT_TEST_PORT_WORKERD_<NAME>`): the shells'
+  `qat.federate.js` and `build.js` read them, and keep their documented ports (4301–4304, 4393)
+  when run by hand. The specs build every URL from `origin(app)`; the docs' robots.txt check reads
+  the site URL from `prerender.mjs` (`SITE` is a site address, not a server). **Gate**
+  (`scripts/test/ports.test.ts`): no literal port in any test, e2e spec or Playwright config.
+  Eight unit-test files are listed as exempt, each with its reason: their URLs with ports are data
+  no socket binds or reaches (a stubbed fetch, a parsed argument, the Vite port `migrate` converts).
+  Reason: the owner's rule is about servers a leftover process could block; rewriting data URLs would
+  test nothing more. The gate also fails if an exempt file stops having a port, so the list stays
+  true. Runs: federation 15 passed + 1 skipped (devtools runs in its own config), dev 6, devtools 1,
+  workerd 10.

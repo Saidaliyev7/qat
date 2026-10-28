@@ -2,7 +2,7 @@
 // (verify-prerender.mjs checks the same in depth: no layout shift, no errors, live navigation).
 import { readFileSync, readdirSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
-import { fileOf, routes } from '../prerender.mjs'
+import { SITE, fileOf, routes } from '../prerender.mjs'
 import { COMPONENTS } from '../src/data/components.js'
 
 /** the sidebar's links: every docs/*.md, qat/ui's index (its pages too, on a qat/ui page), the two playgrounds, the benchmark and the agents pages */
@@ -34,7 +34,7 @@ test('sitemap.xml lists every route, each one a page; robots.txt points at it', 
   const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname)
   expect(locs.sort()).toEqual([...list].sort())
   for (const path of locs) expect((await request.get(path)).status(), path).toBe(200)
-  expect(await (await request.get('/robots.txt')).text()).toContain('Sitemap: http://localhost:4196/sitemap.xml')
+  expect(await (await request.get('/robots.txt')).text()).toContain(`Sitemap: ${SITE}/sitemap.xml`)
 })
 
 test('an unknown address is the 404 page with a 404 status (dist/404.html)', async ({ request }) => {
