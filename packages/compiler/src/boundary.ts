@@ -247,8 +247,20 @@ export function boundaryFacts(input: FactsInput): BoundaryFacts {
   const afterMount: AfterMount[] = []
   const AFTER = new Set(['mount', 'idle', 'effect', 'onMount', 'watch'])
   const MUTATORS = new Set(['push', 'pop', 'shift', 'unshift', 'splice', 'sort', 'reverse', 'fill', 'set', 'add', 'delete', 'clear'])
+  const text = (n: Node) => src.slice(n.start, n.end).replace(/\s+/g, '')
+  /**
+   * `x = <the state's initial value with the watched source as the callback's value>` in a
+   * watch() callback: the state mirrors what it watches (the controlled-prop pattern, `let x =
+   * state(!!props.open)` and `watch(props.open, (v) => (x = !!v))`). The server renders that first
+   * value from the same source, so it is not client-only content.
+   */
+  const mirrors = (n: Node, b: Binding, watched: { src: string; param: string } | null) => {
+    const first = b.init?.type === 'CallExpression' ? b.init.arguments[0] : null
+    if (!watched || !first || n.type !== 'AssignmentExpression' || n.operator !== '=' || n.left.type !== 'Identifier') return false
+    return text(first).split(watched.src).join(watched.param) === text(n.right)
+  }
   /** the state variables `fn` writes (assignments, updates, mutating calls on them) */
-  const writes = (fn: Node, comp: string, via: string) => {
+  const writes = (fn: Node, comp: string, via: string, watched: { src: string; param: string } | null = null) => {
     const state = (id: Node | undefined) => {
       while (id?.type === 'MemberExpression') id = id.object
       const b = id?.type === 'Identifier' ? info.refs.get(id) : null
@@ -262,7 +274,7 @@ export function boundaryFacts(input: FactsInput): BoundaryFacts {
       else if (n.type === 'UpdateExpression') target = n.argument
       else if (n.type === 'CallExpression' && n.callee.type === 'MemberExpression' && !n.callee.computed && MUTATORS.has(n.callee.property.name)) target = n.callee.object
       const b = target && state(target)
-      if (b && !afterMount.some((w) => w.component === comp && w.name === b.name)) afterMount.push({ component: comp, name: b.name, via, start: target!.start, end: target!.end })
+      if (b && !mirrors(n, b, watched) && !afterMount.some((w) => w.component === comp && w.name === b.name)) afterMount.push({ component: comp, name: b.name, via, start: target!.start, end: target!.end })
       for (const k in n) if (k !== 'parent' && k !== 'type' && typeof n[k] === 'object') walk(n[k])
     }
     walk(fn)
@@ -395,7 +407,8 @@ export function boundaryFacts(input: FactsInput): BoundaryFacts {
         if (comp && (k === 'mount' || k === 'idle' || k === 'onMount')) interact(comp, `${k}()`, n.callee)
         if (comp && k && AFTER.has(k)) {
           const fn = n.arguments[k === 'watch' ? 1 : 0]
-          if (fn && FUNCTION.has(fn.type)) writes(fn.body, comp, k + '()')
+          const param = k === 'watch' && fn?.params?.[0]?.type === 'Identifier' ? fn.params[0].name : null
+          if (fn && FUNCTION.has(fn.type)) writes(fn.body, comp, k + '()', param && n.arguments[0] ? { src: text(n.arguments[0]), param } : null)
         }
         if (comp && k === 'load' && parent?.type === 'VariableDeclarator' && parent.id.type === 'Identifier') loads.push({ component: comp, name: parent.id.name, ...optionsOf(n), start: parent.id.start, end: parent.id.end })
         if (k === 'static' && region) {

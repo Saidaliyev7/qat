@@ -166,4 +166,23 @@ describe('QX-SEO-CLIENT-ONLY', () => {
     expect(of(app('server', { 'pages/home.qx': src }), 'QX-SEO-CLIENT-ONLY')).toEqual([])
     expect(of(app('client', { 'pages/home.qx': USER_IF }), 'QX-SEO-CLIENT-ONLY')).toEqual([])
   })
+  // the controlled-prop pattern (9c B1; qat/ui had 17): a state that starts from a prop and follows
+  // it in watch() renders the prop's value on the server — not the browser's only
+  const controlled = (init: string, write: string, src = 'props.open') => ({
+    'pages/home.qx': `import Panel from '../components/panel.qx'\nexport default function Home() { return <Panel open={true} value="x" items={[1]} /> }`,
+    'components/panel.qx': `export default function Panel(props) {\n  let shown = ${init}\n  watch(${src}, (v) => (shown = ${write}))\n  return <section>{if (shown)}<h2>Open</h2>{/if}</section>\n}`,
+  })
+  it.each([
+    ['a flag', 'state(!!props.open)', '!!v', 'props.open'],
+    ['a value with a default', "state(props.value ?? '')", "v ?? ''", 'props.value'],
+    ['a list, shallow', 'shallow(props.items)', 'v', 'props.items'],
+    ['spaces differ', 'state( !! props.open )', '!!v', 'props.open'],
+  ])('controlled prop, %s: not reported', (_, init, write, src) => {
+    expect(of(app('server', controlled(init, write, src)), 'QX-SEO-CLIENT-ONLY')).toEqual([])
+  })
+  it('a watch() that writes something else than the prop it starts from: still reported', () => {
+    expect(of(app('server', controlled('state(!!props.open)', '!v')), 'QX-SEO-CLIENT-ONLY')).toHaveLength(1)
+    expect(of(app('server', controlled('state(false)', '!!v')), 'QX-SEO-CLIENT-ONLY')).toHaveLength(1)
+    expect(of(app('server', controlled('state(!!props.open)', '!!v', 'props.closed')), 'QX-SEO-CLIENT-ONLY')).toHaveLength(1)
+  })
 })
