@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { scan } from '../src/scan'
+import { render } from '../src/diagnostics'
 import { parseSync } from 'oxc-parser'
 
 const kinds = (src: string) => [...scan(src).blocks.values()].map((b) => b.kind)
@@ -76,14 +77,17 @@ describe('scan: block errors', () => {
     const src = `<ul>\n  {for (const x of xs)}\n  <li/>\n</ul>`
     const d = scan(src).diagnostics
     expect(d.map((x) => [x.code, x.line, x.col])).toEqual([['QX-BLOCK-UNCLOSED', 2, 3]])
-    expect(d[0].message).toContain('{/for}')
+    // (the close it needs is the fix line, B6)
+    expect(render(d[0])).toMatch(/\n→ Add \{\/for\}$/)
   })
   it('reports a mismatched close with the opening location', () => {
     const src = `<ul>\n{if (a)}\n<li/>\n{/for}\n</ul>`
     const d = scan(src).diagnostics
     expect(d[0].code).toBe('QX-BLOCK-MISMATCH')
     expect(d[0].line).toBe(4)
-    expect(d[0].message).toBe('{/for} closes {if} opened at 2:1; expected {/if}')
+    expect(d[0].message).toBe('{/for} closes {if}, where {/if} was expected')
+    // (where it was opened: a related location, B6)
+    expect(d[0].related).toEqual([{ file: d[0].file, line: 2, col: 1, message: '{if} opened here' }])
   })
   it('reports stray tags', () => {
     expect(codes(`<p>{else}</p>`)).toEqual(['QX-BLOCK-STRAY'])

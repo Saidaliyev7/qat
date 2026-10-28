@@ -170,7 +170,7 @@ describe('QX-A11Y-* in general', () => {
   })
   it('the diagnostic points at the element (at on:click / tabindex for those) and says what to do', () => {
     const [d] = a11y(qx('<button></button>'))
-    expect([d.line, d.col, d.message]).toEqual([3, 6, '<button> has no accessible name: give it text content, aria-label, aria-labelledby or title'])
+    expect([d.line, d.col, d.message]).toEqual([3, 6, 'This <button> has no accessible name, so assistive technology announces nothing'])
     const [c] = a11y(qx('<div on:click={go}>x</div>'))
     expect([c.line, c.col]).toEqual([3, 10])
   })

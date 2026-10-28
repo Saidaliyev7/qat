@@ -146,7 +146,8 @@ describe('diagnostic shape (check --json)', () => {
       col: 13,
       code: 'QX-REACT-ATTR',
       severity: 'error',
-      message: '`className` is React syntax; in Qat write `class`',
+      message: '`className` is React syntax, which Qat does not read',
+      action: 'Use class',
       fix: { message: 'use class', edits: [{ line: 2, col: 13, endLine: 2, endCol: 22, text: 'class', start: 42, end: 51 }] },
     })
   })

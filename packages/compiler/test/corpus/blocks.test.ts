@@ -214,7 +214,8 @@ describe('block errors (locations)', () => {
   it('mismatched close names both locations', () => {
     const d = qx(`const a = <p>{for (const x of y)}x{/if}</p>`).diagnostics[0]
     expect(d.code).toBe('QX-BLOCK-MISMATCH')
-    expect(d.message).toContain('{/if} closes {for} opened at 1:14; expected {/for}')
+    expect(d.message).toBe('{/if} closes {for}, where {/for} was expected')
+    expect(d.related?.[0]).toMatchObject({ line: 1, col: 14, message: '{for} opened here' })
   })
   it('stray tags', () => {
     expect(codes(`const a = <p>{else}x</p>`)).toEqual(['QX-BLOCK-STRAY'])

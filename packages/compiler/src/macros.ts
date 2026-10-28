@@ -672,6 +672,29 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       lintArg(id, b, par)
   }
 
+  // ---------------------------------------------------------------- QX-SNAPSHOT (B6, D249)
+  // `const x = <an expression that reads state, derived, a load or a prop>` in a component's setup,
+  // shown in the template or read in an effect: its value was taken once, at setup, and never
+  // changes there — the closure lint's missing case. Fix-it: `let x = derived(…)`.
+  if (!tsx)
+    for (const b of info.bindings) {
+      if (b.kind !== 'const' || b.role || !b.init || b.id.type !== 'Identifier' || FN.has(b.init.type)) continue
+      const f = enclosingFn(b.id)
+      if (!f || !components.has(f)) continue
+      /** the reactive names its expression reads at setup (not inside a function of its own) */
+      const reads: string[] = []
+      walk(b.init, (n) => {
+        if (FN.has(n.type)) return false
+        const r = n.type === 'Identifier' ? info.refs.get(n) : null
+        if (r?.role && ['state', 'derived', 'load', 'prop'].includes(r.role.type) && !reads.includes(n.name)) reads.push(n.name)
+      })
+      if (!reads.length || !b.references.some((r) => reactive(r) && !localTo(r, b)) || ctx.ignored(b.id.start, 'QX-SNAPSHOT')) continue
+      // (b.decl is the declarator; the statement holds `const`)
+      const decl = parent(b.decl)
+      const one = decl?.type === 'VariableDeclaration' && decl.declarations.length === 1
+      ctx.error('QX-SNAPSHOT', b.id, { name: b.name, reads: reads.map((r) => '`' + r + '`').join(', ') }, one && decl ? [{ message: `convert to \`let ${b.name} = derived(…)\``, edits: [{ start: decl.start, end: decl.start + 5, text: 'let' }, { start: b.init.start, end: b.init.start, text: 'derived(' }, { start: b.init.end, end: b.init.end, text: ')' }] }] : [])
+    }
+
   /** is `n` evaluated directly by setup (component body or module top), not inside a nested closure? */
   function setupLevel(n: Node) {
     const f = enclosingFn(n)

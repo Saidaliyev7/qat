@@ -1,4 +1,5 @@
 /** Diagnostics: one registry of codes, messages and severities (SPEC §10). */
+import { AZ } from './messages-az'
 
 /** `info`: a fact about the setup, not a problem in the code (QX-TS7-NO-PLUGIN) */
 export type Severity = 'error' | 'warning' | 'info'
@@ -31,135 +32,123 @@ export interface Diagnostic {
   fix?: Fix
   /** further fix-its after the first */
   fixes?: Fix[]
+  /** what the message was made from (B6: `render` makes it again in the editor's language) */
+  args?: Record<string, string>
+  /** other places that matter — where a block was opened, the component that declares the events — listed, never written into the message */
+  related?: { file: string; line: number; col: number; message: string }[]
   /** 0-based offsets */
   start: number
   end: number
 }
 
-/** code → [severity, message template with {placeholders}] */
-export const DIAGNOSTICS: Record<string, [Severity, string]> = {
+/**
+ * code → [severity, the message, the fix line] (B6, D249): the message is one sentence — what ·
+ * where · consequence — in sentence case, without a final period, an exclamation mark or an
+ * "error:" prefix (the severity says it); the fix line is what to do, as actions (`render` puts it
+ * after `→`, the machine fix-its' own titles first when there are some). {placeholders} are the
+ * diagnostic's args; a location is a related location, never written into the sentence. The
+ * Azerbaijani catalog is messages-az.ts; `test/diagnostics-templates.test.ts` holds both to this.
+ */
+export const DIAGNOSTICS: Record<string, [Severity, string, string]> = {
   // structure (scanner)
-  'QX-BLOCK-UNCLOSED': ['error', '{{kind}} is never closed; add {close}'],
-  'QX-BLOCK-MISMATCH': ['error', '{close} closes {open} opened at {line}:{col}; expected {expected}'],
-  'QX-BLOCK-STRAY': ['error', '{tag} must be inside {block}'],
-  'QX-BLOCK-SYNTAX': ['error', 'malformed {tag}: expected {expected}'],
-  'QX-BLOCK-ATTR': ['error', 'blocks are only allowed in JSX children, not in attribute position'],
-  'QX-STYLE-UNCLOSED': ['error', '<style> is never closed; add </style>'],
-  'QX-STYLE-DUPLICATE': ['error', 'only one top-level <style> is allowed per file'],
-  'QX-PARSE': ['error', '{message}'],
-  'QX-ENTRY-IMPORT': ['error', '`{entry}` is imported automatically in .qx files (from the syntax you use); remove this import'],
+  'QX-BLOCK-UNCLOSED': ['error', '{{kind}} is never closed, so everything after it belongs to the block', 'Add {close}'],
+  'QX-BLOCK-MISMATCH': ['error', '{close} closes {open}, where {expected} was expected', 'Write {expected} here, or close the inner block first'],
+  'QX-BLOCK-STRAY': ['error', '{tag} stands outside {block}, where it has no meaning', 'Move it inside {block}'],
+  'QX-BLOCK-SYNTAX': ['error', 'Malformed {tag}: {expected} was expected', 'Write it as {expected}'],
+  'QX-BLOCK-ATTR': ['error', 'A block stands in an attribute, and only JSX children may hold one', 'Move it into the element’s children, or use a conditional expression'],
+  'QX-STYLE-UNCLOSED': ['error', '<style> is never closed, so the rest of the file is read as CSS', 'Add </style>'],
+  'QX-STYLE-DUPLICATE': ['error', 'This is a second top-level <style>, and a file has one', 'Merge its rules into the first <style>'],
+  'QX-PARSE': ['error', '{message}', 'Correct the syntax here'],
+  'QX-ENTRY-IMPORT': ['error', '`{entry}` is imported by hand, and .qx files import it from the syntax they use', 'Remove this import'],
   // TypeScript
-  'QX-TS-UNSUPPORTED': ['error', '{what} is not supported in .qx files; move it to a .ts module'],
+  'QX-TS-UNSUPPORTED': ['error', '{what} is not supported in .qx files', 'Move it to a .ts module and import it'],
   // macros
-  'QX-REDECLARED': ['error', '`{name}` is declared twice in this scope: JavaScript refuses the second (rename one)'],
-  'QX-RESERVED': ['error', '`{name}` is a reserved Qat name and cannot be {how} in .qx files'],
-  'QX-NOT-AVAILABLE': ['error', '`{name}` is not available yet'],
-  'QX-MACRO-DECL': ['error', '`{name}(…)` must initialize a variable: `let x = {name}(…)`'],
-  'QX-MACRO-PLACEMENT': ['error', '`{name}` is only allowed {where}'],
-  'QX-MACRO-ARGS': ['error', '`{name}` expects {expected}'],
-  'QX-DERIVED-ASSIGN': ['error', '`{name}` is derived and cannot be assigned; change the state it derives from'],
-  'QX-DERIVED-IMPURE': ['error', 'derived values must not have side effects ({what}); use effect() for side effects'],
-  'QX-ARROW-SOURCE': ['error', '`{name}(() => …)` {what}: in .qx `{name}` takes the expression itself, as in `{example}`, and the compiler makes the getter'],
-  'QX-PROP-ASSIGN': ['error', 'props are read-only; `{name}` is a prop. Copy it into state: `let x = state({name})`'],
-  'QX-ASYNC-SETUP': ['error', 'component setup cannot be async; load data with `let x = load(() => …)`'],
-  'QX-REF-TARGET': ['error', '`ref({name})` needs a state or derived variable'],
-  'QX-EMIT-UNDECLARED': ['error', 'event `{name}` is not declared in emits<…>()'],
-  'QX-EMIT-NO-EMITS': ['error', '`emit` is only available after `let emit = emits<…>()`'],
+  'QX-REDECLARED': ['error', '`{name}` is declared twice in this scope, and JavaScript refuses the second', 'Rename one of them'],
+  'QX-RESERVED': ['error', '`{name}` is a reserved Qat name and cannot be {how} in .qx files', 'Choose another name'],
+  'QX-NOT-AVAILABLE': ['error', '`{name}` is not available yet', 'Remove it, or use the documented alternative'],
+  'QX-MACRO-DECL': ['error', '`{name}(…)` stands alone, and it must initialize a variable', 'Write `let x = {name}(…)`'],
+  'QX-MACRO-PLACEMENT': ['error', '`{name}` is used where it is not allowed: it is only allowed {where}', 'Move it to where it is allowed'],
+  'QX-MACRO-ARGS': ['error', '`{name}` gets the wrong arguments: it expects {expected}', 'Pass {expected}'],
+  'QX-DERIVED-ASSIGN': ['error', '`{name}` is derived and cannot be assigned', 'Change the state it derives from'],
+  'QX-DERIVED-IMPURE': ['error', 'A derived value has a side effect ({what}), which would run at unpredictable times', 'Move the side effect into effect()'],
+  'QX-ARROW-SOURCE': ['error', '`{name}(() => …)` {what}: in .qx `{name}` takes the expression itself, and the compiler makes the getter', 'Write `{example}`'],
+  'QX-PROP-ASSIGN': ['error', '`{name}` is a prop, and props are read-only', 'Copy it into state: `let x = state({name})`'],
+  'QX-ASYNC-SETUP': ['error', 'The component’s setup is async, and setup runs once, synchronously', 'Load the data with `let x = load(() => …)`'],
+  'QX-REF-TARGET': ['error', '`ref({name})` names something that is neither state nor derived', 'Pass a state or derived variable'],
+  'QX-EMIT-UNDECLARED': ['error', 'The event `{name}` is emitted but not declared in emits<…>()', 'Add `{name}` to emits<…>()'],
+  'QX-EMIT-NO-EMITS': ['error', '`emit` is used, and no `let emit = emits<…>()` declares it', 'Declare `let emit = emits<…>()` first'],
   // lints
-  'QX-REACTIVE-ARG': [
-    'warning',
-    '`{name}` is passed by value (its current value, read once). To let `{callee}` read it later, pass `ref({name})` or `() => {name}`',
-  ],
-  'QX-PROXY-ESCAPE': [
-    'warning',
-    '`{name}` is deep state (a proxy) passed to `{callee}` from `{source}`; pass `raw({name})` or declare it with shallow()',
-  ],
+  'QX-REACTIVE-ARG': ['warning', '`{name}` is passed to `{callee}` by value, read once, so later changes do not reach it', 'Pass `ref({name})` or `() => {name}`'],
+  'QX-SNAPSHOT': ['warning', '`{name}` reads {reads} once, at setup, so where it is shown or read it never changes', 'Convert it to `let {name} = derived(…)`'],
+  'QX-PROXY-ESCAPE': ['warning', '`{name}` is deep state, a proxy, passed to `{callee}` from `{source}`, which may not expect one', 'Pass `raw({name})`, or declare it with shallow()'],
   // JSX
-  'QX-REACT-ATTR': ['error', '`{name}` is React syntax; in Qat write `{replacement}`'],
-  'QX-FRAGMENT': ['error', 'fragments are not needed in Qat: return several elements directly'],
-  'QX-ADJACENT-ROOTS': ['error', 'separate adjacent root elements with a space or line break'],
-  'QX-SPREAD-ELEMENT': ['error', 'spreading attributes onto an element is not supported; set them one by one'],
-  'QX-HTML': ['warning', '`innerHTML` inserts markup as it is, unescaped — the one way to insert HTML: only for markup you trust or have sanitized'],
-  'QX-KEY-OUTSIDE-FOR': ['warning', '`key` only has an effect on the direct child of {for}'],
-  'QX-BIND-TARGET': ['error', 'bind:{what} needs an assignable target (a state variable or a property of one)'],
-  'QX-BIND-UNKNOWN': ['error', 'unknown binding `bind:{what}`; use bind:value, bind:checked, bind:group or bind:files'],
-  'QX-ON-HANDLER': ['error', 'on:{event} needs a handler: on:{event}={() => …}'],
-  'QX-MODIFIER': ['error', 'unknown event modifier `|{mod}`; use |prevent |stop |self |once |capture |passive, or |debounce:<ms> |throttle:<ms> |key:<key> |long:<ms>'],
+  'QX-REACT-ATTR': ['error', '`{name}` is React syntax, which Qat does not read', 'Write `{replacement}`'],
+  'QX-FRAGMENT': ['error', 'A fragment wraps the roots, and Qat needs none', 'Return the elements directly'],
+  'QX-ADJACENT-ROOTS': ['error', 'Two root elements touch, with nothing between them', 'Separate them with a space or a line break'],
+  'QX-SPREAD-ELEMENT': ['error', 'Attributes are spread onto an element, which is not supported', 'Set the attributes one by one'],
+  'QX-HTML': ['warning', '`innerHTML` inserts markup as it is, unescaped, so untrusted text could run as code', 'Insert only markup you trust or have sanitized'],
+  'QX-KEY-OUTSIDE-FOR': ['warning', '`key` stands outside the direct child of {for}, where it has no effect', 'Remove it, or move it to the row of {for}'],
+  'QX-BIND-TARGET': ['error', '`bind:{what}` has no assignable target, so the value cannot flow back', 'Bind a state variable or a property of one'],
+  'QX-BIND-UNKNOWN': ['error', '`bind:{what}` is not a binding Qat knows', 'Use `bind:value`, `bind:checked`, `bind:group` or `bind:files`'],
+  'QX-ON-HANDLER': ['error', '`on:{event}` has no handler, so the event does nothing', 'Write `on:{event}={() => …}`'],
+  'QX-MODIFIER': ['error', '`|{mod}` is not an event modifier Qat knows', 'Use |prevent, |stop, |self, |once, |capture, |passive, |debounce:<ms>, |throttle:<ms>, |key:<key> or |long:<ms>'],
   // the event layer (9b B3, additions §6.4)
-  'QX-MODIFIER-PARAM': ['error', '`|{mod}` needs {what}, written after a colon: `|{mod}:{example}` (there is no default)'],
-  'QX-MODIFIER-VALUE': ['error', '`|{mod}`: {why}'],
-  'QX-MODIFIER-CONFLICT': ['error', '|debounce and |throttle on one handler: keep one'],
-  'QX-MODIFIER-PLACE': ['error', '`|{mod}` does not apply to on:{event}{hint}'],
-  'QX-EVENT-FORM': ['error', '`{written}` is not an event: a modifier goes after the event, `{fixed}`'],
-  'QX-EVENT-GESTURE': ['error', '`on:{name}` is not a gesture; use on:swipe:left, on:swipe:right, on:swipe:up or on:swipe:down'],
-  'QX-EVENT-ALIAS': ['error', 'React\'s `{name}` takes no modifiers: write `{replacement}`'],
-  'QX-EVENT-FORWARD': ['error', '{why}'],
-  'QX-EVENT-SIGNAL': ['error', '{why}'],
-  'QX-EVENT-UNDEBOUNCED': ['warning', 'this on:{event} handler {what} on every keystroke: add |debounce:<ms> (the framework never debounces on its own)'],
-  'QX-EVENT-UNTHROTTLED': ['warning', 'this on:{event} handler {what} on every event: add |throttle:<ms> (the framework never throttles on its own)'],
-  'QX-TRANSITION': ['error', 'unknown transition `{name}`; use fade, slide or a transition function in scope'],
-  'QX-FOR-HEAD': ['error', '{for} needs `const item of list` or `const [i, item] of entries(list)`'],
-  'QX-CHILDREN-TWICE': ['warning', '`children` is inserted more than once; children can be inserted once — use a render prop to repeat'],
+  'QX-MODIFIER-PARAM': ['error', '`|{mod}` has no {what}, and there is no default', 'Write `|{mod}:{example}`'],
+  'QX-MODIFIER-VALUE': ['error', '`|{mod}` has a value it cannot use: {why}', 'Give `|{mod}` a value it accepts'],
+  'QX-MODIFIER-CONFLICT': ['error', '|debounce and |throttle are both on one handler, and only one can time it', 'Keep one of them'],
+  'QX-MODIFIER-PLACE': ['error', '`|{mod}` does not apply to on:{event}{hint}', 'Remove `|{mod}`'],
+  'QX-EVENT-FORM': ['error', '`{written}` is not an event name: the modifier stands before the event', 'Write `{fixed}`'],
+  'QX-EVENT-GESTURE': ['error', '`on:{name}` is not a gesture Qat knows', 'Use `on:swipe:left`, `on:swipe:right`, `on:swipe:up` or `on:swipe:down`'],
+  'QX-EVENT-ALIAS': ['error', 'React’s `{name}` takes no modifiers', 'Write `{replacement}`'],
+  'QX-EVENT-FORWARD': ['error', 'This forwarding cannot work: {why}', 'Forward on an element with on:*={props}'],
+  'QX-EVENT-SIGNAL': ['error', 'This event signal cannot work: {why}', 'Write it as `let x = on:<event>(target, map)`'],
+  'QX-EVENT-UNDEBOUNCED': ['warning', 'This on:{event} handler {what} on every keystroke, and the framework never debounces on its own', 'Add |debounce:<ms>'],
+  'QX-EVENT-UNTHROTTLED': ['warning', 'This on:{event} handler {what} on every event, and the framework never throttles on its own', 'Add |throttle:<ms>'],
+  'QX-TRANSITION': ['error', '`{name}` is not a transition Qat knows', 'Use `fade`, `slide`, or a transition function in scope'],
+  'QX-FOR-HEAD': ['error', '{for} has a head it cannot read', 'Write `const item of list`, or `const [i, item] of entries(list)`'],
+  'QX-CHILDREN-TWICE': ['warning', '`children` is inserted more than once, and children can be inserted once', 'Repeat them with a render prop'],
   // styling (additions §5.1–5.2)
-  'QX-CLASS-UNKNOWN': ['error', 'unknown class `{name}`: no rule in this file, the global stylesheets or Tailwind defines it'],
-  'QX-CSS-UNUSED': ['warning', '`{selector}` matches no element of this file and will be dropped; mark it /* keep */ or use :global() to keep it'],
-  'QX-TOKEN-UNKNOWN': ['warning', '`{name}` is not declared in this file or the project\'s stylesheets'],
-  'QX-UI-FOCUS-REMOVED': ['error', '`{selector}` takes the focus outline away and nothing puts a ring back: add `box-shadow: var(--ring)` (or an outline) to it or to its :focus-visible rule'],
-  'QX-VARIANT-UNSTYLED': ['warning', 'class:{name} has values no rule styles: add {missing}'],
+  'QX-CLASS-UNKNOWN': ['error', 'The class `{name}` is defined by no rule here, in the global stylesheets or in Tailwind', 'Define it, or correct the name'],
+  'QX-CSS-UNUSED': ['warning', '`{selector}` matches no element of this file, so the build drops it', 'Mark it /* keep */, or wrap it in :global()'],
+  'QX-TOKEN-UNKNOWN': ['warning', '`{name}` is declared neither in this file nor in the project’s stylesheets', 'Declare it, give var() a fallback, or correct the name'],
+  'QX-UI-FOCUS-REMOVED': ['error', '`{selector}` takes the focus outline away and nothing puts a ring back, so keyboard users lose their place', 'Add `box-shadow: var(--ring)` or an outline to it or to its :focus-visible rule'],
+  'QX-VARIANT-UNSTYLED': ['warning', '`class:{name}` has values that no rule styles', 'Add {missing}'],
   // accessibility (additions §6.1)
-  'QX-A11Y-ALT': ['error', '<img> needs an `alt` text (alt="" if the image is decorative)'],
-  'QX-A11Y-NAME': ['warning', '<{tag}> has no accessible name: give it text content, aria-label, aria-labelledby or title'],
-  'QX-A11Y-CLICK': ['warning', 'on:click on <{tag}> works with a mouse only: add a role and a keyboard handler (on:keydown), or use a <button>'],
-  'QX-A11Y-LABEL': ['warning', '<{tag}> has no label: wrap it in a <label>, point a <label for> at its id, or add aria-label'],
-  'QX-A11Y-TABINDEX': ['warning', 'tabindex="{value}" changes the tab order away from the document order; use 0 (or -1)'],
+  'QX-A11Y-ALT': ['error', 'This <img> has no alt text, so a screen reader cannot describe it', 'Add `alt="…"`, or `alt=""` if it is decorative'],
+  'QX-A11Y-NAME': ['warning', 'This <{tag}> has no accessible name, so assistive technology announces nothing', 'Give it text content, aria-label, aria-labelledby or title'],
+  'QX-A11Y-CLICK': ['warning', '`on:click` on <{tag}> works with a mouse only', 'Use a <button>, or add a role and on:keydown'],
+  'QX-A11Y-LABEL': ['warning', 'This <{tag}> has no label, so its purpose is not announced', 'Wrap it in a <label>, point a <label for> at its id, or add aria-label'],
+  'QX-A11Y-TABINDEX': ['warning', '`tabindex="{value}"` moves this element out of the document’s tab order', 'Use 0, or -1'],
   // env (Phase 4)
-  'QX-ENV-UNKNOWN': ['error', '`import.meta.env.{name}` is not defined by any .env file'],
-  'QX-I18N-MISSING-KEY': ['error', "the message key '{key}' is missing in {where}"],
-  'QX-TS7-NO-PLUGIN': ['info', "tsconfig.json configures @qat/typescript-plugin, and this project's TypeScript is {version}: TypeScript 7's native server loads no plugins, so an editor gets no .qx support from it — use the Qat language server (`qat lsp`, the VS Code extension), which does not depend on it"],
-  'QX-I18N-DEFAULT-DRIFT': ['warning', "the default text of '{key}', \"{text}\", is not locales/{locale}.json's: \"{current}\" — change one, or run `qat i18n extract --defaults` to write the defaults into the catalog"],
-  'QX-I18N-BARE-TEXT': ['warning', "bare text in JSX, '{text}': write it with t('…') from qat/i18n, or mark the element i18n-ignore"],
-  'QX-POLICY-UNKNOWN': ['error', "the permission '{name}' is not declared in policy.json{hint}"],
-  'QX-ENV-PRIVATE': ['error', '`{name}` is not a PUBLIC_ variable: it cannot reach the browser (rename it PUBLIC_{name} to expose it)'],
+  'QX-ENV-UNKNOWN': ['error', '`import.meta.env.{name}` is defined by no .env file, so it is undefined', 'Define {name} in a .env file, or correct the name'],
+  'QX-I18N-MISSING-KEY': ['error', 'The message key \'{key}\' is missing in {where}', 'Add it, or run `qat i18n extract`'],
+  'QX-TS7-NO-PLUGIN': ['info', 'This project’s TypeScript {version} loads no plugins, so @qat/typescript-plugin gives an editor no .qx support', 'Use the Qat language server: `qat lsp`, the VS Code extension'],
+  'QX-I18N-DEFAULT-DRIFT': ['warning', 'The default text of \'{key}\', "{text}", is not locales/{locale}.json’s "{current}"', 'Change one, or run `qat i18n extract --defaults`'],
+  'QX-I18N-BARE-TEXT': ['warning', 'Bare text in JSX, \'{text}\', is not translated', 'Write it with t(\'…\') from qat/i18n, or mark the element i18n-ignore'],
+  'QX-POLICY-UNKNOWN': ['error', 'The permission \'{name}\' is not declared in policy.json{hint}', 'Declare it in policy.json, or correct the name'],
+  'QX-ENV-PRIVATE': ['error', '`{name}` is not a PUBLIC_ variable, so it cannot reach the browser', 'Rename it PUBLIC_{name} to expose it'],
   // the .tsx surface (additions §3)
-  'QX-CONTROL-PROPS': ['error', '{message}'],
-  'QX-CONTROL-COMPONENT': ['warning', '<{name}> is the .tsx form; in .qx write the block ({if}, {for}, {switch}, {try})'],
-  'QX-CONTROL-ROOT': ['error', '<{name}> must be a child of an element (it compiles to a block in JSX children)'],
-  'QX-TSX-TARGET': ['error', '`{name}` from qat is compiled away: call it directly ({name}(…)) instead of using it as a value'],
-  'QX-TSX-MODIFIERS': ['error', 'withModifiers(handler, [\'prevent\', …]) needs a handler and an array of modifier names'],
-  'QX-STYLE-IMPORT': ['error', 'cannot read the component stylesheet `{path}`'],
+  'QX-CONTROL-PROPS': ['error', '{message}', 'Give the control component the props its form takes'],
+  'QX-CONTROL-COMPONENT': ['warning', '<{name}> is the .tsx form of a block', 'In .qx, write the block: {if}, {for}, {switch} or {try}'],
+  'QX-CONTROL-ROOT': ['error', '<{name}> stands outside an element, and it compiles to a block in JSX children', 'Put it inside an element'],
+  'QX-TSX-TARGET': ['error', '`{name}` from qat is compiled away, so it cannot be used as a value', 'Call it directly: {name}(…)'],
+  'QX-TSX-MODIFIERS': ['error', '`withModifiers` lacks its handler or its array of modifier names', 'Write `withModifiers(handler, [\'prevent\', …])`'],
+  'QX-STYLE-IMPORT': ['error', 'The component stylesheet `{path}` cannot be read', 'Check the path, and that the file exists'],
   // cross-file (check)
-  'QX-EVENT-UNDECLARED': ['error', '<{component}> does not declare the event `{name}` (in {file}); add it to emits<…>()'],
-  'QX-BIND-UNDECLARED': ['error', 'bind:{name} on <{component}> needs `update:{name}` in its emits<…>() (in {file})'],
-  'QX-REF-NO-EXPOSE': ['error', 'ref on <{component}> needs the component to call expose({…}) (in {file})'],
+  'QX-EVENT-UNDECLARED': ['error', '<{component}> does not declare the event `{name}`', 'Add `{name}` to its emits<…>()'],
+  'QX-BIND-UNDECLARED': ['error', '`bind:{name}` on <{component}> has no `update:{name}` in its emits<…>()', 'Add `update:{name}` to its emits<…>()'],
+  'QX-REF-NO-EXPOSE': ['error', '`ref` on <{component}> gets nothing, because the component does not call expose({…})', 'Call expose({…}) in the component'],
   // render modes (additions §6.2.0, §4.2): the server/client boundary
-  'QX-ROUTE-MODE': ['error', "unknown render mode '{mode}': use 'client', 'server', 'static' or 'island'"],
-  'QX-SERVER-DOM': ['error', '`{name}` is a browser API, and {where} runs on the server on the {mode} route `{route}`: move it into mount(), effect() or an event handler'],
-  'QX-SERVER-INTERACTIVE': [
-    'warning',
-    "the {mode} route `{route}` resumes {count} in the browser that do nothing there ({components}): as mode: 'island' it would not run them",
-  ],
-  'QX-SERVER-GLOBAL': [
-    'error',
-    '`{name}` is a module-scope {kind} read on the {mode} route `{route}` (in {reader}): a server shares one module between all requests, so its state would leak between users. Create it per request: {remedy}',
-  ],
-  'QX-CACHE-LEAK': [
-    'error',
-    "`{target}` is cached as '{policy}' (one copy for everyone), and it reads `{source}`, which comes from `{user}`, a cache: 'user' load: one user's data would be served to all ({mode} route `{route}`). Cache `{target}` per user, or stop reading it",
-  ],
-  'QX-RESUME-STRUCTURE': [
-    'warning',
-    "`{name}` (cache: 'user'{then}) decides the {block} at {line}:{col}, and the server does not render its value on the {mode} route `{route}`: that branch is built in the browser after resume — the page shifts, and the branch is not in the HTML. Decide the branch with data the server renders, or give it a server-rendered default of the same shape",
-  ],
-  'QX-SEO-CLIENT-ONLY': ['warning', '{what} on the {mode} route `{route}`: crawlers that do not run JavaScript see {seen} instead. {remedy}'],
-  'QX-RESUME-LARGE-SEED': [
-    'warning',
-    "the route `{route}` sends {size} of seeds for resume (more than {max}): {top}. Stream what is not needed first (`stream: 'deferred'`), send less (chunk or page the data), or leave per-user data to the browser (`cache: 'user'`). A load that is already resolved at render time is seeded, not streamed, even with `stream: 'deferred'`: only data still pending when the page is written streams (a database or network call, not a value in memory)",
-  ],
-  'QX-AUDIENCE-LINK': [
-    'error',
-    "`{link}` leads to `{route}`, a route only the {only} audience has (page(…, { audience })), and this file is part of the {builds} build{s}, where that route does not exist. Show the link only from code the route's audience reaches, or add the audience to the route",
-  ],
-  'QX-AUDIENCE-VALUE': ['error', 'this `audience` cannot be read: {why}'],
+  'QX-ROUTE-MODE': ['error', 'The render mode \'{mode}\' is not one Qat knows', 'Use \'client\', \'server\', \'static\' or \'island\''],
+  'QX-SERVER-DOM': ['error', '`{name}` is a browser API, and {where} runs on the server on the {mode} route `{route}`', 'Move it into mount(), effect() or an event handler'],
+  'QX-SERVER-INTERACTIVE': ['warning', 'The {mode} route `{route}` resumes {count} in the browser that do nothing there ({components})', 'Render the route with mode: \'island\', which does not run them'],
+  'QX-SERVER-GLOBAL': ['error', '`{name}` is a module-scope {kind} read on the {mode} route `{route}` (in {reader}), so one user’s state would leak to the others', 'Create it per request: {remedy}'],
+  'QX-CACHE-LEAK': ['error', '`{target}` is cached as \'{policy}\', one copy for everyone, and reads `{source}` from `{user}`, a cache: \'user\' load, so one user’s data would be served to all on the {mode} route `{route}`', 'Cache `{target}` per user, or stop reading `{source}`'],
+  'QX-RESUME-STRUCTURE': ['warning', '`{name}` (cache: \'user\'{then}) decides a {block} that the server does not render on the {mode} route `{route}`, so the page shifts after resume', 'Decide the branch with data the server renders, or give it a server-rendered default of the same shape'],
+  'QX-SEO-CLIENT-ONLY': ['warning', '{what} on the {mode} route `{route}`, so crawlers that do not run JavaScript see {seen}', '{remedy}'],
+  'QX-RESUME-LARGE-SEED': ['warning', 'The route `{route}` sends {size} of seeds for resume, more than {max}: {top}', 'Stream what is not needed first (stream: \'deferred\'), send less, or leave per-user data to the browser (cache: \'user\')'],
+  'QX-AUDIENCE-LINK': ['error', '`{link}` leads to `{route}`, which only the {only} audience has, from code in the {builds} build{s}, where that route does not exist', 'Show the link only from code the route’s audience reaches, or add the audience to the route'],
+  'QX-AUDIENCE-VALUE': ['error', 'This `audience` cannot be read: {why}', 'Write the audience as a literal array of names'],
 }
 
 /**
@@ -188,10 +177,32 @@ function lineCol(src: string, at: number): [number, number] {
   return [line, at - last]
 }
 
+/** `template` with `args` (an unknown {name} stays as written: `{if}` is a block's name), its first letter in capitals */
+const fill = (template: string, args: Record<string, string>) => {
+  const t = template.replace(/\{(\w+)\}/g, (_, k) => (k in args ? args[k] : '{' + k + '}'))
+  return /^[a-z]/.test(t) ? t[0].toUpperCase() + t.slice(1) : t
+}
+
 export function format(code: string, args: Record<string, string>): string {
   const t = DIAGNOSTICS[code]
   if (!t) throw new Error('unknown diagnostic ' + code)
-  return t[1].replace(/\{(\w+)\}/g, (_, k) => (k in args ? args[k] : '{' + k + '}'))
+  return fill(t[1], args)
+}
+
+/**
+ * A diagnostic as the editor and the CLI show it (B6): line 1 the code and its one sentence, line 2
+ * the fix-its — `→ Action · Action` — in `locale` ('en', 'az'; an unknown one is English). In
+ * English a diagnostic's own fix-it titles come first; Azerbaijani has the catalog's fix line.
+ * @example render(d, 'az') // 'QX-EVENT-UNDEBOUNCED Bu on:input handler-i hər düymə basılışında …\n→ |debounce:<ms> əlavə edin'
+ */
+export function render(d: Diagnostic, locale = 'en'): string {
+  const t = DIAGNOSTICS[d.code]
+  if (!t) return `${d.code} ${d.message}`
+  const az = /^az(\b|-|_)/i.test(locale)
+  const [message, fix] = az && AZ[d.code] ? AZ[d.code] : [t[1], t[2]]
+  const args = d.args ?? {}
+  const own = az ? [] : [d.fix, ...(d.fixes ?? [])].flatMap((f) => (f ? [fill(f.message, {})] : []))
+  return `${d.code} ${d.args ? fill(message, args) : az ? fill(message, args) : d.message}\n→ ${(own.length ? own : [fill(fix, args)]).join(' · ')}`
 }
 
 export interface FixSpec {
@@ -218,7 +229,10 @@ export function diag(
       return { line: l, col: c, endLine: el, endCol: ec, text: e.text, start: e.start, end: e.end }
     }),
   })
-  const d: Diagnostic = { file, line, col, endLine, endCol, code, severity: DIAGNOSTICS[code][0], message: format(code, args), start, end }
+  const d: Diagnostic = { file, line, col, endLine, endCol, code, severity: DIAGNOSTICS[code][0], message: format(code, args), start, end, args }
+  // (a location in the args is a related location: where a block was opened, the file that declares)
+  if (args.line && args.col) d.related = [{ file: args.file ?? file, line: +args.line, col: +args.col, message: args.open ? `${args.open} opened here` : 'decided here' }]
+  else if (args.file) d.related = [{ file: args.file, line: 1, col: 1, message: `<${args.component ?? 'component'}> is declared here` }]
   if (fixes.length) {
     d.fix = toFix(fixes[0])
     if (fixes.length > 1) d.fixes = fixes.slice(1).map(toFix)
@@ -226,8 +240,9 @@ export function diag(
   return d
 }
 
-/** the JSON shape printed by `qat check --json` */
+/** the JSON shape printed by `qat check --json` (`action`: the rendered `→` line, what to do) */
 export function toJSON(d: Diagnostic) {
   const { file, line, col, code, message, severity, fix } = d
-  return fix ? { file, line, col, code, severity, message, fix } : { file, line, col, code, severity, message }
+  const action = DIAGNOSTICS[code] ? render(d).split('\n→ ')[1] : undefined
+  return { file, line, col, code, severity, message, ...(action ? { action } : {}), ...(fix ? { fix } : {}) }
 }

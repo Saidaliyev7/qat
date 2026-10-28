@@ -169,7 +169,7 @@ describe('audience: qat check', () => {
     expect(ds[0].severity).toBe('error')
     // (the home page is in both builds; only 'officer' lacks the admin routes)
     expect(ds[0].message).toBe(
-      "`to.admin.users()` leads to `/admin/users`, a route only the 'admin' audience has (page(…, { audience })), and this file is part of the 'officer' build, where that route does not exist. Show the link only from code the route's audience reaches, or add the audience to the route",
+      "`to.admin.users()` leads to `/admin/users`, which only the 'admin' audience has, from code in the 'officer' build, where that route does not exist",
     )
     expect(ds[1].message).toContain('`/admin/users/1` leads to `/admin/users/:id`')
     // links inside the admin pages and layout are only in the admin build: fine

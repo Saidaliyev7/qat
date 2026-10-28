@@ -1,0 +1,438 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`the rendered message: line 1 the code and its sentence, line 2 → the fix-its > every code, in English and in Azerbaijani 1`] = `
+"QX-A11Y-ALT This <img> has no alt text, so a screen reader cannot describe it
+→ Add \`alt="…"\`, or \`alt=""\` if it is decorative
+QX-A11Y-ALT Bu <img>-in alt mətni yoxdur, ekran oxuyucusu onu təsvir edə bilmir
+→ \`alt="…"\` əlavə edin, bəzək üçündürsə \`alt=""\`
+
+QX-A11Y-CLICK \`on:click\` on <‹tag›> works with a mouse only
+→ Use a <button>, or add a role and on:keydown
+QX-A11Y-CLICK <‹tag›> üzərindəki \`on:click\` yalnız siçanla işləyir
+→ <button> işlədin, ya da role və on:keydown əlavə edin
+
+QX-A11Y-LABEL This <‹tag›> has no label, so its purpose is not announced
+→ Wrap it in a <label>, point a <label for> at its id, or add aria-label
+QX-A11Y-LABEL Bu <‹tag›>-in label-i yoxdur, məqsədi elan olunmur
+→ Onu <label>-ə salın, <label for>-u onun id-sinə yönəldin, ya da aria-label əlavə edin
+
+QX-A11Y-NAME This <‹tag›> has no accessible name, so assistive technology announces nothing
+→ Give it text content, aria-label, aria-labelledby or title
+QX-A11Y-NAME Bu <‹tag›>-in əlçatan adı yoxdur, köməkçi texnologiya heç nə demir
+→ Ona mətn, aria-label, aria-labelledby və ya title verin
+
+QX-A11Y-TABINDEX \`tabindex="‹value›"\` moves this element out of the document’s tab order
+→ Use 0, or -1
+QX-A11Y-TABINDEX \`tabindex="‹value›"\` bu elementi sənədin tab sırasından çıxarır
+→ 0 və ya -1 işlədin
+
+QX-ADJACENT-ROOTS Two root elements touch, with nothing between them
+→ Separate them with a space or a line break
+QX-ADJACENT-ROOTS İki kök elementin arasında heç nə yoxdur
+→ Onları boşluq və ya yeni sətirlə ayırın
+
+QX-ARROW-SOURCE \`‹name›(() => …)\` ‹what›: in .qx \`‹name›\` takes the expression itself, and the compiler makes the getter
+→ Write \`‹example›\`
+QX-ARROW-SOURCE \`‹name›(() => …)\` — ‹what›: .qx-də \`‹name›\` ifadənin özünü alır, getter-i kompilyator düzəldir
+→ \`‹example›\` yazın
+
+QX-ASYNC-SETUP The component’s setup is async, and setup runs once, synchronously
+→ Load the data with \`let x = load(() => …)\`
+QX-ASYNC-SETUP Komponentin setup-ı async-dir, setup isə bir dəfə və sinxron işləyir
+→ Məlumatı \`let x = load(() => …)\` ilə yükləyin
+
+QX-AUDIENCE-LINK \`‹link›\` leads to \`‹route›\`, which only the ‹only› audience has, from code in the ‹builds› build‹s›, where that route does not exist
+→ Show the link only from code the route’s audience reaches, or add the audience to the route
+QX-AUDIENCE-LINK \`‹link›\` yalnız ‹only› auditoriyasında olan \`‹route›\`-a aparır, özü isə həmin marşrutun olmadığı ‹builds› build‹s›-dədir
+→ Linki yalnız marşrutun auditoriyasının çatdığı koddan göstərin, ya da auditoriyanı marşruta əlavə edin
+
+QX-AUDIENCE-VALUE This \`audience\` cannot be read: ‹why›
+→ Write the audience as a literal array of names
+QX-AUDIENCE-VALUE Bu \`audience\` oxunmur: ‹why›
+→ Auditoriyanı adların literal massivi kimi yazın
+
+QX-BIND-TARGET \`bind:‹what›\` has no assignable target, so the value cannot flow back
+→ Bind a state variable or a property of one
+QX-BIND-TARGET \`bind:‹what›\`-ın mənimsədilə bilən hədəfi yoxdur, dəyər geri axa bilməz
+→ State dəyişənini və ya onun xassəsini bağlayın
+
+QX-BIND-UNDECLARED \`bind:‹name›\` on <‹component›> has no \`update:‹name›\` in its emits<…>()
+→ Add \`update:‹name›\` to its emits<…>()
+QX-BIND-UNDECLARED <‹component›> üzərindəki \`bind:‹name›\`-in emits<…>()-da \`update:‹name›\`-i yoxdur
+→ \`update:‹name›\`-i onun emits<…>()-na əlavə edin
+
+QX-BIND-UNKNOWN \`bind:‹what›\` is not a binding Qat knows
+→ Use \`bind:value\`, \`bind:checked\`, \`bind:group\` or \`bind:files\`
+QX-BIND-UNKNOWN \`bind:‹what›\` Qat-ın tanıdığı bağlama deyil
+→ \`bind:value\`, \`bind:checked\`, \`bind:group\` və ya \`bind:files\` işlədin
+
+QX-BLOCK-ATTR A block stands in an attribute, and only JSX children may hold one
+→ Move it into the element’s children, or use a conditional expression
+QX-BLOCK-ATTR Blok atributun içindədir, blok isə yalnız JSX uşaqlarında ola bilər
+→ Onu elementin uşaqlarına keçirin, ya da şərt ifadəsi işlədin
+
+QX-BLOCK-MISMATCH ‹close› closes ‹open›, where ‹expected› was expected
+→ Write ‹expected› here, or close the inner block first
+QX-BLOCK-MISMATCH ‹close› ‹open› blokunu bağlayır, burada isə ‹expected› gözlənilirdi
+→ Bura ‹expected› yazın, ya da əvvəlcə daxili bloku bağlayın
+
+QX-BLOCK-STRAY ‹tag› stands outside ‹block›, where it has no meaning
+→ Move it inside ‹block›
+QX-BLOCK-STRAY ‹tag› ‹block› blokundan kənardadır, orada mənası yoxdur
+→ Onu ‹block› blokunun içinə keçirin
+
+QX-BLOCK-SYNTAX Malformed ‹tag›: ‹expected› was expected
+→ Write it as ‹expected›
+QX-BLOCK-SYNTAX ‹tag› səhv yazılıb: ‹expected› gözlənilirdi
+→ Onu ‹expected› kimi yazın
+
+QX-BLOCK-UNCLOSED {‹kind›} is never closed, so everything after it belongs to the block
+→ Add ‹close›
+QX-BLOCK-UNCLOSED {‹kind›} bağlanmır, ondan sonrakı hər şey bloka aid olur
+→ ‹close› əlavə edin
+
+QX-CACHE-LEAK \`‹target›\` is cached as '‹policy›', one copy for everyone, and reads \`‹source›\` from \`‹user›\`, a cache: 'user' load, so one user’s data would be served to all on the ‹mode› route \`‹route›\`
+→ Cache \`‹target›\` per user, or stop reading \`‹source›\`
+QX-CACHE-LEAK \`‹target›\` '‹policy›' kimi keşlənir (hamı üçün bir nüsxə) və \`‹user›\`-dən (cache: 'user' load) gələn \`‹source›\`-u oxuyur, ‹mode› marşrutunda \`‹route›\` bir istifadəçinin məlumatı hamıya veriləcək
+→ \`‹target›\`-i istifadəçi üzrə keşləyin, ya da \`‹source›\`-u oxumayın
+
+QX-CHILDREN-TWICE \`children\` is inserted more than once, and children can be inserted once
+→ Repeat them with a render prop
+QX-CHILDREN-TWICE \`children\` bir dəfədən çox qoyulur, uşaqları isə bir dəfə qoymaq olar
+→ Onları render prop ilə təkrarlayın
+
+QX-CLASS-UNKNOWN The class \`‹name›\` is defined by no rule here, in the global stylesheets or in Tailwind
+→ Define it, or correct the name
+QX-CLASS-UNKNOWN \`‹name›\` sinfini nə burada, nə qlobal stil fayllarında, nə də Tailwind-də heç bir qayda təyin etmir
+→ Onu təyin edin, ya da adı düzəldin
+
+QX-CONTROL-COMPONENT <‹name›> is the .tsx form of a block
+→ In .qx, write the block: {if}, {for}, {switch} or {try}
+QX-CONTROL-COMPONENT <‹name›> blokun .tsx formasıdır
+→ .qx-də bloku yazın: {if}, {for}, {switch} və ya {try}
+
+QX-CONTROL-PROPS ‹message›
+→ Give the control component the props its form takes
+QX-CONTROL-PROPS ‹message›
+→ Kontrol komponentinə formasının aldığı prop-ları verin
+
+QX-CONTROL-ROOT <‹name›> stands outside an element, and it compiles to a block in JSX children
+→ Put it inside an element
+QX-CONTROL-ROOT <‹name›> elementdən kənardadır, halbuki JSX uşaqlarında bloka kompilyasiya olunur
+→ Onu elementin içinə qoyun
+
+QX-CSS-UNUSED \`‹selector›\` matches no element of this file, so the build drops it
+→ Mark it /* keep */, or wrap it in :global()
+QX-CSS-UNUSED \`‹selector›\` bu faylın heç bir elementinə uyğun gəlmir, build onu atır
+→ Onu /* keep */ ilə işarələyin, ya da :global()-a salın
+
+QX-DERIVED-ASSIGN \`‹name›\` is derived and cannot be assigned
+→ Change the state it derives from
+QX-DERIVED-ASSIGN \`‹name›\` törəmə dəyərdir, ona mənimsətmək olmaz
+→ Onun törədiyi state-i dəyişin
+
+QX-DERIVED-IMPURE A derived value has a side effect (‹what›), which would run at unpredictable times
+→ Move the side effect into effect()
+QX-DERIVED-IMPURE Törəmə dəyərin yan təsiri var (‹what›), o gözlənilməz vaxtlarda işləyər
+→ Yan təsiri effect()-ə keçirin
+
+QX-EMIT-NO-EMITS \`emit\` is used, and no \`let emit = emits<…>()\` declares it
+→ Declare \`let emit = emits<…>()\` first
+QX-EMIT-NO-EMITS \`emit\` işlədilir, amma onu elan edən \`let emit = emits<…>()\` yoxdur
+→ Əvvəlcə \`let emit = emits<…>()\` elan edin
+
+QX-EMIT-UNDECLARED The event \`‹name›\` is emitted but not declared in emits<…>()
+→ Add \`‹name›\` to emits<…>()
+QX-EMIT-UNDECLARED \`‹name›\` hadisəsi emit olunur, amma emits<…>()-da elan olunmayıb
+→ \`‹name›\`-i emits<…>()-a əlavə edin
+
+QX-ENTRY-IMPORT \`‹entry›\` is imported by hand, and .qx files import it from the syntax they use
+→ Remove this import
+QX-ENTRY-IMPORT \`‹entry›\` əl ilə import olunur, .qx faylları isə onu işlətdikləri sintaksisdən özləri import edir
+→ Bu importu silin
+
+QX-ENV-PRIVATE \`‹name›\` is not a PUBLIC_ variable, so it cannot reach the browser
+→ Rename it PUBLIC_‹name› to expose it
+QX-ENV-PRIVATE \`‹name›\` PUBLIC_ dəyişəni deyil, brauzerə çata bilməz
+→ Açmaq üçün adını PUBLIC_‹name› edin
+
+QX-ENV-UNKNOWN \`import.meta.env.‹name›\` is defined by no .env file, so it is undefined
+→ Define ‹name› in a .env file, or correct the name
+QX-ENV-UNKNOWN \`import.meta.env.‹name›\` heç bir .env faylında təyin olunmayıb, dəyəri undefined olur
+→ ‹name›-i .env faylında təyin edin, ya da adı düzəldin
+
+QX-EVENT-ALIAS React’s \`‹name›\` takes no modifiers
+→ Write \`‹replacement›\`
+QX-EVENT-ALIAS React-ın \`‹name›\` adı modifikator qəbul etmir
+→ \`‹replacement›\` yazın
+
+QX-EVENT-FORM \`‹written›\` is not an event name: the modifier stands before the event
+→ Write \`‹fixed›\`
+QX-EVENT-FORM \`‹written›\` hadisə adı deyil: modifikator hadisədən əvvəl yazılıb
+→ \`‹fixed›\` yazın
+
+QX-EVENT-FORWARD This forwarding cannot work: ‹why›
+→ Forward on an element with on:*=‹props›
+QX-EVENT-FORWARD Bu ötürmə işləyə bilməz: ‹why›
+→ Elementdə on:*=‹props› ilə ötürün
+
+QX-EVENT-GESTURE \`on:‹name›\` is not a gesture Qat knows
+→ Use \`on:swipe:left\`, \`on:swipe:right\`, \`on:swipe:up\` or \`on:swipe:down\`
+QX-EVENT-GESTURE \`on:‹name›\` Qat-ın tanıdığı jest deyil
+→ \`on:swipe:left\`, \`on:swipe:right\`, \`on:swipe:up\` və ya \`on:swipe:down\` işlədin
+
+QX-EVENT-SIGNAL This event signal cannot work: ‹why›
+→ Write it as \`let x = on:<event>(target, map)\`
+QX-EVENT-SIGNAL Bu hadisə siqnalı işləyə bilməz: ‹why›
+→ Onu \`let x = on:<event>(target, map)\` kimi yazın
+
+QX-EVENT-UNDEBOUNCED This on:‹event› handler ‹what› on every keystroke, and the framework never debounces on its own
+→ Add |debounce:<ms>
+QX-EVENT-UNDEBOUNCED Bu on:‹event› handler-i hər düymə basılışında işləyir (‹what›), freymvork isə özü debounce etmir
+→ |debounce:<ms> əlavə edin
+
+QX-EVENT-UNDECLARED <‹component›> does not declare the event \`‹name›\`
+→ Add \`‹name›\` to its emits<…>()
+QX-EVENT-UNDECLARED <‹component›> \`‹name›\` hadisəsini elan etmir
+→ \`‹name›\`-i onun emits<…>()-na əlavə edin
+
+QX-EVENT-UNTHROTTLED This on:‹event› handler ‹what› on every event, and the framework never throttles on its own
+→ Add |throttle:<ms>
+QX-EVENT-UNTHROTTLED Bu on:‹event› handler-i hər hadisədə işləyir (‹what›), freymvork isə özü throttle etmir
+→ |throttle:<ms> əlavə edin
+
+QX-FOR-HEAD {for} has a head it cannot read
+→ Write \`const item of list\`, or \`const [i, item] of entries(list)\`
+QX-FOR-HEAD {for}-un başlığı oxunmur
+→ \`const item of list\` və ya \`const [i, item] of entries(list)\` yazın
+
+QX-FRAGMENT A fragment wraps the roots, and Qat needs none
+→ Return the elements directly
+QX-FRAGMENT Kökləri fragment bürüyür, Qat-a bu lazım deyil
+→ Elementləri birbaşa qaytarın
+
+QX-HTML \`innerHTML\` inserts markup as it is, unescaped, so untrusted text could run as code
+→ Insert only markup you trust or have sanitized
+QX-HTML \`innerHTML\` markup-ı olduğu kimi, escape etmədən qoyur, etibarsız mətn kod kimi işləyə bilər
+→ Yalnız etibar etdiyiniz və ya təmizlədiyiniz markup-ı qoyun
+
+QX-I18N-BARE-TEXT Bare text in JSX, '‹text›', is not translated
+→ Write it with t('…') from qat/i18n, or mark the element i18n-ignore
+QX-I18N-BARE-TEXT JSX-dəki çılpaq mətn '‹text›' tərcümə olunmur
+→ Onu qat/i18n-in t('…') funksiyası ilə yazın, ya da elementi i18n-ignore ilə işarələyin
+
+QX-I18N-DEFAULT-DRIFT The default text of '‹key›', "‹text›", is not locales/‹locale›.json’s "‹current›"
+→ Change one, or run \`qat i18n extract --defaults\`
+QX-I18N-DEFAULT-DRIFT '‹key›' açarının defolt mətni "‹text›" locales/‹locale›.json-dakı "‹current›" deyil
+→ Birini dəyişin, ya da \`qat i18n extract --defaults\` işlədin
+
+QX-I18N-MISSING-KEY The message key '‹key›' is missing in ‹where›
+→ Add it, or run \`qat i18n extract\`
+QX-I18N-MISSING-KEY '‹key›' mesaj açarı burada yoxdur: ‹where›
+→ Onu əlavə edin, ya da \`qat i18n extract\` işlədin
+
+QX-KEY-OUTSIDE-FOR \`key\` stands outside the direct child of {for}, where it has no effect
+→ Remove it, or move it to the row of {for}
+QX-KEY-OUTSIDE-FOR \`key\` {for}-un birbaşa uşağından kənardadır, orada təsiri yoxdur
+→ Onu silin, ya da {for}-un sətrinə keçirin
+
+QX-MACRO-ARGS \`‹name›\` gets the wrong arguments: it expects ‹expected›
+→ Pass ‹expected›
+QX-MACRO-ARGS \`‹name›\` yanlış arqumentlər alır: gözlənilən — ‹expected›
+→ Bunu ötürün: ‹expected›
+
+QX-MACRO-DECL \`‹name›(…)\` stands alone, and it must initialize a variable
+→ Write \`let x = ‹name›(…)\`
+QX-MACRO-DECL \`‹name›(…)\` tək durur, halbuki dəyişəni başlatmalıdır
+→ \`let x = ‹name›(…)\` yazın
+
+QX-MACRO-PLACEMENT \`‹name›\` is used where it is not allowed: it is only allowed ‹where›
+→ Move it to where it is allowed
+QX-MACRO-PLACEMENT \`‹name›\` icazə olmayan yerdə işlədilib: ona yalnız burada icazə var — ‹where›
+→ Onu icazə olan yerə keçirin
+
+QX-MODIFIER \`|‹mod›\` is not an event modifier Qat knows
+→ Use |prevent, |stop, |self, |once, |capture, |passive, |debounce:<ms>, |throttle:<ms>, |key:<key> or |long:<ms>
+QX-MODIFIER \`|‹mod›\` Qat-ın tanıdığı hadisə modifikatoru deyil
+→ |prevent, |stop, |self, |once, |capture, |passive, |debounce:<ms>, |throttle:<ms>, |key:<key> və ya |long:<ms> işlədin
+
+QX-MODIFIER-CONFLICT |debounce and |throttle are both on one handler, and only one can time it
+→ Keep one of them
+QX-MODIFIER-CONFLICT Bir handler-də həm |debounce, həm |throttle var, vaxtı yalnız biri idarə edə bilər
+→ Onlardan birini saxlayın
+
+QX-MODIFIER-PARAM \`|‹mod›\` has no ‹what›, and there is no default
+→ Write \`|‹mod›:‹example›\`
+QX-MODIFIER-PARAM \`|‹mod›\`-un dəyəri yoxdur (‹what›), defolt dəyəri də yoxdur
+→ \`|‹mod›:‹example›\` yazın
+
+QX-MODIFIER-PLACE \`|‹mod›\` does not apply to on:‹event›‹hint›
+→ Remove \`|‹mod›\`
+QX-MODIFIER-PLACE \`|‹mod›\` on:‹event›-ə aid deyil‹hint›
+→ \`|‹mod›\`-u silin
+
+QX-MODIFIER-VALUE \`|‹mod›\` has a value it cannot use: ‹why›
+→ Give \`|‹mod›\` a value it accepts
+QX-MODIFIER-VALUE \`|‹mod›\`-un dəyəri işlənə bilmir: ‹why›
+→ \`|‹mod›\`-a qəbul etdiyi dəyəri verin
+
+QX-NOT-AVAILABLE \`‹name›\` is not available yet
+→ Remove it, or use the documented alternative
+QX-NOT-AVAILABLE \`‹name›\` hələ mövcud deyil
+→ Onu silin, ya da sənədlərdəki alternativi işlədin
+
+QX-ON-HANDLER \`on:‹event›\` has no handler, so the event does nothing
+→ Write \`on:‹event›={() => …}\`
+QX-ON-HANDLER \`on:‹event›\`-in handler-i yoxdur, hadisə heç nə etmir
+→ \`on:‹event›={() => …}\` yazın
+
+QX-PARSE ‹message›
+→ Correct the syntax here
+QX-PARSE ‹message›
+→ Sintaksisi burada düzəldin
+
+QX-POLICY-UNKNOWN The permission '‹name›' is not declared in policy.json‹hint›
+→ Declare it in policy.json, or correct the name
+QX-POLICY-UNKNOWN '‹name›' icazəsi policy.json-da elan olunmayıb‹hint›
+→ Onu policy.json-da elan edin, ya da adı düzəldin
+
+QX-PROP-ASSIGN \`‹name›\` is a prop, and props are read-only
+→ Copy it into state: \`let x = state(‹name›)\`
+QX-PROP-ASSIGN \`‹name›\` prop-dur, prop-lar isə yalnız oxunur
+→ Onu state-ə köçürün: \`let x = state(‹name›)\`
+
+QX-PROXY-ESCAPE \`‹name›\` is deep state, a proxy, passed to \`‹callee›\` from \`‹source›\`, which may not expect one
+→ Pass \`raw(‹name›)\`, or declare it with shallow()
+QX-PROXY-ESCAPE \`‹name›\` dərin state-dir (proxy) və \`‹source›\`-dən gələn \`‹callee›\`-ə ötürülür, o isə proxy gözləməyə bilər
+→ \`raw(‹name›)\` ötürün, ya da onu shallow() ilə elan edin
+
+QX-REACT-ATTR \`‹name›\` is React syntax, which Qat does not read
+→ Write \`‹replacement›\`
+QX-REACT-ATTR \`‹name›\` React sintaksisidir, Qat onu oxumur
+→ \`‹replacement›\` yazın
+
+QX-REACTIVE-ARG \`‹name›\` is passed to \`‹callee›\` by value, read once, so later changes do not reach it
+→ Pass \`ref(‹name›)\` or \`() => ‹name›\`
+QX-REACTIVE-ARG \`‹name›\` \`‹callee›\`-ə dəyəri ilə, bir dəfə oxunaraq ötürülür, sonrakı dəyişikliklər ona çatmır
+→ \`ref(‹name›)\` və ya \`() => ‹name›\` ötürün
+
+QX-REDECLARED \`‹name›\` is declared twice in this scope, and JavaScript refuses the second
+→ Rename one of them
+QX-REDECLARED \`‹name›\` bu scope-da iki dəfə elan olunub, JavaScript ikincisini qəbul etmir
+→ Onlardan birinin adını dəyişin
+
+QX-REF-NO-EXPOSE \`ref\` on <‹component›> gets nothing, because the component does not call expose({…})
+→ Call expose({…}) in the component
+QX-REF-NO-EXPOSE <‹component›> üzərindəki ref heç nə almır, çünki komponent expose({…}) çağırmır
+→ Komponentdə expose({…}) çağırın
+
+QX-REF-TARGET \`ref(‹name›)\` names something that is neither state nor derived
+→ Pass a state or derived variable
+QX-REF-TARGET \`ref(‹name›)\` nə state, nə də törəmə dəyər olan bir şeyi göstərir
+→ State və ya törəmə dəyişən ötürün
+
+QX-RESERVED \`‹name›\` is a reserved Qat name and cannot be ‹how› in .qx files
+→ Choose another name
+QX-RESERVED \`‹name›\` Qat-ın ayırdığı addır, .qx fayllarında onunla bunu etmək olmaz: ‹how›
+→ Başqa ad seçin
+
+QX-RESUME-LARGE-SEED The route \`‹route›\` sends ‹size› of seeds for resume, more than ‹max›: ‹top›
+→ Stream what is not needed first (stream: 'deferred'), send less, or leave per-user data to the browser (cache: 'user')
+QX-RESUME-LARGE-SEED \`‹route›\` marşrutu resume üçün ‹size› seed göndərir, ‹max›-dan çox: ‹top›
+→ Əvvəl lazım olmayanı stream edin (stream: 'deferred'), az göndərin, ya da istifadəçiyə aid məlumatı brauzerə saxlayın (cache: 'user')
+
+QX-RESUME-STRUCTURE \`‹name›\` (cache: 'user'‹then›) decides a ‹block› that the server does not render on the ‹mode› route \`‹route›\`, so the page shifts after resume
+→ Decide the branch with data the server renders, or give it a server-rendered default of the same shape
+QX-RESUME-STRUCTURE \`‹name›\` (cache: 'user'‹then›) server-in ‹mode› marşrutunda \`‹route›\` render etmədiyi ‹block› blokunu seçir, səhifə resume-dan sonra sürüşür
+→ Budağı server-in render etdiyi məlumatla seçin, ya da ona eyni formada server-də render olunan defolt verin
+
+QX-ROUTE-MODE The render mode '‹mode›' is not one Qat knows
+→ Use 'client', 'server', 'static' or 'island'
+QX-ROUTE-MODE '‹mode›' Qat-ın tanıdığı render rejimi deyil
+→ 'client', 'server', 'static' və ya 'island' işlədin
+
+QX-SEO-CLIENT-ONLY ‹what› on the ‹mode› route \`‹route›\`, so crawlers that do not run JavaScript see ‹seen›
+→ ‹remedy›
+QX-SEO-CLIENT-ONLY ‹what› — ‹mode› marşrutunda \`‹route›\`; JavaScript işlətməyən crawler-lər bunu görür: ‹seen›
+→ ‹remedy›
+
+QX-SERVER-DOM \`‹name›\` is a browser API, and ‹where› runs on the server on the ‹mode› route \`‹route›\`
+→ Move it into mount(), effect() or an event handler
+QX-SERVER-DOM \`‹name›\` brauzer API-sidir, ‹where› isə ‹mode› marşrutunda \`‹route›\` server-də işləyir
+→ Onu mount(), effect() və ya hadisə handler-inə keçirin
+
+QX-SERVER-GLOBAL \`‹name›\` is a module-scope ‹kind› read on the ‹mode› route \`‹route›\` (in ‹reader›), so one user’s state would leak to the others
+→ Create it per request: ‹remedy›
+QX-SERVER-GLOBAL \`‹name›\` modul səviyyəli ‹kind›-dir və ‹mode› marşrutunda \`‹route›\` oxunur (‹reader›), bir istifadəçinin state-i başqalarına keçər
+→ Onu hər sorğu üçün yaradın: ‹remedy›
+
+QX-SERVER-INTERACTIVE The ‹mode› route \`‹route›\` resumes ‹count› in the browser that do nothing there (‹components›)
+→ Render the route with mode: 'island', which does not run them
+QX-SERVER-INTERACTIVE ‹mode› marşrutu \`‹route›\` brauzerdə orada heç nə etməyən ‹count› resume edir (‹components›)
+→ Marşrutu mode: 'island' ilə render edin, o bunları işlətmir
+
+QX-SNAPSHOT \`‹name›\` reads ‹reads› once, at setup, so where it is shown or read it never changes
+→ Convert it to \`let ‹name› = derived(…)\`
+QX-SNAPSHOT \`‹name›\` ‹reads› dəyərini setup zamanı bir dəfə oxuyur, göstərildiyi və oxunduğu yerdə heç vaxt dəyişmir
+→ Onu \`let ‹name› = derived(…)\`-a çevirin
+
+QX-SPREAD-ELEMENT Attributes are spread onto an element, which is not supported
+→ Set the attributes one by one
+QX-SPREAD-ELEMENT Atributlar elementə spread olunur, bu dəstəklənmir
+→ Atributları bir-bir yazın
+
+QX-STYLE-DUPLICATE This is a second top-level <style>, and a file has one
+→ Merge its rules into the first <style>
+QX-STYLE-DUPLICATE Bu ikinci üst səviyyəli <style>-dır, faylda isə yalnız biri olur
+→ Qaydalarını birinci <style>-a birləşdirin
+
+QX-STYLE-IMPORT The component stylesheet \`‹path›\` cannot be read
+→ Check the path, and that the file exists
+QX-STYLE-IMPORT \`‹path›\` komponent stil faylı oxunmur
+→ Yolu və faylın olduğunu yoxlayın
+
+QX-STYLE-UNCLOSED <style> is never closed, so the rest of the file is read as CSS
+→ Add </style>
+QX-STYLE-UNCLOSED <style> bağlanmır, faylın qalanı CSS kimi oxunur
+→ </style> əlavə edin
+
+QX-TOKEN-UNKNOWN \`‹name›\` is declared neither in this file nor in the project’s stylesheets
+→ Declare it, give var() a fallback, or correct the name
+QX-TOKEN-UNKNOWN \`‹name›\` nə bu faylda, nə də layihənin stil fayllarında elan olunub
+→ Onu elan edin, var()-a fallback verin, ya da adı düzəldin
+
+QX-TRANSITION \`‹name›\` is not a transition Qat knows
+→ Use \`fade\`, \`slide\`, or a transition function in scope
+QX-TRANSITION \`‹name›\` Qat-ın tanıdığı keçid deyil
+→ \`fade\`, \`slide\` və ya scope-dakı keçid funksiyasını işlədin
+
+QX-TS-UNSUPPORTED ‹what› is not supported in .qx files
+→ Move it to a .ts module and import it
+QX-TS-UNSUPPORTED ‹what› .qx fayllarında dəstəklənmir
+→ Onu .ts moduluna keçirib import edin
+
+QX-TS7-NO-PLUGIN This project’s TypeScript ‹version› loads no plugins, so @qat/typescript-plugin gives an editor no .qx support
+→ Use the Qat language server: \`qat lsp\`, the VS Code extension
+QX-TS7-NO-PLUGIN Layihənin TypeScript ‹version› versiyası plugin yükləmir, @qat/typescript-plugin redaktora .qx dəstəyi vermir
+→ Qat language server-ini işlədin: \`qat lsp\`, VS Code extension-ı
+
+QX-TSX-MODIFIERS \`withModifiers\` lacks its handler or its array of modifier names
+→ Write \`withModifiers(handler, ['prevent', …])\`
+QX-TSX-MODIFIERS \`withModifiers\`-in handler-i və ya modifikator adları massivi çatmır
+→ \`withModifiers(handler, ['prevent', …])\` yazın
+
+QX-TSX-TARGET \`‹name›\` from qat is compiled away, so it cannot be used as a value
+→ Call it directly: ‹name›(…)
+QX-TSX-TARGET \`qat\`-ın \`‹name›\`-i kompilyasiyada yox olur, onu dəyər kimi işlətmək olmaz
+→ Onu birbaşa çağırın: ‹name›(…)
+
+QX-UI-FOCUS-REMOVED \`‹selector›\` takes the focus outline away and nothing puts a ring back, so keyboard users lose their place
+→ Add \`box-shadow: var(--ring)\` or an outline to it or to its :focus-visible rule
+QX-UI-FOCUS-REMOVED \`‹selector›\` fokus xəttini götürür və yerinə heç nə qoymur, klaviatura istifadəçisi harada olduğunu itirir
+→ Ona və ya onun :focus-visible qaydasına \`box-shadow: var(--ring)\` və ya outline əlavə edin
+
+QX-VARIANT-UNSTYLED \`class:‹name›\` has values that no rule styles
+→ Add ‹missing›
+QX-VARIANT-UNSTYLED \`class:‹name›\`-in heç bir qaydanın stil vermədiyi dəyərləri var
+→ ‹missing› əlavə edin"
+`;

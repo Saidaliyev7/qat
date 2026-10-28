@@ -29,7 +29,7 @@ describe.each([
   it('reports compiler diagnostics on .qx with positions, codes and fixes', () => {
     const messages = lint('counter.qx')
     expect(messages.map((m) => [m.ruleId, m.severity, m.line, m.column, m.endLine, m.endColumn, m.message])).toEqual([
-      ['qat/check', 2, 3, 18, 3, 27, 'QX-REACT-ATTR: `className` is React syntax; in Qat write `class`'],
+      ['qat/check', 2, 3, 18, 3, 27, 'QX-REACT-ATTR: `className` is React syntax, which Qat does not read'],
     ])
     // (`onClick` on an element is Qat's alias for on:click: no diagnostic, 9b B3)
     const src = read('counter.qx')
@@ -63,7 +63,7 @@ describe.each([
 
   it('reports structural errors at the opening location (no fix)', () => {
     const messages = lint('unclosed.qx')
-    expect(messages.map((m) => [m.severity, m.line, m.column, m.message, !!m.fix])).toEqual([[2, 3, 5, 'QX-BLOCK-UNCLOSED: {if} is never closed; add {/if}', false]])
+    expect(messages.map((m) => [m.severity, m.line, m.column, m.message, !!m.fix])).toEqual([[2, 3, 5, 'QX-BLOCK-UNCLOSED: {if} is never closed, so everything after it belongs to the block', false]])
   })
 
   it('checks components across files (events against the child emits)', () => {
@@ -98,8 +98,8 @@ describe.each([
     expect(readFileSync(join(dir, 'warn.qx'), 'utf8')).toContain('track(ref(n))')
     const after = await new ESLint({ cwd: dir, overrideConfigFile: true, overrideConfig: config as any }).lintFiles(['*.qx', '*.tsx'])
     expect(after.flatMap((r) => r.messages.map((m) => `${r.filePath.slice(dir.length + 1)} ${m.message}`))).toEqual([
-      'list.qx QX-EVENT-UNDECLARED: <Card> does not declare the event `drop` (in card.qx); add it to emits<…>()',
-      'unclosed.qx QX-BLOCK-UNCLOSED: {if} is never closed; add {/if}',
+      'list.qx QX-EVENT-UNDECLARED: <Card> does not declare the event `drop`',
+      'unclosed.qx QX-BLOCK-UNCLOSED: {if} is never closed, so everything after it belongs to the block',
     ])
   })
 })

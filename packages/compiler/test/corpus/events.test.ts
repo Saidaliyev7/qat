@@ -4,6 +4,7 @@
 // shortcut-conflict warning; timing with fake timers.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { app, codes, qx } from '../harness'
+import { render as renderDiagnostic } from '../../src/diagnostics'
 
 afterEach(() => {
   document.body.innerHTML = ''
@@ -152,7 +153,8 @@ describe('modifier errors, with fix-its', () => {
   })
   it('an unknown modifier lists the known ones', () => {
     const [d] = err(`<a on:click|later={() => 1} />`)
-    expect([d.code, d.message]).toEqual(['QX-MODIFIER', expect.stringContaining('|debounce:<ms>')])
+    // (the known ones are the fix line, B6)
+    expect([d.code, renderDiagnostic(d)]).toEqual(['QX-MODIFIER', expect.stringContaining('|debounce:<ms>')])
   })
   it('on:debounce-click: the modifier form as the fix-it', () => {
     const [d] = err(`<button on:debounce-click={() => 1} />`)

@@ -133,7 +133,7 @@ describe('QX-SERVER-DOM: what runs on the server', () => {
 
   it('a statement in setup, with a fix-it that moves it into mount', () => {
     const [d] = dom(home(`document.title = 'Home'`))
-    expect(d.message).toBe("`document` is a browser API, and the setup of <Home> runs on the server on the server route `/`: move it into mount(), effect() or an event handler")
+    expect(d.message).toBe("`document` is a browser API, and the setup of <Home> runs on the server on the server route `/`")
     expect([d.file, d.line, d.col]).toEqual(['src/pages/home.qx', 2, 1])
     expect(d.fix!.edits[0].text).toBe("mount(() => {\n  document.title = 'Home'\n})")
   })
@@ -234,7 +234,7 @@ describe('QX-SERVER-INTERACTIVE: what island mode would not run', () => {
   it('names the pure components and the route, at the route mode, with `island` as the fix-it', () => {
     const ds = app('server', { 'pages/home.qx': `import Likes from '../components/likes.qx'\nimport Badge from '../components/badge.qx'\nimport { Price, Note } from '../components/price.qx'\nexport default function Home() { return <div><Likes /><Badge label="new" /><Price value={3} /><Note /></div> }`, 'components/likes.qx': likes, 'components/badge.qx': badge, 'components/price.qx': price })
     const [d] = warnings(ds, 'QX-SERVER-INTERACTIVE')
-    expect(d.message).toBe("the server route `/` resumes 3 components in the browser that do nothing there (<Badge>, <Note>, <Price>): as mode: 'island' it would not run them")
+    expect(d.message).toBe("The server route `/` resumes 3 components in the browser that do nothing there (<Badge>, <Note>, <Price>)")
     expect([d.file, d.line, d.col]).toEqual(['src/routes.js', 4, 42])
     expect(d.fix!.edits[0].text).toBe("'island'")
     expect(errors(ds, 'QX-SERVER-INTERACTIVE')).toEqual([])
@@ -286,7 +286,7 @@ describe('QX-SERVER-GLOBAL', () => {
   it('a global store a route reads: at the store() call, pointing at store.scoped / provide', () => {
     const [d] = errors(app('island', { 'pages/home.qx': reads }, { 'stores/cart.js': `import { store } from '@qat/store'\nexport const cart = store({ state: { count: 0 } })\n` }), 'QX-SERVER-GLOBAL')
     expect([d.file, d.line, d.col]).toEqual(['src/stores/cart.js', 2, 21])
-    expect(d.message).toBe('`cart` is a module-scope store() read on the island route `/` (in src/pages/home.qx): a server shares one module between all requests, so its state would leak between users. Create it per request: `store.scoped(…)` and provide()/inject()')
+    expect(d.message).toBe('`cart` is a module-scope store() read on the island route `/` (in src/pages/home.qx), so one user’s state would leak to the others')
   })
   it('a module-scope signal (plain module) and a module-scope state (.qx)', () => {
     expect(errors(app('server', { 'pages/home.qx': `import { count } from '../count.js'\nexport default function Home() { return <p>{count}</p> }` }, { 'count.js': `import { signal } from 'qat'\nexport const count = signal(0)\n` }), 'QX-SERVER-GLOBAL')).toHaveLength(1)
@@ -320,7 +320,7 @@ describe('QX-CACHE-LEAK', () => {
   const me = `let me = load(() => fetch('/me').then((r) => r.json()), { cache: 'user' })`
   it("reported at the shared load's cache, with 'user' as the fix-it", () => {
     const [d] = leaks(page(`${me}\nlet deals = load(() => fetch('/deals?u=' + me.data?.id), { cache: 'static' })`))
-    expect(d.message).toBe("`deals` is cached as 'static' (one copy for everyone), and it reads `me`, which comes from `me`, a cache: 'user' load: one user's data would be served to all (server route `/`). Cache `deals` per user, or stop reading it")
+    expect(d.message).toBe("`deals` is cached as 'static', one copy for everyone, and reads `me` from `me`, a cache: 'user' load, so one user’s data would be served to all on the server route `/`")
     expect([d.line, d.col]).toEqual([3, 67])
     expect(d.fix!.edits[0].text).toBe("'user'")
   })
@@ -334,7 +334,7 @@ describe('QX-CACHE-LEAK', () => {
       'pages/home.qx': `import Deals from '../components/deals.qx'\nexport default function Home() {\n${me}\nreturn <Deals user={me.data?.id} />\n}`,
       'components/deals.qx': `export default function Deals({ user }) {\n  let deals = load(() => fetch('/deals?u=' + user), { cache: 'static' })\n  return <p>{deals.data}</p>\n}`,
     })
-    expect(ds.map((d) => [d.file, d.message.match(/comes from `[^`]+`/)![0]])).toEqual([['src/components/deals.qx', 'comes from `me (in <Home>, src/pages/home.qx)`']])
+    expect(ds.map((d) => [d.file, d.args?.user])).toEqual([['src/components/deals.qx', 'me (in <Home>, src/pages/home.qx)']])
   })
   it("a public value replaced by the user's (then: 'user') is not user data on the server", () => {
     expect(leaks(page(`let p = load(() => fetch('/p'), { cache: 'static', then: 'user' })\nlet q = load(() => fetch('/q?' + p.data), { cache: 'static' })`))).toEqual([])
@@ -414,7 +414,7 @@ describe('the effective mode: the literal, else the default (QAT_MODE), else cli
 describe('modes and suppression', () => {
   it("QX-ROUTE-MODE: a mode that does not exist", () => {
     const [d] = app('ssr', { 'pages/home.qx': `export default function Home() { return <p/> }` })
-    expect([d.code, d.file, d.message]).toEqual(['QX-ROUTE-MODE', 'src/routes.js', "unknown render mode 'ssr': use 'client', 'server', 'static' or 'island'"])
+    expect([d.code, d.file, d.message]).toEqual(['QX-ROUTE-MODE', 'src/routes.js', "The render mode 'ssr' is not one Qat knows"])
   })
   it('no mode is the client mode: nothing is checked', () => {
     expect(codes(app(null, { 'pages/home.qx': `export default function Home() {\n  document.title = 'x'\n  return <button on:click={() => 1}>x</button>\n}` }))).toEqual([])

@@ -14,8 +14,8 @@ export default function A() {
 }`
     const d = compile(src, { filename: 'a.qx', policy: POLICY }).diagnostics.filter((x) => x.code === 'QX-POLICY-UNKNOWN')
     expect(d.map((x) => x.message)).toEqual([
-      "the permission 'orders.cancle' is not declared in policy.json — did you mean 'orders.cancel'?",
-      "the permission 'billing' is not declared in policy.json (declared: orders.place, orders.cancel, products.edit, reports.view)",
+      "The permission 'orders.cancle' is not declared in policy.json — did you mean 'orders.cancel'?",
+      "The permission 'billing' is not declared in policy.json (declared: orders.place, orders.cancel, products.edit, reports.view)",
     ])
     expect(d[0].fix).toMatchObject({ message: "Use 'orders.cancel'", edits: [{ text: "'orders.cancel'" }] })
     expect(d[1].fix).toBeUndefined()
@@ -28,7 +28,7 @@ export default function A() { return <p>{if (can('anything'))}x{/if}</p> }`
   })
   it('a route table guard (a plain module) is checked by check()', () => {
     const d = check({}, { policy: POLICY, modules: { 'src/routes.js': `import { can } from '@qat/policy'\nimport { guard, page, router } from '@qat/router'\nexport default router({ '/r': guard(() => can('report.view'), page('./r.qx')) })\n` } })
-    expect(d.map((x) => [x.code, x.file, x.message])).toEqual([['QX-POLICY-UNKNOWN', 'src/routes.js', "the permission 'report.view' is not declared in policy.json — did you mean 'reports.view'?"]])
+    expect(d.map((x) => [x.code, x.file, x.message])).toEqual([['QX-POLICY-UNKNOWN', 'src/routes.js', "The permission 'report.view' is not declared in policy.json — did you mean 'reports.view'?"]])
   })
   it('nearest: a typo or a missing segment, not an unrelated name', () => {
     expect(nearest('orders.plcae', POLICY)).toBe('orders.place')

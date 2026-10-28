@@ -21,6 +21,7 @@
         "code": { "type": "string", "minLength": 1 },
         "severity": { "enum": ["error", "warning", "info"] },
         "message": { "type": "string" },
+        "action": { "type": "string", "description": "What to do, one line: the fix-its' titles or the registry's fix line (the second line of the rendered diagnostic)." },
         "fix": {
           "type": "object",
           "required": ["message"],

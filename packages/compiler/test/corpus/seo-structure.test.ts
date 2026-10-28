@@ -35,7 +35,8 @@ describe('QX-RESUME-STRUCTURE', () => {
     const [d] = of(app('static', { 'pages/home.qx': USER_IF }), 'QX-RESUME-STRUCTURE')
     expect(d.severity).toBe('warning')
     expect(d.message).toContain('`me`')
-    expect(d.message).toContain('{if} at 3:')
+    expect(d.message).toContain('{if}')
+    expect(d.related?.[0].line).toBe(3)
     expect(d.message).toContain('static route `/`')
     expect(d.line).toBe(2)
   })
@@ -140,7 +141,8 @@ describe('QX-SEO-CLIENT-ONLY', () => {
 }`
     const [d] = of(app('server', { 'pages/home.qx': src }), 'QX-SEO-CLIENT-ONLY')
     expect(d.message).toContain('`items` is filled in mount()')
-    expect(d.message).toContain('load(…)')
+    // (the remedy is the fix line, B6)
+    expect(d.args?.remedy).toContain('load(…)')
     expect(d.fix).toBeUndefined()
   })
   it('a heading set in effect(), a flag set in idle() deciding an {if}', () => {

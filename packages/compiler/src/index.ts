@@ -30,6 +30,8 @@ import type { Node } from './ast'
 import { type FileGraph, collectSites, programGraph } from './program'
 
 export { DIAGNOSTICS, RESERVED, ENTRY, toJSON, hash }
+export { render as renderDiagnostic } from './diagnostics'
+export { AZ as DIAGNOSTICS_AZ } from './messages-az'
 export { check, type CheckOptions } from './check'
 export { qx2tsx, QX_ENV, type Shadow, type CodeMapping } from './qx2tsx'
 export { isTsx, TSX_TARGETS } from './tsx'

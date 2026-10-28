@@ -71,7 +71,7 @@ describe('QX-VARIANT-UNSTYLED', () => {
     expect(diags(`export default function A({ size }: { size: 's' | 'm' | null }) {\n  return <p class:size={size}>x</p>\n}\n${css}`)).toEqual([])
   })
   it('a boolean member needs the bare class', () => {
-    expect(qx(`export default function A({ size }: { size: 's' | true }) {\n  return <p class:size={size}>x</p>\n}\n${css}`).diagnostics[0].message).toContain('add .size')
+    expect(qx(`export default function A({ size }: { size: 's' | true }) {\n  return <p class:size={size}>x</p>\n}\n${css}`).diagnostics[0].args?.missing).toContain('.size')
   })
   it('a string literal value', () => {
     expect(diags(one(`<p class:size={'xl'}>x</p>`, css))).toEqual(['QX-VARIANT-UNSTYLED 2:13'])
