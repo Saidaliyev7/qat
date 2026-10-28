@@ -77,7 +77,7 @@ jobs:
       - name: qat check examples/shop
         run: node packages/toolchain/bin/qat.js check examples/shop
       - name: qat check examples/docs
-        run: node packages/toolchain/bin/qat.js check examples/docs
+        run: node examples/docs/copy-ui.js && node packages/toolchain/bin/qat.js check examples/docs
 
   minimum-node:
     # D117: `engines.node` is >=22.12, so the tests run on 22.12 itself. pnpm 11 needs 22.13, so

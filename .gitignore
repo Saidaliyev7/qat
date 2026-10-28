@@ -42,6 +42,7 @@ launch/out/*
 !launch/out/numbers.json
 !launch/out/qat-demo.webm
 examples/docs/dist
+examples/docs/src/ui
 examples/docs/dist-fixture
 examples/docs/test-results
 examples/docs/playwright-report

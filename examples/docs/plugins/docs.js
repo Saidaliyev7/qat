@@ -20,6 +20,10 @@ import { createRequire } from 'node:module'
 import { dirname, extname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { renderPage } from './markdown.js'
+import { copyUI } from '../copy-ui.js'
+
+// (qat/ui, by copy: the site's components are the set's own, fresh at every start)
+copyUI()
 
 const here = import.meta.dirname
 const site = join(here, '..')
