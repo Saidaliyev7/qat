@@ -11,6 +11,7 @@
 // and, with a site URL (`package.json#qat.site` or `--site`), dist/sitemap.xml: every path above
 // that answered 200, the client routes without params too (guarded routes and '*' never), plus a
 // `Sitemap:` line in a robots.txt of the build.
+import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -29,6 +30,22 @@ export const fileOfPath = (/** @type {string} */ outDir, /** @type {string} */ p
 
 /** (the 404 page is rendered from a path no route of a usual table matches) */
 const MISSING = '/__qat/404'
+
+/**
+ * A static page's `style:` values (`@qat/server/styles`, D248) as a file, not an inline <style>:
+ * `assets/qs-<hash>.css`, linked with its integrity, so a `style-src 'self'` policy holds. A page
+ * without them is returned as it is.
+ */
+export function styleFile(/** @type {string} */ html, /** @type {string} */ outDir, /** @type {string} */ base = '/') {
+  const m = /<style data-qat-css="qs"[^>]*>([\s\S]*?)<\/style>/.exec(html)
+  if (!m) return html
+  const css = m[1]
+  const name = `assets/qs-${createHash('sha256').update(css).digest('base64url').slice(0, 8)}.css`
+  mkdirSync(join(outDir, 'assets'), { recursive: true })
+  writeFileSync(join(outDir, name), css)
+  const integrity = 'sha384-' + createHash('sha384').update(css).digest('base64')
+  return html.replace(m[0], () => `<link rel="stylesheet" href="${base}${name}" integrity="${integrity}">`)
+}
 
 /**
  * @param {{ outDir: string, adapter: string, mode: string, site?: string | null, base?: string, env?: string[], log?: ((s: string) => void) | null }} o
@@ -92,7 +109,7 @@ export async function prerender(o) {
   for (const [path, file, html] of out) {
     if (isStatic) {
       mkdirSync(dirname(file), { recursive: true })
-      writeFileSync(file, html)
+      writeFileSync(file, styleFile(html, outDir, base))
     } else {
       writePage(serverDir, path, html)
       if (!meta.pages.includes(path)) meta.pages.push(path)
@@ -101,7 +118,7 @@ export async function prerender(o) {
     pages.push({ path, file: relativeURL(outDir, file), status: 200 })
   }
   if (isStatic) {
-    if (notFound) writeFileSync(join(outDir, '404.html'), notFound), pages.push({ path: '*', file: '404.html', status: 404 })
+    if (notFound) writeFileSync(join(outDir, '404.html'), styleFile(notFound, outDir, base)), pages.push({ path: '*', file: '404.html', status: 404 })
     if (left && prerendered.has(base)) writeFileSync(join(outDir, (shellFile = '200.html')), shell)
     else if (left) shellFile = 'index.html'
   } else {

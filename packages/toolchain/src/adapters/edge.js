@@ -50,6 +50,7 @@ export async function buildEdge(o) {
   // (cache.json v1 holds the values under entries)
   const cache = existsSync(join(serverDir, 'cache.json')) ? ((c) => (c.version ? c.entries : c))(JSON.parse(read('server/cache.json'))) : undefined
   const code = (/** @type {boolean} */ workers) => `${preamble}import { createHandler, serverCache } from '@qat/server'
+import { withStyles } from '@qat/server/styles'
 import { edgeAsset, fillEnv, setEnv } from ${JSON.stringify(RUNTIME)}
 const TEMPLATE = ${JSON.stringify(read('index.html'))}
 const META = ${JSON.stringify({ modules: meta.modules, mode: meta.mode })}
@@ -69,7 +70,8 @@ let made
 async function make(env) {
   const values = setEnv(ENV, env)
   const { default: routes } = await import(${JSON.stringify(o.routesFile)})
-  return createHandler({
+  // (a page's style: values linked, not inline: D248)
+  return withStyles(createHandler({
     app: routes,
     template: fillEnv(TEMPLATE, values),
     modules: META.modules,
@@ -77,7 +79,7 @@ async function make(env) {
     cache: CACHE ?? undefined,
     pages: Object.fromEntries(Object.entries(PAGES).map(([p, html]) => [p, fillEnv(html, values)])),
     assets: (request) => ((r) => (r ? edgeAsset(r, env) : Promise.resolve(null)))(unbased(request)),${isShell(o.fed) ? '\n    preload: false, // (the boot injects the import map the modules need)' : ''}
-  })
+  }), { base: BASE })
 }
 ${
   workers

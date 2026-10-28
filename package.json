@@ -291,6 +291,19 @@
       ]
     },
     {
+      "name": "@qat/server/styles (server-only: a page's style: values, D248; with the render core it reads)",
+      "path": "packages/server/dist/min/styles.js",
+      "import": "*",
+      "limit": "4.5 kB",
+      "gzip": true,
+      "ignore": [
+        "qat",
+        "@qat/load",
+        "@qat/router",
+        "@qat/router/server"
+      ]
+    },
+    {
       "name": "@qat/devtools (snapshot, restore, report, the action log; opt-in, outside the first-party total)",
       "path": "packages/devtools/dist/min/index.js",
       "import": "*",

@@ -81,6 +81,7 @@ export function serverAliases() {
     '@qat/server/seeds': here('@qat/server/seeds'),
     '@qat/server/federate': here('@qat/server/federate'),
     '@qat/federate': here('@qat/server/federate'),
+    '@qat/server/styles': here('@qat/server/styles'),
   }
 }
 export const resumePath = (/** @type {string} */ entry = '@qat/resume') => here(entry)
@@ -182,6 +183,7 @@ export const isShell = (/** @type {any} */ fed) => !!(fed && Object.keys(fed.rem
 /**
  * What a server entry imports before `@qat/server`: the features that plug into it (context.ts
  * `ext`).
+ * - A page's `style:` values (`@qat/server/styles`, D248), always.
  * - Progressive forms (`@qat/server/form`), when the app depends on `@qat/form`. They need
  *   AsyncLocalStorage (`node:async_hooks`), so `forms: false` leaves them out (the `edge` target).
  * - For a federated shell: its remotes, what it passes them, and the packages a remote's server
@@ -199,7 +201,8 @@ ${more.map((d, i) => `import * as __s${i} from ${JSON.stringify(d)}\nshare(${JSO
 configure(${JSON.stringify({ remotes: o.fed.remotes, env: o.shellEnv ?? {} })})
 `
     : ''
-  return `${forms ? "import '@qat/server/form'\n" : ''}${federation}`
+  // (every server build: a page carries its `style:` values, D248 — a page without any is unchanged)
+  return `import '@qat/server/styles'\n${forms ? "import '@qat/server/form'\n" : ''}${federation}`
 }
 
 /**
@@ -230,6 +233,7 @@ export async function buildServer(o) {
   const entry = `${serverPreamble({ root, fed: o.fed, shellEnv: o.shellEnv, forms: true })}import { createHandler } from '@qat/server'
 import { withDelta } from '@qat/server/delta'
 import { withSeedCheck } from '@qat/server/seeds'
+import { withStyles } from '@qat/server/styles'
 export { createHandler, dumpCache } from '@qat/server'
 export { entries } from '@qat/router/server'
 import { listen, serveStatic } from '@qat/server/node'
@@ -264,8 +268,9 @@ export const options = {
   pages: Object.fromEntries((meta.pages ?? []).map((p) => [p, fillEnv(read(page(p)), env)])),
   assets,${fed ? '\n  preload: false, // (the boot injects the import map the modules need)' : ''}
 }
-// (delta navigation, and a warning for pages whose seeds are large: both outside @qat/server's entry)
-export const handler = withSeedCheck(withDelta(createHandler(options), options))
+// (delta navigation, a warning for pages whose seeds are large, and a page's style: values linked —
+// all outside @qat/server's entry)
+export const handler = withStyles(withSeedCheck(withDelta(createHandler(options), options)), { base: ${JSON.stringify(base)} })
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) listen(handler).then(({ url }) => console.log('qat server on ' + url))
 `
   await bundleServer({ root, routesFile, transform: o.transform, define: o.define, plugins: o.plugins, code: entry, dir: serverDir, name: 'entry', platform: 'node' })

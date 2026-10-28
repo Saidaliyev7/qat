@@ -16,7 +16,9 @@
     "./dist/form.js",
     "./src/form.ts",
     "./dist/federate.js",
-    "./src/federate.ts"
+    "./src/federate.ts",
+    "./dist/styles.js",
+    "./src/styles.ts"
   ],
   "exports": {
     ".": {
@@ -58,6 +60,10 @@
     "./federate": {
       "types": "./dist/federate.d.ts",
       "default": "./dist/federate.js"
+    },
+    "./styles": {
+      "types": "./dist/styles.d.ts",
+      "default": "./dist/styles.js"
     }
   },
   "files": [
