@@ -1,4 +1,4 @@
 /** compiled output with qat's effect and watch imported from the counter */
 export function countable(code: string, counter?: string): string
 /** a .qx/.tsx source compiled for a test: recording (graph ids), effects counted */
-export function compileForTest(source: string, filename: string, record: string): { code: string; map: unknown }
+export function compileForTest(source: string, filename: string, record: string, counter?: string): { code: string; map: unknown }

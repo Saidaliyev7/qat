@@ -2,7 +2,7 @@
 // plugin compiles `.qx`/`.tsx` for a test (graph ids, effects counted), resolves `qat/test`, and
 // runs in happy-dom. Vitest and @qat/test are the app's own dev dependencies.
 //
-//   qat test [dir] [--watch]
+//   qat test [dir] [--watch] [--update]   (--update: golden snapshots accept what they render now)
 import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
@@ -10,7 +10,7 @@ import { pathToFileURL } from 'node:url'
 
 /**
  * @param {string} dir the app
- * @param {{ watch?: boolean, log?: (s: string) => void }} [o]
+ * @param {{ watch?: boolean, update?: boolean, log?: (s: string) => void }} [o]
  * @returns {Promise<number>} the exit code
  */
 export async function runTests(dir, o = {}) {
@@ -30,7 +30,7 @@ export async function runTests(dir, o = {}) {
   }
   // (a project's own vitest.config.* is its choice: qat test then only adds the plugin)
   const own = ['ts', 'js', 'mts', 'mjs'].some((x) => existsSync(join(root, `vitest.config.${x}`)))
-  const ctx = await vitest.startVitest('test', [], { root, watch: !!o.watch, run: !o.watch, ...(own ? {} : { config: false }) }, { plugins: [plugin.qat()] })
+  const ctx = await vitest.startVitest('test', [], { root, watch: !!o.watch, run: !o.watch, ...(o.update ? { update: true } : {}), ...(own ? {} : { config: false }) }, { plugins: [plugin.qat()] })
   if (!o.watch) await ctx?.close()
   return process.exitCode ? Number(process.exitCode) : 0
 }

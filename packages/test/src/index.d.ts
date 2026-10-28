@@ -41,6 +41,13 @@ export interface Rendered {
 export function render(Comp: (props: any) => any, props?: Record<string, unknown>, options?: { mock?: Record<string, object> }): Rendered
 /** answer qat/i18n's dev request for a locale's catalog with these compiled messages (call it before importing a component that reads t()) */
 export function messages(catalogs: Record<string, Record<string, unknown>>): void
+/** golden state tests: every reachable state (from the graph's value domains) rendered and held to a snapshot */
+export function golden(
+  Comp: (props: any) => any,
+  options?: { props?: Record<string, unknown>; states?: 'auto' | Record<string, unknown>[]; extra?: Record<string, unknown>[]; limit?: number; mock?: Record<string, object>; answers?: Record<string, unknown>; name?: string },
+): Promise<{ states: Record<string, unknown>[]; count: number; dimensions: string[] }>
+/** the HTML a golden snapshot keeps */
+export function normalize(html: string): string
 /** the elements a target names */
 export function resolveTarget(t: Target): Element[]
 /** a short CSS selector for an element */

@@ -120,6 +120,14 @@ export async function activate(context: vscode.ExtensionContext) {
     }),
   )
 
+  // ---------------------------------------------------------------- golden states (9c B3)
+  context.subscriptions.push(
+    vscode.commands.registerCommand('qat.golden', async (snapshot: string) => {
+      if (snapshot && existsSync(snapshot)) await vscode.window.showTextDocument(vscode.Uri.file(snapshot))
+      else vscode.window.showInformationMessage('No golden snapshots yet: run qat test')
+    }),
+  )
+
   await client.start()
   paint(vscode.window.activeTextEditor)
 }

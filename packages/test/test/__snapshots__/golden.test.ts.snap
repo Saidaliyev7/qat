@@ -1,0 +1,137 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`golden() > a limit: the first combinations, and a warning naming how many there were > Panel (limited) {"open":false,"tone":"danger","api.stats":"pending"} 1`] = `
+"<section class="panel danger">
+<h2>Stats</h2>
+<p class="closed">Closed</p>
+<span class="spin">…</span>
+</section>"
+`;
+
+exports[`golden() > a limit: the first combinations, and a warning naming how many there were > Panel (limited) {"open":false,"tone":"info","api.stats":"pending"} 1`] = `
+"<section class="panel info">
+<h2>Stats</h2>
+<p class="closed">Closed</p>
+<span class="spin">…</span>
+</section>"
+`;
+
+exports[`golden() > a limit: the first combinations, and a warning naming how many there were > Panel (limited) {"open":true,"tone":"danger","api.stats":"pending"} 1`] = `
+"<section class="panel danger">
+<h2>Stats</h2>
+<p class="body">Open</p>
+<span class="spin">…</span>
+</section>"
+`;
+
+exports[`golden() > a limit: the first combinations, and a warning naming how many there were > Panel (limited) {"open":true,"tone":"danger"} 1`] = `
+"<section class="panel danger">
+<h2>Stats</h2>
+<p class="body">Open</p>
+<span class="spin">…</span>
+</section>"
+`;
+
+exports[`golden() > a limit: the first combinations, and a warning naming how many there were > Panel (limited) {"open":true,"tone":"info","api.stats":"pending"} 1`] = `
+"<section class="panel info">
+<h2>Stats</h2>
+<p class="body">Open</p>
+<span class="spin">…</span>
+</section>"
+`;
+
+exports[`golden() > every combination of the finite domains and the mocked call, each its own snapshot > Panel {"open":false,"tone":"danger","api.stats":"error"} 1`] = `
+"<section class="panel danger">
+<h2>Stats</h2>
+<p class="closed">Closed</p>
+<span class="err">failed</span>
+</section>"
+`;
+
+exports[`golden() > every combination of the finite domains and the mocked call, each its own snapshot > Panel {"open":false,"tone":"danger","api.stats":"pending"} 1`] = `
+"<section class="panel danger">
+<h2>Stats</h2>
+<p class="closed">Closed</p>
+<span class="spin">…</span>
+</section>"
+`;
+
+exports[`golden() > every combination of the finite domains and the mocked call, each its own snapshot > Panel {"open":false,"tone":"danger","api.stats":"ready"} 1`] = `
+"<section class="panel danger">
+<h2>Stats</h2>
+<p class="closed">Closed</p>
+<span class="n">7</span>
+</section>"
+`;
+
+exports[`golden() > every combination of the finite domains and the mocked call, each its own snapshot > Panel {"open":false,"tone":"info","api.stats":"error"} 1`] = `
+"<section class="panel info">
+<h2>Stats</h2>
+<p class="closed">Closed</p>
+<span class="err">failed</span>
+</section>"
+`;
+
+exports[`golden() > every combination of the finite domains and the mocked call, each its own snapshot > Panel {"open":false,"tone":"info","api.stats":"pending"} 1`] = `
+"<section class="panel info">
+<h2>Stats</h2>
+<p class="closed">Closed</p>
+<span class="spin">…</span>
+</section>"
+`;
+
+exports[`golden() > every combination of the finite domains and the mocked call, each its own snapshot > Panel {"open":false,"tone":"info","api.stats":"ready"} 1`] = `
+"<section class="panel info">
+<h2>Stats</h2>
+<p class="closed">Closed</p>
+<span class="n">7</span>
+</section>"
+`;
+
+exports[`golden() > every combination of the finite domains and the mocked call, each its own snapshot > Panel {"open":true,"tone":"danger","api.stats":"error"} 1`] = `
+"<section class="panel danger">
+<h2>Stats</h2>
+<p class="body">Open</p>
+<span class="err">failed</span>
+</section>"
+`;
+
+exports[`golden() > every combination of the finite domains and the mocked call, each its own snapshot > Panel {"open":true,"tone":"danger","api.stats":"pending"} 1`] = `
+"<section class="panel danger">
+<h2>Stats</h2>
+<p class="body">Open</p>
+<span class="spin">…</span>
+</section>"
+`;
+
+exports[`golden() > every combination of the finite domains and the mocked call, each its own snapshot > Panel {"open":true,"tone":"danger","api.stats":"ready"} 1`] = `
+"<section class="panel danger">
+<h2>Stats</h2>
+<p class="body">Open</p>
+<span class="n">7</span>
+</section>"
+`;
+
+exports[`golden() > every combination of the finite domains and the mocked call, each its own snapshot > Panel {"open":true,"tone":"info","api.stats":"error"} 1`] = `
+"<section class="panel info">
+<h2>Stats</h2>
+<p class="body">Open</p>
+<span class="err">failed</span>
+</section>"
+`;
+
+exports[`golden() > every combination of the finite domains and the mocked call, each its own snapshot > Panel {"open":true,"tone":"info","api.stats":"pending"} 1`] = `
+"<section class="panel info">
+<h2>Stats</h2>
+<p class="body">Open</p>
+<span class="spin">…</span>
+</section>"
+`;
+
+exports[`golden() > every combination of the finite domains and the mocked call, each its own snapshot > Panel {"open":true,"tone":"info","api.stats":"ready"} 1`] = `
+"<section class="panel info">
+<h2>Stats</h2>
+<p class="body">Open</p>
+<span class="n">7</span>
+</section>"
+`;

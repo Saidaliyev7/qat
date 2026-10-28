@@ -12,13 +12,14 @@
 //   expect(await r.resolve('api.pay', { id: 'A1' })).toUpdate(['.receipt'])
 import { component, render as mount } from 'qat'
 import { expect } from 'vitest'
-import { runs } from './counter.js'
+import { graphs, runs } from './counter.js'
 
 /** @type {((el: Element) => string[]) | null} */ let idsOf = null
 /** @type {((id: string) => Element[]) | null} */ let nodesOf = null
+/** @type {any} */ let devtools = null
 // (the graph ids, when the component was compiled for a test: a recording build registers its bound nodes)
 await import('@qat/devtools').then(
-  (m) => ((idsOf = m.idsOf), (nodesOf = m.nodes)),
+  (m) => ((devtools = m), (idsOf = m.idsOf), (nodesOf = m.nodes)),
   () => {},
 )
 
@@ -271,3 +272,117 @@ expect.extend({
     return { pass, message: () => `expected ${n} effect run${n === 1 ? '' : 's'}, got ${received.effects}` }
   },
 })
+
+/** a domain member as a value (`'a'` → 'a', `true`, `3`, `null`); a kind (number, string, non-null, …) is no single value */
+const memberValue = (/** @type {string} */ m) => {
+  if (m === 'true' || m === 'false') return { v: m === 'true' }
+  if (m === 'null') return { v: null }
+  if (/^-?\d/.test(m)) return { v: Number(m) }
+  if (/^['"`]/.test(m)) return { v: m.slice(1, -1) }
+  return null
+}
+
+/** the page as a golden snapshot keeps it: no generated ids, no scope attributes, no markers */
+export function normalize(/** @type {string} */ html) {
+  return html
+    .replace(/<!---->/g, '')
+    .replace(/ q-\w+(="")?/g, '')
+    .replace(/ data-qat-test=""/g, '')
+    .replace(/\b([a-z][a-z-]*)-\d+\b/g, (m, p) => (/^(ui|aria|data|grid|col|row|h)$/.test(p) ? m : `${p}-#`))
+    .replace(/></g, '>\n<')
+}
+
+/**
+ * Golden state tests (9c B3, additions §6.4): the component's reachable states from the program
+ * graph's value domains — each `state` whose domain is finite (a boolean, a union's members, null),
+ * and each mocked call (`mock`) as pending, answered and failed — combined up to `limit` (64; a
+ * warning above it), each rendered and its DOM held to a snapshot named by the state that made it
+ * (`vitest -u` accepts a change). `states: [{ open: true }]` adds combinations by signal name.
+ * Run it inside a test.
+ * @param {any} Comp
+ * @param {{ props?: Record<string, unknown>, states?: 'auto' | Record<string, unknown>[], extra?: Record<string, unknown>[], limit?: number, mock?: Record<string, object>, answers?: Record<string, unknown>, name?: string }} [o]
+ */
+export async function golden(Comp, o = {}) {
+  if (!devtools) throw new Error('golden(): @qat/devtools is not installed (qat/test reads the states it registers)')
+  const name = o.name ?? Comp.qatId?.split('#')[1] ?? Comp.name ?? 'component'
+  // the first render: the component's own instance and the signals it registered
+  const before = new Set(devtools.snapshot().instances.map((/** @type {any} */ i) => `${i.component}#${i.n}`))
+  const first = render(Comp, o.props ?? {}, { mock: o.mock })
+  await flush()
+  const own = devtools.snapshot().instances.find((/** @type {any} */ i) => !before.has(`${i.component}#${i.n}`))
+  first.unmount()
+  // the dimensions: each state signal with a finite domain, by its name in the component (a
+  // component with no state registers no instance: its one state is its render)
+  /** @type {{ id: string, key: string, values: unknown[] }[]} */ const dims = []
+  for (const id of Object.keys(own?.signals ?? {})) {
+    const n = graphs.get(id)
+    if (n?.kind !== 'state' || !Array.isArray(n.domain)) continue
+    const values = n.domain.map(memberValue)
+    if (values.some((x) => x === null)) continue
+    dims.push({ id, key: id.slice(id.lastIndexOf('.') + 1), values: values.map((x) => /** @type {{ v: unknown }} */ (x).v) })
+  }
+  // the props it was not given whose declared type is finite (a tone, a size, a flag): their values too
+  // (a component compiled for a test carries its graph id; else the latest of its name)
+  const compId = Comp.qatId ?? [...graphs.keys()].reverse().find((k) => graphs.get(k)?.kind === 'component' && k.endsWith(`#${Comp.name}`))
+  const given = o.props ?? {}
+  if (compId)
+    for (const [k, n] of graphs)
+      if (n.kind === 'prop' && k.startsWith(`${compId}.`) && Array.isArray(n.domain)) {
+        const key = k.slice(compId.length + 1)
+        const values = n.domain.map(memberValue)
+        if (key in given || values.some((x) => x === null)) continue
+        dims.push({ id: '', key: `prop:${key}`, values: values.map((x) => /** @type {{ v: unknown }} */ (x).v).map((v) => (v === null ? undefined : v)) })
+      }
+  const calls = Object.entries(o.mock ?? {}).flatMap(([k, obj]) => Object.keys(obj).filter((f) => typeof (/** @type {any} */ (obj))[f] === 'function').map((f) => `${k}.${f}`))
+  for (const c of calls) dims.push({ id: '', key: c, values: ['pending', 'ready', 'error'] })
+  // every combination, in order, up to the limit
+  const limit = o.limit ?? 64
+  const total = dims.reduce((n, d) => n * d.values.length, 1)
+  if (total > limit) console.warn(`golden(): ${name} has ${total} state combinations; the first ${limit} are tested (golden(…, { limit }))`)
+  /** @type {Record<string, unknown>[]} */ const combos = []
+  for (let i = 0; i < Math.min(total, limit); i++) {
+    /** @type {Record<string, unknown>} */ const c = {}
+    let rest = i
+    for (const d of dims) (c[d.key] = d.values[rest % d.values.length]), (rest = Math.floor(rest / d.values.length))
+    combos.push(c)
+  }
+  for (const c of o.states === 'auto' || !o.states ? (o.extra ?? []) : o.states) combos.push(c)
+  if (!combos.length) combos.push({})
+  // each one rendered on its own, its state set through the devtools, its DOM held to the snapshot
+  const results = []
+  for (const state of combos) {
+    /** @type {Record<string, unknown>} */ const props = { ...given }
+    for (const [k, v] of Object.entries(state)) if (k.startsWith('prop:') && v !== undefined) props[k.slice(5)] = v
+    const r = render(Comp, props, { mock: o.mock })
+    await flush()
+    const inst = own && devtools.snapshot().instances.filter((/** @type {any} */ i) => i.component === own.component).at(-1)
+    for (const d of dims)
+      if (d.id && d.key in state) await devtools.restore(devtools.patch(d.id, state[d.key], { instance: inst?.n ?? 0 }))
+      else if (!d.id && !d.key.startsWith('prop:') && d.key in state && state[d.key] !== 'pending' && r.pending().includes(d.key)) await (state[d.key] === 'ready' ? r.resolve(d.key, o.answers?.[d.key]) : r.reject(d.key, new Error('golden')).catch(() => {}))
+    await flush()
+    const label = `${name} ${JSON.stringify(state)}`
+    const html = normalize(r.host.innerHTML)
+    expect(html, label).toMatchSnapshot(label)
+    results.push({ state, html })
+    r.unmount()
+  }
+  if (compId ?? own) index(compId ?? own.component, combos.length)
+  return { states: results.map((x) => x.state), count: results.length, dimensions: dims.map((d) => d.key) }
+}
+
+/** the golden index (node_modules/.qat/golden.json): component → its test, its snapshot file, how many states — what the editor's CodeLens reads */
+function index(/** @type {string} */ component, /** @type {number} */ count) {
+  try {
+    const st = /** @type {any} */ (expect.getState())
+    const test = st.testPath
+    if (!test || typeof process === 'undefined') return
+    import('node:fs').then(({ existsSync, mkdirSync, readFileSync, writeFileSync }) => {
+      const dir = `${process.cwd()}/node_modules/.qat`
+      const file = `${dir}/golden.json`
+      mkdirSync(dir, { recursive: true })
+      const all = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}
+      all[component] = { test, snapshot: test.replace(/([^/]+)$/, '__snapshots__/$1.snap'), states: count }
+      writeFileSync(file, JSON.stringify(all, null, 2) + '\n')
+    })
+  } catch {}
+}

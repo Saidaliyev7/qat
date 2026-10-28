@@ -2,7 +2,7 @@
 // most 24 characters, one per position; every hover is a card — the name in mono on the title line,
 // then only a table, a code block or the footer of links; no paragraph of prose.
 import { type ChildProcess, spawn } from 'node:child_process'
-import { readFileSync, readdirSync } from 'node:fs'
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -111,4 +111,24 @@ describe('qat lsp: hovers and inlay hints on the shop, as the templates say', ()
     expect(hints).toBeGreaterThan(20)
     expect(hovers).toBeGreaterThan(10)
   }, 120_000)
+
+  it('a component qat/test rendered golden states for: a CodeLens `golden states (n)` that opens their snapshots (9c B3)', async () => {
+    const index = join(shop, 'node_modules/.qat/golden.json')
+    mkdirSync(join(shop, 'node_modules/.qat'), { recursive: true })
+    writeFileSync(index, JSON.stringify({ 'src/components/likes.qx#Likes': { test: 'tests/likes.test.ts', snapshot: '/x/__snapshots__/likes.test.ts.snap', states: 3 } }))
+    try {
+      const uri = pathToFileURL(join(shop, 'src/components/likes.qx')).href
+      const lenses: any[] = await client.request('textDocument/codeLens', { textDocument: { uri } })
+      const titles = lenses.map((l) => l.command?.title)
+      // (the Explain lenses name the source file, not the embedded document)
+      expect(lenses.find((l) => l.command?.title === 'explain').command.arguments).toEqual([join(shop, 'src/components/likes.qx'), 'Likes'])
+      expect(titles).toContain('golden states (3)')
+      expect(lenses.find((l) => l.command?.title === 'golden states (3)').command).toMatchObject({ command: 'qat.golden', arguments: ['/x/__snapshots__/likes.test.ts.snap', 'src/components/likes.qx#Likes'] })
+      // (another component of the file set has none: no lens for it)
+      const other: any[] = await client.request('textDocument/codeLens', { textDocument: { uri: pathToFileURL(join(shop, 'src/components/tabs.qx')).href } })
+      expect(other.map((l) => l.command?.title).some((t) => /^golden/.test(t))).toBe(false)
+    } finally {
+      rmSync(index, { force: true })
+    }
+  }, 60_000)
 })

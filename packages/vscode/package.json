@@ -58,6 +58,11 @@
         "command": "qat.explain",
         "title": "Explain this component's reactive graph",
         "category": "Qat"
+      },
+      {
+        "command": "qat.golden",
+        "title": "Open this component's golden states",
+        "category": "Qat"
       }
     ],
     "configuration": {
@@ -96,7 +101,7 @@
         "qat.decorations.invariant": {
           "type": "boolean",
           "default": true,
-          "markdownDescription": "Show the gutter mark on an `invariant(…)`."
+          "markdownDescription": "Show the gutter mark on an `invariant(\u2026)`."
         },
         "qat.inlayHints.tsx": {
           "type": "boolean",

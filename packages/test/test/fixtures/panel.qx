@@ -1,0 +1,15 @@
+// a panel for golden(): a boolean, a union, and a load through a mocked api
+import { api } from './stats.js'
+
+export default function Panel(props: { title: string }) {
+  let open = state(false)
+  let tone = state<'info' | 'danger'>('info')
+  let stats = load(() => api.stats())
+  return (
+    <section class={`panel ${tone}`}>
+      <h2>{props.title}</h2>
+      {if (open)}<p class="body">Open</p>{else}<p class="closed">Closed</p>{/if}
+      {if (stats.loading)}<span class="spin">…</span>{else if (stats.error)}<span class="err">failed</span>{else}<span class="n">{stats.data?.n}</span>{/if}
+    </section>
+  )
+}

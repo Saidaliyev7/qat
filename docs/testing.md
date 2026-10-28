@@ -87,7 +87,40 @@ Every action is recorded. `r.sequence()` returns the actions as a sequence (v1),
 writeFileSync('bug.json', JSON.stringify(r.sequence()))
 ```
 
-### Messages
+## Golden state tests: every state, rendered
+
+A component can be in many states: open or closed, each `tone`, `size` and `variant`, a request
+pending, answered or failed. `golden()` finds them for you, from the program graph's value domains:
+
+- each `state` whose value is a boolean, a union's member or `null`;
+- each prop you did not pass whose declared type is finite (`tone?: 'info' | 'danger'`,
+  `disabled?: boolean`);
+- each mocked call (`mock`) as pending, answered and failed.
+
+It renders every combination, up to `limit` (64, with a warning above it). It holds each one's DOM
+to a snapshot named by the state that produced it:
+
+```jsx
+import { it } from 'vitest'
+import { golden } from 'qat/test'
+import Dialog from './dialog.qx'
+
+it('every state of the dialog', async () => {
+  await golden(Dialog, { props: { title: 'Edit', children: 'Body' } })
+})
+```
+
+A change shows as a diff for each combination that changed, named by its state:
+`Dialog {"shown":true,"prop:variant":"side"}`. When the change is the one you meant,
+`qat test --update` accepts it. `states: [{ open: true }]` replaces the automatic set with the ones
+you name; `extra: [...]` adds to it; `answers: { 'api.stats': data }` is what an answered call
+returns.
+
+This is how qat/ui covers its visual states: 955 states over 67 components, with no stories to
+write. In the editor, a component that has golden states shows `golden states (n)` above it, and the
+lens opens their snapshots.
+
+## Messages
 
 When the app has `locales/`, `qat test` serves its catalogs to `qat/i18n`, so `t()` reads the
 messages it would read in `qat dev`. Outside `qat test`, call

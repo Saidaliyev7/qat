@@ -29,7 +29,7 @@ export async function loadAll(files: string[], root: string): Promise<any[]> {
     done.set(abs, target)
     const src = readFileSync(abs, 'utf8')
     let code = /\.(qx|tsx|jsx)$/.test(abs)
-      ? compileForTest(src, abs, relative(root, abs)).code
+      ? compileForTest(src, abs, relative(root, abs), counter).code
       : /(^|[\\/])routes\.js$/.test(abs)
         ? compileRoutes(src, { filename: abs, record: relative(root, abs) }).code
         : /\.ts$/.test(abs)

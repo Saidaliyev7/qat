@@ -4447,3 +4447,32 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     month: 6 rows and 42 cells re-created, because the grid was derived from the focused day. It
     is now derived from the month. A day click updates its two buttons and their two cells.
   - **Docs:** docs/testing.md, the reactive-graph section; B7 adds the rest of the family.
+
+- **D258 (2026-10-28) — 9c B3: golden state tests.**
+  - **`golden(Component, { props, states, extra, limit, mock, answers })`** in `qat/test`. Its
+    dimensions come from the program graph's value domains:
+    - each `state` with a finite domain (boolean, a union's members, null);
+    - each prop not given whose declared type is finite (D255's type-derived domains);
+    - each mocked call as pending, answered or failed.
+    `{if}`/`{switch}` branches follow from those values; a branch that depends on data
+    (`items`, a tab's id) needs explicit `states`. Combinations are taken in order up to `limit`
+    (64, with a warning that names the total). Each is rendered on its own, its state set through
+    the devtools registry (`restore(patch(id, v))`), and its normalized DOM held to a snapshot named
+    by the state: `Dialog {"shown":true,"prop:variant":"side"}`. A change fails per combination.
+    `qat test --update` (Vitest's `update`) accepts.
+  - **How it knows the states:** the test transform compiles with the program graph and appends
+    the file's nodes (kind, domain) to a test-only registry. It also gives each component its graph
+    id (`X.qatId`), because the recording wrapper hides the name. A first attempt put `qatId` in
+    @qat/devtools/hot: 6 B over its 7,000, so it moved to the test transform; devtools is unchanged.
+  - **qat/ui:** all 67 components (69 cases), **955 states**, in
+    `packages/test/test/__snapshots__/ui-golden.test.ts.snap` (870 kB). Deterministic: a second run
+    writes nothing. Normalized: no generated ids (`menu-#`), no scope attributes, no markers.
+    Components whose states are data-driven, or that have no state (Breadcrumb, Kbd, Timeline, …),
+    have the one state their props give.
+  - **CodeLens `golden states (n)`** (deferred from 9b B6): golden() writes
+    `node_modules/.qat/golden.json` (component → test, snapshot file, count); the language server
+    adds the lens above a component listed there; the extension's `qat.golden` opens the snapshots.
+  - **Found on the way, fixed:** the CodeLens provider is called with an embedded document URI that
+    holds the source's file URI, encoded twice. `pathOf()` now decodes it. Before this, Explain from
+    the CodeLens got a broken path, `/file%3A%2F…` (B6's lens).
+  - **Docs:** docs/testing.md, golden section.

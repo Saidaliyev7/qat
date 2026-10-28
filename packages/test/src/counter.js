@@ -11,3 +11,12 @@ export const effect = (/** @type {() => any} */ fn) => qatEffect(() => (runs.n++
 
 /** qat's watch(), its callback's runs counted (it does not run initially) */
 export const watch = (/** @type {() => any} */ src, /** @type {(now: any, before: any) => any} */ fn) => qatWatch(src, (now, before) => (runs.n++, fn(now, before)))
+
+/** each file's graph nodes with their value domains (golden() enumerates states from them): graph id → node */
+export const graphs = new Map()
+
+/** what the test transform appends to a component compiled for a test: its nodes, by graph id */
+export const graph = (/** @type {string} */ file, /** @type {{ id: string, kind: string, domain?: unknown }[]} */ nodes) => {
+  // (a file loaded again registers again, last: golden() takes a component's latest)
+  for (const n of nodes) graphs.delete(`${file}#${n.id}`), graphs.set(`${file}#${n.id}`, n)
+}

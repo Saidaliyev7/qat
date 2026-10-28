@@ -8,14 +8,24 @@
  */
 import type { CodeAction, CompletionItem, Diagnostic as LspDiagnostic, LanguageServicePlugin } from '@volar/language-server'
 import { type ComponentGraph, type Diagnostic, type ProjectStyles, compile, graphSummary, indexCSS, renderDiagnostic } from '@qat/compiler'
-import { existsSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readFileSync } from 'node:fs'
+import { join, relative, sep } from 'node:path'
 import { globalStylesheets, projectStyles } from './styles'
 import { i18nHints, i18nHover } from './i18n'
 import { DOCS, card, command, hint } from './cards'
 import { URI } from 'vscode-uri'
 import { fileURLToPath } from 'node:url'
 import type { QxVirtualCode } from './plugin'
+
+/** qat/test's golden index (node_modules/.qat/golden.json: component → its snapshot file, how many states), or nothing */
+function goldenIndex(dir: string | undefined): Record<string, { snapshot: string; states: number }> {
+  const f = dir && join(dir, 'node_modules/.qat/golden.json')
+  try {
+    return f && existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : {}
+  } catch {
+    return {}
+  }
+}
 
 const range = (d: { line: number; col: number; endLine: number; endCol: number }) => ({
   start: { line: d.line - 1, character: d.col - 1 },
@@ -29,8 +39,11 @@ const range = (d: { line: number; col: number; endLine: number; endCol: number }
  */
 /** a document's file path (Volar may hand the URI over encoded once more) */
 const pathOf = (uri: string) => {
-  const d = decodeURIComponent(uri)
-  return d.startsWith('file://') ? fileURLToPath(d) : URI.parse(uri).fsPath
+  // (an embedded document's URI holds the source's file URI, encoded — twice, as the CodeLens provider gets it)
+  let d = decodeURIComponent(uri)
+  for (let n = 0; n < 3 && /file%3A/i.test(d); n++) d = decodeURIComponent(d)
+  const i = d.lastIndexOf('file://')
+  return i >= 0 ? fileURLToPath(d.slice(i)) : URI.parse(uri).fsPath
 }
 
 export function toLsp(d: Diagnostic, locale = 'en', uri?: string): LspDiagnostic {
@@ -138,13 +151,19 @@ export function createQatServicePlugin(locale = 'en'): LanguageServicePlugin {
         async provideCodeLenses(document) {
           const graph = root(document.uri) ? await graphOf(document) : undefined
           const file = pathOf(document.uri)
+          const dir = context.env.workspaceFolders[0]?.fsPath
+          const rel = dir ? relative(dir, file).split(sep).join('/') : file
+          const golden = goldenIndex(dir)
           return (graph ?? []).flatMap((c) => {
             const n = c.reactive.reduce((a, r) => a + r.readers.length, 0)
             const range = { start: { line: c.line - 1, character: 0 }, end: { line: c.line - 1, character: 0 } }
             const explain = { command: 'qat.explain', arguments: [file, c.name] }
+            // (9c B3: the golden states qat/test rendered for it, from node_modules/.qat/golden.json; a link to their snapshots)
+            const g = golden[`${rel}#${c.name}`]
             return [
               { range, command: { title: `${n} reader${n === 1 ? '' : 's'}`, ...explain } },
               { range, command: { title: 'explain', ...explain } },
+              ...(g ? [{ range, command: { title: `golden states (${g.states})`, command: 'qat.golden', arguments: [g.snapshot, `${rel}#${c.name}`] } }] : []),
             ]
           })
         },

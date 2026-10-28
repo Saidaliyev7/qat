@@ -27,9 +27,15 @@ export function countable(code, counter = '@qat/test/counter') {
  * @param {string} filename
  * @param {string} record the file's path in the graph (`src/cart.qx`)
  */
-export function compileForTest(source, filename, record) {
-  const r = compile(source, { filename, record, extractCss: true })
+export function compileForTest(source, filename, record, counter = '@qat/test/counter') {
+  const r = compile(source, { filename, record, extractCss: true, program: true })
   const errors = r.diagnostics.filter((d) => d.severity === 'error')
   if (errors.length) throw new Error(`${filename}: ${errors.map((d) => `${d.code} ${d.line}:${d.col} ${d.message}`).join('\n')}`)
-  return { code: countable(r.code), map: r.map }
+  // (its signals' value domains, for golden(): appended, so the lines above do not move)
+  const nodes = (/** @type {any} */ (r.meta).program?.nodes ?? []).filter((/** @type {any} */ n) => n.domain !== undefined || n.kind === 'component').map((/** @type {any} */ n) => ({ id: n.id, kind: n.kind, ...(n.domain !== undefined ? { domain: n.domain } : {}) }))
+  // (and each component its graph id, which golden() finds its props and states by — the recording
+  // wrapper hides its name; the test's own module, never a build)
+  const ids = nodes.filter((/** @type {any} */ n) => n.kind === 'component' && /^[A-Za-z_$][\w$]*$/.test(n.id)).map((/** @type {any} */ n) => `typeof ${n.id} == 'function' && (${n.id}.qatId = ${JSON.stringify(`${record}#${n.id}`)});`).join(' ')
+  const tail = nodes.length ? `\nimport { graph as __qat_graph } from ${JSON.stringify(counter)}; __qat_graph(${JSON.stringify(record)}, ${JSON.stringify(nodes)}); ${ids}\n` : ''
+  return { code: countable(r.code, counter) + tail, map: r.map }
 }
