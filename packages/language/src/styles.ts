@@ -19,8 +19,9 @@ const moduleAt = (from: string, spec: string) => MODULE.map((x) => resolve(dirna
 /**
  * global stylesheets: path → CSS. A stylesheet anything on the page loads is global — CSS is not
  * scoped — so: those `index.html` links, and every plain CSS import reachable from its module
- * scripts through the import graph (a component's own `import './badge.css'` included), with the
- * `@import`s inside them, relative or from a package (`@qat/ui/theme/tokens.css`).
+ * scripts through the import graph (a component's own `import './badge.css'` included; dynamic
+ * imports and the route table's `page()`/`layout()` modules too: they load into the same page), with
+ * the `@import`s inside them, relative or from a package (`@qat/ui/theme/tokens.css`).
  */
 export function globalStylesheets(root: string): Map<string, string> {
   const sheets = new Map<string, string>()
@@ -58,6 +59,12 @@ export function globalStylesheets(root: string): Map<string, string> {
         const next = moduleAt(file, spec)
         if (next) visit(next)
       }
+    }
+    // (a module loaded later loads its stylesheets into the same page: a dynamic import, and a
+    // route's page, layout or catch module — `page('./pages/x.qx')` — the router imports)
+    for (const m of code.matchAll(/(?<![\w$.])(?:import|page|layout)\(\s*["'](\.[^"']+)["']|\bcatch:\s*["'](\.[^"']+)["']/g)) {
+      const next = moduleAt(file, m[1] ?? m[2])
+      if (next) visit(next)
     }
   }
   const html = read(join(root, 'index.html')) ?? ''
