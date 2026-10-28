@@ -43,6 +43,8 @@ mkdirSync(stage, { recursive: true })
 for (const f of ['README.md', 'LICENSE', 'language-configuration.json', 'syntaxes', 'dist/extension.cjs', 'dist/server', 'dist/types']) cpSync(join(here, f), join(stage, f), { recursive: true })
 // (the icon: @qat/brand's extension icon, 256 px — 9b B1)
 cpSync(join(here, '../brand/png/extension-256.png'), join(stage, 'images/icon.png'))
+// (the gutter marks, B6: an island's page, an invariant)
+for (const g of ['gutter-island.svg', 'gutter-invariant.svg']) cpSync(join(here, 'images', g), join(stage, 'images', g))
 
 // 2. node_modules: oxc-parser with this platform's binding
 const modules = join(stage, 'node_modules')

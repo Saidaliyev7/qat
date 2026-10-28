@@ -1,7 +1,7 @@
 {
   "name": "qat-vscode",
   "displayName": "Qat",
-  "description": "Qat (.qx) language support: TypeScript-backed completion, diagnostics, navigation and the compiler's fix-its.",
+  "description": "Qat (.qx) language support: TypeScript-backed completion, diagnostics in English or Azerbaijani with their fix-its, hover cards, inlay hints, CodeLens, concept colours and Explain.",
   "icon": "images/icon.png",
   "version": "0.0.0",
   "private": true,
@@ -52,7 +52,59 @@
         "name": "@qat/typescript-plugin",
         "enableForWorkspaceTypeScriptVersions": true
       }
-    ]
+    ],
+    "commands": [
+      {
+        "command": "qat.explain",
+        "title": "Explain this component's reactive graph",
+        "category": "Qat"
+      }
+    ],
+    "configuration": {
+      "title": "Qat",
+      "properties": {
+        "qat.decorations.state": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Colour `state`, `signal`, `shallow` and the names they declare as the docs' code blocks do."
+        },
+        "qat.decorations.derived": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Colour `derived`, `computed` and the names they declare as the docs' code blocks do."
+        },
+        "qat.decorations.load": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Colour `load` and the names it declares as the docs' code blocks do."
+        },
+        "qat.decorations.effect": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Colour `effect`, `watch`, `mount`, `unmount` as the docs' code blocks do."
+        },
+        "qat.decorations.error": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Colour the error a `{catch}` block caught as the docs' code blocks do."
+        },
+        "qat.decorations.island": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Show the gutter mark on an island's page."
+        },
+        "qat.decorations.invariant": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Show the gutter mark on an `invariant(…)`."
+        },
+        "qat.inlayHints.tsx": {
+          "type": "boolean",
+          "default": false,
+          "markdownDescription": "Show the reactive inlay hints in `.tsx` files too."
+        }
+      }
+    }
   },
   "scripts": {
     "build": "node build.mjs",
@@ -68,6 +120,7 @@
     "vscode-languageclient": "9.0.1"
   },
   "devDependencies": {
+    "@qat/ui": "workspace:*",
     "@types/vscode": "~1.90.0",
     "@vscode/test-electron": "3.1.0",
     "@vscode/vsce": "4.0.0",

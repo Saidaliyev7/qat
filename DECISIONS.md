@@ -4174,3 +4174,46 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **Tests:** server `styles.test.ts` 7, toolchain `static-styles.test.ts` 3, the incremental graph
     case; e2e green — docs 121, admin 5, ssr 13, gallery 96, shop server and static 25 each (its CSP
     test included), workerd 10, bundle-cases 5.
+
+- **D249 (2026-10-28) — 9b B6: the editor and the diagnostics speak one template, in English and
+  Azerbaijani.**
+  - **Template:** every code's registry entry is `[severity, sentence, fix line]`. Rendered
+    (`renderDiagnostic(d, locale)`): line 1 `QX-CODE` and one sentence — what, where, the
+    consequence; line 2 `→` and the fix-its' titles joined by ` · ` (the registry's fix line where a
+    diagnostic has none of its own). Sentence case, no final period, no "!", no "error:" prefix. A
+    location (where a block opened, the file that declares a component) is a related location
+    (`Diagnostic.related`, LSP `relatedInformation`), never written into the sentence. A diagnostic
+    carries its placeholders (`args`), so any locale renders it from them.
+    Reason: one shape for every surface (terminal, LSP, `--json`), and agents get the action without
+    parsing prose.
+  - **Azerbaijani catalog** (`messages-az.ts`, every code). The LSP renders in the editor's locale
+    (`initialize` params: `locale`); `qat check` in English. Lint (`diagnostics-templates.test.ts`):
+    both catalogs have every code, the same placeholders, the sentence rules; a snapshot of every
+    code rendered in both locales — a changed message is a reviewed change.
+  - **`qat check --json`: new optional field `action`** — the rendered `→` line. Additive to
+    `check/v1` (no `additionalProperties: false`, required set unchanged). Reason: the remedies that
+    lived inside messages (`use store.scoped(…)`) moved to the fix line; JSON readers keep them.
+  - **QX-SNAPSHOT (new, warning):** `const x = <an expression reading state/derived/a prop>` in
+    setup, then shown in the template or read in an effect, is read once. Fix-it: `let x =
+    derived(…)`. Not reported: functions, values read only in setup, `.tsx` (reads are explicit),
+    `qat-ignore`. Corpus: 11 cases including the fix-it round trip.
+  - **Hover cards** (`@qat/language` `cards.ts`): name in mono · kind, a facts table, at most one
+    code block, footer `Open · Explain · Docs`; Explain is a trusted `command:` link. **Inlay hints:**
+    `· text`, ≤ 24 characters, one per node — the reader count on a reactive value, the source
+    locale's text after `t('key')`. **CodeLens:** above a component `n readers · explain` (server);
+    above a route in `routes.js` `mode · chunk size · budget` (extension, from `dist/report.json`).
+  - **VS Code extension:** concept decorations in the docs' palette (state, derived, load, effect,
+    error; weight 500; light and dark), gutter marks for an island's page and an `invariant(…)`,
+    each switchable (`qat.decorations.*`); Explain webview (`qat.explain`) on qat/ui's tokens, badge
+    and table styles, CSP `default-src 'none'`, no scripts.
+  - **Deviations (to decide or 9c):**
+    - `@qat/eslint-plugin` keeps the `code: message` one-line form (ESLint's own report shape).
+    - Phrases computed into placeholders (e.g. "starts a request") stay English inside az messages.
+    - Inlay categories not added: folded static, cache key, island (only reader count and i18n text).
+    - CodeLens `golden states` omitted (needs the snapshot runner's index; 9c); the
+      "unmodeled rule" gutter mark not added (no source of truth for it yet).
+    - Devtools panel not restyled as a drawer; the extension README's screenshots not taken and
+      its text not rewritten (screenshots need VS Code running on the owner's machine).
+  - **Tests:** compiler 1330 + template lint over every code (2 × codes) + snapshot; language 167
+    with `lsp-cards.test.ts` (shop: hovers are cards, hints ≤ 24, CodeLens); vscode
+    `surface.test.ts`; whole suite 4311 passed. Sizes: no runtime change, frozen packages unchanged.

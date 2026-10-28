@@ -1,0 +1,6 @@
+/* The Explain webview's own rules: the page on qat/ui's surface, its headings, the places in mono. */
+body { margin: 0; padding: 24px; background: var(--bg); color: var(--text); font: 400 15px/1.5 var(--font-sans); }
+section + section { margin-top: 32px; }
+h2 { margin: 0 0 12px; font-size: 17px; font-weight: 500; }
+code { font-family: var(--font-mono); font-size: 14px; }
+.where { color: var(--text-2); font-family: var(--font-mono); font-size: 13px; }
