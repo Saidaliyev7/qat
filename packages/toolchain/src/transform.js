@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, wri
 import { extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { servedPath } from './paths.js'
+import { parseSync } from 'oxc-parser'
 
 /** the catalogs' keys (locales/*.json), for QX-I18N-MISSING-KEY and QX-I18N-BARE-TEXT; undefined without locales/ */
 const localeCache = new Map()
@@ -73,15 +74,64 @@ export const envPrelude = (/** @type {string} */ code, /** @type {any} */ client
  */
 export function instrument(/** @type {string} */ code, /** @type {string} */ record = '') {
   const ref = record ? JSON.stringify(record) : 'import.meta.url'
-  let n = 0
-  let out = code.replace(/\bexport\s+const\s+([\w$]+)\s*=\s*(store|signal)\s*\(/g, (/** @type {any} */ m, /** @type {any} */ name, /** @type {any} */ fn) => (n++, `export const ${name} = __qat_hot.${fn}(${ref}, ${JSON.stringify(name)}, ${fn}, `))
+  const carried = awaits(code)
+  let n = carried.n
+  let out = carried.code.replace(/\bexport\s+const\s+([\w$]+)\s*=\s*(store|signal)\s*\(/g, (/** @type {any} */ m, /** @type {any} */ name, /** @type {any} */ fn) => (n++, `export const ${name} = __qat_hot.${fn}(${ref}, ${JSON.stringify(name)}, ${fn}, `))
   out = out.replace(/\bstore\.scoped\s*\(/g, (/** @type {string} */ m, /** @type {number} */ at, /** @type {string} */ text) => {
     /** @type {string | null} */ let name = null
     for (const d of text.slice(0, at).matchAll(/\b(?:const|let|var|function)\s+([\w$]+)/g)) name = d[1]
     return name ? (n++, `__qat_hot.scoped(${ref}, ${JSON.stringify(name)}, store.scoped, `) : m
   })
   // on the first line, so line numbers do not move
-  return n ? `import { hot as __qat_hot } from '${record ? '@qat/devtools/hot' : '/@qat/hmr.js'}';` + out : code
+  return n ? `import { hot as __qat_hot } from '${record ? '@qat/devtools/hot' : '/@qat/hmr.js'}';${carried.loops ? PAIR : ''}` + out : code
+}
+
+/** (a `for await` loop's source, each value with the event the loop started under) */
+const PAIR = 'const __qat_pair = async function* (s, k = __qat_hot.k()) { for await (const v of s) yield [v, k] };'
+
+/**
+ * D210 in plain modules (9c B1): a store's async action carries the event that called it across each
+ * `await` — `await x` is `__qat_hot.w(__qat_hot.k(), await x)`, as the compiler writes it in a
+ * component — and a `for await (const v of s)` loop gets its event back at each iteration
+ * (`for await (const [v, __qat_k] of __qat_pair(s)) { __qat_hot.w(__qat_k); … }`). Dev, `--report`
+ * and repro builds only: a plain `qat compress` never calls this.
+ * @param {string} code
+ * @returns {{ code: string, n: number, loops: number }}
+ */
+export function awaits(code) {
+  if (!/\bawait\b/.test(code)) return { code, n: 0, loops: 0 }
+  /** @type {any} */ let program
+  try {
+    program = parseSync('module.ts', code, { lang: 'ts', sourceType: 'module' }).program
+  } catch {
+    return { code, n: 0, loops: 0 }
+  }
+  /** @type {{ at: number, text: string, end: boolean, seq: number }[]} */ const edits = []
+  let seq = 0
+  let loops = 0
+  const put = (/** @type {number} */ at, /** @type {string} */ text, end = false) => edits.push({ at, text, end, seq: seq++ })
+  const walk = (/** @type {any} */ node) => {
+    if (!node || typeof node !== 'object') return
+    if (Array.isArray(node)) return node.forEach(walk)
+    if (node.type === 'AwaitExpression') put(node.start, '__qat_hot.w(__qat_hot.k(), '), put(node.end, ')', true)
+    if (node.type === 'ForOfStatement' && node.await && node.left.type === 'VariableDeclaration' && node.left.declarations.length === 1) {
+      const id = node.left.declarations[0].id
+      loops++
+      put(id.start, '['), put(id.end, ', __qat_k]', true)
+      put(node.right.start, '__qat_pair('), put(node.right.end, ')', true)
+      if (node.body.type === 'BlockStatement') put(node.body.start + 1, ' __qat_hot.w(__qat_k);')
+      else put(node.body.start, '{ __qat_hot.w(__qat_k); '), put(node.body.end, ' }', true)
+    }
+    for (const k in node) if (k !== 'parent' && node[k] && typeof node[k] === 'object') walk(node[k])
+  }
+  walk(program)
+  if (!edits.length) return { code, n: 0, loops: 0 }
+  // (from the end; at one offset, the text that must end up first is put last: an outer start
+  // before an inner one, an inner end before an outer one, an end before a start)
+  edits.sort((a, b) => b.at - a.at || (a.end === b.end ? (a.end ? a.seq - b.seq : b.seq - a.seq) : a.end ? 1 : -1))
+  let out = code
+  for (const e of edits) out = out.slice(0, e.at) + e.text + out.slice(e.at)
+  return { code: out, n: edits.length, loops }
 }
 
 /**
@@ -194,7 +244,8 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
       const { checkEnv } = await load()
       const errs = checkEnv(code, file, self.env.names)
       if (errs.length) throw new TransformError(file, errs)
-      result = { code: hmr && !file.includes('node_modules') ? instrument(code) : code, program: self.onProgram && !file.includes('node_modules') ? (await load()).moduleGraph(file, code) : null }
+      // (the app's own modules: a workspace package served by its real path is not the app's)
+      result = { code: hmr && !file.includes('node_modules') && file.startsWith(root) ? instrument(code) : code, program: self.onProgram && !file.includes('node_modules') ? (await load()).moduleGraph(file, code) : null }
     }
     if (plugins) result.code = (await plugins.transform(result.code, file)) ?? result.code
     if (plugins) result.code = await resolveSpecs(result.code, file)

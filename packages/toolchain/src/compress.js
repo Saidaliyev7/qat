@@ -219,8 +219,9 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       // (federated: the shared copy every party resumes with)
       const first = resumable && pageEntries.has(toURLPath(file)) ? `import ${JSON.stringify(fed ? '@qat/resume' : serverBuild.resumePath())}\n` : ''
       const moduleType = file.endsWith('.ts') ? 'ts' : 'js'
-      // (--report: its stores and signals are told to @qat/devtools by graph id)
-      const rec = recording ? relativeURL(root, file) : ''
+      // (--report: its stores and signals are told to @qat/devtools by graph id, and its awaits carry
+      // their events — the app's own modules only: a package's code resolves no @qat/devtools)
+      const rec = recording && file.startsWith(root) && !file.includes('node_modules') ? relativeURL(root, file) : ''
       codeKeys.set(id, inc.cache.key('js', moduleType, src.digest, first + (rec && '\0report') + intl.join()))
       // (qat/ui's language modules, as for a component: a plain module of the app may read the registry too, D248)
       return { code: first + intlImports(rec ? instrument(code, rec) : code, intl), moduleType }

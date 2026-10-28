@@ -74,7 +74,8 @@ describe('qat compress on examples/shop', () => {
 
   it('dev code is stripped: the HMR runtime and the router’s dev hook are 0 B of dist/', () => {
     const js = files(dist).filter((f) => f.endsWith('.js')).map((f) => readFileSync(f, 'utf8')).join('\n')
-    for (const s of ['/@qat/hmr.js', 'hot.c(', 'hot.s(', '__qat_hot', '__qat_dev', '_hot$css', 'qat.hot', 'import.meta.env']) expect(js).not.toContain(s)
+    // (and the await attribution: src/api.js's awaits are instrumented in dev and --report only, 9c B1)
+    for (const s of ['/@qat/hmr.js', 'hot.c(', 'hot.s(', '__qat_hot', '__qat_dev', '_hot$css', 'qat.hot', 'import.meta.env', '__qat_pair', 'hot.w(', 'hot.k(']) expect(js).not.toContain(s)
   })
 
   it('env: public variables are inlined; others never reach dist/', () => {
