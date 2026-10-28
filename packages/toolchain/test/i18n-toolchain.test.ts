@@ -35,8 +35,8 @@ describe('the toolchain: check, extract, types, the locale chunks (examples/shop
     writeFileSync(f, readFileSync(f, 'utf8').replace("{t('done.heading')}", "{t('done.thanks')}"))
     const d = diags().filter((x) => x.code === 'QX-I18N-MISSING-KEY')
     expect(d.map((x) => [x.file, x.severity, x.message]).sort()).toEqual([
-      ['src/pages/checkout.qx', 'error', "the message key 'checkout.place' is missing in locales/az.json"],
-      ['src/pages/done.qx', 'error', "the message key 'done.thanks' is missing in every locale (locales/az.json, locales/en.json): add it, or run `qat i18n extract`"],
+      ['src/pages/checkout.qx', 'error', "The message key 'checkout.place' is missing in locales/az.json"],
+      ['src/pages/done.qx', 'error', "The message key 'done.thanks' is missing in every locale (locales/az.json, locales/en.json): add it, or run `qat i18n extract`"],
     ])
     const r = run(['i18n', 'extract', '--json'])
     expect(JSON.parse(r.stdout).added).toEqual({ az: ['checkout.place', 'done.thanks'], en: ['done.thanks'] })
@@ -50,7 +50,7 @@ describe('the toolchain: check, extract, types, the locale chunks (examples/shop
     const f = join(copy, 'src/pages/reports.qx')
     writeFileSync(f, readFileSync(f, 'utf8').replace("<p>{t('reports.week', { count: 0 })}</p>", "<p>Orders this week</p><p i18n-ignore>Qat</p>"))
     const d = diags().filter((x) => x.code === 'QX-I18N-BARE-TEXT')
-    expect(d).toEqual([expect.objectContaining({ file: 'src/pages/reports.qx', severity: 'warning', message: "bare text in JSX, 'Orders this week': write it with t('…') from qat/i18n, or mark the element i18n-ignore" })])
+    expect(d).toEqual([expect.objectContaining({ file: 'src/pages/reports.qx', severity: 'warning', message: "Bare text in JSX, 'Orders this week', is not translated" })])
   }, 120_000)
   it('a default text: written by extract into the source locale (TODO elsewhere); QX-I18N-DEFAULT-DRIFT when the catalog differs; --defaults rewrites it; never in the output', async () => {
     fresh()
@@ -58,7 +58,7 @@ describe('the toolchain: check, extract, types, the locale chunks (examples/shop
     writeFileSync(f, readFileSync(f, 'utf8').replace("{t('done.heading')}", "{t('done.heading', 'Thanks!')}<p>{t('done.next', 'Back soon')}</p>"))
     const drift = () => diags().filter((x) => x.code === 'QX-I18N-DEFAULT-DRIFT')
     expect(drift().map((x) => [x.file, x.severity, x.message])).toEqual([
-      ['src/pages/done.qx', 'warning', `the default text of 'done.heading', "Thanks!", is not locales/en.json's: "Thank you" — change one, or run \`qat i18n extract --defaults\` to write the defaults into the catalog`],
+      ['src/pages/done.qx', 'warning', `The default text of 'done.heading', "Thanks!", is not locales/en.json’s "Thank you"`],
     ])
     const r = JSON.parse(run(['i18n', 'extract', '--json']).stdout)
     expect([r.source, r.added, r.replaced]).toEqual(['en', { az: ['done.next'], en: ['done.next'] }, []])

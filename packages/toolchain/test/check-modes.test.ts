@@ -100,10 +100,11 @@ describe('qat check --json: render modes', () => {
     expect(ds.map(line)).toEqual(EXPECTED)
     const by = (code: string) => ds.find((d: any) => d.code === code)
     expect(by('QX-SERVER-DOM').fix.edits[0].text).toBe("mount(() => {\n  document.title = 'Home'\n})")
-    expect(by('QX-SERVER-INTERACTIVE').message).toBe("the server route `/` resumes 1 component in the browser that do nothing there (<Badge>): as mode: 'island' it would not run them")
+    expect(by('QX-SERVER-INTERACTIVE').message).toBe("The server route `/` resumes 1 component in the browser that do nothing there (<Badge>)")
     expect(by('QX-SERVER-INTERACTIVE').fix.edits[0].text).toBe("'island'")
     expect(by('QX-CACHE-LEAK').fix.edits[0].text).toBe("'user'")
-    expect(by('QX-SERVER-GLOBAL').message).toContain('store.scoped')
+    expect(by('QX-SERVER-GLOBAL').message).toContain('would leak')
+    expect(by('QX-SERVER-GLOBAL').action).toContain('store.scoped')
     expect(by('QX-ENV-PRIVATE').message).toContain('API_SECRET')
   }, 30_000)
 

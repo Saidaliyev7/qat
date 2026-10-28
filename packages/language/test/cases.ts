@@ -120,7 +120,7 @@ export const PASSES: Record<string, string> = {
   'for with entries and destructuring': c(`let rows = state<Row[]>([])`, `<ul>{for (const [i, { id, name }] of entries(rows))}<li key={id}>{i + 1}. {name}</li>{/for}</ul>`),
   'nested blocks keep narrowing': c(`let rows = state<(Row | null)[]>([])`, `<ul>{for (const r of rows)}{if (r)}<li>{r.name}</li>{/if}{/for}</ul>`),
   'try / catch with err and retry': c('', `<div>{try}<Card title="t" />{catch (err, retry)}<button on:click={retry}>{err.message}</button>{/try}</div>`),
-  'destructured props with defaults': `export default function P({ title = 'x', count = 0 }: { title?: string; count?: number }) {\nconst t: string = title\nconst n: number = count\nreturn <p>{t}{n}</p>\n}\n`,
+  'destructured props with defaults': `export default function P({ title = 'x', count = 0 }: { title?: string; count?: number }) {\nconst t: string = title\nconst n: number = count\nconsole.log(t.length + n)\nreturn <p>{title}{count}</p>\n}\n`,
   'destructured props without types (JS style)': `export default function P({ a, b = 1 }) {\nreturn <p>{a}{b}</p>\n}\n`,
   'rest props': `export default function P({ id, ...rest }: { id: string; title: string; size: number }) {\nconst s: number = rest.size\nreturn <p id={id}>{rest.title}{s}</p>\n}\n`,
   'spread onto a component': c(`const extra = { title: 'x', count: 1 }`, `<Card {...extra} />`),

@@ -28,6 +28,6 @@ describe('styles through the import graph; tokens in stylesheets', () => {
   })
   it('qat check: the component’s classes are known (one is not); an undeclared token without a fallback is QX-TOKEN-UNKNOWN', async () => {
     const d = (await checkAll(dir)).filter((x) => x.code.startsWith('QX-'))
-    expect(d.map((x) => `${x.file} ${x.code} ${x.message.split(':')[0]}`)).toEqual(['src/ui/card.css QX-TOKEN-UNKNOWN `--nowhere` is not declared in this file or the project\'s stylesheets', "src/ui/card.qx QX-CLASS-UNKNOWN unknown class `missing`"])
+    expect(d.map((x) => `${x.file} ${x.code} ${x.message}`)).toEqual(['src/ui/card.css QX-TOKEN-UNKNOWN `--nowhere` is declared neither in this file nor in the project’s stylesheets', 'src/ui/card.qx QX-CLASS-UNKNOWN The class `missing` is defined by no rule here, in the global stylesheets or in Tailwind'])
   })
 })

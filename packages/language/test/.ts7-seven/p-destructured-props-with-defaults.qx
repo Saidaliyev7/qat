@@ -1,5 +1,6 @@
 export default function P({ title = 'x', count = 0 }: { title?: string; count?: number }) {
 const t: string = title
 const n: number = count
-return <p>{t}{n}</p>
+console.log(t.length + n)
+return <p>{title}{count}</p>
 }

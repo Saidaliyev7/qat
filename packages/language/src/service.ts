@@ -7,12 +7,14 @@
  * (`qat.inlayHints.tsx`).
  */
 import type { CodeAction, CompletionItem, Diagnostic as LspDiagnostic, LanguageServicePlugin } from '@volar/language-server'
-import { type ComponentGraph, type Diagnostic, type ProjectStyles, compile, graphSummary, indexCSS } from '@qat/compiler'
+import { type ComponentGraph, type Diagnostic, type ProjectStyles, compile, graphSummary, indexCSS, renderDiagnostic } from '@qat/compiler'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { globalStylesheets, projectStyles } from './styles'
 import { i18nHints, i18nHover } from './i18n'
+import { DOCS, card, command, hint } from './cards'
 import { URI } from 'vscode-uri'
+import { fileURLToPath } from 'node:url'
 import type { QxVirtualCode } from './plugin'
 
 const range = (d: { line: number; col: number; endLine: number; endCol: number }) => ({
@@ -20,11 +22,33 @@ const range = (d: { line: number; col: number; endLine: number; endCol: number }
   end: { line: d.endLine - 1, character: d.endCol - 1 },
 })
 
-export function toLsp(d: Diagnostic): LspDiagnostic {
-  return { range: range(d), severity: d.severity === 'error' ? 1 : d.severity === 'info' ? 3 : 2, code: d.code, source: 'qat', message: d.message, data: { fixes: [d.fix, ...(d.fixes ?? [])].filter(Boolean) } }
+/**
+ * A compiler diagnostic for the editor (B6): its message as the templates render it — the code and
+ * its sentence, then `→` the fix-its — in the editor's language (`az`, else English); its related
+ * locations in this document as related information.
+ */
+/** a document's file path (Volar may hand the URI over encoded once more) */
+const pathOf = (uri: string) => {
+  const d = decodeURIComponent(uri)
+  return d.startsWith('file://') ? fileURLToPath(d) : URI.parse(uri).fsPath
 }
 
-export function createQatServicePlugin(): LanguageServicePlugin {
+export function toLsp(d: Diagnostic, locale = 'en', uri?: string): LspDiagnostic {
+  const at = (r: NonNullable<Diagnostic['related']>[number]) => ({ start: { line: r.line - 1, character: r.col - 1 }, end: { line: r.line - 1, character: r.col - 1 } })
+  const related = uri ? (d.related ?? []).filter((r) => r.file === d.file).map((r) => ({ location: { uri, range: at(r) }, message: r.message })) : []
+  return {
+    range: range(d),
+    severity: d.severity === 'error' ? 1 : d.severity === 'info' ? 3 : 2,
+    code: d.code,
+    source: 'qat',
+    message: renderDiagnostic(d, locale),
+    ...(related.length ? { relatedInformation: related } : {}),
+    data: { fixes: [d.fix, ...(d.fixes ?? [])].filter(Boolean) },
+  }
+}
+
+/** `locale`: the editor's (LSP initialize), for the diagnostics' messages */
+export function createQatServicePlugin(locale = 'en'): LanguageServicePlugin {
   return {
     name: 'qat',
     capabilities: {
@@ -33,6 +57,7 @@ export function createQatServicePlugin(): LanguageServicePlugin {
       completionProvider: { triggerCharacters: ['"', "'", ' ', '-', ':'] },
       hoverProvider: true,
       inlayHintProvider: {},
+      codeLensProvider: {},
     },
     create(context) {
       // the project's styles, recomputed at most every few seconds
@@ -73,11 +98,13 @@ export function createQatServicePlugin(): LanguageServicePlugin {
         tsxGraphs.set(document.uri, { version: document.version, graph })
         return graph
       }
-      const label = (r: ComponentGraph['reactive'][number]) => {
+      /** what updates with it, as the hover's facts */
+      const impact = (r: ComponentGraph['reactive'][number]) => {
         const s = graphSummary(r)
-        const parts = [s.derived && `${s.derived} derived`, s.nodes && `${s.nodes} node${s.nodes > 1 ? 's' : ''}`, s.components && `${s.components} component${s.components > 1 ? 's' : ''}`, s.effects && `${s.effects} effect${s.effects > 1 ? 's' : ''}`].filter(Boolean)
-        return parts.length ? parts.join(' · ') : 'nothing updates with it'
+        return [s.derived && `${s.derived} derived`, s.nodes && `${s.nodes} node${s.nodes > 1 ? 's' : ''}`, s.components && `${s.components} component${s.components > 1 ? 's' : ''}`, s.effects && `${s.effects} effect${s.effects > 1 ? 's' : ''}`].filter(Boolean).join(' · ') || 'nothing'
       }
+      /** the inlay hint (B6's reader count): `· 3 readers` */
+      const label = (r: ComponentGraph['reactive'][number]) => hint(r.readers.length ? `${r.readers.length} reader${r.readers.length > 1 ? 's' : ''}` : 'no readers')
       return {
         async provideInlayHints(document, range, token) {
           // hints wait for what the user is waiting on: after an edit, completion runs first (one
@@ -107,7 +134,21 @@ export function createQatServicePlugin(): LanguageServicePlugin {
             ...words,
           ]
         },
-        provideDiagnostics: (document) => root(document.uri)?.qatDiagnostics.map(toLsp),
+        // CodeLens above a component (B6): how many reads its reactive values have, and Explain
+        async provideCodeLenses(document) {
+          const graph = root(document.uri) ? await graphOf(document) : undefined
+          const file = pathOf(document.uri)
+          return (graph ?? []).flatMap((c) => {
+            const n = c.reactive.reduce((a, r) => a + r.readers.length, 0)
+            const range = { start: { line: c.line - 1, character: 0 }, end: { line: c.line - 1, character: 0 } }
+            const explain = { command: 'qat.explain', arguments: [file, c.name] }
+            return [
+              { range, command: { title: `${n} reader${n === 1 ? '' : 's'}`, ...explain } },
+              { range, command: { title: 'explain', ...explain } },
+            ]
+          })
+        },
+        provideDiagnostics: (document) => root(document.uri)?.qatDiagnostics.map((d) => toLsp(d, locale, document.uri)),
         async provideCompletionItems(document, position) {
           if (!root(document.uri)) return
           const text = document.getText()
@@ -132,9 +173,11 @@ export function createQatServicePlugin(): LanguageServicePlugin {
           for (const c of graph ?? [])
             for (const r of c.reactive)
               if (r.kind !== 'prop' && r.line === position.line + 1 && position.character >= r.col - 1 && position.character <= r.col - 1 + r.name.length) {
-                const what = (x: (typeof r.readers)[number]) => `${x.kind}${x.target ? ' ' + x.target : ''}${x.name ? ' `' + x.name + '`' : ''}`
-                const lines = r.readers.map((x) => `- ${what(x)} — line ${x.line}${x.kind === 'handler' ? ' (read when it runs)' : x.kind === 'setup' ? ' (read once)' : ''}`)
-                return { contents: { kind: 'markdown', value: `**${r.kind} ${r.name}** — ${label(r)}\n\n${lines.join('\n') || 'nothing reads it'}` } }
+                // (the templates' hover card, B6: the name, what updates with it and each reader in a table, Explain · Docs)
+                const what = (x: (typeof r.readers)[number]) => `${x.kind}${x.target ? ' ' + x.target : ''}${x.name ? ' ' + x.name : ''}${x.kind === 'handler' ? ' (when it runs)' : x.kind === 'setup' ? ' (once)' : ''}`
+                const rows: [string, string][] = [['updates', impact(r)], ...r.readers.map((x): [string, string] => [what(x), `line ${x.line}`])]
+                const file = pathOf(document.uri)
+                return { contents: { kind: 'markdown', value: card({ name: r.name, kind: r.kind, table: { head: ['Read by', 'Where'], rows }, links: [['Explain', command('qat.explain', [file, c.name])], ['Docs', DOCS + 'reactivity.md']] }) } }
               }
           if (!root(document.uri)) return
           const text = document.getText()
@@ -150,7 +193,8 @@ export function createQatServicePlugin(): LanguageServicePlugin {
             const ix = indexCSS(css)
             for (const r of ix.rules) if (r.selectors.some((sel) => new RegExp('\\.' + word.replace(/[-]/g, '\\-') + '(?![\\w-])').test(sel))) rules.push(`/* ${from} */\n${css.slice(r.start, r.end + 1).trim()}`)
           }
-          return rules.length ? { contents: { kind: 'markdown', value: '```css\n' + rules.join('\n\n') + '\n```' } } : undefined
+          // (the templates' hover card, B6: the class, where it is defined, its rules as the one code block)
+          return rules.length ? { contents: { kind: 'markdown', value: card({ name: '.' + word, kind: 'class', table: { head: ['Defined in', 'Rules'], rows: [...new Set(rules.map((r) => r.slice(3, r.indexOf(' */'))))].map((f): [string, string] => [f, String(rules.filter((r) => r.startsWith(`/* ${f} */`)).length)]) }, code: { lang: 'css', text: rules.join('\n\n') }, links: [['Docs', DOCS + 'styling.md']] }) } } : undefined
         },
         provideCodeActions(document, _range, ctx) {
           const out: CodeAction[] = []

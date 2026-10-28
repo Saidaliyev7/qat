@@ -2,6 +2,7 @@
 // its declarations are emitted by it. The Phase 2b corpus must give the same diagnostics as with
 // TypeScript 6 (file, line, column, code), and the declarations the same files.
 import { cpSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { renderDiagnostic } from '@qat/compiler'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { checkAll, emitDeclarations } from '../src'
@@ -71,7 +72,9 @@ describe('QX-TS7-NO-PLUGIN', () => {
     project(here + '.ts7-plugin/', ts7)
     const [d] = (await checkAll(here + '.ts7-plugin/')).filter((x) => x.code === 'QX-TS7-NO-PLUGIN')
     expect(d).toMatchObject({ file: 'tsconfig.json', line: 4, col: 27, severity: 'info' })
-    expect(d.message).toMatch(/TypeScript is 7\.\d+\.\d+.*no plugins.*qat lsp/)
+    expect(d.message).toMatch(/TypeScript 7\.\d+\.\d+ loads no plugins/)
+    // (what to use instead: the fix line, B6)
+    expect(renderDiagnostic(d)).toContain('`qat lsp`')
     project(here + '.ts6-plugin/', ts6)
     expect((await checkAll(here + '.ts6-plugin/')).filter((x) => x.code === 'QX-TS7-NO-PLUGIN')).toEqual([])
   }, 120_000)

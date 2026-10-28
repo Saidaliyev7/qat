@@ -73,24 +73,25 @@ describe('qat lsp: qat/i18n on the shop', () => {
   it("an inlay hint after each t('key'): the source locale's (index.html's lang, en) text", async () => {
     const hints = await client.request('textDocument/inlayHint', { textDocument: { uri }, range: { start: { line: 0, character: 0 }, end: { line: 60, character: 0 } } })
     const words = hints.filter((h: any) => h.kind === 2)
-    expect(words.find((h: any) => h.position.line === pos("t('checkout.place')").line)).toMatchObject({ label: 'en: Place order', position: pos("t('checkout.place')", "t('checkout.place'".length) })
-    expect(words.find((h: any) => h.position.line === pos("t('title.checkout')").line).label).toBe('en: Checkout · Qat Shop')
-    // (at most 24 characters)
-    for (const h of words) expect(h.label.length).toBeLessThanOrEqual('en: '.length + 24)
+    expect(words.find((h: any) => h.position.line === pos("t('checkout.place')").line)).toMatchObject({ label: '· Place order', position: pos("t('checkout.place')", "t('checkout.place'".length) })
+    expect(words.find((h: any) => h.position.line === pos("t('title.checkout')").line).label).toBe('· Checkout · Qat Shop')
+    // (B6's inlay hint: `· text`, at most 24 characters)
+    for (const h of words) expect(h.label).toMatch(/^· .{1,22}$/)
   }, 60_000)
   it('hover: every locale, linked to its catalog line', async () => {
     const r = await client.request('textDocument/hover', { textDocument: { uri }, position: pos("t('checkout.zip')", 4) })
     const md = r.contents.value as string
     // (once: the .qx file's embedded TSX does not answer too)
-    expect(md.split("**t('checkout.zip')**")).toHaveLength(2)
-    const az = readFileSync(join(shop, 'locales/az.json'), 'utf8')
-    const line = catalogOf(az, 'az.json').lines.get('checkout.zip')!
-    expect(az.split('\n')[line - 1]).toContain('"zip": "Poçt indeksi"')
-    // (the link's file URL as the server builds it from the workspace folder: on Windows, vscode-uri's lowercase drive)
-    const link = /\| az \| Poçt indeksi \| \[locales\/az\.json:(\d+)\]\((file:\/\/\/[^#)]+)#L(\d+)\) \|/.exec(md)!
-    expect([+link[1], +link[3]]).toEqual([line, line])
-    expect(norm(link[2])).toBe(norm(pathToFileURL(join(shop, 'locales/az.json')).href))
+    // (B6's hover card, once: the key, every locale's text in a table, Open · Docs)
+    expect(md.split("`t('checkout.zip')` · message")).toHaveLength(2)
     expect(md).toContain('| en (source) | ZIP |')
+    expect(md).toContain('| az | Poçt indeksi |')
+    // (Open: the source catalog at the key's line — the file URL as the server builds it: on Windows, vscode-uri's lowercase drive)
+    const en = readFileSync(join(shop, 'locales/en.json'), 'utf8')
+    const line = catalogOf(en, 'en.json').lines.get('checkout.zip')!
+    const link = /\[Open\]\((file:\/\/\/[^#)]+)#L(\d+)\)/.exec(md)!
+    expect(+link[2]).toBe(line)
+    expect(norm(link[1])).toBe(norm(pathToFileURL(join(shop, 'locales/en.json')).href))
   }, 60_000)
 })
 

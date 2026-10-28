@@ -33,7 +33,7 @@ describe('the shop: policy.json, three roles', () => {
     const f = join(copy, 'src/pages/products/detail.qx')
     writeFileSync(f, readFileSync(f, 'utf8').replace("can('products.edit')", "can('product.edit')"))
     const d = JSON.parse(run(['check', '--no-types', '--json'], copy).stdout).diagnostics.filter((x: any) => x.code === 'QX-POLICY-UNKNOWN')
-    expect(d).toEqual([expect.objectContaining({ file: 'src/pages/products/detail.qx', severity: 'error', message: "the permission 'product.edit' is not declared in policy.json — did you mean 'products.edit'?", fix: expect.objectContaining({ message: "Use 'products.edit'" }) })])
+    expect(d).toEqual([expect.objectContaining({ file: 'src/pages/products/detail.qx', severity: 'error', message: "The permission 'product.edit' is not declared in policy.json — did you mean 'products.edit'?", fix: expect.objectContaining({ message: "Use 'products.edit'" }) })])
     writeFileSync(f, readFileSync(f, 'utf8').replace("can('product.edit')", "can('products.edit')"))
   }, 120_000)
   it('qat check --policy: per route and component, the unused, the open routes, the roles that reach each', () => {

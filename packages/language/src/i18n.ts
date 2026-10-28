@@ -4,6 +4,7 @@
  * table — a missing one marked — each linked to its line in locales/<locale>.json.
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { DOCS, card, hint } from './cards'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
@@ -80,7 +81,6 @@ export function tCalls(text: string): { key: string; start: number; end: number 
   return out
 }
 
-const short = (s: string, n = 24) => (s.length > n ? s.slice(0, n - 1) + '…' : s)
 
 /** the inlay hints of a document: after each key, the source locale's text (or that it is missing) */
 export function i18nHints(root: string, text: string) {
@@ -89,7 +89,8 @@ export function i18nHints(root: string, text: string) {
   const src = c.locales.get(c.source)
   return tCalls(text).map((call) => {
     const m = src?.messages.get(call.key)
-    return { offset: call.end, label: m === undefined ? `missing in ${c.source}` : `${c.source}: ${short(m.replace(/\s+/g, ' '))}` }
+    // (the templates' inlay hint, B6: `· text`, 24 characters at most)
+    return { offset: call.end, label: hint(m === undefined ? `missing in ${c.source}` : m) }
   })
 }
 
@@ -99,11 +100,13 @@ export function i18nHover(root: string, text: string, offset: number) {
   if (!c) return null
   const call = tCalls(text).find((x) => offset >= x.start && offset <= x.end)
   if (!call) return null
-  const esc = (s: string) => s.replace(/\|/g, '\\|').replace(/\n/g, ' ')
-  const rows = [...c.locales].map(([l, cat]) => {
+  // (the templates' hover card, B6: the key, a table of every locale's text, Open · Docs)
+  const rows = [...c.locales].map(([l, cat]): [string, string] => {
     const m = cat.messages.get(call.key)
-    const link = `[locales/${l}.json${m === undefined ? '' : ':' + cat.lines.get(call.key)}](${pathToFileURL(cat.file).href}${m === undefined ? '' : '#L' + cat.lines.get(call.key)})`
-    return `| ${l}${l === c.source ? ' (source)' : ''} | ${m === undefined ? '**missing**' : esc(m)} | ${link} |`
+    return [`${l}${l === c.source ? ' (source)' : ''}`, m === undefined ? 'missing' : m]
   })
-  return { key: call.key, markdown: `**t('${call.key}')**\n\n| locale | text | catalog |\n|---|---|---|\n${rows.join('\n')}` }
+  const src = c.locales.get(c.source)
+  const line = src?.lines.get(call.key)
+  const open: [string, string][] = src ? [['Open', `${pathToFileURL(src.file).href}${line ? '#L' + line : ''}`]] : []
+  return { key: call.key, markdown: card({ name: `t('${call.key}')`, kind: 'message', table: { head: ['Locale', 'Text'], rows }, links: [...open, ['Docs', DOCS + 'backend.md#messages-qati18n']] }) }
 }

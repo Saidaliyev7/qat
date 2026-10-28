@@ -9,6 +9,8 @@ import { createConnection, createServer, createTypeScriptProject, loadTsdkByPath
 import { create as createTypeScriptServices } from 'volar-service-typescript'
 import { createQatLanguagePlugin } from './plugin'
 import { createQatServicePlugin } from './service'
+import { compile } from '@qat/compiler'
+import { readFileSync } from 'node:fs'
 import ts from './ts'
 
 const connection = createConnection()
@@ -24,8 +26,17 @@ connection.onInitialize((params) => {
   return server.initialize(
     params,
     createTypeScriptProject(typescript, diagnosticMessages, ({ uriConverter }) => ({ languagePlugins: [createQatLanguagePlugin(uriConverter.asFileName)] })),
-    [...createTypeScriptServices(typescript), createQatServicePlugin()],
+    [...createTypeScriptServices(typescript), createQatServicePlugin(params.locale)],
   )
+})
+
+// Explain (B6): a file's components and their reactive graph, for the extension's webview
+connection.onRequest('qat/explain', ({ file }: { file: string }) => {
+  try {
+    return compile(readFileSync(file, 'utf8'), { filename: file, graph: true }).meta.graph ?? []
+  } catch {
+    return []
+  }
 })
 
 connection.onInitialized(server.initialized)

@@ -1,7 +1,7 @@
 // The `qat` command. Phase 2b: `check` (compiler + TypeScript), `dts`, `lsp`; the rest arrive in Phase 4.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
-import { check, compile, toJSON } from '@qat/compiler'
+import { check, compile, renderDiagnostic, toJSON } from '@qat/compiler'
 import { relativeURL } from './paths.js'
 import { stamp } from '@qat/schemas'
 
@@ -596,7 +596,8 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, 
   }
   if (json) console.log(JSON.stringify(legacy ? diagnostics.map(toJSON) : stamp('check', diagnostics.map(toJSON)), null, 2))
   else {
-    for (const d of diagnostics) console.log(`${d.file}:${d.line}:${d.col} ${d.severity} ${d.code} ${d.message}${d.fix ? `\n  fix: ${d.fix.message}` : ''}`)
+    // (the templates' two lines, B6: the code and its sentence, then → the fix-its; a TypeScript diagnostic as it is)
+    for (const d of diagnostics) console.log(`${d.file}:${d.line}:${d.col} ${d.severity} ${/^QX-/.test(d.code) ? renderDiagnostic(d).replace('\n', '\n  ') : `${d.code} ${d.message}`}`)
     const errors = diagnostics.filter((d) => d.severity === 'error').length
     const infos = diagnostics.filter((d) => d.severity === 'info').length
     console.log(`${count} files, ${errors} errors, ${diagnostics.length - errors - infos} warnings${infos ? `, ${infos} info` : ''}`)

@@ -173,7 +173,7 @@ describe('audience builds (page(p, { audience }), --audience)', () => {
 
   it('a link from the included set into an excluded route fails the build: QX-AUDIENCE-LINK, at the link', async () => {
     const root = linkApp(`export default function Shell() {\n  return <main><a href="/desk">desk</a>\n    <a href="/admin">admin</a><qat-outlet /></main>\n}\n`)
-    await expect(compress({ root, audience: 'officer', log: quiet })).rejects.toThrow(/src\/shell\.qx:3:13 QX-AUDIENCE-LINK `\/admin` leads to `\/admin`, a route only the 'admin' audience has .*part of the 'officer' build/)
+    await expect(compress({ root, audience: 'officer', log: quiet })).rejects.toThrow(/src\/shell\.qx:3:13 QX-AUDIENCE-LINK `\/admin` leads to `\/admin`, which only the 'admin' audience has, from code in the 'officer' build/)
     // the admin build has the route: fine; and the build without --audience has every route
     await compress({ root, audience: 'admin', log: quiet })
     await compress({ root, log: quiet })
@@ -197,7 +197,7 @@ describe('audience builds (page(p, { audience }), --audience)', () => {
     expect(code).toBe(1)
     const ds = JSON.parse(text).diagnostics.filter((d: any) => d.code === 'QX-AUDIENCE-LINK')
     expect(ds).toEqual([expect.objectContaining({ file: 'src/home.qx', line: 2, col: 18, severity: 'error' })])
-    expect(ds[0].message).toContain("part of the 'officer' build")
+    expect(ds[0].message).toContain("from code in the 'officer' build")
   }, 60_000)
 })
 
