@@ -1,0 +1,20 @@
+# CI for this app (written by `qat init --template`): the compiler's diagnostics — `qat check` passes
+# with zero — then the build, `qat compress`. No configuration: the app's files are the configuration.
+name: ci
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npx qat check
+      - run: npx qat compress

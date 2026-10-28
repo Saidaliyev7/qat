@@ -4,16 +4,22 @@
 // import `qat` and `@qat/*` packages; the compiler imports `qat/*` entry points for you.
 // `--shell` / `--remote <name>` add qat.federate.js (the boot is inlined by qat dev and qat
 // compress from it, so it always matches the installed @qat/federate).
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+// `--template admin | shop | docs` (9c A2, D252) starts from a whole app instead: templates/<name>/,
+// its brand a placeholder, its messages in locales/en.json with locales/az.json to translate, its
+// qat/ui components copied in by `qat add`, a CI workflow and a README for the first hour.
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { agentsMarkdown, claudeMarkdown } from './agents.js'
 import { RANGE as VERSION } from './version.js'
 
 /**
+ * the files written (with `template`, a promise of them: its components are measured as they are copied)
  * @param {string} [dir]
  * @param {import('./types').InitOptions} [options]
+ * @returns {string[] | Promise<string[]>}
  */
-export function init(dir = '.', { shell = false, remote = null, agents = false, log = console.log } = {}) {
+export function init(dir = '.', { shell = false, remote = null, agents = false, template = null, log = console.log } = {}) {
   dir = resolve(dir)
   // `qat init --agents`: AGENTS.md and CLAUDE.md (again) in an existing project
   if (agents) {
@@ -25,6 +31,7 @@ export function init(dir = '.', { shell = false, remote = null, agents = false, 
   }
   if (existsSync(dir) && readdirSync(dir).filter((f) => !f.startsWith('.')).length) throw new Error(`qat init: ${dir} is not empty`)
   const name = basename(dir).toLowerCase().replace(/[^a-z0-9-]+/g, '-') || 'app'
+  if (template) return fromTemplate(dir, name, template, log)
   const deps = { qat: VERSION, '@qat/router': VERSION, ...(shell || remote ? { '@qat/federate': VERSION } : {}) }
   /** @type {Record<string, string>} */
   const files = {
@@ -119,4 +126,52 @@ export default {
   }
   log?.(`qat init → ${dir}\n  npm install\n  npx qat dev`)
   return Object.keys(files)
+}
+
+/** the templates (`qat init --template <name>`) and the qat/ui components each one copies in */
+export const TEMPLATES = /** @type {Record<string, string[]>} */ ({
+  admin: ['button', 'shell', 'input', 'select', 'table', 'badge', 'avatar', 'breadcrumb', 'dialog', 'list', 'timeline', 'toggle', 'toast', 'empty'],
+  shop: ['shell', 'button', 'card', 'badge', 'input', 'toast', 'empty'],
+  docs: ['shell', 'button', 'command', 'dialog', 'kbd'],
+})
+
+/** the files under `from`, relative, `_gitignore` written as `.gitignore` (a package cannot ship a dotfile npm keeps) */
+/** @type {(from: string, rel?: string) => string[]} */
+const walk = (from, rel = '') => readdirSync(join(from, rel)).flatMap((f) => (statSync(join(from, rel, f)).isDirectory() ? walk(from, join(rel, f)) : [join(rel, f)]))
+
+/**
+ * `qat init <dir> --template <name>`: the template's files with the app's name in them, its qat/ui
+ * components (`qat add`), CI, AGENTS.md and CLAUDE.md
+ * @param {string} dir
+ * @param {string} name
+ * @param {string} template
+ * @param {((s: string) => void) | null | undefined} log
+ */
+async function fromTemplate(dir, name, template, log) {
+  if (!(template in TEMPLATES)) throw new Error(`qat init: no template ${JSON.stringify(template)} (there are ${Object.keys(TEMPLATES).join(', ')})`)
+  const from = fileURLToPath(new URL(`../templates/${template}`, import.meta.url))
+  // (my-orders → "My Orders": the brand until you put yours)
+  const title = name.split('-').filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(' ') || 'App'
+  const fill = (/** @type {string} */ s) => s.replaceAll('__APP_NAME__', title).replaceAll('__app_name__', name).replaceAll('__QAT_RANGE__', VERSION)
+  const written = []
+  for (const f of walk(from)) {
+    const to = f.replace(/(^|[\\/])_gitignore$/, '$1.gitignore')
+    mkdirSync(dirname(join(dir, to)), { recursive: true })
+    writeFileSync(join(dir, to), /\.(svg|png|woff2?)$/.test(f) ? readFileSync(join(from, f)) : fill(readFileSync(join(from, f), 'utf8')))
+    written.push(to)
+  }
+  const extra = {
+    '.github/workflows/ci.yml': readFileSync(new URL('../templates/ci.yml', import.meta.url), 'utf8'),
+    'AGENTS.md': agentsMarkdown(),
+    'CLAUDE.md': claudeMarkdown(),
+  }
+  for (const [f, text] of Object.entries(extra)) {
+    mkdirSync(dirname(join(dir, f)), { recursive: true })
+    writeFileSync(join(dir, f), text)
+    written.push(f)
+  }
+  // the components: copied, the project's own from here on (src/ui/)
+  if (TEMPLATES[template].length) await (await import('./add.js')).add(dir, TEMPLATES[template], { surface: 'qx', log: () => {} })
+  log?.(`qat init --template ${template} → ${dir}\n  npm install\n  npx qat dev\n  (README.md: the first hour)`)
+  return written
 }

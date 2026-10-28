@@ -1,0 +1,8 @@
+node_modules
+dist
+env.d.ts
+glob.d.ts
+i18n.d.ts
+src/routes.d.ts
+.env.local
+.env.*.local

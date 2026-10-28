@@ -1,0 +1,15 @@
+import { Head } from '@qat/head'
+import { t } from 'qat/i18n'
+
+export default function NotFound() {
+  return (
+    <Head>
+      <title>{t('missing.title', 'Not found · __APP_NAME__')}</title>
+      <meta name="robots" content="noindex" />
+    </Head>
+    <main id="main" class="missing">
+      <h1>{t('missing.heading', 'Page not found')}</h1>
+      <p><a href="/">{t('missing.back', 'Back to the front page')}</a></p>
+    </main>
+  )
+}

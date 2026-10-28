@@ -130,7 +130,7 @@ const USAGE = `usage: qat <command>
           on, into src/ui/; the theme once. A file you changed is kept; --update shows how it
           differs from qat/ui, --force replaces it. Prints each component's size (gzip): own (over
           what it builds on, the gate) and as the first component (all it copies)
-  init [dir] [--shell | --remote <name>] | init [dir] --agents
+  init [dir] [--shell | --remote <name> | --template admin|shop|docs] | init [dir] --agents
           a new app with no config file; --shell / --remote add qat.federate.js (federation);
           --agents writes AGENTS.md and CLAUDE.md (again) into an existing project
   federate [dir] [--out dist] [--mode production] [--sign key.pem]
@@ -175,7 +175,7 @@ const COMMANDS = {
   federate: { values: ['--out', '--mode', '--sign', '--base'], flags: ['--analyze', '--full-core'] },
   verify: { values: ['--key'], flags: [] },
   preview: { values: ['--out', '--port', '--target'], flags: [] },
-  init: { values: ['--remote'], flags: ['--shell', '--agents'] },
+  init: { values: ['--remote', '--template'], flags: ['--shell', '--agents'] },
   add: { values: ['--to'], flags: ['--qx', '--tsx', '--update', '--force', '--list'] },
   migrate: { values: ['--to', '--config'], flags: ['--audit', '--json', '--dry', '--write-package', '--keep-unconverted', '--ai', '--yes'] },
   env: { values: ['--mode'], flags: ['--show', '--json', '--build'] },
@@ -381,7 +381,7 @@ export async function main(args) {
   }
   if (cmd === 'init') {
     const { init } = await import('./init.js')
-    init(dir, { shell: rest.includes('--shell'), remote: opt('--remote') ?? null, agents: rest.includes('--agents') })
+    await init(dir, { shell: rest.includes('--shell'), remote: opt('--remote') ?? null, agents: rest.includes('--agents'), template: opt('--template') ?? null })
     return 0
   }
   if (cmd === 'federate') {

@@ -1,0 +1,187 @@
+@import './ui/theme/fonts.css';
+@import './ui/theme/tokens.css';
+/* __APP_NAME__: qat/ui's theme (copied by `qat add` into src/ui/theme) and the page's own layout — the
+   orders page: a 56 px top bar, the 240 px sidebar, the page padded 24/32. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 15px/1.5 var(--font-sans);
+  font-feature-settings: 'cv11', 'ss01';
+  -webkit-font-smoothing: antialiased;
+}
+a {
+  color: var(--accent);
+}
+#app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.ui-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.brand svg {
+  fill: currentColor;
+}
+.lang {
+  font: inherit;
+  font-size: 13px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+}
+.frame {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+.side {
+  position: sticky;
+  top: 56px;
+  height: calc(100vh - 56px);
+  flex: none;
+}
+.side .ui-sidebar {
+  height: 100%;
+}
+main {
+  flex: 1;
+  min-width: 0;
+  padding: 24px 32px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+h1 {
+  margin: 0;
+  font-size: var(--type-display-32);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.summary {
+  margin: 4px 0 0;
+  color: var(--text-2);
+}
+.actions,
+.filters {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+}
+.search {
+  flex: 1 1 220px;
+  max-width: 360px;
+}
+.status {
+  width: 200px;
+}
+/* (the filter's label is for screen readers: the control reads "Any status" or the status chosen) */
+.status .ui-field-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.selection {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  border-radius: var(--radius-panel);
+  background: var(--accent-soft);
+  font-size: 14px;
+}
+.push {
+  margin-left: auto;
+}
+.open {
+  font: inherit;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.open:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+  border-radius: 2px;
+}
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.foot {
+  margin: -16px 0 0;
+  font-size: 13px;
+  color: var(--text-2);
+}
+.sub {
+  margin: 0;
+  color: var(--text-2);
+}
+.ui-dialog-body h3 {
+  margin: 8px 0 -4px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
+}
+.sheet-actions {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+.missing {
+  align-items: flex-start;
+}
+.phone-only {
+  display: none;
+}
+@media (max-width: 760px) {
+  .desktop-only {
+    display: none;
+  }
+  .phone-only {
+    display: inline-flex;
+  }
+  main {
+    padding: 16px 16px 96px;
+  }
+  .status,
+  .search {
+    width: 100%;
+    max-width: none;
+    flex: 1 1 100%;
+  }
+}

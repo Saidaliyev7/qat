@@ -1,0 +1,25 @@
+// The front page: a heading and the featured products (from the route's load, rendered on the server).
+import { Head } from '@qat/head'
+import { t } from 'qat/i18n'
+import { to } from '../routes.js'
+import { money, type Product } from '../data.js'
+import Card from '../ui/card/card.qx'
+
+export default function Home({ data }: { data: Product[] }) {
+  return (
+    <Head>
+      <title>{t('title.home', '__APP_NAME__')}</title>
+    </Head>
+    <section class="hero">
+      <h1>{t('home.heading', 'Good things for every day')}</h1>
+      <p>{t('home.lead', 'A small shop, quick to browse. Your cart stays with you.')}</p>
+      <a class="ui-button ui-button-primary ui-size-md" href={to.products()}>{t('home.browse', 'See all products')}</a>
+    </section>
+    <h2>{t('home.featured', 'Featured')}</h2>
+    <ul class="grid">
+      {for (const p of data)}
+        <li key={p.id}><Card title={p.name} description={p.blurb} href={to.product({ id: p.id })} footer={<span class="price">{money(p.price)}</span>} /></li>
+      {/for}
+    </ul>
+  )
+}

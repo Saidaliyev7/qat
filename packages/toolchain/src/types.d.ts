@@ -150,6 +150,8 @@ export interface InitOptions {
   remote?: string | null
   /** only AGENTS.md and CLAUDE.md, into an existing project */
   agents?: boolean
+  /** a whole app to start from: `admin`, `shop` or `docs` (templates/<name>/) */
+  template?: string | null
   log?: Log
 }
 

@@ -1,0 +1,33 @@
+// The cart: the store's lines, their total, and the way to the checkout. The browser's page (the
+// cart is in localStorage).
+import { Head } from '@qat/head'
+import { t } from 'qat/i18n'
+import { to } from '../routes.js'
+import { money } from '../data.js'
+import { cart } from '../stores/cart.js'
+import Button from '../ui/button/button.qx'
+import EmptyState from '../ui/empty/empty.qx'
+
+export default function Cart() {
+  return (
+    <Head>
+      <title>{t('title.cart', 'Cart · __APP_NAME__')}</title>
+    </Head>
+    <h1>{t('cart.heading', 'Your cart')}</h1>
+    {if (cart.count > 0)}
+      <ul class="lines">
+        {for (const line of cart.items)}
+          <li key={line.id}>
+            <span class="what">{line.name} × {line.qty}</span>
+            <span class="price">{money(line.price * line.qty)}</span>
+            <Button size="sm" variant="tertiary" on:click={() => cart.remove(line.id)}>{t('cart.remove', 'Remove')}</Button>
+          </li>
+        {/for}
+      </ul>
+      <p class="total">{t('cart.total', 'Total: {total}', { total: money(cart.total) })}</p>
+      <a class="ui-button ui-button-primary ui-size-md" href={to.checkout()}>{t('cart.checkout', 'Check out')}</a>
+    {else}
+      <EmptyState title={t('cart.empty', 'Your cart is empty')} action={<a class="ui-button ui-button-secondary ui-size-md" href={to.products()}>{t('cart.browse', 'See the products')}</a>} />
+    {/if}
+  )
+}

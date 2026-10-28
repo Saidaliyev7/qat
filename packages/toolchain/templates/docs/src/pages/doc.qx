@@ -1,0 +1,35 @@
+// One content page: its HTML (rendered from content/*.md at build), "On this page" (its h2 and h3),
+// and the previous and next pages in reading order.
+import { Head } from '@qat/head'
+import { t } from 'qat/i18n'
+import { type Page, pages } from '~content'
+
+export default function Doc({ data }: { data: Page }) {
+  let at = derived(pages.findIndex((p) => p.slug === data.slug))
+  let prev = derived(at > 0 ? pages[at - 1] : null)
+  let next = derived(at >= 0 && at < pages.length - 1 ? pages[at + 1] : null)
+  return (
+    <Head>
+      <title>{data.slug ? `${data.title} · __APP_NAME__` : '__APP_NAME__'}</title>
+      <meta name="description" content={data.description} />
+    </Head>
+    <div class="doc">
+      <div class="doc-main">
+        {/* qat-ignore QX-HTML — the HTML is this site's own Markdown, rendered at build (markdown-it, raw HTML off) */}
+        <article class="prose" innerHTML={data.html} />
+        <nav class="pager" aria-label={t('pager.label', 'Previous and next page')}>
+          {if (prev)}<a href={`/${prev.slug}`} rel="prev"><span>{t('pager.prev', 'Previous')}</span><strong>{prev.title}</strong></a>{/if}
+          {if (next)}<a class="next" href={`/${next.slug}`} rel="next"><span>{t('pager.next', 'Next')}</span><strong>{next.title}</strong></a>{/if}
+        </nav>
+      </div>
+      {if (data.toc.length)}
+        <aside class="toc" aria-labelledby="toc-title">
+          <h2 id="toc-title">{t('toc.title', 'On this page')}</h2>
+          <ul>
+            {for (const h of data.toc)}<li class:sub={h.level === 3}><a href={`#${h.id}`}>{h.title}</a></li>{/for}
+          </ul>
+        </aside>
+      {/if}
+    </div>
+  )
+}

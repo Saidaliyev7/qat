@@ -4254,3 +4254,37 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     measure (`fit`, filled in mount) carries a `qat-ignore` with its reason (the server renders every
     tab, which is what a crawler should see). Library diagnostics on the docs site: 0.
   - **Template second locale: `az`** (owner): qat/ui has its words there.
+
+- **D252 (2026-10-28) — 9c A2 (9b B7): `qat init --template admin | shop | docs`.**
+  - **What a template is:** a whole app in `packages/toolchain/templates/<name>/`. Placeholders in it
+    are `__APP_NAME__` (the directory's name in title case: the brand until yours), `__app_name__`
+    and `__QAT_RANGE__`. `_gitignore` is written as `.gitignore`, because npm drops a package's
+    dotfiles. `init` adds `.github/workflows/ci.yml` (`qat check`, then `qat compress`), AGENTS.md
+    and CLAUDE.md. It copies the qat/ui components with `qat add` (`TEMPLATES` in init.js), so
+    they are the app's own code. The app keeps `@qat/ui` as a dependency only for `@qat/ui/intl-az`.
+  - **admin** (from examples/admin): the orders page with every text as `t('key', 'English')`.
+    The sample data is neutral, and the mark and favicon are placeholders. Its routes are
+    `'island'`, not `'server'`: on a server route `check` warned QX-SERVER-INTERACTIVE (avatars and
+    the timeline resumed for nothing), and island keeps them HTML.
+  - **shop** (examples/shop, stripped, on qat/ui): a TopBar layout with the cart's count, the
+    front page and products as Cards, product pages, a cart (`store`, persist local), a checkout on
+    `form()` with qat/ui's Field, and done. The catalog is `'island'`; cart, checkout and done are
+    client pages. The checkout's inputs carry an aria-label beside the Field's label, because
+    QX-A11Y-LABEL does not see the label across the component. B1's `<Field name>` replaces both.
+  - **docs** (a stripped docs site): `content/NN-slug.md`, rendered by a local plugin
+    (markdown-it 15.0.3, already pinned in the repo, raw HTML off). The file name gives the order and
+    the address, and the first page is `/`. It has a sidebar, "On this page", previous and next,
+    ⌘K search through qat/ui's CommandPalette, a phone sheet, and `'static'` pages
+    (`compress --static`).
+  - **i18n:** `en` holds every key, from the code's defaults (`qat i18n extract`). `az` is the
+    second locale with every value `TODO` (owner). A language menu sits in each top bar.
+  - **Compiler:** QX-HTML now honours `qat-ignore` (the docs page inserts its own build-rendered
+    Markdown). Corpus case added.
+  - **Gate, measured** (`templates.test.ts`, 15 tests): for each template, `qat check --json` has 0
+    diagnostics; `i18n extract` has nothing to add, en has no TODO and every az value is TODO; no
+    placeholder is left and the favicon is not Qat's; `qat compress` builds it (docs statically).
+    `qat init` → first page in Chrome took admin 2.6 s, shop 1.9 s, docs 1.7 s. That is without
+    `npm install`: the test links the workspace packages offline, and on the CI runner the install
+    comes on top of these seconds.
+  - **Not yet:** Lighthouse ≥ 95 on each template's first page. It is a gated number, so it waits
+    for the owner's go on a quiet machine.

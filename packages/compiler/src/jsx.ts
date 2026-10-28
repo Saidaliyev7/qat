@@ -591,7 +591,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         op((el) => [gen(`${ctx.core(PROPS.has(name) || custom ? 'prop' : 'attr')}(${el}, ${quote(name)}, () => ${safe}(`, a.start), ...p.print(expr), gen('))', a.end)])
         return ''
       }
-      if (name === 'innerHTML' && !staticText(expr, ctx)) ctx.error('QX-HTML', a, {})
+      if (name === 'innerHTML' && !staticText(expr, ctx) && !ctx.ignored(a.start, 'QX-HTML')) ctx.error('QX-HTML', a, {})
       if (name === 'class') bind(svg ? 'attr' : 'prop', svg ? 'class' : 'className')
       else if (PROPS.has(name) || (custom && !/^(aria-|data-)/.test(name))) bind('prop', name, custom && !PROPS.has(name))
       else bind('attr', name)

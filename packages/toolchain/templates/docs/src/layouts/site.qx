@@ -1,0 +1,48 @@
+// The frame of every page: the top bar (the name, search, the language), the pages in the sidebar
+// (a sheet behind "Menu" on a phone), and the page in <qat-outlet>. Search is qat/ui's command
+// palette over the page titles: ⌘K or Ctrl+K, or the button.
+import { navigate } from '@qat/router'
+import { locale, setLocale, t } from 'qat/i18n'
+import { pages } from '~content'
+import routes from '../routes.js'
+import { TopBar } from '../ui/shell/shell.qx'
+import Button from '../ui/button/button.qx'
+import CommandPalette from '../ui/command/command.qx'
+import { Dialog } from '../ui/dialog/dialog.qx'
+import '../ui/kbd/kbd.css'
+
+const href = (slug: string): `/${string}` => `/${slug}`
+
+export default function Site() {
+  let path = derived(routes.route().url.pathname.replace(/(.)\/$/, '$1'))
+  let searching = state(false)
+  let menu = state(false)
+  const commands = () => pages.map((p) => ({ id: p.slug || 'home', label: p.title, run: () => navigate(href(p.slug)) }))
+  const nav = () => (
+    <ul class="pages">
+      {for (const p of pages)}
+        <li><a href={href(p.slug)} aria-current={path === href(p.slug) ? 'page' : undefined} on:click={() => (menu = false)}>{p.title}</a></li>
+      {/for}
+    </ul>
+  )
+  return (
+    <a class="skip" href="#main">{t('nav.skip', 'Skip to the content')}</a>
+    <TopBar brand={<span class="brand" i18n-ignore><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="2.5" /></svg>__APP_NAME__</span>} brandHref="/">
+      <Button size="sm" variant="secondary" on:click={() => (searching = true)} iconEnd={<kbd class="ui-kbd" i18n-ignore>⌘K</kbd>}>{t('search.open', 'Search')}</Button>
+      {/* (each language by its own name) */}
+      <select class="lang" name="lang" aria-label={t('nav.language', 'Language')} value={locale()} on:change={(e) => setLocale(e.currentTarget.value)} i18n-ignore>
+        <option value="en">English</option>
+        <option value="az">Azərbaycanca</option>
+      </select>
+      <span class="phone-only"><Button size="sm" on:click={() => (menu = true)}>{t('nav.menu', 'Menu')}</Button></span>
+    </TopBar>
+    <div class="frame">
+      <nav class="sidebar desktop-only" aria-label={t('nav.pages', 'Pages')}>{nav()}</nav>
+      <main id="main">
+        <qat-outlet />
+      </main>
+    </div>
+    <Dialog title={t('nav.pages', 'Pages')} variant="sheet" bind:open={menu}>{nav()}</Dialog>
+    <CommandPalette commands={commands()} bind:open={searching} label={t('search.label', 'Search the docs')} placeholder={t('search.placeholder', 'Page title')} empty={t('search.empty', 'No page matches')} />
+  )
+}

@@ -1,0 +1,17 @@
+{
+  "missing.back": "Back to the front page",
+  "missing.heading": "Page not found",
+  "missing.title": "Not found · __APP_NAME__",
+  "nav.language": "Language",
+  "nav.menu": "Menu",
+  "nav.pages": "Pages",
+  "nav.skip": "Skip to the content",
+  "pager.label": "Previous and next page",
+  "pager.next": "Next",
+  "pager.prev": "Previous",
+  "search.empty": "No page matches",
+  "search.label": "Search the docs",
+  "search.open": "Search",
+  "search.placeholder": "Page title",
+  "toc.title": "On this page"
+}

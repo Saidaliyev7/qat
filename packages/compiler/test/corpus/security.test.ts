@@ -68,6 +68,8 @@ export default function A({ v }: { v: string }) {
 describe('innerHTML is the one HTML path, and it says so', () => {
   it('a dynamic innerHTML is a QX-HTML warning (a static one is the author’s markup)', () => {
     expect(codes('export default function A({ h }: { h: string }) {\n  return <div innerHTML={h} />\n}\n')).toEqual(['QX-HTML'])
+    // (markup the author trusts says so where it is inserted: 9c A2)
+    expect(codes('export default function A({ h }: { h: string }) {\n  return (\n    <main>\n      {/* qat-ignore QX-HTML — our own Markdown, rendered at build */}\n      <div innerHTML={h} />\n    </main>\n  )\n}\n')).toEqual([])
     expect(codes('export default function A() {\n  return <div innerHTML={"<b>ok</b>"} />\n}\n')).toEqual([])
   })
   it('it does insert markup (that is what it is for)', async () => {
