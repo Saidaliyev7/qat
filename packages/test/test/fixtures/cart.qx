@@ -1,0 +1,23 @@
+// a cart for qat/test's own tests: a count, a total, a list, an effect, a load through an api
+import { api } from './api.js'
+
+export default function Cart(props: { price: number }) {
+  let qty = state(1)
+  let note = state('')
+  let total = derived(qty * props.price)
+  let log = state<string[]>([])
+  let receipt = state('')
+  effect(() => void (qty > 5 && log.push('many')))
+  const pay = async () => (receipt = (await api.pay(qty)).id)
+  return (
+    <section>
+      <button class="add" on:click={() => qty++}>Add</button>
+      <span id="count">{qty}</span>
+      <strong class="total">{total}</strong>
+      <input aria-label="Note" value={note} on:input={(e) => (note = e.currentTarget.value)} />
+      <p class="note">{note}</p>
+      <button class="pay" on:click={pay}>Pay</button>
+      {if (receipt)}<p class="receipt">{receipt}</p>{/if}
+    </section>
+  )
+}

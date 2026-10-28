@@ -1,0 +1,255 @@
+// qat/test (9c B2, additions §6.4): reactive-graph tests. `render()` mounts a component in the
+// test's document (happy-dom); each action — a click, an input, a key, a load's response, a
+// navigation, the unmount — returns what it did: the elements whose text, attributes or children
+// changed, and how many effects ran. `expect(r.click('#add')).toUpdate(['#total', '#count'])` holds
+// it to exactly those nodes; a failure lists the nodes updated and not expected, and expected and
+// not updated, each with its graph id. The actions are recorded as a sequence (v1), which
+// `qat replay` and `qat repro` take.
+//
+//   import { render } from 'qat/test'
+//   const r = render(Cart, { items: [] }, { mock: { api } })
+//   expect(r.click('button.add')).toUpdate(['.count', '.total'])
+//   expect(await r.resolve('api.pay', { id: 'A1' })).toUpdate(['.receipt'])
+import { component, render as mount } from 'qat'
+import { expect } from 'vitest'
+import { runs } from './counter.js'
+
+/** @type {((el: Element) => string[]) | null} */ let idsOf = null
+/** @type {((id: string) => Element[]) | null} */ let nodesOf = null
+// (the graph ids, when the component was compiled for a test: a recording build registers its bound nodes)
+await import('@qat/devtools').then(
+  (m) => ((idsOf = m.idsOf), (nodesOf = m.nodes)),
+  () => {},
+)
+
+const flush = () => new Promise((r) => setTimeout(r, 0))
+
+/** a short CSS selector for `el` (an id, else its path of tags with :nth-of-type) */
+export function selectorOf(/** @type {Element} */ el) {
+  if (el.id) return `#${CSS.escape(el.id)}`
+  const path = []
+  for (let e = /** @type {Element | null} */ (el); e && e !== document.body && e !== document.documentElement; e = e.parentElement) {
+    if (e.id) {
+      path.unshift(`#${CSS.escape(e.id)}`)
+      break
+    }
+    const same = e.parentElement ? [...e.parentElement.children].filter((c) => c.tagName === e?.tagName) : []
+    path.unshift(e.tagName.toLowerCase() + (same.length > 1 ? `:nth-of-type(${same.indexOf(e) + 1})` : ''))
+  }
+  return path.join(' > ')
+}
+
+/** how a failure names an element: its tag, id and classes, its text, its graph id */
+function describe(/** @type {Element} */ el) {
+  const tag = el.tagName.toLowerCase() + (el.id ? `#${el.id}` : '') + [...el.classList].map((c) => `.${c}`).join('')
+  const text = (el.textContent ?? '').trim().replace(/\s+/g, ' ')
+  const ids = idsOf?.(el) ?? []
+  return `<${tag}>${text ? ` "${text.length > 40 ? text.slice(0, 39) + '…' : text}"` : ''}${ids.length ? ` (${ids.join(', ')})` : ''}`
+}
+
+/**
+ * The elements a target names: a selector (`#total`, `.count`, `button.add`), a bound node's name in
+ * the graph (`total` — a `ref` or a declared node: the graph ids that end in `.total` or hold
+ * `.total<`), or an element
+ * @param {string | Element} t
+ * @returns {Element[]}
+ */
+export function resolveTarget(t) {
+  if (typeof t !== 'string') return [t]
+  if (/^[A-Za-z_$][\w$]*$/.test(t) && nodesOf) {
+    const named = [...new Set(boundIds().filter((id) => id.endsWith(`.${t}`) || id.includes(`.${t}<`)).flatMap((id) => /** @type {any} */ (nodesOf)(id)))]
+    if (named.length) return named
+  }
+  return [...document.querySelectorAll(t)]
+}
+/** every bound node's graph id currently in the document */
+const boundIds = () => [...new Set([...document.body.querySelectorAll('*')].flatMap((el) => idsOf?.(el) ?? []))]
+
+/**
+ * What one action did.
+ * @typedef {{ updated: Element[], effects: number, step: any, describe(): string }} Update
+ */
+
+/**
+ * Mount `Comp` with `props` in the document; `options.mock` replaces each function of the objects
+ * it names (`{ api }`) with one whose calls wait for `resolve('api.pay', value)` or `reject(…)`.
+ * `Comp` may also be a function returning nodes (`() => <Cart />` in a .tsx test).
+ * @param {any} Comp
+ * @param {Record<string, unknown>} [props]
+ * @param {{ mock?: Record<string, object> }} [options]
+ */
+export function render(Comp, props = {}, options = {}) {
+  const host = document.createElement('div')
+  host.setAttribute('data-qat-test', '')
+  document.body.append(host)
+  const t0 = performance.now()
+  /** @type {any[]} */ const steps = []
+  const url = location.href
+  /** @type {Map<string, { resolve: (v: any) => void, reject: (e: any) => void }[]>} */ const pending = new Map()
+  /** @type {(() => void)[]} */ const restore = []
+  // (the mocked API: each call a promise the test settles)
+  const replace = (/** @type {any} */ obj, /** @type {string} */ name, depth = 0) => {
+    if (!obj || typeof obj !== 'object' || depth > 4) return
+    for (const k of Object.keys(obj)) {
+      const v = obj[k]
+      const id = `${name}.${k}`
+      if (typeof v === 'function') {
+        obj[k] = () => new Promise((resolve, reject) => pending.set(id, [...(pending.get(id) ?? []), { resolve, reject }]))
+        restore.push(() => (obj[k] = v))
+      } else replace(v, id, depth + 1)
+    }
+  }
+  for (const [name, obj] of Object.entries(options.mock ?? {})) replace(obj, name)
+
+  // (a form control's value and checked are properties: no mutation record says a binding wrote them)
+  /** @type {Map<Element, string>} */ let controls = new Map()
+  const controlState = () => new Map([...document.body.querySelectorAll('input, textarea, select')].map((e) => [e, `${/** @type {HTMLInputElement} */ (e).value}\u0000${/** @type {HTMLInputElement} */ (e).checked}`]))
+  // (the records a delivery hands the callback while the test awaits are kept, not lost)
+  /** @type {MutationRecord[]} */ const delivered = []
+  const observer = new MutationObserver((records) => void delivered.push(...records))
+  observer.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true })
+  const before = runs.n
+  // (a component, or a function that renders by itself — `() => <Cart />` — which component() runs alike)
+  const dispose = mount(() => component(Comp, props), host)
+  observer.takeRecords()
+  delivered.length = 0
+  controls = controlState()
+  const mounted = { effects: runs.n - before }
+
+  /** the elements the records since the last measure changed (`typed`: the control the user's own input changed) */
+  const changed = (/** @type {Element | null} */ typed = null) => {
+    const set = new Set()
+    for (const r of [...delivered.splice(0), ...observer.takeRecords()]) {
+      const el = r.type === 'characterData' ? r.target.parentElement : /** @type {Element} */ (r.target)
+      if (el && el.isConnected && el !== document.body && el.nodeType === 1) set.add(el)
+    }
+    const now = controlState()
+    for (const [e, v] of now) if (controls.has(e) && controls.get(e) !== v && e !== typed) set.add(e)
+    controls = now
+    return /** @type {Element[]} */ ([...set])
+  }
+  /** run `fn`, measure what it changed, record `step` */
+  const measure = (/** @type {() => void} */ fn, /** @type {any} */ step, /** @type {Element | null} */ typed = null) => {
+    changed()
+    const n = runs.n
+    fn()
+    /** @type {Update} */ const u = { updated: changed(typed), effects: runs.n - n, step, describe: () => u.updated.map(describe).join('\n') }
+    if (step) steps.push({ at: Math.round(performance.now() - t0), ...step })
+    return withTarget(u)
+  }
+  /** after an async settle: what changed since the last measure (`fresh`: forget what changed before it) */
+  const settle = async (/** @type {any} */ step, fresh = true) => {
+    const n = runs.n
+    if (fresh) changed()
+    for (let i = 0; i < 3; i++) await flush()
+    /** @type {Update} */ const u = { updated: changed(), effects: runs.n - n, step, describe: () => u.updated.map(describe).join('\n') }
+    if (step) steps.push({ at: Math.round(performance.now() - t0), ...step })
+    return withTarget(u)
+  }
+  const one = (/** @type {string | Element} */ t) => {
+    const [el] = resolveTarget(t)
+    if (!el) throw new Error(`qat/test: nothing matches ${typeof t === 'string' ? t : describe(t)}`)
+    return /** @type {HTMLElement} */ (el)
+  }
+  const event = (/** @type {string | Element} */ t, /** @type {string} */ type, /** @type {(el: HTMLElement) => void} */ fire, /** @type {Record<string, unknown>} */ extra = {}) => {
+    const el = one(t)
+    return measure(() => fire(el), { kind: 'event', event: type, target: selectorOf(el), ...extra }, type === 'input' || type === 'change' ? el : null)
+  }
+
+  const r = {
+    host,
+    /** effects that ran while it mounted */
+    mounted,
+    q: (/** @type {string} */ s) => /** @type {HTMLElement} */ (document.body.querySelector(s)),
+    all: (/** @type {string} */ s) => /** @type {HTMLElement[]} */ ([...document.body.querySelectorAll(s)]),
+    click: (/** @type {string | Element} */ t) => event(t, 'click', (el) => el.click()),
+    input: (/** @type {string | Element} */ t, /** @type {string} */ value) =>
+      event(t, 'input', (el) => ((/** @type {HTMLInputElement} */ (el).value = value), el.dispatchEvent(new Event('input', { bubbles: true })))),
+    change: (/** @type {string | Element} */ t, /** @type {string | boolean} */ value) =>
+      event(t, 'change', (el) => {
+        const i = /** @type {HTMLInputElement} */ (el)
+        if (typeof value === 'boolean') i.checked = value
+        else i.value = value
+        el.dispatchEvent(new Event('change', { bubbles: true }))
+      }),
+    keydown: (/** @type {string | Element} */ t, /** @type {string} */ key, /** @type {KeyboardEventInit} */ init = {}) =>
+      event(t, 'keydown', (el) => el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init })), { key }),
+    focus: (/** @type {string | Element} */ t) => event(t, 'focus', (el) => el.focus()),
+    submit: (/** @type {string | Element} */ t) => event(t, 'submit', (el) => el.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))),
+    /** any change of state the test makes itself (`r.act(() => cart.add(item))`) */
+    act: (/** @type {() => void} */ fn) => measure(fn, null),
+    /** what async work (a handler's await, a timer) changed since the last action */
+    settle: () => settle(null),
+    /** the mocked calls waiting for an answer, by name */
+    pending: () => [...pending].flatMap(([k, v]) => v.map(() => k)),
+    /** answer the oldest waiting call of `name` with `value` */
+    resolve: (/** @type {string} */ name, /** @type {unknown} */ value) => answer(name, 'ok', value),
+    /** fail the oldest waiting call of `name` with `error` */
+    reject: (/** @type {string} */ name, /** @type {unknown} */ error) => answer(name, 'error', error),
+    /** go to `path` with the app's router */
+    navigate: async (/** @type {string} */ path) => {
+      const { navigate } = await import('@qat/router')
+      changed()
+      await navigate(path)
+      return settle({ kind: 'navigate', url: path, via: 'code' }, false)
+    },
+    /** dispose it: what its cleanups changed */
+    unmount: () => {
+      const u = measure(() => dispose(), { kind: 'unmount' })
+      observer.disconnect()
+      host.remove()
+      for (const f of restore) f()
+      return u
+    },
+    /** the actions so far, as a replayable sequence (v1: qat replay, qat repro) */
+    sequence: () => ({ $schema: 'https://qat.dev/schema/sequence/v1.json', version: 1, start: null, url, steps: structuredClone(steps), expect: {} }),
+  }
+  const answer = async (/** @type {string} */ name, /** @type {'ok' | 'error'} */ outcome, /** @type {unknown} */ v) => {
+    const q = pending.get(name)
+    if (!q?.length) throw new Error(`qat/test: no call of ${name} is waiting (waiting: ${r.pending().join(', ') || 'none'})`)
+    const p = /** @type {{ resolve: (v: any) => void, reject: (e: any) => void }} */ (q.shift())
+    changed()
+    if (outcome === 'ok') p.resolve(v)
+    else p.reject(v)
+    return settle({ kind: 'response', load: name, outcome }, false)
+  }
+  /** (an update keeps the rendered component, so toUpdate resolves names in its document) */
+  const withTarget = (/** @type {Update} */ u) => Object.defineProperty(u, 'rendered', { value: r, enumerable: false })
+  return r
+}
+
+expect.extend({
+  /**
+   * The action updated exactly these nodes (selectors, names in the graph, elements): no more, no fewer
+   * @param {Update} received @param {(string | Element)[]} expected
+   */
+  toUpdate(received, expected) {
+    const want = new Set(expected.flatMap((t) => resolveTarget(t)))
+    const got = new Set(received.updated)
+    const extra = [...got].filter((e) => !want.has(e))
+    const missing = [...want].filter((e) => !got.has(e))
+    const unmatched = expected.filter((t) => !resolveTarget(t).length)
+    const pass = !extra.length && !missing.length && !unmatched.length
+    return {
+      pass,
+      message: () =>
+        pass
+          ? `expected the action not to update exactly ${expected.join(', ')}`
+          : [
+              `expected the action to update exactly ${expected.map(String).join(', ')}`,
+              ...(extra.length ? ['updated, not expected:', ...extra.map((e) => '  + ' + describe(e))] : []),
+              ...(missing.length ? ['expected, not updated:', ...missing.map((e) => '  - ' + describe(e))] : []),
+              ...(unmatched.length ? ['matching nothing:', ...unmatched.map((t) => '  ? ' + String(t))] : []),
+              `(r.sequence() replays the actions with qat replay)`,
+            ].join('\n'),
+    }
+  },
+  /**
+   * The action ran `n` effects (and watch callbacks)
+   * @param {Update} received @param {number} n
+   */
+  toRunEffects(received, n) {
+    const pass = received.effects === n
+    return { pass, message: () => `expected ${n} effect run${n === 1 ? '' : 's'}, got ${received.effects}` }
+  },
+})

@@ -295,6 +295,9 @@ export function nodes(id: string): Element[] {
   return [...(doms.get(id) ?? [])].map((w) => w.deref()).filter((e): e is Element => !!e?.isConnected)
 }
 
+/** the graph ids an element is registered under as a bound node (qat/test names the nodes it compares by them) */
+export const idsOf = (el: Element): string[] => [...doms].filter(([, s]) => [...s].some((w) => w.deref() === el)).map(([id]) => id)
+
 /** the app's router (`hot.r`: routes.js is compiled to tell it) */
 export function useRouter(file: string, r: any): any {
   if (router === r) return r

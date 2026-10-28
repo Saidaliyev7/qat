@@ -130,6 +130,9 @@ const USAGE = `usage: qat <command>
           on, into src/ui/; the theme once. A file you changed is kept; --update shows how it
           differs from qat/ui, --force replaces it. Prints each component's size (gzip): own (over
           what it builds on, the gate) and as the first component (all it copies)
+  test [dir] [--watch]
+          the app's tests in Vitest, no config: .qx/.tsx compiled for a test, qat/test (render,
+          toUpdate, toRunEffects), happy-dom
   init [dir] [--shell | --remote <name> | --template admin|shop|docs] | init [dir] --agents
           a new app with no config file; --shell / --remote add qat.federate.js (federation);
           --agents writes AGENTS.md and CLAUDE.md (again) into an existing project
@@ -183,6 +186,7 @@ const COMMANDS = {
   graph: { values: ['--route', '--signal', '--component', '--from'], flags: ['--mermaid', '--json'] },
   budget: { values: ['--endpoint', '--window', '--target', '--fail-on', '--out'], flags: ['--json'] },
   mcp: { values: [], flags: [] },
+  test: { values: [], flags: ['--watch'] },
 }
 
 /**
@@ -378,6 +382,10 @@ export async function main(args) {
       return 1
     }
     return 0
+  }
+  if (cmd === 'test') {
+    const { runTests } = await import('./test.js')
+    return runTests(dir, { watch: a.flag('--watch') })
   }
   if (cmd === 'init') {
     const { init } = await import('./init.js')

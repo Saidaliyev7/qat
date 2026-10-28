@@ -78,3 +78,4 @@ examples/admin/test-results
 # (the shop maps qat/ui's tokens to its own palette in global.css: the copied theme is not used)
 examples/shop/src/ui/theme
 packages/devtools/test/.out
+packages/test/test/.out

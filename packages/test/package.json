@@ -1,0 +1,40 @@
+{
+  "name": "@qat/test",
+  "version": "0.9.0-rc.1",
+  "description": "qat/test: reactive-graph tests (which bound nodes an action updated, how many effects ran) and golden state tests, in Vitest with happy-dom. Never shipped to a browser.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./counter": "./src/counter.js",
+    "./transform": "./src/transform.js",
+    "./vitest": "./src/vitest.js"
+  },
+  "files": [
+    "src",
+    "LICENSE"
+  ],
+  "peerDependencies": {
+    "qat": "workspace:*",
+    "vitest": "*"
+  },
+  "dependencies": {
+    "@qat/compiler": "workspace:*",
+    "@qat/devtools": "workspace:*"
+  },
+  "devDependencies": {
+    "qat": "workspace:*",
+    "@qat/store": "workspace:*",
+    "@qat/load": "workspace:*",
+    "@qat/form": "workspace:*",
+    "@qat/router": "workspace:*",
+    "@qat/head": "workspace:*",
+    "@qat/schemas": "workspace:*"
+  }
+}

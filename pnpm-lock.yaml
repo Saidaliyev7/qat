@@ -1054,6 +1054,40 @@ importers:
         specifier: workspace:*
         version: link:../qat
 
+  packages/test:
+    dependencies:
+      '@qat/compiler':
+        specifier: workspace:*
+        version: link:../compiler
+      '@qat/devtools':
+        specifier: workspace:*
+        version: link:../devtools
+      vitest:
+        specifier: '*'
+        version: 5.0.5(@opentelemetry/api@1.9.1)(@types/node@22.20.5)(happy-dom@21.0.3)(vite@8.3.4(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.105.2)(sass@1.105.2)(yaml@2.9.1))
+    devDependencies:
+      '@qat/form':
+        specifier: workspace:*
+        version: link:../form
+      '@qat/head':
+        specifier: workspace:*
+        version: link:../head
+      '@qat/load':
+        specifier: workspace:*
+        version: link:../load
+      '@qat/router':
+        specifier: workspace:*
+        version: link:../router
+      '@qat/schemas':
+        specifier: workspace:*
+        version: link:../schemas
+      '@qat/store':
+        specifier: workspace:*
+        version: link:../store
+      qat:
+        specifier: workspace:*
+        version: link:../qat
+
   packages/toolchain:
     dependencies:
       '@qat/compiler':

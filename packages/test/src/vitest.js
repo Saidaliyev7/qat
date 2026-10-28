@@ -1,0 +1,41 @@
+// qat/test's Vitest plugin (9c B2): what `qat test` runs an app's tests with — no config file.
+// `.qx`, `.tsx` and `.jsx` compiled for a test (recording: graph ids; effects counted), routes.js
+// through compileRoutes, `qat/test` resolved to this package, happy-dom as the environment.
+//
+//   // (qat test does this; a project with its own vitest.config.ts may add it itself)
+//   import { qat } from '@qat/test/vitest'
+//   export default { plugins: [qat()] }
+import { createRequire } from 'node:module'
+import { relative } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { compileRoutes } from '@qat/compiler'
+import { compileForTest } from './transform.js'
+
+const self = fileURLToPath(new URL('./index.js', import.meta.url))
+const counter = fileURLToPath(new URL('./counter.js', import.meta.url))
+// (the recording hooks a component compiled for a test calls: this package's @qat/devtools, the one qat/test reads)
+const own = createRequire(import.meta.url)
+const devtools = { hot: own.resolve('@qat/devtools/hot'), index: own.resolve('@qat/devtools') }
+
+/** @returns {any} a Vite/Vitest plugin */
+export function qat() {
+  let root = process.cwd()
+  return {
+    name: 'qat-test',
+    enforce: 'pre',
+    config: () => ({ test: { environment: 'happy-dom' }, resolve: { alias: [{ find: /^qat\/test$/, replacement: self }, { find: /^@qat\/test\/counter$/, replacement: counter }, { find: /^@qat\/devtools\/hot$/, replacement: devtools.hot }, { find: /^@qat\/devtools$/, replacement: devtools.index }] } }),
+    configResolved(/** @type {any} */ c) {
+      root = c.root
+    },
+    transform(/** @type {string} */ code, /** @type {string} */ id) {
+      const file = id.split('?')[0]
+      if (file.includes('/node_modules/')) return null
+      if (/\.(qx|tsx|jsx)$/.test(file)) return compileForTest(code, file, relative(root, file))
+      if (/(^|[\\/])routes\.[jt]s$/.test(file)) {
+        const r = compileRoutes(code, { filename: file, record: relative(root, file) })
+        return { code: r.code, map: r.map ?? null }
+      }
+      return null
+    },
+  }
+}
