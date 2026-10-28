@@ -57,6 +57,8 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
   }
   const lineOf = (/** @type {any} */ pos) => source.slice(0, pos).split('\n').length
   const src = (/** @type {any} */ n) => source.slice(n.start, n.end)
+  // a statement's own `;`, kept when more code follows on its line (`const [n, d] = useReducer(r, 0); return …`)
+  const sameLine = (/** @type {any} */ n) => (source[n.end - 1] === ';' && /^[ \t]*[^\s]/.test(source.slice(n.end).split('\n')[0]) ? ';' : '')
   const qatImports = new Set()
   const typeImports = new Set()
   const routerImports = new Set()
@@ -550,7 +552,7 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
       if (parts.every((/** @type {any} */ [, r]) => r === null)) return undefined
       const keep = parts.filter((/** @type {any} */ [, r]) => r === null)
       const made = parts.filter((/** @type {any} */ [, r]) => r !== null).map((/** @type {any} */ [, r]) => r).filter(Boolean)
-      return [...made, ...keep.map((/** @type {any} */ [d]) => `${n.kind} ${emit(d)}`)].join('\n  ')
+      return [...made, ...keep.map((/** @type {any} */ [d]) => `${n.kind} ${emit(d)}`)].join('\n  ') + sameLine(n)
     }
     if (n.type === 'ExpressionStatement' && inComponent && n.expression.type === 'CallExpression') {
       const callee = src(n.expression.callee).replace(/^React\./, '')
@@ -559,7 +561,7 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
         const once = deps?.type === 'ArrayExpression' && deps.elements.length === 0
         count(callee, true, n.start)
         need((once ? 'mount' : 'effect'))
-        return `${api(once ? 'mount' : 'effect')}(${emit(fn)})`
+        return `${api(once ? 'mount' : 'effect')}(${emit(fn)})` + sameLine(n)
       }
     }
     // ---- calls

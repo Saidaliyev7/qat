@@ -1,0 +1,50 @@
+{
+  "name": "conduit",
+  "repo": "angelguzmaning/ts-redux-react-realworld-example-app",
+  "commit": "cb39756",
+  "dir": ".",
+  "license": "MIT",
+  "note": "RealWorld/Conduit, React 17 + Redux Toolkit (the 96–98 % migrate measurement, D101)",
+  "ms": 25,
+  "components": 42,
+  "contexts": 0,
+  "slices": 8,
+  "proposals": [
+    {
+      "id": "state:slice.articleViewer",
+      "kind": "state",
+      "safe": false,
+      "title": "The `articleViewer` slice is read by ArticlesViewer alone → component `state` (its actions may be dispatched elsewhere: review)",
+      "files": [
+        "src/components/ArticlesViewer/ArticlesViewer.slice.ts",
+        "src/components/ArticlesViewer/ArticlesViewer.tsx"
+      ]
+    },
+    {
+      "id": "state:slice.settings",
+      "kind": "state",
+      "safe": false,
+      "title": "The `settings` slice is read by Settings alone → component `state` (its actions may be dispatched elsewhere: review)",
+      "files": [
+        "src/components/Pages/Settings/Settings.slice.ts",
+        "src/components/Pages/Settings/Settings.tsx"
+      ]
+    },
+    {
+      "id": "state:slice.profile",
+      "kind": "state",
+      "safe": false,
+      "title": "The `profile` slice is read by ProfilePage alone → component `state` (its actions may be dispatched elsewhere: review)",
+      "files": [
+        "src/components/Pages/ProfilePage/ProfilePage.slice.ts",
+        "src/components/Pages/ProfilePage/ProfilePage.tsx"
+      ]
+    }
+  ],
+  "applied": [],
+  "created": [],
+  "migrate": {
+    "before": 0.9704918032786886,
+    "after": 0.9703947368421053
+  }
+}

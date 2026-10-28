@@ -148,6 +148,10 @@ const USAGE = `usage: qat <command>
           read a file Qat wrote (any version) against its schema (@qat/schemas), and its signature:
           by --key when given, else only that it matches the key it names; for dist/proof.json,
           also that every file of the build is the one it lists
+  migrate <dir> --map [--json] | migrate <dir> --apply-map [--to qx]
+          before converting: the React app's state flow (Contexts, hook state, store slices, props
+          passed down) and Qat-shaped proposals, Markdown with a Mermaid graph; --apply-map performs
+          the safe ones, then converts
   migrate <dir> [--to tsx|qx] [--dry] [--json] [--write-package] | migrate <dir> --audit [--json]
           React → Qat in place, with the React → Qat dictionary; what it cannot convert is marked
           // TODO:qat with the original. The default target is standard .tsx (the smaller diff);
@@ -184,7 +188,7 @@ const COMMANDS = {
   preview: { values: ['--out', '--port', '--target'], flags: [] },
   init: { values: ['--remote', '--template'], flags: ['--shell', '--agents'] },
   add: { values: ['--to'], flags: ['--qx', '--tsx', '--update', '--force', '--list'] },
-  migrate: { values: ['--to', '--config'], flags: ['--audit', '--json', '--dry', '--write-package', '--keep-unconverted', '--ai', '--yes'] },
+  migrate: { values: ['--to', '--config'], flags: ['--audit', '--json', '--dry', '--write-package', '--keep-unconverted', '--ai', '--yes', '--map', '--apply-map'] },
   env: { values: ['--mode'], flags: ['--show', '--json', '--build'] },
   explain: { values: [], flags: ['--json'] },
   graph: { values: ['--route', '--signal', '--component', '--from'], flags: ['--mermaid', '--json'] },
@@ -473,6 +477,17 @@ export async function main(args) {
       console.error(/** @type {Error} */ (e).message)
       return 1
     }
+  }
+  if (cmd === 'migrate' && (a.flag('--map') || a.flag('--apply-map'))) {
+    // the React app's state flow and the Qat-shaped proposals (9c B5); --apply-map: the safe ones, then the conversion
+    const { applyMap, mapJSON, mapMarkdown, mapProject } = await import('./migrate-map.js')
+    const map = mapProject(dir)
+    if (a.flag('--map')) {
+      console.log(a.flag('--json') ? JSON.stringify(mapJSON(map), null, 2) : mapMarkdown(map))
+      return 0
+    }
+    const done = applyMap(map)
+    console.log(`qat migrate --apply-map: ${done.applied.length} safe proposal${done.applied.length === 1 ? '' : 's'} applied${done.applied.length ? ` (${done.applied.join(', ')})` : ''}${done.created.length ? `; ${done.created.join(', ')} created` : ''}`)
   }
   if (cmd === 'migrate') {
     const { migrate } = await import('./migrate.js')

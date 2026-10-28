@@ -118,6 +118,45 @@ qat migrate react-checkout --keep-unconverted
   - `qat mcp` must be running for the project: open your agent there, connected as in
     [dev.md](dev.md#for-agents-qat-mcp-qat-explain).
 
+## The state flow first: `--map`
+
+```sh
+qat migrate react-checkout --map
+qat migrate react-checkout --map --json
+qat migrate react-checkout --apply-map
+```
+
+The first prints Markdown with a Mermaid graph. `--json` prints `{ schema: 1, components, contexts,
+slices, proposals }`. `--apply-map` performs the safe proposals, then the conversion.
+
+A React app's state is spread over Contexts, hook state, store slices and props passed down.
+Converted one file at a time, it keeps that shape. `--map` reads the app first, without running
+it. It draws the flow as a graph: each Context with its providers and its consumers (a consumer
+through a custom hook counts), each Redux slice with the components that select from it, each
+`useReducer`, and each prop as it is passed from component to component. Then it proposes the Qat
+shape:
+
+| it finds | it proposes | safe |
+|---|---|---|
+| Contexts provided by one component, or sharing most of their consumers | one `store()` | no: review how they are written |
+| a prop passed down 3 or more levels by components that only pass it on | `provide` at the origin, `inject` where it is read | when the name is the same all the way, each component passes it on as `x={x}` with destructured props, and each one in between has a single parent |
+| a `useReducer` whose state and dispatch stay in its component | component `state`; the reducer stays a plain function | yes |
+| a slice read by one component | component `state` | no: its actions may be dispatched elsewhere |
+
+Each proposal links its files. `--apply-map` performs only the safe ones, on the React source, so
+that the conversion that follows sees them. A prop passed down becomes a Context in
+`src/qat-map/`, provided where the prop starts and read where it is used. The components in
+between stop receiving it. migrate then turns the Context into `provide`/`inject`. Run `--map`
+again: an applied proposal is no longer listed.
+
+On three apps we did not write (pinned commits; read, never installed or run):
+
+| app | components | Contexts | slices | proposals | safe | time |
+|---|---|---|---|---|---|---|
+| Conduit (Redux Toolkit) | 42 | 0 | 8 | 3 slices read by one page | 0 | 25 ms |
+| HospitalRun frontend (Redux + Contexts) | 99 | 4 | 6 | 2 Context pairs provided together, 2 slices | 0 | 104 ms |
+| Taskcafe frontend (Apollo + Contexts) | 187 | 2 | 0 | 5 props passed 3–4 levels | 2 | 120 ms |
+
 ## The build config: `--config`
 
 ```sh

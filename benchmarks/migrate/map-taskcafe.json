@@ -1,0 +1,81 @@
+{
+  "name": "taskcafe",
+  "repo": "JordanKnott/taskcafe",
+  "commit": "998db2a",
+  "dir": "frontend",
+  "license": "MIT",
+  "note": "React 16 + Apollo + Contexts, TypeScript; 30.1k lines",
+  "ms": 120,
+  "components": 187,
+  "contexts": 2,
+  "slices": 0,
+  "proposals": [
+    {
+      "id": "inject:onSaveProjectName@AdminRoute",
+      "kind": "provide-inject",
+      "safe": false,
+      "title": "`onSaveProjectName` crosses 4 levels from AdminRoute, Projects, Project, Teams (GlobalTopNavbar → LoggedInNavbar → NavBar → ProjectHeading) → `provide`/`inject`",
+      "files": [
+        "src/Admin/index.tsx",
+        "src/App/TopNavbar/index.tsx",
+        "src/shared/components/TopNavbar/index.tsx",
+        "src/MyTasks/index.tsx",
+        "src/Profile/index.tsx",
+        "src/Projects/Project/index.tsx",
+        "src/Projects/index.tsx",
+        "src/Teams/index.tsx"
+      ]
+    },
+    {
+      "id": "inject:onProfileAvatarChange@Projects",
+      "kind": "provide-inject",
+      "safe": true,
+      "title": "`onProfileAvatarChange` crosses 3 levels (Projects → Settings → UserInfoTab → AvatarSettings) → `provide`/`inject`",
+      "files": [
+        "src/Profile/index.tsx",
+        "src/shared/components/Settings/index.tsx"
+      ]
+    },
+    {
+      "id": "inject:onProfileAvatarRemove@Projects",
+      "kind": "provide-inject",
+      "safe": true,
+      "title": "`onProfileAvatarRemove` crosses 3 levels (Projects → Settings → UserInfoTab → AvatarSettings) → `provide`/`inject`",
+      "files": [
+        "src/Profile/index.tsx",
+        "src/shared/components/Settings/index.tsx"
+      ]
+    },
+    {
+      "id": "inject:onCancelCommentEdit@Details",
+      "kind": "provide-inject",
+      "safe": false,
+      "title": "`onCancelCommentEdit` crosses 3 levels (Details → TaskDetails → StreamComment → CommentCreator) → `provide`/`inject`",
+      "files": [
+        "src/Projects/Project/Details/index.tsx",
+        "src/shared/components/TaskDetails/index.tsx",
+        "src/shared/components/TaskDetails/CommentCreator.tsx"
+      ]
+    },
+    {
+      "id": "inject:onInviteUser@Project",
+      "kind": "provide-inject",
+      "safe": false,
+      "title": "`onInviteUser` crosses 3 levels (Project → GlobalTopNavbar → LoggedInNavbar → NavBar) → `provide`/`inject`",
+      "files": [
+        "src/Projects/Project/index.tsx",
+        "src/App/TopNavbar/index.tsx",
+        "src/shared/components/TopNavbar/index.tsx"
+      ]
+    }
+  ],
+  "applied": [
+    "inject:onProfileAvatarChange@Projects",
+    "inject:onProfileAvatarRemove@Projects"
+  ],
+  "created": [],
+  "migrate": {
+    "before": 0.864612188365651,
+    "after": 0.8646590515749394
+  }
+}

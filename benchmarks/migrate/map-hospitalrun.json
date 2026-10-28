@@ -1,0 +1,90 @@
+{
+  "name": "hospitalrun",
+  "repo": "HospitalRun/hospitalrun-frontend",
+  "commit": "c45aa100",
+  "dir": ".",
+  "license": "MIT",
+  "note": "React 17 + Redux Toolkit + Contexts, TypeScript; 31.9k lines (16.6k without tests)",
+  "ms": 104,
+  "components": 99,
+  "contexts": 4,
+  "slices": 6,
+  "proposals": [
+    {
+      "id": "store:ButtonBarStateContext+ButtonBarUpdateContext",
+      "kind": "store",
+      "safe": false,
+      "title": "These 2 Contexts (ButtonBarStateContext, ButtonBarUpdateContext) are provided together → one `store()`",
+      "files": [
+        "src/page-header/button-toolbar/ButtonBarProvider.tsx",
+        "src/page-header/button-toolbar/ButtonToolBar.tsx",
+        "src/imagings/search/ViewImagings.tsx",
+        "src/incidents/list/ViewIncidents.tsx",
+        "src/labs/ViewLabs.tsx",
+        "src/medications/search/ViewMedications.tsx",
+        "src/patients/search/ViewPatients.tsx",
+        "src/patients/view/ViewPatient.tsx",
+        "src/scheduling/appointments/ViewAppointments.tsx",
+        "src/scheduling/appointments/view/ViewAppointment.tsx"
+      ]
+    },
+    {
+      "id": "store:TitleStateContext+TitleDispatchContext",
+      "kind": "store",
+      "safe": false,
+      "title": "These 2 Contexts (TitleStateContext, TitleDispatchContext) are provided together → one `store()`",
+      "files": [
+        "src/page-header/title/TitleContext.tsx",
+        "src/HospitalRun.tsx",
+        "src/dashboard/Dashboard.tsx",
+        "src/imagings/requests/NewImagingRequest.tsx",
+        "src/imagings/search/ViewImagings.tsx",
+        "src/incidents/list/ViewIncidents.tsx",
+        "src/incidents/report/ReportIncident.tsx",
+        "src/incidents/view/ViewIncident.tsx",
+        "src/incidents/visualize/VisualizeIncidents.tsx",
+        "src/labs/ViewLab.tsx",
+        "src/labs/ViewLabs.tsx",
+        "src/labs/requests/NewLabRequest.tsx",
+        "src/medications/ViewMedication.tsx",
+        "src/medications/requests/NewMedicationRequest.tsx",
+        "src/medications/search/ViewMedications.tsx",
+        "src/patients/edit/EditPatient.tsx",
+        "src/patients/new/NewPatient.tsx",
+        "src/patients/search/ViewPatients.tsx",
+        "src/patients/view/ViewPatient.tsx",
+        "src/scheduling/appointments/ViewAppointments.tsx",
+        "src/scheduling/appointments/edit/EditAppointment.tsx",
+        "src/scheduling/appointments/new/NewAppointment.tsx",
+        "src/scheduling/appointments/view/ViewAppointment.tsx",
+        "src/settings/Settings.tsx"
+      ]
+    },
+    {
+      "id": "state:slice.breadcrumbs",
+      "kind": "state",
+      "safe": false,
+      "title": "The `breadcrumbs` slice is read by Breadcrumbs alone → component `state` (its actions may be dispatched elsewhere: review)",
+      "files": [
+        "src/page-header/breadcrumbs/breadcrumbs-slice.ts",
+        "src/page-header/breadcrumbs/Breadcrumbs.tsx"
+      ]
+    },
+    {
+      "id": "state:slice.patients",
+      "kind": "state",
+      "safe": false,
+      "title": "The `patients` slice is read by NewPatient alone → component `state` (its actions may be dispatched elsewhere: review)",
+      "files": [
+        "src/patients/patients-slice.ts",
+        "src/patients/new/NewPatient.tsx"
+      ]
+    }
+  ],
+  "applied": [],
+  "created": [],
+  "migrate": {
+    "before": 0.8941520467836257,
+    "after": 0.8940901111761264
+  }
+}

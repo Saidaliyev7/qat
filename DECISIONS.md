@@ -4511,3 +4511,63 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - a module signal: its reader is the component it is passed to, where the graph says it is read;
     - a route whose chunks changed.
   - **Docs:** docs/testing.md, impact section.
+- **D260 (2026-10-28) — 9c B5: `qat migrate --map`, the React state flow before the conversion.**
+  - **What it reads** (oxc, statically; nothing of the app runs; tests, stories and `.d.ts` skipped):
+    - components (PascalCase functions returning JSX, `memo`/`forwardRef` wrapped);
+    - Contexts with their providers (`<X.Provider>`) and consumers: `useContext(X)` and also a
+      custom hook that reads it (`useTheme()` → `useContext(ThemeState)`, followed through the
+      hook's own calls);
+    - Redux slices (`createSlice`) and their readers (`useSelector`, `useAppSelector`, `useStore`,
+      `useAppState` selecting `s.<slice>`);
+    - each `useReducer`, and each prop as passed from component to component.
+    Imports resolve relative, by `baseUrl`/`src/`, with index files and the four extensions.
+  - **What it proposes** (one rule each; the thresholds are the defaults the prompt left open):
+    - **store:** Contexts provided by the same component, or each with ≥2 consumers sharing ≥50% of
+      them (Jaccard) → one `store()`. Never safe: how a Context's value is built (a reducer, a
+      memo) decides the store's shape.
+    - **provide/inject:** a prop passed down ≥3 levels (origin → … → the leaf that reads it) by
+      components that only pass it on. Safe only when all of these hold:
+      - the same name all the way;
+      - each forward is `x={x}` with destructured props;
+      - each component in between has one parent, so no other caller loses the prop.
+      Paths below different origins that are the same path are one proposal, unsafe.
+    - **state:** a `useReducer` whose state and dispatch are not passed to a component (an element's
+      own handler is fine) → component `state`, safe. A slice read by one component → `state`,
+      unsafe: its actions may be dispatched elsewhere.
+  - **Output:** Markdown (proposals with linked files, a Mermaid `graph LR` of renders, Context and
+    prop edges) or `--json` (`schema: 1`).
+  - **`--apply-map`:** the safe proposals, on the React source, then the conversion. All edits are
+    gathered first and applied once per file, because several proposals touch one element, one
+    pattern or one file. A prop passed down becomes `src/qat-map/<Prop>Context.ts`:
+    - the origin wraps the element it rendered in the Provider;
+    - the components in between drop the attribute and the destructured name (the original
+      separator is kept);
+    - the leaf reads `const x = useContext(XContext)`.
+    migrate then makes these `provide`/`inject`. A local useReducer needs no edit: migrate already
+    converts it.
+  - **Found by the fixture, fixed in migrate (not only the map):** a hook statement followed by more
+    code on its line (`const [n, d] = useReducer(r, 0); return …`) lost its `;`, and the output did
+    not parse. The `;` is now kept when code follows on the same line.
+  - **Corpus** (third-party; data in the scratchpad; read, never installed or run):
+    - Conduit, angelguzmaning/ts-redux-react-realworld-example-app cb39756 (2022-02, MIT);
+    - HospitalRun/hospitalrun-frontend c45aa100 (2022-02, MIT, 31.9k lines);
+    - JordanKnott/taskcafe frontend 998db2a (2022-09, MIT, 30.1k lines).
+    Results (benchmarks/migrate/map-*.json, `node benchmarks/migrate/map.mjs <dir>`):
+    - Conduit: 42 components, 0 Contexts, 8 slices; 3 proposals (single-reader slices), 0 safe;
+      25 ms; migrate 97.0%.
+    - HospitalRun: 99 components, 4 Contexts, 6 slices; 4 proposals (2 State/Update Context pairs
+      provided together → store, 2 slices), 0 safe; 104 ms; migrate 89.4%.
+    - Taskcafe: 187 components, 2 Contexts; 5 provide/inject proposals (3–4 levels), 2 safe. Both
+      were applied on a copy: it still parses, and migrate yields provide/inject. 120 ms; migrate
+      86.5% before and after.
+  - **Deviation:** the coverage number does not move on the corpus. The safe proposals change the
+    shape (fewer props passed down), not what migrate can convert. The win is in the converted
+    code, not in the percentage.
+  - **Test:** packages/toolchain/test/migrate-map.test.ts. A fixture app with each proposal kind:
+    - a Context pair provided together, and a pair sharing consumers;
+    - a consumer reading through a custom hook;
+    - a safe 3-level prop: applied, no longer proposed, and migrate yields provide/inject;
+    - a local useReducer;
+    - a single-reader slice;
+    - the Markdown with Mermaid, and the JSON schema.
+  - **Docs:** docs/migrate.md, "The state flow first: `--map`".
