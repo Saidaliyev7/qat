@@ -1,9 +1,12 @@
 import { defineConfig } from '@playwright/test'
+import { freePort } from '../../scripts/test/free-port.mjs'
+
+const port = freePort('plugins')
 
 // QAT_SERVER=dev (default) runs against `qat dev`, =preview against dist/ from `qat compress`.
 const servers = {
-  dev: { command: 'node ../../packages/toolchain/bin/qat.js dev . --port 4184', port: 4184 },
-  preview: { command: 'node ../../packages/toolchain/bin/qat.js compress . && node ../../packages/toolchain/bin/qat.js preview . --port 4185', port: 4185 },
+  dev: { command: `node ../../packages/toolchain/bin/qat.js dev . --port ${port}`, port },
+  preview: { command: `node ../../packages/toolchain/bin/qat.js compress . && node ../../packages/toolchain/bin/qat.js preview . --port ${port}`, port },
 }
 const s = servers[process.env.QAT_SERVER ?? 'dev']
 

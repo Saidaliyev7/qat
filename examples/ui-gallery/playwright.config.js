@@ -1,10 +1,13 @@
 import { defineConfig } from '@playwright/test'
+import { freePort } from '../../scripts/test/free-port.mjs'
+
+const port = freePort('ui-gallery')
 
 // The default runs the gallery on `qat dev`; QAT_SERVER=preview runs it from dist/ (`qat compress`
 // then `qat preview`), as an app ships.
 const servers = {
-  dev: { command: 'node copy-ui.js && node ../../packages/toolchain/bin/qat.js dev . --port 4180', port: 4180 },
-  preview: { command: 'node copy-ui.js && node ../../packages/toolchain/bin/qat.js compress . && node ../../packages/toolchain/bin/qat.js preview . --port 4181', port: 4181 },
+  dev: { command: `node copy-ui.js && node ../../packages/toolchain/bin/qat.js dev . --port ${port}`, port },
+  preview: { command: `node copy-ui.js && node ../../packages/toolchain/bin/qat.js compress . && node ../../packages/toolchain/bin/qat.js preview . --port ${port}`, port },
 }
 const s = servers[process.env.QAT_SERVER ?? 'dev']
 

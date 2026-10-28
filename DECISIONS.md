@@ -4117,3 +4117,60 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     own entry point with its own limit (`@qat/server` is frozen). Until then a component can keep
     its default layout in CSS (the week view's 7 columns and 384 px), which helps only when the app
     uses the defaults.
+- **D248 — 9b B5, part 4: a server-rendered page carries its `style:` values; test servers on picked ports** (owner, 2026-10-28).
+  - **Owner's decisions:** Lighthouse accepted (142/144); the shared-chunk CSS fix (D247) is a
+    server/static bug, every app had it. `/ui/week` done now, before B6, as proposed: the server's
+    `style:` values in one per-page stylesheet, removed after resume, a new entry point, no byte in
+    `@qat/server`; gates — `/ui/week` ≥ 95, DataGrid CLS 0, Slider CLS 0, `style-src 'self'`
+    unchanged on the static site, pages without `style:` values byte-identical. Every server a test
+    starts on a port the system picks.
+  - **`@qat/server/styles`** (new entry; limit 4.5 kB with the render core it reads, measured 4.18;
+    `@qat/server` and every frozen package unchanged). It records the elements a pass gives a style
+    (the `SNode.style` getter, per pass), and after it (`ext.done`, beside `@qat/server/form`'s:
+    either order) marks each element still in the page `data-qs="n"` with one rule,
+    `[data-qs="n"]:not([style]){top:432px;height:72px}`. **Removed after resume without a byte in
+    the browser:** resuming sets the styles through the CSSOM, which gives the element a `style`
+    attribute, so the rule stops matching by itself (resume's own head clean-up runs before the
+    first pass applies styles: too early). Values with `;`, braces, `<`, `\` or `url(` are left to
+    the browser.
+  - **Never inline, so `style-src 'self'` holds:** a static page's rules are moved by `qat compress
+    --static` to `assets/qs-<hash>.css` (linked with its integrity); a server's handler is wrapped in
+    `withStyles`, which links `/__qat/qs/<rules>.css` and answers it itself — the rules base64url'd
+    in the URL (no state: any instance answers), served only when they have exactly the shape it
+    writes, so the endpoint can serve nothing else (tests: arbitrary CSS and a `url()` beacon are
+    404). Rules over 6,000 bytes are dropped (the page behaves as without the module). **Deviation
+    from "server: nonce inline":** an inline `<style nonce>` broke the shop's server-mode CSP test —
+    `qat preview` and the default csp.json policy have no per-response nonce, so the block was a
+    violation. The `<style>` the handler writes still carries the nonce placeholder, for a server
+    that replaces nonces and does not wrap its handler.
+  - **What the build writes:** every server preamble imports it; the node entry and both edge
+    adapters wrap their handler (`withStyles(…, { base })`).
+  - **Gates:** `/ui/week` 97 light / 97 dark (was 84); `/ui/grid`, `/ui/slider` and the other five
+    pages with `style:` values CLS 0 (96–97); `style-src 'self'` unchanged and no inline style on the
+    static site; of the docs' 73 pages the 65 without `style:` values are byte-identical (hashes
+    compared before and after), the 8 with them gain a link and `data-qs`.
+  - **Found on the way, fixed:**
+    - **The week view loaded the date pickers' stylesheets** (input, select, listbox, menu, date) for
+      three helpers: `add`, `format`, `iso` are in `date/days.ts` now (no stylesheet; `date.qx`
+      re-exports them). `/ui/week` links 3 stylesheets instead of 7.
+    - **`qat compress` gave the az registry import only to compiled components** (`.qx`, `.tsx`);
+      `qat dev` gives it to every module of the app. A plain module that reads `__qat_intl` gets it
+      in a build too now.
+    - **The program-graph job read the route tables outside its retry** (`routeChunks`, the chunks'
+      lazy value): when an incremental build's chunks changed and the route table had not, the build
+      failed with "Symbol(missing)". Both reads ask for what they lack now. Test: a module two
+      pages start sharing, incremental build byte-identical to a clean one (it failed before).
+  - **Ports:** `scripts/test/free-port.mjs` picks a port (port 0) once per run and keeps it in the
+    environment (Playwright's workers inherit it). Converted: every single-server Playwright config
+    (admin, build-targets, devtools-cases, docs, lib-react, playground, plugins, report-cases,
+    router-cases, shop and its devtools config, ssr, ui-gallery, vitals-cases), bundle-cases (its
+    three servers), the docs-commands test (`--port 0` on every dev and preview command — it passed
+    with a leftover process on 5173), devtools-build's generated configs. **Not yet: federation (three
+    configs) and workerd** — their ports are in the apps' own configuration (the shell's
+    `qat.federate.js` remote URLs, build.js) and in the specs' URL checks; next.
+  - **Measured near the gate:** qat/ui pages score 95–97 (FCP about 2.0 s against the docs' 1.5 s:
+    each links its components' stylesheets); `/ui/date` dark measured 94 once, 97 and 96 on re-runs.
+    The 9c re-measure (D247) covers it.
+  - **Tests:** server `styles.test.ts` 7, toolchain `static-styles.test.ts` 3, the incremental graph
+    case; e2e green — docs 121, admin 5, ssr 13, gallery 96, shop server and static 25 each (its CSP
+    test included), workerd 10, bundle-cases 5.

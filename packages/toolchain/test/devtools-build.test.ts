@@ -5,6 +5,7 @@
 //   - `qat dev` records the action log; `qat replay bug.json --to-test` writes a Playwright test
 //     that runs (against `qat dev`) and passes.
 import { execFileSync } from 'node:child_process'
+import { freePort } from '../../../scripts/test/free-port.mjs'
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
@@ -128,7 +129,7 @@ describe('qat dev and qat replay', () => {
     // and it runs and passes, against qat dev
     writeFileSync(
       join(shop, 'playwright.replay.config.js'),
-      `export default { testDir: 'tests/replay', testMatch: '*.pw.ts', timeout: 30000, use: { baseURL: 'http://localhost:4196', channel: 'chrome', headless: true }, webServer: { command: ${JSON.stringify(`node ${bin} dev . --port 4196`)}, url: 'http://localhost:4196', reuseExistingServer: false, timeout: 60000 } }\n`,
+      `export default { testDir: 'tests/replay', testMatch: '*.pw.ts', timeout: 30000, use: { baseURL: 'http://localhost:${freePort('devtools-replay')}', channel: 'chrome', headless: true }, webServer: { command: ${JSON.stringify(`node ${bin} dev . --port ${freePort('devtools-replay')}`)}, url: 'http://localhost:${freePort('devtools-replay')}', reuseExistingServer: false, timeout: 60000 } }\n`,
     )
     const cli = join(realpathSync(join(shop, 'node_modules/@playwright/test')), 'cli.js')
     const result = execFileSync(process.execPath, [cli, 'test', '-c', 'playwright.replay.config.js', '--reporter', 'line'], { cwd: shop, encoding: 'utf8', env: { ...process.env, CI: '1' } })
@@ -145,7 +146,7 @@ describe('qat dev and qat replay', () => {
     expect(code).toContain('await expect(page.locator("a.cart-link")).toHaveText("Cart (0)")')
     writeFileSync(
       join(shop, 'playwright.bug.config.js'),
-      `export default { testDir: 'tests/replay', testMatch: 'cart-checkout.pw.ts', timeout: 30000, use: { baseURL: 'http://localhost:4197', channel: 'chrome', headless: true }, webServer: { command: ${JSON.stringify(`node ${bin} dev . --port 4197`)}, url: 'http://localhost:4197', reuseExistingServer: false, timeout: 60000 } }\n`,
+      `export default { testDir: 'tests/replay', testMatch: 'cart-checkout.pw.ts', timeout: 30000, use: { baseURL: 'http://localhost:${freePort('devtools-replay-cart')}', channel: 'chrome', headless: true }, webServer: { command: ${JSON.stringify(`node ${bin} dev . --port ${freePort('devtools-replay-cart')}`)}, url: 'http://localhost:${freePort('devtools-replay-cart')}', reuseExistingServer: false, timeout: 60000 } }\n`,
     )
     const cli = join(realpathSync(join(shop, 'node_modules/@playwright/test')), 'cli.js')
     const result = execFileSync(process.execPath, [cli, 'test', '-c', 'playwright.bug.config.js', '--reporter', 'line'], { cwd: shop, encoding: 'utf8', env: { ...process.env, CI: '1' } })

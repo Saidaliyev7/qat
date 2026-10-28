@@ -3,6 +3,7 @@
 // the shaken date formatter still formats.
 import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
+import { freePort } from '../../../scripts/test/free-port.mjs'
 
 const dist = new URL('../dist/', import.meta.url)
 const i18n = () => JSON.parse(readFileSync(new URL('i18n.json', dist), 'utf8'))
@@ -70,9 +71,9 @@ test('the message files are fetched with their SRI hash: a tampered one is refus
 })
 
 test('the officer build: /reports is there, /admin is a page it does not have', async ({ page }) => {
-  await page.goto('http://localhost:4191/reports')
+  await page.goto(`http://localhost:${freePort('bundle-officer')}/reports`)
   await expect(page.locator('h1')).toHaveText('Reports')
-  await page.goto('http://localhost:4191/admin')
+  await page.goto(`http://localhost:${freePort('bundle-officer')}/admin`)
   await expect(page.locator('h1')).toHaveText('Not found')
   // and the full build has it
   await page.goto('/admin')
@@ -83,7 +84,7 @@ test('the officer build: /reports is there, /admin is a page it does not have', 
 test('qat dev has no chunks: the helper reads the whole dictionary, the text is the same', async ({ page }) => {
   const seen = []
   page.on('request', (r) => seen.push(new URL(r.url()).pathname))
-  await page.goto('http://localhost:4192/about')
+  await page.goto(`http://localhost:${freePort('bundle-dev')}/about`)
   await expect(page.locator('h1')).toHaveText('About us')
   await page.getByRole('button', { name: 'Azərbaycanca' }).click()
   await expect(page.locator('h1')).toHaveText('Biz kimik')

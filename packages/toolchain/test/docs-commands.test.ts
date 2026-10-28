@@ -79,7 +79,9 @@ for (const [page, where] of Object.entries(PAGES)) {
       it(line, async () => {
         if (where.fresh) where.setup?.()
         if (args[0] === 'dev' || args[0] === 'preview') {
-          const text = await serve(args, cwd)
+          // (on a port the system picks: a leftover server never blocks the suite — the command as
+          // the docs write it, plus --port 0)
+          const text = await serve(args.includes('--port') ? args : [...args, '--port', '0'], cwd)
           if (args.includes('--shell')) expect(text).toContain('?__qat_override=docs-token&__qat_remote=payments')
           return
         }

@@ -1,10 +1,13 @@
 import { defineConfig } from '@playwright/test'
+import { freePort } from '../../scripts/test/free-port.mjs'
+
+const port = freePort('report-cases')
 
 // QAT_SERVER=dev (default): `qat dev --devtools` (inline source maps, report() in the page);
 // =preview: dist/ from `qat compress --sourcemap` (its .map files beside the chunks).
 const servers = {
-  dev: { command: 'node ../../packages/toolchain/bin/qat.js dev . --port 4191 --devtools', port: 4191 },
-  preview: { command: 'node ../../packages/toolchain/bin/qat.js compress . --sourcemap && node ../../packages/toolchain/bin/qat.js preview . --port 4192', port: 4192 },
+  dev: { command: `node ../../packages/toolchain/bin/qat.js dev . --port ${port} --devtools`, port },
+  preview: { command: `node ../../packages/toolchain/bin/qat.js compress . --sourcemap && node ../../packages/toolchain/bin/qat.js preview . --port ${port}`, port },
 }
 const s = servers[process.env.QAT_SERVER ?? 'dev']
 
