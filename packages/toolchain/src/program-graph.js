@@ -286,6 +286,8 @@ export function graphBuilder({ root, name = null, remotes = [], exists, previous
       out.span = n.span
       if (n.in !== undefined) out.in = graphId(file, n.in)
       for (const k of ATTRS) if (/** @type {any} */ (n)[k] !== undefined) out[k] = /** @type {any} */ (n)[k]
+      // (a compile knows the types written in the file; qat check --explore's checker writes 'checker')
+      if (n.domain !== undefined) out.domainSource = 'file'
       if (n.writes) {
         const w = [...new Set(n.writes.map((e) => endpoint(file, e, deps)).filter((x) => x !== null && WRITABLE.has(/** @type {string} */ (kindOf(x)))))]
         if (w.length) out.writes = w

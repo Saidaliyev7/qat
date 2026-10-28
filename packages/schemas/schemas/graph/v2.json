@@ -33,6 +33,7 @@
           "in": { "type": "string" },
           "name": { "type": "string" },
           "domain": { "anyOf": [{ "const": "opaque" }, { "type": "array", "items": { "type": "string" }, "minItems": 1 }] },
+          "domainSource": { "enum": ["file", "checker"], "description": "where `domain` came from (9c): the types written in the file (compress), or the TypeScript checker (qat check --explore, imported types resolved)" },
           "writes": { "type": "array", "items": { "type": "string" } },
           "calls": { "type": "array", "items": { "type": "string" } },
           "token": { "type": "string" },

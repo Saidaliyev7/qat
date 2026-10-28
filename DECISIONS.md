@@ -4399,3 +4399,14 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **qat/ui's check test runs on a copy of the gallery** (test/.out). It used to rewrite the
     gallery's `src/ui` while the prettier suite read it, and the full run raced (two prettier
     failures, green alone).
+
+- **D256 (2026-10-28) — the owner's B1 acceptance: where the 50 kB goes, and where a domain comes from.**
+  - **Phase 10b, recorded here** (ROADMAP.md is generated from the prompts): route data split by
+    its reader, from the graph, so a page resumes only the data its interactive parts read. It goes
+    alongside cross-component constancy, and its gate is **/ui/date's first load ≤ 50 kB** (62.5 kB
+    now, D255). Not Phase 10.
+  - **`domainSource` on graph nodes** (graph v2 schema, additive): `'file'` for a domain from the
+    types written in the file — what every compile (and `compress`) knows; `'checker'` for one from
+    the TypeScript checker, with imported types resolved. `qat check --explore` (B6) has the checker
+    and writes checker-derived domains; compress keeps the file-local ones. Every node with a
+    `domain` now says `domainSource: 'file'`.
