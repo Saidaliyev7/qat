@@ -1,0 +1,33 @@
+# qat check --impact as a pull-request comment (9c B4): what the change reaches — per changed file
+# its renderers, listeners, readers and importers; the routes whose chunks or size changed; the pages
+# whose links changed. Both sides are built; the comment is updated on each push.
+#
+#   - uses: actions/checkout@v4
+#     with: { fetch-depth: 0 }          # the base must be in the history
+#   - uses: ./.github/actions/impact     # (in your repository: copy this folder)
+#     with: { app: . }
+name: qat impact
+description: What a pull request reaches, from the compiler's program graph, as one comment
+inputs:
+  app:
+    description: the app's directory
+    default: .
+  base:
+    description: the ref to compare with (default the pull request's base)
+    default: ''
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        base="${{ inputs.base }}"
+        [ -z "$base" ] && base="origin/${{ github.base_ref }}"
+        npx qat check "${{ inputs.app }}" --impact "$base" > "$RUNNER_TEMP/impact.md"
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        # (one comment, edited on each push: found by its first line)
+        id=$(gh api "repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments" --jq '[.[] | select(.body | startswith("### Impact:"))][0].id // empty')
+        if [ -n "$id" ]; then gh api -X PATCH "repos/${{ github.repository }}/issues/comments/$id" -F body=@"$RUNNER_TEMP/impact.md" >/dev/null
+        else gh pr comment "${{ github.event.pull_request.number }}" --body-file "$RUNNER_TEMP/impact.md"; fi

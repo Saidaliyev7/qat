@@ -58,6 +58,10 @@ const USAGE = `usage: qat <command>
           --policy     the permissions audit instead (@qat/policy): per route and component, what
                        is used; the declared permissions nothing uses; the routes open to anyone
                        (Markdown; --json: the policy schema)
+          --impact <ref> [--head <ref>]  what the change since <ref> reaches, both sides built:
+                       per changed file its renderers, listeners, readers, importers, exposes; the
+                       routes whose chunks or size changed; the pages whose links changed
+                       (Markdown, a PR comment: .github/actions/impact; --json: { schema: 1 })
           --api-drift  the OpenAPI source against the generated client: QX-API-DRIFT per changed
                        operation, with the components that call it (the only check that fetches)
           --unused     dead code across the app instead: unreachable components, unread stores
@@ -165,7 +169,7 @@ const USAGE = `usage: qat <command>
  * (`check --json=0`: the v0 array, for one minor version).
  */
 const COMMANDS = {
-  check: { values: ['--header'], flags: ['--json', '--no-types', '--unused', '--api-drift', '--policy'], inline: { '--json': ['0', '1'] } },
+  check: { values: ['--header', '--impact', '--head'], flags: ['--json', '--no-types', '--unused', '--api-drift', '--policy', '--markdown'], inline: { '--json': ['0', '1'] } },
   api: { values: ['--out', '--header'], flags: ['--validate'] },
   i18n: { values: [], flags: ['--json', '--defaults'] },
   dts: { values: ['--out'], flags: [] },
@@ -436,6 +440,18 @@ export async function main(args) {
       spawn(process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open', [s.shellURL], { stdio: 'ignore', detached: true }).unref()
     }
     return new Promise(() => {})
+  }
+  if (cmd === 'check' && opt('--impact')) {
+    // what a change reaches, for review (9c B4): Markdown, or { schema: 1 } with --json
+    const { impact, markdown } = await import('./impact.js')
+    try {
+      const r = await impact(dir, /** @type {string} */ (opt('--impact')), { head: opt('--head') ?? null, log: (s) => console.error(s) })
+      console.log(a.flag('--json') ? JSON.stringify(r, null, 2) : markdown(r))
+      return 0
+    } catch (e) {
+      console.error(String(/** @type {Error} */ (e).message))
+      return 1
+    }
   }
   if (cmd === 'check') return checkCommand(dir, rest, opt('--json'), all('--header'))
   if (cmd === 'dts') {

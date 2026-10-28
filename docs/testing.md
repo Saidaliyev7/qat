@@ -120,6 +120,26 @@ This is how qat/ui covers its visual states: 955 states over 67 components, with
 write. In the editor, a component that has golden states shows `golden states (n)` above it, and the
 lens opens their snapshots.
 
+## Impact in pull requests
+
+`qat check --impact <ref>` builds the app at `<ref>` and as it is now. It prints what the change
+reaches. That is reach, not breakage, which `qat check` reports.
+
+- **For each changed file:** the components that render it, the parents that listen to its events,
+  the readers of its signals and store fields, and the modules and federation exposes that import
+  it. All of this comes from the program graph.
+- **The routes whose chunk set or size changed**, with the size before and after.
+- **For a static site, the pages whose links changed.** A change outside the app (its toolchain, a
+  package) shows here too, in what each page is built to.
+
+```sh
+qat check --impact main            # Markdown
+qat check --impact main --json     # { schema: 1, files, routes, pages }
+```
+
+`.github/actions/impact` posts it as one comment on a pull request, edited on each push. Check out
+with `fetch-depth: 0`, so that the base is in the history.
+
 ## Messages
 
 When the app has `locales/`, `qat test` serves its catalogs to `qat/i18n`, so `t()` reads the

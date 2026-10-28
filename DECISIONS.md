@@ -4476,3 +4476,38 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     holds the source's file URI, encoded twice. `pathOf()` now decodes it. Before this, Explain from
     the CodeLens got a broken path, `/file%3A%2F…` (B6's lens).
   - **Docs:** docs/testing.md, golden section.
+
+- **D259 (2026-10-28) — 9c B4: `qat check --impact <base-ref>`.**
+  - **Both sides built, compared:**
+    - the base in a git worktree, and the head in the working tree or `--head <ref>` (another
+      worktree);
+    - each built by `qat compress`, `--static` when the app's adapter is static;
+    - a worktree gets the checkout's `node_modules` and the packages' `dist` linked (neither is in
+      git).
+    A toolchain that lives in the repository (this monorepo) runs at each ref from its own sources.
+    A change to it is part of the change, and the gate is one. An app outside it uses its installed
+    toolchain.
+  - **What it reports:**
+    - per changed file of the app, from the head's graph (@qat/graph): the components it declares,
+      the components and routes that render them, the components that hear its emits, the readers
+      of its signals, store fields and loads, its importers, and the federation exposes that import
+      it;
+    - per route, from the two report.json, the chunk set by name (hashes stripped) and the gzip
+      size, when either changed;
+    - per page of a static build, the stylesheets, module preloads and scripts it links;
+    - the changed files outside the app (toolchain, packages).
+    Markdown for a PR comment, or `--json` (`{ schema: 1, base, head, app, changed, outside, files,
+    routes, pages }`).
+  - **GitHub Action:** `.github/actions/impact`, a composite. It runs `qat check --impact origin/<base>`
+    and keeps one comment, found by its first line and edited on each push.
+  - **Gate, met:** on this repository's history, the shared-chunk CSS fix (b8fb243, a toolchain
+    change, D247) names **33 docs pages** whose links it changed — every qat/ui page whose component
+    sits in a shared chunk, among them the four Lighthouse measured shifting (/ui/checkbox
+    `checkbox.css`, /ui/disclosure, /ui/select, /ui/input). A page without qat/ui components is not
+    named, and no page lost a link. Both builds take about 4 s. The test skips when the commit is
+    not in the history (a shallow clone).
+  - **Test on an app of its own** (its own git repository):
+    - a changed component: it is rendered by both pages;
+    - a module signal: its reader is the component it is passed to, where the graph says it is read;
+    - a route whose chunks changed.
+  - **Docs:** docs/testing.md, impact section.
