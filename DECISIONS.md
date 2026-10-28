@@ -4288,3 +4288,15 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     comes on top of these seconds.
   - **Not yet:** Lighthouse ≥ 95 on each template's first page. It is a gated number, so it waits
     for the owner's go on a quiet machine.
+
+- **D253 (2026-10-28) — the core did not shrink: two measurements, both kept.** The 9b report quoted
+  `core 3.93 kB of 4.06 kB` from `qat compress`'s summary line. That line is not the frozen-core
+  measure:
+  - **The frozen core** (size-limit, `pnpm size`, `scripts/size/frozen.json`): `qat` core 4,135 B of
+    4,150 B, as in Phase 8, unchanged to the byte. This is the gated number, so the limit stays.
+  - **`qat compress`'s line:** first, the core trimmed to the units this one app uses (the template
+    apps: 3.90–3.94 kB). Second, the full core as compress builds it (Rolldown's minifier, Node's
+    gzip: 4.06 kB). That is a different bundler and minifier from size-limit's, so it is ~75 B
+    lower for the same code.
+  Reports quote the size-limit number for the core. Where they quote compress's per-app trimmed core,
+  they name it as that.
