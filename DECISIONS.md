@@ -4348,3 +4348,54 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     (6,489 before). Freed bytes are not a budget (owner).
   - **Docs site JS:** 49.5 kB of 50 (the chrome's messages). `@qat/form` is counted with the gallery:
     only the Form example imports it.
+
+- **D255 (2026-10-28) — 9c B1 closed: the remaining debts.**
+  - **Azerbaijani phrases.** Every computed English phrase a diagnostic passes as an argument now
+    goes through `phrase(template, args)`: 50 in the compiler (the modifiers' reasons, the
+    forwarding and signal rules, the macro argument expectations, the SEO and server-global
+    remedies, the policy hint) and the 5 modifier parameter descriptions. A diagnostic keeps them
+    (`phrases`), and `render(d, 'az')` says each from `AZ_PHRASES`. A test finds every phrase()
+    in the source and holds the catalog to it: every phrase, only those, the same holes. English
+    output is unchanged.
+  - **`on:outside` and events as signals set their listeners in the mount phase**, on every route.
+    The client runs mount synchronously after insertion and before paint, so no user event is
+    missed. A server render never runs mount, so it never reaches for `window` or `document`.
+    Event signals compile to an inline helper over `listen()` and `onMount()`
+    (`_on$(() => window, …)`; the target is read when the listener is set), so qat/events is
+    unchanged to the byte. Tested: a server render in a node environment, with no `window` and no
+    `document`; in the browser, the signal follows its event and on:outside closes.
+    Not covered: `.tsx` code that calls `listen()` itself, which is explicit there.
+  - **D210 in plain modules.** `instrument()` (dev, `--report`, repro) now also carries an event
+    across each `await` in the app's own plain modules (`__qat_hot.w(__qat_hot.k(), await x)`), and
+    into each iteration of a `for await` (an inline `__qat_pair` on the first line, so lines do not
+    move). Package code is never instrumented: a package resolves no @qat/devtools, and the first
+    attempt broke the `--report` build that way. Tests: two overlapping clicks through a store's
+    async function, each write under its own click (it fails without the instrumentation); a
+    `for await` loop's writes under the click that started it; compress output has no `hot.w(`,
+    `hot.k(` or `__qat_pair`.
+  - **graph.json:**
+    - **an inject reads the value provided.** A `provide(T, value)` records its value: a store or
+      signal by name, or the store a factory call makes, as in `provide(View, viewStore())`. At
+      link time, each inject of T gets `reads` to it. On the shop:
+      `List.inject:View → src/stores/view.js#viewStore`.
+    - **type-derived value domains**, from the types written in the file (no type checker in
+      compress):
+      - props from their declared types, following this file's interfaces and aliases; an
+        optional prop adds `null`;
+      - a state started from a prop, a comparison or a negation (`!!props.open` → boolean);
+      - a conditional of literals: widened to its kinds for a state, as TypeScript types a `let`
+        (`state(0)` → number), kept as literals for a derived;
+      - `a ?? b`: a's members with b in place of null.
+      Imported and named-elsewhere types stay opaque.
+  - **qat/ui pages' first load: the gate is the measured 63 kB** (was a provisional 80). Measured:
+    /ui/date 62.5 kB (its calendar brings the select and the listbox); every other qat/ui page is at
+    53.7 kB or less. **Target 50 kB not met.** What was tried:
+    - The source block and the manifest tables are not in the first-load code: they are static
+      HTML. Their copy sits in the resume state (12.6 kB raw on /ui/date), which counts as document
+      bytes, so lazy-loading them does not move the gated number.
+    - `island` mode for the qat/ui routes added 4 kB, and the state stayed the same: route data is
+      serialized whole.
+    A real cut needs per-component lazy resume, or route data split by use. Proposed for Phase 10.
+  - **qat/ui's check test runs on a copy of the gallery** (test/.out). It used to rewrite the
+    gallery's `src/ui` while the prettier suite read it, and the full run raced (two prettier
+    failures, green alone).

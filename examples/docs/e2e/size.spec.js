@@ -89,9 +89,9 @@ test('each route’s first load (HTML, CSS, JS on the wire, gzip), without the p
   const line = rows.map(([r, b, n, t, f]) => `${r} ${kB(b)}+${kB(t)}+${kB(f)}/${n}`).join(', ')
   console.log('first load per route (code + own content + fonts, gzip/requests): ' + line)
   info.annotations.push({ type: 'size', description: line })
-  // (a qat/ui page carries the component it shows — the date pickers with their Azerbaijani names, the
-  // week view: its own gate, set as measured, D245)
-  for (const [route, b] of rows) expect(b, route).toBeLessThan(route.startsWith('/ui/') ? 80_000 : 60_000)
+  // (a qat/ui page carries the component it shows: its own gate, re-measured in 9c, D255 — 62.5 kB for
+  // /ui/date, whose calendar brings the select and the listbox; every other qat/ui page ≤ 53.7 kB)
+  for (const [route, b] of rows) expect(b, route).toBeLessThan(route.startsWith('/ui/') ? 63_000 : 60_000)
   // (a gate of its own, set as measured — 68.9–93.0 kB when set, D236: Inter's Latin subset, Commit Mono
   // 400 and 500, and the Azerbaijani and sign subsets where a page has those letters; cached across pages)
   for (const [route, , , , f] of rows) expect(f, `${route} fonts`).toBeLessThan(95_000)

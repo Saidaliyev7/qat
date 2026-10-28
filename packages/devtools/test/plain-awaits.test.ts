@@ -7,10 +7,11 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { on } from 'qat'
 import { describe, expect, it } from 'vitest'
-import { instrument } from '../../toolchain/src/transform.js'
 import { type Entry, actions } from '../src/index'
 import { hot } from '../src/hot'
 
+// (the toolchain's transform, a JavaScript module of another package: typed here by what is used)
+const { instrument } = (await import('../../toolchain/src/transform.js' as string)) as { instrument: (code: string, record?: string) => string }
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms))
 function gate<T = void>() {
   let open!: (v: T) => void
