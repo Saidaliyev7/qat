@@ -327,9 +327,21 @@ describe('events as signals', () => {
     vi.advanceTimersByTime(100)
     expect(t.text()).toBe('3')
   })
-  it('compiles to listen(target, event, map, into, wrap)', () => {
+  it('compiles to listen(target, event, map, into, wrap), set in the mount phase (9c B1: a server render never reaches for window)', () => {
     const code = qx(`export default function A() { let s = on:scroll|throttle:100(window, () => scrollY > 100); return <p>{s}</p> }`).code
-    expect(code).toContain(`listen(window, "scroll", () => scrollY > 100, undefined, (h) => debounce(h, 100, /* throttle */ 1))`)
+    expect(code).toContain(`_on$(() => window, "scroll", () => scrollY > 100, undefined, (h) => debounce(h, 100, /* throttle */ 1))`)
+    expect(code).toContain('const _on$ = (t, n, m, s, w) => ((s ||= signal()), onMount(() => void listen(t(), n, m, s, w)), s)')
+  })
+  it('in the browser, after mount: the window signal follows its event and on:outside closes (both set in the mount phase, 9c B1)', async () => {
+    const t = await app(`export default function A() { let open = state(true); let w = on:resize(window, () => innerWidth); return <div><section on:outside={() => (open = false)}><p>{w ?? 'none'}</p>{if (open)}<b>open</b>{/if}</section><i>out</i></div> }`)
+    expect(t.q('p').textContent).toBe('none')
+    window.dispatchEvent(new Event('resize'))
+    expect(t.q('p').textContent).toBe(String(window.innerWidth))
+    expect(t.q('b')).not.toBeNull()
+    t.q('p').dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(t.q('b')).not.toBeNull()
+    t.q('i').dispatchEvent(new Event('pointerdown', { bubbles: true }))
+    expect(t.q('b')).toBeNull()
   })
   it('read-only: assigning to it is an error', () => {
     expect(codes(`export default function A() { let s = on:scroll(window, () => 1); s = 2; return <p /> }`)).toContain('QX-DERIVED-ASSIGN')
@@ -465,10 +477,10 @@ describe('.tsx: the same layer, spelled for TSX', () => {
   })
   it('the same program imports the same way: qat entries a .tsx imports join the auto-imports, before the templates (§3)', () => {
     const q = qx(`export default function A() { const y = on:scroll(window, () => scrollY); return <p>{y}</p> }`).code
-    const t = tsx(`import { listen } from 'qat/events'\nexport default function A() { const y = listen(window, 'scroll', () => scrollY); return <p>{y()}</p> }`).code
+    const t = tsx(`import { onMount, signal } from 'qat'\nimport { listen } from 'qat/events'\nexport default function A() { const y = signal(); onMount(() => void listen(window, 'scroll', () => scrollY, y)); return <p>{y()}</p> }`).code
     const head = (code: string) => code.split('\n').filter((l) => /^(import|const _tpl)/.test(l))
     expect(head(t)).toEqual(head(q))
-    expect(head(q)).toEqual([`import { insert, template } from 'qat'`, `import { listen } from 'qat/events'`, expect.stringMatching(/^const _tpl\$1 = /)])
+    expect(head(q)).toEqual([`import { insert, onMount, signal, template } from 'qat'`, `import { listen } from 'qat/events'`, expect.stringMatching(/^const _tpl\$1 = /)])
   })
 })
 

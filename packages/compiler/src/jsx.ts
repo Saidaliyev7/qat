@@ -791,7 +791,9 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
           }
           return [gen(`${ev(event)}(${el}, `, a.start), ...named$, gen(')', a.end)]
         case 'outside':
-          return [gen(`${ev(event)}(${el}, `, a.start), ...named$, gen(')', a.end)]
+          // (a listener on the document: set up in the mount phase, so a server render, which runs no
+          // mount, never reaches for the document — 9c B1)
+          return [gen(`${ctx.core('onMount')}(() => ${ev(event)}(${el}, `, a.start), ...named$, gen('))', a.end)]
         case 'long':
           return [gen(`${ev('long')}(${el}, `, a.start), ...named$, gen(`, ${mods.long ?? 500})`, a.end)]
         case 'doubletap': {

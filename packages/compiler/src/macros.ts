@@ -906,8 +906,9 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
 
   /**
    * Events as signals (9b B3): `on:scroll|throttle:100(window, () => scrollY > 100)` is
-   * `listen(window, 'scroll', () => scrollY > 100, undefined, (h) => debounce(h, 100, 1))` — a signal
-   * the listener writes, the listener going with the owner. A third argument is another such signal
+   * `_on$(() => window, 'scroll', () => scrollY > 100, undefined, (h) => debounce(h, 100, 1))` — a
+   * signal the listener writes, the listener (`listen`) set in the mount phase and going with the
+   * owner. A third argument is another such signal
    * to write (`on:online(window, () => true, on:offline(window, () => false))`).
    */
   function eventSignals() {
@@ -922,8 +923,12 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       if (mods.plain.length || mods.long !== undefined) return ctx.error('QX-EVENT-SIGNAL', n.callee, { why: phrase('an event as a signal takes |debounce, |throttle or |key: it does not handle the event, it reads it') })
       const ev = (name: string) => ctx.use(ENTRY.events, name)
       const wrap = mods.debounce !== undefined ? `(h) => ${ev('debounce')}(h, ${mods.debounce})` : mods.throttle !== undefined ? `(h) => ${ev('debounce')}(h, ${mods.throttle}, /* throttle */ 1)` : mods.key ? `(h) => (e) => ${keyTest(mods.key)} && h(e)` : null
+      // the signal at once, the listener in the mount phase (9c B1): a server render runs no mount,
+      // so it never reaches for `window` or `document`; the target is read when the listener is set
+      const S = ctx.core('signal')
+      const later = ctx.helper('_on$', `const _on$ = (t, n, m, s, w) => ((s ||= ${S}()), ${ctx.core('onMount')}(() => void ${ev('listen')}(t(), n, m, s, w)), s)`)
       p.replace(n, (pr) => [
-        gen(`${ev('listen')}(`, n.start),
+        gen(`${later}(() => `, n.start),
         ...pr.print(args[0]),
         gen(`, ${JSON.stringify(sig.event)}, `, args[0].end),
         ...pr.print(args[1]),
