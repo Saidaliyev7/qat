@@ -2,7 +2,7 @@
 // request) must not re-flatten the table: a remote already expanded in place beside it would be
 // flattened again under its `/**` prefix (an invalid pattern) and every later request would fail.
 import { describe, expect, it } from 'vitest'
-import { layout, page, resolve, router } from '../src/server'
+import { layout, page, resolve, router, serve } from '../src/server'
 
 const comp = (name: string) => () => ({ default: () => name })
 
@@ -25,5 +25,17 @@ describe('server resolve: a remote that failed is retried, the rest of the table
     expect((await go('/')).status).toBe(200)
     expect((await go('/pay/')).status).toBe(200)
     expect(loads).toBe(2) // (the failed remote is tried again on the next request)
+  })
+})
+
+describe('server: routes.route() is the request being rendered', () => {
+  it('each pass reads its own route, not the first one’s', async () => {
+    const r = router({ '/': page(comp('home')), '/docs/:slug': page(comp('doc')) })
+    const seen: string[] = []
+    for (const p of ['/', '/docs/router', '/docs/state']) {
+      const res = await resolve(r, new URL(p, 'http://x'))
+      serve(res, () => seen.push(r.route().url.pathname + ' ' + (r.route().params.slug ?? '')))
+    }
+    expect(seen).toEqual(['/ ', '/docs/router router', '/docs/state state'])
   })
 })

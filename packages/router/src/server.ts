@@ -139,7 +139,9 @@ export function router(table: Table, options: { catch?: Loader } = {}): Router {
   const view: any = () => dynamic(slot(0) as any)
   view.navigate = navigate
   view.pending = pending
-  view.route = computed(route)
+  // (the request being rendered, read each time: a computed would keep the first request's route — the
+  // current one is a variable, not a signal, so nothing would tell it that the next pass began)
+  view.route = route
   view.onNavigate = () => () => {}
   view.prefetch = () => {}
   view._t = table
