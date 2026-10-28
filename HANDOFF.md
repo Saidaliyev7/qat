@@ -47,8 +47,11 @@ agent, or a person. Read this, then `DECISIONS.md` from the end backwards until 
        clean; Lighthouse 143 of 144 runs ≥ 95 after `@qat/server/styles` (D248: server-rendered
        `style:` values in one per-page stylesheet; test servers on picked ports). **B6 is built**
        (D249: diagnostics in one template, en + az; QX-SNAPSHOT; hover cards, inlay hints, CodeLens;
-       the VS Code extension's colours, gutter marks, Explain). Next: federation and workerd test
-       servers on picked ports, then B7 (`qat init --template`). 9c starts with
+       the VS Code extension's colours, gutter marks, Explain). **9c started** (qat-phase9c-prompt.md): A1 done (D250: no test
+       server on a fixed port, gate test); B1's first two debts pulled ahead (D251: qat/ui words via
+       say(), intl-en catalog, az words; QX-SEO-CLIENT-ONLY controlled props); A2 built (D252: `qat
+       init --template admin|shop|docs`, check 0, boot < 3 s) — its Lighthouse waits for the owner's
+       go. Next: A3 (9b report, tag phase-9b), then B1's remaining debts. 9c starts with
        `@qat/ui/intl-en`, then the 80 kB qat/ui-page re-measure and QX-SEO-CLIENT-ONLY.
        A4 is done; A2 and A3 are prepared and wait for CI minutes (D235).
 - **CI** (github.com/Saidaliyev7/qat): green on Linux and macOS, including the TS 7 jobs, which
