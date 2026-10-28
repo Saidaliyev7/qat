@@ -7,6 +7,9 @@ let n = 0
 /** an id unique in the page, for aria-* references: `uid('menu')` → `menu-3` */
 export const uid = (prefix: string) => `${prefix}-${++n}`
 
+/** the page's language: `l`, else <html lang>, else the browser's; 'en' on a server (it has neither) */
+export const pageLang = (l?: string) => l || (globalThis.document ? document.documentElement.lang || navigator.language : 'en')
+
 /**
  * Show `el` in the top layer (the Popover API: never clipped by an `overflow` ancestor) next to
  * `anchor` — `gap` px below it (above when there is no room below), centred above it (`side:

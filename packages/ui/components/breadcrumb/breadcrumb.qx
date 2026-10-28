@@ -3,12 +3,13 @@
 // aria-current="page". Past `max` levels (4) the middle ones collapse into a "…" menu (<Menu>).
 //
 //   <Breadcrumb items={[{ label: 'Orders', href: '/orders' }, { label: 'October', href: '/orders/2026-10' }, { label: 'Order 10482' }]} />
+import type { QatHref } from 'qat'
 import { Menu } from '../menu/menu.qx'
 import './breadcrumb.css'
 
 export interface Crumb {
   label: string
-  href?: string
+  href?: QatHref
 }
 
 const chevron = () => <svg class="ui-crumb-sep" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l6 6-6 6"></path></svg>

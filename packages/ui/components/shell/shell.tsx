@@ -1,19 +1,19 @@
 // <TopBar>, <Sidebar> (qat/ui, 9b B2 wave 3), the .tsx twin of shell.qx: the same components, the same output.
-import { For, If, emits, state, watch, type Events, type QatNode } from 'qat'
+import { For, If, emits, state, watch, type Events, type QatHref, type QatNode } from 'qat'
 import Tooltip from '../tooltip/tooltip.tsx'
 import '../_core/core.css'
 import './shell.css'
 
 export interface NavItem {
   label: string
-  href: string
+  href: QatHref
   current?: boolean
   icon?: QatNode
   count?: number | string
   items?: NavItem[]
 }
 
-export function TopBar(props: { brand: QatNode; brandHref?: string; nav?: NavItem[]; label?: string; children?: QatNode }) {
+export function TopBar(props: { brand: QatNode; brandHref?: QatHref; nav?: NavItem[]; label?: string; children?: QatNode }) {
   return (
     <header class="ui-topbar">
       <a class="ui-topbar-brand" href={props.brandHref ?? '/'}>{props.brand}</a>

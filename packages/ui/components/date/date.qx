@@ -11,7 +11,7 @@
 //   <TimePicker label="Window starts" step={15} bind:value={time} />
 //   Delivered <RelativeTime date="2026-10-23T11:12" />
 import type { QatNode } from 'qat'
-import { float, trapTab, uid } from '../_core/core.ts'
+import { float, pageLang, trapTab, uid } from '../_core/core.ts'
 import { Field } from '../input/input.qx'
 import { Select } from '../select/select.qx'
 import '../_core/core.css'
@@ -37,8 +37,7 @@ export const add = (s: string, n: number, m = 0) => {
   return iso(d)
 }
 const today = () => iso(new Date())
-/** the page's language: <html lang>, else the browser's */
-const lang = (l?: string) => l || document.documentElement.lang || navigator.language
+const lang = pageLang
 /** 0 for Sunday … 6 for Saturday: the locale's first day of the week */
 export const firstDay = (locale: string) => {
   const l: any = new Intl.Locale(locale)

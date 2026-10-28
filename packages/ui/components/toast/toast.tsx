@@ -15,6 +15,7 @@ interface Item extends ToastOptions {
   id: number
 }
 
+// qat-ignore QX-SERVER-GLOBAL — toasts come from events, and events happen in the browser: on a server the list stays empty
 const items = shallow<Item[]>([])
 let next = 0
 

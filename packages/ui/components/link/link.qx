@@ -3,11 +3,11 @@
 // screen readers. Every on: handler it receives goes onto the <a>.
 //
 //   <Link href="/docs">Read the docs</Link>   <Link href="https://github.com/…" external>GitHub</Link>
-import type { QatNode } from 'qat'
+import type { QatHref, QatNode } from 'qat'
 import '../_core/core.css'
 import './link.css'
 
-export default function Link(props: { href: string; external?: boolean; children?: QatNode }) {
+export default function Link(props: { href: QatHref; external?: boolean; children?: QatNode }) {
   return (
     <a class="ui-link" href={props.href} target={props.external ? '_blank' : undefined} rel={props.external ? 'noopener noreferrer' : undefined} on:*={props}>
       {props.children}

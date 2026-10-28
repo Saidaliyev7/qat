@@ -110,9 +110,12 @@ export default function CommandPalette(props: { commands?: Command[]; filter?: (
     open = v
     emit('update:open', v)
   }
-  // (Ctrl+K or ⌘K, anywhere in the page: the time of the last press, false for any other key)
-  const pressed = on:keydown(window, (e: KeyboardEvent) => props.hotkey !== false && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && (e.preventDefault(), e.timeStamp))
-  watch(pressed, (t) => t && set(!open))
+  // (Ctrl+K or ⌘K, anywhere in the page; in mount: a server-rendered page has no window at setup)
+  mount(() => {
+    const key = (e: KeyboardEvent) => props.hotkey !== false && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && (e.preventDefault(), set(!open))
+    addEventListener('keydown', key)
+    return () => removeEventListener('keydown', key)
+  })
   return (
     {if (open)}
       <Panel commands={props.commands ?? []} filter={props.filter} label={props.label ?? 'Command palette'} placeholder={props.placeholder ?? 'Search commands'} empty={props.empty} close={() => set(false)} />

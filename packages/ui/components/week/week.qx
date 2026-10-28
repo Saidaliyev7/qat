@@ -5,6 +5,7 @@
 // minutes) — or, by keyboard, the day's "New event" button. Times are ISO ('2026-10-23T14:30').
 //
 //   <WeekView label="Deliveries" start="2026-10-19" events={events} on:open={show} on:create={({ start, end }) => add(start, end)} />
+import { pageLang } from '../_core/core.ts'
 import { add, format, iso } from '../date/date.qx'
 import '../_core/core.css'
 import './week.css'
@@ -29,7 +30,7 @@ const HOUR = 48
 
 export default function WeekView(props: { label: string; start: string; days?: number; hours?: [number, number]; events: WeekEvent[]; now?: string; locale?: string; height?: number }) {
   let emit = emits<{ open: string; create: { start: string; end: string } }>()
-  const locale = `${props.locale || document.documentElement.lang || navigator.language}` // (a template literal: a string, not a signal)
+  const locale = `${pageLang(props.locale)}` // (a template literal: a string, not a signal)
   let dates = derived(Array.from({ length: props.days ?? 7 }, (_, i) => add(props.start, i)))
   let from = derived((props.hours ?? [8, 20])[0] * 60)
   let to = derived((props.hours ?? [8, 20])[1] * 60)

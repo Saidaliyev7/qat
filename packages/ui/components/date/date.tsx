@@ -1,7 +1,7 @@
 // <Calendar>, <DatePicker>, <DateRangePicker>, <TimePicker>, <RelativeTime> (qat/ui, 9b B2 wave 2), the .tsx twin of
 // date.qx: the same components, the same output.
 import { For, If, derived, emits, mount, state, watch, withModifiers, type Events, type QatNode } from 'qat'
-import { float, trapTab, uid } from '../_core/core.ts'
+import { float, pageLang, trapTab, uid } from '../_core/core.ts'
 import { Field } from '../input/input.tsx'
 import { Select } from '../select/select.tsx'
 import '../_core/core.css'
@@ -27,8 +27,7 @@ export const add = (s: string, n: number, m = 0) => {
   return iso(d)
 }
 const today = () => iso(new Date())
-/** the page's language: <html lang>, else the browser's */
-const lang = (l?: string) => l || document.documentElement.lang || navigator.language
+const lang = pageLang
 /** 0 for Sunday … 6 for Saturday: the locale's first day of the week */
 export const firstDay = (locale: string) => {
   const l: any = new Intl.Locale(locale)

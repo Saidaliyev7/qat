@@ -1,5 +1,6 @@
 // <WeekView> (qat/ui, 9b B2 wave 3), the .tsx twin of week.qx: the same component, the same output.
 import { For, If, derived, emits, shallow, withModifiers, type Events } from 'qat'
+import { pageLang } from '../_core/core.ts'
 import { add, format, iso } from '../date/date.tsx'
 import '../_core/core.css'
 import './week.css'
@@ -24,7 +25,7 @@ const HOUR = 48
 
 export default function WeekView(props: { label: string; start: string; days?: number; hours?: [number, number]; events: WeekEvent[]; now?: string; locale?: string; height?: number } & Events<{ open: string; create: { start: string; end: string } }>) {
   const emit = emits<{ open: string; create: { start: string; end: string } }>()
-  const locale = `${props.locale || document.documentElement.lang || navigator.language}` // (a template literal: a string, not a signal)
+  const locale = `${pageLang(props.locale)}` // (a template literal: a string, not a signal)
   const dates = derived(() => Array.from({ length: props.days ?? 7 }, (_, i) => add(props.start, i)))
   const from = derived(() => (props.hours ?? [8, 20])[0] * 60)
   const to = derived(() => (props.hours ?? [8, 20])[1] * 60)

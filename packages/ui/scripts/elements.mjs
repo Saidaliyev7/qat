@@ -13,7 +13,8 @@ import { fileURLToPath } from 'node:url'
 const ui = join(import.meta.dirname, '..')
 const root = join(ui, '../..')
 const out = join(ui, 'custom-elements.json')
-const ATTRIBUTE = /^(string|number|boolean|'[^']*'( \| '[^']*')*)( \| (undefined|null))*$/
+// (QatHref: qat's type for a link — a string, checked against the app's routes when it has typed routes)
+const ATTRIBUTE = /^(string|number|boolean|QatHref|'[^']*'( \| '[^']*')*)( \| (undefined|null))*$/
 
 const kebab = (s) => s.replace(/[A-Z]/g, (c, i) => (i ? '-' : '') + c.toLowerCase())
 

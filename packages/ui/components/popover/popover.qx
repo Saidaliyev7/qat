@@ -30,6 +30,12 @@ export default function Popover(props: { label: string; trigger?: QatNode; title
     panel.hidden = !open
     if (open) float(panel, button, { gap: 8 }), (panel.querySelector('a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])') ?? panel).focus()
   })
+  // (a press outside closes it: listened for in mount — the panel is rendered closed, on a server too)
+  mount(() => {
+    const away = (e: PointerEvent) => open && !panel.contains(e.target as Node) && !button.contains(e.target as Node) && set(false)
+    document.addEventListener('pointerdown', away, true)
+    return () => document.removeEventListener('pointerdown', away, true)
+  })
   return (
     <span class="ui-popover-wrap">
       <button
@@ -52,7 +58,6 @@ export default function Popover(props: { label: string; trigger?: QatNode; title
         tabindex="-1"
         class="ui-popover"
         hidden
-        on:outside={(e) => open && !button.contains(e.target as Node) && set(false)}
         on:escape|stop={() => set(false, true)}
         on:focusout={(e) => e.relatedTarget && !panel.contains(e.relatedTarget as Node) && e.relatedTarget !== button && set(false)}
       >

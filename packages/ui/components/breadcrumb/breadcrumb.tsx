@@ -1,11 +1,11 @@
 // <Breadcrumb> (qat/ui, 9b B2 wave 3), the .tsx twin of breadcrumb.qx: the same component, the same output.
-import { For, If, derived } from 'qat'
+import { For, If, derived, type QatHref } from 'qat'
 import { Menu } from '../menu/menu.tsx'
 import './breadcrumb.css'
 
 export interface Crumb {
   label: string
-  href?: string
+  href?: QatHref
 }
 
 const chevron = () => <svg class="ui-crumb-sep" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l6 6-6 6"></path></svg>

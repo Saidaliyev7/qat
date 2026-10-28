@@ -629,7 +629,7 @@
               "name": "href",
               "fieldName": "href",
               "type": {
-                "text": "string"
+                "text": "QatHref"
               }
             },
             {
@@ -673,7 +673,7 @@
               "kind": "field",
               "name": "href",
               "type": {
-                "text": "string"
+                "text": "QatHref"
               }
             },
             {
@@ -4458,7 +4458,7 @@
               "name": "href",
               "fieldName": "href",
               "type": {
-                "text": "string"
+                "text": "QatHref"
               }
             },
             {
@@ -4474,7 +4474,7 @@
               "kind": "field",
               "name": "href",
               "type": {
-                "text": "string"
+                "text": "QatHref"
               }
             },
             {
@@ -6010,7 +6010,7 @@
               "name": "brand-href",
               "fieldName": "brandHref",
               "type": {
-                "text": "string"
+                "text": "QatHref"
               }
             },
             {
@@ -6033,7 +6033,7 @@
               "kind": "field",
               "name": "brandHref",
               "type": {
-                "text": "string"
+                "text": "QatHref"
               }
             },
             {

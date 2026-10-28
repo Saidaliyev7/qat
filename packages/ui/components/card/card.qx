@@ -4,10 +4,10 @@
 // button in the footer stays its own). `selected` draws the accent border of a chosen card.
 //
 //   <Card title="Saffron tea, 50 g" description="Harvested in Bilgəh." media={<img alt="" src={tea} />} footer={(<span>7.90 ₼</span> <Button>Add to order</Button>)} />
-import type { QatNode } from 'qat'
+import type { QatHref, QatNode } from 'qat'
 import './card.css'
 
-export default function Card(props: { title?: QatNode; description?: QatNode; media?: QatNode; footer?: QatNode; href?: string; selected?: boolean; children?: QatNode }) {
+export default function Card(props: { title?: QatNode; description?: QatNode; media?: QatNode; footer?: QatNode; href?: QatHref; selected?: boolean; children?: QatNode }) {
   return (
     <article class="ui-card" class:ui-card-link={!!props.href} class:ui-selected={props.selected}>
       {if (props.media)}<div class="ui-card-media">{props.media}</div>{/if}

@@ -1,6 +1,5 @@
 // <CommandPalette> (qat/ui, 9b B2 wave 2), the .tsx twin of command.qx: the same component, the same output.
 import { If, derived, emits, mount, state, unmount, watch, withModifiers, type Events } from 'qat'
-import { listen } from 'qat/events'
 import { keepFocus, step, uid } from '../_core/core.ts'
 import Listbox from '../listbox/listbox.tsx'
 import '../_core/core.css'
@@ -104,9 +103,12 @@ export default function CommandPalette(props: { commands?: Command[]; filter?: (
     open.set(v)
     emit('update:open', v)
   }
-  // (Ctrl+K or ⌘K, anywhere in the page: the time of the last press, false for any other key)
-  const pressed = listen(window, 'keydown', (e: KeyboardEvent) => props.hotkey !== false && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && (e.preventDefault(), e.timeStamp))
-  watch(() => pressed(), (t) => t && set(!open()))
+  // (Ctrl+K or ⌘K, anywhere in the page; in mount: a server-rendered page has no window at setup)
+  mount(() => {
+    const key = (e: KeyboardEvent) => props.hotkey !== false && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && (e.preventDefault(), set(!open()))
+    addEventListener('keydown', key)
+    return () => removeEventListener('keydown', key)
+  })
   return (
     <If when={open()}>
       <Panel commands={props.commands ?? []} filter={props.filter} label={props.label ?? 'Command palette'} placeholder={props.placeholder ?? 'Search commands'} empty={props.empty} close={() => set(false)} />

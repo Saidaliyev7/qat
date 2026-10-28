@@ -7,21 +7,21 @@
 //
 //   <TopBar brand="Kassa" nav={[{ label: 'Orders', href: '/orders', current: true }]}><SearchField … /><Avatar name="Leyla Məmmədova" /></TopBar>
 //   <Sidebar label="Main" groups={[{ items: [{ label: 'Orders', href: '/orders', count: 12, current: true }] }]} bind:collapsed={narrow} />
-import type { QatNode } from 'qat'
+import type { QatHref, QatNode } from 'qat'
 import Tooltip from '../tooltip/tooltip.qx'
 import '../_core/core.css'
 import './shell.css'
 
 export interface NavItem {
   label: string
-  href: string
+  href: QatHref
   current?: boolean
   icon?: QatNode
   count?: number | string
   items?: NavItem[]
 }
 
-export function TopBar(props: { brand: QatNode; brandHref?: string; nav?: NavItem[]; label?: string; children?: QatNode }) {
+export function TopBar(props: { brand: QatNode; brandHref?: QatHref; nav?: NavItem[]; label?: string; children?: QatNode }) {
   return (
     <header class="ui-topbar">
       <a class="ui-topbar-brand" href={props.brandHref ?? '/'}>{props.brand}</a>
