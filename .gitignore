@@ -74,3 +74,4 @@ examples/*/.qat-det-*
 packages/language/test/.ts7-plugin/
 packages/language/test/.ts6-plugin/
 examples/admin/src/ui
+examples/admin/test-results
