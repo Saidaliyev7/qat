@@ -5,7 +5,7 @@ agent, or a person. Read this, then `DECISIONS.md` from the end backwards until 
 
 ## What to read, in which order of authority
 
-1. **`DECISIONS.md`** — every decision, with its reason (D1…D244). The owner's decisions here win
+1. **`DECISIONS.md`** — every decision, with its reason (D1…D247). The owner's decisions here win
    over everything below.
 2. **The owner's phase prompts** in the repository root: `qat-main-prompt.md` (the original
    build prompt, also `CLAUDE.md`), `qat-additions-prompt.md`, `qat-fix-prompt.md`,
@@ -41,7 +41,12 @@ agent, or a person. Read this, then `DECISIONS.md` from the end backwards until 
        banner, card/KPI/badge/avatar/progress/skeleton/empty/timeline; 49 components in all.
        **B2 wave 3 is built** (D241: own is the gate, @qat/ui/intl-az, import order, on:drag|threshold;
        D242: the rest of the set; D243: ChipsInput, 66 components). **B4 is done** (D244: every style a
-       page loads is checked; qat/ui passes `qat check` with zero). Next, in this order: B5, B6, B7.
+       page loads is checked; qat/ui passes `qat check` with zero). **B5 is built** (D245–D247): the
+       docs on qat/ui (Docs v2 chrome, the ⌘K palette, the Home v2 landing page at `/`, README at
+       `/docs`, 41 qat/ui pages), `examples/admin` (the orders page, server mode, `qat add`), axe
+       clean; Lighthouse 142 of 144 runs ≥ 95 — `/ui/week` waits for the owner's call on server-
+       rendered `style:` values (D247). Next: that call, then B6, B7. 9c starts with
+       `@qat/ui/intl-en`, then the 80 kB qat/ui-page re-measure and QX-SEO-CLIENT-ONLY.
        A4 is done; A2 and A3 are prepared and wait for CI minutes (D235).
 - **CI** (github.com/Saidaliyev7/qat): green on Linux and macOS, including the TS 7 jobs, which
   run the full suite. Windows: see the open issues.
