@@ -1264,6 +1264,13 @@
             },
             {
               "kind": "field",
+              "name": "filter",
+              "type": {
+                "text": "(query: string) => Command[]"
+              }
+            },
+            {
+              "kind": "field",
               "name": "open",
               "type": {
                 "text": "boolean"

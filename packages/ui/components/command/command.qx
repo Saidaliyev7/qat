@@ -3,7 +3,8 @@
 // "Settings"), the match in 500, each command's shortcut on the right. It is a <Listbox> in place:
 // focus stays in the field (a combobox; the list follows aria-activedescendant). Keys: ↓/↑ move,
 // Enter runs the command and closes, Esc closes; focus goes back where it was. Ctrl+K or ⌘K opens
-// and closes it from anywhere in the page (`hotkey={false}` to leave that to the app). `bind:open`.
+// and closes it from anywhere in the page (`hotkey={false}` to leave that to the app). `filter`
+// replaces the label-and-keywords match with the app's own search (a docs index, ranked). `bind:open`.
 //
 //   <CommandPalette commands={[{ id: 'orders', label: 'Open orders', group: 'Recent', hint: 'G O', run: () => go('/orders') }]} bind:open={palette} />
 import { keepFocus, step, uid } from '../_core/core.ts'
@@ -32,7 +33,7 @@ export const matching = (list: Command[], q: string) => {
 }
 
 /** the open palette: modal on mount, focus given back on unmount */
-function Panel(props: { commands: Command[]; label: string; placeholder: string; empty?: string; close: () => void }) {
+function Panel(props: { commands: Command[]; filter?: (query: string) => Command[]; label: string; placeholder: string; empty?: string; close: () => void }) {
   let dialog
   let panel
   let input
@@ -40,7 +41,7 @@ function Panel(props: { commands: Command[]; label: string; placeholder: string;
   const id = `${uid('palette')}` // (a template literal: a string, not a signal)
   let query = state('')
   let active = state(0)
-  let shown = derived(matching(props.commands, query))
+  let shown = derived(props.filter ? props.filter(query) : matching(props.commands, query))
   const skip = (i: number) => !!shown[i]?.disabled
   const run = (i: number) => {
     const c = shown[i]
@@ -101,7 +102,7 @@ function Panel(props: { commands: Command[]; label: string; placeholder: string;
   )
 }
 
-export default function CommandPalette(props: { commands: Command[]; open?: boolean; label?: string; placeholder?: string; empty?: string; hotkey?: boolean }) {
+export default function CommandPalette(props: { commands?: Command[]; filter?: (query: string) => Command[]; open?: boolean; label?: string; placeholder?: string; empty?: string; hotkey?: boolean }) {
   let emit = emits<{ 'update:open': boolean }>()
   let open = state(!!props.open)
   watch(props.open, (v) => (open = !!v))
@@ -114,7 +115,7 @@ export default function CommandPalette(props: { commands: Command[]; open?: bool
   watch(pressed, (t) => t && set(!open))
   return (
     {if (open)}
-      <Panel commands={props.commands} label={props.label ?? 'Command palette'} placeholder={props.placeholder ?? 'Search commands'} empty={props.empty} close={() => set(false)} />
+      <Panel commands={props.commands ?? []} filter={props.filter} label={props.label ?? 'Command palette'} placeholder={props.placeholder ?? 'Search commands'} empty={props.empty} close={() => set(false)} />
     {/if}
   )
 }

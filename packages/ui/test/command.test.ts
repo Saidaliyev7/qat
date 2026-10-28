@@ -62,5 +62,17 @@ for (const surface of ['qx', 'tsx']) {
       key(document.body, 'k', { ctrlKey: true })
       expect([off.q('dialog'), !!t.q('dialog')]).toEqual([null, true])
     })
+    it('filter: the app’s own search decides what shows (ranked, from an index loaded later)', async () => {
+      const { default: CommandPalette } = await load(`command/command.${surface}`)
+      const ran: string[] = []
+      const index = [{ id: '/load', label: 'Loading data', group: 'Write', run: () => ran.push('/load') }, { id: '/state', label: 'State', group: 'Write', run: () => ran.push('/state') }]
+      const t = await mount(CommandPalette, { open: true, filter: (q: string) => (q ? index.filter((c) => c.label.toLowerCase().includes(q)).reverse() : []), empty: 'Type to search' })
+      const input = t.q('input') as HTMLInputElement
+      expect(t.q('.ui-option-note').textContent).toBe('Type to search')
+      type(input, 'a')
+      expect(t.all('[role=option]').map((o) => o.textContent)).toEqual(['State', 'Loading data'])
+      key(input, 'Enter')
+      expect(ran).toEqual(['/state'])
+    })
   })
 }

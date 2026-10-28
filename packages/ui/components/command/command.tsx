@@ -27,7 +27,7 @@ export const matching = (list: Command[], q: string) => {
 }
 
 /** the open palette: modal on mount, focus given back on unmount */
-function Panel(props: { commands: Command[]; label: string; placeholder: string; empty?: string; close: () => void }) {
+function Panel(props: { commands: Command[]; filter?: (query: string) => Command[]; label: string; placeholder: string; empty?: string; close: () => void }) {
   let dialog!: HTMLDialogElement
   let panel!: HTMLDivElement
   let input!: HTMLInputElement
@@ -35,7 +35,7 @@ function Panel(props: { commands: Command[]; label: string; placeholder: string;
   const id = `${uid('palette')}` // (a template literal: a string, not a signal)
   const query = state('')
   const active = state(0)
-  const shown = derived(() => matching(props.commands, query()))
+  const shown = derived(() => (props.filter ? props.filter(query()) : matching(props.commands, query())))
   const skip = (i: number) => !!shown()[i]?.disabled
   const run = (i: number) => {
     const c = shown()[i]
@@ -96,7 +96,7 @@ function Panel(props: { commands: Command[]; label: string; placeholder: string;
   )
 }
 
-export default function CommandPalette(props: { commands: Command[]; open?: boolean; label?: string; placeholder?: string; empty?: string; hotkey?: boolean } & Events<{ 'update:open': boolean }>) {
+export default function CommandPalette(props: { commands?: Command[]; filter?: (query: string) => Command[]; open?: boolean; label?: string; placeholder?: string; empty?: string; hotkey?: boolean } & Events<{ 'update:open': boolean }>) {
   const emit = emits<{ 'update:open': boolean }>()
   const open = state(!!props.open)
   watch(() => props.open, (v) => open.set(!!v))
@@ -109,7 +109,7 @@ export default function CommandPalette(props: { commands: Command[]; open?: bool
   watch(() => pressed(), (t) => t && set(!open()))
   return (
     <If when={open()}>
-      <Panel commands={props.commands} label={props.label ?? 'Command palette'} placeholder={props.placeholder ?? 'Search commands'} empty={props.empty} close={() => set(false)} />
+      <Panel commands={props.commands ?? []} filter={props.filter} label={props.label ?? 'Command palette'} placeholder={props.placeholder ?? 'Search commands'} empty={props.empty} close={() => set(false)} />
     </If>
   )
 }
