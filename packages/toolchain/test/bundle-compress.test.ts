@@ -196,6 +196,32 @@ describe('incremental compress', () => {
   }, 60_000)
 })
 
+describe('incremental compress: new chunks, the route table unchanged', () => {
+  // (D248: the graph job read an unchanged route table it had not been sent when the chunks changed —
+  // a module split out and shared by two pages — and the build failed with "Symbol(missing)")
+  it('a module two pages start sharing: the incremental build succeeds, byte-identical to a clean one', async () => {
+    await new Promise((r) => setTimeout(r, Math.max(0, edited + 2100 - Date.now())))
+    await compress({ root: app, log: null })
+    const lib = join(app, 'src/lib/stamp.js')
+    mkdirSync(join(app, 'src/lib'), { recursive: true })
+    writeFileSync(lib, "export const stamp = (s) => '#' + s\n")
+    const uses = ['src/pages/done.qx', 'src/pages/contact.qx']
+    const line = "import { Head } from '@qat/head'\n"
+    const shared = line + "import { stamp } from '../lib/stamp.js'\nglobalThis.__stamp = stamp\n"
+    for (const f of uses) edit(join(app, f), line, shared)
+    try {
+      await compress({ root: app, log: null })
+      await compress({ root: app, out: 'dist-clean', cache: false, log: null })
+      expect(treeDiff(join(app, 'dist'), join(app, 'dist-clean'))).toEqual([])
+    } finally {
+      for (const f of uses) edit(join(app, f), shared, line)
+      rmSync(lib)
+      rmSync(join(app, 'dist-clean'), { recursive: true, force: true })
+    }
+    await compress({ root: app, log: null })
+  }, 90_000)
+})
+
 /** the files that differ between two folders (present in one only, or with other bytes) */
 function treeDiff(a: string, b: string) {
   const list = (d: string, at = ''): string[] => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? list(join(d, e.name), at + e.name + '/') : [at + e.name]))

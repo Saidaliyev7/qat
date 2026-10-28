@@ -514,12 +514,15 @@ export async function runGraphJob(job, ask0 = /** @type {((rels: string[]) => Pr
   stage = 'chunks'
   if (job.exposes) b.setExposes(job.exposes)
   const tables = job.tables.map((t) => ({ file: t.file, key: t.key, program: () => frags.get(/** @type {string} */ (graphPath(job.root, t.file)))?.() ?? null }))
-  const rc = job.chunks ? routeChunks(job.chunks, tables, job.root) : null
+  // (the route tables' graphs are asked for like any other: a table unchanged since the last build
+  // is not sent, and new chunks read it — D248)
+  const chunks = job.chunks
+  const rc = chunks ? await attempt(() => routeChunks(chunks, tables, job.root)) : null
   // (compress made the key for the fingerprint)
   const chunksKey = rc ? (job.chunksKey ?? rc.key) : null
   // the chunks: the last build's when they are the same (each route's slice is then the same too)
   const same = !!last && !!rc && last.chunksKey === chunksKey
-  /** @type {import('../program-graph.js').Chunks} */ const cv = same ? decodeChunks(table.chunks) : rc ? rc.value() : { chunks: [], routes: [] }
+  /** @type {import('../program-graph.js').Chunks} */ const cv = same ? decodeChunks(table.chunks) : rc ? await attempt(() => rc.value()) : { chunks: [], routes: [] }
   b.setChunks(cv)
 
   /** @type {[string, string][]} every graph file with its digest */ const files = []
