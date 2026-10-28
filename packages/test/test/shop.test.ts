@@ -1,0 +1,67 @@
+// @vitest-environment happy-dom
+// Reactive-graph tests on examples/shop (9c B2): what a shop action updates — a like, a search, a
+// product added, a line removed, a checkout submitted — exactly, and the effects it runs.
+// QAT_PROBE=1 prints each case's updated nodes.
+import { join } from 'node:path'
+import { component, provide } from 'qat'
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { messages, render } from '../src/index.js'
+import { loadAll } from './harness'
+
+const root = join(process.cwd(), 'examples/shop')
+// (the shop's messages, compiled as qat dev serves them: qat test does this from locales/)
+beforeAll(async () => {
+  const { readLocales } = await import('../../toolchain/src/bundle/locale.js' as string)
+  const { compileDictionary } = await import('../../toolchain/src/icu.js' as string)
+  messages(Object.fromEntries(Object.entries(readLocales(root) as Record<string, any>).map(([l, d]) => [l, compileDictionary(d).messages])))
+})
+const src = (f: string) => join(root, 'src', f)
+const probe = (name: string, u: any) => process.env.QAT_PROBE && console.log(`PROBE ${name}: ${u.describe().split('\n').join(' | ')} effects ${u.effects}`)
+beforeEach(() => localStorage.clear())
+afterEach(() => (document.body.innerHTML = ''))
+
+describe('examples/shop', () => {
+  it('a like updates its count, and runs the effect that reads it', async () => {
+    const [m] = await loadAll([src('components/likes.qx')], root)
+    const r = render(m.default)
+    const u = r.click('.likes button')
+    probe('likes', u)
+    expect(u).toUpdate(['.likes .count'])
+    expect(u).toRunEffects(1)
+  })
+  it('a search updates the list, and nothing else', async () => {
+    const [list, view] = await loadAll([src('pages/products/list.qx'), src('stores/view.js')], root)
+    const data = [{ id: '1', name: 'Kettle', price: 40 }, { id: '2', name: 'Teapot', price: 25 }, { id: '3', name: 'Lamp', price: 60 }]
+    const r = render(() => (provide(view.View, view.viewStore()), component(list.default, { data })))
+    const u = r.input('input.search', 'te')
+    probe('search', u)
+    expect(u).toUpdate(['ul.products'])
+    expect(r.all('ul.products > li').map((li) => li.querySelector('a')!.textContent)).toEqual(['Teapot'])
+  })
+  it('the view toggle updates the list’s class and the button, not the rows', async () => {
+    const [list, view] = await loadAll([src('pages/products/list.qx'), src('stores/view.js')], root)
+    const data = [{ id: '1', name: 'Kettle', price: 40 }]
+    const r = render(() => (provide(view.View, view.viewStore()), component(list.default, { data })))
+    const u = r.click('button.toggle')
+    probe('toggle', u)
+    expect(u).toUpdate(['ul.products', 'button.toggle'])
+  })
+  it('the cart: removing a line updates the lines and the total; the count elsewhere follows the store', async () => {
+    const [cart, store] = await loadAll([src('pages/cart.tsx'), src('stores/cart.js')], root)
+    store.cart.add({ id: '1', name: 'Kettle', price: 40 }, 2)
+    store.cart.add({ id: '2', name: 'Teapot', price: 25 })
+    const r = render(cart.default)
+    const u = r.click('.lines li:last-child .remove')
+    probe('remove', u)
+    expect(u).toUpdate(['ul.lines', '.total'])
+    expect(r.q('.total').textContent).toContain('80')
+  })
+  it('adding to the cart from outside the page: the page shows only the lines and total it reads', async () => {
+    const [cart, store] = await loadAll([src('pages/cart.tsx'), src('stores/cart.js')], root)
+    store.cart.add({ id: '1', name: 'Kettle', price: 40 })
+    const r = render(cart.default)
+    const u = r.act(() => store.cart.add({ id: '1', name: 'Kettle', price: 40 }))
+    probe('add', u)
+    expect(u).toUpdate(['ul.lines li', '.total'])
+  })
+})

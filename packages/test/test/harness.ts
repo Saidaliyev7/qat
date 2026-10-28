@@ -4,6 +4,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { transformSync } from 'esbuild'
+import { compileRoutes } from '@qat/compiler'
 import { compileForTest, countable } from '../src/transform.js'
 
 const out = join(process.cwd(), 'packages/test/test/.out')
@@ -27,7 +28,13 @@ export async function loadAll(files: string[], root: string): Promise<any[]> {
     const target = join(out, id, relative(root, abs)).replace(/\.(qx|tsx|ts|jsx)$/, '.mjs')
     done.set(abs, target)
     const src = readFileSync(abs, 'utf8')
-    let code = /\.(qx|tsx|jsx)$/.test(abs) ? compileForTest(src, abs, relative(root, abs)).code : /\.ts$/.test(abs) ? countable(transformSync(src, { loader: 'ts', format: 'esm' }).code, counter) : src
+    let code = /\.(qx|tsx|jsx)$/.test(abs)
+      ? compileForTest(src, abs, relative(root, abs)).code
+      : /(^|[\\/])routes\.js$/.test(abs)
+        ? compileRoutes(src, { filename: abs, record: relative(root, abs) }).code
+        : /\.ts$/.test(abs)
+          ? countable(transformSync(src, { loader: 'ts', format: 'esm' }).code, counter)
+          : src
     code = code
       .replace(/^import ['"][^'"]+\.css['"](?: with \{[^}]*\})?;?\n?/gm, '')
       .replace(/(from |import |import\()(['"])([^'"]+)\2/g, (m, kw, _q, spec) => {

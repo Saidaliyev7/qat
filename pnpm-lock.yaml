@@ -1075,6 +1075,9 @@ importers:
       '@qat/load':
         specifier: workspace:*
         version: link:../load
+      '@qat/policy':
+        specifier: workspace:*
+        version: link:../policy
       '@qat/router':
         specifier: workspace:*
         version: link:../router

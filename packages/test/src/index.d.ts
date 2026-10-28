@@ -39,6 +39,8 @@ export interface Rendered {
 
 /** mount `Comp` (or a function that renders, `() => <Cart />`) in the test's document */
 export function render(Comp: (props: any) => any, props?: Record<string, unknown>, options?: { mock?: Record<string, object> }): Rendered
+/** answer qat/i18n's dev request for a locale's catalog with these compiled messages (call it before importing a component that reads t()) */
+export function messages(catalogs: Record<string, Record<string, unknown>>): void
 /** the elements a target names */
 export function resolveTarget(t: Target): Element[]
 /** a short CSS selector for an element */

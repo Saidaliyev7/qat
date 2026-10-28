@@ -1,0 +1,94 @@
+# Testing
+
+`qat test` runs your tests in [Vitest](https://vitest.dev) with no config file: `.qx` and `.tsx`
+components compile as they do in `qat dev`, the document is happy-dom, and `qat/test` holds the
+test helpers.
+
+```sh
+npm i -D vitest happy-dom @qat/test
+qat test            # once
+qat test --watch    # on every save
+```
+
+## Reactive-graph tests: what one action updates
+
+In Qat a component runs once. After that, an action updates only the nodes that show what it
+changed. `qat/test` turns that into an assertion. `render()` mounts a component, and each action
+returns what it did: the elements whose text, attributes or children changed, and how many effects
+ran.
+
+```jsx
+// cart.test.ts
+import { expect, it } from 'vitest'
+import { render } from 'qat/test'
+import Cart from './cart.qx'
+
+it('adding one updates the count and the total, nothing else', () => {
+  const r = render(Cart, { price: 10 })
+  expect(r.click('button.add')).toUpdate(['#count', '.total'])
+  expect(r.click('button.add')).toRunEffects(0)
+})
+```
+
+`toUpdate` holds the action to **exactly** those nodes: no more, no fewer. A target is a selector
+(`#count`, `.total`, `li:last-child`), the name of a bound node in the program graph (`total`), or
+an element. If a change makes one click re-render a whole list, the test fails. The failure lists
+each node that was updated and not expected, and each node expected and not updated, with its graph
+id:
+
+```text
+expected the action to update exactly #count, .total
+updated, not expected:
+  + <ul.lines> "Kettle × 2 Remove" (src/pages/cart.tsx#Cart.<ul>)
+```
+
+This catches the "one click updates 500 nodes" regression in a unit test, long before a profiler
+would. The control the user acted on is not counted as updated by its own value: typing in an input
+is the user's change, not a re-render.
+
+### Actions
+
+| Action | Does |
+|---|---|
+| `r.click(t)`, `r.input(t, value)`, `r.change(t, value)`, `r.keydown(t, key)`, `r.focus(t)`, `r.submit(t)` | A user event on the target |
+| `r.act(() => …)` | A change the test makes itself (`cart.add(item)`) |
+| `await r.settle()` | What async work (a handler's `await`, a timer) changed since the last action |
+| `await r.resolve('api.pay', value)`, `await r.reject('api.pay', error)` | Answer a mocked call |
+| `await r.navigate('/orders')` | Go to a route with the app's router |
+| `r.unmount()` | Dispose the component: what its cleanups changed |
+
+`r.mounted.effects` counts the effects that ran while it mounted.
+
+### Loads and API calls
+
+Pass the objects your component calls as `mock`. Each of their functions then returns a promise
+that waits for the test to settle it:
+
+```jsx
+import { api } from './api.js'
+
+it('the receipt shows when the payment answers', async () => {
+  const r = render(Checkout, {}, { mock: { api } })
+  r.click('button.pay')
+  expect(r.pending()).toEqual(['api.pay'])
+  expect(await r.resolve('api.pay', { id: 'A1' })).toUpdate(['.receipt'])
+})
+```
+
+The mock is undone with the unmount.
+
+### Replay a failure
+
+Every action is recorded. `r.sequence()` returns the actions as a sequence (v1), the format that
+`qat replay` opens in a browser and `qat repro` runs again in happy-dom
+([debug](debug.md#3-replay-back-into-a-running-app)):
+
+```js
+writeFileSync('bug.json', JSON.stringify(r.sequence()))
+```
+
+### Messages
+
+When the app has `locales/`, `qat test` serves its catalogs to `qat/i18n`, so `t()` reads the
+messages it would read in `qat dev`. Outside `qat test`, call
+`messages({ en: compiledCatalog })` before importing a component that reads `t()`.

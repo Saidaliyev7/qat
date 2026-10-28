@@ -24,6 +24,23 @@ await import('@qat/devtools').then(
 
 const flush = () => new Promise((r) => setTimeout(r, 0))
 
+/**
+ * The app's messages for qat/i18n in a test: its dev request for a locale's catalog
+ * (`/@qat/i18n/en.json`) is answered with these compiled messages (`qat test` does this from
+ * locales/). Call it before a component that reads `t()` is imported.
+ * @param {Record<string, Record<string, unknown>>} catalogs locale → compiled messages
+ */
+export function messages(catalogs) {
+  const real = globalThis.fetch
+  globalThis.fetch = /** @type {typeof fetch} */ (
+    (input, init) => {
+      const m = /\/@qat\/i18n\/([\w-]+)\.json$/.exec(String(/** @type {any} */ (input)?.url ?? input))
+      if (m && catalogs[m[1]]) return Promise.resolve(new Response(JSON.stringify({ locale: m[1], messages: catalogs[m[1]] }), { headers: { 'content-type': 'application/json' } }))
+      return real(input, init)
+    }
+  )
+}
+
 /** a short CSS selector for `el` (an id, else its path of tags with :nth-of-type) */
 export function selectorOf(/** @type {Element} */ el) {
   if (el.id) return `#${CSS.escape(el.id)}`
@@ -153,7 +170,8 @@ export function render(Comp, props = {}, options = {}) {
   }
   const event = (/** @type {string | Element} */ t, /** @type {string} */ type, /** @type {(el: HTMLElement) => void} */ fire, /** @type {Record<string, unknown>} */ extra = {}) => {
     const el = one(t)
-    return measure(() => fire(el), { kind: 'event', event: type, target: selectorOf(el), ...extra }, type === 'input' || type === 'change' ? el : null)
+    // (a control's own value or checked, changed by the user's action on it, is not an update)
+    return measure(() => fire(el), { kind: 'event', event: type, target: selectorOf(el), ...extra }, /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) ? el : null)
   }
 
   const r = {

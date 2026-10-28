@@ -35,6 +35,7 @@
     "@qat/form": "workspace:*",
     "@qat/router": "workspace:*",
     "@qat/head": "workspace:*",
-    "@qat/schemas": "workspace:*"
+    "@qat/schemas": "workspace:*",
+    "@qat/policy": "workspace:*"
   }
 }

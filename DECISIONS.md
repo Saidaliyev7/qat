@@ -4410,3 +4410,40 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     the TypeScript checker, with imported types resolved. `qat check --explore` (B6) has the checker
     and writes checker-derived domains; compress keeps the file-local ones. Every node with a
     `domain` now says `domainSource: 'file'`.
+
+- **D257 (2026-10-28) — 9c B2: reactive-graph tests, `qat/test`, and `qat test`.**
+  - **Where it lives: `@qat/test`** (JavaScript with JSDoc and .d.ts files, no build step). `qat
+    test` and its plugin resolve `qat/test` to it. It is not an entry point of `qat`: `qat` is
+    frozen, and its "all entry points" size is gated. It is never shipped to a browser: it is
+    imported only by tests, and only the test transform names its counter.
+  - **What an action updated:** a MutationObserver on the document body counts text, attributes and
+    children. The records a delivery hands the callback while the test awaits are kept: happy-dom
+    delivered them during a `setTimeout` and `takeRecords()` came back empty — found by its own
+    test. A form control's `value` and `checked` are compared before and after, because a binding
+    writes them as properties and no record says so. The control the user acted on is not counted
+    for its own value.
+  - **What a target is, and how a failure reads:** a target is a selector, a bound node's name in
+    the graph, or an element. A failure lists `+ updated, not expected` and `- expected, not
+    updated`, each with its graph id: components compile for a test as a recording build, and
+    `@qat/devtools` gains `idsOf(el)`, which takes devtools from 6,918 to 6,950 B of its 7,000.
+  - **Effects:** the test transform imports a component's `effect`/`watch` from `@qat/test/counter`
+    (qat's own, each run counted), on the same line, so the lines do not move. The runtime does
+    not change.
+  - **Mocked calls, the sequence, messages:**
+    - `render(C, props, { mock: { api } })` makes each function wait for
+      `resolve('api.pay', v)` or `reject(…)`; the mock is undone at unmount.
+    - Each action is a sequence v1 step (event, response, navigate, unmount); `r.sequence()`
+      validates against the schema and is what `qat replay` and `qat repro` take.
+    - `messages()` answers qat/i18n's dev catalog request, and `qat test` compiles the app's
+      `locales/` for it.
+  - **`qat test [dir] [--watch]`**: Vitest from the app (`vitest`, `happy-dom` and `@qat/test` are
+    its dev dependencies), with the plugin and no config file. A project's own vitest.config is
+    honoured; the plugin is then added to it. Tested on a fixture app: a pass exits 0, a failure
+    exits 1 and prints the diff.
+  - **Corpus:** 69 cases, one for every qat/ui component (open, close, select, type, or a prop that
+    changes), each exact; 5 on examples/shop (a like with its effect, a search, the view toggle, a
+    line removed, a store change from outside); and 7 tests of qat/test itself.
+  - **Found by it, fixed:** choosing a day in `Calendar` (and so `DatePicker`) rebuilt the whole
+    month: 6 rows and 42 cells re-created, because the grid was derived from the focused day. It
+    is now derived from the month. A day click updates its two buttons and their two cells.
+  - **Docs:** docs/testing.md, the reactive-graph section; B7 adds the rest of the family.

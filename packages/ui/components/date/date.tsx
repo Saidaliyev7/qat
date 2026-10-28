@@ -68,7 +68,9 @@ export function Calendar(props: { value?: string; start?: string; end?: string; 
   const hover = state('')
   const at = state(a() ?? today())
   let grid!: HTMLTableElement
-  const shown = derived(() => weeks(at(), firstDay(locale)))
+  // (the grid is the month's: a day chosen or moved to within it keeps every row and cell, 9c B2)
+  const month = derived(() => at().slice(0, 7))
+  const shown = derived(() => weeks(month() + '-01', firstDay(locale)))
   const off = (s: string) => (!!props.min && s < props.min) || (!!props.max && s > props.max)
   const go = (s: string) => {
     at.set(s)
