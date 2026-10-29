@@ -1,4 +1,4 @@
-# Debug: explain, snapshot, replay, test
+# Debug: explain, snapshot, replay, test, explore
 
 A bug in a Qat app goes through four steps, each with its own tool, and every step names things by
 the same [program graph](graph.md) id (`src/stores/cart.js#cart.items`,
@@ -10,6 +10,9 @@ the same [program graph](graph.md) id (`src/stores/cart.js#cart.items`,
    errors and the action log.
 3. **Replay** it: `qat replay bug.json` starts `qat dev` in that state and plays the steps back.
 4. **Test** it: `qat replay --to-test` writes a Playwright test, `qat repro` a happy-dom test.
+
+The bug you have not seen yet goes the other way round: **explore** finds it, writes its **test**,
+and the **replay** shows it in the browser ([5](#5-explore-the-bug-before-anyone-records-it)).
 
 This page walks through all four on `examples/shop`, with a bug recorded from the shop that is
 committed to the repository: `examples/shop/bugs/cart-checkout.json`. The details of each tool
@@ -133,6 +136,36 @@ qat repro examples/shop/bugs/cart-checkout.json examples/shop
 Both files start with a `REVIEW:` line: they are a starting point, to be read before being trusted.
 The repository runs both on the committed bug (`packages/toolchain/test/devtools-shop.test.ts`
 and `devtools-build.test.ts`), and checks that its restore makes no request.
+
+## 5. Explore: the bug before anyone records it
+
+The four steps start from a bug someone saw. `qat check --explore` starts from a rule
+(`invariant()`, see [testing](testing.md#invariants-and-exploration-rules-not-sequences)) and
+searches the event orders that break it. The loop has three steps:
+
+```sh
+qat check --explore examples/shop
+#   src/pages/checkout.qx:36:1 error QX-INVARIANT-VIOLATED 'one order at a time' breaks after … → submit form.checkout → submit form.checkout
+#   test: tests/explore/checkout-1.test.ts
+qat test examples/shop
+#   × Checkout: one order at a time          (red until the fix)
+qat replay examples/shop/tests/explore/checkout-1.json examples/shop
+```
+
+1. **Explore:** the finding is the shortest sequence that breaks the rule, with the step it broke
+   at, the signals that changed and since which step, what was waiting, and the fix of a known
+   pattern. It names its signals by the same graph ids as the four steps above
+   (`Checkout.placing`).
+2. **Test:** `tests/explore/checkout-1.test.ts` replays the exact sequence in happy-dom, with each
+   answer in the order the explorer found: red while the bug is there, green once it is fixed. A
+   step the fixed page no longer offers (the second submit, now ignored) is skipped, not an
+   error.
+3. **Replay:** `checkout-1.json` is the sequence (v1). `qat replay` plays its user steps in the
+   running app, where the answers come from the app's own backend, in the order they arrive. The
+   exact order of the answers is the test's to reproduce.
+
+For the shop, this is how the checkout's double order was found and fixed: Enter in a field
+submitted the form while the order was out, with the button disabled.
 
 ## The devtools' cost in dev
 

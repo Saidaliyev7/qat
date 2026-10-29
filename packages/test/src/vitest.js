@@ -1,6 +1,7 @@
 // qat/test's Vitest plugin (9c B2): what `qat test` runs an app's tests with — no config file.
-// `.qx`, `.tsx` and `.jsx` compiled for a test (recording: graph ids; effects counted), routes.js
-// through compileRoutes, `qat/test` resolved to this package, happy-dom as the environment.
+// `.qx`, `.tsx` and `.jsx` compiled for a test (recording: graph ids; effects counted; invariant()
+// rules kept), routes.js through compileRoutes, `qat/test` and `qat/test/explore` resolved to this
+// package, happy-dom as the environment.
 //
 //   // (qat test does this; a project with its own vitest.config.ts may add it itself)
 //   import { qat } from '@qat/test/vitest'
@@ -13,6 +14,7 @@ import { compileRoutes } from '@qat/compiler'
 import { compileForTest } from './transform.js'
 
 const self = fileURLToPath(new URL('./index.js', import.meta.url))
+const explorer = fileURLToPath(new URL('./explore.js', import.meta.url))
 const counter = fileURLToPath(new URL('./counter.js', import.meta.url))
 const setup = fileURLToPath(new URL('./setup.js', import.meta.url))
 // (the recording hooks a component compiled for a test calls: this package's @qat/devtools, the one qat/test reads)
@@ -38,7 +40,7 @@ export function qat() {
     name: 'qat-test',
     enforce: 'pre',
     // (the catalogs reach the setup file through Vitest's provide: a define does not reach it)
-    config: async (/** @type {any} */ c) => ({ test: { environment: 'happy-dom', setupFiles: [setup], provide: { qatCatalogs: await catalogs(c.root ?? process.cwd()) } }, resolve: { alias: [{ find: /^qat\/test$/, replacement: self }, { find: /^@qat\/test\/counter$/, replacement: counter }, { find: /^@qat\/devtools\/hot$/, replacement: devtools.hot }, { find: /^@qat\/devtools$/, replacement: devtools.index }] } }),
+    config: async (/** @type {any} */ c) => ({ test: { environment: 'happy-dom', setupFiles: [setup], provide: { qatCatalogs: await catalogs(c.root ?? process.cwd()) } }, resolve: { alias: [{ find: /^qat\/test$/, replacement: self }, { find: /^qat\/test\/explore$/, replacement: explorer }, { find: /^@qat\/test\/counter$/, replacement: counter }, { find: /^@qat\/devtools\/hot$/, replacement: devtools.hot }, { find: /^@qat\/devtools$/, replacement: devtools.index }] } }),
     configResolved(/** @type {any} */ c) {
       root = c.root
     },

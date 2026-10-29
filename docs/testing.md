@@ -10,6 +10,9 @@ qat test            # once
 qat test --watch    # on every save
 ```
 
+Every test on this page is a file of `examples/shop`, and runs there: the page is tested as the
+shop is.
+
 ## Reactive-graph tests: what one action updates
 
 In Qat a component runs once. After that, an action updates only the nodes that show what it
@@ -17,34 +20,54 @@ changed. `qat/test` turns that into an assertion. `render()` mounts a component,
 returns what it did: the elements whose text, attributes or children changed, and how many effects
 ran.
 
-```jsx
-// cart.test.ts
+```ts
+// src/components/likes.test.ts
 import { expect, it } from 'vitest'
 import { render } from 'qat/test'
-import Cart from './cart.qx'
+import Likes from './likes.qx'
 
-it('adding one updates the count and the total, nothing else', () => {
-  const r = render(Cart, { price: 10 })
-  expect(r.click('button.add')).toUpdate(['#count', '.total'])
-  expect(r.click('button.add')).toRunEffects(0)
+it('a like updates its count, and runs the effect that reads it', () => {
+  const r = render(Likes)
+  const u = r.click('.likes button')
+  expect(u).toUpdate(['.likes .count'])
+  expect(u).toRunEffects(1)
 })
 ```
 
 `toUpdate` holds the action to **exactly** those nodes: no more, no fewer. A target is a selector
-(`#count`, `.total`, `li:last-child`), the name of a bound node in the program graph (`total`), or
-an element. If a change makes one click re-render a whole list, the test fails. The failure lists
+(`.count`, `li:last-child`), the name of a bound node in the program graph (`total`), or an
+element. If a change makes one click re-render a whole list, the test fails. The failure lists
 each node that was updated and not expected, and each node expected and not updated, with its graph
 id:
 
 ```text
-expected the action to update exactly #count, .total
+expected the action to update exactly ul.lines, .total
 updated, not expected:
-  + <ul.lines> "Kettle × 2 Remove" (src/pages/cart.tsx#Cart.<ul>)
+  + <h1> "Cart" (src/pages/cart.tsx#Cart.<h1>)
 ```
 
 This catches the "one click updates 500 nodes" regression in a unit test, long before a profiler
 would. The control the user acted on is not counted as updated by its own value: typing in an input
 is the user's change, not a re-render.
+
+A store is read the same way. The page shows the lines and the total; removing a line updates
+those two, and nothing else on the page:
+
+```ts
+// src/pages/cart.test.ts
+import { expect, it } from 'vitest'
+import { render } from 'qat/test'
+import { cart } from '../stores/cart.js'
+import Cart from './cart.tsx'
+
+it('removing a line updates the lines and the total, nothing else', () => {
+  cart.add({ id: '1', name: 'Kettle', price: 40 }, 2)
+  cart.add({ id: '2', name: 'Teapot', price: 25 })
+  const r = render(Cart)
+  expect(r.click('.lines li:last-child .remove')).toUpdate(['ul.lines', '.total'])
+  expect(r.q('.total').textContent).toContain('80')
+})
+```
 
 ### Actions
 
@@ -64,18 +87,27 @@ is the user's change, not a re-render.
 Pass the objects your component calls as `mock`. Each of their functions then returns a promise
 that waits for the test to settle it:
 
-```jsx
-import { api } from './api.js'
+```ts
+// src/pages/checkout.test.ts
+import { expect, it } from 'vitest'
+import { render } from 'qat/test'
+import '../routes.js'
+import { api } from '../contract/index.ts'
+import Checkout from './checkout.qx'
 
-it('the receipt shows when the payment answers', async () => {
+it('the order waits for the API, the button disabled meanwhile', async () => {
   const r = render(Checkout, {}, { mock: { api } })
-  r.click('button.pay')
-  expect(r.pending()).toEqual(['api.pay'])
-  expect(await r.resolve('api.pay', { id: 'A1' })).toUpdate(['.receipt'])
+  r.input('input[name="email"]', 'ada@example.com')
+  r.input('input[name="name"]', 'Ada')
+  r.input('input[name="zip"]', '12345')
+  r.submit('form.checkout')
+  expect(r.pending()).toEqual(['api.orders.create'])
+  expect(r.q('button.btn').hasAttribute('disabled')).toBe(true)
 })
 ```
 
-The mock is undone with the unmount.
+The mock is undone with the unmount. (The page reads the router, so the test imports the route
+table first, as the app does.)
 
 ### Replay a failure
 
@@ -93,25 +125,30 @@ A component can be in many states: open or closed, each `tone`, `size` and `vari
 pending, answered or failed. `golden()` finds them for you, from the program graph's value domains:
 
 - each `state` whose value is a boolean, a union's member or `null`;
-- each prop you did not pass whose declared type is finite (`tone?: 'info' | 'danger'`,
+- each prop you did not pass whose declared type is finite (`size?: 'sm' | 'md' | 'lg'`,
   `disabled?: boolean`);
 - each mocked call (`mock`) as pending, answered and failed.
 
 It renders every combination, up to `limit` (64, with a warning above it). It holds each one's DOM
 to a snapshot named by the state that produced it:
 
-```jsx
-import { it } from 'vitest'
+```ts
+// src/ui/input/search.test.ts
+import { expect, it } from 'vitest'
 import { golden } from 'qat/test'
-import Dialog from './dialog.qx'
+import { SearchField } from './input.qx'
 
-it('every state of the dialog', async () => {
-  await golden(Dialog, { props: { title: 'Edit', children: 'Body' } })
+it('every state of the search field', async () => {
+  const g = await golden(SearchField, { props: { label: 'Search' } })
+  expect(g.dimensions).toEqual(['prop:size', 'prop:disabled'])
+  expect(g.count).toBe(12)
 })
 ```
 
-A change shows as a diff for each combination that changed, named by its state:
-`Dialog {"shown":true,"prop:variant":"side"}`. When the change is the one you meant,
+An optional prop counts its absence as one more value: four sizes (`sm`, `md`, `lg`, none) times
+three for `disabled` (`true`, `false`, none) are the twelve states. A change shows as a diff for
+each combination that changed, named by its state:
+`SearchField {"prop:disabled":true,"prop:size":"lg"}`. When the change is the one you meant,
 `qat test --update` accepts it. `states: [{ open: true }]` replaces the automatic set with the ones
 you name; `extra: [...]` adds to it; `answers: { 'api.stats': data }` is what an answered call
 returns.
@@ -119,6 +156,115 @@ returns.
 This is how qat/ui covers its visual states: 955 states over 67 components, with no stories to
 write. In the editor, a component that has golden states shows `golden states (n)` above it, and the
 lens opens their snapshots.
+
+## Invariants and exploration: rules, not sequences
+
+A test checks the sequences you thought of. A race is the one you did not: a second submit while
+the first is out, an answer that arrives after the dialog closed, a timer that fires for a state it
+was not set for. Write the rule instead, where the state is:
+
+```jsx
+import { api } from './api.js'
+
+export default function Save() {
+  let saving = state(false)
+  async function save() {
+    saving = true
+    try {
+      await api.save({})
+    } finally {
+      saving = false
+    }
+  }
+  invariant(!saving || document.querySelector('.spin'), 'a spinner while saving')
+  return <button class="save" on:click={save} disabled={saving}>Save</button>
+}
+```
+
+`invariant(condition, message)` is a macro: no import is needed in `.qx`
+(`import { invariant } from 'qat/invariant'` in `.tsx`). What happens to it depends on where it
+runs:
+
+- **`qat dev`:** checked after each change, once the change's handler has returned. A broken rule
+  is a `QX-INVARIANT` error in the overlay.
+- **qat/test:** checked after each action. A broken rule fails the test.
+- **`qat check --explore`:** the property the explorer searches against.
+- **`qat compress`:** the rule is removed. Nothing of it ships.
+
+In the condition, `now()` is the time, which the explorer controls; a `load`'s `pending` is its
+`loading`. A rule that reads what no event changes is `QX-INVARIANT-UNMODELED`, a warning, with its
+own gutter mark in VS Code. Above, the first rule reads the document: the explorer evaluates it,
+but no event it drives changes `document.querySelector`. Read a `state`, a `derived`, a `load`, a
+`form` or a store field instead.
+
+### `qat check --explore`
+
+```sh
+qat check --explore              # every component with rules; Markdown
+qat check --explore --json       # { schema: 1, components, diagnostics, written }
+qat check --explore --only src/pages/checkout.qx --depth 5 --walk 10
+```
+
+For each component with rules, it searches the event orders that break one. Each sequence runs in
+the real runtime, in happy-dom:
+
+- **Events:** each element with an `on:` handler (one row of a list per handler), with a value its
+  field accepts; each call the component awaits from your modules, answered ok or failed, in any
+  order, late after an abort; the next timer; the unmount; and a kept page's suspend and restore.
+- **Search:** every sequence up to depth 5, a state seen before not expanded again; then a random
+  walk. At most 15 s for a component.
+- **Rules:** evaluated after every step.
+
+What a component is explored with comes from the app: the calls it awaits are mocked, and a route
+page gets its route's `load` as `data`.
+
+A finding is real: it ran. It is minimized to the shortest sequence that still breaks the rule, and
+explained in signal terms. This is what the explorer found in the shop's checkout:
+
+```text
+src/pages/checkout.qx:36:1 error QX-INVARIANT-VIOLATED 'one order at a time' breaks after
+  input input[name="email"] = "ada@example.com" → input input[name="name"] = "xx" →
+  input input[name="zip"] = "11111" → submit form.checkout → submit form.checkout:
+  at step 5 (submit form.checkout); `Checkout.placing` = 2 since step 5; waiting: api.orders.create, api.orders.create
+  fix: the action runs again while its request is out: disable the control while it is pending, or ignore the second
+  test: tests/explore/checkout-1.test.ts
+```
+
+The button was disabled while submitting, but Enter in a field submits the form anyway, and the
+order was placed twice. Each finding writes two files:
+
+- **`tests/explore/<component>-<n>.test.ts`** replays the sequence and asserts the rule. It fails
+  while the bug is there and passes once it is fixed.
+- **`<component>-<n>.json`** is the sequence (v1), which `qat replay` opens in the browser.
+
+The fix names a known pattern when it sees one: a cleanup missing on dispose, a stale response not
+discarded, a failure that leaves its state behind, a timer that outlived its state, a double
+submit.
+
+An absence of findings is bounded by the depth and the walk. It is not a proof. A large page may not
+finish the search at depth 5 within its 15 s; the report says so (`capped`).
+
+### `explore()` in a test
+
+The explorer is a function of qat/test too. The checkout's rules, held in a test:
+
+```ts
+// src/pages/checkout.explore.test.ts
+import { expect, it } from 'vitest'
+import { explore } from 'qat/test/explore'
+import routes from '../routes.js'
+import { api } from '../contract/index.ts'
+import Checkout from './checkout.qx'
+
+it('no order of events breaks the checkout’s rules', async () => {
+  const r = await explore(Checkout, { mock: { api, routes }, only: { api: ['orders.create'], routes: ['navigate'] }, walk: 500 })
+  expect(r.rules.map((x) => x.message)).toEqual(['one order at a time', 'submitting only while an order is being placed', 'the cart is empty once the order is placed'])
+  expect(r.findings).toEqual([])
+})
+```
+
+`only` limits a mocked object to the calls named: the rest of the router stays itself. `replay(Comp,
+sequence)` runs one sequence and returns the rules it broke.
 
 ## Impact in pull requests
 
@@ -139,6 +285,13 @@ qat check --impact main --json     # { schema: 1, files, routes, pages }
 
 `.github/actions/impact` posts it as one comment on a pull request, edited on each push. Check out
 with `fetch-depth: 0`, so that the base is in the history.
+
+## Before the tests: the state flow of a React app
+
+A React app being moved to Qat has its state in Contexts, slices and props passed down.
+`qat migrate --map` draws that flow and proposes the Qat shape (a `store()`, `provide`/`inject`,
+component `state`) before the code is converted, so that the converted code has its tests' shape
+from the start. See [migrate](migrate.md#the-state-flow-first---map).
 
 ## Messages
 

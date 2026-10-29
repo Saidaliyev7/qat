@@ -4668,3 +4668,63 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     replay as the counterexample; `complete: true` with a depth as the bounded "verified". They
     would need checker-derived domains for the search's abstraction (graph `domainSource:
     'checker'`) and pruning by write sets.
+- **D262 (2026-10-29) — owner, on B6:**
+  - **@qat/form `submit()` re-entry guard → the first item of Phase 10a,** not Phase 14. It is a
+    correctness bug in every Qat form: a second submit while the first is out runs the handler
+    again. The shop's fix (D261) stays until then. In Phase 10a:
+    - the bytes are found in @qat/form (1,205 B, frozen) by remedy order, algorithm first;
+    - the semantic change is listed and tested: a submit while `submitting` is ignored, its event's
+      default prevented.
+  - **Admin orders "capped" → the motivating case for write-set pruning,** the `--verify`
+    prerequisite, in the carry-overs: a large page whose bounded search does not complete at
+    depth 5 in the budget (106 states, 610 sequences, 15 s).
+  - **The ≤ 15 s per-component CI measurement** is batched with the other idle-machine runs; the
+    owner says when.
+  - **The 9c report opens with the corpus result and the shop finding,** the proof of the thesis.
+- **D263 (2026-10-29) — 9c B7: the Testing docs, as tests against the shop; the Debug page's explore loop.**
+  - **docs/testing.md:** reactive-graph tests, a store, loads and mocks, golden states, invariants
+    and exploration (the macro, `qat check --explore`, `explore()` in a test, the shop's real
+    finding), impact in PRs, and `migrate --map` (pointing to its section in migrate.md, whose
+    commands docs-commands runs).
+    - **Docs-as-tests:** every ```ts example is a test file of examples/shop, named on its first
+      line (`// src/pages/cart.test.ts`). packages/toolchain/test/docs-testing.test.ts writes the
+      five into a copy of the shop and runs them with `qat test`; all five pass. The copy has its
+      own node_modules link and `--update`, for the golden example's new snapshots.
+    - The ```jsx rule example compiles in docs.test (with its QX-INVARIANT-UNMODELED warning,
+      which the page explains).
+    - Not run: the ```sh blocks. `--impact` needs two refs (impact.test runs it on this
+      repository's history), and `--explore` on the shop is the CLI test's loop and its reports.
+    - The golden example says how an optional prop counts its absence: 4 sizes × 3 disabled = 12
+      states.
+  - **docs/debug.md, step 5 (explore → test → replay):** the finding, the generated test (red
+    until the fix; a step the fix removed is skipped), and the replay file. In the browser,
+    `qat replay` plays the user's steps, and the answers come from the app's backend as they
+    arrive; the exact order of the answers is the test's to reproduce.
+  - `qat/test/explore` is resolved by the plugin, as `qat/test` is.
+  - **Found on the way:** golden()'s index (node_modules/.qat/golden.json) was read and written by
+    several test files at once, and a torn read threw outside any test. It now reads what parses,
+    writes a temporary file renamed over it, and never fails a test.
+  - **Flakes seen under the full suite's load** (200 files at once; each passes alone and in 6
+    parallel runs):
+    - env.test's afterAll closing Chrome (10 s hook timeout; it was there before);
+    - server router.test's 200 ms timing (204 ms);
+    - shop.test's cart line, once;
+    - the explore corpus's 07-lost-response, once (2 states: its click had no effect in that run).
+    Open for Phase 10's first week. The explorer must not depend on load: the 07 run is the one
+    to explain.
+- **D264 (2026-10-29) — Phase 9 closed: tag `phase-9` (9a, 9b, 9c); carry-overs.**
+  - **Phase 10a, first item:** @qat/form `submit()` re-entry guard (D262). Bytes by remedy order,
+    the semantic change listed and tested.
+  - **Phase 10b:** route data split by reader, with cross-component constancy, gate /ui/date
+    ≤ 50 kB (D255, D256).
+  - **Phase 10:**
+    - the full-suite flakes (D263), with the explorer's 07 run first;
+    - the CI-runner timing of `qat check --explore`, ≤ 15 s per component, in the next batch of
+      idle-machine runs when the owner says (D262).
+  - **Deferred by the owner (designed for, D261):** intent extraction, `--verify`, the `verified`
+    badge. Prerequisites:
+    - write-set pruning, whose motivating case is admin orders, capped (106 states, 610 sequences
+      in 15 s, D262);
+    - checker-derived domains in the explorer's abstraction.
+  - **Phase 14:** 9b Part A's quiet-window and Windows / Node 22.12 runs, the devtools drawer
+    measurement, the extension README screenshots.

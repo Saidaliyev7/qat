@@ -379,13 +379,22 @@ function index(/** @type {string} */ component, /** @type {number} */ count) {
     const st = /** @type {any} */ (expect.getState())
     const test = st.testPath
     if (!test || typeof process === 'undefined') return
-    import('node:fs').then(({ existsSync, mkdirSync, readFileSync, writeFileSync }) => {
-      const dir = `${process.cwd()}/node_modules/.qat`
-      const file = `${dir}/golden.json`
-      mkdirSync(dir, { recursive: true })
-      const all = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : {}
-      all[component] = { test, snapshot: test.replace(/([^/]+)$/, '__snapshots__/$1.snap'), states: count }
-      writeFileSync(file, JSON.stringify(all, null, 2) + '\n')
-    })
+    // (several test files write it at once: read what parses, write whole — a temporary file
+    // renamed over it — and never let a failure here fail a test)
+    import('node:fs')
+      .then(({ existsSync, mkdirSync, readFileSync, renameSync, writeFileSync }) => {
+        const dir = `${process.cwd()}/node_modules/.qat`
+        const file = `${dir}/golden.json`
+        mkdirSync(dir, { recursive: true })
+        let all = {}
+        try {
+          if (existsSync(file)) all = JSON.parse(readFileSync(file, 'utf8'))
+        } catch {}
+        /** @type {any} */ (all)[component] = { test, snapshot: test.replace(/([^/]+)$/, '__snapshots__/$1.snap'), states: count }
+        const tmp = `${file}.${process.pid}.${Math.random().toString(36).slice(2)}`
+        writeFileSync(tmp, JSON.stringify(all, null, 2) + '\n')
+        renameSync(tmp, file)
+      })
+      .catch(() => {})
   } catch {}
 }
