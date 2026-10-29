@@ -23,3 +23,9 @@ export default function Orders() {
     </main>
   )
 }
+
+<style>
+  main { font-family: system-ui, sans-serif; max-width: 48rem; margin: 2rem auto; }
+  .count, .picked { margin: 0.75rem 0; }
+  .add { margin-top: 0.5rem; }
+</style>

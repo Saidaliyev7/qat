@@ -65,3 +65,24 @@ test.describe('server-rendered: the host in the server’s HTML, Angular in the 
     await expect(page.locator('main > p.picked')).toHaveText('Picked: 10482')
   })
 })
+
+test('HMR through the bridge: an edit of the Angular component swaps the island, not the page; Qat’s state stays', async ({ page }) => {
+  test.skip(process.env.QAT_SERVER !== 'dev', 'qat dev only')
+  const { readFileSync, writeFileSync } = await import('node:fs')
+  const file = new URL('../src/orders-table.component.ts', import.meta.url)
+  const source = readFileSync(file, 'utf8')
+  try {
+    await page.goto('/')
+    await expect(rows(page)).toHaveCount(2)
+    await rows(page).nth(1).click()
+    await expect(page.locator('main > p.picked')).toHaveText('Picked: 10481')
+    await page.evaluate(() => (window.__kept = true))
+    writeFileSync(file, source.replace('>Customer</th>', '>Client</th>'))
+    await expect(page.locator('orders-table th').nth(1)).toHaveText('Client')
+    expect(await page.evaluate(() => window.__kept)).toBe(true) // (not reloaded)
+    await expect(page.locator('main > p.picked')).toHaveText('Picked: 10481') // (Qat's state kept)
+    await expect(rows(page).nth(1)).toHaveClass(/picked/)
+  } finally {
+    writeFileSync(file, source)
+  }
+})

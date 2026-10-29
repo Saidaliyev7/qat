@@ -19,3 +19,9 @@ export default function Booking() {
     </main>
   )
 }
+
+<style>
+  main { font-family: system-ui, sans-serif; max-width: 32rem; margin: 2rem auto; }
+  .chosen, .closed { margin: 0.75rem 0; }
+  .today { margin-top: 0.5rem; }
+</style>

@@ -2,7 +2,8 @@
 // sources are a framework's (bridgesOf), a local Angular component compiled for Angular's JIT as
 // the Angular CLI compiles one, a package whose ESM a browser cannot load as it is (rxjs's esm5)
 // bundled once in dev, a package stylesheet imported as a module, and both examples built.
-import { readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { cpSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { angularJit, isAngularComponent } from '../src/angular.js'
@@ -84,4 +85,27 @@ describe('compress: what a bridge costs, said', () => {
     expect(md).toContain('| Bridged framework | Runtime | Components |')
     expect(md).toContain('| Vue | — → 32.15 kB | `src/app.qx#DatePicker` |')
   })
+})
+
+describe('qat check: a bridged component typed from its own types', () => {
+  const run = (name: string, extra: Record<string, string>) => {
+    const copy = join(repo, 'packages/toolchain/test/.out', `bridge-types-${name}`)
+    rmSync(copy, { recursive: true, force: true })
+    mkdirSync(copy, { recursive: true })
+    for (const f of ['src', 'package.json', 'index.html']) cpSync(ex(name, f), join(copy, f), { recursive: true })
+    symlinkSync(ex(name, 'node_modules'), join(copy, 'node_modules'), 'dir')
+    for (const [f, t] of Object.entries(extra)) writeFileSync(join(copy, f), t)
+    const r = spawnSync(process.execPath, [join(repo, 'packages/toolchain/bin/qat.js'), 'check', copy, '--json'], { encoding: 'utf8' })
+    return JSON.parse(r.stdout).diagnostics.filter((d: any) => d.code.startsWith('TS')).map((d: any) => `${d.file}:${d.line} ${d.code}`)
+  }
+  it('Vue: its props, events and v-model checked (a wrong value, an event it does not emit)', () => {
+    expect(run('bridge-vue', {
+      'src/wrong.qx': `import { VueDatePicker } from '@vuepic/vue-datepicker'\nexport default function W() {\n  let n = state(0)\n  return (\n    <div>\n      <VueDatePicker placeholder={3} />\n      <VueDatePicker on:nothing={() => n++} />\n      <VueDatePicker bind:modelValue={n} on:closed={() => n++} />\n    </div>\n  )\n}\n`,
+    })).toEqual(['src/wrong.qx:6 TS2322', 'src/wrong.qx:7 TS2322'])
+  }, 120_000)
+  it('Angular: its inputs, outputs and models checked (a wrong input type, an output it does not have)', () => {
+    expect(run('bridge-angular', {
+      'src/wrong.qx': `import { OrdersTable } from './orders-table.component.ts'\nexport default function W() {\n  let picked = state('')\n  return (\n    <div>\n      <OrdersTable rows={3} />\n      <OrdersTable on:nothing={() => {}} />\n      <OrdersTable rows={[]} picked={picked} on:select={(o) => (picked = o.id)} aria-label="Orders" />\n    </div>\n  )\n}\n`,
+    })).toEqual(['src/wrong.qx:6 TS2322', 'src/wrong.qx:7 TS2322'])
+  }, 120_000)
 })

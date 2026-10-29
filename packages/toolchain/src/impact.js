@@ -227,7 +227,7 @@ export function markdown(/** @type {Awaited<ReturnType<typeof impact>>} */ r) {
   }
   if (r.bridges?.length) {
     lines.push('', '| Bridged framework | Runtime | Components |', '|---|---|---|')
-    for (const x of r.bridges) lines.push(`| ${x.framework} | ${kB(x.before)} → ${kB(x.after)}${delta(x.before, x.after)} | ${x.components.map((c) => `\`${c}\``).join(', ') || '—'}${x.only.length ? ` (only interactive content of ${x.only.map((p) => `\`${p}\``).join(', ')}: QX-BRIDGE-ONLY)` : ''} |`)
+    for (const x of r.bridges) lines.push(`| ${x.framework} | ${kB(x.before)} → ${kB(x.after)}${delta(x.before, x.after)} | ${x.components.map((/** @type {string} */ c) => `\`${c}\``).join(', ') || '—'}${x.only.length ? ` (only interactive content of ${x.only.map((/** @type {string} */ p) => `\`${p}\``).join(', ')}: QX-BRIDGE-ONLY)` : ''} |`)
   }
   if (r.pages.length) {
     lines.push('', `**Pages whose links changed (${r.pages.length}):**`, '', '| Page | Added | Removed |', '|---|---|---|')

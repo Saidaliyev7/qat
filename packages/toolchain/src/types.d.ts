@@ -89,6 +89,8 @@ export interface ChunkRow {
 export interface CompressResult {
   chunks: ChunkRow[]
   initial: number
+  /** the frameworks bridged components bring (Phase 10 B1): each one's runtime gzip, its components and routes, the routes only bridged */
+  bridges?: { framework: string; runtime: number; components: string[]; routes: string[]; only: string[] }[]
   ms: number
   outDir: string
   /** each route's initial JavaScript (gzip) and its budget (D133) */

@@ -231,9 +231,39 @@ export type QatHref = QatRoutes extends { href: infer H } ? H | `${string}:${str
 type HTMLTags = { [K in keyof HTMLElementTagNameMap]: ElementAttributes<HTMLElementTagNameMap[K]> & (K extends 'a' ? { href?: QatHref | null } : {}) }
 type SVGTags = { [K in Exclude<keyof SVGElementTagNameMap, keyof HTMLElementTagNameMap>]: ElementAttributes<SVGElementTagNameMap[K], SVGElementEventMap, SVGAttributeName> }
 
+// ---------------------------------------------------------------- bridged components (Phase 10 B1)
+// A Vue or an Angular component used as a tag (the compiler wraps it with its bridge): its props from
+// its own types — Vue's `$props`, an Angular class's input, model and output fields — as a Qat
+// component's: inputs, `on:x` for its events, `bind:x` for a two-way one; and the host's attributes.
+
+/** a Vue 3 component: a constructor whose instances have `$props` */
+type VueLike = abstract new (...args: any) => { $props: any }
+/** an Angular component: a class (its fields are its inputs, models and outputs) */
+type ClassLike = abstract new (...args: any) => object
+/** `model-value` → `modelValue` (Vue declares an event either way) */
+type Camel<S extends string> = S extends `${infer A}-${infer B}` ? `${A}${Capitalize<Camel<B>>}` : S
+type Param<F> = F extends (value: infer V, ...rest: any) => any ? V : F extends readonly ((value: infer V, ...rest: any) => any)[] ? V : unknown
+/** what a bridged component's host takes beyond its props */
+type HostAttrs = { class?: string | null; style?: string | null; id?: string; role?: string; slot?: string; key?: unknown; children?: QatNode; [attr: `${string}-${string}`]: unknown }
+type BridgedProps<In, Ev> = In & EventProps<Ev> & BindProps<Ev> & HostAttrs
+type VueProps<C> = C extends abstract new (...args: any) => { $props: infer P }
+  ? BridgedProps<
+      { [K in keyof P as K extends `on${string}` ? never : K]?: P[K] },
+      { [K in keyof P as K extends `onUpdate:${infer M}` ? `update:${Camel<M>}` : K extends `on${infer E}` ? Uncapitalize<Camel<E>> : never]: Param<NonNullable<P[K]>> }
+    >
+  : never
+type AngularProps<C> = C extends abstract new (...args: any) => infer I
+  ? BridgedProps<
+      { [K in keyof I as I[K] extends { emit(value: any): any } ? never : I[K] extends () => any ? K : never]?: I[K] extends () => infer T ? T : never } & (I extends { writeValue(value: infer V): any } ? { value?: V } : {}),
+      { [K in keyof I as I[K] extends { emit(value: any): any } ? K : never]: I[K] extends { emit(value: infer T): any } ? T : never } & {
+        [K in keyof I as I[K] extends { set(value: any): any; subscribe(fn: any): any } ? `update:${K & string}` : never]: I[K] extends () => infer T ? T : never
+      } & (I extends { writeValue(value: infer V): any } ? { 'update:value': V } : {})
+    >
+  : never
+
 export namespace JSX {
   type Element = QatNode
-  type ElementType = string | ((props: any) => QatNode | QatComponentResult<any, any>)
+  type ElementType = string | ((props: any) => QatNode | QatComponentResult<any, any>) | VueLike | ClassLike
   interface ElementChildrenAttribute {
     children: {}
   }
@@ -241,7 +271,7 @@ export namespace JSX {
     key?: unknown
     slot?: string
   }
-  type LibraryManagedAttributes<C, P> = C extends (props: any) => infer R ? Children<Bindable<P, R>> & Protocol<R> : P
+  type LibraryManagedAttributes<C, P> = C extends (props: any) => infer R ? Children<Bindable<P, R>> & Protocol<R> : C extends VueLike ? VueProps<C> : C extends ClassLike ? AngularProps<C> : P
   interface IntrinsicElements extends HTMLTags, SVGTags {
     /** custom elements */
     [tag: `${string}-${string}`]: ElementAttributes<HTMLElement> & Record<string, unknown>
