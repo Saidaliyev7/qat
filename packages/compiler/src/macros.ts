@@ -500,7 +500,9 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       const b = target?.type === 'Identifier' ? info.refs.get(target) : null
       if (!b || b.id.start < e.start || b.id.end > e.end) return false
       // (a property: only of an object made here, not of an alias of one from outside)
-      return !member || /^(ObjectExpression|ArrayExpression|NewExpression)$/.test(b.init?.type ?? '')
+      const i = b.init
+      const fresh = /^(ObjectExpression|ArrayExpression|NewExpression)$/.test(i?.type ?? '') || (i?.type === 'CallExpression' && ctx.src.slice(i.callee.start, i.callee.end) === 'Object.assign' && i.arguments[0]?.type === 'ObjectExpression')
+      return !member || fresh
     }
     walk(e, (n) => {
       let what = ''

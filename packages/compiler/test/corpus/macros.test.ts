@@ -158,6 +158,7 @@ describe('derived', () => {
     ok('let data = list; if (data.length) data = data.filter((x) => x > 1); return data')
     ok('const s = { n: 0 }; for (const x of list) s.n += x; return s.n')
     ok('let i = 0; i++; return i')
+    ok('const p = Object.assign({}, { page: 1 }); p.page += 1; return p.page')
     bad('o.n = 1; return o.n')
     bad('const a = o; a.n = 2; return a.n') // (an alias of an object from outside)
     bad('list = []; return 1')
