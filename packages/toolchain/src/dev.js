@@ -9,6 +9,7 @@ import { extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { envBootHTML, loadEnv, writeEnvTypes } from './env.js'
 import { bootCode, bootHTML, devManifest, readFederation, sharedPackages, shellEnv } from './federation.js'
+import { devFooter, isBridged } from './federation-bridged.js'
 import { importMap, moduleFile, scanPackages } from './modules.js'
 import { TransformError, createTransformer, diskCache, envPrelude, isModule } from './transform.js'
 import { matchRoute, moduleSet, preloadHTML } from './preload.js'
@@ -107,7 +108,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   /** @type {any} */ let hot
   // file changes → HMR messages (or full reloads), see hmr.js
   const { createHMR } = await import('./hmr.js')
-  hot = createHMR({ root, tx, send: (/** @type {any} */ m) => send(m), hmr, name: () => fed?.name ?? null, reloadEnv: () => ((env = withRemotes(loadEnv(root, mode, { command: 'serve' }))), writeEnvTypes(root, env), tx.setEnv(env)) })
+  hot = createHMR({ root, tx, send: (/** @type {any} */ m) => send(m), hmr, name: () => fed?.name ?? null, decorate: (/** @type {string} */ f, /** @type {string} */ c) => bridgedFooter(f, c), reloadEnv: () => ((env = withRemotes(loadEnv(root, mode, { command: 'serve' }))), writeEnvTypes(root, env), tx.setEnv(env)) })
   const send = (/** @type {any} */ msg) => {
     const data = JSON.stringify(msg)
     for (const c of clients) c.send(data)
@@ -116,6 +117,11 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   const routes = proxy.map((p) => (typeof p === 'string' ? p.split('=') : [p.path, p.target]))
   /** this server's origin, once it listens (the devtools' budget reads a path endpoint from it) */ let selfOrigin = /** @type {string | null} */ (null)
   let fed = await readFederation(root, env)
+  // (a bridged expose's component registers itself: its next version swaps the mounted ones, B3)
+  const bridgedFooter = (/** @type {string} */ file, /** @type {string} */ code) => {
+    const exposed = isBridged(fed) ? Object.entries(fed.exposes).find(([, e]) => join(root, String(typeof e === 'string' ? e : /** @type {any} */ (e).file)) === file) : null
+    return exposed ? code + (devFooter(fed, exposed[0], code) ?? '') : code
+  }
   // the program graph (additions §6.3): .qat/graph.json, each file's part replaced on its transform
   const { devGraph } = await import('./program-graph.js')
   const graph = devGraph(root, { name: fed && !existsSync(join(root, 'index.html')) ? fed.name : null, remotes: Object.keys(fed?.remotes ?? {}), exposes: fed ? Object.fromEntries(Object.entries(fed.exposes ?? {}).map(([k, e]) => [k, String(typeof e === 'string' ? e : /** @type {any} */ (e).file).replace(/^\.\//, '')])) : undefined })
@@ -142,7 +148,16 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       // a remote's dev manifest: per-file exposes, its socket, and its own (non-shared) packages
       if (path === '/qat.json' && (fed = await readFederation(root, env))) {
         const origin = `${scheme}://${req.headers.host ?? req.headers[':authority']}`
-        return send200(res, '.json', JSON.stringify(devManifest(root, fed, { origin, imports: map.imports })))
+        const bridged = isBridged(fed) ? (await import('./federation-bridged.js')).devBridged(root, fed) : null
+        return send200(res, '.json', JSON.stringify(devManifest(root, fed, { origin, imports: map.imports, bridged })))
+      }
+      // a bridged remote's expose in dev: its component behind the bridge, remounted on a change (B3)
+      if (path.startsWith('/@qat/expose/') && isBridged(fed)) {
+        const key = Object.keys(fed.exposes).find((k) => `/@qat/expose/${k.slice(2).replace(/[^\w]+/g, '-')}.js` === path)
+        if (!key) return notFound(res)
+        const e = fed.exposes[key]
+        const { devExpose } = await import('./federation-bridged.js')
+        return send200(res, '.js', devExpose(fed, key, '/' + String(typeof e === 'string' ? e : e.file).replace(/^\.\//, '')))
       }
       // the production view of a route (bundle/dev-view.js): the dev overlay and __qat.explain() ask for it
       if (path === '/@qat/prod') {
@@ -201,7 +216,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       if (url.searchParams.has('import') && isFile) return send200(res, '.js', hot.versioned(file, await importModule(file, path)))
       if (isFile && isModule(file) && url.searchParams.has('worker')) return send200(res, '.js', workerModule((await tx.transform(file)).code, map), true)
       if (isFile && isModule(file)) {
-        const { code } = await tx.transform(file)
+        const code = bridgedFooter(file, (await tx.transform(file)).code)
         hot.record(file, code)
         return send200(res, '.js', hot.versioned(file, code), true)
       }

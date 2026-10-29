@@ -15,7 +15,7 @@ import { intlImports, intlLocales } from './intl.js'
 import { addIntegrity, addNonce, auditOf, cspOf } from './secure.js'
 import { relativeURL, toURLPath } from './paths.js'
 import { stamp } from '@qat/schemas'
-import { bootCode, bootHTML, buildShared, compressReact, federateBuilt, shellEnv, isShared, manifest as fedManifest, readFederation, remoteUses, scanShared, sharedPackages } from './federation.js'
+import { bootCode, bootHTML, buildShared, compressReact, federateBuilt, shellEnv, isShared, manifest as fedManifest, readFederation, remoteFrameworks, remoteUses, scanShared, sharedPackages } from './federation.js'
 import { baseOf, cssURLs, publicURLs, RELATIVE, routeBase, urlOf } from './base.js'
 import { analysisText, catalogue, coreSize, decide, fullDefine, trimPlugins, usesFindings } from './units.js'
 import { chunking, verify } from './bundle/graph.js'
@@ -88,6 +88,8 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   // federation (qat.federate.js): exposes are entries too; shared packages stay imports (built apart)
   const fed = await readFederation(root, env)
   if (fed?.framework === 'react') return compressReact(root, fed, { outDir, log, t0 })
+  // a Vue or Angular remote qat builds (its runtime shared, B3); one built by its own CLI (`build`)
+  if (fed && (fed.framework === 'vue' || fed.framework === 'angular') && !fed.build) return (await import('./federation-bridged.js')).compressFramework(root, fed, { outDir, log, t0 })
   if (fed && fed.framework !== 'qat') return federateBuilt(root, fed, { outDir, log, t0 })
   const shared = fed ? sharedPackages(root, fed) : []
   const html = existsSync(join(root, 'index.html')) ? readFileSync(join(root, 'index.html'), 'utf8') : null
@@ -580,6 +582,9 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   const pkgOf = (/** @type {string} */ m) => [...m.matchAll(/node_modules[\\/]((?:@[^\\/]+[\\/])?[^\\/]+)/g)].pop()?.[1]?.replaceAll('\\', '/')
   const bridgeChunks = report.chunks.map((/** @type {any} */ row, /** @type {number} */ i) => ({ file: row.file, gzip: row.gzip, packages: [...new Set(chunks[i].moduleIds.map(pkgOf).filter(Boolean))] }))
   const bridges = bridgeReport({ compiled, chunks: bridgeChunks, routes: routeSizes, pages, rel: (f) => relativeURL(root, f) })
+  // a shell's framework remotes: each framework's runtime once, shared by its remotes (B3)
+  const remoteFw = fed && html && Object.keys(fed.remotes).length ? await remoteFrameworks(fed.remotes) : null
+  for (const f of remoteFw?.frameworks ?? []) bridges.push({ framework: f.framework, runtime: f.runtime, components: f.components, routes: [], only: [] })
   // dist/report.json and the diff with the previous build's (--compare, --fail-on)
   const gzipOf = new Map(report.chunks.map((/** @type {any} */ c) => [c.file, c.gzip]))
   const gate = await regression({
@@ -614,11 +619,16 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   log?.(`qat compress → ${relative(root, outDir) || '.'}/ in ${(ms / 1000).toFixed(2)} s: ${chunks.length} chunks, initial JS ${(report.initial / 1000).toFixed(2)} kB gzip${core ? `, core ${(core.gzip / 1000).toFixed(2)} kB of ${(core.full / 1000).toFixed(2)} kB` : ''}`)
   // (what a bridged component brings: always said, as the size is the bridge's real cost)
   for (const b of bridges) {
+    const fromRemotes = remoteFw?.frameworks.find((f) => f.framework === b.framework && f.components === b.components)
+    if (fromRemotes) {
+      log?.(`  remotes: ${b.framework} ${b.runtime ? `${(b.runtime / 1000).toFixed(2)} kB gzip, one copy shared by ${fromRemotes.remotes.join(', ')}` : `carried by each remote (${fromRemotes.remotes.join(', ')}: built by its own tooling)`} for ${b.components.join(', ')}`)
+      continue
+    }
     log?.(`  bridged: ${b.framework} ${(b.runtime / 1000).toFixed(2)} kB gzip for ${b.components.join(', ')}${b.routes.length ? ` (routes ${b.routes.join(', ')})` : ''}`)
     for (const r of b.only) log?.(`  info QX-BRIDGE-ONLY ${r}: this route's only interactive content is ${b.framework}: the page carries ${b.framework} for it — consider migrating it (qat migrate)`)
   }
   if (sw) log?.(`  --pwa: sw.js ${(sw.gzip / 1000).toFixed(2)} kB gzip, ${sw.precache.length} files precached, ${sw.routes} routes`)
-  if (analyze) log?.(analysis(report, routeSizes) + analyzeRoutes(gate.report) + (cat && trim ? analysisText(cat, trim, { size: core?.gzip, fullSize: core?.full, note: trimNote }) : ''))
+  if (analyze) log?.(analysis(report, routeSizes) + remoteAnalysis(remoteFw) + analyzeRoutes(gate.report) + (cat && trim ? analysisText(cat, trim, { size: core?.gzip, fullSize: core?.full, note: trimNote }) : ''))
   if (gate.text) log?.((previous?.file && compare ? `compared with ${relative(root, previous.file)}:\n` : '') + gate.text)
   for (const f of gate.failed) log?.(`--fail-on ${f}`)
   const over = routeSizes.filter((r) => r.budget != null && r.gzip > r.budget)
@@ -680,6 +690,15 @@ function budgets(/** @type {any} */ report, /** @type {any[]} */ chunks, /** @ty
     }
   void root
   return rows
+}
+
+/** --analyze on a shell: what its framework remotes' runtimes cost, once each (B3) */
+function remoteAnalysis(/** @type {Awaited<ReturnType<typeof remoteFrameworks>> | null} */ r) {
+  if (!r?.frameworks.length && !r?.missing.length) return ''
+  const lines = ['', 'framework remote            runtime      shared by / exposes']
+  for (const f of r.frameworks) lines.push(`${f.framework.padEnd(26)} ${f.runtime ? `${(f.runtime / 1000).toFixed(2).padStart(7)} kB` : '   (own)  '}   ${f.remotes.join(', ')} — ${f.components.join(', ')}`)
+  for (const m of r.missing) lines.push(`(not read) ${m}`)
+  return lines.join('\n')
 }
 
 function analysis(/** @type {any} */ { chunks, initial }, /** @type {{ path: string, gzip: number, budget: number | null }[]} */ routes = []) {

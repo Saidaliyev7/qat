@@ -224,7 +224,16 @@ declare global {
    * `interface QatRoutes { href: '/' | `/users/${string}` }`. Without it any string is accepted.
    */
   interface QatRoutes {}
+  /**
+   * A shell's federated remotes' elements, declared by the generated `remotes.d.ts` (`qat check`,
+   * Phase 10 B3) from each remote's custom-elements.json:
+   * `interface QatRemoteElements { 'vuewidgets-stars': RemoteElement<{ value: number }, { rate: number }> }`.
+   * A prop or an event the remote does not declare is then a type error.
+   */
+  interface QatRemoteElements {}
 }
+/** a remote's element: its props (set as properties), `on:x` for each event (the value is the CustomEvent's detail), an element's attributes */
+export type RemoteElement<P, E> = Flat<Omit<ElementAttributes<HTMLElement>, keyof P | `on:${keyof E & string}`> & { [K in keyof P]?: P[K] } & { [K in keyof E as `on:${K & string}`]?: (e: CustomEvent<E[K]>) => void }>
 /** what `<a href>` takes: a route of the app, or an external, hash or query URL */
 export type QatHref = QatRoutes extends { href: infer H } ? H | `${string}:${string}` | `#${string}` | `?${string}` | `//${string}` : string
 
@@ -272,7 +281,7 @@ export namespace JSX {
     slot?: string
   }
   type LibraryManagedAttributes<C, P> = C extends (props: any) => infer R ? Children<Bindable<P, R>> & Protocol<R> : C extends VueLike ? VueProps<C> : C extends ClassLike ? AngularProps<C> : P
-  interface IntrinsicElements extends HTMLTags, SVGTags {
+  interface IntrinsicElements extends HTMLTags, SVGTags, QatRemoteElements {
     /** custom elements */
     [tag: `${string}-${string}`]: ElementAttributes<HTMLElement> & Record<string, unknown>
   }

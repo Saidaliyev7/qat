@@ -17,6 +17,10 @@
       "types": "./dist/bridge-angular/src/remote.d.ts",
       "default": "./dist/remote.js"
     },
+    "./mount": {
+      "types": "./dist/bridge-angular/src/mount.d.ts",
+      "default": "./dist/mount.js"
+    },
     "./island": {
       "types": "./dist/bridge-angular/src/island.d.ts",
       "default": "./dist/island.js"

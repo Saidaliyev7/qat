@@ -377,6 +377,16 @@
       "gzip": true
     },
     {
+      "name": "@qat/bridge-vue/remote (a Vue remote's expose; vue not counted)",
+      "path": "packages/bridge-vue/dist/min/remote.js",
+      "import": "*",
+      "ignore": [
+        "vue"
+      ],
+      "limit": "300 B",
+      "gzip": true
+    },
+    {
       "name": "@qat/bridge-angular (shell side)",
       "path": "packages/bridge-angular/dist/min/index.js",
       "import": "*",
@@ -388,6 +398,17 @@
       "path": "packages/bridge-angular/dist/min/remote.js",
       "import": "*",
       "limit": "300 B",
+      "gzip": true
+    },
+    {
+      "name": "@qat/bridge-angular/mount (an Angular remote qat builds; Angular not counted)",
+      "path": "packages/bridge-angular/dist/min/mount.js",
+      "import": "*",
+      "ignore": [
+        "@angular/core",
+        "@angular/platform-browser"
+      ],
+      "limit": "600 B",
       "gzip": true
     },
     {

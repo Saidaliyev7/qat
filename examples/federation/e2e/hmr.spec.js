@@ -124,3 +124,19 @@ test.describe('qat dev --shell (a local remote inside the built shell)', () => {
     }
   })
 })
+
+test('edit a Vue remote’s component (a bridged remote in qat dev): remounted with its props, the shell’s state kept, no reload (B3)', async ({ page }) => {
+  await page.goto('/bridged')
+  const stars = page.locator('vuewidgets-stars')
+  await stars.locator('button').nth(3).click() // shell state, passed in as a prop
+  await expect(page.locator('.vue-stars')).toHaveText('Vue: 4 of 5')
+  await page.evaluate(() => (globalThis.__kept = document.querySelector('.vue-stars')))
+  edit('vue-widgets/src/stars.vue', (s) => s.replace('<output>{{ value }} / {{ max ?? 5 }}</output>', '<output>{{ value }} of {{ max ?? 5 }} (edited)</output>'))
+  await expect(stars.locator('output')).toHaveText('4 of 5 (edited)', { timeout: 5000 })
+  await expect(stars.locator('button.on')).toHaveCount(4)
+  expect(await page.evaluate(() => globalThis.__kept === document.querySelector('.vue-stars'))).toBe(true) // (the page was not reloaded)
+  expect(await page.evaluate(() => globalThis.__qat_hmr?.remote)).toBe('vuewidgets')
+  // (Vue is the remote dev server's, one copy, from the shell's import map)
+  const map = await page.evaluate(() => JSON.parse([...document.querySelectorAll('script[type=importmap]')].at(-1).textContent))
+  expect(map.imports.vue).toMatch(new RegExp(`^${origin('vue-widgets-dev')}/@modules/vue/`))
+})

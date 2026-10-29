@@ -133,6 +133,9 @@ export default function Checkout() {
 - Other packages listed in `shared: ['dayjs']` are shared per major: the shell's major for every app
   on it; an app on another major keeps its own copy, through import-map `scopes`. A package marked
   `singleton: true` in a manifest conflicts like `qat` does.
+- A Vue or Angular remote that qat builds shares its framework's runtime the same way, as a
+  singleton: one Vue (or Angular) for every remote of that framework on the page, and another
+  major stops the boot, naming each remote ([below](#vue-and-angular-remotes-qat-builds)).
 
 ### Core trimming
 
@@ -170,7 +173,8 @@ export default {
 ```
 
 `qat federate widgets` builds each expose with the remote's own React, wrapped by
-`@qat/bridge-react/remote`; nothing is shared. In the shell (which depends on `@qat/bridge-react`),
+`@qat/bridge-react/remote`; its React is its own (not shared, unlike a Vue or Angular remote qat
+builds). In the shell (which depends on `@qat/bridge-react`),
 `federate()` defines each expose as a Custom Element named `<remote>-<expose>`:
 
 ```jsx
@@ -214,6 +218,69 @@ With `@qat/bridge-angular` in the shell, `<ngwidgets-rating value={stars} label=
 works like the React one: inputs are properties, outputs are `CustomEvent`s, a shell signal passed
 as a prop is re-passed when it changes. The remote carries its own Angular (zoneless: about 37 kB
 gzip for one component).
+
+## Vue and Angular remotes qat builds
+
+Without a `build` folder, `qat federate` builds a Vue or Angular remote itself. Each expose
+becomes a small module: the component behind its bridge's adapter (`@qat/bridge-vue/remote`,
+`@qat/bridge-angular/mount`). The framework's runtime is left out of it: Vue, or `@angular/*`,
+`rxjs` and `tslib`. That runtime is built once into `assets/shared/`, with each package's entries
+the exposes import (and what those import), and `qat.json` declares it shared, a singleton, with its
+gzip size:
+
+```js
+// vue-widgets/qat.federate.js: a single-file component, compiled with the remote's own Vue
+export default { name: 'vuewidgets', framework: 'vue', exposes: { './Stars': './src/stars.vue' } }
+```
+
+```js
+// ng-orders/qat.federate.js: a standalone component (Angular Material's table here)
+export default { name: 'ngorders', framework: 'angular', exposes: { './Table': './src/orders-table.component.ts' } }
+```
+
+- **One runtime per framework.** The boot maps each shared package to the highest version among
+  the remotes that declare it. Two Vue remotes on one page load one Vue, and the shell loads its
+  bridge once. Another major is a `QatFederationError`, as for `qat`:
+  `vue must have one major version, found vuewidgets vue@3.5.44, vuedates vue@4.0.0`.
+  A remote built by its own tooling (the Angular CLI above, a React remote) declares no runtime,
+  so it carries its own copy.
+- **Props and events come from the component** unless `qat.federate.js` declares them:
+  - Vue: `defineProps`, `defineEmits`, or the options' `props` and `emits`;
+  - Angular: `input()`, `input.required()`, `model()` (with its `xChange` event), `@Input` (a
+    setter too), `output()`, `@Output`.
+  A component from a package has no source to read, so you declare them, as for
+  `@vuepic/vue-datepicker` in the example. An Angular `Material` table, a Vue date picker and an
+  SFC with scoped styles all work. An expose's CSS is added by its module.
+- **The cost, in `--analyze`.** `qat federate shell` reads its remotes' `qat.json` and logs each
+  framework's runtime once, with the remotes that share it. `--analyze` lists it in a table, and
+  `report.json` has it under `bridges`:
+
+  ```
+  remotes: Vue 52.52 kB gzip, one copy shared by vuedates, vuewidgets for vuedates/Picker, vuewidgets/Stars
+  remotes: Angular 366.86 kB gzip, one copy shared by ngorders for ngorders/Table
+  remotes: Angular (own copy each) carried by each remote (ngwidgets: built by its own tooling) for ngwidgets/Rating
+  ```
+
+  A shared runtime keeps each package's whole entry, since another remote may use exports this
+  one does not. So Vue shared is 52.5 kB, where one component bundled alone was 32 kB (B1).
+  Angular's 367 kB includes its JIT compiler (163 kB), until its AOT build.
+- **The contract.** `qat federate` writes `custom-elements.json` beside `qat.json`, typed from the
+  component. `qat check` on the shell reads each remote's manifest and writes `remotes.d.ts`, which
+  types each element. A prop of the wrong type, an attribute or an event the remote does not
+  declare is then a type error in the shell:
+  `<vuewidgets-stars value="3" />` → TS2322 (`value` is a number).
+- **HMR through the host.** Run the remote with `qat dev` and point the shell at it
+  (`--remote vuewidgets=http://localhost:4305`). An edit to its component remounts the element
+  where it is: the shell's state and the props it passes are kept, and the page does not reload.
+  In dev the runtime comes from the remote's dev server, still one copy.
+- **Server rendering is `fragment` only.** `ssr: 'import'` is Qat-only (the shell's server imports
+  a Qat remote's server entry), and `qat check` refuses it for a bridged remote
+  (`QX-FEDERATION-SSR`). In a server-rendered page, the server writes a bridged remote's element
+  with its attributes, and the browser renders the component in it.
+- **A static value on a custom element** that is not a string (`max={5}`, `autoApply={true}`), or
+  whose name is camelCase, is set as the element's property, typed. Its attribute is written too
+  (kebab-case), for the server's HTML and a bridge's observed attributes. HTML would otherwise
+  lowercase `autoApply` to an attribute no property reads.
 
 ## Server rendering
 

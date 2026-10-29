@@ -55,7 +55,7 @@ export async function reactJSX(/** @type {string} */ code, /** @type {string} */
   return r.code
 }
 
-const JS = new Set(['.js', '.mjs', '.ts', '.mts', '.qx', '.tsx', '.jsx'])
+const JS = new Set(['.js', '.mjs', '.ts', '.mts', '.qx', '.tsx', '.jsx', '.vue'])
 export const isModule = (/** @type {string} */ file) => JS.has(extname(file)) || /\.qx\.(ts|js)$/.test(file)
 
 /** `import x from './a.css'` and friends: non-JS imports get `?import` (served as JS modules) */
@@ -236,6 +236,12 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
       const r = compileRoutes(code, { filename: file, dev: hmr, program: true })
       writeFileSync(file.replace(/\.js$/, '.d.ts'), r.dts)
       result = { code: r.code, routes: r.routes, program: r.program ?? null }
+    } else if (ext === '.vue') {
+      // a Vue single-file component (a Vue remote's, Phase 10 B3): Vue's own compiler, as the build
+      const { compileSFC } = await import('./federation-bridged.js')
+      const sfc = await compileSFC(root, code, file)
+      const { transform } = await import('esbuild')
+      result = { code: sfc.moduleType === 'ts' ? (await transform(sfc.code, { loader: 'ts', format: 'esm', sourcefile: file })).code : sfc.code, program: null }
     } else if (ext === '.ts' || ext === '.mts') {
       const { checkEnv } = await load()
       const errs = checkEnv(code, file, self.env.names)

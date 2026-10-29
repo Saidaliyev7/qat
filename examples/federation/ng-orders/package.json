@@ -1,0 +1,21 @@
+{
+  "name": "federation-ng-orders",
+  "private": true,
+  "type": "module",
+  "description": "An Angular remote qat builds (Phase 10 B3): a standalone component on Angular Material, Angular shared with every Angular remote qat builds.",
+  "dependencies": {
+    "@qat/bridge-angular": "workspace:*",
+    "@angular/cdk": "22.2.3",
+    "@angular/common": "22.2.3",
+    "@angular/compiler": "22.2.3",
+    "@angular/core": "22.2.3",
+    "@angular/material": "22.2.3",
+    "@angular/platform-browser": "22.2.3",
+    "rxjs": "7.8.2",
+    "tslib": "2.8.1"
+  },
+  "devDependencies": {
+    "@angular/compiler-cli": "22.2.3",
+    "@qat/toolchain": "workspace:*"
+  }
+}

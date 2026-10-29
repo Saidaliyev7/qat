@@ -1,4 +1,4 @@
-// Builds the four apps (qat federate): the remotes' qat.json and assets, the shell's dist/.
+// Builds the apps (qat federate): the remotes' qat.json and assets, the shell's dist/.
 import { execFileSync, spawn } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -7,7 +7,7 @@ import { join } from 'node:path'
 const qat = join(import.meta.dirname, '../../packages/toolchain/bin/qat.js') // (URL.pathname is /C:/… on Windows)
 // the Angular remote is built by the Angular CLI first; qat federate only writes its qat.json
 execFileSync(process.execPath, [join(import.meta.dirname, 'angular-widgets/node_modules/@angular/cli/bin/ng.js'), 'build'], { cwd: join(import.meta.dirname, 'angular-widgets'), stdio: 'inherit', env: { ...process.env, NG_CLI_ANALYTICS: 'false' } })
-for (const app of ['payments', 'account', 'widgets', 'angular-widgets']) execFileSync(process.execPath, [qat, 'federate', app], { cwd: import.meta.dirname, stdio: 'inherit' })
+for (const app of ['payments', 'account', 'widgets', 'angular-widgets', 'vue-widgets', 'vue-dates', 'ng-orders']) execFileSync(process.execPath, [qat, 'federate', app], { cwd: import.meta.dirname, stdio: 'inherit' })
 
 // The shell's core is trimmed to the union of its own units and every remote's qat.json `uses`, so
 // `qat federate shell` reads the remotes' manifests at their URLs (as a deployed shell would): here,
@@ -15,7 +15,7 @@ for (const app of ['payments', 'account', 'widgets', 'angular-widgets']) execFil
 // already is).
 // (the federation tests pick each remote's port: QAT_TEST_PORT_FED_<APP>, ports.js)
 const at = (app, port) => Number(process.env[`QAT_TEST_PORT_FED_${app.toUpperCase().replace(/\W/g, '_')}`] ?? port)
-const remotes = { payments: at('payments', 4301), widgets: at('widgets', 4302), account: at('account', 4303), 'angular-widgets': at('angular-widgets', 4304) }
+const remotes = { payments: at('payments', 4301), widgets: at('widgets', 4302), account: at('account', 4303), 'angular-widgets': at('angular-widgets', 4304), 'vue-widgets': at('vue-widgets', 4305), 'vue-dates': at('vue-dates', 4306), 'ng-orders': at('ng-orders', 4307) }
 const servers = await Promise.all(
   Object.entries(remotes).map(
     ([app, port]) =>

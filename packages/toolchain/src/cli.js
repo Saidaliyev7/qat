@@ -420,7 +420,7 @@ export async function main(args) {
     const fed = await readFederation(dir)
     const { federationElements } = await import('./lib.js')
     const { compile } = await import('@qat/compiler')
-    const elements = await federationElements(dir, fed, (f) => compile(readFileSync(f, 'utf8'), { filename: f }))
+    const elements = /** @type {any} */ (r).elements ?? (await federationElements(dir, fed, (f) => compile(readFileSync(f, 'utf8'), { filename: f })))
     if (elements.modules.length) {
       const { writeFileSync } = await import('node:fs')
       writeFileSync(join(r.outDir, 'custom-elements.json'), JSON.stringify(elements, null, 2) + '\n')
@@ -597,6 +597,8 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, 
   if (env) writeEnvTypes(dir, env)
   // (and import.meta.glob from the files its patterns match now: glob.d.ts, when the app has one)
   if (env) await (await import('./glob.js')).writeGlobTypes(dir)
+  // (and a shell's remotes' elements, from their custom-elements.json: remotes.d.ts, B3)
+  if (env) await (await import('./federation.js')).writeRemoteTypes(dir).catch(() => null)
   // (a page's mode as compress builds it: its literal `mode`, else QAT_MODE, else client)
   const mode = (await import('./server-build.js')).defaultMode()
   // policy.json (@qat/policy): can() typed (policy.d.ts) and its names checked (QX-POLICY-UNKNOWN)

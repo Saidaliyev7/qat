@@ -1,0 +1,13 @@
+{
+  "name": "federation-vue-widgets",
+  "private": true,
+  "type": "module",
+  "description": "A Vue remote qat builds (Phase 10 B3): a single-file component, its Vue shared with every Vue remote on the page.",
+  "dependencies": {
+    "@qat/bridge-vue": "workspace:*",
+    "vue": "3.5.44"
+  },
+  "devDependencies": {
+    "@qat/toolchain": "workspace:*"
+  }
+}

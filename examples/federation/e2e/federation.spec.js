@@ -99,7 +99,7 @@ test('React remote isolation: its own React copy behind a Custom Element; props 
   await expect(rating.locator('button.on')).toHaveCount(4)
   // the shell has no React: nothing named react in its import map, no React global, no React file from the shell
   const map = await page.evaluate(() => JSON.parse([...document.querySelectorAll('script[type=importmap]')].at(-1).textContent))
-  expect(Object.keys(map.imports).filter((k) => /react(?!-)|react-dom/.test(k) && !k.startsWith('@qat/'))).toEqual([])
+  expect(Object.keys(map.imports).filter((k) => /^(react|react-dom)(\/|$)/.test(k))).toEqual([])
   expect(await page.evaluate(() => typeof globalThis.React)).toBe('undefined')
   const files = await page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name))
   expect(files.filter((f) => f.startsWith(`${origin('widgets')}/`))).toEqual([expect.stringMatching(/\/qat\.json$/), expect.stringMatching(/\/assets\/Rating-[\w-]{8}\.js$/)])

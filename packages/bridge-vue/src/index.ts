@@ -44,6 +44,9 @@ const Put = defineComponent({
 // and a claimed template must match the server's static attributes)
 const HOST = template('<qat-vue data-qat-island="vue"></qat-vue>')
 
+/** the shell side for Vue remotes (B3): their exposes as Custom Elements, as for React and Angular */
+export { define, tagOf } from '../../bridge-react/src/index'
+
 export function vue(Component: unknown) {
   return function Vue(props: Props = {}) {
     // (a page the server rendered: the server's render of it was a load, matched by position — this

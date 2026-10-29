@@ -27,6 +27,8 @@ examples/shop/playwright-report
 examples/shop/src/routes.d.ts
 examples/shop/.out
 examples/federation/*/dist
+# (written by qat check from the remotes' custom-elements.json, which needs them served)
+examples/federation/shell/remotes.d.ts
 examples/federation/test-results
 examples/plugins/test-results
 examples/federation/angular-widgets/.angular

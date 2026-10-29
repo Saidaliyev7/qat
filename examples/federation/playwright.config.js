@@ -24,6 +24,9 @@ export default defineConfig({
     serve('payments'),
     serve('widgets'),
     serve('angular-widgets'),
+    serve('vue-widgets'),
+    serve('vue-dates'),
+    serve('ng-orders'),
     serve('account'),
   ],
 })

@@ -62,11 +62,21 @@ describe('plan', () => {
     expect(() => plan({ name: 'shell', shared: { qat: { version: '1.0.0', imports: {} } } }, { a: remote('a', 'https://a.example', { qat: qat('2.0.0', 'x') }) })).toThrow(QatFederationError)
   })
 
-  it('a framework remote shares nothing: its manifest’s shared packages are ignored', () => {
+  it('a framework remote shares what its qat.json declares (B3): its runtime, a singleton — one Vue for two Vue remotes; one built by its own tooling declares none', () => {
+    const vue = (v: string, dir: string) => ({ version: v, imports: { vue: `${dir}/vue.js` }, singleton: true })
+    const stars = { framework: 'vue' as const, exposes: { './Stars': { file: 'assets/stars.js', props: ['value'], events: ['rate'] } } }
     const map = plan({ name: 'shell', shared: { qat: qat('1.0.0', '/s') }, url: 'https://shop.example/' }, {
-      w: remote('w', 'https://w.example', { qat: qat('2.0.0', 'x'), react: { version: '19.0.0', imports: { react: 'r.js' } } }, { framework: 'react', exposes: { './Rating': { file: 'assets/rating.js', props: ['value'], events: ['rate'] } } }),
+      a: remote('a', 'https://a.example', { vue: vue('3.5.44', 'assets/shared') }, stars),
+      b: remote('b', 'https://b.example', { vue: vue('3.5.40', 'assets/shared') }, { ...stars, exposes: { './Picker': 'assets/picker.js' } }),
+      w: remote('w', 'https://w.example', {}, { framework: 'react', exposes: { './Rating': { file: 'assets/rating.js', props: ['value'], events: ['rate'] } } }),
     })
-    expect(map.imports).toEqual({ qat: 'https://shop.example/s/qat.js', 'qat/deep': 'https://shop.example/s/deep.js', 'w/Rating': 'https://w.example/assets/rating.js' })
+    // (the highest version's copy, for both: the page loads one Vue)
+    expect(map.imports.vue).toBe('https://a.example/assets/shared/vue.js')
+    expect(map.scopes).toEqual({})
+    expect(map.imports['w/Rating']).toBe('https://w.example/assets/rating.js')
+    expect(Object.keys(map.imports).filter((k) => /react/.test(k))).toEqual([])
+    // (another major of a singleton: the boot stops, naming each party)
+    expect(() => plan({ name: 'shell', shared: {} }, { a: remote('a', 'https://a.example', { vue: vue('3.5.44', 'x') }, stars), b: remote('b', 'https://b.example', { vue: vue('4.0.0', 'y') }, stars) })).toThrow('vue must have one major version, found a vue@3.5.44, b vue@4.0.0')
   })
 
   it('an unavailable remote is left out', () => {

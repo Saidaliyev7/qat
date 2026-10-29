@@ -5006,3 +5006,87 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
       taken instead.
     - `test/fixtures` is left out of the toolchain's typecheck (it is Angular source, without
       Angular installed).
+- **D272 (2026-10-29) — B3 finding: a custom element's static non-string or camelCase value is its
+  property.** `<vuedates-picker autoApply={true} max={5}>` was written into the template as HTML
+  attributes. The parser lowercases `autoApply` to `autoapply`, which no property reads: the value
+  was lost. And `max` arrived as the string "5". Dynamic values on custom elements were already
+  properties. Now:
+  - a static value that is not a string, or that has a camelCase name, is set as the property,
+    typed;
+  - its attribute is written too, kebab-cased (`auto-apply=""`, `max="5"`). The server's HTML has
+    it, and so do a bridge's observed attributes. ssr.spec caught the first version, which dropped
+    the attribute, so a server-rendered React remote lost its `max`.
+  - Global attributes (`id`, `class`, `slot`, `part`, `hidden`, `role`, …), `aria-*` and `data-*`
+    stay attributes only.
+  The bridges' shared element (@qat/bridge-react's `define`, used by Vue and Angular too) ignores
+  an attribute that repeats a number or a boolean already set as the property. Upgrading an element
+  delivers its template attributes after the property, and they had overwritten the typed value
+  with its string. Shell side 777 B (≤ 1 kB). Test in jsx.test.ts.
+- **D273 (2026-10-29) — Phase 10 B3: Vue and Angular remotes, their runtime once per framework.**
+  - **A remote qat builds** (`framework: 'vue' | 'angular'` without a `build` of its own tooling;
+    packages/toolchain/src/federation-bridged.js):
+    - each expose is the component behind its bridge's remote adapter: @qat/bridge-vue/remote,
+      258 B; @qat/bridge-angular/mount, 530 B, with one zoneless application for every Angular
+      remote on the page;
+    - Vue SFCs are compiled with the remote's own `vue/compiler-sfc` (script setup, scoped styles);
+      Angular components with B1's JIT path until D269; an expose's CSS is added by its module;
+    - the runtime (vue and @vue/*; @angular/*, rxjs, tslib) and the bridge are left external and
+      built once into `assets/shared/`: the closure of what the exposes import, each package's
+      entries;
+    - `qat.json` declares that runtime `shared`, `singleton: true`, with its `gzip`;
+    - props and events are inferred from the component (Vue's defineProps/defineEmits or options;
+      an Angular class's input/model/@Input/output/@Output), unless declared, and go into `qat.json`
+      and a typed `custom-elements.json`.
+  - **The boot gives every remote's `shared` to the import map**, not only Qat remotes'. So two Vue
+    remotes load one Vue (the highest version), and another major is a `QatFederationError` naming
+    both. This replaces the Phase 5 rule "framework remotes share nothing". A remote built by its
+    own tooling (the Angular CLI one, the React one) declares nothing, so it still carries its own,
+    and it gets its own row in the report. @qat/federate went 1,954 → 1,947 B: the condition was
+    removed.
+  - **A shell's shared build keeps every framework runtime import external** (`FRAMEWORK_RUNTIME`),
+    including in the core-trimming scan. The first run bundled Vue and Angular into the shell's
+    `@qat/bridge-*` modules, and the remote's adapter then ran on the shell's copy: NG0203 and Vue's
+    `ce` of null. A shell that depends on Vue or Angular itself shares them as singletons too.
+  - **The cost:**
+    - `qat federate shell` reads the remotes' `qat.json` and logs each framework's runtime once,
+      with the remotes that share it;
+    - `--analyze` adds a "framework remote" table;
+    - `report.json#bridges` gets the rows.
+    On the example: Vue 52.52 kB, shared by vuedates and vuewidgets; Angular 366.86 kB for
+    ngorders, its JIT compiler 163 kB of it. A shared runtime keeps each package's whole entry, so
+    Vue shared is 52.5 kB where one component bundled alone was 32 kB (B1).
+  - **The contract:** `qat check` on a shell writes `remotes.d.ts` from each remote's
+    `custom-elements.json` (`interface QatRemoteElements`, a new global hook in qat's JSX types,
+    `RemoteElement<props, events>`). A wrong prop type, an undeclared attribute or an undeclared
+    event is a TS error in the shell. The remote's own types become their outline (`Order[]` →
+    `any[]`), and a prop or event declared without a type is `any`.
+  - **HMR through the host:**
+    - in `qat dev`, a bridged remote serves each expose as a wrapper (`/@qat/expose/<name>.js`)
+      that mounts the newest component;
+    - the component module ends with a footer that registers it and remounts the expose's
+      instances (props kept) when a newer version runs;
+    - the HMR server treats that module as its own boundary, kind `module`, through a new
+      `decorate` hook so the footer is in the code it records;
+    - the dev manifest shares the runtime from the remote's dev server as singletons.
+    An edit to the Vue SFC remounts it in the shell without a reload, and the shell's state stays.
+  - **SSR is `fragment` only:** `qat check` refuses `ssr: 'import'` for a bridged remote
+    (`QX-FEDERATION-SSR`), so no runtime byte is added. In a server-rendered page the server writes
+    the element with its attributes (D272) and the browser renders the component. No Vue or Angular
+    fragment server is built for bridged remotes (open).
+  - **The example** (examples/federation) gains three remotes and a `/bridged` page:
+    - vuewidgets: a Vue SFC;
+    - vuedates: @vuepic/vue-datepicker, third-party;
+    - ngorders: an Angular standalone component on Material's table.
+    e2e:
+    - bridged.spec, 5 tests: one runtime per framework; Vue props, events and a re-passed shell
+      signal; the third-party picker with v-model and its CSS; Angular Material's input and output;
+      a second Vue major stopping the boot;
+    - a Vue HMR test in the dev config;
+    - built 20/20, dev 7/7, devtools 1/1.
+    The devtools config's first server is now the devtools shell. `build.js` answers remotes'
+    `qat.json` on their ports while it builds, so a remote listed first looked ready too early.
+    That race predates B3 and now lost every time. Tests restated for the new rule: angular.spec
+    (the import map's Angular is ngorders' only; the CLI remote declares `shared: {}`), plan.test,
+    and federation.spec, whose `/react/` regex matched `@vue/reactivity`.
+  - **No new third-party package:** the lockfile gained importers only, with versions installed
+    in B1 (age check: 0 added).

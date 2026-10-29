@@ -29,7 +29,7 @@ const reasonOf = (/** @type {string} */ file, /** @type {any} */ app) =>
 const statMs = (/** @type {any} */ f) => (existsSync(f) ? statSync(f).mtimeMs : 0)
 const MAP = /\n\/\/# sourceMappingURL=\S+\s*$/
 
-export function createHMR(/** @type {any} */ { root, tx, send: post, hmr, reloadEnv, name = () => null }) {
+export function createHMR(/** @type {any} */ { root, tx, send: post, hmr, reloadEnv, name = () => null, decorate = (/** @type {string} */ f, /** @type {string} */ c) => c }) {
   const versions = new Map() // file → time of its latest version
   const importers = new Map() // file → files that import it
   const served = new Map() // module file → the code the page last got
@@ -71,6 +71,8 @@ export function createHMR(/** @type {any} */ { root, tx, send: post, hmr, reload
 
   /** does a module absorb changes below it? */
   const absorbs = (/** @type {string} */ file, /** @type {string} */ code) =>
+    // (a bridged remote's expose component swaps its mounted instances itself: B3)
+    code.includes('globalThis.__qat_bridged') ||
     /\.c\(import\.meta\.url, /.test(code) || ROUTES.test(file) || (code.includes('__qat_hot.') && (code.match(/\bexport\b/g)?.length ?? 0) === (code.match(/__qat_hot\.\w+\(import\.meta\.url/g)?.length ?? 0))
 
   /** the boundaries that absorb a change of `file`, and every module between (null: none, reload) */
@@ -112,7 +114,7 @@ export function createHMR(/** @type {any} */ { root, tx, send: post, hmr, reload
       throw e
     }
     const prev = served.get(file)
-    const code = result.code
+    const code = decorate(file, result.code)
     if (prev === code) return // the same output (a second event for one write)
     record(file, code)
     const strip = (/** @type {any} */ c) => c.replace(MAP, '').replace(CSS, '$1')
@@ -121,7 +123,7 @@ export function createHMR(/** @type {any} */ { root, tx, send: post, hmr, reload
     const p = plan(file)
     if (!p) return send({ kind: 'reload', file: rel(file), reason: `nothing above ${rel(file)} (a component, a store, a route table) can take the change` })
     for (const f of p.chain) versions.set(f, t)
-    const kind = p.boundaries.length === 1 && p.boundaries[0] === file && !ROUTES.test(file) ? (code.includes('__qat_hot.') ? 'module' : 'component') : p.boundaries.some((b) => ROUTES.test(b)) ? 'routes' : 'module'
+    const kind = p.boundaries.length === 1 && p.boundaries[0] === file && !ROUTES.test(file) ? (code.includes('__qat_hot.') || code.includes('globalThis.__qat_bridged') ? 'module' : 'component') : p.boundaries.some((b) => ROUTES.test(b)) ? 'routes' : 'module'
     send({ kind, file: rel(file), files: p.boundaries.map(rel), affected: p.chain.map(rel), t })
   }
 

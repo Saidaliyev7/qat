@@ -18,8 +18,13 @@ export default defineConfig({
     preview('payments'),
     preview('widgets'),
     preview('angular-widgets'),
+    preview('vue-widgets'),
+    preview('vue-dates'),
+    preview('ng-orders'),
     preview('account'),
     { command: `${qat} dev payments --port ${port['payments-dev']}`, url: `${origin('payments-dev')}/qat.json`, reuseExistingServer: false, timeout: 60_000 },
-    { command: `${qat} dev shell --port ${port['shell-dev']} --remote payments=${origin('payments-dev')}`, url: `${origin('shell-dev')}/`, reuseExistingServer: false, timeout: 60_000 },
+    // a bridged (Vue) remote in dev too: its expose remounts when its component changes (B3)
+    { command: `${qat} dev vue-widgets --port ${port['vue-widgets-dev']}`, url: `${origin('vue-widgets-dev')}/qat.json`, reuseExistingServer: false, timeout: 60_000 },
+    { command: `${qat} dev shell --port ${port['shell-dev']} --remote payments=${origin('payments-dev')} --remote vuewidgets=${origin('vue-widgets-dev')}`, url: `${origin('shell-dev')}/`, reuseExistingServer: false, timeout: 60_000 },
   ],
 })

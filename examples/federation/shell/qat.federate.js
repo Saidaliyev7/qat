@@ -8,7 +8,7 @@ const at = (app, port) => `http://localhost:${process.env[`QAT_TEST_PORT_FED_${a
 
 export default ({ env }) => ({
   name: 'shop',
-  remotes: { payments: at('PAYMENTS', 4301), account: at('ACCOUNT', 4303), widgets: at('WIDGETS', 4302), ngwidgets: at('ANGULAR_WIDGETS', 4304) },
+  remotes: { payments: at('PAYMENTS', 4301), account: at('ACCOUNT', 4303), widgets: at('WIDGETS', 4302), ngwidgets: at('ANGULAR_WIDGETS', 4304), vuewidgets: at('VUE_WIDGETS', 4305), vuedates: at('VUE_DATES', 4306), ngorders: at('NG_ORDERS', 4307) },
   overrides: { token: env.PUBLIC_QAT_OVERRIDE_TOKEN },
   // what remotes may read with inject(ShellEnv): nothing else of the shell's env reaches them
   env: ['PUBLIC_API_URL'],

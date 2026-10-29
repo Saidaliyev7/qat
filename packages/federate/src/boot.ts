@@ -10,8 +10,10 @@
  * `QatFederationError` naming each party and version, and the shell does not boot. Other shared
  * packages are singletons when they say so; otherwise the highest version per major is used, and a
  * remote whose major differs from the shell's gets its own copy through import-map `scopes`.
- * Remotes of another framework (`react`, `angular`, `vue`) share nothing but the bridge contract:
- * `@qat/bridge-<framework>` defines their exposes as Custom Elements.
+ * Remotes of another framework (`react`, `angular`, `vue`): `@qat/bridge-<framework>` defines their
+ * exposes as Custom Elements. A remote qat builds shares its framework's runtime as a singleton
+ * (B3), so the page loads one copy for every remote of that framework; one built by its own tooling
+ * (the Angular CLI, a React remote) carries its own.
  */
 
 /** a shared package as one party provides it: its version and the URL of each entry point */
@@ -159,7 +161,8 @@ export function plan(shell: { name: string; shared: Record<string, Shared>; url?
     }
   }
   add(shell.name, base, shell.shared, true)
-  for (const [name, r] of Object.entries(remotes)) if (!r.error && (r.framework ?? 'qat') === 'qat') add(name, r.url, r.shared)
+  // (a framework remote shares its runtime, a singleton: one Vue, one Angular for every remote of it)
+  for (const [name, r] of Object.entries(remotes)) if (!r.error) add(name, r.url, r.shared)
 
   const conflicts: Record<string, [string, string][]> = {}
   for (const [name, parties] of packages) {

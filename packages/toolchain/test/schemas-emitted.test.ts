@@ -46,7 +46,7 @@ const AUDIENCE: [RegExp, string] = [/^audience\.json$/, 'audience']
 const OWN: [string, RegExp, string][] = [
   ['docs', /^assets\/search-[\w-]+\.json$/, "the docs site's search index, emitted by its own plugin (plugins/docs.js)"],
   // (`qat federate`, B5: the standard Custom Elements Manifest, not a Qat format; custom-elements.test.ts validates it)
-  ...['federation-widgets', 'federation-angular-widgets'].map((b): [string, RegExp, string] => [b, /^custom-elements\.json$/, 'the Custom Elements Manifest (schema 2.1.0)']),
+  ...['federation-widgets', 'federation-angular-widgets', 'federation-vue-widgets', 'federation-vue-dates', 'federation-ng-orders'].map((b): [string, RegExp, string] => [b, /^custom-elements\.json$/, 'the Custom Elements Manifest (schema 2.1.0)']),
 ]
 
 /** a small app with a route of each kind, built under each deploy adapter (package.json#qat.adapter) */
@@ -92,7 +92,7 @@ beforeAll(async () => {
   }
   // federation: the remotes (Qat, React; the Angular one from a stand-in for its CLI's output)
   const fed = join(examples, 'federation')
-  for (const app of ['payments', 'account', 'widgets']) build('federation-' + app, join(fed, app), [], {}, 'federate')
+  for (const app of ['payments', 'account', 'widgets', 'vue-widgets', 'vue-dates', 'ng-orders']) build('federation-' + app, join(fed, app), [], {}, 'federate')
   const ng = join(out, 'angular-widgets')
   mkdirSync(join(ng, 'dist/angular/browser'), { recursive: true })
   cpSync(join(fed, 'angular-widgets/qat.federate.js'), join(ng, 'qat.federate.js'))
@@ -101,7 +101,7 @@ beforeAll(async () => {
   qat(['federate', ng])
   builds['federation-angular-widgets'] = [join(ng, 'dist'), ng]
   // the shell reads its remotes' (v1) qat.json at their URLs while it builds, as build.js serves them
-  const ports: Record<string, number> = { payments: 4301, widgets: 4302, account: 4303, 'angular-widgets': 4304 }
+  const ports: Record<string, number> = { payments: 4301, widgets: 4302, account: 4303, 'angular-widgets': 4304, 'vue-widgets': 4305, 'vue-dates': 4306, 'ng-orders': 4307 }
   servers = await Promise.all(
     Object.entries(ports).map(
       ([app, port]) =>
@@ -133,8 +133,8 @@ afterAll(() => {
 })
 
 describe('every JSON file in the outputs', () => {
-  it('was built: the shop in three modes, the SSR example, the docs site, four remotes and the shell', () => {
-    expect(Object.keys(builds).sort()).toEqual(['bundle-cases', 'bundle-cases-admin', 'bundle-cases-officer', 'deploy-edge', 'deploy-node', 'deploy-static', 'docs', 'federation-account', 'federation-angular-widgets', 'federation-payments', 'federation-shell', 'federation-widgets', 'shop-client', 'shop-server', 'shop-static', 'ssr'])
+  it('was built: the shop in three modes, the SSR example, the docs site, seven remotes and the shell', () => {
+    expect(Object.keys(builds).sort()).toEqual(['bundle-cases', 'bundle-cases-admin', 'bundle-cases-officer', 'deploy-edge', 'deploy-node', 'deploy-static', 'docs', 'federation-account', 'federation-angular-widgets', 'federation-ng-orders', 'federation-payments', 'federation-shell', 'federation-vue-dates', 'federation-vue-widgets', 'federation-widgets', 'shop-client', 'shop-server', 'shop-static', 'ssr'])
   })
 
   it("is Qat's and validates against its schema, or is the app's own (named)", () => {

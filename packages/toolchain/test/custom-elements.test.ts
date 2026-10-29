@@ -24,7 +24,10 @@ const declaration = (m: any, tag: string) => m.modules.flatMap((x: any) => x.dec
 beforeAll(async () => {
   manifests.lib = ((await compress({ root: lib, out: '.out/cem', lib: true, log: null })) as any).manifest
   for (const r of ['widgets', 'angular-widgets', 'payments']) manifests[r] = await federationElements(join(fed, r), await readFederation(join(fed, r)), compiled)
-}, 60_000)
+  // (a Vue remote qat builds: its elements typed from the component, B3)
+  const { compressFramework } = await import('../src/federation-bridged.js')
+  manifests['vue-widgets'] = ((await compressFramework(join(fed, 'vue-widgets'), await readFederation(join(fed, 'vue-widgets')), { outDir: join(repo, 'packages/toolchain/test/.out/cem-vue'), log: null, t0: 0 })) as any).elements
+}, 120_000)
 
 describe('custom-elements.json', () => {
   it('slots: children is the unnamed slot, slots.x each named one, described from the props type', () => {

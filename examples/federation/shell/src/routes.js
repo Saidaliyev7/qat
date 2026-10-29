@@ -4,6 +4,8 @@ import { remote } from '@qat/federate'
 export default router({
   '/': layout('./layouts/shell.qx', {
     '/': page('./pages/home.qx'),
+    // Vue and Angular remotes qat builds, their runtimes shared (B3)
+    '/bridged': page('./pages/bridged.qx'),
     // Qat remotes: their route tables mount below these prefixes, fetched on the first visit
     '/pay/**': remote('payments', './routes'),
     '/account/**': remote('account', './routes'),

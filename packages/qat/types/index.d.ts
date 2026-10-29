@@ -11,7 +11,7 @@ export * from '../dist/index.js'
 import type { Computed, Signal } from '../dist/index.js'
 import type { Emit, QatEvents, QatNode } from './jsx'
 
-export type { QatNode, Emit, EmitOptions, QatEvents, QatComponentResult, Expose, EventProps, BindProps, Events, Ref, Bound, QatHref } from './jsx'
+export type { QatNode, Emit, EmitOptions, QatEvents, QatComponentResult, Expose, EventProps, BindProps, Events, Ref, Bound, QatHref, RemoteElement } from './jsx'
 
 /** `state()`'s signal: `x()` reads, `x.set(v)` writes, `x.set(prev => next)` updates */
 export type State<T> = Signal<T> & {
