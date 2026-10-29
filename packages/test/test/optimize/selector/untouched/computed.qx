@@ -1,0 +1,13 @@
+// (10a (c), do not touch) a computed member (`r[key]`) is not a plain field: left as it is
+export default function Computed() {
+  let rows = state([{ id: 1 }, { id: 2 }])
+  let sel = state(1)
+  const key = 'id'
+  return (
+    <ul>
+      {for (const r of rows)}
+        <li key={r.id} class:on={sel === r[key]} on:click={() => (sel = r.id)}>{r.id}</li>
+      {/for}
+    </ul>
+  )
+}

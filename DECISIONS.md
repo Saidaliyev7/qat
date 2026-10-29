@@ -5151,3 +5151,25 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - repository: 1 of 1,716 modules changed (router-cases' heavy.qx, `{name}` of
       `const name = data.kind + ' ' + data.id`), 1,715 untouched;
     - row: none (corpus only, as the prompt says).
+- **D276 (2026-10-29) — Phase 10a (c): the selector in `{for}`, automatic.** A row's attribute,
+  `class:`/`style:` value or `{if}` condition that is exactly `sel === item.id` becomes a call of a
+  selector: either order, `!==` too. `sel` is a state, a derived or a prop; `item.id` is the row's
+  item, a part destructured from it, or a plain member chain of one. One selector per signal is
+  made where the list is (`(() => { const _sel$1 = selector(() => sel()); return list(…) })()`),
+  owned by it, so a change of `sel` touches the two rows whose answer changes, not every row.
+  - Not optimized: anything else in the expression (`sel === r.id && open`), a computed member
+    (`r[key]`), a comparison outside a row or inside a handler, a component's prop. A nested list's
+    item is not the outer list's.
+  - **One difference from `===`, stated:** the selector compares with `Object.is`, so a `NaN` key
+    matches `NaN`, and `0` and `-0` do not match. Row ids are neither in practice.
+  - Zero runtime bytes: `selector` is the core's.
+  - **Gates:**
+    - corpus: 3 changed (class:, {if} with a destructured item, an attribute on `!==` with a
+      derived), 3 untouched;
+    - models: equal;
+    - repository: 5 of 1,716 changed (the docs home, the checkbox in qat/ui and its two copies,
+      router-cases' heavy page), 1,711 untouched.
+  - **The benchmark** writes the selection as it reads (`class:danger={selected === id}`), without
+    the hand-written `selector()`. It compiles to the same selector. qat-qx is now 10,323 B, with
+    the `class` unit. The select-row timing and the scale app's 10k-row selection are measured in
+    the batched window (Part C report).

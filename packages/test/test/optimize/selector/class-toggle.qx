@@ -1,0 +1,15 @@
+// (10a (c)) `class:on={sel === r.id}` in a row: one selector for the list
+export default function ClassToggle() {
+  let rows = state([{ id: 1, name: 'tea' }, { id: 2, name: 'coffee' }, { id: 3, name: 'milk' }])
+  let sel = state(0)
+  return (
+    <ul>
+      {for (const r of rows)}
+        <li key={r.id} class:on={sel === r.id}>
+          <button on:click={() => (sel = r.id)}>{r.name}</button>
+        </li>
+      {/for}
+      <button class="none" on:click={() => (sel = 0)}>none</button>
+    </ul>
+  )
+}

@@ -1,0 +1,14 @@
+// (10a (c)) an `{if}` on `id === sel`, the item destructured: the condition is the selector's
+export default function IfCurrent() {
+  let items = state([{ id: 'a' }, { id: 'b' }])
+  let sel = state('a')
+  return (
+    <ol>
+      {for (const { id } of items)}
+        <li key={id}>
+          {if (id === sel)}<strong>{id}</strong>{else}<button on:click={() => (sel = id)}>{id}</button>{/if}
+        </li>
+      {/for}
+    </ol>
+  )
+}

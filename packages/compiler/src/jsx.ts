@@ -1284,6 +1284,8 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     const itemCode: Code = itemText ? [gen(itemText, n.item.start)] : p.print(n.item)
     const indexCode: Code = n.index ? [gen(', ', n.index.start), ...p.print(n.index)] : []
     const out: Code = [gen(`${list}(() => `, n.start), ...p.print(n.iterable), gen(', (', n.start), ...itemCode, ...indexCode, gen(') => ', n.start)]
+    // (10a (c): a row's `sel === item.id` is a selector's — made once for the list, O(1) per change)
+    const selectors = ctx.optimizing('selector') ? rowSelectors(n) : []
     out.push(...content(items(ctx, n.children), n))
     if (key && (n as any).keyFn === key) out.push(gen(', ', key.start), ...p.print(key))
     else if (key) {
@@ -1300,7 +1302,67 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       out.push(gen(', (', key.start), ...(n.item.type === 'Identifier' ? [gen(n.item.name, n.item.start)] : [{ text: ctx.src.slice(n.item.start, n.item.end), orig: n.item.start }]), ...indexParam, gen(') => ', key.start), ...keyCode)
     }
     out.push(gen(')', n.end))
-    return out
+    if (!selectors.length) return out
+    // (the selectors are made where the list is: once per list, owned by it)
+    return [
+      gen('(() => {\n', n.start),
+      ...selectors.flatMap((x) => [gen(`  const ${x.name} = ${ctx.core('selector')}(() => `, n.start), ...p.print(x.source), gen(')\n', n.start)]),
+      gen('  return ', n.start),
+      ...out,
+      gen('\n})()', n.end),
+    ]
+  }
+
+  /**
+   * A row's conditions that compare a signal with the row's item (10a (c)): an element's attribute,
+   * `class:`/`style:` value, or an `{if}` condition that is exactly `sel === item.id` (either order,
+   * `!==` too; the item itself, a part destructured from it, or a member chain of it). Each becomes a
+   * call of one selector per signal, made for the list: a change of `sel` touches the two rows whose
+   * answer changes, not every row.
+   */
+  function rowSelectors(n: Node): { name: string; source: Node }[] {
+    const item = new Set(patternIds(n.item).map((id: Node) => ctx.info.decls.get(id)).filter(Boolean))
+    const made = new Map<Binding, { name: string; source: Node }>()
+    /** the signal side: a state, a derived or a prop, by its name */
+    const signal = (x: Node) => {
+      const b = x.type === 'Identifier' ? ctx.binding(x) : null
+      return b?.role && ['state', 'derived', 'prop'].includes(b.role.type) && !item.has(b) ? b : null
+    }
+    /** the item side: the item, a part of it, or a plain member chain of one */
+    const key = (x: Node): boolean => {
+      while (x.type === 'MemberExpression' && !x.computed && !x.optional) x = x.object
+      return x.type === 'Identifier' && item.has(ctx.binding(x)!)
+    }
+    const test = (e: Node | null | undefined) => {
+      const x = e && unparen(e)
+      if (x?.type !== 'BinaryExpression' || (x.operator !== '===' && x.operator !== '!==')) return
+      const [s, k] = signal(x.left) && key(x.right) ? [x.left, x.right] : signal(x.right) && key(x.left) ? [x.right, x.left] : []
+      if (!s) return
+      const b = signal(s)!
+      const sel = made.get(b) ?? { name: ctx.uid('sel'), source: s }
+      made.set(b, sel)
+      const not = x.operator === '!=='
+      p.replace(x, (pp) => [gen(`${not ? '!' : ''}${sel.name}(`, x.start), ...pp.print(k), gen(')', x.end)])
+      ctx.optimized.add('selector')
+    }
+    const visit = (c: Node) => {
+      if (c.type === 'JSXElement') {
+        const tag = c.openingElement.name
+        if (tag.type === 'JSXIdentifier' && /^[a-z]/.test(tag.name))
+          for (const a of c.openingElement.attributes as Node[]) {
+            if (a.type !== 'JSXAttribute' || a.value?.type !== 'JSXExpressionContainer') continue
+            const ns = a.name.type === 'JSXNamespacedName' ? a.name.namespace.name : null
+            const nm = ns ? a.name.name.name : a.name.name
+            if ((ns && ns !== 'class' && ns !== 'style') || (!ns && /^(ref|key|on[A-Z])/.test(nm))) continue
+            test(a.value.expression)
+          }
+        c.children.forEach(visit)
+      } else if (c.type === 'QxIf') for (const b of c.branches) test(b.test), b.children.forEach(visit)
+      else if (c.type === 'QxSwitch') for (const k of c.cases) k.children.forEach(visit)
+      else if (c.type === 'QxTry') c.children.forEach(visit), c.handler.forEach(visit)
+    }
+    n.children.forEach(visit)
+    return [...made.values()]
   }
 
   function tryBlock(n: Node): Code {

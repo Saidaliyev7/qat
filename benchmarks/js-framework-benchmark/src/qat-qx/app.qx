@@ -1,5 +1,7 @@
-// Qat keyed implementation in .qx (Phase 2 DoD: no regression against the raw-API version).
-import { selector, signal, type Signal } from 'qat'
+// Qat keyed implementation in .qx (Phase 2 DoD: no regression against the raw-API version). The
+// selection is written as it reads, `class:danger={selected === id}`: the compiler makes it one
+// selector for the list (Phase 10a (c)), what the raw-API version does by hand.
+import { signal, type Signal } from 'qat'
 import { buildData } from '../shared/data.js'
 import Button from './button.qx'
 
@@ -9,7 +11,6 @@ const make = (n: number): Row[] => buildData(n, signal)
 export default function App() {
   let data = shallow<Row[]>([])
   let selected = state<number | null>(null)
-  const isSelected = selector(() => selected)
 
   const run = () => (data = make(1000))
   const runLots = () => (data = make(10000))
@@ -55,7 +56,7 @@ export default function App() {
       <table class="table table-hover table-striped test-data">
         <tbody>
           {for (const { id, label } of data)}
-            <tr class={isSelected(id) ? 'danger' : ''}>
+            <tr class:danger={selected === id}>
               <td class="col-md-1" textContent={id} />
               <td class="col-md-4">
                 <a on:click={() => (selected = id)} textContent={label()} />

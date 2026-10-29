@@ -1,0 +1,14 @@
+// (10a (c), do not touch) a comparison outside a row, and one inside a handler
+export default function Outside() {
+  let sel = state(1)
+  let n = state(0)
+  const rows = [1, 2]
+  return (
+    <div class:one={sel === 1}>
+      {for (const r of rows)}
+        <button key={r} on:click={() => (n = sel === r ? n + 1 : n)}>{r}</button>
+      {/for}
+      <span>{n}</span>
+    </div>
+  )
+}

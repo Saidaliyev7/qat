@@ -1,0 +1,13 @@
+// (10a (c), do not touch) something else in the expression: left as it is
+export default function More() {
+  let rows = state([{ id: 1 }, { id: 2 }])
+  let sel = state(1)
+  let open = state(true)
+  return (
+    <ul>
+      {for (const r of rows)}
+        <li key={r.id} class:on={sel === r.id && open} on:click={() => (open = !open)}>{r.id}</li>
+      {/for}
+    </ul>
+  )
+}

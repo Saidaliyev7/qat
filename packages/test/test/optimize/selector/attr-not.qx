@@ -1,0 +1,13 @@
+// (10a (c)) an attribute on `sel !== n`, the item itself a value, the signal a derived
+export default function AttrNot() {
+  let picked = state(2)
+  let sel = derived(picked * 1)
+  const nums = [1, 2, 3]
+  return (
+    <div>
+      {for (const n of nums)}
+        <button key={n} data-off={sel !== n} on:click={() => (picked = n)}>{n}</button>
+      {/for}
+    </div>
+  )
+}
