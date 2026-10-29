@@ -1320,17 +1320,25 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
    * call of one selector per signal, made for the list: a change of `sel` touches the two rows whose
    * answer changes, not every row.
    */
+  /** in .tsx, a signal's explicit read (`n()`: a state, derived or accessor called with nothing): its binding */
+  function tsxRead(x: Node): Binding | null {
+    if (x.type !== 'CallExpression' || x.arguments.length || x.optional || x.callee.type !== 'Identifier') return null
+    const b = ctx.binding(x.callee)
+    return b?.role && ['state', 'derived', 'accessor'].includes(b.role.type) ? b : null
+  }
+
   function rowSelectors(n: Node): { name: string; source: Node }[] {
     const item = new Set(patternIds(n.item).map((id: Node) => ctx.info.decls.get(id)).filter(Boolean))
     const made = new Map<Binding, { name: string; source: Node }>()
-    /** the signal side: a state, a derived or a prop, by its name */
+    /** the signal side: a state, a derived or a prop, by its name (in .tsx, read: `sel()`) */
     const signal = (x: Node) => {
-      const b = x.type === 'Identifier' ? ctx.binding(x) : null
-      return b?.role && ['state', 'derived', 'prop'].includes(b.role.type) && !item.has(b) ? b : null
+      const b = ctx.tsx ? tsxRead(x) : x.type === 'Identifier' ? ctx.binding(x) : null
+      return b?.role && ['state', 'derived', 'prop', 'accessor'].includes(b.role.type) && !item.has(b) ? b : null
     }
-    /** the item side: the item, a part of it, or a plain member chain of one */
+    /** the item side: the item, a part of it, or a plain member chain of one (in .tsx the item may be read: `r().id`) */
     const key = (x: Node): boolean => {
       while (x.type === 'MemberExpression' && !x.computed && !x.optional) x = x.object
+      if (ctx.tsx && x.type === 'CallExpression' && !x.arguments.length && !x.optional) x = x.callee
       return x.type === 'Identifier' && item.has(ctx.binding(x)!)
     }
     const test = (e: Node | null | undefined) => {

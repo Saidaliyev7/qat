@@ -5173,3 +5173,15 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     the hand-written `selector()`. It compiles to the same selector. qat-qx is now 10,323 B, with
     the `class` unit. The select-row timing and the scale app's 10k-row selection are measured in
     the batched window (Part C report).
+- **D277 (2026-10-29) — Phase 10a (c) in `.tsx` too; the equivalence gate checks that it compares
+  two outputs.** D276 recognized `sel === item.id` only as .qx writes it. In .tsx a signal is read
+  explicitly, `selected() === id` (and an item accessor `o().value`), so the .tsx builds of the
+  checkbox and of the benchmark lost .qx/.tsx parity (the parity suites caught it). The selector
+  now recognizes both forms, and the .tsx benchmark writes `class:danger={selected() === id}` like
+  the .qx one; both compile to the same selector again.
+  - repository against D276's build: 3 changed (the checkbox's .tsx and its two copies), all
+    by the selector; 1,713 untouched.
+  - **The gate's blind spot, closed.** The model-equivalence test compiles through the built
+    compiler (`@qat/compiler`'s dist). With a stale build both of its outputs were the old one, and
+    two equal models proved nothing. It now asserts first that the item changes each corpus file.
+    A mutant that never writes the merged bindings of (d) passes the old test and fails the new one.

@@ -4,10 +4,11 @@
 // state — the page, its fields, what waits — and the event leading from one to another, by the
 // bounded search). The two models must be the same: the optimization keeps what the page does. And
 // the two outputs must differ: the corpus is what the optimization changes.
-import { readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { explore } from '../src/explore.js'
+import { compileForTest } from '../src/transform.js'
 import { loadAll } from './harness'
 
 const dir = join(process.cwd(), 'packages/test/test/optimize')
@@ -19,6 +20,10 @@ for (const item of ITEMS)
     for (const file of readdirSync(join(dir, item)).filter((f) => f.endsWith('.qx')))
       it(file, async () => {
         const path = join(dir, item, file)
+        // (the harness compiles with the built compiler: a stale build would compare two equal outputs)
+        const src = readFileSync(path, 'utf8')
+        const compiled = (options = {}) => compileForTest(src, path, file, '@qat/test/counter', options).code
+        expect(compiled(), 'the optimization changes this file (is packages/compiler built?)').not.toBe(compiled({ optimize: { [item]: false } }))
         const [on] = await loadAll([path], dir)
         const [off] = await loadAll([path], dir, { optimize: { [item]: false } })
         const options = { depth: 4, budget: 120_000 }

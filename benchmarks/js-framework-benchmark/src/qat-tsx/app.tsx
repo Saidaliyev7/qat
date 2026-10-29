@@ -1,5 +1,7 @@
-// Qat keyed implementation in standard .tsx (additions §3.3: matches the .qx build).
-import { selector, signal, type Signal, shallow, state, batch, For } from 'qat'
+// Qat keyed implementation in standard .tsx (additions §3.3: matches the .qx build). The selection
+// is written as it reads, `class:danger={selected() === id}`: the compiler makes it one selector for
+// the list (Phase 10a (c)), as it does for the .qx build.
+import { signal, type Signal, shallow, state, batch, For } from 'qat'
 import { buildData } from '../shared/data.js'
 import Button from './button'
 
@@ -9,7 +11,6 @@ const make = (n: number): Row[] => buildData(n, signal)
 export default function App() {
   const data = shallow<Row[]>([])
   const selected = state<number | null>(null)
-  const isSelected = selector(() => selected())
 
   const run = () => data.set(make(1000))
   const runLots = () => data.set(make(10000))
@@ -56,7 +57,7 @@ export default function App() {
         <tbody>
           <For each={data()}>
             {({ id, label }) => (
-              <tr class={isSelected(id) ? 'danger' : ''}>
+              <tr class:danger={selected() === id}>
                 <td class="col-md-1" textContent={id} />
                 <td class="col-md-4">
                   <a on:click={() => selected.set(id)} textContent={label()} />
