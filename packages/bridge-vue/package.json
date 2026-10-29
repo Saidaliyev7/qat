@@ -1,0 +1,32 @@
+{
+  "name": "@qat/bridge-vue",
+  "version": "0.9.0-rc.1",
+  "description": "Vue 3 components in a Qat app: imported from a Vue package and used as a tag, a component renders with the app's Vue (props, attributes, events as CustomEvent, slots, v-model as bind:modelValue).",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build.js bridge-vue && tsc -p tsconfig.json --emitDeclarationOnly"
+  },
+  "peerDependencies": {
+    "qat": "workspace:*",
+    "vue": "^3.5.0"
+  },
+  "devDependencies": {
+    "qat": "workspace:*",
+    "vue": "3.5.44"
+  }
+}

@@ -20,3 +20,9 @@ supportedArchitectures:
 # (subset-font, @qat/ui's font subsetter: its harfbuzzjs range resolves to a release under two weeks old; pinned to one older — 9b B1)
 overrides:
   harfbuzzjs: 1.6.3
+  # (Vue's compiler takes @babel 7; its newest are under two weeks old: held at older ones, and a
+  # re-resolution does not move lighthouse's legacy-javascript past the one already locked — Phase 10 B1)
+  '@babel/parser@^7': 7.29.9
+  '@babel/types@^7': 7.29.8
+  '@babel/helper-string-parser@^7': 7.29.7
+  legacy-javascript: 0.0.3

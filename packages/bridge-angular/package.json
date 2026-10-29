@@ -1,7 +1,7 @@
 {
   "name": "@qat/bridge-angular",
   "version": "0.9.0-rc.1",
-  "description": "Angular remotes in a Qat shell: each expose is Angular's own Custom Element (@angular/elements) behind the bridge contract (props ↔ properties and attributes, events ↔ CustomEvent); the remote ships its own Angular.",
+  "description": "Angular in a Qat app: a standalone component inside the Qat tree (island: zoneless, props as inputs, outputs as CustomEvent, children projected, bind:value as model() or a ControlValueAccessor), and Angular remotes in a Qat shell (@angular/elements behind the bridge contract).",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -16,6 +16,10 @@
     "./remote": {
       "types": "./dist/bridge-angular/src/remote.d.ts",
       "default": "./dist/remote.js"
+    },
+    "./island": {
+      "types": "./dist/bridge-angular/src/island.d.ts",
+      "default": "./dist/island.js"
     }
   },
   "files": [
@@ -24,5 +28,30 @@
   ],
   "scripts": {
     "build": "node ../../scripts/build.js bridge-angular && tsc -p tsconfig.json --emitDeclarationOnly"
+  },
+  "peerDependencies": {
+    "qat": "workspace:*",
+    "@angular/core": "^22.0.0",
+    "@angular/platform-browser": "^22.0.0"
+  },
+  "peerDependenciesMeta": {
+    "qat": {
+      "optional": true
+    },
+    "@angular/core": {
+      "optional": true
+    },
+    "@angular/platform-browser": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@angular/common": "22.2.3",
+    "@angular/compiler": "22.2.3",
+    "@angular/core": "22.2.3",
+    "@angular/platform-browser": "22.2.3",
+    "qat": "workspace:*",
+    "rxjs": "7.8.2",
+    "tslib": "2.8.1"
   }
 }
