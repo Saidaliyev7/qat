@@ -4810,3 +4810,9 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
       the name.
     - qat/invariant alone is 47 B (limit 60).
     - The lesson: the size gate runs after every runtime edit, rename included.
+- **D267 (2026-10-29) — owner: `pnpm size` runs on every push, in the branch workflow.**
+  B6's core overshoot (4,132 B over a frozen 4,131, D266) reached main because the size gate ran
+  only in the full matrix, at a phase's tag. The gate takes seconds: size-limit, the frozen
+  packages, the core's cost over units, qat/ui's per-component limits. `.github/workflows/branch.yml`
+  now runs `pnpm size` after the build and the typecheck on every push. A frozen package that grows
+  fails the push.
