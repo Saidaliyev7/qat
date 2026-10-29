@@ -163,3 +163,68 @@ or `error`):
 
 The components of `qat/ui` compile with none of these diagnostics, and render with zero axe
 violations (WCAG 2.1 AA) in every state of `examples/ui-gallery`.
+
+## Components of other frameworks: Vue, Angular, React
+
+A component from a Vue, Angular or React package is used as a tag, like a Qat component. The
+compiler sees whose it is: a package whose `package.json` has `vue`, `@angular/core` or `react` as a
+peer or a dependency, or a local file that declares an Angular component (`@Component`). It wraps the
+import with that framework's bridge. The component then renders with the app's own copy of its
+framework, inside the Qat tree:
+
+```jsx
+import { VueDatePicker } from '@vuepic/vue-datepicker'
+import { OrdersTable } from './orders-table.component.ts'
+
+export default function Booking() {
+  let day = state(null)
+  let picked = state('')
+  return (
+    <main>
+      <VueDatePicker bind:modelValue={day} placeholder="Pick a day" aria-label="Booking day" on:closed={() => (picked = '')} />
+      <OrdersTable rows={[]} picked={picked} on:select={(o) => (picked = o.id)} role="region" aria-label="Orders">
+        <p class="note">Projected into the table's ng-content.</p>
+      </OrdersTable>
+    </main>
+  )
+}
+```
+
+| In the tag | Vue (`@qat/bridge-vue`) | Angular (`@qat/bridge-angular/island`) |
+|---|---|---|
+| a prop | a Vue prop; what Vue does not declare falls through to its root | an input (`input()` or `@Input`); anything else is an attribute of the host |
+| `on:x={fn}` | its emit `x` | its output `x` |
+| `bind:x={v}` | `v-model` (`bind:modelValue`) | a `model()` named `x`; `bind:value` on a ControlValueAccessor (Material's controls) |
+| children | the default slot; `slot="name"` for a named one | projected into `ng-content`, by its `select` |
+
+- **Events.** The handler gets the emitted value. The host element also dispatches it as a
+  `CustomEvent` with that value as `detail`.
+- **Types.** `qat check` types each tag from the component's own types: Vue's `$props`, an
+  Angular class's input, model and output fields. An event the component does not emit is an
+  error, as is a value of the wrong type.
+- **Angular.** It runs zoneless, one application for the page. A local Angular component compiles
+  for Angular's JIT, as the Angular CLI compiles one for JIT: `typescript` and
+  `@angular/compiler-cli` are the app's dev dependencies.
+
+**The cost is said.** `qat compress` prints each framework's runtime and the components that bring
+it (`bridged: Vue 32.15 kB gzip for src/app.qx#VueDatePicker`), and writes it to `report.json`
+(`bridges`). `qat check --impact` shows its change. A route whose only interactive content is
+bridged gets `QX-BRIDGE-ONLY`: it carries a framework for one component, and migrating it may pay.
+Every bridged tag is noted `QX-BRIDGE-ISLAND` (info).
+
+**On a server-rendered route** the bridged component is always an island:
+
+- **Vue:** the server writes Vue's own SSR of it, and the island renders again with Vue when the
+  page resumes.
+- **Angular:** the server writes its host, with the attributes it was given, `aria-busy`, and
+  Angular renders it in the browser.
+
+Streaming is not supported inside a bridged subtree. In `qat dev`, an edit of a local bridged
+component swaps its island; the page does not reload, and Qat's state stays.
+
+What comes along, measured on `examples/bridge-vue` and `examples/bridge-angular`:
+
+- **Vue's runtime:** about 32 kB gzip.
+- **Angular's:** about 275 kB, its JIT compiler (132 kB) included. Linking at build time, which
+  takes the compiler out, is planned.
+- The components' own code comes on top: a date picker, a Material table.

@@ -4816,3 +4816,81 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   packages, the core's cost over units, qat/ui's per-component limits. `.github/workflows/branch.yml`
   now runs `pnpm size` after the build and the typecheck on every push. A frozen package that grows
   fails the push.
+- **D268 (2026-10-29) — Phase 10 B1: `@qat/bridge-vue` and `@qat/bridge-angular/island`, components of other frameworks inside the Qat tree.**
+  - **Recognition (the compiler, from the toolchain's `bridges` option):** a package is a
+    framework's when its package.json names `vue`, `@angular/core` or `react` as a peer or a
+    dependency; a local file is Angular's when it declares `@Component` from `@angular/core`. The
+    framework's own packages and Qat's are never wrapped. A binding from such a source, used as a
+    JSX tag, is wrapped where it is imported (`const X = vue(_b$X)`; React: `island(X,
+    { createElement, createRoot })`); anything else from the same source is left alone.
+    `QX-BRIDGE-ISLAND` (info) names each, with its framework and cost.
+  - **Runtime (opt-in, outside the 15 kB total):**
+    - bridge-vue **715 B**: props, attributes falling through, emits as the handler and a
+      `CustomEvent`, slots (`slot="name"`), `bind:modelValue` as v-model;
+    - bridge-angular/island **1,063 B**, zoneless, one application per page: inputs by
+      `setInput`, other props as host attributes, outputs, `ng-content` by selector, `bind:x` on a
+      `model()` and `bind:value` on a ControlValueAccessor. A CVA's view is marked for check
+      after `writeValue`: an OnPush component does not see a field otherwise.
+    Both have limits of 1.5 kB.
+  - **Types (zero runtime bytes):** `qat/jsx-runtime`'s `JSX.ElementType` takes a Vue component
+    and an Angular class. `LibraryManagedAttributes` derives a Qat component's props:
+    - Vue: from its `$props` (kebab event names camelized);
+    - Angular: from its fields (`emit` → output, `set`+`subscribe` → model, a signal → input; a
+      CVA's `value`).
+    `qat check` types `on:`/`bind:` with them. A wrong value or an event the component does not
+    emit is TS2322 (tested on both examples).
+  - **Local Angular components compile for JIT,** with Angular's own transform
+    (`@angular/compiler-cli/private/tooling`, as the Angular CLI's JIT build), in dev, compress
+    and the server build. The bridge loads `@angular/compiler`.
+    - **Decision, v1:** JIT, not AOT. A library's partial declarations and the local templates
+      compile on the page. The JIT compiler is 132 kB of Angular's 275 kB runtime (with
+      `ngDevMode: false`, which `qat compress` now defines: −42 kB).
+    - Build-time linking (`@angular/compiler-cli/linker`) plus AOT of local components is a
+      carry-over. The prompt's "≈ 60–90 kB" is the AOT figure.
+  - **The toolchain's own fixes, found by the examples:**
+    - dev serves a package's stylesheet imported by a module as a module (`?import` under
+      `/@modules/`);
+    - `style` is an export condition, in compress and the server build (Material's themes);
+    - dev bundles an ESM package whose relative imports have no extension (rxjs's esm5) once,
+      like CommonJS;
+    - Vue's bundler flags are defined (`__VUE_OPTIONS_API__` true, the others false).
+  - **SSR, both resumed in place:**
+    - **Vue:** `@qat/bridge-vue/server` (aliased by the server build) renders Vue's own SSR as a
+      `stream: 'critical'` load, so the server's second pass writes it. The browser's bridge
+      makes a load at the same place (loads are matched by position).
+    - **Angular:** the server writes the host, with its attributes and `aria-busy`. Angular's
+      own SSR of a component with inputs is a carry-over.
+    - The host comes from a template on both sides, so the resume claims the server's (a static
+      `style` would not match: the server writes none, D132). A `<qat-kids>` placeholder stops
+      the children's claims at the host. Before it, they reached past the empty host and claimed
+      the next `<p>`.
+    - The server entries use `qat`'s `template()`, not `@qat/server`: a second copy of
+      @qat/server in the bundle registered its own load hook and never saw the pass.
+    - Streaming inside a bridged subtree is not supported (documented).
+  - **HMR:** an edit of a local bridged component reaches its importing `.qx` as a module update.
+    The island is swapped, the page is not reloaded, and Qat's state stays (e2e).
+  - **Cost, said:** `report.json#bridges` gives each framework's runtime (the chunks of only its
+    packages; pnpm store paths read by their last node_modules), its components, its routes, and
+    the routes only bridged. The compress log prints it. `qat check --impact` shows the runtime
+    before → after with the components. `QX-BRIDGE-ONLY` (info) marks a route page with a
+    bridged tag and no handler of its own.
+  - **Examples, with real third-party components and e2e in build and dev:**
+    - examples/bridge-vue (@vuepic/vue-datepicker 14.0.0): props, v-model, an event, attributes,
+      SSR without JavaScript, resumed, axe clean;
+    - examples/bridge-angular (a local standalone component on Angular Material 22.2.3's table):
+      inputs, an output, projection, a Qat change of the rows, the host's role and label, the
+      server's host, resumed, HMR, axe clean.
+  - **Third-party, all ≥ 14 days old, installed with `--ignore-scripts`:**
+    - vue 3.5.44 and @vue/* 3.5.44 (2026-10-13);
+    - @vuepic/vue-datepicker 14.0.0 (2026-06-02), date-fns 4.4.0, @date-fns/tz 1.5.0;
+    - @vueuse/core, metadata and shared 14.4.0, vue-demi 0.14.10;
+    - @floating-ui/vue 1.1.11, @floating-ui/core and dom 1.8.0, @floating-ui/utils 0.2.12;
+    - @angular/cdk, forms and material 22.2.3 (2026-10-14, 14 days), with the Angular already in
+      the repository (22.2.3);
+    - @standard-schema/spec 1.1.0, @types/web-bluetooth 0.0.21, estree-walker 2.0.2.
+    Vue's compiler wanted @babel 7.29.11 (5 days old) and a re-resolution moved lighthouse's
+    legacy-javascript to 0.0.4 (5 days). Both are held by overrides at older releases (@babel
+    7.29.9/7.29.8/7.29.7; legacy-javascript 0.0.3). `scripts/deps/age.mjs` lists every package
+    the lockfile gained since a base, with its age, and fails on one younger than two weeks.
+    pnpm's own `minimumReleaseAge` was tried and not kept: it re-resolves the whole lockfile and
+    flags tools installed before the rule (vitest 5.0.5, sass-embedded 1.105.2).
