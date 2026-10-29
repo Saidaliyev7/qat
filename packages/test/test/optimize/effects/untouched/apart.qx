@@ -1,0 +1,13 @@
+// one binding per element; a bare state (it might hold a function) before another; a class first
+export default function Apart() {
+  let n = state(0)
+  return (
+    <div>
+      <span title={`n ${n}`}>a</span>
+      <b data-n={n}>b</b>
+      <i data-raw={n} title={`${n}`}>c</i>
+      <u class:odd={n % 2 === 1} title={`${n}`}>d</u>
+      <button on:click={() => n++}>more</button>
+    </div>
+  )
+}

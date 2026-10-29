@@ -1,0 +1,12 @@
+// a call or a member read: its signals are not known, nothing merges
+export default function Calls() {
+  let user = state({ name: 'ali', age: 3 })
+  const fmt = (x) => String(x)
+  return (
+    <div>
+      <span title={user.name} data-age={user.age}>u</span>
+      <span title={fmt(user)} data-x={fmt(user)}>v</span>
+      <button on:click={() => user.age++}>older</button>
+    </div>
+  )
+}

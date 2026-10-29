@@ -1,0 +1,12 @@
+// (10a (d)) two attributes of one element read the same state: one effect
+export default function TwoAttrs() {
+  let n = state(0)
+  return (
+    <div>
+      <progress max={n + 2} value={n} />
+      <span title={`n is ${n}`} data-n={n * 2}>n</span>
+      <button on:click={() => n++}>more</button>
+      <button on:click={() => (n = 0)}>reset</button>
+    </div>
+  )
+}

@@ -5185,3 +5185,35 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     compiler (`@qat/compiler`'s dist). With a stale build both of its outputs were the old one, and
     two equal models proved nothing. It now asserts first that the item changes each corpus file.
     A mutant that never writes the merged bindings of (d) passes the old test and fails the new one.
+- **D278 (2026-10-29) — Phase 10a (d): one effect per element.** Adjacent bindings of one element
+  (attribute, property, `style:`, `class:`) whose signal sets are known and equal are one effect.
+  The last binding's binder gets a getter that first computes the others and writes each through
+  its own binder with the plain value, only when it changed. A `prev` record per group holds the
+  last values (`const _prev$1 = [{}]`; a fresh object never equals a value, so the first run writes).
+  - **Known set:** the expression reads only states, deriveds and props by name (in .tsx their
+    explicit `n()` reads), constants, literals and operators. A call or a member read makes the set
+    unknown, and that binding stays alone. Different sets stay separate effects (granularity is kept).
+  - **Order kept:** the others are written first, in source order, and then the last binding. So
+    `max` is still set before `value`. Only adjacent bindings merge: nothing (`bind:`, a ref, an
+    event) comes between them.
+  - **Two exclusions, from the binders:** a `class:` toggle is only ever the last of a group,
+    because a plain `toggleClass` call cannot take its previous class off. And a binding written
+    with a plain value must never hold a function, because binders take a function for a getter.
+    So the others are only expressions whose value is never a function (operators, templates,
+    literals, and conditions or logic over those). A bare `{n}` stays its own effect.
+  - Zero runtime bytes: the binders are called as they are; `renderEffect` stays private.
+  - **Gates:**
+    - corpus: 3 changed (two attributes, a style and an attribute with a class last, a
+      component's props with a state), 3 untouched (different sets, calls and member reads,
+      non-adjacent or a bare state or a class first);
+    - models: equal. A mutant that skips the writes of the merged bindings fails;
+    - repository against D277's build: 6 of 1,716 changed (qat/ui's framework inspector tab,
+      `aria-selected` with `tabindex` on `t === tab()`, .qx and .tsx, and its two copies), 1,710
+      untouched.
+  - **The row, stated before it is measured:** the js-framework-benchmark row's elements have one
+    binding each (`class:danger` is the selector, `textContent={id}` is static, `textContent={label()}`
+    is a call). So (d) does not change the benchmark's output: qat-qx and qat-tsx are byte-identical
+    with and without it. Create 1k/10k and run-memory cannot move from (d). They are measured in the
+    batched window to show that, not to expect a change. The prompt's expectation came from Solid's
+    rows. Solid merges a row's bindings because it compiles `class` and `textContent` as two effects.
+    Qat already emits neither as an effect.

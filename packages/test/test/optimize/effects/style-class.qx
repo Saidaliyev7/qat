@@ -1,0 +1,12 @@
+// (10a (d)) a style and a class of one element on the same signals: one effect, the class last
+export default function StyleClass() {
+  let on = state(false)
+  let size = state(1)
+  return (
+    <div>
+      <p style:font-size={`${size + (on ? 1 : 0)}em`} aria-pressed={on && size > 0 ? 'true' : 'false'} class:on={on && size > 1}>text</p>
+      <button on:click={() => (on = !on)}>toggle</button>
+      <button on:click={() => size++}>bigger</button>
+    </div>
+  )
+}

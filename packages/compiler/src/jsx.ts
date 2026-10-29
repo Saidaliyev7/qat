@@ -337,7 +337,10 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     }
     const needsAny = (t: TNode, childrenOnly = false): boolean => (!childrenOnly && t.ref) || t.children.some((c) => needsAny(c))
     declare(rootT, rootVar)
-    for (const q of queue) ops.push(q(names))
+    for (const q of queue) {
+      const op = q(names)
+      if (op.length) ops.push(op)
+    }
     // dev and recording builds (§6.3): each element the program graph names (a bound node) is
     // registered under its id, `hot.d(file, id, el)`, so a replay can assert on what a handler touched
     if (ctx.instrumented && ctx.idsAt)
@@ -514,6 +517,85 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     return [gen(quote(it.text), it.node.start)]
   }
 
+  // ---------------------------------------------------------------- 10a (d): one effect per element
+  type Bound = { kind: string; name: string; expr: Node; a: Node; at: number; deps: string | null; group?: Bound[] }
+  /** each element's binder bindings, in order (filled while its attributes are read) */
+  const bound = new Map<TNode, Bound[]>()
+  /** the signals an expression reads, when they are all it reads (states, deriveds, props, by declaration): its effect's set; null when not known */
+  const depsOf = (e: Node): string | null => {
+    const names = new Set<string>()
+    let known = true
+    walk(e, (x: Node) => {
+      if (!known) return false
+      if (/^(ParenthesizedExpression|BinaryExpression|LogicalExpression|ConditionalExpression|UnaryExpression|TemplateLiteral|TemplateElement|Literal)$/.test(x.type)) return
+      const read = ctx.tsx ? tsxRead(x) : null
+      if (read) {
+        names.add(read.name + '@' + read.id.start)
+        return false
+      }
+      if (x.type === 'Identifier') {
+        const b = ctx.binding(x)
+        if (!ctx.tsx && b?.role && ['state', 'derived', 'prop'].includes(b.role.type) && !ctx.plain.has(b)) names.add(b.name + '@' + b.id.start)
+        else if (!b || b.role || !ctx.staticBinding(b)) known = false
+        return
+      }
+      return void (known = false)
+    })
+    return known && names.size ? [...names].sort().join(' ') : null
+  }
+  /** a value that is never a function (a binder takes a function for a getter) */
+  const notFunction = (e: Node): boolean => {
+    e = unparen(e)
+    if (/^(BinaryExpression|UnaryExpression|TemplateLiteral|Literal)$/.test(e.type)) return true
+    if (e.type === 'ConditionalExpression') return notFunction(e.consequent) && notFunction(e.alternate)
+    if (e.type === 'LogicalExpression') return notFunction(e.left) && notFunction(e.right)
+    return false
+  }
+  /**
+   * A binder binding (attr, prop, class:, style:) of element `t`. Adjacent bindings of one element
+   * that read the same signals are one effect (10a (d)): the last one's binder, whose getter first
+   * computes the others and writes each through its own binder with the plain value, only when it
+   * changed (the `prev` record): written in source order, as before. `class:` is only ever the last
+   * (a plain call cannot take its previous class off); the others never hold a function.
+   */
+  function binding(t: TNode, queue: Queue, kind: string, name: string, expr: Node, a: Node, arg: () => Code) {
+    const thunked = !ctx.staticExpr(expr) && !isFunction(unparen(expr))
+    const b: Bound = { kind, name, expr, a, at: queue.length, deps: thunked && ctx.optimizing('effects') ? depsOf(expr) : null }
+    const list = bound.get(t) ?? []
+    bound.set(t, list)
+    list.push(b)
+    t.ref = true
+    queue.push((names) => {
+      const el = names.get(t)!
+      if (b === list[0]) {
+        // (grouped when the element's first binding is emitted: all of them are known by then)
+        let run: Bound[] = []
+        const close = () => void (run.length > 1 && run.forEach((y) => (y.group = run)))
+        for (const x of list) {
+          const prev = run[run.length - 1]
+          if (!(prev && x.deps && x.deps === prev.deps && x.at === prev.at + 1 && prev.kind !== 'toggleClass' && notFunction(prev.expr))) {
+            close()
+            run = []
+          }
+          if (x.deps) run.push(x)
+        }
+        close()
+      }
+      if (!b.group) return [gen(`${ctx.core(kind)}(${el}, ${quote(name)}, `, a.start), ...arg(), gen(')', a.end)]
+      const last = b.group[b.group.length - 1]
+      if (last !== b) return []
+      ctx.optimized.add('effects')
+      const rest = b.group.slice(0, -1)
+      const prev = ctx.uid('prev')
+      const out: Code = [gen(`const ${prev} = [${rest.map(() => '{}').join(', ')}]\n`, a.start), gen(`${ctx.core(kind)}(${el}, ${quote(name)}, () => {\n`, a.start)]
+      rest.forEach((r, i) => {
+        out.push(gen(`  const v${i} = `, r.a.start), ...p.print(r.expr), gen(`\n  if (v${i} !== ${prev}[${i}]) ${ctx.core(r.kind)}(${el}, ${quote(r.name)}, (${prev}[${i}] = v${i}))\n`, r.a.end))
+      })
+      out.push(gen('  return ', a.start), ...p.print(expr), gen('\n})', a.end))
+      return out
+    })
+  }
+
   /** one attribute: returns static HTML, or queues an op and marks the node */
   function attribute(a: Node, t: TNode, tag: string, custom: boolean, svg: boolean, queue: Queue): string {
     if (a.type === 'JSXSpreadAttribute') {
@@ -619,7 +701,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         op((el) => styleAttr(el, expr))
         return ''
       }
-      const bind = (kind: string, prop: string, known = false) => op((el) => [gen(`${ctx.core(kind)}(${el}, ${quote(prop)}, `, a.start), ...binderArg(expr, a.start, known), gen(')', a.end)])
+      const bind = (kind: string, prop: string, known = false) => binding(t, queue, kind, prop, expr!, a, () => binderArg(expr!, a.start, known))
       // textContent with a value that cannot change on an empty element: insert it once (no effect)
       if (name === 'textContent' && ctx.staticExpr(expr) && !items(ctx, (p.parentOf(p.parentOf(a)!) as Node).children).length) {
         op((el) => [gen(`${ctx.core('insert')}(${el}, `, a.start), ...p.print(expr), gen(')', a.end)])
@@ -683,14 +765,14 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         // a string is a variant (class:size={'lg'} → size-lg), true the bare class (additions §5.2)
         const cls = known && known.v ? (typeof known.v === 'string' ? `${name}-${known.v}` : name) : ''
         if (known) cls && op((el) => [gen(`${el}.classList.add(${quote(cls)})`, a.start)])
-        else op((el) => [gen(`${ctx.core('toggleClass')}(${el}, ${quote(name)}, `, a.start), ...binderArg(expr, a.start), gen(')', a.end)])
+        else binding(t, queue, 'toggleClass', name, expr, a, () => binderArg(expr, a.start))
         return ''
       }
       case 'style': {
         if (!expr) return ''
         const lit = staticText(expr, ctx)
         if (lit !== null) op((el) => [gen(`${el}.style.setProperty(${quote(kebab(name))}, ${quote(lit)})`, a.start)])
-        else op((el) => [gen(`${ctx.core('style')}(${el}, ${quote(kebab(name))}, `, a.start), ...binderArg(expr, a.start), gen(')', a.end)])
+        else binding(t, queue, 'style', kebab(name), expr, a, () => binderArg(expr, a.start))
         return ''
       }
       case 'bind':

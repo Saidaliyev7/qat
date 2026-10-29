@@ -1,0 +1,20 @@
+// (10a (d)) props read the same way: the component's prop and a state, two bindings, one effect
+function Field({ label, max }) {
+  let v = state(0)
+  return (
+    <label title={label + ': ' + v + ' of ' + max} data-full={v >= max && label ? 'yes' : 'no'}>
+      {label}
+      <button on:click={() => v++}>+</button>
+    </label>
+  )
+}
+
+export default function Props() {
+  let max = state(2)
+  return (
+    <div>
+      <Field label="cups" max={max} />
+      <button on:click={() => max++}>raise</button>
+    </div>
+  )
+}

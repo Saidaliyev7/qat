@@ -1,0 +1,12 @@
+// different signal sets stay separate effects
+export default function Different() {
+  let a = state(0)
+  let b = state(0)
+  return (
+    <div>
+      <span title={`a ${a}`} data-b={b}>x</span>
+      <button on:click={() => a++}>a</button>
+      <button on:click={() => b++}>b</button>
+    </div>
+  )
+}
