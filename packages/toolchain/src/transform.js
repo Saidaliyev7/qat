@@ -9,6 +9,8 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, wri
 import { extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { servedPath } from './paths.js'
+import { bridgesOf } from './bridges.js'
+import { angularJit, isAngularComponent } from './angular.js'
 import { parseSync } from 'oxc-parser'
 
 /** the catalogs' keys (locales/*.json), for QX-I18N-MISSING-KEY and QX-I18N-BARE-TEXT; undefined without locales/ */
@@ -219,7 +221,7 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
     if (REACT_ISLAND.test(file)) result = { code: await reactJSX(code, file, true) }
     else if (ext === '.qx' || ext === '.tsx' || ext === '.jsx' || /\.qx\.(ts|js)$/.test(file)) {
       code = await preprocess(code, file)
-      const options = { filename: file, dev: true, hmr, env: self.env.names, lint, program: true, policy: policyNames(root), i18n: localeKeys(root) }
+      const options = { filename: file, dev: true, hmr, env: self.env.names, lint, program: true, policy: policyNames(root), i18n: localeKeys(root), bridges: bridgesOf(file, code) }
       // compiled before (an earlier run), else in worker threads for a large project (compile-pool.js), else here
       const saved = disk?.get(code, options)
       const r = saved ?? (await pool?.compile(code, options)) ?? (await load()).compile(code, options)
@@ -239,7 +241,9 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
       const errs = checkEnv(code, file, self.env.names)
       if (errs.length) throw new TransformError(file, errs)
       const { transform } = await import('esbuild')
-      result = { code: (await transform(code, { loader: 'ts', format: 'esm', sourcefile: file, sourcemap: 'inline' })).code, program: self.onProgram ? (await load()).moduleGraph(file, code) : null }
+      // (an Angular component: compiled for Angular's JIT, as the Angular CLI does — Phase 10 B1)
+      const js = isAngularComponent(file, code) ? await angularJit(code, file, root) : (await transform(code, { loader: 'ts', format: 'esm', sourcefile: file, sourcemap: 'inline' })).code
+      result = { code: js, program: self.onProgram ? (await load()).moduleGraph(file, code) : null }
     } else {
       const { checkEnv } = await load()
       const errs = checkEnv(code, file, self.env.names)

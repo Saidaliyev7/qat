@@ -22,6 +22,9 @@
  *   import { OrdersTable } from './orders-table.component'
  *   <OrdersTable rows={orders} on:select={(o) => (open = o.id)} />
  */
+// (JIT: a local component's template, and a library's partial declarations, compile on the page —
+// v1; build-time linking is a carry-over, D268)
+import '@angular/compiler'
 import { type ApplicationRef, ChangeDetectorRef, type ComponentRef, type EnvironmentProviders, type Provider, type Type, createComponent, provideZonelessChangeDetection, reflectComponentType } from '@angular/core'
 import { createApplication } from '@angular/platform-browser'
 import { effect, getOwner, onCleanup, runWithOwner, untrack } from 'qat'

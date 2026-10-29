@@ -2,6 +2,7 @@
 // node_modules, `--proxy`, an error overlay with source locations, and HMR (additions §2) over a
 // WebSocket. No bundling, no config.
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, watch } from 'node:fs'
+import { VUE_FLAGS } from './bridges.js'
 import { createServer, request } from 'node:http'
 import { createSecureServer } from 'node:http2'
 import { extname, join, resolve } from 'node:path'
@@ -184,8 +185,11 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       if (path.startsWith('/@modules/')) {
         const f = moduleFile(pkgs, path)
         if (!f || !existsSync(f)) return notFound(res)
+        // (a package's stylesheet imported by a module — `import 'pkg/dist/main.css'` — is a JS module
+        // that adds it, as an app's own is; Phase 10 B1)
+        if (url.searchParams.has('import')) return send200(res, '.js', await importModule(f, path))
         // (process.env.NODE_ENV: packages written for bundlers read it; pre-bundled ones get it defined, these too)
-        return send200(res, extname(f), extname(f) === '.js' || extname(f) === '.mjs' ? forWorker(envPrelude(readFileSync(f, 'utf8').replace(/\bprocess\.env\.NODE_ENV\b/g, '"development"'), env.client, env.runtime)) : readFileSync(f))
+        return send200(res, extname(f), extname(f) === '.js' || extname(f) === '.mjs' ? forWorker(envPrelude(readFileSync(f, 'utf8').replace(/\bprocess\.env\.NODE_ENV\b/g, '"development"').replace(/\b__VUE_(OPTIONS_API|PROD_DEVTOOLS|PROD_HYDRATION_MISMATCH_DETAILS)__\b/g, (k) => VUE_FLAGS[/** @type {keyof typeof VUE_FLAGS} */ (k)]), env.client, env.runtime)) : readFileSync(f))
       }
       // (null: the path leaves the project — `..`, or `%5C..` on Windows)
       let file = fileOfURL(root, path)

@@ -15,6 +15,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { loadEnv } from './env.js'
 import { relativeURL } from './paths.js'
 import { instrument } from './transform.js'
+import { bridgesOf } from './bridges.js'
 
 /** the app's page entries (index.html's module scripts) */
 function entries(/** @type {string} */ root) {
@@ -43,7 +44,7 @@ export async function bundleRecording(root) {
         hash.update(args.path).update(src)
         const path = relativeURL(root, args.path)
         if (/\.(qx|tsx|jsx)$/.test(args.path)) {
-          const r = compile(src, { filename: args.path, scopeKey: path, record: path, extractCss: true, env: env.names })
+          const r = compile(src, { filename: args.path, scopeKey: path, record: path, extractCss: true, env: env.names, bridges: bridgesOf(args.path, src) })
           const errors = r.diagnostics.filter((d) => d.severity === 'error')
           if (errors.length) return { errors: errors.map((d) => ({ text: `${d.code} ${d.message}`, location: { file: args.path, line: d.line, column: d.col - 1 } })) }
           return { contents: r.code, loader: 'js', resolveDir: dirname(args.path) }

@@ -22,6 +22,7 @@ import { checkStyles, indexCSS } from './styles'
 import { envDiagnostics } from './env'
 import { policyDiagnostics } from './policy'
 import { i18nDiagnostics, stripI18nIgnore } from './i18n'
+import { bridgeImports } from './bridge'
 import { checkA11y, checkForKeyFocus } from './a11y'
 import { type BoundaryFacts, boundaryFacts, knownImport } from './boundary'
 import { defaultName } from './modes'
@@ -165,6 +166,7 @@ function compileFile(source: string, options: CompileOptions): CompileResult {
   if (options.i18n) ctx.diagnostics.push(...i18nDiagnostics(program, source, file, options.i18n))
   stripI18nIgnore(program)
   transformJSX(ctx, components)
+  bridgeImports(ctx)
   checkA11y(ctx)
   checkForKeyFocus(ctx)
   checkStyles(ctx, local && indexCSS(local.text), local?.at ?? (() => ({ start: 0, end: 0 })), options.styles)

@@ -29,6 +29,8 @@ export const AZ: Record<string, [string, string]> = {
   'QX-EMIT-UNDECLARED': ['`{name}` hadisəsi emit olunur, amma emits<…>()-da elan olunmayıb', '`{name}`-i emits<…>()-a əlavə edin'],
   'QX-EMIT-NO-EMITS': ['`emit` işlədilir, amma onu elan edən `let emit = emits<…>()` yoxdur', 'Əvvəlcə `let emit = emits<…>()` elan edin'],
   'QX-REACTIVE-ARG': ['`{name}` `{callee}`-ə dəyəri ilə, bir dəfə oxunaraq ötürülür, sonrakı dəyişikliklər ona çatmır', '`ref({name})` və ya `() => {name}` ötürün'],
+  'QX-BRIDGE-ISLAND': ['`{name}` {framework} komponentidir: səhifədə {framework} ilə ada kimi render olunur ({cost})', 'Saxlayın və ya qiyməti vacibdirsə Qat komponentinə köçürün'],
+  'QX-BRIDGE-ONLY': ['Bu route-un yeganə interaktiv məzmunu {framework}-dur ({names}): səhifə bunun üçün {framework} daşıyır', 'Köçürməyi düşünün: `qat migrate`'],
   'QX-INVARIANT': ["'{message}' qaydası pozulub ({where})", 'Onu pozan dəyişikliyi tapın: `qat check --explore` onu pozan hadisə ardıcıllıqlarını axtarır'],
   'QX-INVARIANT-VIOLATED': ["'{message}' bu ardıcıllıqdan sonra pozulur: {steps}: {reason}", '{fix}'],
   'QX-INVARIANT-UNMODELED': ["'{message}' qaydası {reads} oxuyur, onu heç bir hadisə dəyişmir: --explore onu yoxlayır, amma idarə edə bilmir", '`state`, `derived`, `load`, `form` və ya store sahəsini oxuyun (vaxt üçün `now()`)'],

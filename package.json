@@ -394,7 +394,7 @@
       "name": "@qat/bridge-angular/island (an Angular component in a Qat app; opt-in, outside the 15 kB total; qat and Angular not counted)",
       "path": "packages/bridge-angular/dist/min/island.js",
       "import": "*",
-      "ignore": ["qat", "@angular/core", "@angular/platform-browser"],
+      "ignore": ["qat", "@angular/compiler", "@angular/core", "@angular/platform-browser"],
       "limit": "1.5 kB",
       "gzip": true
     }

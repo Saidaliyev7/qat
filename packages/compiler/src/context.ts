@@ -77,6 +77,12 @@ export interface CompileOptions {
    * output changes.
    */
   program?: boolean
+  /**
+   * import sources that are another framework's (Phase 10 B1): a binding from one, used as a JSX tag,
+   * is wrapped by its bridge (`vue(X)`, `angular(X)`, `island(X, …)`). The toolchain fills it from
+   * the packages' peers and the local Angular components.
+   */
+  bridges?: Record<string, 'vue' | 'angular' | 'react'>
   /** dev build: extra runtime checks (children inserted once) */
   dev?: boolean
   /**

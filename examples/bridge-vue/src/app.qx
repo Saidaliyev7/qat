@@ -1,0 +1,21 @@
+// A Vue 3 component in a Qat page: @vuepic/vue-datepicker, imported and used as a tag. The compiler
+// sees that the package is Vue's (its `vue` peer) and wraps it (@qat/bridge-vue): props pass as
+// Vue props, `bind:modelValue` is v-model, `on:closed` its event, and the rest (aria-label, class)
+// falls through to its root.
+import { VueDatePicker as DatePicker } from '@vuepic/vue-datepicker'
+import '@vuepic/vue-datepicker/dist/main.css'
+
+export default function Booking() {
+  let day = state<Date | null>(null)
+  let closed = state(0)
+  let shown = derived(day ? `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}` : 'none')
+  return (
+    <main>
+      <h1>Book a table</h1>
+      <DatePicker bind:modelValue={day} placeholder="Pick a day" timeConfig={{ enableTimePicker: false }} autoApply aria-label="Booking day" class="picker" on:closed={() => closed++} />
+      <p class="chosen">Chosen: {shown}</p>
+      <p class="closed">The picker closed {closed} times</p>
+      <button class="today" on:click={() => (day = new Date(2026, 9, 29))}>29 October</button>
+    </main>
+  )
+}

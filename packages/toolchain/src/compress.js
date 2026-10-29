@@ -9,6 +9,8 @@ import { gzipSync } from 'node:zlib'
 import { createRequire } from 'node:module'
 import { envBootHTML, envManifest, loadEnv } from './env.js'
 import { REACT_ISLAND, instrument, reactJSX } from './transform.js'
+import { ANGULAR_DEFS, VUE_FLAGS, bridgesOf } from './bridges.js'
+import { angularJit, isAngularComponent } from './angular.js'
 import { intlImports, intlLocales } from './intl.js'
 import { addIntegrity, addNonce, auditOf, cspOf } from './secure.js'
 import { relativeURL, toURLPath } from './paths.js'
@@ -157,11 +159,11 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
         /** @type {import('@qat/compiler').CompileResult | undefined} */
         let r = compiled.get(file) ?? (src.text === null ? inc.bySource('qx', file, src.digest, options) : undefined)
         // (--sourcemap: the incremental cache keeps no maps, so a cached result is compiled again for its map)
-        if (r && sourcemap && !r.map) r = compile(await preprocessStyle(text(), file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, record: options.record })
+        if (r && sourcemap && !r.map) r = compile(await preprocessStyle(text(), file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, record: options.record, bridges: bridgesOf(file, text()) })
         if (!r) {
           const source = text()
           const pre = await preprocessStyle(source, file)
-          r = /** @type {import('@qat/compiler').CompileResult} */ (inc.compile('qx', file, pre, options, () => compile(pre, { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, record: options.record })))
+          r = /** @type {import('@qat/compiler').CompileResult} */ (inc.compile('qx', file, pre, options, () => compile(pre, { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, record: options.record, bridges: bridgesOf(file, pre) })))
           // (a style with nothing to preprocess: the result depends on the source alone, and a later
           // build finds it by the source's digest)
           const key = inc.keyOf(r)
@@ -218,6 +220,8 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       // (a resumable page's entry loads @qat/resume before the app's modules)
       // (federated: the shared copy every party resumes with)
       const first = resumable && pageEntries.has(toURLPath(file)) ? `import ${JSON.stringify(fed ? '@qat/resume' : serverBuild.resumePath())}\n` : ''
+      // (an Angular component: compiled for Angular's JIT, as the Angular CLI does — Phase 10 B1)
+      if (isAngularComponent(file, code)) return { code: await angularJit(code, file, root), moduleType: 'js' }
       const moduleType = file.endsWith('.ts') ? 'ts' : 'js'
       // (--report: its stores and signals are told to @qat/devtools by graph id, and its awaits carry
       // their events — the app's own modules only: a package's code resolves no @qat/devtools)
@@ -287,7 +291,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   const { rolldown } = await import('rolldown')
   // build-time values inlined; runtime ones (and the whole object) read from the page (#qat-env)
   /** @type {Record<string, string>} */
-  const define = { 'import.meta.env': env.runtime.length ? 'globalThis.__qat_env' : JSON.stringify(env.client), 'process.env.NODE_ENV': '"production"' } // (a build is production whatever the mode: React's CommonJS reads it)
+  const define = { 'import.meta.env': env.runtime.length ? 'globalThis.__qat_env' : JSON.stringify(env.client), 'process.env.NODE_ENV': '"production"', ...VUE_FLAGS, ...ANGULAR_DEFS } // (a build is production whatever the mode: React's CommonJS reads it; Vue's bundler build reads its flags)
   for (const [k, v] of Object.entries(env.client)) define['import.meta.env.' + k] = JSON.stringify(v)
   for (const k of env.runtime) define['import.meta.env.' + k] = 'globalThis.__qat_env.' + k
   // import.meta.glob and workers (glob.js, workers.js): after compress's own load, in every pass
@@ -314,7 +318,8 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     platform: /** @type {const} */ ('browser'),
     ...(shared.length ? { external: (/** @type {string} */ id) => isShared(shared, id) } : {}),
     transform: { define: { ...define, ...more } },
-    resolve: { conditionNames: ['browser', 'import', 'module', 'default'] },
+    // ('style': a package's stylesheet is exported under it — Angular Material's themes)
+    resolve: { conditionNames: ['browser', 'import', 'module', 'style', 'default'] },
     logLevel: /** @type {const} */ ('silent'),
   })
 
@@ -437,7 +442,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     if (/\.(css|scss|sass)$/.test(file) || ASSET.test(file)) return { code: 'export default undefined', moduleType: 'js' }
     if (!existsSync(file) || !resolve(file).startsWith(root) || file.includes('node_modules')) return null
     let code = readFileSync(file, 'utf8')
-    if (/\.(qx|tsx|jsx)$/.test(file) || /\.qx\.(ts|js)$/.test(file)) code = compile(await preprocessStyle(code, file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, extractCss: true, resume: 'later' }).code
+    if (/\.(qx|tsx|jsx)$/.test(file) || /\.qx\.(ts|js)$/.test(file)) code = compile(await preprocessStyle(code, file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, extractCss: true, resume: 'later', bridges: bridgesOf(file, code) }).code
     else if (/(^|[\\/])routes\.js$/.test(file)) code = compileRoutes(aud ? aud.strip(code, file) : code, { filename: file, resume: true, speculate: false, mode: /** @type {any} */ (serverBuild).defaultMode(), base: routeBase(base), prefix }).code
     else if (file.endsWith('.ts')) return { code, moduleType: 'ts' }
     else if (!/\.(m?js)$/.test(file)) return null

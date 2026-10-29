@@ -1,0 +1,31 @@
+{
+  "name": "bridge-angular",
+  "private": true,
+  "type": "module",
+  "description": "An Angular standalone component in a Qat page (@qat/bridge-angular/island): a local component built on Angular Material's table, imported and used as a tag \u2014 inputs, attributes, an output, projected content.",
+  "scripts": {
+    "dev": "qat dev",
+    "build": "qat compress",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "qat": "workspace:*",
+    "@qat/bridge-angular": "workspace:*",
+    "@angular/cdk": "22.2.3",
+    "@angular/common": "22.2.3",
+    "@angular/compiler": "22.2.3",
+    "@angular/core": "22.2.3",
+    "@angular/forms": "22.2.3",
+    "@angular/material": "22.2.3",
+    "@angular/platform-browser": "22.2.3",
+    "rxjs": "7.8.2",
+    "tslib": "2.8.1"
+  },
+  "devDependencies": {
+    "@angular/compiler-cli": "22.2.3",
+    "@qat/toolchain": "workspace:*",
+    "@playwright/test": "1.64.1",
+    "typescript": "6.0.3",
+    "@axe-core/playwright": "4.14.0"
+  }
+}

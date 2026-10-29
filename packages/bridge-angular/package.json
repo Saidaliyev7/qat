@@ -32,7 +32,8 @@
   "peerDependencies": {
     "qat": "workspace:*",
     "@angular/core": "^22.0.0",
-    "@angular/platform-browser": "^22.0.0"
+    "@angular/platform-browser": "^22.0.0",
+    "@angular/compiler": "^22.0.0"
   },
   "peerDependenciesMeta": {
     "qat": {
@@ -42,6 +43,9 @@
       "optional": true
     },
     "@angular/platform-browser": {
+      "optional": true
+    },
+    "@angular/compiler": {
       "optional": true
     }
   },

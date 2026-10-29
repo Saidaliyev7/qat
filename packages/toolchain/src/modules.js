@@ -47,6 +47,12 @@ function fileOf(/** @type {string} */ dir, /** @type {string} */ f) {
   return f
 }
 
+/** does an ESM entry import a relative path without an extension (`from './internal/Subject'`)? */
+function bareRelative(/** @type {string} */ dir, /** @type {string} */ file) {
+  const src = existsSync(join(dir, file)) ? readFileSync(join(dir, file), 'utf8') : ''
+  return /\bfrom\s*['"]\.\.?\/[^'"]*['"]/.test(src) && [...src.matchAll(/\bfrom\s*['"](\.\.?\/[^'"]*)['"]/g)].some((m) => !/\.(m?js|json|css)$/.test(m[1]))
+}
+
 /** is a package (entry file) CommonJS? */
 function isCJS(/** @type {string} */ dir, /** @type {any} */ pkg, /** @type {string} */ file) {
   if (file.endsWith('.mjs')) return false
@@ -76,7 +82,10 @@ export function scanPackages(/** @type {string} */ root) {
     // react-dom/client) are files at the package's root
     if (!pkg.exports) for (const sub of ['jsx-runtime', 'jsx-dev-runtime', 'client']) if (existsSync(join(dir, sub + '.js'))) entries['./' + sub] = './' + sub + '.js'
     const cjs = Object.values(entries).some((f) => isCJS(dir, pkg, f.replace(/^\.\//, '')))
-    pkgs.set(name, { name, dir, version: pkg.version, entries, cjs })
+    // (ESM a browser cannot load as it is: relative imports without an extension — rxjs's esm5 —
+    // bundled once like CommonJS, its exports re-exported; Phase 10 B1)
+    const loose = !cjs && Object.values(entries).some((f) => bareRelative(dir, f.replace(/^\.\//, '')))
+    pkgs.set(name, { name, dir, version: pkg.version, entries, cjs: cjs || loose, esm: loose })
     for (const d of Object.keys({ ...pkg.dependencies, ...pkg.peerDependencies })) visit(d, dir)
   }
   const pkg = read(join(root, 'package.json'))
@@ -137,7 +146,7 @@ async function prebundle(/** @type {string} */ root, /** @type {any} */ cjs) {
   const out = join(root, 'node_modules', '.qat', 'deps')
   const lock = ['pnpm-lock.yaml', 'package-lock.json', 'yarn.lock'].map((f) => join(root, f)).find(existsSync)
   const stamp = createHash('sha1')
-    .update(JSON.stringify(cjs.map((/** @type {any} */ p) => [p.name, p.version, p.entries])) + (lock ? statSync(lock).mtimeMs : ''))
+    .update(JSON.stringify(cjs.map((/** @type {any} */ p) => [p.name, p.version, p.entries, !!p.esm])) + (lock ? statSync(lock).mtimeMs : ''))
     .digest('hex')
   const metaFile = join(out, '_meta.json')
   if (existsSync(metaFile) && read(metaFile).stamp === stamp) return read(metaFile).map
@@ -153,12 +162,19 @@ async function prebundle(/** @type {string} */ root, /** @type {any} */ cjs) {
     for (const [sub, file] of Object.entries(p.entries)) {
       const spec = subpathSpec(p.name, sub)
       const abs = join(p.dir, file)
+      const id = spec.replace(/[^\w]+/g, '_')
+      const wrapper = join(out, '_' + id + '.entry.js')
+      if (p.esm) {
+        // (ESM, bundled only for its extensionless imports: its own exports, as they are)
+        writeFileSync(wrapper, `export * from ${JSON.stringify(abs)}\n`)
+        entryPoints[id] = wrapper
+        map[spec] = `/@deps/${id}.js`
+        continue
+      }
       /** @type {any} */ let names = []
       try {
         names = Object.keys(require(abs)).filter((n) => /^[A-Za-z_$][\w$]*$/.test(n) && n !== 'default')
       } catch {}
-      const id = spec.replace(/[^\w]+/g, '_')
-      const wrapper = join(out, '_' + id + '.entry.js')
       // (a module compiled from ESM, `__esModule`, has its exports on the namespace and maybe no default)
       writeFileSync(wrapper, `import * as ns from ${JSON.stringify(abs)}\nconst m = ns.__esModule ? ns : ns.default\nexport default ns.__esModule ? (ns.default ?? ns) : ns.default\nexport const { ${names.join(', ')} } = m\n`)
       entryPoints[id] = wrapper

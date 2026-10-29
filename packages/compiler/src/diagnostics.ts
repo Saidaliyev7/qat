@@ -81,6 +81,8 @@ export const DIAGNOSTICS: Record<string, [Severity, string, string]> = {
   'QX-EMIT-NO-EMITS': ['error', '`emit` is used, and no `let emit = emits<…>()` declares it', 'Declare `let emit = emits<…>()` first'],
   // lints
   'QX-REACTIVE-ARG': ['warning', '`{name}` is passed to `{callee}` by value, read once, so later changes do not reach it', 'Pass `ref({name})` or `() => {name}`'],
+  'QX-BRIDGE-ISLAND': ['info', '`{name}` is a component of {framework}: it renders as an island, with {framework} on the page ({cost})', 'Keep it, or migrate it to a Qat component when its cost matters'],
+  'QX-BRIDGE-ONLY': ['info', "This route's only interactive content is {framework} ({names}): the page carries {framework} for it", 'Consider migrating it: `qat migrate`'],
   'QX-INVARIANT': ['error', "The rule '{message}' does not hold ({where})", 'Find the change that broke it: `qat check --explore` searches the event orders that do'],
   'QX-INVARIANT-VIOLATED': ['error', "'{message}' breaks after {steps}: {reason}", '{fix}'],
   'QX-INVARIANT-UNMODELED': ['warning', "The rule '{message}' reads {reads}, which no event changes: --explore evaluates it, but cannot drive it", 'Read a `state`, `derived`, `load`, `form` or store field instead (or `now()` for the time)'],

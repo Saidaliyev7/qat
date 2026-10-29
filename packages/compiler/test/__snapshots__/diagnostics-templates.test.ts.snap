@@ -91,6 +91,16 @@ QX-BLOCK-UNCLOSED {‹kind›} is never closed, so everything after it belongs t
 QX-BLOCK-UNCLOSED {‹kind›} bağlanmır, ondan sonrakı hər şey bloka aid olur
 → ‹close› əlavə edin
 
+QX-BRIDGE-ISLAND \`‹name›\` is a component of ‹framework›: it renders as an island, with ‹framework› on the page (‹cost›)
+→ Keep it, or migrate it to a Qat component when its cost matters
+QX-BRIDGE-ISLAND \`‹name›\` ‹framework› komponentidir: səhifədə ‹framework› ilə ada kimi render olunur (‹cost›)
+→ Saxlayın və ya qiyməti vacibdirsə Qat komponentinə köçürün
+
+QX-BRIDGE-ONLY This route's only interactive content is ‹framework› (‹names›): the page carries ‹framework› for it
+→ Consider migrating it: \`qat migrate\`
+QX-BRIDGE-ONLY Bu route-un yeganə interaktiv məzmunu ‹framework›-dur (‹names›): səhifə bunun üçün ‹framework› daşıyır
+→ Köçürməyi düşünün: \`qat migrate\`
+
 QX-CACHE-LEAK \`‹target›\` is cached as '‹policy›', one copy for everyone, and reads \`‹source›\` from \`‹user›\`, a cache: 'user' load, so one user’s data would be served to all on the ‹mode› route \`‹route›\`
 → Cache \`‹target›\` per user, or stop reading \`‹source›\`
 QX-CACHE-LEAK \`‹target›\` '‹policy›' kimi keşlənir (hamı üçün bir nüsxə) və \`‹user›\`-dən (cache: 'user' load) gələn \`‹source›\`-u oxuyur, ‹mode› marşrutunda \`‹route›\` bir istifadəçinin məlumatı hamıya veriləcək
