@@ -18,7 +18,7 @@ export type Framework = 'vue' | 'angular' | 'react'
 const BRIDGE: Record<Framework, { entry: string; fn: string; args?: [string, string][]; cost: string; name: string }> = {
   vue: { entry: '@qat/bridge-vue', fn: 'vue', cost: '≈ 20 kB', name: 'Vue' },
   // (measured, JIT: until the build links Angular ahead of time — Phase 10, after B2 and B3, D269)
-  angular: { entry: '@qat/bridge-angular/island', fn: 'angular', cost: '≈ 275 kB measured, its JIT compiler included', name: 'Angular' },
+  angular: { entry: '@qat/bridge-angular/island', fn: 'angular', cost: '≈ 98 kB measured, compiled ahead of time', name: 'Angular' },
   react: { entry: '@qat/bridge-react/island', fn: 'island', args: [['react', 'createElement'], ['react-dom/client', 'createRoot']], cost: '≈ 45 kB', name: 'React' },
 }
 

@@ -3,7 +3,7 @@
 // the Angular CLI compiles one, a package whose ESM a browser cannot load as it is (rxjs's esm5)
 // bundled once in dev, a package stylesheet imported as a module, and both examples built.
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { angularJit, isAngularComponent } from '../src/angular.js'
@@ -60,7 +60,7 @@ describe('dev: what the bridged packages need', () => {
 describe('compress: what a bridge costs, said', () => {
   it.each([
     ['bridge-vue', 'Vue', 'src/app.qx#DatePicker', 20_000, 50_000],
-    ['bridge-angular', 'Angular', 'src/app.qx#OrdersTable', 150_000, 400_000],
+    ['bridge-angular', 'Angular', 'src/app.qx#OrdersTable', 60_000, 100_000],
   ])('%s: the framework’s runtime, the component that brings it, its route (report.json and the log)', async (name, framework, component, min, max) => {
     const lines: string[] = []
     const r: any = await compress({ root: ex(name), log: (s: string) => lines.push(s) })
@@ -70,6 +70,17 @@ describe('compress: what a bridge costs, said', () => {
     expect(b.runtime).toBeGreaterThan(min)
     expect(b.runtime).toBeLessThan(max)
     expect(lines.some((l) => l.startsWith(`  bridged: ${framework} `) && l.includes(component))).toBe(true)
+  }, 120_000)
+  it('Angular ahead of time (D269): the runtime ≤ 100 kB gzip, and no JIT compiler in any file of the build', async () => {
+    const r: any = await compress({ root: ex('bridge-angular'), log: null })
+    const report = JSON.parse(readFileSync(join(r.outDir, 'report.json'), 'utf8'))
+    expect(report.bridges[0].runtime).toBeLessThanOrEqual(100_000)
+    // (strings only @angular/compiler has: its lexer's and parser's)
+    const MARKERS = ['Unexpected character "EOF"', 'Unterminated quote', 'Invalid ICU message', 'makeBindingParser']
+    const compiler = readFileSync(join(ex('bridge-angular'), 'node_modules/@angular/compiler/fesm2022/compiler.mjs'), 'utf8')
+    for (const m of MARKERS) expect(compiler, m).toContain(m)
+    const files = readdirSync(join(r.outDir, 'assets')).filter((f) => f.endsWith('.js'))
+    for (const f of files) for (const m of MARKERS) expect(readFileSync(join(r.outDir, 'assets', f), 'utf8').includes(m), `${f}: ${m}`).toBe(false)
   }, 120_000)
   it('QX-BRIDGE-ONLY: a route page whose only interactive content is bridged (no handler of its own)', () => {
     const vue = ex('bridge-vue', 'src/app.qx')

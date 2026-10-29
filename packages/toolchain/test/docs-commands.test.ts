@@ -64,6 +64,8 @@ for (const [page, where] of Object.entries(PAGES)) {
   const lines = [...md.matchAll(/```sh\n([\s\S]*?)```/g)].flatMap((m) => m[1].split('\n')).map((l) => l.trim()).filter(Boolean)
   describe(page, () => {
     let cwd = where.cwd
+    /** @type {Map<string, string>} the docs' port → the one the system picked */
+    const picked = new Map<string, string>()
     it('has commands', () => expect(lines.filter((l) => l.startsWith('qat ')).length).toBeGreaterThan(0))
     where.setup?.()
     for (const line of lines) {
@@ -75,13 +77,18 @@ for (const [page, where] of Object.entries(PAGES)) {
         continue
       }
       if (!line.startsWith('qat ')) continue
-      const args = argv(line).slice(1)
+      const written = argv(line).slice(1)
       it(line, async () => {
         if (where.fresh) where.setup?.()
+        // (a port the docs name is a port the system picks; a later command's URL on it follows)
+        const args = written.map((a, i) => (written[i - 1] === '--port' ? '0' : a.replace(/localhost:(\d+)/g, (m, p) => `localhost:${picked.get(p) ?? p}`)))
         if (args[0] === 'dev' || args[0] === 'preview') {
           // (on a port the system picks: a leftover server never blocks the suite — the command as
-          // the docs write it, plus --port 0)
+          // the docs write it, with --port 0)
           const text = await serve(args.includes('--port') ? args : [...args, '--port', '0'], cwd)
+          const docs = written[written.indexOf('--port') + 1]
+          const on = /on https?:\/\/localhost:(\d+)/.exec(text)?.[1]
+          if (written.includes('--port') && on) picked.set(docs, on)
           if (args.includes('--shell')) expect(text).toContain('?__qat_override=docs-token&__qat_remote=payments')
           return
         }

@@ -164,8 +164,10 @@ component swaps its island; the page does not reload, and Qat's state stays.
 What comes along, measured on `examples/bridge-vue` and `examples/bridge-angular`:
 
 - **Vue's runtime:** about 32 kB gzip.
-- **Angular's:** about 275 kB, its JIT compiler (132 kB) included. Linking at build time, which
-  takes the compiler out, is planned.
+- **Angular's:** about 98 kB, compiled ahead of time. `qat compress` compiles the app's Angular
+  components with ngtsc and links partially compiled packages (Material) with Angular's linker,
+  as the Angular CLI does. No template is compiled in the browser, and `@angular/compiler` is not
+  in the bundle (it was 275 kB with it). `qat dev` keeps JIT: it compiles one file at a time.
 - The components' own code comes on top: a date picker, a Material table.
 
 ## Accessibility: checked at compile time

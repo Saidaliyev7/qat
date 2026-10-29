@@ -11,6 +11,7 @@ import { envBootHTML, envManifest, loadEnv } from './env.js'
 import { REACT_ISLAND, instrument, reactJSX } from './transform.js'
 import { ANGULAR_DEFS, VUE_FLAGS, bridgeReport, bridgesOf } from './bridges.js'
 import { angularJit, isAngularComponent } from './angular.js'
+import { AOT_DEFS, angularAot, angularAotPlugin } from './angular-aot.js'
 import { intlImports, intlLocales } from './intl.js'
 import { addIntegrity, addNonce, auditOf, cspOf } from './secure.js'
 import { relativeURL, toURLPath } from './paths.js'
@@ -65,6 +66,8 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   const outDir = resolve(root, out, audience ?? '') // (--audience <name>: dist/<name>/)
   // (--base, package.json#qat.base: the path the app is served from; base.js)
   const base = baseOf(root, givenBase)
+  // (Angular ahead of time: the app's components in one ngtsc program, packages linked — made on first use, D269)
+  const aot = angularAot(root)
   // the incremental cache (node_modules/.qat/compress; --no-cache reads none of it)
   const inc = incremental(root, { read: useCache })
   // (the program graph's worker, loading while the build runs when the build will need it)
@@ -222,8 +225,8 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
       // (a resumable page's entry loads @qat/resume before the app's modules)
       // (federated: the shared copy every party resumes with)
       const first = resumable && pageEntries.has(toURLPath(file)) ? `import ${JSON.stringify(fed ? '@qat/resume' : serverBuild.resumePath())}\n` : ''
-      // (an Angular component: compiled for Angular's JIT, as the Angular CLI does — Phase 10 B1)
-      if (isAngularComponent(file, code)) return { code: await angularJit(code, file, root), moduleType: 'js' }
+      // (an Angular component: compiled ahead of time with the app's others, as the Angular CLI does — D269)
+      if (isAngularComponent(file, code)) return { code: await aot.component(file), moduleType: 'js' }
       const moduleType = file.endsWith('.ts') ? 'ts' : 'js'
       // (--report: its stores and signals are told to @qat/devtools by graph id, and its awaits carry
       // their events — the app's own modules only: a package's code resolves no @qat/devtools)
@@ -293,7 +296,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   const { rolldown } = await import('rolldown')
   // build-time values inlined; runtime ones (and the whole object) read from the page (#qat-env)
   /** @type {Record<string, string>} */
-  const define = { 'import.meta.env': env.runtime.length ? 'globalThis.__qat_env' : JSON.stringify(env.client), 'process.env.NODE_ENV': '"production"', ...VUE_FLAGS, ...ANGULAR_DEFS } // (a build is production whatever the mode: React's CommonJS reads it; Vue's bundler build reads its flags)
+  const define = { 'import.meta.env': env.runtime.length ? 'globalThis.__qat_env' : JSON.stringify(env.client), 'process.env.NODE_ENV': '"production"', ...VUE_FLAGS, ...ANGULAR_DEFS, ...AOT_DEFS } // (a build is production whatever the mode: React's CommonJS reads it; Vue's bundler build reads its flags)
   for (const [k, v] of Object.entries(env.client)) define['import.meta.env.' + k] = JSON.stringify(v)
   for (const k of env.runtime) define['import.meta.env.' + k] = 'globalThis.__qat_env.' + k
   // import.meta.glob and workers (glob.js, workers.js): after compress's own load, in every pass
@@ -316,7 +319,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   const options = (/** @type {any[]} */ plugins, /** @type {Record<string, string>} */ more = {}) => ({
     input,
     cwd: root,
-    plugins: [...user.rollup, ...plugins, ...after],
+    plugins: [...user.rollup, ...plugins, angularAotPlugin(aot), ...after],
     platform: /** @type {const} */ ('browser'),
     ...(shared.length ? { external: (/** @type {string} */ id) => isShared(shared, id) } : {}),
     transform: { define: { ...define, ...more } },

@@ -5090,3 +5090,34 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     and federation.spec, whose `/react/` regex matched `@vue/reactivity`.
   - **No new third-party package:** the lockfile gained importers only, with versions installed
     in B1 (age check: 0 added).
+- **D274 (2026-10-29) — D269 done: Angular ahead of time in `qat compress`.**
+  packages/toolchain/src/angular-aot.js does what the Angular CLI's build does:
+  - the app's Angular components are compiled by ngtsc (`@angular/compiler-cli`'s program), in
+    full and in one program, made on the first one the build meets; template errors stop the build
+    with Angular's diagnostics;
+  - packages published partially compiled (Material, the CDK: `ɵɵngDeclare*`) are linked by
+    Angular's linker. Its Babel plugin runs on @angular/compiler-cli's own @babel/core, so nothing
+    is installed;
+  - `@angular/compiler` resolves to an empty module (the island's side-effect import included),
+    and `ngJitMode` is false.
+  `qat dev` keeps JIT (one file at a time). The server build keeps it too: the server never renders
+  an Angular island.
+  - **Gate:**
+    - examples/bridge-angular's Angular runtime: **97.98 kB gzip**, from 275 kB (≤ 100 kB);
+    - its route: 307.46 → 127.39 kB;
+    - none of four strings only @angular/compiler has (its lexer's and parser's) is in any file of
+      the build. bridges.test.ts asserts both, with a control that the strings are in the compiler.
+    The example's e2e passes in build and dev (6/6 each).
+  - **The federated Angular remote** (ngorders, D273) is AOT too: its component through ngtsc, its
+    shared runtime linked, the wrapper without `@angular/compiler`. Its shared runtime is
+    **197.72 kB** (from 366.86 kB). That is above 100 kB because a shared runtime keeps each
+    package's whole entry (core alone 109 kB): another Angular remote may use any export. The
+    100 kB gate is the app bundle's, as D269 set it. Federation e2e: built 20/20, dev 7/7.
+  - `QX-BRIDGE-ISLAND` names the new cost ("≈ 98 kB measured, compiled ahead of time"). The
+    compress log, `--analyze` and `report.json#bridges` show the measured number.
+  - **docs-commands, while there:**
+    - every port a documented command names becomes `--port 0`, and a later command's
+      `localhost:<port>` follows to the port picked, so no fixed port (4180, 5174, 5180) is left;
+    - its compress.md failure in the full suite was not a port: `writeGlobTypes` read a file
+      another test had just removed (`examples/shop/test-results/contract-drift/`). Glob scanning
+      now skips `test-results/` and a file that vanishes.

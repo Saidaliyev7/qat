@@ -17,7 +17,8 @@ import { createRequire } from 'node:module'
 import { join, relative } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import { parseSync } from 'oxc-parser'
-import { angularJit, isAngularComponent } from './angular.js'
+import { isAngularComponent } from './angular.js'
+import { AOT_DEFS, angularAot, angularAotPlugin } from './angular-aot.js'
 import { ANGULAR_DEFS, VUE_FLAGS } from './bridges.js'
 import { manifest } from './federation.js'
 import { entriesOf, packageDir } from './modules.js'
@@ -138,7 +139,7 @@ export function componentApi(code, file, fw) {
  * specifier its own module, the others imported by name. Grows to the closure.
  * @param {string} root @param {'vue' | 'angular'} fw @param {Set<string>} specs @param {string} outDir
  */
-async function buildRuntime(root, fw, specs, outDir) {
+async function buildRuntime(root, fw, specs, outDir, /** @type {ReturnType<typeof angularAot> | null} */ aot = null) {
   const { rolldown } = await import('rolldown')
   /** @type {Record<string, string>} */ const fileOf = {}
   /** @type {string[]} */ const dirs = [root]
@@ -159,8 +160,10 @@ async function buildRuntime(root, fw, specs, outDir) {
     cwd: root,
     platform: /** @type {const} */ ('browser'),
     external: (/** @type {string} */ id, /** @type {string | undefined} */ importer) => !!importer && !id.startsWith('.') && !id.startsWith('/') && sharedSpec(fw, id),
-    transform: { define: { ...(fw === 'vue' ? VUE_FLAGS : ANGULAR_DEFS), 'process.env.NODE_ENV': '"production"' } },
+    transform: { define: { ...(fw === 'vue' ? VUE_FLAGS : { ...ANGULAR_DEFS, ...AOT_DEFS }), 'process.env.NODE_ENV': '"production"' } },
     resolve: { conditionNames: ['browser', 'import', 'module', 'default'] },
+    // (Angular's packages linked: Material's partial declarations in full, D269)
+    plugins: aot ? [angularAotPlugin(aot)] : [],
     preserveEntrySignatures: /** @type {const} */ ('strict'),
     logLevel: /** @type {const} */ ('silent'),
   })
@@ -273,6 +276,7 @@ export function devBridged(root, cfg) {
 export async function compressFramework(root, cfg, { outDir, log, t0 }) {
   /** @type {'vue' | 'angular'} */ const fw = cfg.framework
   rmSync(outDir, { recursive: true, force: true })
+  const aot = angularAot(root)
   /** @type {Record<string, string>} */ const wrappers = {}
   /** @type {Record<string, string>} */ const input = {}
   /** @type {Record<string, any>} */ const api = {}
@@ -285,7 +289,7 @@ export async function compressFramework(root, cfg, { outDir, log, t0 }) {
     wrappers['\0qat-expose:' + name] =
       fw === 'vue'
         ? `import * as m from ${JSON.stringify(file)}\nimport { adapter } from '@qat/bridge-vue/remote'\nexport default adapter(${pick})\n`
-        : `import '@angular/compiler'\nimport * as m from ${JSON.stringify(file)}\nimport { adapter } from '@qat/bridge-angular/mount'\nexport default adapter(${pick})\n`
+        : `import * as m from ${JSON.stringify(file)}\nimport { adapter } from '@qat/bridge-angular/mount'\nexport default adapter(${pick})\n`
     input[name] = '\0qat-expose:' + name
     api[key] = local && existsSync(file) ? componentApi(readFileSync(file, 'utf8'), file, fw) : { props: [], events: [] }
   }
@@ -306,20 +310,21 @@ export async function compressFramework(root, cfg, { outDir, log, t0 }) {
         name: 'qat-framework',
         async transform(code, id) {
           if (id.endsWith('.vue')) return compileSFC(root, code, id)
-          if (fw === 'angular' && isAngularComponent(id, code)) return { code: await angularJit(code, id, root), moduleType: 'js' }
+          // (ahead of time, as an app's: D269 — no template compiled in the browser)
+          if (fw === 'angular' && isAngularComponent(id, code)) return { code: await aot.component(id), moduleType: 'js' }
           if (id.endsWith('.css')) return { code: cssModule(code), moduleType: 'js' }
           return null
         },
       },
     ],
-    transform: { define: { ...(fw === 'vue' ? VUE_FLAGS : ANGULAR_DEFS), 'process.env.NODE_ENV': '"production"' } },
+    transform: { define: { ...(fw === 'vue' ? VUE_FLAGS : { ...ANGULAR_DEFS, ...AOT_DEFS }), 'process.env.NODE_ENV': '"production"' } },
     logLevel: 'silent',
   })
   const out = await bundle.write({ dir: join(outDir, 'assets'), format: 'esm', minify: true, entryFileNames: '[name]-[hash].js', chunkFileNames: '[name]-[hash].js' })
   await bundle.close()
   // the runtime the exposes import, once
   const specs = new Set(out.output.flatMap((c) => (c.type === 'chunk' ? c.imports : [])).filter((i) => sharedSpec(fw, i)))
-  const shared = await buildRuntime(root, fw, specs, outDir)
+  const shared = await buildRuntime(root, fw, specs, outDir, fw === 'angular' ? aot : null)
   /** @type {Record<string, any>} */ const exposes = {}
   for (const [key, e] of Object.entries(cfg.exposes)) {
     const decl = typeof e === 'string' ? { file: e } : e

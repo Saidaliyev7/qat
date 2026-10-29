@@ -236,8 +236,8 @@ export function globPlugin(/** @type {{ root: string, onGlobs?: (file: string, g
 
 /** the app's sources that may call import.meta.glob (not node_modules, dist or declarations) */
 function sources(/** @type {string} */ root) {
-  // (dist and .qat folders, at any depth, are not walked)
-  return walk(posix(root), false, [], new Set(['dist', '.qat'])).filter((f) => /\.(m?[jt]sx?|qx)$/.test(f) && !/\.d\.ts$/.test(f))
+  // (dist, .qat and Playwright's test-results folders, at any depth, are not walked: not the app's sources)
+  return walk(posix(root), false, [], new Set(['dist', '.qat', 'test-results'])).filter((f) => /\.(m?[jt]sx?|qx)$/.test(f) && !/\.d\.ts$/.test(f))
 }
 
 /**
@@ -254,7 +254,14 @@ export async function writeGlobTypes(root, { read = (f) => readFileSync(f, 'utf8
   /** @type {Map<string, Map<string, string | null>>} */
   const byPattern = new Map()
   for (const f of sources(root)) {
-    const code = read(f)
+    // (a file removed since the folder was read — a test's copy, an editor's temp file — is not one)
+    let code
+    try {
+      code = read(f)
+    } catch (e) {
+      if (/** @type {any} */ (e)?.code === 'ENOENT') continue
+      throw e
+    }
     if (!code.includes('import.meta.glob')) continue
     let calls
     try {
