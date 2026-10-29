@@ -34,6 +34,7 @@ export const AZ: Record<string, [string, string]> = {
   'QX-INVARIANT': ["'{message}' qaydası pozulub ({where})", 'Onu pozan dəyişikliyi tapın: `qat check --explore` onu pozan hadisə ardıcıllıqlarını axtarır'],
   'QX-INVARIANT-VIOLATED': ["'{message}' bu ardıcıllıqdan sonra pozulur: {steps}: {reason}", '{fix}'],
   'QX-INVARIANT-UNMODELED': ["'{message}' qaydası {reads} oxuyur, onu heç bir hadisə dəyişmir: --explore onu yoxlayır, amma idarə edə bilmir", '`state`, `derived`, `load`, `form` və ya store sahəsini oxuyun (vaxt üçün `now()`)'],
+  'QX-STATE-NEVER-WRITTEN': ['`{name}` heç nəyin yazmadığı state-dir, heç vaxt dəyişmir: build onu sabitə çevirir', 'Onu `const {name}` edin, ya da silin'],
   'QX-SNAPSHOT': ['`{name}` {reads} dəyərini setup zamanı bir dəfə oxuyur, göstərildiyi və oxunduğu yerdə heç vaxt dəyişmir', 'Onu `let {name} = derived(…)`-a çevirin'],
   'QX-PROXY-ESCAPE': ['`{name}` dərin state-dir (proxy) və `{source}`-dən gələn `{callee}`-ə ötürülür, o isə proxy gözləməyə bilər', '`raw({name})` ötürün, ya da onu shallow() ilə elan edin'],
   'QX-REACT-ATTR': ['`{name}` React sintaksisidir, Qat onu oxumur', '`{replacement}` yazın'],

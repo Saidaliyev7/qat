@@ -63,6 +63,14 @@ describe('qat check --unused', () => {
     expect(entries()).toContain('css .dyn-x likely') // ('dyn-' + k could be it)
   })
 
+  it('a state nothing writes (10a (a), QX-STATE-NEVER-WRITTEN), with the compiler\'s fix-its', () => {
+    // (the card above declares `k = state('x')` and never writes it: the build makes it a constant)
+    expect(entries()).toContain('state k certain')
+    const k = findUnused(app).packages.flatMap((p) => p.unused).find((u) => u.kind === 'state')!
+    expect(k).toMatchObject({ file: 'src/components/card.qx', line: 3, reason: expect.stringContaining('QX-STATE-NEVER-WRITTEN') })
+    expect(k.fixes?.map((f: any) => f.message)).toEqual(['make it `const k`'])
+  })
+
   it('the CLI prints it grouped by package (and as JSON), and deletes nothing', () => {
     const bin = join(process.cwd(), 'packages/toolchain/bin/qat.js')
     const text = execFileSync(process.execPath, [bin, 'check', app, '--unused'], { encoding: 'utf8' })

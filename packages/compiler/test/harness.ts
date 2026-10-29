@@ -43,8 +43,16 @@ export interface Compiled {
 }
 
 /** compile one file (no evaluation) */
+/**
+ * The corpus's fixtures declare a state as the reactive value under test and often never write it:
+ * Phase 10a (a) would make it a constant (D279), and the case would test a constant. So it is off
+ * here unless a test asks for it; (a)'s own tests (corpus/never-written, optimize) do.
+ */
+const FIXTURE = { optimize: { constState: false } } satisfies CompileOptions
+const withFixture = (options: CompileOptions): CompileOptions => ({ ...options, optimize: { ...FIXTURE.optimize, ...options.optimize } })
+
 export function qx(src: string, options: CompileOptions = {}): Compiled {
-  const r = compile(src, { filename: 'case.qx', ...options })
+  const r = compile(src, { filename: 'case.qx', ...withFixture(options) })
   return {
     code: r.code,
     diagnostics: r.diagnostics,
@@ -66,7 +74,7 @@ export async function load(files: string | Record<string, string>, options: Comp
   const id = `${process.pid}-${Date.now().toString(36)}-${++n}`
   const outName = (f: string) => `case${id}-${f.replace(/[^\w]/g, '_')}.mjs`
   for (const [name, src] of Object.entries(set)) {
-    const r = compile(src, { filename: name, ...options })
+    const r = compile(src, { filename: name, ...withFixture(options) })
     const errors = r.diagnostics.filter((d) => d.severity === 'error')
     if (errors.length) throw new Error(`${name}: ` + errors.map((d) => `${d.code} ${d.line}:${d.col} ${d.message}`).join('\n'))
     const code = r.code.replace(/(from |import )'([^']+)'/g, (m, kw, spec) => {

@@ -86,6 +86,7 @@ export const DIAGNOSTICS: Record<string, [Severity, string, string]> = {
   'QX-INVARIANT': ['error', "The rule '{message}' does not hold ({where})", 'Find the change that broke it: `qat check --explore` searches the event orders that do'],
   'QX-INVARIANT-VIOLATED': ['error', "'{message}' breaks after {steps}: {reason}", '{fix}'],
   'QX-INVARIANT-UNMODELED': ['warning', "The rule '{message}' reads {reads}, which no event changes: --explore evaluates it, but cannot drive it", 'Read a `state`, `derived`, `load`, `form` or store field instead (or `now()` for the time)'],
+  'QX-STATE-NEVER-WRITTEN': ['warning', '`{name}` is a state nothing writes, so it never changes: the build makes it a constant', 'Make it `const {name}`, or remove it'],
   'QX-SNAPSHOT': ['warning', '`{name}` reads {reads} once, at setup, so where it is shown or read it never changes', 'Convert it to `let {name} = derived(…)`'],
   'QX-PROXY-ESCAPE': ['warning', '`{name}` is deep state, a proxy, passed to `{callee}` from `{source}`, which may not expect one', 'Pass `raw({name})`, or declare it with shallow()'],
   // JSX

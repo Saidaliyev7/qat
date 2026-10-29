@@ -1,0 +1,17 @@
+// (10a (a)) a shallow list nothing replaces, and a module-level state nothing writes
+let unit = state('cups')
+
+export default function Shallow() {
+  let items = shallow(['tea', 'milk'])
+  let picked = state('')
+  return (
+    <ul>
+      {for (const it of items)}
+        <li key={it}>
+          <button on:click={() => (picked = it)}>{it} ({unit})</button>
+        </li>
+      {/for}
+      <li>picked: {picked}</li>
+    </ul>
+  )
+}

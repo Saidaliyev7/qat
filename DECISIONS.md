@@ -5217,3 +5217,48 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     batched window to show that, not to expect a change. The prompt's expectation came from Solid's
     rows. Solid merges a row's bindings because it compiles `class` and `textContent` as two effects.
     Qat already emits neither as an effect.
+- **D279 (2026-10-29) — Phase 10a (a): a state nothing writes is a constant; QX-STATE-NEVER-WRITTEN
+  in `qat check --unused`.** A `state` (or a `shallow`) that nothing in its module can write compiles
+  to what the fix-it would write: `const x = init`, read as a plain value. A literal constant folds
+  into the template (`<h2>Menu</h2>`, `title="Menu"`), so its effects are gone too. In .tsx its reads
+  `x()` become `x`, and the JSX layer folds them the same way, so .qx/.tsx parity holds.
+  - **Write paths (any one keeps the signal):** an assignment or update (`=`, `+=`, `++`), a
+    destructuring or `for…of` target, `bind:` on it, `ref={x}`, `ref(x)` (the signal handed on),
+    `expose(…)` or `store(…)` around it, or an export (`export let`, `export { x }`). In .tsx,
+    anything but an explicit read `x()` hands the signal on.
+  - **Deep states never qualify.** A deep state's value can change in place through any alias
+    (`const first = list; first.push(…)`), and following aliases is not this item. So only states
+    whose value is never a mutable object qualify: a primitive literal, a primitive-only type
+    argument (D36), or a `shallow` (in-place changes of a shallow value notify nothing either way).
+  - **Off in dev and recording builds unless asked** (`optimize: { constState: true }`). There,
+    devtools edits (`restore(patch(id, v))`) and qat/test's golden() write registered states, an
+    indirect write path. The equivalence gate asks for it, so it explores (a)'s real output.
+  - **The diagnostic belongs to the `check --unused` family**, as the prompt files it. It is
+    reported by `qat check --unused`, as kind `state`, certain, with the compiler's fix-its in
+    `--json`: "make it `const x`" (the type argument kept as an annotation; in .tsx the reads lose
+    their `()`), plus "remove it" when nothing reads the state. A plain compile does not warn.
+    The compiler emits it when asked (`unused: true`). Every compile would otherwise warn on code
+    that declares a state before its writes exist: the editor, eslint and `qat check` alike. The
+    round-trip test checks the fix-it: the fixed source compiles to the output the build already
+    gave. `// qat-ignore state-never-written` silences it (the shop's HMR matrix subject).
+  - **The rest of the compiler follows the constant.** A constant has no program-graph node, and
+    an element it alone filled is static. The closure lint (QX-REACTIVE-ARG) and QX-SNAPSHOT no
+    longer fire on it: a constant cannot go stale. QX-INVARIANT-UNMODELED counts it as modeled,
+    like a literal. (f) reads this from graph.json: a prop passed such a constant is static.
+  - **The test corpora.** Many fixtures declare a state as "the reactive value" and never write
+    it. The compiler corpus harness and the program-graph helper turn (a) off, with the reason
+    stated where they do. Six fixtures got the write they lacked (api, modes, protocol, output's
+    blocks sample, eslint's warn.qx, the LSP impact file). (a)'s own tests turn it on.
+  - **Gates:**
+    - corpus: 3 changed (a string in text and attribute, a typed state choosing a branch, a
+      shallow list and a module-level state), 3 untouched (written four ways; handed on, exposed,
+      in a store; deep, aliased, exported);
+    - models: equal. A mutant constant fails;
+    - unit: 27 (positive, negative, the recording default, `--unused`-only, fix-it round trips);
+    - repository against D278's build: 1 of 1,716 changed (the shop's likes, `label`), 1,715
+      untouched. One never-written state in the whole repository: real code writes its state.
+  - **The row (sizes, not timings):** `qat compress` with (a) and without it. Shop: 74,992 →
+    74,977 B raw (−15 B), 35,775 → 35,774 B gzip (−1 B), all in the home chunk where Likes is.
+    Admin: byte-identical (it has no such state). The row is small because the repository's code
+    writes what it declares. (a)'s value is in the code it meets elsewhere, and in what (f) builds
+    on it. Shop e2e: build 22/22, dev 34/34 (the HMR matrix renames `label`: dev keeps its signal).

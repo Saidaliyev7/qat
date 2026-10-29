@@ -1,0 +1,19 @@
+// written: assigned, updated, bound, assigned in a function the template calls
+export default function Written() {
+  let a = state(0)
+  let b = state('')
+  let c = state(1)
+  let d = state(2)
+  const swap = () => {
+    const t = c
+    c = d
+    d = t
+  }
+  return (
+    <div>
+      <button on:click={() => a++}>{a}</button>
+      <input aria-label="name" bind:value={b} />
+      <button on:click={swap}>{c} {d}</button>
+    </div>
+  )
+}

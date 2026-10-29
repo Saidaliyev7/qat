@@ -18,7 +18,7 @@ describe('load of an operation: keyed by operation and params', () => {
 export default function User({ id }) {
   let page = state(1)
   let u = load((c) => api.users.get({ id, page }, c))
-  return <p>{u.data?.name}</p>
+  return <p on:click={() => page++}>{u.data?.name}</p>
 }`)
     expect(out).toContain(`createLoad((c) => _u$1(api).users.get({ id: props.id, page: page() }, c), { key: () => ["users.get", { id: props.id, page: page() }] })`)
   })

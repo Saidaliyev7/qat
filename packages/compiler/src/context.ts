@@ -92,6 +92,8 @@ export interface CompileOptions {
    * changes what the page does.
    */
   optimize?: Partial<Record<Optimization, boolean>>
+  /** also report the file's share of `qat check --unused`: a state nothing writes, `QX-STATE-NEVER-WRITTEN` (D279) */
+  unused?: boolean
   /** dev build: extra runtime checks (children inserted once) */
   dev?: boolean
   /**
@@ -146,6 +148,12 @@ export class Ctx {
   readonly pure = new Set<Node>()
   /** identifiers (or shorthand properties) read through `u()` — the shadow TSX mirrors them */
   readonly wrapped = new Set<Node>()
+  /** the states nothing writes, made constants (10a (a), D279) */
+  readonly constants = new Set<Binding>()
+  /** in .tsx, a read of such a constant (`x()`, its value): the identifier; else null */
+  constantRead(e: Node): Node | null {
+    return this.tsx && e.type === 'CallExpression' && !e.arguments.length && !e.optional && e.callee.type === 'Identifier' && this.constants.has(this.binding(e.callee)!) ? e.callee : null
+  }
   /** binding names treated as plain values while printing a sub-tree (e.g. the item in a key fn) */
   readonly plain = new Set<Binding>()
   /** file has a <style>: the scope attribute to put on every element */
@@ -203,9 +211,13 @@ export class Ctx {
   invariants: Invariant[] = []
   /** the Phase 10a optimizations this file's output used (meta.optimized: the do-not-touch gate reads it) */
   optimized = new Set<Optimization>()
-  /** is optimization `o` on for this compile? */
+  /**
+   * is optimization `o` on for this compile? All are by default, but a never-written state stays a
+   * signal in dev and recording builds unless asked: devtools edits and golden() write registered
+   * states there, an indirect write path (D279)
+   */
   optimizing(o: Optimization) {
-    return this.options.optimize?.[o] !== false
+    return this.options.optimize?.[o] ?? (o !== 'constState' || !this.instrumented)
   }
 
   error(code: string, n: { start: number; end: number }, args: Record<string, string | Phrase> = {}, fixes: FixSpec[] = []) {
@@ -343,6 +355,10 @@ export class Ctx {
       case 'TSAsExpression':
       case 'TSNonNullExpression':
         return this.staticExpr(e.expression)
+      case 'CallExpression': {
+        const id = this.constantRead(e)
+        return !!id && this.staticExpr(id)
+      }
       case 'UnaryExpression':
         return e.operator !== 'delete' && this.staticExpr(e.argument)
       case 'BinaryExpression':

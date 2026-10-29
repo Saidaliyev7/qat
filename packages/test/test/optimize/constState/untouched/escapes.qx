@@ -1,0 +1,16 @@
+// a write path the compiler cannot follow: the signal handed on, exposed, put in a store
+import { store } from '@qat/store'
+
+function keep(s) {
+  return s
+}
+
+export default function Escapes(props) {
+  let a = state(0)
+  let b = state(0)
+  let c = state(0)
+  keep(ref(a))
+  expose({ b })
+  const s = store({ state: { c } })
+  return <p>{a} {b} {c} {s.c}</p>
+}

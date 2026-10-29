@@ -1,6 +1,8 @@
 // `qat check --unused` (additions §6.1, D140): dead code at the app level, reported, never deleted.
 // - components no entry or route reaches (or that nothing imports);
 // - module stores and signals nothing imports or reads;
+// - states nothing writes (QX-STATE-NEVER-WRITTEN, Phase 10a (a): the build makes them constants),
+//   with the compiler's fix-its;
 // - declared events (emits) no parent listens to;
 // - a remote's exposes no shell in the workspace imports;
 // - rules in global stylesheets whose classes no file's markup uses (the per-file case is
@@ -56,10 +58,12 @@ function scan(/** @type {string} */ file) {
   /** @type {{ name: string, exported: string | null, line: number, emits: string[] }[]} */ let components = []
   /** @type {{ name: string, events: string[], binds: string[] }[]} */ let usages = []
   /** @type {{ name: string, kind: string, line: number }[]} */ const states = []
+  /** @type {{ name: string, line: number, fixes: any[] }[]} */ const neverWritten = []
   const lineOf = (/** @type {number} */ at) => text.slice(0, at).split('\n').length
   // (an island's React original, `x.react.tsx`, is React: its components are not Qat's to judge)
   if (/\.(qx|tsx|jsx)$/.test(file) && !/\.react\.[jt]sx$/.test(file)) {
-    const r = compile(text, { filename: file })
+    const r = compile(text, { filename: file, unused: true })
+    for (const d of r.diagnostics) if (d.code === 'QX-STATE-NEVER-WRITTEN') neverWritten.push({ name: d.args?.name ?? '', line: d.line, fixes: [d.fix, ...(d.fixes ?? [])].filter(Boolean) })
     components = r.meta.components.map((c) => ({ name: c.name, exported: c.exported, line: lineOf(text.search(new RegExp(`function\\s+${c.name}\\b|const\\s+${c.name}\\b`))) || 1, emits: c.emits ? [...c.emits.keys()] : [] }))
     usages = r.meta.usages
     for (const c of r.meta.components) if (c.exported) exports.add(c.exported)
@@ -69,7 +73,7 @@ function scan(/** @type {string} */ file) {
     try {
       program = /** @type {any} */ (parseSync(file, text, { lang: /\.tsx?$/.test(file) ? 'ts' : 'js' }).program)
     } catch {
-      return { file, text, imports, exports, components, usages, states }
+      return { file, text, imports, exports, components, usages, states, neverWritten }
     }
     for (const st of program.body) {
       if (st.type === 'ExportDefaultDeclaration') exports.add('default')
@@ -87,7 +91,7 @@ function scan(/** @type {string} */ file) {
       if (st.type === 'ExportNamedDeclaration' && !st.declaration && !st.source) for (const s of st.specifiers) exports.add(s.exported.name)
     }
   }
-  return { file, text, imports, exports, components, usages, states }
+  return { file, text, imports, exports, components, usages, states, neverWritten }
 }
 
 /** class names a file's markup can produce: static, class:, and the string literals of class={…} */
@@ -105,13 +109,13 @@ function classesUsed(/** @type {string} */ text) {
 
 /**
  * @param {string} root the project
- * @returns {{ packages: { name: string, dir: string, unused: { kind: string, name: string, file: string, line: number, confidence: 'certain' | 'likely', reason: string }[] }[] }}
+ * @returns {{ packages: { name: string, dir: string, unused: { kind: string, name: string, file: string, line: number, confidence: 'certain' | 'likely', reason: string, fixes?: any[] }[] }[] }}
  */
 export function findUnused(root) {
   root = resolve(root)
   const files = modules(root)
   const info = new Map(files.map((f) => [f, scan(f)]))
-  /** @type {{ kind: string, name: string, file: string, line: number, confidence: 'certain' | 'likely', reason: string }[]} */
+  /** @type {{ kind: string, name: string, file: string, line: number, confidence: 'certain' | 'likely', reason: string, fixes?: any[] }[]} */
   const unused = []
   const rel = (/** @type {string} */ f) => toURLPath(relative(root, f))
 
@@ -202,6 +206,10 @@ export function findUnused(root) {
       if (!users.length && !read(f, s.name, true)) unused.push({ ...where, confidence: 'certain', reason: 'exported, imported nowhere' })
       else if (users.length && users.every((u) => !read(u.file, u.local)) && !read(f, s.name, true)) unused.push({ ...where, confidence: 'certain', reason: `imported by ${users.map((u) => rel(u.file)).join(', ')}, never read` })
     }
+
+  // ---- states nothing writes (the compiler's analysis; reached or not, the file says it)
+  for (const [f, m] of info)
+    for (const s of m.neverWritten) unused.push({ kind: 'state', name: s.name, file: rel(f), line: s.line, confidence: 'certain', reason: 'nothing writes it: the build makes it a constant (QX-STATE-NEVER-WRITTEN)', fixes: s.fixes })
 
   // ---- events nobody listens to
   for (const [f, m] of info)

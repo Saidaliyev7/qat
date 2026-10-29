@@ -293,7 +293,7 @@ describe('check: cross-file protocol errors', () => {
     ).toEqual([])
   })
   it('lint settings from package.json turn rules off', () => {
-    const src = { 'a.qx': `export default function A() { let n = state(1); use(n); return <p/> }` }
+    const src = { 'a.qx': `export default function A() { let n = state(1); use(n); return <button on:click={() => n++}>+</button> }` }
     expect(check(src).map((d) => d.code)).toEqual(['QX-REACTIVE-ARG'])
     expect(check(src, { lint: { 'reactive-arg': 'off' } })).toEqual([])
   })

@@ -153,6 +153,10 @@ function constant(ctx: Ctx, e: Node, depth = 0): { v: unknown } | null {
       if (!b || b.role || b.kind !== 'const' || !b.init || b.decl?.id !== b.id) return null
       return k(b.init)
     }
+    case 'CallExpression': {
+      const id = ctx.constantRead(e)
+      return id ? k(id) : null
+    }
     case 'TemplateLiteral': {
       let v = e.quasis[0].value.cooked
       for (let i = 0; i < e.expressions.length; i++) {

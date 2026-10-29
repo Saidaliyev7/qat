@@ -4,6 +4,7 @@ const stats = () => (globalThis.__likes ??= { mounts: 0, effects: 0, listeners: 
 
 export default function Likes() {
   let likes = state(0)
+  // qat-ignore state-never-written — the HMR matrix's second state (e2e/hmr.spec.js renames it)
   let label = state('Like')
   mount(() => {
     stats().mounts++

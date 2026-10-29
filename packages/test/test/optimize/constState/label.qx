@@ -1,0 +1,11 @@
+// (10a (a)) a state nothing writes: a constant, shown in text and in an attribute without effects
+export default function Label() {
+  let title = state('Menu')
+  let n = state(0)
+  return (
+    <section title={title}>
+      <h2>{title}</h2>
+      <button on:click={() => n++}>{title}: {n}</button>
+    </section>
+  )
+}

@@ -1,0 +1,18 @@
+// (10a (a)) a typed state nothing writes chooses a branch once; the written one still changes
+export default function Typed() {
+  let mode = state<'grid' | 'list'>('list')
+  let open = state(false)
+  return (
+    <div>
+      {if (mode === 'grid')}
+        <p>grid</p>
+      {else}
+        <p>list</p>
+      {/if}
+      {if (open)}
+        <p>open</p>
+      {/if}
+      <button on:click={() => (open = !open)}>toggle</button>
+    </div>
+  )
+}

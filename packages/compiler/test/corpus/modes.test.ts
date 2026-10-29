@@ -352,7 +352,7 @@ describe('the reactive graph: a load reads what its function and its key read', 
     expect(readers(src, 'a.qx', 'id')).toEqual(['load a', 'load b', 'load c'])
   })
   it(".tsx: derived's getter is a derived read", () => {
-    const src = `import { state, derived } from 'qat'\nexport default function A() {\n  const n = state(1)\n  const d = derived(() => n() * 2)\n  return <p>{d()}</p>\n}`
+    const src = `import { state, derived, mount } from 'qat'\nexport default function A() {\n  const n = state(1)\n  const d = derived(() => n() * 2)\n  mount(() => n.set(2))\n  return <p>{d()}</p>\n}`
     expect(readers(src, 'a.tsx', 'n')).toEqual(['derived d'])
   })
 })

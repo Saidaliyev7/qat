@@ -22,9 +22,10 @@ for (const item of ITEMS)
         const path = join(dir, item, file)
         // (the harness compiles with the built compiler: a stale build would compare two equal outputs)
         const src = readFileSync(path, 'utf8')
+        // (on is asked for: a never-written state stays a signal in a recording build by default, D279)
         const compiled = (options = {}) => compileForTest(src, path, file, '@qat/test/counter', options).code
-        expect(compiled(), 'the optimization changes this file (is packages/compiler built?)').not.toBe(compiled({ optimize: { [item]: false } }))
-        const [on] = await loadAll([path], dir)
+        expect(compiled({ optimize: { [item]: true } }), 'the optimization changes this file (is packages/compiler built?)').not.toBe(compiled({ optimize: { [item]: false } }))
+        const [on] = await loadAll([path], dir, { optimize: { [item]: true } })
         const [off] = await loadAll([path], dir, { optimize: { [item]: false } })
         const options = { depth: 4, budget: 120_000 }
         const a = await explore(on.default, { ...options, model: true })

@@ -67,6 +67,7 @@ export default function App({ children }) {
         </li>
       {/for}
     </ul>
+    <button on:click={() => (filter = 'done')}>done</button>
   )
 }`,
   components: `import Card from './card.qx'

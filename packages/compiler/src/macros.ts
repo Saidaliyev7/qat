@@ -268,6 +268,60 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     }
   })
 
+  // ---------------------------------------------------------------- 10a (a): a never-written state
+  /**
+   * What writes a `state` (or a `shallow`) from anywhere in its module: the first reference that
+   * does, or a reason; null when nothing can (D279). Only a state whose value is never an object
+   * the program could change in place qualifies: a primitive one (by its initializer or its type)
+   * or a `shallow`. A deep state's value can be changed through any alias of it.
+   */
+  function writePath(b: Binding, d: Node, call: Node, deep: boolean): Node | 'deep' | 'export' | null {
+    if (deep) return 'deep'
+    const stmt = parent(d)
+    if (stmt && parent(stmt)?.type === 'ExportNamedDeclaration') return 'export'
+    const inCall = (r: Node, name: string) => {
+      for (let x = parent(r); x; x = parent(x)) if (x.type === 'CallExpression' && (isMacro(x.callee, name) || (x.callee.type === 'Identifier' && x.callee.name === name && name === 'store'))) return true
+      return false
+    }
+    for (const r of b.references) {
+      const par = parent(r)
+      if (!par) continue
+      if (par.type === 'ExportSpecifier') return 'export'
+      if (tsx) {
+        // (.tsx reads explicitly: anything but `x()` hands the signal on)
+        if (!(par.type === 'CallExpression' && par.callee === r && !par.arguments.length)) return r
+        continue
+      }
+      if ((par.type === 'AssignmentExpression' && par.left === r) || par.type === 'UpdateExpression') return r
+      if (/^(ArrayPattern|ObjectPattern|RestElement)$/.test(par.type) || (par.type === 'AssignmentPattern' && par.left === r) || (par.type === 'Property' && parent(par)?.type === 'ObjectPattern')) return r
+      if (/^For(Of|In)Statement$/.test(par.type) && par.left === r) return r
+      if (par.type === 'JSXExpressionContainer') {
+        const attr = parent(par)
+        if (attr?.type === 'JSXAttribute' && ((attr.name.type === 'JSXNamespacedName' && attr.name.namespace.name === 'bind') || attr.name.name === 'ref')) return r
+      }
+      if (par.type === 'CallExpression' && par.arguments.includes(r) && isMacro(par.callee, 'ref')) return r
+      if (inCall(r, 'expose') || inCall(r, 'store')) return r
+    }
+    return null
+  }
+  /** `QX-STATE-NEVER-WRITTEN`, with its fix-its: make it a `const` (reads unchanged in .qx; `x()` → `x` in .tsx), or remove it when nothing reads it */
+  function neverWritten(b: Binding, d: Node, call: Node) {
+    if (!ctx.options.unused || ctx.ignored(d.start, 'QX-STATE-NEVER-WRITTEN')) return
+    const stmt = parent(d)
+    const one = stmt?.type === 'VariableDeclaration' && stmt.declarations.length === 1
+    const init = call.arguments[0] as Node | undefined
+    const type = call.typeArguments?.params?.length === 1 && !d.id.typeAnnotation ? ctx.src.slice(call.typeArguments.params[0].start, call.typeArguments.params[0].end) : null
+    const edits = [
+      ...(one && stmt.kind !== 'const' ? [{ start: stmt.start, end: stmt.start + stmt.kind.length, text: 'const' }] : []),
+      ...(type ? [{ start: d.id.end, end: d.id.end, text: `: ${type}` }] : []),
+      { start: call.start, end: call.end, text: init ? ctx.src.slice(init.start, init.end) : 'undefined' },
+      ...(tsx ? b.references.map((r) => ({ start: r.end, end: parent(r)!.end, text: '' })) : []),
+    ]
+    const fixes = [{ message: `make it \`const ${b.name}\``, edits }]
+    if (!b.references.length && one) fixes.push({ message: 'remove it', edits: [{ start: stmt.start, end: stmt.end, text: '' }] })
+    ctx.error('QX-STATE-NEVER-WRITTEN', d.id, { name: b.name }, fixes)
+  }
+
   function declarationMacro(d: Node) {
     const call = d.init as Node
     const name = macroName(call.callee)!
@@ -288,6 +342,18 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       const empty = !init || isEmptyLiteral(init)
       const primitive = !!call.typeArguments?.params?.length && call.typeArguments.params.every(isPrimitiveType)
       const deep = name === 'state' && !primitive && (empty || !isPrimitiveLiteral(init))
+      if (!writePath(b, d, call, deep)) {
+        neverWritten(b, d, call)
+        // 10a (a): what the fix-it makes of it — `const x = init`, a plain value read as it is
+        if (ctx.optimizing('constState')) {
+          ctx.optimized.add('constState')
+          b.kind = 'const'
+          b.init = init ?? null
+          ctx.constants.add(b)
+          p.replace(call, (pr) => (init ? pr.print(init) : [gen('undefined', call.start)]))
+          return
+        }
+      }
       b.role = { type: 'state', deep, collections: !!init && isCollection(init) }
       const signal = ctx.core('signal')
       // dev (B10): state is kept across hot swaps by name and initializer kind
@@ -555,7 +621,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
         if (c.type === 'Identifier') {
           const b = info.refs.get(c)
           if (b === null && c.name === 'now') return void p.replace(c, 'Date.now')
-          if (b === null ? !INVARIANT_GLOBALS.has(c.name) : b && !b.role && b.kind !== 'import' && !inside(b)) unmodeled.push(`${c.name}()`)
+          if (b === null ? !INVARIANT_GLOBALS.has(c.name) : b && !b.role && b.kind !== 'import' && !inside(b) && !ctx.constants.has(b)) unmodeled.push(`${c.name}()`)
         }
         return
       }
@@ -572,7 +638,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       if (call) return
       if (b === null) {
         if (!INVARIANT_GLOBALS.has(x.name)) unmodeled.push(x.name)
-      } else if (!b.role && b.kind !== 'import' && !inside(b) && !(b.init?.type === 'Literal' && b.decl?.kind === 'const') && !madeByImport(b)) unmodeled.push(x.name)
+      } else if (!b.role && b.kind !== 'import' && !inside(b) && !(b.init?.type === 'Literal' && b.decl?.kind === 'const') && !ctx.constants.has(b) && !madeByImport(b)) unmodeled.push(x.name)
     })
     const [line, col] = lineColOf(ctx.src, n.start)
     const name = comp?.meta.name ?? null
@@ -763,6 +829,10 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     if (tsx) {
       // reads and writes are explicit (n(), n.set(v)); props and deep writes still compile
       const called = par?.type === 'CallExpression' && par.callee === id
+      if (b && ctx.constants.has(b)) {
+        if (called) p.replace(par, id.name)
+        continue
+      }
       const member = par?.type === 'MemberExpression' && par.object === id && ctx.tsx!.get(b!) === 'transition' // transition.pending()
       if (b && ctx.tsx!.has(b) && !called && !member) ctx.error('QX-TSX-TARGET', id, { name: ctx.tsx!.get(b)! })
       else if (b?.role?.type === 'prop') rewrite(id, b, par)

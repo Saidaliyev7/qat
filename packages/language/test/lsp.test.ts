@@ -24,7 +24,7 @@ const files: Record<string, string> = {
   'styled.qx': `export default function S() {\n  return <p class="btn ">x</p>\n}\n<style>\n.note { color: var(--b) }\n</style>\n`,
   'tabs.qx': `function Tab({ label }: { label: string }) {\n  return <button>{label}</button>\n}\nexport default function Tabs() {\n  return <div />\n}\nTabs.Tab = Tab\n`,
   'compound.qx': `import Tabs from './tabs.qx'\nexport default function C() {\n  return <Tabs.Tab label="x" />\n}\n`,
-  'impact.qx': `export default function Impact() {\n  let n = state(1)\n  let twice = derived(n * 2)\n  let idle = state('x')\n  return <p title={twice}>{n} {twice}<button on:click={() => (idle = 'y')}>+</button></p>\n}\n`,
+  'impact.qx': `export default function Impact() {\n  let n = state(1)\n  let twice = derived(n * 2)\n  let idle = state('x')\n  return <p title={twice}>{n} {twice}<button on:click={() => ((idle = 'y'), (n = 2))}>+</button></p>\n}\n`,
   'tsconfig.json': JSON.stringify({ compilerOptions: { strict: true, jsx: 'preserve', jsxImportSource: 'qat', module: 'esnext', moduleResolution: 'bundler', noEmit: true, skipLibCheck: true } }),
 }
 
@@ -127,7 +127,8 @@ describe.each([
       const hints = await client.request('textDocument/inlayHint', { textDocument: { uri: uri('impact.qx') }, range: { start: { line: 0, character: 0 }, end: { line: 6, character: 0 } } })
       const at = (l: number) => hints.find((h: any) => h.position.line === l)
       // (B6's inlay hint: `· text`, the reader count)
-      expect(at(1)).toMatchObject({ label: '· 2 readers', position: { line: 1, character: 7 } })
+      // (n: the text, twice and the handler that writes it — a state nothing writes is a constant, 10a (a))
+      expect(at(1)).toMatchObject({ label: '· 3 readers', position: { line: 1, character: 7 } })
       expect(at(2)).toMatchObject({ label: '· 2 readers', position: { line: 2, character: 11 } })
       expect(at(3).label).toMatch(/^· (no readers|1 reader)$/)
     }, 60_000)

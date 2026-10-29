@@ -411,6 +411,11 @@ QX-SPREAD-ELEMENT Attributes are spread onto an element, which is not supported
 QX-SPREAD-ELEMENT Atributlar elementə spread olunur, bu dəstəklənmir
 → Atributları bir-bir yazın
 
+QX-STATE-NEVER-WRITTEN \`‹name›\` is a state nothing writes, so it never changes: the build makes it a constant
+→ Make it \`const ‹name›\`, or remove it
+QX-STATE-NEVER-WRITTEN \`‹name›\` heç nəyin yazmadığı state-dir, heç vaxt dəyişmir: build onu sabitə çevirir
+→ Onu \`const ‹name›\` edin, ya da silin
+
 QX-STYLE-DUPLICATE This is a second top-level <style>, and a file has one
 → Merge its rules into the first <style>
 QX-STYLE-DUPLICATE Bu ikinci üst səviyyəli <style>-dır, faylda isə yalnız biri olur

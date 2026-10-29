@@ -3,5 +3,5 @@ import { track } from './track.js'
 export default function Tracked() {
   let n = state(0)
   track(n)
-  return <p key={1}>{n}</p>
+  return <p key={1}>{n}<button on:click={() => (n = 0)}>reset</button></p>
 }

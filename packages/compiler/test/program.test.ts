@@ -8,8 +8,10 @@ import { describe, expect, it } from 'vitest'
 import { compile, compileRoutes, moduleGraph, type FileGraph } from '../src/index'
 import { PAIRS } from './tsx/pairs'
 
-const graph = (src: string, filename = 'src/a.qx'): FileGraph => {
-  const r = compile(src, { filename, program: true })
+// (the fixtures declare states to see their nodes, and rarely write them: Phase 10a (a) would make
+// those constants, never nodes, D279 — off here; its own case is below)
+const graph = (src: string, filename = 'src/a.qx', constState = false): FileGraph => {
+  const r = compile(src, { filename, program: true, optimize: { constState } })
   const errors = r.diagnostics.filter((d) => d.severity === 'error')
   if (errors.length) throw new Error(errors.map((d) => `${d.code} ${d.message}`).join('\n'))
   return r.meta.program!
@@ -279,6 +281,12 @@ describe('ids are names, never positions', () => {
     expect(after.nodes.map((n) => n.id)).toEqual(before.nodes.map((n) => n.id))
     expect(after.edges).toEqual(before.edges)
     expect(node(after, 'A.a').span[0]).toBe(node(before, 'A.a').span[0] + 2)
+  })
+  it('a state nothing writes is a constant in a build (10a (a)): no node, and what it fills is static', () => {
+    const ids = graph(base, 'src/a.qx', true).nodes.map((n) => n.id)
+    expect(ids).not.toContain('A.a')
+    expect(ids).not.toContain('A.<p>')
+    expect(ids).toContain('A.b')
   })
   it('a second construct of a kind is numbered; adding one of another kind renames nothing', () => {
     const g = graph(base.replace('return', 'effect(() => console.log(b))\n  watch(a, () => {})\n  return'))

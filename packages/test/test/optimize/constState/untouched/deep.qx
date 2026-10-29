@@ -1,0 +1,15 @@
+// a deep state is changed in place through itself or any alias: never a constant
+export let shared = state(0)
+
+export default function Deep() {
+  let user = state({ name: 'ali', cups: 0 })
+  let list = state([1, 2])
+  const first = list
+  return (
+    <div>
+      <button on:click={() => user.cups++}>{user.name} {user.cups}</button>
+      <button on:click={() => first.push(3)}>{list.length}</button>
+      <span>{shared}</span>
+    </div>
+  )
+}
