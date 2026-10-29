@@ -9,7 +9,7 @@ import { gzipSync } from 'node:zlib'
 import { createRequire } from 'node:module'
 import { envBootHTML, envManifest, loadEnv } from './env.js'
 import { REACT_ISLAND, instrument, reactJSX } from './transform.js'
-import { ANGULAR_DEFS, VUE_FLAGS, bridgesOf } from './bridges.js'
+import { ANGULAR_DEFS, VUE_FLAGS, bridgeReport, bridgesOf } from './bridges.js'
 import { angularJit, isAngularComponent } from './angular.js'
 import { intlImports, intlLocales } from './intl.js'
 import { addIntegrity, addNonce, auditOf, cspOf } from './secure.js'
@@ -574,6 +574,12 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   }
   // --pwa: the service worker (route-aware precache), app.webmanifest, offline.html
   const sw = pwa && html ? (await import('./pwa.js')).writePWA({ root, outDir, routes: routeSizes, manifest, base }) : null
+  // the bridges: each framework's runtime, its components, its routes; the routes only bridged (Phase 10 B1)
+  const pages = routeTables.flatMap((t) => t.routes.filter((/** @type {any} */ r) => r.file).map((/** @type {any} */ r) => ({ path: r.path, file: resolve(dirname(t.file), r.file) })))
+  // (a chunk's packages by the last node_modules of each module: pnpm's store paths hold two)
+  const pkgOf = (/** @type {string} */ m) => [...m.matchAll(/node_modules[\\/]((?:@[^\\/]+[\\/])?[^\\/]+)/g)].pop()?.[1]?.replaceAll('\\', '/')
+  const bridgeChunks = report.chunks.map((/** @type {any} */ row, /** @type {number} */ i) => ({ file: row.file, gzip: row.gzip, packages: [...new Set(chunks[i].moduleIds.map(pkgOf).filter(Boolean))] }))
+  const bridges = bridgeReport({ compiled, chunks: bridgeChunks, routes: routeSizes, pages, rel: (f) => relativeURL(root, f) })
   // dist/report.json and the diff with the previous build's (--compare, --fail-on)
   const gzipOf = new Map(report.chunks.map((/** @type {any} */ c) => [c.file, c.gzip]))
   const gate = await regression({
@@ -589,6 +595,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     cat: cat && trim ? cat : null,
     previous,
     failOn,
+    bridges,
     known: inc.cache.gzip,
     unitCost: cat && trim ? unitCoster(cat, { findings: () => inc.findings().findings, coreSize: inc.memoCore(coreSize), trim: trimNote ? null : trim, names: coreNames, memo: inc.cache.core }) : undefined,
   })
@@ -605,13 +612,18 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   inc.cache.save()
   const ms = performance.now() - t0
   log?.(`qat compress → ${relative(root, outDir) || '.'}/ in ${(ms / 1000).toFixed(2)} s: ${chunks.length} chunks, initial JS ${(report.initial / 1000).toFixed(2)} kB gzip${core ? `, core ${(core.gzip / 1000).toFixed(2)} kB of ${(core.full / 1000).toFixed(2)} kB` : ''}`)
+  // (what a bridged component brings: always said, as the size is the bridge's real cost)
+  for (const b of bridges) {
+    log?.(`  bridged: ${b.framework} ${(b.runtime / 1000).toFixed(2)} kB gzip for ${b.components.join(', ')}${b.routes.length ? ` (routes ${b.routes.join(', ')})` : ''}`)
+    for (const r of b.only) log?.(`  info QX-BRIDGE-ONLY ${r}: this route's only interactive content is ${b.framework}: the page carries ${b.framework} for it — consider migrating it (qat migrate)`)
+  }
   if (sw) log?.(`  --pwa: sw.js ${(sw.gzip / 1000).toFixed(2)} kB gzip, ${sw.precache.length} files precached, ${sw.routes} routes`)
   if (analyze) log?.(analysis(report, routeSizes) + analyzeRoutes(gate.report) + (cat && trim ? analysisText(cat, trim, { size: core?.gzip, fullSize: core?.full, note: trimNote }) : ''))
   if (gate.text) log?.((previous?.file && compare ? `compared with ${relative(root, previous.file)}:\n` : '') + gate.text)
   for (const f of gate.failed) log?.(`--fail-on ${f}`)
   const over = routeSizes.filter((r) => r.budget != null && r.gzip > r.budget)
   if (over.length) throw new Error(`qat compress: over budget:\n${over.map((r) => `  ${r.path}: ${(r.gzip / 1000).toFixed(2)} kB of ${(Number(r.budget) / 1000).toFixed(2)} kB (page(…, { budget })) — ${r.files.length} files: ${r.files.join(', ')}`).join('\n')}`)
-  return { ...report, routes: routeSizes, ms, outDir, core, graph: { counts: graphDone.counts, slices: graphDone.slices, ms: graph.ms, worker: graphDone.ms, written: graphDone.written, respanned: graphDone.respanned ?? [], remade: graphDone.remade ?? [] }, report: gate.report, diff: gate.diff, failed: gate.failed, proof, compiled: inc.compiles, read: inc.reads, ...(sw ? { pwa: sw } : {}), ...(deployed ? { deploy: deployed } : {}), ...Object.fromEntries(Object.entries(extras).filter(([, v]) => v)) }
+  return { ...report, routes: routeSizes, bridges, ms, outDir, core, graph: { counts: graphDone.counts, slices: graphDone.slices, ms: graph.ms, worker: graphDone.ms, written: graphDone.written, respanned: graphDone.respanned ?? [], remade: graphDone.remade ?? [] }, report: gate.report, diff: gate.diff, failed: gate.failed, proof, compiled: inc.compiles, read: inc.reads, ...(sw ? { pwa: sw } : {}), ...(deployed ? { deploy: deployed } : {}), ...Object.fromEntries(Object.entries(extras).filter(([, v]) => v)) }
 }
 
 /** gzip sizes per chunk, the initial route's JS, and which packages each chunk holds */

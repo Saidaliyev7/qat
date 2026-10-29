@@ -60,8 +60,10 @@ export async function impact(dir, base, o = {}) {
   const [before, after] = [await side(top, app, toolchain, base, isStatic), await side(top, app, toolchain, head, isStatic)]
   const files = appFiles.map((f) => reach(after.graph, f))
   const routes = routeChanges(before.report, after.report)
+  // the frameworks the bridges pull in, before and after: their runtime and the components using them (Phase 10 B1)
+  const bridges = bridgeChanges(before.report, after.report)
   const pages = pageChanges(before.pages, after.pages)
-  return { schema: 1, base, head: head ?? 'working tree', app, changed: appFiles, outside, files, routes, pages }
+  return { schema: 1, base, head: head ?? 'working tree', app, changed: appFiles, outside, files, routes, pages, bridges }
 }
 
 /** one side, built: its graph, its report, its pages' links */
@@ -179,6 +181,14 @@ function routeChanges(/** @type {any} */ a, /** @type {any} */ b) {
   return out
 }
 
+/** each framework a bridge pulls in, in either build: its runtime before and after, its components now */
+function bridgeChanges(/** @type {any} */ a, /** @type {any} */ b) {
+  const of = (/** @type {any} */ r) => new Map((r?.bridges ?? []).map((/** @type {any} */ x) => [x.framework, x]))
+  const ba = of(a)
+  const bb = of(b)
+  return [...new Set([...ba.keys(), ...bb.keys()])].sort().map((fw) => ({ framework: fw, before: ba.get(fw)?.runtime ?? null, after: bb.get(fw)?.runtime ?? null, components: bb.get(fw)?.components ?? [], only: bb.get(fw)?.only ?? [] }))
+}
+
 /** the static pages whose linked stylesheets or scripts changed */
 function pageChanges(/** @type {Map<string, Set<string>>} */ a, /** @type {Map<string, Set<string>>} */ b) {
   /** @type {PageChange[]} */ const out = []
@@ -214,6 +224,10 @@ export function markdown(/** @type {Awaited<ReturnType<typeof impact>>} */ r) {
   if (r.routes.length) {
     lines.push('', '| Route | Chunks added | Chunks removed | Size |', '|---|---|---|---|')
     for (const x of r.routes) lines.push(`| \`${x.path}\` | ${x.added.join(', ') || '—'} | ${x.removed.join(', ') || '—'} | ${kB(x.before)} → ${kB(x.after)}${delta(x.before, x.after)} |`)
+  }
+  if (r.bridges?.length) {
+    lines.push('', '| Bridged framework | Runtime | Components |', '|---|---|---|')
+    for (const x of r.bridges) lines.push(`| ${x.framework} | ${kB(x.before)} → ${kB(x.after)}${delta(x.before, x.after)} | ${x.components.map((c) => `\`${c}\``).join(', ') || '—'}${x.only.length ? ` (only interactive content of ${x.only.map((p) => `\`${p}\``).join(', ')}: QX-BRIDGE-ONLY)` : ''} |`)
   }
   if (r.pages.length) {
     lines.push('', `**Pages whose links changed (${r.pages.length}):**`, '', '| Page | Added | Removed |', '|---|---|---|')

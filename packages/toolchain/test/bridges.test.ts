@@ -6,7 +6,8 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { angularJit, isAngularComponent } from '../src/angular.js'
-import { bridgesOf } from '../src/bridges.js'
+import { bridgeReport, bridgesOf } from '../src/bridges.js'
+import { markdown } from '../src/impact.js'
 import { compress } from '../src/compress.js'
 import { dev } from '../src/dev.js'
 
@@ -55,15 +56,32 @@ describe('dev: what the bridged packages need', () => {
   }, 120_000)
 })
 
-describe('compress: both examples build, the framework in its own chunks', () => {
+describe('compress: what a bridge costs, said', () => {
   it.each([
-    ['bridge-vue', /runtime-core-/, 'vue'],
-    ['bridge-angular', /core-/, 'angular'],
-  ])('%s', async (name, chunk) => {
-    const r: any = await compress({ root: ex(name), log: null })
+    ['bridge-vue', 'Vue', 'src/app.qx#DatePicker', 20_000, 50_000],
+    ['bridge-angular', 'Angular', 'src/app.qx#OrdersTable', 150_000, 400_000],
+  ])('%s: the framework’s runtime, the component that brings it, its route (report.json and the log)', async (name, framework, component, min, max) => {
+    const lines: string[] = []
+    const r: any = await compress({ root: ex(name), log: (s: string) => lines.push(s) })
     const report = JSON.parse(readFileSync(join(r.outDir, 'report.json'), 'utf8'))
-    expect(report.chunks.some((c: any) => chunk.test(c.file))).toBe(true)
-    // (the Qat entry stays small: the framework is the bridged component's)
-    expect(r.initial).toBeLessThan(8_000)
+    const [b] = report.bridges
+    expect(b).toMatchObject({ framework, components: [component], routes: ['/'], only: [] })
+    expect(b.runtime).toBeGreaterThan(min)
+    expect(b.runtime).toBeLessThan(max)
+    expect(lines.some((l) => l.startsWith(`  bridged: ${framework} `) && l.includes(component))).toBe(true)
   }, 120_000)
+  it('QX-BRIDGE-ONLY: a route page whose only interactive content is bridged (no handler of its own)', () => {
+    const vue = ex('bridge-vue', 'src/app.qx')
+    const compiled = new Map<string, any>([[vue, { code: 'component(DatePicker, {})', meta: { usages: [{ name: 'DatePicker' }], imports: [{ source: '@vuepic/vue-datepicker', specifiers: [{ local: 'DatePicker', imported: 'VueDatePicker' }] }] } }]])
+    const chunks = [{ file: 'assets/vue.js', gzip: 30_000, packages: ['vue', '@vue/runtime-dom'] }]
+    expect(bridgeReport({ compiled, chunks, routes: [{ path: '/', files: ['assets/vue.js'] }], pages: [{ path: '/', file: vue }], rel: () => 'src/app.qx' })).toEqual([{ framework: 'Vue', runtime: 30_000, components: ['src/app.qx#DatePicker'], routes: ['/'], only: ['/'] }])
+    // (with a handler of its own, it is not)
+    compiled.get(vue).code = "on(_button$1, 'click', add); component(DatePicker, {})"
+    expect(bridgeReport({ compiled, chunks, routes: [], pages: [{ path: '/', file: vue }], rel: () => 'src/app.qx' })[0].only).toEqual([])
+  })
+  it('check --impact: the bridged frameworks’ runtime before and after, and their components', () => {
+    const md = markdown({ base: 'main', head: 'working tree', changed: ['src/app.qx'], outside: [], files: [], routes: [], pages: [], bridges: [{ framework: 'Vue', before: null, after: 32_150, components: ['src/app.qx#DatePicker'], only: [] }] } as any)
+    expect(md).toContain('| Bridged framework | Runtime | Components |')
+    expect(md).toContain('| Vue | — → 32.15 kB | `src/app.qx#DatePicker` |')
+  })
 })

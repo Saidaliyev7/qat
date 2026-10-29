@@ -73,3 +73,48 @@ export function bridgesOf(file, code) {
   }
   return out
 }
+
+const NAME = { vue: 'Vue', angular: 'Angular', react: 'React' }
+/** each framework's runtime packages: a chunk of only these is the framework's, not the app's */
+const RUNTIME = { Vue: /^(vue|@vue\/.+)$/, Angular: /^(@angular\/(core|common|compiler|platform-browser|forms|animations)|rxjs|tslib)$/, React: /^(react|react-dom|scheduler)$/ }
+
+/**
+ * What the bridges cost a build (Phase 10 B1): per framework, its runtime (the gzip of the chunks
+ * that hold only its packages), the components that bring it, and the routes that load it; and the
+ * routes whose only interactive content is bridged (QX-BRIDGE-ONLY).
+ * @param {{ compiled: Map<string, any>, chunks: { file: string, gzip: number, packages: string[] }[], routes: { path: string, files: string[] }[], pages: { path: string, file: string }[], rel: (file: string) => string }} o
+ */
+export function bridgeReport(o) {
+  /** @type {Map<string, { framework: string, runtime: number, components: string[], routes: string[], only: string[] }>} */ const out = new Map()
+  /** @type {Map<string, Set<string>>} */ const byFile = new Map()
+  // (from what a compile keeps, a cached one too: its imports and the tags it uses)
+  for (const [file, r] of o.compiled) {
+    const tags = new Set((r.meta?.usages ?? []).map((/** @type {any} */ u) => u.name))
+    for (const im of r.meta?.imports ?? []) {
+      const f = im.source.startsWith('.') ? fileFramework(file, im.source) : packageFramework(file, im.source)
+      if (!f) continue
+      const fw = NAME[f]
+      for (const sp of im.specifiers)
+        if (tags.has(sp.local)) {
+          const e = out.get(fw) ?? { framework: fw, runtime: 0, components: [], routes: [], only: [] }
+          e.components.push(`${o.rel(file)}#${sp.local}`)
+          out.set(fw, e)
+          byFile.set(file, new Set([...(byFile.get(file) ?? []), fw]))
+        }
+    }
+  }
+  for (const e of out.values()) {
+    const own = o.chunks.filter((c) => c.packages.length && c.packages.every((p) => RUNTIME[/** @type {keyof typeof RUNTIME} */ (e.framework)]?.test(p)))
+    e.runtime = own.reduce((n, c) => n + c.gzip, 0)
+    const files = new Set(own.map((c) => c.file))
+    e.routes = o.routes.filter((r) => r.files.some((f) => files.has(f))).map((r) => r.path)
+  }
+  // a route page with a bridged component and no handler of its own: its interactivity is the bridge's
+  for (const p of o.pages) {
+    const fws = byFile.get(p.file)
+    // (its own handlers, as the output attaches them: `on(el, 'click', …)`; a cached compile keeps its code)
+    const handlers = /\bon\(\s*[\w$]+,\s*['"]/.test(o.compiled.get(p.file)?.code ?? '')
+    if (fws && !handlers) for (const fw of fws) out.get(fw)?.only.push(p.path)
+  }
+  return [...out.values()]
+}
