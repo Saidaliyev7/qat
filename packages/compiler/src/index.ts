@@ -9,7 +9,7 @@ import { parseSync } from 'oxc-parser'
 import { dirname, readFile, resolve, stripTypes } from './platform'
 import { parse, settle, unsettle } from './ast'
 import { type ComponentGraph, reactiveGraph } from './graph'
-import { type ComponentMeta, type CompileOptions, Ctx, ENTRY, RESERVED } from './context'
+import { type ComponentMeta, type CompileOptions, Ctx, ENTRY, type Invariant, RESERVED } from './context'
 import { hash, scopeCSS } from './css'
 import { type Diagnostic, DIAGNOSTICS, diag, toJSON } from './diagnostics'
 import { assignBlockRoles, transformJSX } from './jsx'
@@ -69,6 +69,8 @@ export interface CompileResult {
     boundary?: BoundaryFacts
     /** what `qat compress` reads beyond imports: package calls with constant arguments, `t()` keys, links (facts.ts) */
     facts?: BundleFacts
+    /** the file's `invariant()` rules, when it has any (9c B6: what `qat check --explore` reports on) */
+    invariants?: Invariant[]
     /** with `program: true`: the file's program graph (program.ts; the toolchain joins the files into graph.json) */
     program?: FileGraph
   }
@@ -214,6 +216,7 @@ function compileFile(source: string, options: CompileOptions): CompileResult {
     ...(options.graph ? { graph: reactiveGraph(ctx) } : {}),
     ...(boundary ? { boundary } : {}),
     facts,
+    ...(ctx.invariants.length ? { invariants: ctx.invariants } : {}),
     ...(options.program && !diagnostics.some((d) => d.severity === 'error') ? { program: programGraph(ctx, facts.dynamic) } : {}),
   }
   const failed = diagnostics.some((d) => d.severity === 'error')

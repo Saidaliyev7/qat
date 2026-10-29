@@ -1,0 +1,17 @@
+// Race (qat/ui Tabs, closable): closing the active tab leaves no tab active.
+export default function Tabs() {
+  let tabs = state(['inbox', 'drafts', 'sent'])
+  let active = state('inbox')
+  const close = (id) => (tabs = tabs.filter((t) => t !== id))
+  invariant(tabs.length === 0 || tabs.includes(active), 'the active tab is open')
+  return (
+    <div role="tablist">
+      {for (const t of tabs)}
+        <span class="tab" key={t}>
+          <button class={`open-${t}`} on:click={() => (active = t)}>{t}</button>
+          <button class={`close-${t}`} on:click={() => close(t)}>×</button>
+        </span>
+      {/for}
+    </div>
+  )
+}

@@ -236,6 +236,21 @@ QX-I18N-MISSING-KEY The message key '‹key›' is missing in ‹where›
 QX-I18N-MISSING-KEY '‹key›' mesaj açarı burada yoxdur: ‹where›
 → Onu əlavə edin, ya da \`qat i18n extract\` işlədin
 
+QX-INVARIANT The rule '‹message›' does not hold (‹where›)
+→ Find the change that broke it: \`qat check --explore\` searches the event orders that do
+QX-INVARIANT '‹message›' qaydası pozulub (‹where›)
+→ Onu pozan dəyişikliyi tapın: \`qat check --explore\` onu pozan hadisə ardıcıllıqlarını axtarır
+
+QX-INVARIANT-UNMODELED The rule '‹message›' reads ‹reads›, which no event changes: --explore evaluates it, but cannot drive it
+→ Read a \`state\`, \`derived\`, \`load\`, \`form\` or store field instead (or \`now()\` for the time)
+QX-INVARIANT-UNMODELED '‹message›' qaydası ‹reads› oxuyur, onu heç bir hadisə dəyişmir: --explore onu yoxlayır, amma idarə edə bilmir
+→ \`state\`, \`derived\`, \`load\`, \`form\` və ya store sahəsini oxuyun (vaxt üçün \`now()\`)
+
+QX-INVARIANT-VIOLATED '‹message›' breaks after ‹steps›: ‹reason›
+→ ‹fix›
+QX-INVARIANT-VIOLATED '‹message›' bu ardıcıllıqdan sonra pozulur: ‹steps›: ‹reason›
+→ ‹fix›
+
 QX-KEY-OUTSIDE-FOR \`key\` stands outside the direct child of {for}, where it has no effect
 → Remove it, or move it to the row of {for}
 QX-KEY-OUTSIDE-FOR \`key\` {for}-un birbaşa uşağından kənardadır, orada təsiri yoxdur

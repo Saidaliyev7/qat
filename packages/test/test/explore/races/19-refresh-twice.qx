@@ -1,0 +1,22 @@
+// Race (shop session): two requests that both find the token expired both refresh it.
+import { api } from '../api.js'
+
+export default function Account() {
+  let refreshing = state(0)
+  let token = state<string | null>(null)
+  async function call() {
+    if (!token) {
+      refreshing++
+      await api.refresh()
+      refreshing--
+      token = 't2'
+    }
+  }
+  invariant(refreshing <= 1, 'one token refresh at a time')
+  return (
+    <div>
+      <button class="orders" on:click={call}>Orders</button>
+      <button class="profile" on:click={call}>Profile</button>
+    </div>
+  )
+}

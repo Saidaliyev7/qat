@@ -1,0 +1,19 @@
+// Race (shop checkout): a coupon's answer lands after the cart shrank, and discounts more than
+// the total.
+import { api } from '../api.js'
+
+export default function Coupon() {
+  let total = state(15)
+  let discount = state(0)
+  async function apply() {
+    await api.get('SAVE10')
+    discount = 10
+  }
+  invariant(discount <= total, 'the discount is never more than the total')
+  return (
+    <div>
+      <button class="apply" on:click={apply}>Apply SAVE10</button>
+      <button class="remove" on:click={() => (total = 5)}>Remove the kettle</button>
+    </div>
+  )
+}

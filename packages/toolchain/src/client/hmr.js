@@ -19,6 +19,30 @@ const AFTER = Symbol.for('qat.hot')
 const ROUTE = Symbol.for('qat.route')
 // packages with dev-only hooks (the router's table swap) look for this
 G.__qat_dev = true
+// invariant() rules (9c B6): asserted after each change, once the change's handler has returned
+// (not between two writes of one handler): a broken rule is a QX-INVARIANT error in the overlay and
+// the console
+G.__qat_invariant ??= (/** @type {() => unknown} */ rule, /** @type {string} */ message, /** @type {string} */ where) => {
+  let queued = false
+  const holds = () => {
+    try {
+      return !!rule()
+    } catch {
+      return false
+    }
+  }
+  effect(() => {
+    if (holds() || queued) return
+    queued = true
+    queueMicrotask(() => {
+      queued = false
+      if (untrack(holds)) return
+      const [, file = where, line = ''] = /^(.*?):(\d+)/.exec(where) ?? []
+      console.error(`QX-INVARIANT ${where}: ${message}`)
+      overlay({ file, diagnostics: [{ code: 'QX-INVARIANT', message: `${message} (${where.replace(/^.*?:\d+ ?/, '') || 'module'}): the rule does not hold`, line, col: 1 }] })
+    })
+  })
+}
 /**
  * @qat/devtools (Phase 8 §6.3): every state, store, load, form, handler and bound node, named by
  * its graph id, is told to `globalThis.__qat_dev_reg` — queued until @qat/devtools takes it over

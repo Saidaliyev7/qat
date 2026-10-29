@@ -9,7 +9,7 @@ import type { Binding, ScopeInfo } from './scope'
 /** Reserved compiler globals in .qx/.qx.ts files (fix prompt B5). */
 export const RESERVED = [
   'state', 'derived', 'load', 'effect', 'watch', 'mount', 'unmount', 'idle', 'visible', 'resize', 'lazy', 'emits', 'emit', 'expose',
-  'provide', 'inject', 'raw', 'shallow', 'ref', 'untrack', 'batch', 'defer', 'transition',
+  'provide', 'inject', 'raw', 'shallow', 'ref', 'untrack', 'batch', 'defer', 'transition', 'invariant',
 ] as const
 export const RESERVED_SET = new Set<string>(RESERVED)
 /** unbound names in .qx that the compiler replaces (macros and built-in components): not user names */
@@ -33,6 +33,19 @@ export const ENTRY = {
   load: '@qat/load',
   events: 'qat/events',
 } as const
+
+/** an `invariant(cond, message)` rule of the file (9c B6) */
+export interface Invariant {
+  /** the component it is written in, or null at module scope (a store's rule) */
+  component: string | null
+  message: string
+  /** the condition as written */
+  expr: string
+  line: number
+  col: number
+  /** what the condition reads that the explorer does not model (QX-INVARIANT-UNMODELED): its source text */
+  unmodeled: string[]
+}
 
 export interface ComponentMeta {
   name: string
@@ -66,6 +79,11 @@ export interface CompileOptions {
   program?: boolean
   /** dev build: extra runtime checks (children inserted once) */
   dev?: boolean
+  /**
+   * keep `invariant()` rules in the output (default: `dev`): what qat dev asserts, qat/test checks
+   * and `qat check --explore` searches; a build without it drops each call (9c B6)
+   */
+  invariant?: boolean
   /** lint settings from package.json#qat.lint, e.g. { 'reactive-arg': 'off' } */
   lint?: Record<string, 'off' | 'warn' | 'error'>
   /** the .env variables: enables QX-ENV-UNKNOWN and QX-ENV-PRIVATE */
@@ -165,6 +183,9 @@ export class Ctx {
 
   /** every name the user's code declares or refers to */
   private userNames: Set<string>
+
+  /** the file's `invariant()` rules (meta.invariants: what `qat check --explore` reports on) */
+  invariants: Invariant[] = []
 
   error(code: string, n: { start: number; end: number }, args: Record<string, string | Phrase> = {}, fixes: FixSpec[] = []) {
     const level = this.lintLevel(code)

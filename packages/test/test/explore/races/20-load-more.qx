@@ -1,0 +1,13 @@
+// Race: "Load more" pressed twice loads the same page twice.
+import { api } from '../api.js'
+
+export default function List() {
+  let pages = state<number[]>([1])
+  async function more() {
+    const next = pages.length + 1
+    await api.get(next)
+    pages = [...pages, next]
+  }
+  invariant(new Set(pages).size === pages.length, 'each page is shown once')
+  return <button class="more" on:click={more}>Load more</button>
+}

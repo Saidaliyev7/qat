@@ -1,0 +1,19 @@
+// Race (qat/ui Table): deleting rows on the last page leaves the page past the end.
+import { api } from '../api.js'
+
+export default function Rows() {
+  let rows = state(5)
+  let page = state(1)
+  let pages = derived(Math.max(1, Math.ceil(rows / 2)))
+  async function removeTwo() {
+    await api.remove('x')
+    rows = Math.max(0, rows - 2)
+  }
+  invariant(page <= pages, 'the page is one of the pages')
+  return (
+    <div>
+      {if (page < pages)}<button class="next" on:click={() => page++}>Next</button>{/if}
+      <button class="delete" on:click={removeTwo}>Delete two</button>
+    </div>
+  )
+}

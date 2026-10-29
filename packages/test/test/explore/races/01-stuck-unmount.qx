@@ -1,0 +1,28 @@
+// Race: stuck pending after unmount — the parent's busy flag is set by the child's save and
+// cleared only when the save answers; the child goes before it does, and the response is ignored
+// by nobody: nothing clears it.
+import { api } from '../api.js'
+
+function Editor({ onBusy }) {
+  let alive = true
+  unmount(() => (alive = false))
+  async function save() {
+    onBusy(true)
+    await api.save({})
+    if (alive) onBusy(false)
+  }
+  return <button class="save" on:click={save}>Save</button>
+}
+
+export default function Page() {
+  let busy = state(false)
+  let editing = state(true)
+  invariant(!busy || editing, 'busy only while the editor is open')
+  return (
+    <div>
+      {if (editing)}<Editor onBusy={(b) => (busy = b)} />{/if}
+      <button class="close" on:click={() => (editing = false)}>Close</button>
+      {if (busy)}<p class="spin">Saving…</p>{/if}
+    </div>
+  )
+}

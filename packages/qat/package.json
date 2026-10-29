@@ -71,6 +71,10 @@
       "types": "./dist/schedule.d.ts",
       "default": "./dist/schedule.js"
     },
+    "./invariant": {
+      "types": "./dist/invariant.d.ts",
+      "default": "./dist/invariant.js"
+    },
     "./jsx-runtime": {
       "types": "./types/jsx-runtime.d.ts",
       "default": "./types/jsx-runtime.js"

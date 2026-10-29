@@ -1,0 +1,20 @@
+// Fixed: a value no longer among the options is cleared.
+export default function City() {
+  let value = state('')
+  let onlyA = state(false)
+  let options = derived(onlyA ? ['a'] : ['a', 'b', 'c'])
+  const filter = () => {
+    onlyA = !onlyA
+    if (value && !options.includes(value)) value = ''
+  }
+  invariant(!value || options.includes(value), 'the value is one of the options')
+  return (
+    <div>
+      <select class="city" value={value} on:change={(e) => (value = e.target.value)}>
+        <option value="">Pick</option>
+        {for (const o of options)}<option value={o}>{o}</option>{/for}
+      </select>
+      <button class="only-a" on:click={filter}>Only A</button>
+    </div>
+  )
+}

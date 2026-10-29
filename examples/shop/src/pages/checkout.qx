@@ -18,14 +18,28 @@ export default function Checkout() {
       zip: { valueMissing: 'Enter a ZIP code', patternMismatch: 'A ZIP code is 5 digits' },
     },
   })
+  let placing = state(0)
+  let placed = state(false)
   const place = async (body) => {
-    const order = await api.orders.create({ body: { ...body, items: cart.items().map((x) => ({ id: x.id, qty: x.qty })) } })
-    sessionStorage.setItem('order', JSON.stringify(order))
-    cart.clear()
-    await routes.navigate(to.done())
+    placing++
+    try {
+      const order = await api.orders.create({ body: { ...body, items: cart.items().map((x) => ({ id: x.id, qty: x.qty })) } })
+      sessionStorage.setItem('order', JSON.stringify(order))
+      cart.clear()
+      placed = true
+      await routes.navigate(to.done())
+    } finally {
+      placing--
+    }
   }
+  // (a second submit while the order is out — Enter in a field, with the button disabled — is
+  // ignored: `qat check --explore` found it placing two orders, 9c B6)
+  // the rules `qat check --explore` holds the page to (9c B6)
+  invariant(placing <= 1, 'one order at a time')
+  invariant(!f.submitting || placing > 0 || placed, 'submitting only while an order is being placed')
+  invariant(!placed || cart.count() === 0, 'the cart is empty once the order is placed')
   return (
-    <form class="checkout" novalidate on:submit={f.submit(place)}>
+    <form class="checkout" novalidate on:submit={(e) => (f.submitting ? e.preventDefault() : f.submit(place)(e))}>
       <Head><title>{t('title.checkout')}</title></Head>
       <h1>{t('checkout.heading')}</h1>
       <Field of={f} name="email" label={t('checkout.email')} />

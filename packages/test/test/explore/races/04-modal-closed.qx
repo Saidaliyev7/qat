@@ -1,0 +1,26 @@
+// Race: modal closed before the response — Delete closes the dialog at once; its answer, arriving
+// after another file's dialog opened, clears that dialog's selection.
+import { api } from '../api.js'
+
+export default function Files() {
+  let selected = state<string | null>(null)
+  let open = state(false)
+  async function remove() {
+    open = false
+    await api.remove(selected)
+    selected = null
+  }
+  invariant(!open || selected !== null, 'an open dialog shows a file')
+  return (
+    <div>
+      <button class="pick-a" on:click={() => ((selected = 'a'), (open = true))}>a.txt</button>
+      <button class="pick-b" on:click={() => ((selected = 'b'), (open = true))}>b.txt</button>
+      {if (open)}
+        <div class="dialog">
+          <button class="delete" on:click={remove}>Delete</button>
+          <button class="close" on:click={() => (open = false)}>Close</button>
+        </div>
+      {/if}
+    </div>
+  )
+}

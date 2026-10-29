@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "components": [
+    {
+      "id": "src/pages/checkout.qx#Checkout",
+      "rules": [
+        {
+          "where": "src/pages/checkout.qx:38 Checkout",
+          "message": "one order at a time"
+        },
+        {
+          "where": "src/pages/checkout.qx:39 Checkout",
+          "message": "submitting only while an order is being placed"
+        },
+        {
+          "where": "src/pages/checkout.qx:40 Checkout",
+          "message": "the cart is empty once the order is placed"
+        }
+      ],
+      "findings": 1,
+      "stats": {
+        "sequences": 3904,
+        "states": 24,
+        "walks": 3754,
+        "complete": true,
+        "depth": 5,
+        "ms": 10323,
+        "unhandled": 0
+      },
+      "error": null
+    }
+  ],
+  "diagnostics": [
+    {
+      "file": "src/pages/checkout.qx",
+      "line": 38,
+      "col": 1,
+      "code": "QX-INVARIANT-VIOLATED",
+      "severity": "error",
+      "message": "'one order at a time' breaks after input input[name=\"email\"] = \"ada@example.com\" → input input[name=\"name\"] = \"xx\" → input input[name=\"zip\"] = \"11111\" → submit form.checkout → submit form.checkout: at step 5 (submit form.checkout); `Checkout.placing` = 2 since step 5 (submit form.checkout); waiting: api.orders.create, api.orders.create",
+      "sequence": [
+        {
+          "kind": "event",
+          "event": "input",
+          "target": "input[name=\"email\"]",
+          "value": "ada@example.com"
+        },
+        {
+          "kind": "event",
+          "event": "input",
+          "target": "input[name=\"name\"]",
+          "value": "xx"
+        },
+        {
+          "kind": "event",
+          "event": "input",
+          "target": "input[name=\"zip\"]",
+          "value": "11111"
+        },
+        {
+          "kind": "event",
+          "event": "submit",
+          "target": "form.checkout"
+        },
+        {
+          "kind": "event",
+          "event": "submit",
+          "target": "form.checkout"
+        }
+      ],
+      "fix": {
+        "message": "the action runs again while its request is out: disable the control while it is pending (`disabled={f.submitting}`), or ignore the second",
+        "pattern": "double-submit"
+      },
+      "test": null
+    }
+  ],
+  "written": []
+}

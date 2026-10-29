@@ -13,6 +13,7 @@
 import { component, render as mount } from 'qat'
 import { expect } from 'vitest'
 import { graphs, runs } from './counter.js'
+import { assertRules } from './rules.js'
 
 /** @type {((el: Element) => string[]) | null} */ let idsOf = null
 /** @type {((id: string) => Element[]) | null} */ let nodesOf = null
@@ -153,6 +154,7 @@ export function render(Comp, props = {}, options = {}) {
     fn()
     /** @type {Update} */ const u = { updated: changed(typed), effects: runs.n - n, step, describe: () => u.updated.map(describe).join('\n') }
     if (step) steps.push({ at: Math.round(performance.now() - t0), ...step })
+    assertRules()
     return withTarget(u)
   }
   /** after an async settle: what changed since the last measure (`fresh`: forget what changed before it) */
@@ -162,6 +164,7 @@ export function render(Comp, props = {}, options = {}) {
     for (let i = 0; i < 3; i++) await flush()
     /** @type {Update} */ const u = { updated: changed(), effects: runs.n - n, step, describe: () => u.updated.map(describe).join('\n') }
     if (step) steps.push({ at: Math.round(performance.now() - t0), ...step })
+    assertRules()
     return withTarget(u)
   }
   const one = (/** @type {string | Element} */ t) => {

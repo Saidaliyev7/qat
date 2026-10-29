@@ -1,0 +1,22 @@
+// Race (qat/ui Toast): a replaced toast's timer closes the toast that replaced it, early.
+export default function Notify() {
+  let toast = state<{ at: number } | null>(null)
+  let early = state(false)
+  let tick = state(0)
+  setInterval(() => tick++, 1500)
+  const show = () => {
+    toast = { at: Date.now() }
+    setTimeout(() => {
+      if (toast && Date.now() - toast.at < 3000) early = true
+      toast = null
+    }, 3000)
+  }
+  invariant(!early, 'a toast stays its full 3 s')
+  return (
+    <div>
+      <button class="notify" on:click={show}>Notify</button>
+      <span class="tick">{tick}</span>
+      {if (toast)}<p class="toast">Saved</p>{/if}
+    </div>
+  )
+}

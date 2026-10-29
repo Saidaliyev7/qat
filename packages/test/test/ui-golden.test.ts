@@ -4,13 +4,16 @@
 // a snapshot named by its state. This is qat/ui's visual-state coverage: no stories.
 // (`npx vitest run packages/test/test/ui-golden.test.ts -u` accepts a reviewed change.)
 import { join } from 'node:path'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { golden } from '../src/index.js'
 import { CASES, signals } from './cases'
 import { load } from './harness'
 
 const root = join(process.cwd(), 'packages/ui')
 afterEach(() => (document.body.innerHTML = ''))
+// (today, fixed: a calendar marks it, and a snapshot taken on another day would differ)
+beforeAll(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-28T12:00:00') }))
+afterAll(() => vi.useRealTimers())
 
 describe.each(Object.entries(CASES))('%s', (key, c) => {
   it('every state it can be in, each one a snapshot', async () => {

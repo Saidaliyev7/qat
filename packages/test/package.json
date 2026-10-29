@@ -1,7 +1,7 @@
 {
   "name": "@qat/test",
   "version": "0.9.0-rc.1",
-  "description": "qat/test: reactive-graph tests (which bound nodes an action updated, how many effects ran) and golden state tests, in Vitest with happy-dom. Never shipped to a browser.",
+  "description": "qat/test: reactive-graph tests (which bound nodes an action updated, how many effects ran) golden state tests and state exploration (explore(): the event orders that break an invariant()), in Vitest with happy-dom. Never shipped to a browser.",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -11,6 +11,10 @@
     ".": {
       "types": "./src/index.d.ts",
       "default": "./src/index.js"
+    },
+    "./explore": {
+      "types": "./src/explore.d.ts",
+      "default": "./src/explore.js"
     },
     "./counter": "./src/counter.js",
     "./transform": "./src/transform.js",

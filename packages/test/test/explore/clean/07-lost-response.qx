@@ -1,0 +1,30 @@
+// Fixed: Reset stops the spinner it orphans.
+import { api } from '../api.js'
+
+export default function Feed() {
+  let loading = state(false)
+  let out = state(0)
+  let current = 0
+  async function refresh() {
+    const id = ++current
+    loading = true
+    out++
+    try {
+      await api.get()
+    } finally {
+      out--
+      if (id === current) loading = false
+    }
+  }
+  const reset = () => {
+    current++
+    loading = false
+  }
+  invariant(!loading || out > 0, 'the spinner shows only while a request is out')
+  return (
+    <div>
+      <button class="refresh" on:click={refresh}>Refresh</button>
+      <button class="reset" on:click={reset}>Reset</button>
+    </div>
+  )
+}

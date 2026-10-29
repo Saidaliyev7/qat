@@ -1,0 +1,17 @@
+// Race (qat/ui Select): the value outlives its option — filtering the options keeps a value no
+// longer among them.
+export default function City() {
+  let value = state('')
+  let onlyA = state(false)
+  let options = derived(onlyA ? ['a'] : ['a', 'b', 'c'])
+  invariant(!value || options.includes(value), 'the value is one of the options')
+  return (
+    <div>
+      <select class="city" value={value} on:change={(e) => (value = e.target.value)}>
+        <option value="">Pick</option>
+        {for (const o of options)}<option value={o}>{o}</option>{/for}
+      </select>
+      <button class="only-a" on:click={() => (onlyA = !onlyA)}>Only A</button>
+    </div>
+  )
+}

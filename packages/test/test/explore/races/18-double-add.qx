@@ -1,0 +1,7 @@
+// Race (shop product): adding the same product twice makes two lines instead of a quantity of two.
+export default function Product() {
+  let lines = state<{ id: string; qty: number }[]>([])
+  const add = () => (lines = [...lines, { id: 'kettle', qty: 1 }])
+  invariant(new Set(lines.map((l) => l.id)).size === lines.length, 'one line per product')
+  return <button class="add" on:click={add}>Add to cart</button>
+}

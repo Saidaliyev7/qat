@@ -37,7 +37,8 @@ export function qat() {
   return {
     name: 'qat-test',
     enforce: 'pre',
-    config: async (/** @type {any} */ c) => ({ test: { environment: 'happy-dom', setupFiles: [setup] }, define: { 'globalThis.__QAT_TEST_CATALOGS__': JSON.stringify(await catalogs(c.root ?? process.cwd())) }, resolve: { alias: [{ find: /^qat\/test$/, replacement: self }, { find: /^@qat\/test\/counter$/, replacement: counter }, { find: /^@qat\/devtools\/hot$/, replacement: devtools.hot }, { find: /^@qat\/devtools$/, replacement: devtools.index }] } }),
+    // (the catalogs reach the setup file through Vitest's provide: a define does not reach it)
+    config: async (/** @type {any} */ c) => ({ test: { environment: 'happy-dom', setupFiles: [setup], provide: { qatCatalogs: await catalogs(c.root ?? process.cwd()) } }, resolve: { alias: [{ find: /^qat\/test$/, replacement: self }, { find: /^@qat\/test\/counter$/, replacement: counter }, { find: /^@qat\/devtools\/hot$/, replacement: devtools.hot }, { find: /^@qat\/devtools$/, replacement: devtools.index }] } }),
     configResolved(/** @type {any} */ c) {
       root = c.root
     },

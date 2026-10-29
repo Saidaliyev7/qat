@@ -1,0 +1,31 @@
+// Race: abort after completion — Cancel stays on screen after the answer, and marks a finished
+// download cancelled.
+import { api } from '../api.js'
+
+export default function Download() {
+  let status = state('idle')
+  let ctrl = null
+  async function start() {
+    ctrl = new AbortController()
+    status = 'loading'
+    try {
+      await api.get(ctrl.signal)
+      status = 'done'
+    } catch {
+      status = 'cancelled'
+    }
+  }
+  const cancel = () => {
+    ctrl?.abort()
+    status = 'cancelled'
+  }
+  let finished = state(false)
+  watch(status, (s) => s === 'done' && (finished = true))
+  invariant(!(finished && status === 'cancelled'), 'a finished download is not cancelled afterwards')
+  return (
+    <div>
+      <button class="start" on:click={start}>Download</button>
+      <button class="cancel" on:click={cancel}>Cancel</button>
+    </div>
+  )
+}

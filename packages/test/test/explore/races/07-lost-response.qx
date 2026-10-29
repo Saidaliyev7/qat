@@ -1,0 +1,27 @@
+// Race: lost response — Reset invalidates the request in flight, so its answer is dropped, but
+// the spinner it started is never stopped.
+import { api } from '../api.js'
+
+export default function Feed() {
+  let loading = state(false)
+  let out = state(0)
+  let current = 0
+  async function refresh() {
+    const id = ++current
+    loading = true
+    out++
+    try {
+      await api.get()
+      if (id === current) loading = false
+    } finally {
+      out--
+    }
+  }
+  invariant(!loading || out > 0, 'the spinner shows only while a request is out')
+  return (
+    <div>
+      <button class="refresh" on:click={refresh}>Refresh</button>
+      <button class="reset" on:click={() => current++}>Reset</button>
+    </div>
+  )
+}

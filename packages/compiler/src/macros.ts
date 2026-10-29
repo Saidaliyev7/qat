@@ -9,6 +9,15 @@ import { type Code, type Printer, gen } from './printer'
 import { type Binding, patternIds } from './scope'
 import { keyTest, parseMods } from './events'
 
+/** globals an invariant may read: values, not the outside world (`document`, `localStorage` are not) */
+const INVARIANT_GLOBALS = new Set(['undefined', 'NaN', 'Infinity', 'Math', 'Number', 'String', 'Boolean', 'Array', 'Object', 'JSON', 'Date', 'now'])
+/** [line, col], 1-based */
+const lineColOf = (src: string, at: number): [number, number] => {
+  const before = src.slice(0, at)
+  const nl = before.lastIndexOf('\n')
+  return [before.split('\n').length, at - nl]
+}
+
 const FN = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFunctionExpression'])
 const DECL_MACROS = new Set(['state', 'shallow', 'derived', 'load', 'emits'])
 /** macros whose first argument is a reactive region (B1): signals read there are read as values */
@@ -40,6 +49,18 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     return !!m && (!name || m === name)
   }
   const tsx = !!ctx.tsx
+  /** `import { invariant } from 'qat/invariant'`: the macro itself (9c B6) */
+  function isInvariantImport(b: Binding | null | undefined): boolean {
+    if (!b || b.kind !== 'import' || b.decl.type !== 'ImportDeclaration' || b.decl.source.value !== 'qat/invariant') return false
+    const sp = b.decl.specifiers.find((x: Node) => x.local === b.id)
+    return sp?.type === 'ImportSpecifier' && (sp.imported.name ?? sp.imported.value) === 'invariant'
+  }
+  /** a call of `invariant`: the reserved name in .qx, or its import from qat/invariant in either */
+  const isInvariant = (callee: Node) => {
+    if (callee.type !== 'Identifier') return false
+    const b = info.refs.get(callee)
+    return b === null ? !tsx && callee.name === 'invariant' : isInvariantImport(b)
+  }
   /** (refTargets' cache) */
   let refsOf: Set<Binding> | null = null
 
@@ -48,6 +69,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     // .tsx files are plain TypeScript: the names are ordinary there
     if (tsx || !RESERVED_SET.has(b.name)) continue
     if (b.name === 'emit' && b.init?.type === 'CallExpression' && isMacro(b.init.callee, 'emits')) continue
+    if (isInvariantImport(b)) continue
     const how = b.kind === 'import' ? 'imported' : b.kind === 'param' || b.kind === 'catch' || b.kind === 'catch-param' ? 'used as a parameter name' : 'declared'
     const fixes: FixSpec[] = []
     if (b.kind === 'import') {
@@ -486,6 +508,76 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     })
   }
 
+  // ---------------------------------------------------------------- invariant (9c B6)
+  /**
+   * `invariant(cond, message)`, a statement in a component body or at module scope (a store's rule).
+   * Kept (dev, tests, --explore): `invariant(() => cond, message, 'file:line Component')` from
+   * qat/invariant, `now()` in it read as `Date.now()` (which the explorer's clock controls). Not kept
+   * (a build): the statement is removed, and the import with it. What the condition reads that the
+   * explorer does not model is QX-INVARIANT-UNMODELED.
+   */
+  function invariantCall(n: Node, callee: Node) {
+    const par = parent(n)
+    const comp = insideComponent(n)
+    const host = par && parent(par)
+    const placed = par?.type === 'ExpressionStatement' && (host?.type === 'Program' || (host?.type === 'BlockStatement' && comp && parent(host) === comp.fn))
+    if (!placed) return ctx.error('QX-MACRO-PLACEMENT', callee, { name: 'invariant', where: phrase('as a statement in a component body or at module scope') })
+    const args = n.arguments as Node[]
+    if (args.length < 1 || args.length > 2 || args[0].type === 'SpreadElement') return ctx.error('QX-MACRO-ARGS', n, { name: 'invariant', expected: phrase("a condition and a message: invariant(!saving || save.pending, 'why it must hold')") })
+    const [cond, msg] = args
+    const message = msg?.type === 'Literal' && typeof msg.value === 'string' ? msg.value : msg ? ctx.src.slice(msg.start, msg.end) : ctx.src.slice(cond.start, cond.end)
+    // what the condition reads: signals, loads, forms, props, stores and imports are modeled (the
+    // explorer drives them through events); a plain variable, a global object or a call of the
+    // component's own function is not — it runs, but no event changes it
+    const unmodeled: string[] = []
+    const inside = (b: Binding) => b.id.start >= cond.start && b.id.end <= cond.end
+    // (what a package makes — `form(…)`, `store(…)`, `query(…)` — is reactive: its fields are signals)
+    const madeByImport = (b: Binding) => {
+      let c = b.init?.type === 'CallExpression' ? b.init.callee : null
+      while (c?.type === 'MemberExpression') c = c.object
+      return c?.type === 'Identifier' && info.refs.get(c)?.kind === 'import'
+    }
+    walk(cond, (x) => {
+      if (x.type === 'CallExpression') {
+        const c = x.callee as Node
+        if (c.type === 'Identifier') {
+          const b = info.refs.get(c)
+          if (b === null && c.name === 'now') return void p.replace(c, 'Date.now')
+          if (b === null ? !INVARIANT_GLOBALS.has(c.name) : b && !b.role && b.kind !== 'import' && !inside(b)) unmodeled.push(`${c.name}()`)
+        }
+        return
+      }
+      // (a load's `pending`, as rules say it, is its `loading`; `startedAt` it does not keep)
+      if (x.type === 'MemberExpression' && !x.computed && x.object.type === 'Identifier' && info.refs.get(x.object)?.role?.type === 'load') {
+        if (x.property.name === 'pending') p.replace(x.property, 'loading')
+        else if (x.property.name === 'startedAt') unmodeled.push(ctx.src.slice(x.start, x.end))
+      }
+      if (x.type !== 'Identifier') return
+      const b = info.refs.get(x)
+      if (b === undefined) return
+      const up = parent(x)
+      const call = up?.type === 'CallExpression' && up.callee === x
+      if (call) return
+      if (b === null) {
+        if (!INVARIANT_GLOBALS.has(x.name)) unmodeled.push(x.name)
+      } else if (!b.role && b.kind !== 'import' && !inside(b) && !(b.init?.type === 'Literal' && b.decl?.kind === 'const') && !madeByImport(b)) unmodeled.push(x.name)
+    })
+    const [line, col] = lineColOf(ctx.src, n.start)
+    const name = comp?.meta.name ?? null
+    const uniq = [...new Set(unmodeled)]
+    ctx.invariants.push({ component: name, message, expr: ctx.src.slice(cond.start, cond.end), line, col, unmodeled: uniq })
+    if (uniq.length) ctx.error('QX-INVARIANT-UNMODELED', cond, { message, reads: uniq.map((u) => `\`${u}\``).join(', ') })
+    if (!(ctx.options.invariant ?? ctx.options.dev)) {
+      p.replace(par, '')
+      const b = info.refs.get(callee)
+      if (b && b.decl.type === 'ImportDeclaration' && b.decl.specifiers.length === 1) p.replace(b.decl, '')
+      return
+    }
+    const fn = isInvariantImport(info.refs.get(callee)) ? callee.name : ctx.use('qat/invariant', 'invariant')
+    const where = `${ctx.options.record ?? ctx.file}:${line}${name ? ' ' + name : ''}`
+    p.replace(n, (pr) => [gen(fn + '(() => ', n.start), ...pr.print(cond), gen(', ', cond.end), ...(msg ? pr.print(msg) : [gen(JSON.stringify(message), cond.end)]), gen(`, ${JSON.stringify(where)})`, n.end)])
+  }
+
   // ---------------------------------------------------------------- statement macros
   walk(ctx.program, (n) => {
     if (n.type !== 'CallExpression') return
@@ -495,6 +587,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       const b = info.refs.get(callee)
       if (b?.role?.type === 'emit') return void emitCall(n, b)
     }
+    if (isInvariant(callee)) return void invariantCall(n, callee)
     const name = macroName(callee)
     if (!name) return
     const par = parent(n)

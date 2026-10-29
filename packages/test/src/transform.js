@@ -28,7 +28,7 @@ export function countable(code, counter = '@qat/test/counter') {
  * @param {string} record the file's path in the graph (`src/cart.qx`)
  */
 export function compileForTest(source, filename, record, counter = '@qat/test/counter') {
-  const r = compile(source, { filename, record, extractCss: true, program: true })
+  const r = compile(source, { filename, record, extractCss: true, program: true, invariant: true })
   const errors = r.diagnostics.filter((d) => d.severity === 'error')
   if (errors.length) throw new Error(`${filename}: ${errors.map((d) => `${d.code} ${d.line}:${d.col} ${d.message}`).join('\n')}`)
   // (its signals' value domains, for golden(): appended, so the lines above do not move)
@@ -37,5 +37,7 @@ export function compileForTest(source, filename, record, counter = '@qat/test/co
   // wrapper hides its name; the test's own module, never a build)
   const ids = nodes.filter((/** @type {any} */ n) => n.kind === 'component' && /^[A-Za-z_$][\w$]*$/.test(n.id)).map((/** @type {any} */ n) => `typeof ${n.id} == 'function' && (${n.id}.qatId = ${JSON.stringify(`${record}#${n.id}`)});`).join(' ')
   const tail = nodes.length ? `\nimport { graph as __qat_graph } from ${JSON.stringify(counter)}; __qat_graph(${JSON.stringify(record)}, ${JSON.stringify(nodes)}); ${ids}\n` : ''
-  return { code: countable(r.code, counter) + tail, map: r.map }
+  // (each handler tagged with its graph id, for explore(): on the same lines, the import appended)
+  const tagged = r.code.includes('hot.h(') ? r.code.replace(/\bhot\.h\(/g, '__qat_h(hot, ') + `\nimport { h as __qat_h } from ${JSON.stringify(counter)}\n` : r.code
+  return { code: countable(tagged, counter) + tail, map: r.map }
 }

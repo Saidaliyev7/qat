@@ -91,6 +91,13 @@
       "gzip": true
     },
     {
+      "name": "qat/invariant (dev-only: qat compress removes every call; the checking is in qat dev, qat/test and --explore)",
+      "path": "packages/qat/dist/min/invariant.js",
+      "import": "{ invariant }",
+      "limit": "60 B",
+      "gzip": true
+    },
+    {
       "name": "@qat/policy",
       "path": "packages/policy/dist/min/index.js",
       "import": "*",

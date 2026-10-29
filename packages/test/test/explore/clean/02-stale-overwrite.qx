@@ -1,0 +1,24 @@
+// Fixed: only the latest query's answer is shown, a failed one too.
+import { api } from '../api.js'
+
+export default function Search() {
+  let q = state('')
+  let shownFor = state('')
+  let waiting = state(0)
+  let latest = 0
+  async function find(v) {
+    const id = ++latest
+    q = v
+    waiting++
+    try {
+      await api.search(v)
+      if (id === latest) shownFor = v
+    } catch {
+      if (id === latest) shownFor = v // (its results: none, with the error)
+    } finally {
+      waiting--
+    }
+  }
+  invariant(waiting > 0 || shownFor === q, 'the results are for the query in the box')
+  return <input class="q" value={q} on:input={(e) => find(e.target.value)} />
+}

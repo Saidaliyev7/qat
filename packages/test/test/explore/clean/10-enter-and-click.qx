@@ -1,0 +1,19 @@
+// Fixed: one send, whether by Enter or the button.
+import { api } from '../api.js'
+
+export default function Comment() {
+  let sent = state(0)
+  let text = state('hi')
+  const send = () => {
+    if (sent) return
+    sent++
+    api.save({ text })
+  }
+  invariant(sent <= 1, 'a comment is sent once')
+  return (
+    <div class="comment">
+      <input class="text" bind:value={text} on:keydown={(e) => e.key === 'Enter' && send()} />
+      <button class="send" on:click={send} disabled={sent > 0}>Send</button>
+    </div>
+  )
+}

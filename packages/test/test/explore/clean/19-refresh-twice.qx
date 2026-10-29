@@ -1,0 +1,28 @@
+// Fixed: the second request waits for the refresh the first started.
+import { api } from '../api.js'
+
+export default function Account() {
+  let refreshing = state(0)
+  let token = state<string | null>(null)
+  let pending = null
+  async function call() {
+    if (!token) {
+      if (!pending) {
+        refreshing++
+        pending = api.refresh().finally(() => {
+          refreshing--
+          token = 't2'
+          pending = null
+        })
+      }
+      await pending.catch(() => {})
+    }
+  }
+  invariant(refreshing <= 1, 'one token refresh at a time')
+  return (
+    <div>
+      <button class="orders" on:click={call}>Orders</button>
+      <button class="profile" on:click={call}>Profile</button>
+    </div>
+  )
+}

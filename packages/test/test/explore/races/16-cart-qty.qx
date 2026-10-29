@@ -1,0 +1,12 @@
+// Race (shop cart): the minus button takes a line below one.
+export default function Line() {
+  let qty = state(1)
+  invariant(qty >= 1, 'a cart line holds at least one')
+  return (
+    <div>
+      <button class="minus" on:click={() => qty--}>−</button>
+      <output>{qty}</output>
+      <button class="plus" on:click={() => qty++}>+</button>
+    </div>
+  )
+}

@@ -44,6 +44,10 @@ export default function Orders({ data }: { data: Order[] }) {
   let current = derived(orders.find((o) => o.id === open))
   let doomed = derived(orders.find((o) => o.id === asking))
   let filtered = derived(!!q().trim() || !!status())
+  // the rules `qat check --explore` holds the page to (9c B6)
+  invariant(!asking || !!doomed, 'the confirm names an order that exists')
+  invariant(!open || !!current, 'the side sheet shows an order that exists')
+  invariant(!doomed || (doomed.status !== 'Cancelled' && doomed.status !== 'Delivered'), 'only an open order can be cancelled')
 
   const clear = () => (q.set(''), status.set(''))
   const cancel = (id: string) => {

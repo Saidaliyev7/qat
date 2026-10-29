@@ -1,0 +1,30 @@
+// Fixed: Cancel is shown only while loading, and an older download's answer is ignored.
+import { api } from '../api.js'
+
+export default function Download() {
+  let status = state('idle')
+  let ctrl = null
+  async function start() {
+    const mine = (ctrl = new AbortController())
+    status = 'loading'
+    try {
+      await api.get(mine.signal)
+      if (ctrl === mine) status = 'done'
+    } catch {
+      if (ctrl === mine) status = 'cancelled'
+    }
+  }
+  const cancel = () => {
+    ctrl?.abort()
+    status = 'cancelled'
+  }
+  let finished = state(false)
+  watch(status, (s) => s === 'done' && (finished = true))
+  invariant(!(finished && status === 'cancelled'), 'a finished download is not cancelled afterwards')
+  return (
+    <div>
+      {if (status !== 'loading' && !finished)}<button class="start" on:click={start}>Download</button>{/if}
+      {if (status === 'loading')}<button class="cancel" on:click={cancel}>Cancel</button>{/if}
+    </div>
+  )
+}

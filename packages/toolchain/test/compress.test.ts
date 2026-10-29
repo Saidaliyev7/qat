@@ -76,6 +76,9 @@ describe('qat compress on examples/shop', () => {
     const js = files(dist).filter((f) => f.endsWith('.js')).map((f) => readFileSync(f, 'utf8')).join('\n')
     // (and the await attribution: src/api.js's awaits are instrumented in dev and --report only, 9c B1)
     for (const s of ['/@qat/hmr.js', 'hot.c(', 'hot.s(', '__qat_hot', '__qat_dev', '_hot$css', 'qat.hot', 'import.meta.env', '__qat_pair', 'hot.w(', 'hot.k(']) expect(js).not.toContain(s)
+    // (and the checkout's invariant() rules, with qat/invariant, and nothing of qat/test: 9c B6)
+    expect(readFileSync(join(process.cwd(), 'examples/shop/src/pages/checkout.qx'), 'utf8')).toContain('invariant(placing <= 1')
+    for (const s of ['__qat_invariant', 'QX-INVARIANT', 'one order at a time', 'qat/invariant', '@qat/test', '__qat_h(', 'qatHandler', '__qat_graph']) expect([s, js.includes(s)]).toEqual([s, false])
   })
 
   it('env: public variables are inlined; others never reach dist/', () => {

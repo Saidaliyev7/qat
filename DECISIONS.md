@@ -4571,3 +4571,100 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - a single-reader slice;
     - the Markdown with Mermaid, and the JSON schema.
   - **Docs:** docs/migrate.md, "The state flow first: `--map`".
+- **D261 (2026-10-29) — 9c B6: `invariant()` and `qat check --explore`.**
+  - **`qat/invariant`, a new entry: 49 B gzip** (limit 60 B, measured as `import { invariant }`).
+    - It holds no checking. It hands the rule to whatever checks it, through
+      `globalThis.__qat_invariant` (lowercase: a `__QAT_*` name is a core unit flag):
+      - `qat dev`'s client asserts it after each change, once the handler has returned (not between
+        two writes of one handler), as QX-INVARIANT in the overlay and the console;
+      - qat/test checks it after each action and throws QX-INVARIANT;
+      - `explore()` evaluates it after each step.
+      With none of them, it does nothing.
+    - Not in "qat package, all entry points" (frozen, 6,486 B): dev-only, never shipped.
+    - Core 4,131 B, unchanged; no frozen package grew.
+  - **The macro** (`invariant` joins the reserved names; its import from qat/invariant is the macro
+    in .qx and .tsx):
+    - kept (dev, `invariant: true` — qat/test's compile): `invariant(() => cond, message,
+      'file:line Component')`;
+    - a build drops the statement and the import. The compress grep test on the shop finds no
+      rule, no `__qat_invariant`, nothing of qat/test.
+    - Only as a statement in a component body or at module scope (a store's rule), else
+      QX-MACRO-PLACEMENT; QX-MACRO-ARGS otherwise.
+    - In the condition: `now()` is `Date.now()` (the clock the explorer controls), and a load's
+      `pending` is its `loading` (@qat/load is frozen; `startedAt` it does not keep, so it is
+      unmodeled).
+    - `meta.invariants` lists each rule with what it reads that is unmodeled.
+    - In a plain .js store, the condition is passed as a function by hand.
+  - **QX-INVARIANT-UNMODELED** (warning), never silent: the condition reads the outside world
+    (`document`, `localStorage`), a plain variable, or a call of the component's own function — it
+    runs, but no event changes it. Signals, props, imports (stores), what a package makes (`form()`)
+    and literals are modeled. The VS Code gutter gets an "unmodeled" mark for such a rule, from
+    the diagnostic (deferred from 9b B6).
+  - **The engine (`@qat/test/explore`):** each sequence runs in the real runtime in happy-dom,
+    through render(). It runs from a fresh instance, with:
+    - the explorer's clock: setTimeout/setInterval/rAF/requestIdleCallback/Date.now;
+    - the mocked calls as controllable promises; an aborted call may still answer, late;
+    - with `reset`, the store state set back through a devtools patch, and storage cleared.
+    The events are read from each state:
+    - each element with an `on:` handler, at most two per handler (one row of a list; the test
+      transform tags each handler with its graph id);
+    - a value its field accepts, by type and pattern;
+    - each waiting call answered ok or failed, in any order; abort;
+    - the next timer, the unmount, and suspend/restore with `keep`.
+    The write/call sets of graph.json are not used to prune. A state's fingerprint (its DOM, its
+    signals, what is waiting) is: a state seen before is not expanded again.
+    Search: breadth first to depth 5, then a seeded random walk. Time: at most 15 s per component;
+    the search gets what the 10 s walk leaves, at least 2 s.
+    A finding is minimized (ddmin) and replayed once more for its reason in signal terms: which
+    signals changed, since which step, and what was waiting. Its fix comes from five patterns:
+    missing-cleanup, stale-response, no-reset (incl. a manual load), stale-timer, double-submit.
+    A `watch` runs synchronously with its write in Qat, so "a watch between a write and its read"
+    is no separate interleaving.
+  - **Output:** QX-INVARIANT-VIOLATED with file/line, the minimized sequence, the reason and the fix.
+    Each finding also writes:
+    - tests/explore/<component>-<n>.json: the sequence v1, the rule under `expect.invariant`, which
+      `qat replay` opens;
+    - tests/explore/<component>-<n>.test.ts: it replays the sequence and asserts the rule holds. A
+      step the fixed code no longer offers is skipped, not an error.
+    `--json`: `{ schema: 1, components, diagnostics, written }`.
+    What a component is explored with comes from the app, not a config file:
+    - mocks: the calls it awaits from the app's modules (`await api.pay()`, `load(() => api.get())`,
+      `form(api.orders.create)`), only those paths;
+    - a route page's `{ data }`, from its route's load in routes.js (not a redirecting one), and
+      `keep` from there;
+    - the app's router, created first.
+  - **Gate — corpus (packages/test/test/explore.test.ts):**
+    - **Twenty races, all found** by the search at depth ≤ 5, minimized, each with its pattern;
+      ~0.3 s each. Ten are the additions' ten; ten mirror qat/ui and the shop (Combobox active
+      option, Toast timer, Select value, closable Tabs, Table pagination, cart quantity, stale
+      coupon, double add, token refresh twice, load more twice).
+    - **Fourteen fixed twins, zero findings.** The explorer found real bugs in two of my first
+      "fixed" twins: a failed search left stale results; an aborted download's late rejection
+      marked a finished one cancelled. They were fixed before the gate.
+  - **Gate — shop checkout and admin orders: three rules each, reports in benchmarks/explore/.**
+    - **Shop checkout found a real bug:** with the button disabled, a second submit (Enter in a
+      field) placed a second order (`'one order at a time'`: email → name → zip → submit → submit,
+      double-submit). @qat/form's `submit()` has no re-entry guard. The shop now ignores a submit
+      while the form is submitting; the guard in @qat/form is a carry-over (frozen package, bytes).
+      After the fix: 0 findings; 23 states, search complete, 10.3 s.
+    - **Admin orders: 0 findings.** 106 states, 610 sequences in the 15 s budget. The search did
+      not complete at depth 5 (a big page, ~22 ms a run): bounded, as reported.
+  - **Gate — the CLI loop (packages/toolchain/test/explore.test.ts):** on an app of its own, the
+    double submit is found, then:
+    - the generated test is red;
+    - the component is fixed: the same test is green;
+    - explored again: no finding.
+  - **Found on the way:**
+    - qat/test's plugin never handed the app's catalogs to its setup file: a `define` does not
+      reach it, and the root was not passed to the plugin. Now `test.provide`, and the root is
+      given to Vite.
+    - The qat/ui golden snapshots marked "today" (Calendar's `aria-current`), so they failed the
+      next day. They run at a fixed date now.
+    - devtools.restore waits 30 ms per call; the reset uses a patch.
+  - **Pending:** the ≤ 15 s per component timing on the CI runner, batched with the other
+    measurements. It is 10.3 s (shop) and 15.0 s (admin, the cap) on this machine.
+  - **Not in 9c, designed for:** intent extraction, `--verify`, the `verified` badge. They would
+    sit on the same report: rules from intent instead of hand-written; a finding's sequence v1 and
+    replay as the counterexample; `complete: true` with a depth as the bounded "verified". They
+    would need checker-derived domains for the search's abstraction (graph `domainSource:
+    'checker'`) and pruning by write sets.

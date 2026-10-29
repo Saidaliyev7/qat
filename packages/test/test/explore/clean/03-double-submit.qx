@@ -1,0 +1,24 @@
+// Fixed: the button is disabled and the handler ignores a second submit while paying.
+import { api } from '../api.js'
+
+export default function Pay() {
+  let placed = state(0)
+  let paying = state(false)
+  async function pay(e) {
+    e.preventDefault()
+    if (paying || placed) return
+    paying = true
+    try {
+      await api.pay({})
+      placed++
+    } finally {
+      paying = false
+    }
+  }
+  invariant(placed <= 1, 'one order per checkout')
+  return (
+    <form class="pay" on:submit={pay}>
+      <button class="go" type="submit" disabled={paying}>Pay</button>
+    </form>
+  )
+}

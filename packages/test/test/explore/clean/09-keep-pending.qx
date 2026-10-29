@@ -1,0 +1,17 @@
+// Fixed: the answer is applied while kept; the page comes back loaded.
+import { api } from '../api.js'
+
+export default function Report() {
+  let loading = state(true)
+  let out = state(1)
+  mount(async () => {
+    try {
+      await api.get()
+    } finally {
+      loading = false
+      out--
+    }
+  })
+  invariant(!loading || out > 0, 'loading only while the request is out')
+  return <section>{loading ? 'Loading…' : 'Report'}</section>
+}

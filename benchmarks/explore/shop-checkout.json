@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "components": [
+    {
+      "id": "src/pages/checkout.qx#Checkout",
+      "rules": [
+        {
+          "where": "src/pages/checkout.qx:38 Checkout",
+          "message": "one order at a time"
+        },
+        {
+          "where": "src/pages/checkout.qx:39 Checkout",
+          "message": "submitting only while an order is being placed"
+        },
+        {
+          "where": "src/pages/checkout.qx:40 Checkout",
+          "message": "the cart is empty once the order is placed"
+        }
+      ],
+      "findings": 0,
+      "stats": {
+        "sequences": 4328,
+        "states": 23,
+        "walks": 4188,
+        "complete": true,
+        "depth": 5,
+        "ms": 10302,
+        "unhandled": 0
+      },
+      "error": null
+    }
+  ],
+  "diagnostics": [],
+  "written": []
+}

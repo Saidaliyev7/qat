@@ -1,0 +1,18 @@
+// Race: form submitted twice, by Enter in the field and by the button.
+import { api } from '../api.js'
+
+export default function Comment() {
+  let sent = state(0)
+  let text = state('hi')
+  const send = () => {
+    sent++
+    api.save({ text })
+  }
+  invariant(sent <= 1, 'a comment is sent once')
+  return (
+    <div class="comment">
+      <input class="text" bind:value={text} on:keydown={(e) => e.key === 'Enter' && send()} />
+      <button class="send" on:click={send}>Send</button>
+    </div>
+  )
+}

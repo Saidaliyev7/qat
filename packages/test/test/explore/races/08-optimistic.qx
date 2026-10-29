@@ -1,0 +1,21 @@
+// Race: optimistic update never reverted — a failed save leaves the like shown.
+import { api } from '../api.js'
+
+export default function Like() {
+  let liked = state(false)
+  let server = state(false)
+  let out = state(0)
+  async function toggle() {
+    liked = !liked
+    out++
+    try {
+      await api.save({ liked })
+      server = liked
+    } catch {
+    } finally {
+      out--
+    }
+  }
+  invariant(out > 0 || liked === server, 'what is shown is what the server has, once nothing is out')
+  return <button class="like" on:click={toggle}>{liked ? 'Liked' : 'Like'}</button>
+}

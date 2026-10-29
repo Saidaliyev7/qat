@@ -32,7 +32,8 @@
     "esbuild": "^0.28.2",
     "lighthouse": "13.5.0",
     "typescript": "^6.0.3",
-    "zod": "4.6.6"
+    "zod": "4.6.6",
+    "@qat/test": "workspace:*"
   },
   "qat": {
     "api": {

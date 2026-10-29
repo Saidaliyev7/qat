@@ -1,0 +1,31 @@
+// Fixed: the editor clears the busy flag when it goes.
+import { api } from '../api.js'
+
+function Editor({ onBusy }) {
+  let saving = false
+  unmount(() => saving && onBusy(false))
+  async function save() {
+    saving = true
+    onBusy(true)
+    try {
+      await api.save({})
+    } finally {
+      saving = false
+      onBusy(false)
+    }
+  }
+  return <button class="save" on:click={save}>Save</button>
+}
+
+export default function Page() {
+  let busy = state(false)
+  let editing = state(true)
+  invariant(!busy || editing, 'busy only while the editor is open')
+  return (
+    <div>
+      {if (editing)}<Editor onBusy={(b) => (busy = b)} />{/if}
+      <button class="close" on:click={() => (editing = false)}>Close</button>
+      {if (busy)}<p class="spin">Saving…</p>{/if}
+    </div>
+  )
+}

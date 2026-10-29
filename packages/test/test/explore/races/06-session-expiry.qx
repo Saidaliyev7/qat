@@ -1,0 +1,17 @@
+// Race: session expiry mid-flow — the session times out on the second step of the wizard, which
+// stays open without one.
+export default function Wizard() {
+  let token = state<string | null>(null)
+  let step = state(0)
+  const login = () => {
+    token = 't1'
+    setTimeout(() => (token = null), 60_000)
+  }
+  invariant(step < 1 || token !== null, 'the steps after the first need a session')
+  return (
+    <div>
+      <button class="login" on:click={login}>Sign in</button>
+      {if (token)}<button class="next" on:click={() => step++}>Next</button>{/if}
+    </div>
+  )
+}

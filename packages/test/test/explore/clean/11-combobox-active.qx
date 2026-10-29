@@ -1,0 +1,17 @@
+// Fixed: new options reset the active one.
+import { api } from '../api.js'
+
+export default function Combo() {
+  let options = state<string[]>([])
+  let active = state(-1)
+  async function search(q) {
+    await api.search(q)
+    options = q ? ['Baku', 'Ganja', 'Sumqayit'] : []
+    active = -1
+  }
+  const key = (e) => {
+    if (e.key === 'ArrowDown') active = Math.min(active + 1, options.length - 1)
+  }
+  invariant(active < options.length, 'the active option is one of the options')
+  return <input class="combo" role="combobox" on:input={(e) => search(e.target.value)} on:keydown={key} />
+}

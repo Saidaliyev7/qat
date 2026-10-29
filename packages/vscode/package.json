@@ -103,6 +103,11 @@
           "default": true,
           "markdownDescription": "Show the gutter mark on an `invariant(\u2026)`."
         },
+        "qat.decorations.unmodeled": {
+          "type": "boolean",
+          "default": true,
+          "markdownDescription": "Show the gutter mark on an `invariant(\u2026)` that reads what no event changes (`QX-INVARIANT-UNMODELED`): `qat check --explore` evaluates it but cannot drive it."
+        },
         "qat.inlayHints.tsx": {
           "type": "boolean",
           "default": false,

@@ -20,3 +20,10 @@ export const graph = (/** @type {string} */ file, /** @type {{ id: string, kind:
   // (a file loaded again registers again, last: golden() takes a component's latest)
   for (const n of nodes) graphs.delete(`${file}#${n.id}`), graphs.set(`${file}#${n.id}`, n)
 }
+
+/** `hot.h()`, its handler tagged with its graph id: explore() takes one row of a list per handler, not each */
+export const h = (/** @type {any} */ hot, /** @type {string} */ file, /** @type {string} */ id, /** @type {any} */ fn) => {
+  const w = hot.h(file, id, fn)
+  if (typeof w === 'function') w.qatHandler = `${file}#${id}`
+  return w
+}

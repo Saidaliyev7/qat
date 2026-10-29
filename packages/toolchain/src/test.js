@@ -30,7 +30,7 @@ export async function runTests(dir, o = {}) {
   }
   // (a project's own vitest.config.* is its choice: qat test then only adds the plugin)
   const own = ['ts', 'js', 'mts', 'mjs'].some((x) => existsSync(join(root, `vitest.config.${x}`)))
-  const ctx = await vitest.startVitest('test', [], { root, watch: !!o.watch, run: !o.watch, ...(o.update ? { update: true } : {}), ...(own ? {} : { config: false }) }, { plugins: [plugin.qat()] })
+  const ctx = await vitest.startVitest('test', [], { root, watch: !!o.watch, run: !o.watch, ...(o.update ? { update: true } : {}), ...(own ? {} : { config: false }) }, { root, plugins: [plugin.qat()] }) // (root here too: the plugin reads the app's locales/ from it)
   if (!o.watch) await ctx?.close()
   return process.exitCode ? Number(process.exitCode) : 0
 }

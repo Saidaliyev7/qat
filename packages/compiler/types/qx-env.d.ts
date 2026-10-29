@@ -51,6 +51,10 @@ declare global {
   function mount(fn: () => unknown): void
   function unmount(fn: () => void): void
   function idle(fn: () => void): void
+  /** a rule that holds in every state (qat/invariant): asserted in qat dev, checked by qat/test and `qat check --explore`, removed by `qat compress` */
+  function invariant(cond: unknown, message?: string): void
+  /** the time, inside an `invariant()` (the explorer's clock) */
+  function now(): number
   function provide<T>(token: unknown, value: T): T
   function inject<T = unknown>(token: unknown, fallback?: T): T
   function raw<T>(value: T): T

@@ -59,7 +59,9 @@ export async function activate(context: vscode.ExtensionContext) {
   const paint = (editor: vscode.TextEditor | undefined) => {
     if (!editor || editor.document.languageId !== 'qat') return
     const text = editor.document.getText()
-    const found = decorate(text, islandPages().has(editor.document.uri.fsPath))
+    // (the rules the explorer cannot drive: the language server's QX-INVARIANT-UNMODELED)
+    const unmodeled = vscode.languages.getDiagnostics(editor.document.uri).filter((d) => String(typeof d.code === 'object' ? d.code.value : d.code) === 'QX-INVARIANT-UNMODELED').map((d) => editor.document.offsetAt(d.range.start))
+    const found = decorate(text, islandPages().has(editor.document.uri.fsPath), unmodeled)
     for (const c of CATEGORIES) {
       const ranges = enabled(c.id) ? found[c.id].map(([a, b]) => new vscode.Range(editor.document.positionAt(a), editor.document.positionAt(b))) : []
       editor.setDecorations(types.get(c.id)!, ranges)
@@ -84,6 +86,7 @@ export async function activate(context: vscode.ExtensionContext) {
       timer = setTimeout(() => paint(vscode.window.activeTextEditor), 150)
     }),
     vscode.workspace.onDidChangeConfiguration((e) => e.affectsConfiguration('qat.decorations') && paint(vscode.window.activeTextEditor)),
+    vscode.languages.onDidChangeDiagnostics((e) => vscode.window.activeTextEditor && e.uris.some((u) => u.toString() === vscode.window.activeTextEditor!.document.uri.toString()) && paint(vscode.window.activeTextEditor)),
   )
 
   // ---------------------------------------------------------------- CodeLens above a route

@@ -1,0 +1,19 @@
+// Fixed: the expiry sends the wizard back to the first step.
+export default function Wizard() {
+  let token = state<string | null>(null)
+  let step = state(0)
+  let timer = 0
+  const login = () => {
+    token = 't1'
+    clearTimeout(timer)
+    timer = setTimeout(() => ((token = null), (step = 0)), 60_000)
+  }
+  unmount(() => clearTimeout(timer))
+  invariant(step < 1 || token !== null, 'the steps after the first need a session')
+  return (
+    <div>
+      <button class="login" on:click={login}>Sign in</button>
+      {if (token)}<button class="next" on:click={() => step++}>Next</button>{/if}
+    </div>
+  )
+}

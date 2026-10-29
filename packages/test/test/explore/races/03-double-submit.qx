@@ -1,0 +1,17 @@
+// Race: double submit — the form posts again while the first payment is out.
+import { api } from '../api.js'
+
+export default function Pay() {
+  let placed = state(0)
+  async function pay(e) {
+    e.preventDefault()
+    await api.pay({})
+    placed++
+  }
+  invariant(placed <= 1, 'one order per checkout')
+  return (
+    <form class="pay" on:submit={pay}>
+      <button class="go" type="submit">Pay</button>
+    </form>
+  )
+}

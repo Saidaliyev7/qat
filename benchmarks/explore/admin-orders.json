@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "components": [
+    {
+      "id": "src/pages/orders.qx#Orders",
+      "rules": [
+        {
+          "where": "src/pages/orders.qx:48 Orders",
+          "message": "the confirm names an order that exists"
+        },
+        {
+          "where": "src/pages/orders.qx:49 Orders",
+          "message": "the side sheet shows an order that exists"
+        },
+        {
+          "where": "src/pages/orders.qx:50 Orders",
+          "message": "only an open order can be cancelled"
+        }
+      ],
+      "findings": 0,
+      "stats": {
+        "sequences": 610,
+        "states": 106,
+        "walks": 225,
+        "complete": false,
+        "depth": 5,
+        "ms": 15017,
+        "unhandled": 0
+      },
+      "error": null
+    }
+  ],
+  "diagnostics": [],
+  "written": []
+}

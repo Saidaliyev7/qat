@@ -27,6 +27,12 @@ describe('decorations: the concept colours', () => {
     expect(d.island).toEqual([])
     expect(decorate(SRC, true).island).toEqual([[0, 0]])
   })
+  it('an invariant the explorer cannot drive (QX-INVARIANT-UNMODELED in it) gets the unmodeled mark instead', () => {
+    const at = SRC.indexOf('tip >= 0')
+    const d = decorate(SRC, false, [at])
+    expect(words(d.unmodeled)).toEqual(['invariant'])
+    expect(d.invariant).toEqual([])
+  })
   it('the palette is the docs’: light and dark for each category', () => {
     expect(CATEGORIES.find((c) => c.id === 'state')).toMatchObject({ light: '#0A66C2', dark: '#4C9BFF' })
     for (const c of CATEGORIES) expect([c.light, c.dark].every((h) => /^#[0-9A-F]{6}$/.test(h))).toBe(true)

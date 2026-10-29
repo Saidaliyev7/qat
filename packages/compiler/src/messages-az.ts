@@ -29,6 +29,9 @@ export const AZ: Record<string, [string, string]> = {
   'QX-EMIT-UNDECLARED': ['`{name}` hadisəsi emit olunur, amma emits<…>()-da elan olunmayıb', '`{name}`-i emits<…>()-a əlavə edin'],
   'QX-EMIT-NO-EMITS': ['`emit` işlədilir, amma onu elan edən `let emit = emits<…>()` yoxdur', 'Əvvəlcə `let emit = emits<…>()` elan edin'],
   'QX-REACTIVE-ARG': ['`{name}` `{callee}`-ə dəyəri ilə, bir dəfə oxunaraq ötürülür, sonrakı dəyişikliklər ona çatmır', '`ref({name})` və ya `() => {name}` ötürün'],
+  'QX-INVARIANT': ["'{message}' qaydası pozulub ({where})", 'Onu pozan dəyişikliyi tapın: `qat check --explore` onu pozan hadisə ardıcıllıqlarını axtarır'],
+  'QX-INVARIANT-VIOLATED': ["'{message}' bu ardıcıllıqdan sonra pozulur: {steps}: {reason}", '{fix}'],
+  'QX-INVARIANT-UNMODELED': ["'{message}' qaydası {reads} oxuyur, onu heç bir hadisə dəyişmir: --explore onu yoxlayır, amma idarə edə bilmir", '`state`, `derived`, `load`, `form` və ya store sahəsini oxuyun (vaxt üçün `now()`)'],
   'QX-SNAPSHOT': ['`{name}` {reads} dəyərini setup zamanı bir dəfə oxuyur, göstərildiyi və oxunduğu yerdə heç vaxt dəyişmir', 'Onu `let {name} = derived(…)`-a çevirin'],
   'QX-PROXY-ESCAPE': ['`{name}` dərin state-dir (proxy) və `{source}`-dən gələn `{callee}`-ə ötürülür, o isə proxy gözləməyə bilər', '`raw({name})` ötürün, ya da onu shallow() ilə elan edin'],
   'QX-REACT-ATTR': ['`{name}` React sintaksisidir, Qat onu oxumur', '`{replacement}` yazın'],
@@ -100,6 +103,8 @@ export const AZ: Record<string, [string, string]> = {
  * phrase() in the compiler's source and holds this catalog to it.
  */
 export const AZ_PHRASES: Record<string, string> = {
+  'as a statement in a component body or at module scope': 'komponentin gövdəsində və ya modul səviyyəsində ayrıca ifadə kimi',
+  "a condition and a message: invariant(!saving || save.pending, 'why it must hold')": "şərt və mesaj: invariant(!saving || save.pending, 'niyə doğru olmalıdır')",
   "it is read at build time: write it as an array of string literals, e.g. `audience: ['admin']`": "o build zamanı oxunur: onu string literallarından ibarət massiv kimi yazın, məsələn `audience: ['admin']`",
   "an audience belongs to page(): a layout goes when all its pages do": "auditoriya page()-ə aiddir: layout bütün səhifələri getdikdə gedir",
   "starts a request": "sorğu göndərir",

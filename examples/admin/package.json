@@ -2,7 +2,7 @@
   "name": "admin",
   "private": true,
   "type": "module",
-  "description": "An orders page built from qat/ui (design: \"UI Orders Page\"): search, a status filter, selection, the order's side sheet, a cancel confirm, a toast with undo \u2014 on a server route, on a desktop and a phone. The components are added the way an app adds them: `qat add`.",
+  "description": "An orders page built from qat/ui (design: \"UI Orders Page\"): search, a status filter, selection, the order's side sheet, a cancel confirm, a toast with undo — on a server route, on a desktop and a phone. The components are added the way an app adds them: `qat add`.",
   "scripts": {
     "ui": "qat add button shell input select table badge avatar breadcrumb dialog list timeline toast form empty --qx --force",
     "dev": "npm run ui && qat dev",
@@ -19,6 +19,7 @@
   "devDependencies": {
     "@qat/toolchain": "workspace:*",
     "@playwright/test": "1.64.1",
-    "@axe-core/playwright": "4.14.0"
+    "@axe-core/playwright": "4.14.0",
+    "@qat/test": "workspace:*"
   }
 }
