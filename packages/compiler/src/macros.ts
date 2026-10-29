@@ -492,10 +492,20 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
   }
 
   function checkPure(e: Node) {
+    // a write to a binding declared inside the expression itself (a local of its own function, or a
+    // property of an object it created there) changes nothing outside: not a side effect
+    const own = (target: Node): boolean => {
+      const member = target?.type === 'MemberExpression'
+      while (target?.type === 'MemberExpression') target = target.object
+      const b = target?.type === 'Identifier' ? info.refs.get(target) : null
+      if (!b || b.id.start < e.start || b.id.end > e.end) return false
+      // (a property: only of an object made here, not of an alias of one from outside)
+      return !member || /^(ObjectExpression|ArrayExpression|NewExpression)$/.test(b.init?.type ?? '')
+    }
     walk(e, (n) => {
       let what = ''
-      if (n.type === 'AssignmentExpression') what = 'an assignment'
-      else if (n.type === 'UpdateExpression') what = `\`${n.operator}\``
+      if (n.type === 'AssignmentExpression') what = own(n.left) ? '' : 'an assignment'
+      else if (n.type === 'UpdateExpression') what = own(n.argument) ? '' : `\`${n.operator}\``
       else if (n.type === 'UnaryExpression' && n.operator === 'delete') what = '`delete`'
       else if (n.type === 'CallExpression') {
         const c = n.callee

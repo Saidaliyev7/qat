@@ -152,6 +152,16 @@ describe('derived', () => {
     expect(codes(`export default function A() { let d = derived(fetch('/x')); return <p/> }`)).toContain('QX-DERIVED-IMPURE')
     expect(codes(`export default function A() { let d = derived(console.log(1)); return <p/> }`)).toContain('QX-DERIVED-IMPURE')
   })
+  it('a write to what the derived itself declares is no side effect (a local, an object made there); to anything else it is (B2: Angular computed bodies)', () => {
+    const ok = (body: string) => expect(codes(`export default function A() { let list = state([3, 1]); let d = derived((() => { ${body} })()); return <p>{d}</p> }`)).not.toContain('QX-DERIVED-IMPURE')
+    const bad = (body: string) => expect(codes(`export default function A() { let list = state([3, 1]); let o = { n: 0 }; let d = derived((() => { ${body} })()); return <p>{d}</p> }`)).toContain('QX-DERIVED-IMPURE')
+    ok('let data = list; if (data.length) data = data.filter((x) => x > 1); return data')
+    ok('const s = { n: 0 }; for (const x of list) s.n += x; return s.n')
+    ok('let i = 0; i++; return i')
+    bad('o.n = 1; return o.n')
+    bad('const a = o; a.n = 2; return a.n') // (an alias of an object from outside)
+    bad('list = []; return 1')
+  })
 })
 
 describe('load', () => {

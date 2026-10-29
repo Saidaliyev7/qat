@@ -444,7 +444,9 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       if (b?.role && fixed(e) && !ctx.plain.has(b)) return [gen(e.name, e.start)]
     } else if (e.type === 'CallExpression' && !e.arguments.length && !e.optional && e.callee.type === 'Identifier' && fixed(e.callee) && explicitRead(e.callee))
       return [gen(e.callee.name, e.start)]
-    return [gen('() => ', at), ...p.print(expr)]
+    // (an expression that begins with `{`, an object literal: in parentheses, or `() => {` opens a block)
+    const body = p.print(expr)
+    return body.map((c) => c.text).join('').trimStart().startsWith('{') ? [gen('() => (', at), ...body, gen(')', expr.end)] : [gen('() => ', at), ...body]
   }
 
   /**

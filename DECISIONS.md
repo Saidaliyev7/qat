@@ -4901,3 +4901,18 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - ngtsc for the app's local components.
   Gate: the Angular runtime ≤ 100 kB gzip, and no JIT compiler in the bundle (a grep). Until
   then, `QX-BRIDGE-ISLAND` names the measured cost, ≈ 275 kB, its JIT compiler included.
+- **D270 (2026-10-29) — B2 finding: a derived may write to what it declares itself.**
+  `QX-DERIVED-IMPURE` flagged every assignment inside a derived. So it refused pure code, such as
+  an Angular `computed` body with `let data = …; if (f) data = data.filter(…); return data`.
+  Not an error any more:
+  - an assignment to a binding declared inside the derived's own expression;
+  - a property write to an object made there (`const s = { n: 0 }; s.n += x`).
+  Still an error:
+  - a write to anything from outside;
+  - a property write through a local alias of an outside object (`const a = o; a.n = 1`);
+  - a state write, and a call to a known impure API.
+  Six corpus cases in macros.test.ts. The same corpus run found a printer bug, fixed in the same
+  commit: an attribute's object literal (`title={{ … }}`) was thunked as `() => { … }`. With one
+  property that is a labeled block whose value is undefined, so the attribute was silently not
+  set. With two it is a syntax error, reported as `QX-TS-UNSUPPORTED` at 1:1. Such an expression
+  is now `() => ({ … })`, with a test in jsx.test.ts.

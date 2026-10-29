@@ -178,6 +178,14 @@ describe('jsx: attributes and properties', () => {
     p.click()
     expect(p.style.color).toBe('blue')
   })
+  it('an object literal as an attribute value is the object (B2: `() => ({…})`, never a block)', async () => {
+    // (one property once read as a labeled block, its value undefined; two, a syntax error)
+    const t = await one(`let n = state(1); return <p title={{ toString: () => 'one' }} data-n={{ n, toString: () => 'n=' + n }} on:click={() => n++}>x</p>`)
+    expect(t.q('p').title).toBe('one')
+    expect(t.q('p').getAttribute('data-n')).toBe('n=1')
+    t.q('p').click()
+    expect(t.q('p').getAttribute('data-n')).toBe('n=2')
+  })
   it('style="…" is static; style:prop is one property', async () => {
     const t = await one(`let w = state(10); return <p style="margin: 1px" style:width={w + 'px'}>x</p>`)
     expect(t.q('p').style.margin).toBe('1px')
