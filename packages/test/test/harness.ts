@@ -21,7 +21,7 @@ export async function load(file: string, root: string): Promise<any> {
 }
 
 /** several files compiled in one set (a component and the module it imports are the same instances) */
-export async function loadAll(files: string[], root: string): Promise<any[]> {
+export async function loadAll(files: string[], root: string, options: Record<string, unknown> = {}): Promise<any[]> {
   // (unique across the whole suite, not only among live processes: a recycled pid would write other
   // code to the same paths, and the module runner's transform cache could hand back the old one)
   const id = `${process.pid}-${STARTED}-${++run}`
@@ -32,7 +32,7 @@ export async function loadAll(files: string[], root: string): Promise<any[]> {
     done.set(abs, target)
     const src = readFileSync(abs, 'utf8')
     let code = /\.(qx|tsx|jsx)$/.test(abs)
-      ? compileForTest(src, abs, relative(root, abs), counter).code
+      ? compileForTest(src, abs, relative(root, abs), counter, options).code
       : /(^|[\\/])routes\.js$/.test(abs)
         ? compileRoutes(src, { filename: abs, record: relative(root, abs) }).code
         : /\.ts$/.test(abs)

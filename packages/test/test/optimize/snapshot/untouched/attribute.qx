@@ -1,0 +1,6 @@
+// (10a (e), do not touch) a snapshot in an attribute: (e) is about text, the attribute is left as it is
+export default function Attribute() {
+  let n = state(1)
+  const snap = n + 1 // qat-ignore QX-SNAPSHOT
+  return <button title={snap} on:click={() => n++}>{n}</button>
+}

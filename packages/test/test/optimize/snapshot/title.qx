@@ -1,0 +1,14 @@
+// (10a (e)) a template literal and a condition over a prop and state, taken once
+export default function Title(props: { id?: string }) {
+  let open = state(false)
+  const title = `Order ${props.id ?? 'A-1'}` // qat-ignore QX-SNAPSHOT
+  const first = open ? 'open' : 'closed' // qat-ignore QX-SNAPSHOT
+  return (
+    <section>
+      <h2>{title}</h2>
+      <button on:click={() => (open = !open)}>toggle</button>
+      <span class="state">{open ? 'open' : 'closed'}</span>
+      <span class="first">{first}</span>
+    </section>
+  )
+}

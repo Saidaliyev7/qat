@@ -5121,3 +5121,33 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - its compress.md failure in the full suite was not a port: `writeGlobTypes` read a file
       another test had just removed (`examples/shop/test-results/contract-drift/`). Glob scanning
       now skips `test-results/` and a file that vanishes.
+- **D275 (2026-10-29) — Phase 10a: the gates every output optimization passes, and (e) the snapshot
+  effect.**
+  - **The three gates:**
+    - **The corpus** (packages/compiler/test/optimize.test.ts): each optimization has a folder,
+      packages/test/test/optimize/<optimization>/. Each file there compiles differently with the
+      optimization than without it, and its `meta.optimized` names the optimization. Each file of
+      its `untouched/` folder compiles byte for byte the same both ways. The compiler's
+      `optimize: { <optimization>: false }` option exists for these gates only; apps never set it.
+    - **Model equivalence** (packages/test/test/optimize.test.ts): every corpus component is
+      explored compiled with and without the optimization, with `explore(…, { model: true })`, a new
+      option. It returns each observable state and the event leading from one to another, by the
+      bounded search alone. "Observable" means the page (comments stripped), its fields' values,
+      what waits; never the signals, which (a) and (b) remove on purpose. The two models must be
+      equal. A mutant (e) that inserts a wrong value fails all three cases.
+    - **Do not touch, over the repository** (scripts/10a/untouched.mjs): every component module of
+      examples/*, the scale app and qat/ui (1,716) is compiled as `qat compress` compiles it and
+      hashed. A snapshot is taken with the compiler before the item; after it, a module whose output
+      changed must be one whose `meta.optimized` names the item. This compiler-output comparison
+      stands in for the whole-build one, since an item changes only compiled output.
+  - **(e) `QX-SNAPSHOT`, the effect.** A `const` holding a value taken once, shown as a child, is
+    inserted once: no thunk, no effect. The `const` qualifies when its initializer only reads,
+    computes and chooses (identifiers, literals, member reads, operators, conditions, templates; no
+    call, function, JSX or `new`). Its thunk could only ever return that value. The diagnostic is
+    9b's, unchanged. Attributes are left as they are, since (e) is about text.
+    - corpus: 3 changed, 4 untouched (a derived, a const from a call, a const function, a snapshot
+      in an attribute);
+    - models: equal;
+    - repository: 1 of 1,716 modules changed (router-cases' heavy.qx, `{name}` of
+      `const name = data.kind + ' ' + data.id`), 1,715 untouched;
+    - row: none (corpus only, as the prompt says).

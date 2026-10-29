@@ -314,9 +314,9 @@ class Session {
     return true
   }
   /** the state's fingerprint: what is shown, what the signals hold, what is waiting */
-  hash() {
+  hash(/** @type {boolean} */ withSignals = true) {
     let signals = ''
-    if (devtools)
+    if (devtools && withSignals)
       try {
         const s = devtools.snapshot()
         signals = JSON.stringify([s.signals, s.instances.map((/** @type {any} */ i) => i.signals)])
@@ -354,7 +354,7 @@ class Session {
  * Search the event orders that break the component's rules.
  * @param {any} target the component, or `{ load }`: a function returning a fresh one (its module
  *   loaded again: `vi.resetModules()` first), for state at module scope
- * @param {{ walks?: number, budget?: number, reset?: boolean, props?: Record<string, unknown> | (() => Promise<Record<string, unknown>> | Record<string, unknown>), mock?: Record<string, any> | (() => Promise<Record<string, any>> | Record<string, any>), answers?: Record<string, unknown>, inputs?: Record<string, unknown[]>, keys?: string[], depth?: number, walk?: number, seed?: number, keep?: boolean, maxStates?: number, name?: string }} [o]
+ * @param {{ model?: boolean, walks?: number, budget?: number, reset?: boolean, props?: Record<string, unknown> | (() => Promise<Record<string, unknown>> | Record<string, unknown>), mock?: Record<string, any> | (() => Promise<Record<string, any>> | Record<string, any>), answers?: Record<string, unknown>, inputs?: Record<string, unknown[]>, keys?: string[], depth?: number, walk?: number, seed?: number, keep?: boolean, maxStates?: number, name?: string }} [o]
  */
 export async function explore(target, o = {}) {
   const depth = o.depth ?? 5
@@ -417,7 +417,8 @@ export async function explore(target, o = {}) {
         each(s, i)
       }
       const events = s.events()
-      const hash = s.hash()
+      // (model: what is observable only — the page, its fields, what waits — never the signals)
+      const hash = s.hash(!o.model)
       for (const e of s.hashErrors) hashErrors.add(e)
       return { ok: true, hits, s, events, hash }
     } finally {
@@ -496,8 +497,10 @@ export async function explore(target, o = {}) {
     const first = await run([])
     sequences++
     for (const h of first.hits) await record([], h, 'search')
-    /** @type {{ seq: Step[], events: Step[] }[]} */ let layer = first.ok ? [{ seq: [], events: /** @type {Step[]} */ (first.events) }] : []
+    /** @type {{ seq: Step[], events: Step[], hash?: string }[]} */ let layer = first.ok ? [{ seq: [], events: /** @type {Step[]} */ (first.events), hash: first.hash }] : []
     if (first.hash) known.add(first.hash)
+    /** model: each observable state and the event that leads from one to another */
+    /** @type {[string, string, string][]} */ const edges = []
     const cap = o.maxStates ?? 4000
     // The bounds that decide the result are counts — the states (4000), the walks (2000) — so the
     // same component, seed and options explore the same way on any machine. The time (`budget`,
@@ -520,16 +523,18 @@ export async function explore(target, o = {}) {
           sequences++
             if (!r.ok) continue
           for (const h of r.hits) await record(seq, h, 'search')
+          if (o.model && node.hash && r.hash) edges.push([node.hash, label(ev), r.hash])
           if (!r.hash || known.has(r.hash)) continue
           known.add(r.hash)
-          next.push({ seq, events: /** @type {Step[]} */ (r.events) })
+          next.push({ seq, events: /** @type {Step[]} */ (r.events), hash: r.hash })
         }
       layer = next
     }
     // then the random walk, seeded: `walks` runs, each deeper than the search
     const seed = o.seed ?? 1
     const rnd = random(seed)
-    const count = o.walks ?? 2000
+    // (model: the bounded search alone, which is an enumeration — the same on any machine)
+    const count = o.model ? 0 : (o.walks ?? 2000)
     const until = Math.min(real.now() + walk, t0 + budget)
     let walks = 0
     while (walks < count) {
@@ -567,6 +572,8 @@ export async function explore(target, o = {}) {
       findings: [...findings.values()],
       rules: [...seen].map((k) => ({ where: k.split('\u0000')[0], message: k.split('\u0000')[1] })),
       stats: { sequences, states: known.size, walks, complete, capped, depth, seed, ms: real.now() - t0, unhandled, leaks, hashErrors: [...hashErrors] },
+      // (what the page does, as observed: two builds that behave the same have the same model)
+      ...(o.model ? { model: { states: [...known].sort(), edges: edges.map((e) => JSON.stringify(e)).sort().map((e) => JSON.parse(e)) } } : {}),
     }
   } finally {
     state.exploring = false

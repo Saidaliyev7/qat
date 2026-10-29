@@ -1,0 +1,7 @@
+// (10a (e), do not touch) a `const` from a call may hold anything (a function): its thunk stays
+const format = (v: number) => `#${v}`
+export default function Call() {
+  let n = state(1)
+  const label = format(n) // qat-ignore QX-SNAPSHOT
+  return <button on:click={() => n++}>{label} {n}</button>
+}

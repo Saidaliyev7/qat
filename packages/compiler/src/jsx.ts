@@ -11,6 +11,24 @@ import { type Code, gen } from './printer'
 import { patternIds } from './scope'
 import { type Mods, GESTURES, SWIPE, handlerLint, keyTest, modifierInName, parseMods, reactEvent } from './events'
 import { phrase } from './diagnostics'
+import type { Binding } from './scope'
+
+/** never in a snapshot's initializer: what may call, create, or hand back a function */
+const NOT_A_VALUE = /^(CallExpression|NewExpression|ArrowFunctionExpression|FunctionExpression|ClassExpression|JSXElement|JSXFragment|AwaitExpression|YieldExpression|TaggedTemplateExpression|AssignmentExpression|UpdateExpression|ImportExpression|ChainExpression|SequenceExpression)$/
+
+/**
+ * A `const` holding a value taken once (10a (e)): its initializer only reads, computes and chooses
+ * (identifiers, literals, member reads, operators, conditions, templates) — no call, no function, no
+ * JSX — so what it holds is the same value for as long as the binding lives.
+ */
+function snapshotConst(b: Binding | null | undefined): boolean {
+  if (!b || b.kind !== 'const' || b.role || !b.init || b.id.type !== 'Identifier') return false
+  let value = true
+  walk(b.init, (n: Node) => {
+    if (NOT_A_VALUE.test(n.type) || (n.type === 'UnaryExpression' && n.operator === 'delete')) return (value = false), false
+  })
+  return value
+}
 
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'param', 'source', 'track', 'wbr'])
 /** attributes whose value is a URL the browser may navigate to or load */
@@ -484,6 +502,12 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       const e = unparen(it.expr)
       // functions are reactive content already; values that cannot change are inserted once
       if (isFunction(e) || e.type === 'JSXElement' || ctx.staticExpr(it.expr)) return p.print(it.expr)
+      // (10a (e): a snapshot `const` — a value taken once, `const snap = n * 2` — is inserted once too:
+      // its thunk could only ever return that value)
+      if (e.type === 'Identifier' && ctx.optimizing('snapshot') && snapshotConst(ctx.binding(e))) {
+        ctx.optimized.add('snapshot')
+        return p.print(it.expr)
+      }
       return thunk(it.expr, it.expr.start)
     }
     if (it.kind === 'element') return element(it.node)

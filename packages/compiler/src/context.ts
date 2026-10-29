@@ -7,6 +7,9 @@ import type { ScanResult } from './scan'
 import type { Binding, ScopeInfo } from './scope'
 
 /** Reserved compiler globals in .qx/.qx.ts files (fix prompt B5). */
+/** Phase 10a's output optimizations: (e) snapshot, (c) selector, (d) one effect per element, (a) const state, (f) cross-component constancy, (b) inline derived */
+export type Optimization = 'snapshot' | 'selector' | 'effects' | 'constState' | 'constProps' | 'inlineDerived'
+
 export const RESERVED = [
   'state', 'derived', 'load', 'effect', 'watch', 'mount', 'unmount', 'idle', 'visible', 'resize', 'lazy', 'emits', 'emit', 'expose',
   'provide', 'inject', 'raw', 'shallow', 'ref', 'untrack', 'batch', 'defer', 'transition', 'invariant',
@@ -83,6 +86,12 @@ export interface CompileOptions {
    * the packages' peers and the local Angular components.
    */
   bridges?: Record<string, 'vue' | 'angular' | 'react'>
+  /**
+   * The output optimizations of Phase 10a, each on unless set to false here — for their gates (the
+   * do-not-touch comparison, the model-equivalence test), not for apps: an optimization never
+   * changes what the page does.
+   */
+  optimize?: Partial<Record<Optimization, boolean>>
   /** dev build: extra runtime checks (children inserted once) */
   dev?: boolean
   /**
@@ -192,6 +201,12 @@ export class Ctx {
 
   /** the file's `invariant()` rules (meta.invariants: what `qat check --explore` reports on) */
   invariants: Invariant[] = []
+  /** the Phase 10a optimizations this file's output used (meta.optimized: the do-not-touch gate reads it) */
+  optimized = new Set<Optimization>()
+  /** is optimization `o` on for this compile? */
+  optimizing(o: Optimization) {
+    return this.options.optimize?.[o] !== false
+  }
 
   error(code: string, n: { start: number; end: number }, args: Record<string, string | Phrase> = {}, fixes: FixSpec[] = []) {
     const level = this.lintLevel(code)

@@ -1,0 +1,11 @@
+// (10a (e)) a snapshot `const`: its value was taken once (QX-SNAPSHOT warns), so it is inserted once
+export default function Doubled() {
+  let n = state(1)
+  const snap = n * 2 // qat-ignore QX-SNAPSHOT
+  return (
+    <div>
+      <button on:click={() => n++}>{n}</button>
+      <p class="snap">{snap}</p>
+    </div>
+  )
+}

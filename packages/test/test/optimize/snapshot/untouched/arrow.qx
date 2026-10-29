@@ -1,0 +1,6 @@
+// (10a (e), do not touch) a `const` function is reactive content already (inserted as it is)
+export default function Arrow() {
+  let n = state(1)
+  const show = () => n * 3
+  return <button on:click={() => n++}>{show}</button>
+}

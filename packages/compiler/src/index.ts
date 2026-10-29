@@ -72,6 +72,8 @@ export interface CompileResult {
     facts?: BundleFacts
     /** the file's `invariant()` rules, when it has any (9c B6: what `qat check --explore` reports on) */
     invariants?: Invariant[]
+    /** the Phase 10a output optimizations this file used, when any (the do-not-touch gate's list) */
+    optimized?: string[]
     /** with `program: true`: the file's program graph (program.ts; the toolchain joins the files into graph.json) */
     program?: FileGraph
   }
@@ -219,6 +221,7 @@ function compileFile(source: string, options: CompileOptions): CompileResult {
     ...(boundary ? { boundary } : {}),
     facts,
     ...(ctx.invariants.length ? { invariants: ctx.invariants } : {}),
+    ...(ctx.optimized.size ? { optimized: [...ctx.optimized].sort() } : {}),
     ...(options.program && !diagnostics.some((d) => d.severity === 'error') ? { program: programGraph(ctx, facts.dynamic) } : {}),
   }
   const failed = diagnostics.some((d) => d.severity === 'error')

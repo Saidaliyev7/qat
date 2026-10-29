@@ -1,0 +1,32 @@
+// @vitest-environment happy-dom
+// Phase 10a's model-equivalence gate: every corpus component of each output optimization, compiled
+// with the optimization and without it, is explored (`explore(…, { model: true })`: each observable
+// state — the page, its fields, what waits — and the event leading from one to another, by the
+// bounded search). The two models must be the same: the optimization keeps what the page does. And
+// the two outputs must differ: the corpus is what the optimization changes.
+import { readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { explore } from '../src/explore.js'
+import { loadAll } from './harness'
+
+const dir = join(process.cwd(), 'packages/test/test/optimize')
+/** each optimization's corpus folder (packages/test/test/optimize/<optimization>/*.qx) */
+const ITEMS = readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)
+
+for (const item of ITEMS)
+  describe(`${item}: the same model with and without it`, () => {
+    for (const file of readdirSync(join(dir, item)).filter((f) => f.endsWith('.qx')))
+      it(file, async () => {
+        const path = join(dir, item, file)
+        const [on] = await loadAll([path], dir)
+        const [off] = await loadAll([path], dir, { optimize: { [item]: false } })
+        const options = { depth: 4, budget: 120_000 }
+        const a = await explore(on.default, { ...options, model: true })
+        const b = await explore(off.default, { ...options, model: true })
+        expect(a.stats.capped).toBe(null)
+        expect(a.model!.states.length).toBeGreaterThan(0)
+        expect(a.model!.edges.length).toBeGreaterThan(0)
+        expect(a.model).toEqual(b.model)
+      }, 180_000)
+  })

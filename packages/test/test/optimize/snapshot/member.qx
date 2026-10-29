@@ -1,0 +1,15 @@
+// (10a (e)) a member read of a deep state, taken once: the list changes, the snapshot does not
+export default function Member() {
+  let items = state([{ name: 'tea' }])
+  const head = items[0].name // qat-ignore QX-SNAPSHOT
+  const count = items.length + 0 // qat-ignore QX-SNAPSHOT
+  return (
+    <ul>
+      <li class="head">{head} of {count}</li>
+      {for (const it of items)}
+        <li>{it.name}</li>
+      {/for}
+      <button on:click={() => items.unshift({ name: 'coffee' })}>add</button>
+    </ul>
+  )
+}

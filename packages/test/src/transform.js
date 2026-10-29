@@ -26,9 +26,10 @@ export function countable(code, counter = '@qat/test/counter') {
  * @param {string} source
  * @param {string} filename
  * @param {string} record the file's path in the graph (`src/cart.qx`)
+ * (`options`: more compile options — Phase 10a's equivalence test turns an optimization off)
  */
-export function compileForTest(source, filename, record, counter = '@qat/test/counter') {
-  const r = compile(source, { filename, record, extractCss: true, program: true, invariant: true })
+export function compileForTest(source, filename, record, counter = '@qat/test/counter', /** @type {Record<string, unknown>} */ options = {}) {
+  const r = compile(source, { filename, record, extractCss: true, program: true, invariant: true, ...options })
   const errors = r.diagnostics.filter((d) => d.severity === 'error')
   if (errors.length) throw new Error(`${filename}: ${errors.map((d) => `${d.code} ${d.line}:${d.col} ${d.message}`).join('\n')}`)
   // (its signals' value domains, for golden(): appended, so the lines above do not move)

@@ -57,6 +57,12 @@ export interface ExploreOptions {
   reset?: boolean
   maxStates?: number
   name?: string
+  /**
+   * Return the model: each observable state (the page, its fields, what waits — not the signals) and
+   * the event leading from one to another, by the bounded search alone (no walk). Two builds of a
+   * component that behave the same have the same model (Phase 10a's equivalence gate).
+   */
+  model?: boolean
 }
 
 export interface ExploreReport {
@@ -65,6 +71,8 @@ export interface ExploreReport {
   rules: { where: string; message: string }[]
   /** `complete`: the search reached its depth; `capped`: a bound stopped it ('states', or 'time': then the result depends on the machine) */
   stats: { sequences: number; states: number; walks: number; complete: boolean; capped: null | 'states' | 'time'; depth: number; seed: number; ms: number; unhandled: number; leaks: number; hashErrors: string[] }
+  /** with `model: true`: the observable states and the transitions between them */
+  model?: { states: string[]; edges: [string, string, string][] }
 }
 
 /** search the event orders that break the component's rules (a component, or `{ load }` returning a fresh one) */

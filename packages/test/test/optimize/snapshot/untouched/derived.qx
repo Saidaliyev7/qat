@@ -1,0 +1,6 @@
+// (10a (e), do not touch) a derived is reactive: its insert keeps its effect
+export default function Derived() {
+  let n = state(1)
+  let twice = derived(n * 2)
+  return <button on:click={() => n++}>{twice}</button>
+}
