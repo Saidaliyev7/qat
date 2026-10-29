@@ -2,7 +2,7 @@
   "name": "bridge-vue",
   "private": true,
   "type": "module",
-  "description": "A Vue 3 component in a Qat page (@qat/bridge-vue): @vuepic/vue-datepicker, imported and used as a tag \u2014 props, attributes, an event, v-model as bind:modelValue.",
+  "description": "A Vue 3 component in a Qat page, rendered on the server by Vue's own SSR and resumed as an island (@qat/bridge-vue): @vuepic/vue-datepicker, imported and used as a tag \u2014 props, attributes, an event, v-model as bind:modelValue.",
   "scripts": {
     "dev": "qat dev",
     "build": "qat compress",
@@ -12,7 +12,9 @@
     "qat": "workspace:*",
     "@qat/bridge-vue": "workspace:*",
     "@vuepic/vue-datepicker": "14.0.0",
-    "vue": "3.5.44"
+    "vue": "3.5.44",
+    "@qat/router": "workspace:*",
+    "@qat/load": "workspace:*"
   },
   "devDependencies": {
     "@qat/toolchain": "workspace:*",

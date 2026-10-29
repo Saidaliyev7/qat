@@ -369,10 +369,10 @@
       "gzip": true
     },
     {
-      "name": "@qat/bridge-vue (a Vue component in a Qat app; opt-in, outside the 15 kB total; qat and vue not counted)",
+      "name": "@qat/bridge-vue (a Vue component in a Qat app; opt-in, outside the 15 kB total; qat, vue and @qat/load not counted)",
       "path": "packages/bridge-vue/dist/min/index.js",
       "import": "*",
-      "ignore": ["qat", "vue"],
+      "ignore": ["qat", "vue", "@qat/load"],
       "limit": "1.5 kB",
       "gzip": true
     },

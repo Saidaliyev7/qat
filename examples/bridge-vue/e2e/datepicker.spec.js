@@ -43,3 +43,20 @@ test('axe: no violation on the page', async ({ page }) => {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([])
 })
+
+test.describe('server-rendered: Vue’s own SSR in the page, the island again when it resumes', () => {
+  test('without JavaScript: the picker is in the server’s HTML', async ({ browser }) => {
+    test.skip(process.env.QAT_SERVER === 'dev', 'qat dev renders in the browser')
+    const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage()
+    await page.goto('/')
+    await expect(page.locator('qat-vue[data-qat-island="vue"] .dp--main')).toHaveAttribute('aria-label', 'Booking day')
+    await expect(page.getByPlaceholder('Pick a day')).toHaveCount(1)
+  })
+  test('resumed: one picker, and it works', async ({ page }) => {
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+    await expect(page.getByPlaceholder('Pick a day')).toHaveCount(1)
+    await page.locator('button.today').click()
+    await expect(page.getByPlaceholder('Pick a day')).toHaveValue(/10\/29\/2026/)
+  })
+})

@@ -1,4 +1,4 @@
 import { render } from 'qat'
-import App from './app.qx'
+import routes from './routes.js'
 
-render(App, document.getElementById('app'))
+render(routes, document.getElementById('app'))

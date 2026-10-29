@@ -20,6 +20,10 @@
     "./island": {
       "types": "./dist/bridge-angular/src/island.d.ts",
       "default": "./dist/island.js"
+    },
+    "./server": {
+      "types": "./dist/bridge-angular/src/server.d.ts",
+      "default": "./dist/server.js"
     }
   },
   "files": [

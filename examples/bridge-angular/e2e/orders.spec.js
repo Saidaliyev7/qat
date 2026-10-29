@@ -45,3 +45,23 @@ test('axe: no violation on the page', async ({ page }) => {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([])
 })
+
+test.describe('server-rendered: the host in the server’s HTML, Angular in the browser', () => {
+  test('without JavaScript: the host, its role and label, busy', async ({ browser }) => {
+    test.skip(process.env.QAT_SERVER === 'dev', 'qat dev renders in the browser')
+    const page = await (await browser.newContext({ javaScriptEnabled: false })).newPage()
+    await page.goto('/')
+    const host = page.locator('orders-table[data-qat-island="angular"]')
+    await expect(host).toHaveAttribute('role', 'region')
+    await expect(host).toHaveAttribute('aria-label', 'Orders')
+    await expect(host).toHaveAttribute('aria-busy', 'true')
+  })
+  test('resumed: one table, no longer busy, and it works', async ({ page }) => {
+    await page.goto('/')
+    await expect(rows(page)).toHaveCount(2)
+    await expect(page.locator('orders-table')).toHaveCount(1)
+    await expect(page.locator('orders-table')).not.toHaveAttribute('aria-busy', 'true')
+    await rows(page).nth(0).click()
+    await expect(page.locator('main > p.picked')).toHaveText('Picked: 10482')
+  })
+})

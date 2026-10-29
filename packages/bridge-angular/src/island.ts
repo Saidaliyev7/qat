@@ -27,7 +27,7 @@
 import '@angular/compiler'
 import { type ApplicationRef, ChangeDetectorRef, type ComponentRef, type EnvironmentProviders, type Provider, type Type, createComponent, provideZonelessChangeDetection, reflectComponentType } from '@angular/core'
 import { createApplication } from '@angular/platform-browser'
-import { effect, getOwner, onCleanup, runWithOwner, untrack } from 'qat'
+import { effect, getOwner, onCleanup, runWithOwner, template, untrack } from 'qat'
 
 type Props = Record<string, any>
 
@@ -43,8 +43,11 @@ export function angular(Component: Type<unknown>, providers?: (Provider | Enviro
   const meta = reflectComponentType(Component)!
   const inputs = new Set(meta.inputs.map((i) => i.templateName))
   const tag = /^[a-z][\w]*-[\w-]*/.exec(meta.selector)?.[0] ?? 'qat-ng'
+  const HOST = template(`<${tag} aria-busy="true" data-qat-island="angular"></${tag}>`)
   return function Angular(props: Props = {}) {
-    const host = document.createElement(tag)
+    // (from a template, as the server's: on a resumed page the server's empty host is claimed, and
+    // Angular renders in it; busy until it has)
+    const host = HOST() as HTMLElement
     const owner = getOwner()
     const kids = nodes(props.children && untrack(props.children))
     // each child to the first ng-content selector it matches, else to the catch-all one
@@ -58,10 +61,13 @@ export function angular(Component: Type<unknown>, providers?: (Provider | Enviro
     let alive = true
     app(providers).then((a) => {
       if (!alive) return
+      // (what the server wrote in the host — its placeholder — is Angular's to replace)
+      host.textContent = ''
       const r = (ref = createComponent(Component, { environmentInjector: a.injector, hostElement: host, projectableNodes }))
       const i: any = r.instance
       const cva = typeof i.writeValue == 'function' && typeof i.registerOnChange == 'function'
       a.attachView(r.hostView)
+      host.removeAttribute('aria-busy')
       const out = (name: string, v: unknown) => (host.dispatchEvent(new CustomEvent(name, { detail: v })), untrack(() => props['on:' + name]?.(v)))
       // outputs: `select` → on:select; a model's `valueChange` → bind:value's on:update:value
       for (const o of meta.outputs) i[o.propName]?.subscribe?.((v: unknown) => (out(o.templateName, v), o.templateName.endsWith('Change') && out('update:' + o.templateName.slice(0, -6), v)))

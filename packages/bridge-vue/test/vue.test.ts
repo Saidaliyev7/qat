@@ -38,7 +38,7 @@ describe('@qat/bridge-vue', () => {
     const label = signal('Hi')
     const { el } = mount(() => component(Bridged, { get label() { return label() }, class: 'big', 'aria-label': 'Counter', role: 'group' }))
     const root = el.querySelector('.counter')!
-    expect(el.querySelector('qat-vue')!.getAttribute('style')).toContain('display: contents')
+    expect((el.querySelector('qat-vue') as HTMLElement).style.display).toBe('contents')
     expect(root.querySelector('.label')!.textContent).toBe('Hi')
     expect([root.className, root.getAttribute('aria-label'), root.getAttribute('role')]).toEqual(['counter big', 'Counter', 'group'])
     label.set('Bye')

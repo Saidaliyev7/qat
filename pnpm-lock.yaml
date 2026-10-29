@@ -238,6 +238,9 @@ importers:
       '@qat/bridge-angular':
         specifier: workspace:*
         version: link:../../packages/bridge-angular
+      '@qat/router':
+        specifier: workspace:*
+        version: link:../../packages/router
       qat:
         specifier: workspace:*
         version: link:../../packages/qat
@@ -269,6 +272,12 @@ importers:
       '@qat/bridge-vue':
         specifier: workspace:*
         version: link:../../packages/bridge-vue
+      '@qat/load':
+        specifier: workspace:*
+        version: link:../../packages/load
+      '@qat/router':
+        specifier: workspace:*
+        version: link:../../packages/router
       '@vuepic/vue-datepicker':
         specifier: 14.0.0
         version: 14.0.0(vue@3.5.44(typescript@7.0.2))
@@ -919,6 +928,9 @@ importers:
 
   packages/bridge-vue:
     devDependencies:
+      '@qat/load':
+        specifier: workspace:*
+        version: link:../load
       qat:
         specifier: workspace:*
         version: link:../qat

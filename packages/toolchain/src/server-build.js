@@ -15,6 +15,7 @@
 // (the shell's server binds them to its own: `ssr: 'import'`), and dist/server/entry.mjs, its own
 // server — its fragment endpoint (`ssr: 'fragment'`) and its files.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { urlOf } from './base.js'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -64,7 +65,15 @@ export async function needsServer(root, options) {
 const here = (/** @type {string} */ spec) => fileURLToPath(import.meta.resolve(spec))
 
 /** what a server build resolves differently: browser-only entries to their server versions */
-export function serverAliases() {
+/** a bridge's server entry, when the app has the bridge (it is the app's dependency, not the toolchain's) */
+const bridgeAlias = (/** @type {string} */ root, /** @type {string} */ from, /** @type {string} */ to) => {
+  try {
+    return { [from]: createRequire(join(root, 'package.json')).resolve(to) }
+  } catch {
+    return {}
+  }
+}
+export function serverAliases(root = process.cwd()) {
   return {
     '@qat/resume': here('@qat/server/resume'),
     '@qat/resume/later': here('@qat/server/resume'),
@@ -82,6 +91,9 @@ export function serverAliases() {
     '@qat/server/federate': here('@qat/server/federate'),
     '@qat/federate': here('@qat/server/federate'),
     '@qat/server/styles': here('@qat/server/styles'),
+    // (a bridged component on the server: Vue's own SSR; an Angular one's host, rendered in the browser — Phase 10 B1)
+    ...bridgeAlias(root, '@qat/bridge-vue', '@qat/bridge-vue/server'),
+    ...bridgeAlias(root, '@qat/bridge-angular/island', '@qat/bridge-angular/server'),
   }
 }
 export const resumePath = (/** @type {string} */ entry = '@qat/resume') => here(entry)
@@ -139,7 +151,7 @@ export const RUNTIME = fileURLToPath(new URL('./adapters/runtime.js', import.met
  * @param {ServerBundle & { code: string, dir: string, name: string, platform: 'node' | 'neutral', single?: boolean, fileName?: string, external?: string[], aliases?: Record<string, string> }} o
  */
 export async function bundleServer(o) {
-  const aliases = { ...serverAliases(), ...o.aliases }
+  const aliases = { ...serverAliases(o.root), ...o.aliases }
   const ENTRY = '\0qat-server-entry'
   const { rolldown } = await import('rolldown')
   const bundle = await rolldown({
@@ -167,7 +179,7 @@ export async function bundleServer(o) {
       ...(o.plugins ?? []),
     ],
     transform: { define: o.define },
-    resolve: { conditionNames: o.platform === 'node' ? ['node', 'import', 'module', 'default'] : ['workerd', 'worker', 'edge-light', 'import', 'module', 'default'], mainFields: ['module', 'main'] },
+    resolve: { conditionNames: o.platform === 'node' ? ['node', 'import', 'module', 'style', 'default'] : ['workerd', 'worker', 'edge-light', 'import', 'module', 'style', 'default'], mainFields: ['module', 'main'] },
     // (no `//#region <path>` comments: their paths depend on where the app is, and the build must not)
     experimental: { attachDebugInfo: 'none' },
     logLevel: 'silent',

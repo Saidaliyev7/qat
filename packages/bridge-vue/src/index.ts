@@ -12,13 +12,15 @@
  *   - children are the default slot; a child with `slot="name"` goes to that slot.
  *
  * A change of a prop updates Vue's props in place (Vue re-renders what reads it). Removed with its
- * owner, the app unmounts.
+ * owner, the app unmounts. On a server-rendered page, the server writes Vue's own SSR of it
+ * (`@qat/bridge-vue/server`) and the island renders again when the page resumes.
  *
  *   import DatePicker from '@vuepic/vue-datepicker'
  *   <DatePicker bind:modelValue={day} on:closed={() => saved = true} />
  */
 import { createApp, defineComponent, h, onMounted, ref, shallowReactive } from 'vue'
-import { effect, onCleanup, untrack } from 'qat'
+import { effect, onCleanup, template, untrack } from 'qat'
+import { createLoad } from '@qat/load'
 
 type Props = Record<string, any>
 
@@ -38,9 +40,18 @@ const Put = defineComponent({
   },
 })
 
+// (no style attribute in it: the server writes none — styles come back through the CSSOM, D132 —
+// and a claimed template must match the server's static attributes)
+const HOST = template('<qat-vue data-qat-island="vue"></qat-vue>')
+
 export function vue(Component: unknown) {
   return function Vue(props: Props = {}) {
-    const host = document.createElement('qat-vue')
+    // (a page the server rendered: the server's render of it was a load, matched by position — this
+    // one takes its place, and the island renders again with Vue)
+    if (document.getElementById('qat-state')) createLoad(() => '', { stream: 'critical' })
+    // (from a template, as the server's: on a resumed page the server's host is claimed — its
+    // place among the nodes kept — and Vue renders the island in it again)
+    const host = HOST() as HTMLElement
     host.style.display = 'contents'
     const state = shallowReactive<Props>({})
     // every prop read in one effect: a change in any is a change of Vue's props
