@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 // `qat/invariant` (9c B6, additions §6.4): a rule about the state, `invariant(cond, message)`.
+// (built apart: dev-only, it shares nothing with the core and must not move its bytes)
 
 /**
  * A rule that holds in every state: `invariant(!saving || save.pending, 'saving only while a

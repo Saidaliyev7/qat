@@ -1,5 +1,6 @@
 {
   "schema": 1,
+  "seed": 1,
   "components": [
     {
       "id": "src/pages/checkout.qx#Checkout",
@@ -19,13 +20,17 @@
       ],
       "findings": 0,
       "stats": {
-        "sequences": 4328,
-        "states": 23,
-        "walks": 4188,
+        "sequences": 2131,
+        "states": 22,
+        "walks": 2000,
         "complete": true,
+        "capped": null,
         "depth": 5,
-        "ms": 10302,
-        "unhandled": 0
+        "seed": 1,
+        "ms": 4609,
+        "unhandled": 0,
+        "leaks": 0,
+        "hashErrors": []
       },
       "error": null
     }

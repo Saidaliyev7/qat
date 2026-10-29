@@ -92,6 +92,8 @@ export function form(schema: any, options: { initial?: any } = {}): any {
   const attempted = signal(false)
   const submitting = signal(false)
   const els = new Map<string, Control>()
+  /** a field with a message: its own, or the server's (setError) */
+  const bad = (k: string) => messages[k] || forced[k]
 
   /** read the element's validity into messages[name] */
   const check = (name: string) => {
@@ -107,7 +109,7 @@ export function form(schema: any, options: { initial?: any } = {}): any {
       msg = typeof custom === 'string' && el.validity.customError ? custom : typeof m === 'string' ? m : m?.[flag as keyof typeof m] || el.validationMessage || 'invalid'
     }
     messages[name] = msg
-    el.setAttribute('aria-invalid', String(!!(msg || forced[name]))) // a server error (setError) counts too
+    el.setAttribute('aria-invalid', String(!!bad(name))) // a server error (setError) counts too
   }
 
   const self: Form<Schema> = {
@@ -115,7 +117,7 @@ export function form(schema: any, options: { initial?: any } = {}): any {
     errors: new Proxy(messages, { get: (m, k: string) => forced[k] || (touched[k] || attempted() ? m[k] : '') }),
     touched,
     get valid() {
-      return names.every((k) => !messages[k] && !forced[k])
+      return !names.some(bad)
     },
     get submitting() {
       return submitting()
@@ -139,7 +141,8 @@ export function form(schema: any, options: { initial?: any } = {}): any {
       const onBlur = () => (touched[name] = true)
       // (resumed: what the user typed before the page resumed is kept)
       if (box ? (el as HTMLInputElement).checked != (el as HTMLInputElement).defaultChecked : el.value != ((el as HTMLInputElement).defaultValue ?? el.value)) onInput()
-      el.addEventListener(box || el.tagName === 'SELECT' ? 'change' : 'input', onInput)
+      const type = box || el.tagName === 'SELECT' ? 'change' : 'input'
+      el.addEventListener(type, onInput)
       el.addEventListener('blur', onBlur)
       // values → element, and validity whenever any value changes (rules may compare fields)
       effect(() => {
@@ -150,19 +153,21 @@ export function form(schema: any, options: { initial?: any } = {}): any {
         check(name)
       })
       onCleanup(() => {
-        el.removeEventListener('input', onInput)
-        el.removeEventListener('change', onInput)
+        el.removeEventListener(type, onInput)
         el.removeEventListener('blur', onBlur)
         els.delete(name)
       })
     },
     // (the handler is kept for the server: it runs there when the form is posted without JavaScript)
+    // (a submit while one is pending — Enter in a field, the button disabled — is ignored: `submitting`
+    // is the only state, D262)
     submit: (handler) => (((self as any).qh = handler), async (event) => {
       event?.preventDefault()
+      if (submitting()) return
       attempted.set(true)
       names.forEach(check)
-      const bad = names.find((k) => messages[k] || forced[k])
-      if (bad) return els.get(bad)?.focus()
+      const first = names.find(bad)
+      if (first) return els.get(first)?.focus()
       submitting.set(true)
       try {
         await handler(JSON.parse(JSON.stringify(raw(values))))

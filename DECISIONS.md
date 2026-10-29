@@ -4775,3 +4775,38 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - Test output paths made unique beyond the pid (packages/test and packages/ui harnesses,
       units.test, ui form and check tests): a recycled pid must not reuse another run's files.
   - **Result:** six consecutive full runs (`pnpm test`, both steps) green after the fixes.
+- **D266 (2026-10-29) — Phase 10 A2: @qat/form's `submit()` ignores a submit while one is pending; zero net bytes.**
+  - **The semantic change:** a submit while `submitting` is true does nothing but prevent the
+    event's default: no validation, no handler. `f.submitting` is the only state; no queue, no
+    flag of its own. Before, every Qat form ran its handler again: Enter in a field submits the
+    form even with its button disabled (the shop's finding, D261). The shop's own guard is removed,
+    and its checkout explores clean with the plain `f.submit(place)`: 0 findings, 22 states, search
+    complete, seed 1.
+  - **The bytes, by simplification, not by a cut:**
+    - "a field with a message" (`messages[k] || forced[k]`) was written three times: the `valid`
+      getter, the first invalid field on submit, and `aria-invalid` in the check. It is one
+      function now.
+    - The cleanup removed both an `input` and a `change` listener where only one was added. It now
+      removes the one it added.
+    Sizes:
+    - @qat/form 1,205 → **1,204 B**; the frozen baseline is lowered to it (a freed byte is not a
+      budget);
+    - @qat/form/contract 1,083 → 1,083;
+    - @qat/form/offline 2,141 → 2,141.
+  - **Tests:**
+    - form.test: a second submit while the first is pending runs no handler, `submitting` stays
+      true, and its default is prevented; the next submit after the first ends runs.
+    - The explore corpus gains clean/21-form-submit (@qat/form's own `submit`, as the checkout
+      writes it). With the old @qat/form it is found in 3 steps (input → submit → submit,
+      `'one payment at a time'`); with this one there is no finding.
+    - docs/form.md and docs/testing.md say so.
+  - **Found while measuring — my error in B6, now fixed:** the size gate was not run again after
+    `__QAT_INVARIANT__` was renamed `__qat_invariant` (D261). The B6 commit left the core at
+    **4,132 B** and the qat package at 6,487 B, one byte over their frozen 4,131 / 6,486. The cause:
+    esbuild minifies the split build's shared chunks with one name assignment for all entries, so
+    the text of `qat/invariant`, which shares no code, moved a byte of the core.
+    - Fix: an entry that says so (`// (built apart: …)`) is built alone, so its text cannot reach
+      the core's minification. The core is back to 4,131 B and the package to 6,486 B, whatever
+      the name.
+    - qat/invariant alone is 47 B (limit 60).
+    - The lesson: the size gate runs after every runtime edit, rename included.

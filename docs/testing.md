@@ -231,7 +231,9 @@ src/pages/checkout.qx:36:1 error QX-INVARIANT-VIOLATED 'one order at a time' bre
 ```
 
 The button was disabled while submitting, but Enter in a field submits the form anyway, and the
-order was placed twice. Each finding writes two files:
+order was placed twice. The cause was in `@qat/form` itself, so every form had it: its `submit()`
+now ignores a submit while one is pending, and the checkout explores clean. Each finding writes two
+files:
 
 - **`tests/explore/<component>-<n>.test.ts`** replays the sequence and asserts the rule. It fails
   while the bug is there and passes once it is fixed.

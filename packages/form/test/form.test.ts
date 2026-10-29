@@ -86,4 +86,24 @@ describe('form()', () => {
     f.reset()
     expect([el.value, f.touched.email]).toEqual(['', false])
   })
+  it('a submit while one is pending is ignored, its default prevented; once it ends, the next runs (D262)', async () => {
+    const f = form({ email: { type: 'email', required: true } })
+    const el = input()
+    root(() => f.field('email')(el))
+    type(el, 'a@b.co')
+    let runs = 0
+    let done = () => {}
+    const send = f.submit(() => (runs++, new Promise<void>((r) => (done = r))))
+    const first = send(new Event('submit', { cancelable: true }))
+    const again = new Event('submit', { cancelable: true })
+    await send(again)
+    expect([runs, f.submitting, again.defaultPrevented]).toEqual([1, true, true])
+    done()
+    await first
+    expect(f.submitting).toBe(false)
+    const third = send(new Event('submit', { cancelable: true }))
+    expect(runs).toBe(2)
+    done()
+    await third
+  })
 })

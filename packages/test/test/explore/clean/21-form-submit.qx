@@ -1,0 +1,25 @@
+// @qat/form's own submit, as the shop's checkout writes it: Enter in the field while the payment is
+// out submits the form again, with the button disabled. Before D262 it paid twice (the shop's
+// finding, D261); submit() now ignores a submit while one is pending.
+import { form } from '@qat/form'
+import { api } from '../api.js'
+
+export default function Checkout() {
+  let f = form({ email: { type: 'email', required: true } })
+  let paying = state(0)
+  const place = async () => {
+    paying++
+    try {
+      await api.pay({})
+    } finally {
+      paying--
+    }
+  }
+  invariant(paying <= 1, 'one payment at a time')
+  return (
+    <form class="checkout" novalidate on:submit={f.submit(place)}>
+      <input ref={f.field('email')} />
+      <button class="go" type="submit" disabled={f.submitting}>Pay</button>
+    </form>
+  )
+}

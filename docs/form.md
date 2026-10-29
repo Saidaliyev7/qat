@@ -39,7 +39,9 @@ export default function Signup() {
   return a message or `false` when invalid.
 - **`f.submit(handler)`** is an `on:submit` handler: it prevents the default, shows every error,
   focuses the first invalid field, or runs `handler(values)` (plain values) with `f.submitting`
-  true meanwhile. Add `novalidate` to the `<form>` so the browser's bubbles don't block it.
+  true meanwhile. A submit while one is pending (Enter in a field, with the button disabled) is
+  ignored: one request at a time. Add `novalidate` to the `<form>` so the browser's bubbles don't
+  block it.
 - `f.valid`, `f.touched[name]`, `f.setError(name, message)` (server errors, cleared when the field
   is edited), `f.reset()`.
 
