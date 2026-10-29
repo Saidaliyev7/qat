@@ -4894,3 +4894,10 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     the lockfile gained since a base, with its age, and fails on one younger than two weeks.
     pnpm's own `minimumReleaseAge` was tried and not kept: it re-resolves the whole lockfile and
     flags tools installed before the rule (vitest 5.0.5, sass-embedded 1.105.2).
+- **D269 (2026-10-29) — owner, on B1: Angular AOT is this phase's, not a carry-over.** 275 kB with
+  JIT is not shippable. After B2 and B3 (B2 first: the heavier work), `qat compress` gains an Angular
+  plugin:
+  - Angular's linker for partial-compiled packages (Material);
+  - ngtsc for the app's local components.
+  Gate: the Angular runtime ≤ 100 kB gzip, and no JIT compiler in the bundle (a grep). Until
+  then, `QX-BRIDGE-ISLAND` names the measured cost, ≈ 275 kB, its JIT compiler included.
