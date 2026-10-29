@@ -1,0 +1,133 @@
+{
+  "name": "realworld",
+  "repo": "realworld-apps/angular-realworld-example-app",
+  "commit": "dd99ed2cf",
+  "license": "MIT",
+  "note": "RealWorld/Conduit, Angular 21, signals + RxJS, reactive forms; 2.5k lines (the spec is small)",
+  "ms": {
+    "map": 20,
+    "migrate": 112
+  },
+  "files": 49,
+  "constructs": 634,
+  "auto": 620,
+  "coverage": 0.978,
+  "categories": {
+    "components": {
+      "all": 165,
+      "auto": 165,
+      "coverage": 1
+    },
+    "templates": {
+      "all": 163,
+      "auto": 162,
+      "coverage": 0.994
+    },
+    "RxJS": {
+      "all": 92,
+      "auto": 90,
+      "coverage": 0.978
+    },
+    "router": {
+      "all": 83,
+      "auto": 83,
+      "coverage": 1
+    },
+    "services and DI": {
+      "all": 63,
+      "auto": 63,
+      "coverage": 1
+    },
+    "forms": {
+      "all": 34,
+      "auto": 33,
+      "coverage": 0.971
+    },
+    "pipes": {
+      "all": 17,
+      "auto": 17,
+      "coverage": 1
+    },
+    "other": {
+      "all": 12,
+      "auto": 7,
+      "coverage": 0.583
+    },
+    "accessibility (the source’s)": {
+      "all": 5,
+      "auto": 0,
+      "coverage": 0
+    }
+  },
+  "unconverted": {
+    "accessibility error in the source (QX-A11Y-ALT, Qat refuses it)": 5,
+    "structural directive *ifAuthenticated": 4,
+    "form API addControl": 1,
+    "directive (attribute or structural)": 1,
+    "rxjs stream over time": 1,
+    "binding [innerHTML]": 1,
+    "rxjs combineLatest of requests and state": 1
+  },
+  "compileErrors": [
+    "src/app/core/layout/header.component.ts 55:24 QX-A11Y-ALT This <img> has no alt text, so a screen reader cannot describe it",
+    "src/app/features/article/components/article-comment.component.ts 19:16 QX-A11Y-ALT This <img> has no alt text, so a screen reader cannot describe it",
+    "src/app/features/article/components/article-meta.component.ts 9:12 QX-A11Y-ALT This <img> has no alt text, so a screen reader cannot describe it",
+    "src/app/features/article/pages/article/article.component.ts 190:26 QX-A11Y-ALT This <img> has no alt text, so a screen reader cannot describe it",
+    "src/app/features/profile/pages/profile/profile.component.ts 44:20 QX-A11Y-ALT This <img> has no alt text, so a screen reader cannot describe it"
+  ],
+  "keepUnconverted": {
+    "bridged": 10,
+    "bridgedConstructs": 339,
+    "coverage": 0.986
+  },
+  "map": {
+    "services": 6,
+    "proposals": [
+      {
+        "id": "inline:JwtService",
+        "kind": "inline",
+        "safe": false
+      },
+      {
+        "id": "store:UserService",
+        "kind": "store",
+        "safe": true
+      },
+      {
+        "id": "api:ArticlesService",
+        "kind": "api",
+        "safe": true
+      },
+      {
+        "id": "api:CommentsService",
+        "kind": "api",
+        "safe": true
+      },
+      {
+        "id": "api:TagsService",
+        "kind": "api",
+        "safe": true
+      },
+      {
+        "id": "api:ProfileService",
+        "kind": "api",
+        "safe": true
+      },
+      {
+        "id": "interceptor:src/app/core/interceptors/api.interceptor.ts",
+        "kind": "interceptor",
+        "safe": false
+      },
+      {
+        "id": "interceptor:src/app/core/interceptors/error.interceptor.ts",
+        "kind": "interceptor",
+        "safe": false
+      },
+      {
+        "id": "interceptor:src/app/core/interceptors/token.interceptor.ts",
+        "kind": "interceptor",
+        "safe": false
+      }
+    ]
+  }
+}

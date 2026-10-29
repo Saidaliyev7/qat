@@ -1,0 +1,45 @@
+<mat-card>
+  <mat-card-header><mat-card-title>{{ 'orders.title' | translate }}</mat-card-title></mat-card-header>
+  <mat-card-content>
+    <button mat-button [matMenuTriggerFor]="menu" aria-label="Status">Status</button>
+    <mat-menu #menu="matMenu">
+      <button mat-menu-item (click)="pick('open')">Open</button>
+      <button mat-menu-item (click)="pick('closed')">Closed</button>
+    </mat-menu>
+    <mat-checkbox [(ngModel)]="showArchived">Show archived</mat-checkbox>
+    <input type="search" [(ngModel)]="query" placeholder="Search" />
+    @let rows = rows$ | async;
+    @if (rows; as list) {
+      <p>{{ list.length }} orders, page size {{ pageSize }}, {{ count() }}</p>
+      <ul>
+        @for (o of list; track o.id; let i = $index, last = $last) {
+          <li [class.last]="last" appHighlight>
+            {{ i + 1 }}. <a [routerLink]="['/orders', o.id]">{{ o.id }}</a>
+            {{ o.total | currency: 'AZN' }} · {{ o.total | money }} · {{ o.placed | date: 'shortDate' }}
+            <app-order-row [order]="o" (cancelled)="refresh()" />
+          </li>
+        } @empty {
+          <li>{{ 'orders.none' | translate }}</li>
+        }
+      </ul>
+      <table mat-table [dataSource]="list">
+        <ng-container matColumnDef="id">
+          <th mat-header-cell *matHeaderCellDef>Id</th>
+          <td mat-cell *matCellDef="let row">{{ row.id }}</td>
+        </ng-container>
+        <ng-container matColumnDef="total">
+          <th mat-header-cell *matHeaderCellDef>Total</th>
+          <td mat-cell *matCellDef="let row">{{ row.total }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      </table>
+    } @else {
+      <p>Loading…</p>
+    }
+    @switch (status()) {
+      @case ('open') { <span>Open orders</span> }
+      @default { <span>Other</span> }
+    }
+  </mat-card-content>
+</mat-card>

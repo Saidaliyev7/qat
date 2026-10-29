@@ -274,3 +274,138 @@ Left for you on the sample: `NavLink`'s active class (twice), `forwardRef` (a Qa
 gets what the child `expose()`s, not its element), and a styled interpolation that reads the
 theme. The custom-hook rule is the important one: in Qat a component runs once, so a hook that
 received `query` would see its first value forever; `migrate` passes `() => query` instead.
+
+## From Angular
+
+```sh
+qat migrate my-angular-app --audit
+qat migrate my-angular-app --map
+qat migrate my-angular-app --dry
+qat migrate my-angular-app --write-package
+qat migrate my-angular-app --keep-unconverted
+```
+
+The same command, on an Angular 17+ standalone app: `@angular/core` in its dependencies, or an
+`angular.json`. It is detected by those, so there is nothing to choose. The target is `.qx`. The
+flags are the React ones:
+- `--dry` reports without writing, `--json` gives the report as data;
+- `--audit` says what each dependency becomes;
+- `--write-package` swaps Angular's packages for Qat's and `ng serve`/`ng build` for
+  `qat dev`/`qat compress`;
+- `--ai` hands each `// TODO:qat` left to the agent connected to `qat mcp`.
+
+Each converted file replaces the Angular one: a component's `.ts`, its template and its stylesheet
+become one `.qx`. `index.html` moves to the app's root with Qat's entry. The helpers the
+converted code uses are written to `src/qat-migrate/`:
+- `http.js`: HttpClient's calls as promises, the interceptors as `http.use`, `HttpParams`;
+- `pipes.js`: Angular's pipes on Intl;
+- `router.js`: guards, resolvers, the route streams;
+- `forms.js`, `lifecycle.js`, `outlet.qx`, and `snack-bar.js` for MatSnackBar.
+
+### What it does
+
+| Angular | becomes |
+|---|---|
+| a standalone `@Component` (class, template, styles) | one `.qx` component: the class's members in its body, the template its JSX, the styles its scoped `<style>` (`:host` → `:scope`, `::ng-deep x` → `:global(x)`) |
+| `signal`, `computed`, `effect` | `state`, `derived`, `effect` |
+| `input()`, `@Input`, `input.required`, `model()`, an `@Input` setter | props (a setter runs with the prop at setup and on each change: `onInput`) |
+| `output()`, `@Output` + `EventEmitter`, `x.emit(v)` | `emits<…>()`, `emit('x', v)` |
+| a field written later / read only | `state` / `const` |
+| a getter | `derived` |
+| `ngOnInit` | its statements in setup, in a block (setup runs once with the props set: ngOnInit's moment) |
+| `ngOnChanges(changes)` | the same function: once at setup, then on each change of a prop, with Angular's `SimpleChanges` (`onChanges`) |
+| `ngAfterViewInit`, `ngOnDestroy`, `DestroyRef.onDestroy` | `mount`, `unmount` |
+| `@ViewChild`/`viewChild`, `#ref` | `let x` + `ref={x}` |
+| `@if`/`*ngIf` (`; else`, `as`), `@for`/`*ngFor` (`track`, `$index`, `$first`…, `@empty`), `@switch`, `@let`, `@defer`, `<ng-container>`, `<ng-content>` | `{if}`, `{for}` + `key`, `{switch}`, the expression where the name is read, the content at once, its children, `{children}` |
+| `[prop]`, `[class.x]`, `[style.x.px]`, `[attr.x]`, `[ngClass]`, `[ngStyle]`, `(event)`, `(keyup.enter)`, `[(ngModel)]`, `[(x)]` | the attribute, `class:x`, `style:x`, the attribute, `class:` per key, `style`, `on:event`, a key check, `bind:value`/`bind:checked`, `bind:x` |
+| pipes: `date`, `currency`, `number`, `percent`, `json`, `uppercase`, `slice`, `keyvalue`, `async`, the app's own, `translate` | Intl helpers, JavaScript, the converted pipe's function, `t()` from qat/i18n |
+| `jhiTranslate` / `translate` attributes (+ `translateValues`) | `{t(key, values)}` |
+| a root service (`providedIn: 'root'`, `@Service()`) | its class, and its one instance exported (`export const orders = new OrdersService()`) |
+| a service a component provides; an `InjectionToken` | `provide(X, new X())` there and `inject(X)` below; a root factory's value, or a `provide` key |
+| `inject(X)`, constructor injection | the service's instance |
+| `HttpClient`, an interceptor (`req.clone({ url, setHeaders })`, `next(req)`) | `http.get/post/…`, promises; `http.use(fn)` with the same function |
+| the routes: `component`, `loadComponent`, `children`, `loadChildren`, `redirectTo`, `**`, `canActivate`/`canMatch`, `resolve`, the bootstrapped component | @qat/router's table: `page`, `layout`, a redirect, `*`, `guard(ngGuard([...]))`, the page's `load` (the page gets the values as `data`), the root layout |
+| `router.navigate([...])`, `routerLink`, `snapshot.params`/`queryParams`, `route.params`/`data` streams, `NavigationEnd` | `navigate(path)`, `href`, `params()` / the URL's, an effect re-run on each navigation (`routeChanged()`) |
+| `FormGroup`, `FormBuilder.group`, `Validators.*`, `formControlName`, `[formGroup]`, `.value`, `.valid`, `.patchValue`, `.reset`, `get('x')?.errors?.required` | `form({ … })` with the rules as the schema, `ref={f.field('x')}`, `f.values`, `f.valid`, `Object.assign(f.values, …)`, `f.reset()`, `invalidBy(f, 'x', 'required')` (the field's `ValidityState`) |
+| a lone `FormControl`, `[formControl]` | a `state`, `bind:value` |
+| `app.config.ts`: `withInterceptors([...])`, `provideAppInitializer(fn)` | `http.use` in order; `initializers`, run by `main.js` before it renders |
+| Angular Material: card, form field, label, error, hint, icon, divider, toolbar, list, grid, select/option, progress, sidenav, expansion panel, chips (display), button and input looks, `matTooltip` | HTML elements with the Material class kept (`<article class="mat-card">`), `title` |
+| `mat-checkbox`, `mat-slide-toggle`, `mat-radio-group`, `mat-button-toggle-group`, `mat-menu` + trigger, `mat-tab-group`, `mat-table`, the date picker, `mat-slider`, MatSnackBar | qat/ui's `Checkbox`, `Toggle`, `RadioGroup`, `Segmented`, `Menu`, `Tabs` (`qat add` them); a `<table>` with `{for}` and `{switch}`; `type="date"`; `type="range"`; `toast()` |
+| `<fa-icon>` (angular-fontawesome), `FaIconLibrary.addIcons` | `<FaIcon>` on FontAwesome's own svg-core, `library.add` |
+| `*rxLet` / `*ngrxLet` | `{if}` with its value named |
+
+**RxJS** converts by what the stream *is*. The converter reads the services first: which fields
+hold state (a `BehaviorSubject`, or what derives from one), and which methods return a request.
+- **A request** (HttpClient, a service method returning one, `of`, `forkJoin`/`combineLatest` of
+  requests) becomes a promise. `pipe(map, tap, catchError, switchMap, finalize)` become its steps,
+  and `subscribe(next, error)` its `then`.
+- **State** becomes a signal or a `computed`. Its `subscribe` becomes an `effect` in setup, which
+  runs again on each change, as the subscription did. In an event handler, or with `take(1)`, it
+  reads the current value once.
+- **A stream over time** stays as it was, with a `// TODO:qat` naming the operator: `timer`,
+  `interval`, `debounceTime`, `filter`, a `Subject` of events, `valueChanges`, `merge`,
+  `router.events` other than NavigationEnd.
+- **Requests mixed with state** in one `combineLatest` read the state once, and are named.
+
+### On three apps we did not write
+
+Each was cloned at a pinned commit as data: nothing was installed, nothing of it ran during the
+conversion. Run `node benchmarks/migrate/angular.mjs` to repeat it. The per-category numbers and
+every unconverted kind are in `benchmarks/migrate/angular-<app>.json`. Coverage counts every
+construct met, converted or not, plus each output's compile errors (a module that does not parse
+counts too).
+
+| app | lines | converted | lowest categories |
+|---|---|---|---|
+| [angular-realworld-example-app](https://github.com/realworld-apps/angular-realworld-example-app) `dd99ed2` (MIT; Angular 21) | 2.5k | 620 of 634, **97.8%** | 5 accessibility errors of the source (below); forms 97% |
+| [ng-matero](https://github.com/ng-matero/ng-matero) `d351bf5` (MIT; Angular 22, Material) | 16.4k | 2,740 of 3,061, **89.5%** | third-party components 0 of 60 (@ng-matero/extensions, ngx-permissions, formly); RxJS 57%; services 81%; Material 88% |
+| [jhipster-sample-app](https://github.com/jhipster/jhipster-sample-app) `6b000b5` (Apache-2.0; Angular 22) | 13.1k | 2,480 of 2,581, **96.1%** | third-party components 0 of 13 (ng-bootstrap); RxJS 85% |
+
+With `--keep-unconverted`, a component not converted in full stays Angular, mounted through
+@qat/bridge-angular. The app's components its template uses stay with it, because an Angular
+template renders Angular components only. The rest converts at 98.6%, 95.6% and 96.4%, while
+339, 2,419 and 1,977 constructs keep running as Angular.
+
+**It runs.** RealWorld, converted, was built and opened in Chromium against the live RealWorld API.
+The person's part was five `alt` texts: the source's `<img>`s have none, and Qat refuses an image
+without one. Its `qat compress` takes 0.26 s, with 22 chunks and 7.8 kB of initial JS. In dev and
+in the build, these flows work:
+- the feed loads, through the converted interceptors and the initializer;
+- an article opens;
+- a wrong sign-in shows the API's error;
+- a tag filters the feed.
+Running it found what compiling each file could not: a resolver left unattached, a type imported
+as a value, a component's named export as a route, a local shadowing a member. Each was fixed in
+the converter, with a fixture case.
+
+**What the map changes:** nothing in the numbers. Its safe proposals are what the conversion
+already does: a store module per stateful root service, an API module per request-only service,
+`provide`/`inject` for a component's provider, a token's factory as its value. `--apply-map`
+lists them. The unsafe ones need a person:
+- `qat api` when the repository has an OpenAPI spec;
+- a stateless service read by one class, folded into it;
+- the interceptors.
+
+### The DI graph first: `--map`
+
+`qat migrate <dir> --map` prints the services (root or provided, and what each holds: state,
+requests), who injects them, the tokens and the interceptors, as Markdown with a Mermaid graph or
+as `--json`. It took 20–54 ms on the apps above.
+
+### Limits
+
+- **Third-party Angular components** (ng-bootstrap, @ng-matero/extensions, ngx-permissions, formly…)
+  are named, not converted. Keep them with `--keep-unconverted`, or replace them with qat/ui.
+- **Material beyond the table above** (autocomplete, stepper, paginator, sort headers, dialogs,
+  bottom sheets, tree, chip listbox) is named. Material's look is not carried: the elements keep
+  Material's classes, for the app's CSS or the qat theme.
+- **Streams over time**, as listed above, and class-based interceptors and guards.
+- **`ngDoCheck`, `@HostBinding`/`@HostListener`, `host: {}`, structural directives of the app's
+  own, `[innerHTML]`** are named. So are attribute directives: an action (`ref`) or a component
+  does what they did.
+- **Guards run before the URL changes:** a guard's `state.url` is the current URL, not the target
+  (named where read). `false` sends to the guard's redirect (`/`), where Angular stayed put.
+- **App initializers are not awaited.** An `EMPTY` in a converted chain is a promise that never
+  settles (so the steps after it do not run), and awaiting one would block the app.
+- **An error by validator** reads the field's `ValidityState`, so a custom validator's key is true
+  whenever the field has an error.

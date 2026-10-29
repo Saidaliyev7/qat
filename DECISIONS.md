@@ -4906,7 +4906,8 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   an Angular `computed` body with `let data = …; if (f) data = data.filter(…); return data`.
   Not an error any more:
   - an assignment to a binding declared inside the derived's own expression;
-  - a property write to an object made there (`const s = { n: 0 }; s.n += x`).
+  - a property write to an object made there (`const s = { n: 0 }; s.n += x`, and also
+    `Object.assign({}, …)`).
   Still an error:
   - a write to anything from outside;
   - a property write through a local alias of an outside object (`const a = o; a.n = 1`);
@@ -4916,3 +4917,92 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   property that is a labeled block whose value is undefined, so the attribute was silently not
   set. With two it is a syntax error, reported as `QX-TS-UNSUPPORTED` at 1:1. Such an expression
   is now `() => ({ … })`, with a test in jsx.test.ts.
+- **D271 (2026-10-29) — Phase 10 B2: `qat migrate` for Angular.** On an Angular 17+ standalone app
+  (detected by `@angular/core` or an `angular.json`), the same command and flags as for React:
+  `--dry --json --audit --write-package --keep-unconverted --ai --map --apply-map`.
+  The converter is packages/toolchain/src/migrate-angular/:
+  - `template.js`: Angular's template syntax;
+  - `expr.js`: expressions and pipes;
+  - `streams.js`: what each RxJS stream is;
+  - `material.js`; `map.js`: the DI graph; `cli.js`; `index.js`.
+  docs/migrate.md "From Angular" has the full mapping table and the limits.
+  - **The rules that decide (each the smaller or the honest choice):**
+    - **RxJS by what the stream is.** The services are read first, to a fixpoint: their state
+      fields (a BehaviorSubject and what derives from it) and the methods that return a request.
+      - a request becomes a promise;
+      - state becomes a signal or a computed; its `subscribe` is an `effect` in setup (it re-runs,
+        as the subscription did), and its current value in a handler or with `take(1)`;
+      - a stream over time stays, named;
+      - requests mixed with state read the state once, named.
+      The first version turned every chain into a promise and counted it converted. That was wrong
+      for state (`isAuthenticated.pipe(…)`), and is the reason for this rule.
+    - **`ngOnInit` → its statements in setup, in a block.** Setup runs once with the props set, as
+      ngOnInit does, and an `effect` is not allowed inside `mount`. It stays `mount` when it has a
+      top-level `return`.
+    - **`ngOnChanges` → `onChanges`, and an `@Input` setter → `onInput`.** Both are a first call at
+      setup, before ngOnInit's block (Angular's order), then a `watch` of the props.
+    - **The route streams** (params, queryParams, paramMap, data, NavigationEnd) are read after
+      `routeChanged()`, a `query()` of the active route that the effect tracks. So they re-run on a
+      navigation. `params()` alone is a lazy proxy, and reading it in `untrack` tracks nothing.
+      A resolver becomes the page's `load`, and the page reads it as `data`.
+    - **Guards and resolvers run through `ngGuard`/`ngResolve`.** `urlTree(path)` throws
+      @qat/router's redirect. The router runs guards before the URL changes, so `state.url` is the
+      current URL (named where read), and `false` goes to `/`.
+    - **Interceptors keep their own code.** `http.use(fn)`, with `next(req)` a promise and Angular's
+      `req.clone({ url, setHeaders, params })`. `app.config.ts`'s `withInterceptors` order is kept.
+    - **App initializers run before render and are not awaited.** An `EMPTY` in a converted chain
+      is a promise that never settles, so the steps after it do not run, and awaiting one would block.
+    - **An error by validator** (`errors?.required`) is `invalidBy(form, name, kind)`: the field
+      has an error and its element's ValidityState flag. @qat/form keeps one message per field.
+    - **Material:** the styled components become HTML elements with Material's class. Checkbox,
+      toggle, radio group, button-toggle group, menu, tabs, table, date picker and slider become
+      qat/ui or native elements. The rest is named. FontAwesome's `<fa-icon>` becomes its own
+      svg-core.
+    - **`--keep-unconverted`:** a component not converted in full stays Angular, mounted through
+      @qat/bridge-angular (B1). The app's components its template uses stay with it, because an
+      Angular template renders Angular components only.
+    - **`--apply-map` edits no Angular source.** Migrate writes Qat directly, and the safe
+      proposals are what the conversion makes, so `--apply-map` lists them. It differs from React,
+      where the source is edited first (D260).
+  - **Corpus** (data in a scratchpad, pinned, never installed; `node benchmarks/migrate/angular.mjs`;
+    numbers in benchmarks/migrate/angular-*.json). Every construct met is counted. Each output's
+    compile errors count too (a `.qx` through the compiler, a module through the parser).
+    - realworld-apps/angular-realworld-example-app `dd99ed2` (MIT, Angular 21, 2.5k lines):
+      **97.8%** (620/634). The 5 left by hand in the template are the source's `<img>`s without
+      alt, which Qat refuses. Every other category is ≥ 97%.
+    - ng-matero/ng-matero `d351bf5` (MIT, Angular 22 + Material, 16.4k lines): **89.5%**
+      (2,740/3,061). Material 88%, RxJS 57% (router events, onLangChange, Subjects, timers),
+      services 81%, third-party 0 of 60 (@ng-matero/extensions, ngx-permissions, formly).
+    - jhipster/jhipster-sample-app `6b000b5` (Apache-2.0, Angular 22, 13.1k lines): **96.1%**
+      (2,480/2,581). RxJS 85%, ng-bootstrap 0 of 13.
+    `--keep-unconverted`: 98.6%, 95.6% and 96.4% of the rest, with 339, 2,419 and 1,977
+    constructs running as Angular. `--map` takes 20–54 ms; migrate takes 112–268 ms.
+  - **It runs (beyond D260's measure).** RealWorld, converted, was built (`qat compress`: 0.26 s,
+    22 chunks, 7.8 kB initial JS) and driven in Chromium against the live RealWorld API, in dev and
+    in the build. The feed, an article, a failed sign-in with the API's error, and a tag filter all
+    work. The person's part was 5 alt texts. Running it found 14 converter bugs that compiling
+    each file did not show:
+    - an unattached resolver;
+    - a type imported as a value;
+    - a named component as a route module;
+    - locals shadowing members (destructured and typed parameters);
+    - a pipe instance named as its function;
+    - `throwError`'s parentheses;
+    - the `inject()` alias of a chained call;
+    - the stylesheet import form (`.tsx` only);
+    - `@qat/load` missing from package.json;
+    - `query()` before the router exists;
+    - `children` not among the props;
+    - an `@Input` setter;
+    - a self-assigned import field;
+    - `signal<T>(` not seen as a use.
+    All are fixed, with cases in the fixture (packages/toolchain/test/fixtures/angular-app, 16
+    tests). The test converts it, adds the qat/ui components it names, and builds it.
+  - **Deviations:**
+    - The prompt asks for 20–60k lines; the apps have 2.5k, 16.4k and 13.1k. RealWorld is small by
+      its spec, though the prompt lists it.
+    - The e-commerce candidates found (Angular-ShoppingCart, angular-ecommerce) are Angular 8 and
+      10 NgModule apps, not 17+ standalone. jhipster-sample-app (entity CRUD, admin, i18n) was
+      taken instead.
+    - `test/fixtures` is left out of the toolchain's typecheck (it is Angular source, without
+      Angular installed).

@@ -221,6 +221,6 @@ export interface MigrateReport {
 export interface AuditRow {
   name: string
   range: string
-  verdict: 'works as is' | 'replaced by' | 'keep via bridge-react' | 'no equivalent'
+  verdict: 'works as is' | 'replaced by' | 'keep via bridge-react' | 'keep via bridge-angular' | 'no equivalent'
   detail: string
 }

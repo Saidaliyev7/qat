@@ -1775,6 +1775,9 @@ export function writePackage(/** @type {string} */ dir, { version = RANGE, write
  */
 export async function migrate(dir, { to = 'tsx', audit: onlyAudit = false, json = false, dry = false, writePackage: pkgToo = false, keepUnconverted = false, ai = false, yes = false, log: log0 = console.log } = {}) {
   const log = log0 ?? (() => {})
+  // an Angular app: the Angular converter, the same flags (Phase 10 B2)
+  const { isAngular, migrateAngular } = await import('./migrate-angular/cli.js')
+  if (isAngular(dir)) return migrateAngular(dir, { audit: onlyAudit, json, dry, writePackage: pkgToo, keepUnconverted, ai, yes, log })
   if (onlyAudit) {
     const rows = audit(dir)
     if (json) log(JSON.stringify(rows, null, 2))

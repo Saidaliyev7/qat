@@ -154,7 +154,7 @@ const USAGE = `usage: qat <command>
           read a file Qat wrote (any version) against its schema (@qat/schemas), and its signature:
           by --key when given, else only that it matches the key it names; for dist/proof.json,
           also that every file of the build is the one it lists
-  migrate <dir> --map [--json] | migrate <dir> --apply-map [--to qx]
+  migrate <dir> --map [--json] | migrate <dir> --apply-map [--to qx]   (React: the state flow; Angular: the DI graph)
           before converting: the React app's state flow (Contexts, hook state, store slices, props
           passed down) and Qat-shaped proposals, Markdown with a Mermaid graph; --apply-map performs
           the safe ones, then converts
@@ -497,7 +497,17 @@ export async function main(args) {
       return 1
     }
   }
-  if (cmd === 'migrate' && (a.flag('--map') || a.flag('--apply-map'))) {
+  if (cmd === 'migrate' && (a.flag('--map') || a.flag('--apply-map')) && (await import('./migrate-angular/cli.js')).isAngular(dir)) {
+    // an Angular app's DI graph and its proposals (Phase 10 B2); --apply-map: the conversion, which makes the safe ones
+    const { mapAngular, mapAngularJSON, mapAngularMarkdown } = await import('./migrate-angular/map.js')
+    const map = mapAngular(dir)
+    if (a.flag('--map')) {
+      console.log(a.flag('--json') ? JSON.stringify(mapAngularJSON(map), null, 2) : mapAngularMarkdown(map))
+      return 0
+    }
+    const safe = map.proposals.filter((p) => p.safe).map((p) => p.id)
+    console.log(`qat migrate --apply-map: ${safe.length} safe proposal${safe.length === 1 ? '' : 's'}, made by the conversion${safe.length ? ` (${safe.join(', ')})` : ''}`)
+  } else if (cmd === 'migrate' && (a.flag('--map') || a.flag('--apply-map'))) {
     // the React app's state flow and the Qat-shaped proposals (9c B5); --apply-map: the safe ones, then the conversion
     const { applyMap, mapJSON, mapMarkdown, mapProject } = await import('./migrate-map.js')
     const map = mapProject(dir)

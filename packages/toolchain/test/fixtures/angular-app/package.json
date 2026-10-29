@@ -1,0 +1,19 @@
+{
+  "name": "angular-app-fixture",
+  "private": true,
+  "scripts": { "start": "ng serve", "build": "ng build" },
+  "dependencies": {
+    "@angular/core": "^22.0.0",
+    "@angular/common": "^22.0.0",
+    "@angular/router": "^22.0.0",
+    "@angular/forms": "^22.0.0",
+    "@angular/platform-browser": "^22.0.0",
+    "@angular/material": "^22.0.0",
+    "@ngx-translate/core": "^17.0.0",
+    "ngx-charts-thing": "^1.0.0",
+    "rxjs": "^7.8.0",
+    "zone.js": "^0.15.0",
+    "dayjs": "^1.11.0"
+  },
+  "devDependencies": { "@angular/cli": "^22.0.0", "typescript": "~5.9.0" }
+}

@@ -1,0 +1,263 @@
+{
+  "name": "ng-matero",
+  "repo": "ng-matero/ng-matero",
+  "commit": "d351bf595",
+  "license": "MIT",
+  "note": "an Angular Material admin template, Angular 22; 16.4k lines",
+  "ms": {
+    "map": 43,
+    "migrate": 227
+  },
+  "files": 153,
+  "constructs": 3061,
+  "auto": 2740,
+  "coverage": 0.895,
+  "categories": {
+    "Angular Material": {
+      "all": 1195,
+      "auto": 1054,
+      "coverage": 0.882
+    },
+    "templates": {
+      "all": 715,
+      "auto": 682,
+      "coverage": 0.954
+    },
+    "components": {
+      "all": 432,
+      "auto": 428,
+      "coverage": 0.991
+    },
+    "other": {
+      "all": 127,
+      "auto": 99,
+      "coverage": 0.78
+    },
+    "router": {
+      "all": 122,
+      "auto": 122,
+      "coverage": 1
+    },
+    "forms": {
+      "all": 113,
+      "auto": 112,
+      "coverage": 0.991
+    },
+    "services and DI": {
+      "all": 112,
+      "auto": 91,
+      "coverage": 0.813
+    },
+    "pipes": {
+      "all": 110,
+      "auto": 109,
+      "coverage": 0.991
+    },
+    "RxJS": {
+      "all": 75,
+      "auto": 43,
+      "coverage": 0.573
+    },
+    "third-party components": {
+      "all": 60,
+      "auto": 0,
+      "coverage": 0
+    }
+  },
+  "unconverted": {
+    "rxjs stream it does not know": 22,
+    "material mat-chip-option": 18,
+    "ng-template (a template passed around)": 17,
+    "material mat-button-toggle": 13,
+    "material mtx-datetimepicker-toggle": 12,
+    "material mtx-datetimepicker": 12,
+    "material directive [mtxDatetimepicker]": 12,
+    "material mtx-select": 10,
+    "material mat-menu": 9,
+    "material mat-radio-button": 7,
+    "Angular i18n API": 6,
+    "material mat-chip-listbox": 6,
+    "Angular fb API": 6,
+    "material directive matBadge": 6,
+    "material directive mat-sort-header": 5,
+    "inject NgxPermissionsService": 4,
+    "Angular Router API": 4,
+    "host bindings (metadata)": 4,
+    "directive (attribute or structural)": 4,
+    "inject NgxRolesService": 3,
+    "material directive mat-dialog-title": 3,
+    "material directive matBadgeColor": 3,
+    "material mat-button-toggle-group": 3,
+    "material mat-checkbox": 3,
+    "material mat-step": 3,
+    "structural directive *ngxPermissionsOnly": 3,
+    "rxjs stream over time": 2,
+    "inject DOCUMENT": 2,
+    "material mtx-alert": 2,
+    "Angular none API": 2,
+    "inject DateAdapter": 2,
+    "element <formly-form> (a package's component)": 2,
+    "material directive mat-dialog-content": 2,
+    "material mtx-option": 2,
+    "material directive [matAutocomplete]": 2,
+    "material mat-autocomplete": 2,
+    "material mat-optgroup": 2,
+    "material directive mat-dialog-close": 2,
+    "material directive cdkFocusInitial": 2,
+    "material mat-grid-tile-header": 2,
+    "material directive mat-subheader": 2,
+    "material mat-paginator": 2,
+    "material mat-slide-toggle": 2,
+    "material directive matStepperNext": 2,
+    "material directive matStepperPrevious": 2,
+    "structural directive *matTreeNodeDef": 2,
+    "material mat-tree-node": 2,
+    "material mtx-grid": 2,
+    "material mat-tab-group": 2,
+    "material mat-tab": 2,
+    "rxjs operator debounceTime": 2,
+    "ref #menu=\"matMenu\" (a directive's API)": 2,
+    "Subject (a stream of events)": 1,
+    "inject MediaMatcher": 1,
+    "material mtx-progress": 1,
+    "material directive [mtxDatetimepickerFilter]": 1,
+    "inject HotToastService": 1,
+    "rxjs operator delay": 1,
+    "inject MatDialog": 1,
+    "ref #autocomplete=\"matAutocomplete\" (a directive's API)": 1,
+    "ref #autoGroup=\"matAutocomplete\" (a directive's API)": 1,
+    "rxjs stream over time (startWith)": 1,
+    "material directive matBadgeOverlap": 1,
+    "material directive matBadgeSize": 1,
+    "material directive matBadgePosition": 1,
+    "material directive [matBadgeHidden]": 1,
+    "inject MatBottomSheetRef": 1,
+    "material mat-chip-grid": 1,
+    "material mat-chip-row": 1,
+    "material directive [matChipInputFor]": 1,
+    "material directive [matChipInputAddOnBlur]": 1,
+    "ref #birthdayModel=\"ngModel\" (a directive's API)": 1,
+    "ref #paymentDateModel=\"ngModel\" (a directive's API)": 1,
+    "ref #departDateModel=\"ngModel\" (a directive's API)": 1,
+    "ref #returnDateModel=\"ngModel\" (a directive's API)": 1,
+    "ref #appointmentDateModel=\"ngModel\" (a directive's API)": 1,
+    "material directive [matDatepickerFilter]": 1,
+    "material mat-dialog-content": 1,
+    "material mat-dialog-actions": 1,
+    "material mat-grid-tile-footer": 1,
+    "ref #passwordModel=\"ngModel\" (a directive's API)": 1,
+    "ref #emailModel=\"ngModel\" (a directive's API)": 1,
+    "material directive cdkTextareaAutosize": 1,
+    "ref #commentModel=\"ngModel\" (a directive's API)": 1,
+    "ref #animals=\"matMenu\" (a directive's API)": 1,
+    "ref #vertebrates=\"matMenu\" (a directive's API)": 1,
+    "material directive matRipple": 1,
+    "material directive [matRippleCentered]": 1,
+    "material directive [matRippleDisabled]": 1,
+    "material directive [matRippleUnbounded]": 1,
+    "material directive [matRippleRadius]": 1,
+    "material directive [matRippleColor]": 1,
+    "ref #form=\"ngForm\" (a directive's API)": 1,
+    "material mat-slider": 1,
+    "material directive matSliderStartThumb": 1,
+    "material directive matSliderEndThumb": 1,
+    "inject Directionality": 1,
+    "material mat-horizontal-stepper": 1,
+    "ref #tooltip=\"matTooltip\" (a directive's API)": 1,
+    "material directive [matTooltipShowDelay]": 1,
+    "material mat-tree": 1,
+    "material directive matTreeNodeToggle": 1,
+    "material directive mtxPhotoviewer": 1,
+    "material directive [mtxPhotoviewerItems]": 1,
+    "material directive [mtxPhotoviewerOptions]": 1,
+    "structural directive *ngxPermissionsExcept": 1,
+    "rxjs operator filter": 1,
+    "inject MatDialogRef": 1,
+    "inject MAT_DIALOG_DATA": 1,
+    "material directive mat-dialog-actions": 1,
+    "inject MtxDialog": 1,
+    "material directive matSubheader": 1,
+    "rxjs operator startWith": 1,
+    "form [formControl]": 1,
+    "pipe toObservable": 1,
+    "rxjs stream over time (find)": 1,
+    "inject BreakpointObserver": 1,
+    "element <ng-progress> (a package's component)": 1,
+    "inject MtxDrawer": 1,
+    "material directive cdkDrag": 1,
+    "material directive mat-tab-nav-bar": 1,
+    "material mat-tab-nav-panel": 1,
+    "material mat-pseudo-checkbox": 1
+  },
+  "compileErrors": [],
+  "keepUnconverted": {
+    "bridged": 64,
+    "bridgedConstructs": 2419,
+    "coverage": 0.956
+  },
+  "map": {
+    "services": 17,
+    "proposals": [
+      {
+        "id": "store:AuthService",
+        "kind": "store",
+        "safe": true
+      },
+      {
+        "id": "api:LoginService",
+        "kind": "api",
+        "safe": true
+      },
+      {
+        "id": "inline:TokenFactory",
+        "kind": "inline",
+        "safe": false
+      },
+      {
+        "id": "store:TokenService",
+        "kind": "store",
+        "safe": true
+      },
+      {
+        "id": "store:MenuService",
+        "kind": "store",
+        "safe": true
+      },
+      {
+        "id": "inline:PreloaderService",
+        "kind": "inline",
+        "safe": false
+      },
+      {
+        "id": "store:SettingsService",
+        "kind": "store",
+        "safe": true
+      },
+      {
+        "id": "api:FormsService",
+        "kind": "api",
+        "safe": true
+      },
+      {
+        "id": "api:TablesRemoteDataService",
+        "kind": "api",
+        "safe": true
+      },
+      {
+        "id": "inline:TablesService",
+        "kind": "inline",
+        "safe": false
+      },
+      {
+        "id": "inline:AppDirectionality",
+        "kind": "inline",
+        "safe": false
+      },
+      {
+        "id": "token:BASE_URL",
+        "kind": "token",
+        "safe": false
+      }
+    ]
+  }
+}

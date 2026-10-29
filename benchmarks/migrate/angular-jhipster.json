@@ -1,0 +1,255 @@
+{
+  "name": "jhipster",
+  "repo": "jhipster/jhipster-sample-app",
+  "commit": "6b000b5d2",
+  "license": "Apache-2.0",
+  "note": "JHipster’s sample app (entities, admin, i18n), Angular 22; 13.1k lines",
+  "ms": {
+    "map": 41,
+    "migrate": 211
+  },
+  "files": 186,
+  "constructs": 2581,
+  "auto": 2480,
+  "coverage": 0.961,
+  "categories": {
+    "templates": {
+      "all": 753,
+      "auto": 744,
+      "coverage": 0.988
+    },
+    "components": {
+      "all": 459,
+      "auto": 459,
+      "coverage": 1
+    },
+    "i18n": {
+      "all": 386,
+      "auto": 386,
+      "coverage": 1
+    },
+    "forms": {
+      "all": 212,
+      "auto": 198,
+      "coverage": 0.934
+    },
+    "services and DI": {
+      "all": 180,
+      "auto": 160,
+      "coverage": 0.889
+    },
+    "router": {
+      "all": 162,
+      "auto": 155,
+      "coverage": 0.957
+    },
+    "pipes": {
+      "all": 156,
+      "auto": 156,
+      "coverage": 1
+    },
+    "RxJS": {
+      "all": 126,
+      "auto": 107,
+      "coverage": 0.849
+    },
+    "third-party components": {
+      "all": 119,
+      "auto": 106,
+      "coverage": 0.891
+    },
+    "other": {
+      "all": 28,
+      "auto": 9,
+      "coverage": 0.321
+    }
+  },
+  "unconverted": {
+    "rxjs stream it does not know": 19,
+    "form API control object": 13,
+    "element <ngb-progressbar> (a package's component)": 10,
+    "Angular i18n API": 9,
+    "two-way to a directive [(sortState)]": 7,
+    "inject NgbModal": 7,
+    "inject NgbActiveModal": 7,
+    "route resolver": 5,
+    "directive (attribute or structural)": 5,
+    "Angular Router API": 2,
+    "element <ngb-alert> (a package's component)": 2,
+    "binding [innerHTML]": 2,
+    "Angular none API": 1,
+    "validator (custom)": 1,
+    "inject Title": 1,
+    "route (other)": 1,
+    "inject NgbDatepickerConfig": 1,
+    "guard reads the target URL (state.url: the current one in Qat)": 1,
+    "Router API in a guard": 1,
+    "inject DomSanitizer": 1,
+    "element <ngb-pagination> (a package's component)": 1,
+    "inject TitleStrategy": 1,
+    "inject DOCUMENT": 1,
+    "inject RendererFactory2": 1,
+    "structural directive *jhiHasAnyAuthority": 1
+  },
+  "compileErrors": [],
+  "keepUnconverted": {
+    "bridged": 41,
+    "bridgedConstructs": 1977,
+    "coverage": 0.964
+  },
+  "map": {
+    "services": 38,
+    "proposals": [
+      {
+        "id": "api:ActivateService",
+        "kind": "api",
+        "safe": true
+      },
+      {
+        "id": "api:PasswordService",
+        "kind": "api",
+        "safe": true
+      },
+      {
+        "id": "api:PasswordResetFinishService",
+        "kind": "api",
+        "safe": true
+      },
+      {
+        "id": "api:PasswordResetInitService",
+        "kind": "api",
+        "safe": true
+      },
+      {
+        "id": "api:RegisterService",
+        "kind": "api",
+        "safe": true
+      },
+      {
+        "id": "api:ConfigurationService",
+        "kind": "api",
+        "safe": true
+      },
+      {
+        "id": "api:HealthService",
+        "kind": "api",
+        "safe": true
+      },
+      {
+        "id": "api:LogsService",
+        "kind": "api",
+        "safe": true
+      },
+      {
+        "id": "api:MetricsService",
+        "kind": "api",
+        "safe": true
+      },
+      {
+        "id": "api:AccountService",
+        "kind": "api",
+        "safe": true
+      },
+      {
+        "id": "api:AuthServerProvider",
+        "kind": "api",
+        "safe": true
+      },
+      {
+        "id": "inline:EventManager",
+        "kind": "inline",
+        "safe": false
+      },
+      {
+        "id": "inline:ParseLinks",
+        "kind": "inline",
+        "safe": false
+      },
+      {
+        "id": "api:AuthorityService",
+        "kind": "api",
+        "safe": true
+      },
+      {
+        "id": "inline:AuthorityFormService",
+        "kind": "inline",
+        "safe": false
+      },
+      {
+        "id": "api:UserManagementService",
+        "kind": "api",
+        "safe": true
+      },
+      {
+        "id": "inline:UserManagementFormService",
+        "kind": "inline",
+        "safe": false
+      },
+      {
+        "id": "api:BankAccountService",
+        "kind": "api",
+        "safe": true
+      },
+      {
+        "id": "inline:BankAccountFormService",
+        "kind": "inline",
+        "safe": false
+      },
+      {
+        "id": "api:LabelService",
+        "kind": "api",
+        "safe": true
+      },
+      {
+        "id": "inline:LabelFormService",
+        "kind": "inline",
+        "safe": false
+      },
+      {
+        "id": "api:OperationService",
+        "kind": "api",
+        "safe": true
+      },
+      {
+        "id": "inline:OperationFormService",
+        "kind": "inline",
+        "safe": false
+      },
+      {
+        "id": "api:UserService",
+        "kind": "api",
+        "safe": true
+      },
+      {
+        "id": "api:ProfileService",
+        "kind": "api",
+        "safe": true
+      },
+      {
+        "id": "api:LoginService",
+        "kind": "api",
+        "safe": true
+      },
+      {
+        "id": "interceptor:src/main/webapp/app/core/interceptor/auth-expired.interceptor.ts",
+        "kind": "interceptor",
+        "safe": false
+      },
+      {
+        "id": "interceptor:src/main/webapp/app/core/interceptor/auth.interceptor.ts",
+        "kind": "interceptor",
+        "safe": false
+      },
+      {
+        "id": "interceptor:src/main/webapp/app/core/interceptor/error-handler.interceptor.ts",
+        "kind": "interceptor",
+        "safe": false
+      },
+      {
+        "id": "interceptor:src/main/webapp/app/core/interceptor/notification.interceptor.ts",
+        "kind": "interceptor",
+        "safe": false
+      }
+    ]
+  }
+}
