@@ -178,6 +178,17 @@ describe('jsx: attributes and properties', () => {
     p.click()
     expect(p.style.color).toBe('blue')
   })
+  it('a custom element’s static camelCase or non-string value is its property, typed; a plain string attribute stays an attribute (B3)', async () => {
+    const t = await one(`return <x-pick autoApply={true} max={5} label="Day" placeholder="Pick" data-x={1} />`)
+    const el: any = t.q('x-pick')
+    expect(el.autoApply).toBe(true) // (as an attribute, HTML would have lowercased it: autoapply)
+    expect(el.max).toBe(5)
+    expect(el.getAttribute('max')).toBe('5') // (and its attribute, for the server's HTML and a bridge's observed attributes)
+    expect(el.getAttribute('auto-apply')).toBe('')
+    expect(el.getAttribute('label')).toBe('Day')
+    expect(el.getAttribute('data-x')).toBe('1')
+    expect(qx(`export default function A() { return <x-pick autoApply={true} /> }`).code).toContain(`'<x-pick auto-apply=""></x-pick>'`)
+  })
   it('an object literal as an attribute value is the object (B2: `() => ({…})`, never a block)', async () => {
     // (one property once read as a labeled block, its value undefined; two, a syntax error)
     const t = await one(`let n = state(1); return <p title={{ toString: () => 'one' }} data-n={{ n, toString: () => 'n=' + n }} on:click={() => n++}>x</p>`)

@@ -72,7 +72,10 @@ export function define(remote: Remote, load: (spec: string) => Promise<{ default
         queueMicrotask(() => !this.isConnected && this._m && (this._m.unmount(), (this._m = null)))
       }
       attributeChangedCallback(name: string, _: string | null, v: string | null) {
-        this._set(attrs.get(name)!, v)
+        const p = attrs.get(name)!
+        const now = this._p[p]
+        // (the attribute a template writes beside a number or a boolean it set as the property: not a new value)
+        if (now === undefined || typeof now == 'string' || (now === true ? v !== '' : String(now) !== v)) this._set(p, v)
       }
     }
     for (const p of props)

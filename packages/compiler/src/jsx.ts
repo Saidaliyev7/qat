@@ -367,6 +367,9 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     return [gen(`${ctx.hot()}.h(${ctx.fileRef}, ${JSON.stringify(id)}, `, at), ...handler, gen(')', end)]
   }
 
+  /** a custom element's attributes that stay attributes whatever their value (global HTML ones) */
+  const CE_ATTRS = new Set(['id', 'class', 'slot', 'part', 'hidden', 'title', 'lang', 'dir', 'tabindex', 'role', 'is', 'style', 'key', 'exportparts', 'inert', 'popover', 'translate'])
+
   /** build the template HTML of `el` into `t`, queueing dynamic ops */
   function build(el: Node, t: TNode, svg: boolean, queue: Queue): string {
     const name = tagOf(el)
@@ -552,6 +555,17 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       if (styleText !== null) {
         op((el) => [gen(`${el}.style.cssText = ${quote(styleText)}`, a.start)])
         return ''
+      }
+      // a custom element's static value under a camelCase name (HTML lowercases attribute names: it
+      // would reach no property) or one that is not a string (a number, a boolean): its property,
+      // typed, as dynamic values already are (B3: `<vuedates-picker autoApply={true} max={5}>`) —
+      // and its attribute too (kebab-case), which the server writes and a bridge observes
+      if (custom && !/^(aria-|data-)/.test(name) && !CE_ATTRS.has(name)) {
+        const k = value.type === 'Literal' ? { v: decodeEntities(String(value.value)) } : expr ? constant(ctx, expr) : null
+        if (k && (/[A-Z]/.test(name) || typeof k.v !== 'string')) {
+          op((el) => [gen(`${el}[${quote(name)}] = ${JSON.stringify(k.v)}`, a.start)])
+          return k.v === false || k.v == null ? '' : ` ${kebab(name)}="${escAttr(k.v === true ? '' : String(k.v))}"`
+        }
       }
       if (value.type === 'Literal') return ` ${name}="${escAttr(decodeEntities(String(value.value)))}"`
       if (!expr) return ''
