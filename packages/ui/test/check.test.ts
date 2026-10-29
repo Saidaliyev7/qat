@@ -6,10 +6,11 @@ import { cpSync, mkdirSync, rmSync, symlinkSync } from 'node:fs'
 import { join } from 'node:path'
 import { expect, it } from 'vitest'
 import { checkAll } from '../../language/src'
+const STARTED = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
 it('the gallery (all of qat/ui, both surfaces) checks clean', async () => {
   const gallery = join(process.cwd(), 'examples/ui-gallery')
-  const copy = join(process.cwd(), 'packages/ui/test/.out', `gallery-check-${process.pid}`)
+  const copy = join(process.cwd(), 'packages/ui/test/.out', `gallery-check-${process.pid}-${STARTED}`)
   rmSync(copy, { recursive: true, force: true })
   mkdirSync(copy, { recursive: true })
   for (const f of ['package.json', 'index.html', 'env.d.ts', 'src']) cpSync(join(gallery, f), join(copy, f), { recursive: true, filter: (s) => !s.includes(join('src', 'ui')) })

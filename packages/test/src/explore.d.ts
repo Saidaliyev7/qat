@@ -44,9 +44,11 @@ export interface ExploreOptions {
   keys?: string[]
   /** the bounded search's depth (5) */
   depth?: number
-  /** the random walk's time, in ms (10 000) */
+  /** the random walk's runs (2000): with the seed, what decides the walk */
+  walks?: number
+  /** the most time the walk may take, in ms (10 000): past it the report says `capped: 'time'` */
   walk?: number
-  /** the time for the component in all, in ms (15 000): the search gets what the walk leaves, at least 2 s */
+  /** the most time for the component in all, in ms (15 000): past it the report says `capped: 'time'` */
   budget?: number
   seed?: number
   /** add the suspend and the restore of a kept page */
@@ -61,7 +63,8 @@ export interface ExploreReport {
   component: string
   findings: Finding[]
   rules: { where: string; message: string }[]
-  stats: { sequences: number; states: number; walks: number; complete: boolean; depth: number; ms: number; unhandled: number }
+  /** `complete`: the search reached its depth; `capped`: a bound stopped it ('states', or 'time': then the result depends on the machine) */
+  stats: { sequences: number; states: number; walks: number; complete: boolean; capped: null | 'states' | 'time'; depth: number; seed: number; ms: number; unhandled: number; leaks: number; hashErrors: string[] }
 }
 
 /** search the event orders that break the component's rules (a component, or `{ load }` returning a fresh one) */

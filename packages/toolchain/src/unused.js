@@ -15,13 +15,21 @@ import { parseSync } from 'oxc-parser'
 import { toURLPath } from './paths.js'
 
 const MODULE = /\.(qx|tsx|jsx|ts|js|mjs)$/
-const SKIP = new Set(['node_modules', 'dist', '.git', '.qat'])
+// (build outputs are not the app's modules: dist/, compress --out builds, test reports)
+const SKIP = new Set(['node_modules', 'dist', 'build', '.git', '.qat', 'test-results', 'playwright-report', 'coverage'])
 
 /** the project's modules (not tests, not declarations) */
 function modules(/** @type {string} */ dir, /** @type {string[]} */ out = []) {
-  for (const e of readdirSync(dir, { withFileTypes: true })) {
+  // (a directory removed while it is walked — another tool's output — is skipped, not a crash)
+  let entries
+  try {
+    entries = readdirSync(dir, { withFileTypes: true })
+  } catch {
+    return out
+  }
+  for (const e of entries) {
     const p = join(dir, e.name)
-    if (e.isDirectory()) !SKIP.has(e.name) && !e.name.startsWith('.') && e.name !== 'e2e' && e.name !== 'test' && modules(p, out)
+    if (e.isDirectory()) !SKIP.has(e.name) && !/^dist-/.test(e.name) && !e.name.startsWith('.') && e.name !== 'e2e' && e.name !== 'test' && modules(p, out)
     else if (MODULE.test(e.name) && !/\.d\.ts$|\.(test|spec)\.[jt]sx?$|\.config\.[jt]s$|^qat\.federate\.js$/.test(e.name)) out.push(p)
   }
   return out
@@ -37,7 +45,10 @@ function resolveFile(/** @type {string} */ from, /** @type {string} */ spec) {
 
 /** what one module imports, exports, renders and declares */
 function scan(/** @type {string} */ file) {
-  const text = readFileSync(file, 'utf8')
+  let text = ''
+  try {
+    text = readFileSync(file, 'utf8')
+  } catch {} // (gone since it was listed: nothing in it)
   // the edges are the compiler's (`moduleEdges`): imports, re-exports and literal `import()`s,
   // the same ones the render-mode checks of `qat check` follow
   /** @type {{ spec: string, names: { local: string, imported: string }[], dynamic: boolean }[]} */ const imports = moduleEdges(file, text)

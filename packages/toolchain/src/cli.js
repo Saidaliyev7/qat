@@ -62,11 +62,12 @@ const USAGE = `usage: qat <command>
                        per changed file its renderers, listeners, readers, importers, exposes; the
                        routes whose chunks or size changed; the pages whose links changed
                        (Markdown, a PR comment: .github/actions/impact; --json: { schema: 1 })
-          --explore [--depth 5] [--walk 10] [--only <file>] [--no-write]
+          --explore [--depth 5] [--walks 2000] [--seed 1] [--walk 10] [--only <file>] [--no-write]
                        the event orders that break each component's invariant() rules, explored in
                        happy-dom (Vitest and @qat/test installed): QX-INVARIANT-VIOLATED with the
                        minimized sequence, a test in tests/explore/ and a replay file beside it;
-                       QX-INVARIANT-UNMODELED for a rule no event can change (--json: { schema: 1 })
+                       QX-INVARIANT-UNMODELED for a rule no event can change (--json: { schema: 1 });
+                       the same seed explores the same way on any machine (--walk: a time cap, s)
           --api-drift  the OpenAPI source against the generated client: QX-API-DRIFT per changed
                        operation, with the components that call it (the only check that fetches)
           --unused     dead code across the app instead: unreachable components, unread stores
@@ -178,7 +179,7 @@ const USAGE = `usage: qat <command>
  * (`check --json=0`: the v0 array, for one minor version).
  */
 const COMMANDS = {
-  check: { values: ['--header', '--impact', '--head', '--depth', '--walk', '--only'], flags: ['--json', '--no-types', '--unused', '--api-drift', '--policy', '--markdown', '--explore', '--no-write'], inline: { '--json': ['0', '1'] } },
+  check: { values: ['--header', '--impact', '--head', '--depth', '--walk', '--walks', '--seed', '--only'], flags: ['--json', '--no-types', '--unused', '--api-drift', '--policy', '--markdown', '--explore', '--no-write'], inline: { '--json': ['0', '1'] } },
   api: { values: ['--out', '--header'], flags: ['--validate'] },
   i18n: { values: [], flags: ['--json', '--defaults'] },
   dts: { values: ['--out'], flags: [] },
@@ -466,7 +467,8 @@ export async function main(args) {
     // the event orders that break the app's invariant() rules (9c B6): diagnostics, generated tests, replay files
     const { exploreApp, printExplore } = await import('./explore.js')
     try {
-      const r = await exploreApp(dir, { depth: opt('--depth') ? Number(opt('--depth')) : undefined, walk: opt('--walk') ? Number(opt('--walk')) * 1000 : undefined, only: opt('--only') ?? null, write: !a.flag('--no-write') })
+      const num = (/** @type {string} */ k) => (opt(k) ? Number(opt(k)) : undefined)
+      const r = await exploreApp(dir, { depth: num('--depth'), walk: opt('--walk') ? Number(opt('--walk')) * 1000 : undefined, walks: num('--walks'), seed: num('--seed'), only: opt('--only') ?? null, write: !a.flag('--no-write') })
       console.log(a.flag('--json') ? JSON.stringify(r, null, 2) : printExplore(r))
       return r.diagnostics.some((/** @type {any} */ d) => d.severity === 'error') ? 1 : 0
     } catch (e) {

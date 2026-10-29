@@ -16,11 +16,11 @@ const calls = () => (globalThis.__calls ??= [])
 const later = (ms, v) => new Promise((r) => setTimeout(() => r(v), ms))
 export default router({
   '/': layout('./shell.qx', {
-    '/': page('./home.qx', { load: () => (calls().push('home:' + Date.now()), later(40, ['a', 'b'])) }),
+    '/': page('./home.qx', { load: () => (calls().push('home'), later(40, ['a', 'b']).then((v) => (calls().push('home done'), v))) }),
     '/old': page('./home.qx', { load: () => { throw redirect('/') } }),
     '/gone': page('./home.qx', { load: () => { throw notFound() } }),
     '/broken': page('./home.qx', { load: () => later(5).then(() => { throw new Error('boom') }), catch: './oops.qx' }),
-  }, { load: () => (calls().push('shell:' + Date.now()), later(40, 'Shop')) }),
+  }, { load: () => (calls().push('shell'), later(40, 'Shop').then((v) => (calls().push('shell done'), v))) }),
   '*': page('./404.qx'),
 })
 `
@@ -41,13 +41,13 @@ const FILES = { 'routes.js': ROUTES, 'shell.qx': SHELL, 'home.qx': HOME, 'oops.q
 describe('routes on the server', () => {
   it('a layout chain: loads in parallel on the server, resumed without a refetch', async () => {
     const f = build(FILES)
-    const t0 = Date.now()
     const { html, status } = await serverRender(f.server)
     expect(status).toBe(200)
-    // parallel: both started together, ~40 ms in all
-    const [shell, home] = ((globalThis as any).__calls as string[]).map((c) => +c.split(':')[1])
-    expect(Math.abs(shell - home)).toBeLessThan(20)
-    expect(Date.now() - t0).toBeLessThan(200)
+    // parallel: both loads started before either finished (the order says it, not the clock: a
+    // timing bound failed under the full suite's load, Phase 10 A1)
+    const calls = (globalThis as any).__calls as string[]
+    expect(calls.slice(0, 2).sort()).toEqual(['home', 'shell'])
+    expect(calls.slice(2).sort()).toEqual(['home done', 'shell done'])
     expect(html).toContain('<h1><!--,-->Shop</h1>')
     ;(globalThis as any).__calls = []
     let before: Node[] = []

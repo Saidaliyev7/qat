@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import { build } from 'esbuild'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { lis } from '../src/lis'
+const STARTED = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
 const pkg = join(import.meta.dirname, '..')
 const catalogue = JSON.parse(readFileSync(join(pkg, 'units.json'), 'utf8'))
@@ -32,7 +33,7 @@ async function core(names: string[], define: Record<string, string>): Promise<{ 
     logLevel: 'silent',
   })
   const code = r.outputFiles[0].text
-  const file = join(out, `core-${process.pid}-${n++}.mjs`)
+  const file = join(out, `core-${process.pid}-${STARTED}-${n++}.mjs`)
   writeFileSync(file, code)
   return { code, q: await import(/* @vite-ignore */ file) }
 }

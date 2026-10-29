@@ -7,7 +7,9 @@
 //     signal was aborted may still answer, late), the next timer, the unmount, and with `keep` the
 //     suspend and the restore;
 //   - every sequence up to `depth` (5) is tried, breadth first, a state seen before not expanded
-//     again (its DOM, its signals, its calls and timers); then a random walk for `walk` ms (10 s);
+//     again (its DOM, its signals, its calls and timers); then a seeded random walk (2000 runs);
+//   - the bounds are counts, so a result does not depend on the machine; the time only stops a run
+//     that would not end, and the report then says `capped: 'time'`;
 //   - after every step every live rule is evaluated; a sequence that breaks one is minimized (delta
 //     debugging) and replayed once more to say why, in signal terms.
 //
@@ -30,6 +32,9 @@ const G = /** @type {any} */ (globalThis)
 // (the explorer's own waiting uses the real timers; the component's are the explorer's clock)
 const real = { setTimeout: G.setTimeout, clearTimeout: G.clearTimeout, setInterval: G.setInterval, clearInterval: G.clearInterval, now: Date.now, raf: G.requestAnimationFrame, caf: G.cancelAnimationFrame, ric: G.requestIdleCallback, cic: G.cancelIdleCallback }
 const T0 = 1_767_225_600_000 // (2026-01-01: every run starts at the same time)
+const SELF = new URL(import.meta.url).pathname
+/** a stack frame of an instrument (its timers are not the app's): @qat/devtools, qat/test's own sources */
+const TOOL = /[\\/](?:@qat[\\/])?devtools[\\/](?:src|dist)[\\/]|[\\/](?:packages|@qat)[\\/]test[\\/]src[\\/]/
 
 /**
  * @typedef {{ kind: string, event?: string, target?: string, value?: unknown, key?: string, load?: string, outcome?: string, nth?: number, ms?: number, handler?: string }} Step
@@ -108,31 +113,45 @@ class Session {
     this.suspended = false
     /** @type {(() => void)[]} */ this.undo = []
     /** @type {unknown[]} */ this.errors = []
+    /** @type {string[]} */ this.hashErrors = []
     const error = console.error
     console.error = (/** @type {unknown[]} */ ...a) => void this.errors.push(a[0])
     this.undo.push(() => (console.error = error))
-    this.installClock()
-    this.installMocks(mocks)
-    this.installListen()
-    for (const r of [...rules]) if (r.owned) rules.delete(r)
-    this.r = render(Comp, o.props ?? {})
+    // (all or nothing: a render that throws leaves no clock, mock or patch behind for the next run)
+    try {
+      this.installClock()
+      this.installMocks(mocks)
+      this.installListen()
+      for (const r of [...rules]) if (r.owned) rules.delete(r)
+      this.r = render(Comp, o.props ?? {})
+    } catch (e) {
+      for (const f of this.undo.reverse()) f()
+      throw e
+    }
   }
   installClock() {
-    let next = 1
+    // (ids of their own, far from the platform's: a clear finds whose timer it is)
+    let next = 1e9
     const add = (/** @type {Function} */ fn, /** @type {number} */ ms = 0, /** @type {unknown[]} */ args = [], every = 0) => {
       const id = next++
       this.timers.push({ id, at: this.clock + Math.max(0, Number(ms) || 0), fn, args, every })
       return id
     }
-    const drop = (/** @type {number} */ id) => void (this.timers = this.timers.filter((t) => t.id !== id))
-    G.setTimeout = (/** @type {Function} */ fn, /** @type {number} */ ms, /** @type {unknown[]} */ ...a) => add(fn, ms, a)
-    G.clearTimeout = drop
-    G.setInterval = (/** @type {Function} */ fn, /** @type {number} */ ms, /** @type {unknown[]} */ ...a) => add(fn, ms, a, Math.max(1, Number(ms) || 1))
-    G.clearInterval = drop
+    const drop = (/** @type {any} */ id, /** @type {Function} */ platform) => (this.timers.some((t) => t.id === id) ? void (this.timers = this.timers.filter((t) => t.id !== id)) : platform(id))
+    // The clock is the app's: the timers the instruments set — @qat/devtools (its per-event
+    // context, cleared on the next tick), qat/test — run on the real one. A tool's timer caught here
+    // would never fire, and what it guards would stay set for every later run (9c's case 07).
+    // (the caller: the first frame outside this file — a handler runs under qat/test's own frames, so
+    // only the frame that called the timer says whose it is)
+    const tool = () => TOOL.test((new Error().stack ?? '').split('\n').slice(1).find((l) => !l.includes(SELF)) ?? '')
+    G.setTimeout = (/** @type {Function} */ fn, /** @type {number} */ ms, /** @type {unknown[]} */ ...a) => (tool() ? real.setTimeout(fn, ms, ...a) : add(fn, ms, a))
+    G.clearTimeout = (/** @type {any} */ id) => drop(id, real.clearTimeout)
+    G.setInterval = (/** @type {Function} */ fn, /** @type {number} */ ms, /** @type {unknown[]} */ ...a) => (tool() ? real.setInterval(fn, ms, ...a) : add(fn, ms, a, Math.max(1, Number(ms) || 1)))
+    G.clearInterval = (/** @type {any} */ id) => drop(id, real.clearInterval)
     G.requestAnimationFrame = (/** @type {Function} */ fn) => add(() => fn(this.clock), 16)
-    G.cancelAnimationFrame = drop
+    G.cancelAnimationFrame = (/** @type {any} */ id) => drop(id, real.caf ?? (() => {}))
     G.requestIdleCallback = (/** @type {Function} */ fn) => add(() => fn({ didTimeout: false, timeRemaining: () => 50 }), 1)
-    G.cancelIdleCallback = drop
+    G.cancelIdleCallback = (/** @type {any} */ id) => drop(id, real.cic ?? (() => {}))
     Date.now = () => this.clock
     this.undo.push(() => {
       G.setTimeout = real.setTimeout
@@ -301,7 +320,10 @@ class Session {
       try {
         const s = devtools.snapshot()
         signals = JSON.stringify([s.signals, s.instances.map((/** @type {any} */ i) => i.signals)])
-      } catch {}
+      } catch (e) {
+        // (never silent: without the signals, two states could look the same and the search stop short)
+        this.hashErrors.push(String(/** @type {any} */ (e)?.message ?? e))
+      }
     const controls = [...document.body.querySelectorAll('input, textarea, select')].map((e) => `${/** @type {HTMLInputElement} */ (e).value}\u0000${/** @type {HTMLInputElement} */ (e).checked}`).join('\u0001')
     return JSON.stringify([this.mounted && !this.suspended ? normalize(document.body.innerHTML) : this.suspended, controls, signals, this.calls.filter((c) => c.status !== 'done').map((c) => `${c.name}:${c.status}`), this.timers.map((t) => t.at - this.clock), this.mounted])
   }
@@ -332,7 +354,7 @@ class Session {
  * Search the event orders that break the component's rules.
  * @param {any} target the component, or `{ load }`: a function returning a fresh one (its module
  *   loaded again: `vi.resetModules()` first), for state at module scope
- * @param {{ budget?: number, reset?: boolean, props?: Record<string, unknown> | (() => Promise<Record<string, unknown>> | Record<string, unknown>), mock?: Record<string, any> | (() => Promise<Record<string, any>> | Record<string, any>), answers?: Record<string, unknown>, inputs?: Record<string, unknown[]>, keys?: string[], depth?: number, walk?: number, seed?: number, keep?: boolean, maxStates?: number, name?: string }} [o]
+ * @param {{ walks?: number, budget?: number, reset?: boolean, props?: Record<string, unknown> | (() => Promise<Record<string, unknown>> | Record<string, unknown>), mock?: Record<string, any> | (() => Promise<Record<string, any>> | Record<string, any>), answers?: Record<string, unknown>, inputs?: Record<string, unknown[]>, keys?: string[], depth?: number, walk?: number, seed?: number, keep?: boolean, maxStates?: number, name?: string }} [o]
  */
 export async function explore(target, o = {}) {
   const depth = o.depth ?? 5
@@ -350,7 +372,16 @@ export async function explore(target, o = {}) {
   // (reset: each run starts from the store state before the first, and empty storage)
   const base = o.reset && devtools ? devtools.snapshot() : null
   const resetting = !!base && Object.keys(base.signals ?? {}).length > 0
+  let leaks = 0
   const start = async () => {
+    // (what a run left behind — its clock, a host it did not remove — is put back and counted:
+    // the next run starts from the same world, whatever happened before it)
+    if (G.setTimeout !== real.setTimeout || Date.now !== real.now) {
+      leaks++
+      Object.assign(G, { setTimeout: real.setTimeout, clearTimeout: real.clearTimeout, setInterval: real.setInterval, clearInterval: real.clearInterval, requestAnimationFrame: real.raf, cancelAnimationFrame: real.caf, requestIdleCallback: real.ric, cancelIdleCallback: real.cic })
+      Date.now = real.now
+    }
+    for (const h of document.body.querySelectorAll('[data-qat-test]')) leaks++, h.remove()
     if (o.reset) {
       try {
         localStorage.clear()
@@ -385,7 +416,10 @@ export async function explore(target, o = {}) {
         look(i)
         each(s, i)
       }
-      return { ok: true, hits, s, events: s.events(), hash: s.hash() }
+      const events = s.events()
+      const hash = s.hash()
+      for (const e of s.hashErrors) hashErrors.add(e)
+      return { ok: true, hits, s, events, hash }
     } finally {
       s.close()
     }
@@ -393,6 +427,7 @@ export async function explore(target, o = {}) {
 
   /** @type {Map<string, Finding>} */ const findings = new Map()
   /** @type {Set<string>} */ const seen = new Set()
+  /** @type {Set<string>} */ const hashErrors = new Set()
   /** @type {Set<string>} */ const known = new Set()
   let sequences = 0
   const record = async (/** @type {Step[]} */ seq, /** @type {any} */ hit, /** @type {'search' | 'walk'} */ found) => {
@@ -464,15 +499,19 @@ export async function explore(target, o = {}) {
     /** @type {{ seq: Step[], events: Step[] }[]} */ let layer = first.ok ? [{ seq: [], events: /** @type {Step[]} */ (first.events) }] : []
     if (first.hash) known.add(first.hash)
     const cap = o.maxStates ?? 4000
-    // (the time: at most `budget` in all, 15 s; the search what the walk leaves, at least 2 s)
+    // The bounds that decide the result are counts — the states (4000), the walks (2000) — so the
+    // same component, seed and options explore the same way on any machine. The time (`budget`,
+    // 15 s in all; `walk`, 10 s for the walk) only stops a run that would not end: then the report
+    // says `capped: 'time'`, and its result is the part it reached.
     const budget = o.budget ?? 15_000
-    const searchBudget = Math.max(2000, budget - walk)
+    /** @type {null | 'states' | 'time'} */ let capped = null
     let complete = true
     search: for (let d = 0; d < depth && layer.length; d++) {
       /** @type {{ seq: Step[], events: Step[] }[]} */ const next = []
       for (const node of layer)
         for (const ev of node.events) {
-          if (known.size >= cap || real.now() - t0 > searchBudget) {
+          if (known.size >= cap || real.now() - t0 > budget) {
+            capped = known.size >= cap ? 'states' : 'time'
             complete = false
             break search
           }
@@ -487,11 +526,17 @@ export async function explore(target, o = {}) {
         }
       layer = next
     }
-    // then the random walk: one run per walk, deeper than the search, until the time is up
-    const rnd = random(o.seed ?? 1)
-    const until = Math.min(real.now() + walk, t0 + Math.max(budget, searchBudget + 1))
+    // then the random walk, seeded: `walks` runs, each deeper than the search
+    const seed = o.seed ?? 1
+    const rnd = random(seed)
+    const count = o.walks ?? 2000
+    const until = Math.min(real.now() + walk, t0 + budget)
     let walks = 0
-    while (real.now() < until) {
+    while (walks < count) {
+      if (real.now() > until) {
+        capped ??= 'time'
+        break
+      }
       const s = await start()
       /** @type {Step[]} */ const seq = []
       try {
@@ -521,7 +566,7 @@ export async function explore(target, o = {}) {
       component: name,
       findings: [...findings.values()],
       rules: [...seen].map((k) => ({ where: k.split('\u0000')[0], message: k.split('\u0000')[1] })),
-      stats: { sequences, states: known.size, walks, complete, depth, ms: real.now() - t0, unhandled },
+      stats: { sequences, states: known.size, walks, complete, capped, depth, seed, ms: real.now() - t0, unhandled, leaks, hashErrors: [...hashErrors] },
     }
   } finally {
     state.exploring = false

@@ -44,11 +44,13 @@ const get = async (path: string) => {
   return { status: r.status, type: r.headers.get('content-type'), text: await r.text() }
 }
 /** the next HMR message after an edit */
-async function after(edit: () => void, kind?: string) {
+// (`file`: the message for that file — a write can make the watcher fire twice, and the second
+// message of the previous edit must not answer for this one; Phase 10 A1)
+async function after(edit: () => void, kind?: string, file?: string) {
   const n = messages.length
   edit()
   for (let i = 0; i < 200; i++) {
-    const m = messages.slice(n).find((m) => !kind || m.kind === kind)
+    const m = messages.slice(n).find((m) => (!kind || m.kind === kind) && (!file || m.file === file || m.files?.includes(file)))
     if (m) return m
     await new Promise((r) => setTimeout(r, 10))
   }
@@ -258,8 +260,8 @@ describe('qat dev: HMR update kinds (additions §2.2)', () => {
   it('stylesheets → css; index.html and .env → reload (.env re-read)', async () => {
     expect(await after(() => write('src/global.css', 'body { margin: 1px }\n'))).toMatchObject({ kind: 'css', file: '/src/global.css' })
     expect(await after(() => write('src/theme.css', ':root { --x: 2 }\n'))).toMatchObject({ kind: 'css', file: '/src/theme.css' })
-    expect(await after(() => write('index.html', read('index.html').replace('<title>x', '<title>y')))).toMatchObject({ kind: 'reload' })
-    expect(await after(() => write('.env', 'PUBLIC_TITLE=Renamed\n'))).toMatchObject({ kind: 'reload', file: '/.env' })
+    expect(await after(() => write('index.html', read('index.html').replace('<title>x', '<title>y')), 'reload', '/index.html')).toMatchObject({ kind: 'reload' })
+    expect(await after(() => write('.env', 'PUBLIC_TITLE=Renamed\n'), 'reload', '/.env')).toMatchObject({ kind: 'reload', file: '/.env' })
     expect((await get('/src/app.qx')).text).toContain('"PUBLIC_TITLE":"Renamed"')
   })
 

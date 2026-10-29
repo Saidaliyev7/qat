@@ -10,6 +10,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest'
 import { ENTRIES } from '../../compiler/test/harness'
 import { component } from '../../qat/src/index'
 import { load, mount } from './harness'
+const STARTED = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
 let form: (schema: any, o?: any) => any
 beforeAll(async () => {
@@ -17,7 +18,7 @@ beforeAll(async () => {
   const out = join(process.cwd(), 'packages/ui/test/.out/form-src')
   mkdirSync(out, { recursive: true })
   const code = transformSync(readFileSync(join(process.cwd(), 'packages/form/src/index.ts'), 'utf8'), { loader: 'ts', format: 'esm' }).code.replace(/from (['"])(qat[^'"]*)\1/g, (m, _q, spec) => (ENTRIES[spec] ? `from ${ENTRIES[spec]}` : m))
-  const file = join(out, `index-${process.pid}.mjs`)
+  const file = join(out, `index-${process.pid}-${STARTED}.mjs`)
   writeFileSync(file, code)
   form = (await import(file)).form
 })

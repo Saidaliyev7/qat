@@ -112,10 +112,13 @@ describe('runtime variables: one build, filled at deploy time', () => {
     browser = await chromium.launch({ channel: 'chrome' })
     console.log(`env.test build: ${Math.round(built - t0)} ms, chrome launch: ${Math.round(performance.now() - built)} ms`)
   }, T)
+  // (the browser closes before the server, whose close waits for its connections; under the full
+  // suite's load Chrome's close took longer than the default 10 s hook timeout: the launch's T here
+  // too, Phase 10 A1)
   afterAll(async () => {
     await browser?.close()
     await server?.close()
-  })
+  }, T)
 
   it('compress inlines the build-time variables and leaves the runtime one to the page', () => {
     const js = readdirSync(join(out, 'assets')).filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(out, 'assets', f), 'utf8'))

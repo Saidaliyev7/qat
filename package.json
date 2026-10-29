@@ -8,7 +8,7 @@
   "packageManager": "pnpm@11.0.9",
   "scripts": {
     "build": "pnpm -r --fail-if-no-match --filter \"./packages/*\" build",
-    "test": "vitest run",
+    "test": "vitest run && QAT_DETERMINISM=1 vitest run packages/test/test/explore-determinism.test.ts",
     "lint": "eslint packages",
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p packages/toolchain/tsconfig.json && tsc -p packages/schemas/tsconfig.json && tsc -p packages/graph/tsconfig.json && tsc -p packages/devtools-panel/tsconfig.json",
     "size": "size-limit && node scripts/size/frozen.mjs && node scripts/size/over-core.mjs && node scripts/size/ui.mjs",

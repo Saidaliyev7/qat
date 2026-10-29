@@ -10,7 +10,10 @@
 //     `keep: true` adds the suspend and the restore;
 //   - each run starts from the same store state (the devtools snapshot) and empty storage.
 //
-//   qat check --explore [dir] [--depth 5] [--walk 10] [--json] [--only <file>]
+//   qat check --explore [dir] [--depth 5] [--walks 2000] [--seed 1] [--walk 10] [--json] [--only <file>]
+//
+// The result is the same on any machine for the same seed: the bounds are counts (states, walks);
+// time only caps a run that would not end, and the report says so (`capped: 'time'`).
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { basename, dirname, join, relative, resolve } from 'node:path'
@@ -126,7 +129,7 @@ export function routePages(/** @type {string} */ root) {
 /**
  * Explore the app's components that have rules.
  * @param {string} dir the app
- * @param {{ depth?: number, walk?: number, only?: string | null, write?: boolean, log?: (s: string) => void }} [o]
+ * @param {{ depth?: number, walk?: number, walks?: number, seed?: number, only?: string | null, write?: boolean, log?: (s: string) => void }} [o]
  */
 export async function exploreApp(dir, o = {}) {
   const root = resolve(dir)
@@ -151,7 +154,7 @@ export async function exploreApp(dir, o = {}) {
     for (const c of comps)
       targets.push({ id: `${rel}#${c.name}`, file, rel, export: c.exported, name: c.name, rules: rules.filter((x) => x.component === c.name), mocks: awaitedImports(file, code), route: route ?? null })
   }
-  if (!targets.length) return { schema: 1, components: [], diagnostics: unmodeled, written: [] }
+  if (!targets.length) return { schema: 1, seed: o.seed ?? 1, components: [], diagnostics: unmodeled, written: [] }
 
   // the run: one generated spec in the app's Vitest, with @qat/test's plugin
   const req = createRequire(join(root, 'package.json'))
@@ -168,7 +171,7 @@ export async function exploreApp(dir, o = {}) {
   mkdirSync(work, { recursive: true })
   const reportFile = join(work, 'report.json')
   const spec = join(work, 'explore.test.js')
-  writeFileSync(spec, specOf(targets, { depth: o.depth ?? 5, walk: o.walk ?? 10_000, reportFile, routesFile }))
+  writeFileSync(spec, specOf(targets, { depth: o.depth ?? 5, walk: o.walk ?? 10_000, walks: o.walks ?? 2000, seed: o.seed ?? 1, reportFile, routesFile }))
   const ctx = await vitest.startVitest('test', [spec], { root, watch: false, run: true, config: false, include: [posix(relative(root, spec))], reporters: [{ onInit() {} }], testTimeout: 0, hookTimeout: 0 }, { root, plugins: [plugin.qat()], test: { include: [posix(relative(root, spec))], exclude: [] } })
   await ctx?.close()
   if (!existsSync(reportFile)) throw new Error('qat check --explore: the exploration did not finish (see the Vitest output above)')
@@ -207,11 +210,11 @@ export async function exploreApp(dir, o = {}) {
     })
   }
   log(`explored ${results.length} component${results.length === 1 ? '' : 's'}`)
-  return { schema: 1, components: results.map((/** @type {any} */ r) => ({ id: r.id, rules: r.rules, findings: (r.findings ?? []).length, stats: r.stats, error: r.error ?? null })), diagnostics, written }
+  return { schema: 1, seed: o.seed ?? 1, components: results.map((/** @type {any} */ r) => ({ id: r.id, rules: r.rules, findings: (r.findings ?? []).length, stats: r.stats, error: r.error ?? null })), diagnostics, written }
 }
 
 /** the spec that runs explore() on each target and writes the report */
-function specOf(/** @type {any[]} */ targets, /** @type {{ depth: number, walk: number, reportFile: string, routesFile: string | null }} */ o) {
+function specOf(/** @type {any[]} */ targets, /** @type {{ depth: number, walk: number, walks: number, seed: number, reportFile: string, routesFile: string | null }} */ o) {
   const url = (/** @type {string} */ f) => JSON.stringify(pathToFileURL(f).href)
   const imports = [...new Set(targets.flatMap((t) => t.route?.load ? t.route.imports : []))]
   const items = targets.map(
@@ -240,7 +243,7 @@ ${o.routesFile ? `  await import(${url(o.routesFile)})
   for (const t of targets) {
     try {
       const Comp = await t.load()
-      const r = await explore(Comp, { mock: t.mock, only: t.only, props: t.props, keep: t.keep, depth: ${o.depth}, walk: ${o.walk}, name: t.id, reset: true })
+      const r = await explore(Comp, { mock: t.mock, only: t.only, props: t.props, keep: t.keep, depth: ${o.depth}, walk: ${o.walk}, walks: ${o.walks}, seed: ${o.seed}, name: t.id, reset: true })
       out.push({ id: t.id, rules: r.rules, stats: r.stats, findings: r.findings.map((f) => ({ ...f, sequence: f.sequence.map((s) => ({ step: s, label: label(s) })), replay: toSequence(f) })) })
     } catch (e) {
       out.push({ id: t.id, error: String(e?.stack ?? e).split('\\n').slice(0, 3).join(' ') })
@@ -287,8 +290,8 @@ export function printExplore(/** @type {any} */ r) {
     if (d.fix) lines.push(`  fix: ${d.fix.message}`)
     if (d.test) lines.push(`  test: ${d.test}`)
   }
-  for (const c of r.components) lines.push(`${c.id}: ${c.rules.length} rule${c.rules.length === 1 ? '' : 's'}, ${c.findings} finding${c.findings === 1 ? '' : 's'}${c.stats ? ` — ${c.stats.sequences} sequences, ${c.stats.states} states, depth ${c.stats.depth}${c.stats.complete ? '' : ' (capped)'}, ${(c.stats.ms / 1000).toFixed(1)} s` : ''}`)
-  lines.push('(an absence of findings is bounded by the depth and the walk, not a proof)')
+  for (const c of r.components) lines.push(`${c.id}: ${c.rules.length} rule${c.rules.length === 1 ? '' : 's'}, ${c.findings} finding${c.findings === 1 ? '' : 's'}${c.stats ? ` — ${c.stats.states} states, ${c.stats.sequences} sequences, ${c.stats.walks} walks, depth ${c.stats.depth}${c.stats.capped ? ` (capped: ${c.stats.capped})` : ''}, ${(c.stats.ms / 1000).toFixed(1)} s` : ''}`)
+  lines.push(`seed ${r.seed} (the same seed explores the same way); an absence of findings is bounded by the depth and the walks, not a proof`)
   return lines.join('\n')
 }
 

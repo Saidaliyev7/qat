@@ -28,10 +28,11 @@ describe('qat check --explore', () => {
     mkdirSync(join(app, 'node_modules/@qat'), { recursive: true })
     for (const [name, at] of [['qat', join(repo, 'packages/qat')], ['@qat/test', join(repo, 'packages/test')], ['vitest', pkg('vitest')], ['happy-dom', pkg('happy-dom')]] as const) symlinkSync(at, join(app, 'node_modules', name), 'dir')
 
-    const r = qat('check', '--explore', app, '--walk', '0.2', '--json')
+    const r = qat('check', '--explore', app, '--walks', '50', '--seed', '7', '--json')
     expect(r.status, r.stderr).toBe(1)
     const report = JSON.parse(r.stdout)
-    expect(report.schema).toBe(1)
+    expect(report).toMatchObject({ schema: 1, seed: 7 })
+    expect(report.components.map((c: any) => [c.stats.seed, c.stats.walks, c.stats.capped])).toEqual([[7, 50, null], [7, 50, null]])
     expect(report.components.map((c: any) => [c.id, c.findings])).toEqual([['src/clock.qx#Clock', 0], ['src/pay.qx#Pay', 1]])
     const [violated] = report.diagnostics.filter((d: any) => d.code === 'QX-INVARIANT-VIOLATED')
     expect(violated).toMatchObject({ file: 'src/pay.qx', line: 11, severity: 'error', fix: { pattern: 'double-submit' }, test: 'tests/explore/pay-1.test.ts' })
@@ -52,7 +53,7 @@ describe('qat check --explore', () => {
     expect(green.stdout + green.stderr).toContain('1 passed')
     expect(green.status).toBe(0)
     // and explored again: no finding
-    const again = qat('check', '--explore', app, '--walk', '0.2', '--json', '--only', 'src/pay.qx', '--no-write')
+    const again = qat('check', '--explore', app, '--walks', '50', '--json', '--only', 'src/pay.qx', '--no-write')
     expect(again.status, again.stderr).toBe(0)
     expect(JSON.parse(again.stdout).components[0].findings).toBe(0)
   }, 240_000)

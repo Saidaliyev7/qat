@@ -10,6 +10,7 @@ import { compileForTest, countable } from '../src/transform.js'
 const out = join(process.cwd(), 'packages/test/test/.out')
 const counter = join(process.cwd(), 'packages/test/src/counter.js')
 let run = 0
+const STARTED = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
 /**
  * `file` (absolute: a .qx, .tsx, .ts or .js) compiled with what it imports locally; returns the module.
@@ -21,7 +22,9 @@ export async function load(file: string, root: string): Promise<any> {
 
 /** several files compiled in one set (a component and the module it imports are the same instances) */
 export async function loadAll(files: string[], root: string): Promise<any[]> {
-  const id = `${process.pid}-${++run}`
+  // (unique across the whole suite, not only among live processes: a recycled pid would write other
+  // code to the same paths, and the module runner's transform cache could hand back the old one)
+  const id = `${process.pid}-${STARTED}-${++run}`
   const done = new Map<string, string>()
   const emit = (abs: string): string => {
     if (done.has(abs)) return done.get(abs)!
@@ -47,5 +50,10 @@ export async function loadAll(files: string[], root: string): Promise<any[]> {
     return target
   }
   const targets = files.map(emit)
-  return Promise.all(targets.map((t) => import(/* @vite-ignore */ t)))
+  // (one after the other: two imports of the same module at once — the component's own `import
+  // { api }` and the test's — could make two instances of it under load, and a mock on one would
+  // miss the calls to the other; the cause of Phase 10 A1's "a click with no effect")
+  const mods: any[] = []
+  for (const t of targets) mods.push(await import(/* @vite-ignore */ t))
+  return mods
 }

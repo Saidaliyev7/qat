@@ -2,7 +2,7 @@
 // State exploration (9c B6): the corpus. Twenty known races and stuck states — the additions'
 // ten and ten from qat/ui and the shop — each found by explore() at depth ≤ 5, minimized, with the
 // pattern its fix names; and their fixed twins (and the components they mirror), with no finding.
-// The walk is short here (the search finds each of them); `qat check --explore` walks 10 s.
+// The walk is short here (50 runs: the search finds each of them); `qat check --explore` walks 2000.
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -36,7 +36,7 @@ const RACES: Record<string, string | null> = {
 }
 const run = async (kind: string, name: string) => {
   const [m, a] = await loadAll([join(dir, kind, name + '.qx'), join(dir, 'api.js')], dir)
-  const o = { mock: { api: a.api }, walk: 150, ...OPTIONS[name.slice(0, 2)] }
+  const o = { mock: { api: a.api }, walks: 50, walk: 60_000, ...OPTIONS[name.slice(0, 2)] }
   return { r: await explore(m.default, o), Comp: m.default, o }
 }
 
@@ -45,7 +45,9 @@ describe('the races: each found at depth ≤ 5, minimized, its pattern named', (
   for (const [name, pattern] of Object.entries(RACES))
     it(name, async () => {
       const { r, Comp, o } = await run('races', name)
+      expect(r.stats.hashErrors, name).toEqual([])
       expect(r.findings, `${name}: ${JSON.stringify(r.stats)}`).toHaveLength(1)
+      expect(r.stats).toMatchObject({ capped: null, leaks: 0, seed: 1, walks: 50, hashErrors: [] })
       const f = r.findings[0]
       expect(f.found).toBe('search')
       expect(f.sequence.length).toBeLessThanOrEqual(5)

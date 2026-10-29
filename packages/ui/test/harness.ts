@@ -6,6 +6,7 @@ import { dirname, join, relative, resolve } from 'node:path'
 import { transformSync } from 'esbuild'
 import { compile } from '../../compiler/src/index'
 import { ENTRIES, mount } from '../../compiler/test/harness'
+const STARTED = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
 
 export { mount }
 const components = join(process.cwd(), 'packages/ui/components')
@@ -14,7 +15,7 @@ let run = 0
 
 /** compile `file` (under components/, .qx/.tsx/.ts) and its local imports; returns the module */
 export async function load(file: string): Promise<any> {
-  const id = `${process.pid}-${++run}`
+  const id = `${process.pid}-${STARTED}-${++run}` // (a recycled pid must not reuse another run's paths)
   const done = new Map<string, string>()
   const emit = (abs: string): string => {
     if (done.has(abs)) return done.get(abs)!

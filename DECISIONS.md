@@ -4728,3 +4728,50 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - checker-derived domains in the explorer's abstraction.
   - **Phase 14:** 9b Part A's quiet-window and Windows / Node 22.12 runs, the devtools drawer
     measurement, the extension README screenshots.
+- **D265 (2026-10-29) — Phase 10 A1: the explorer does not depend on the machine; no test is sometimes red.**
+  - **The cause of 9c's case 07 (and of shop.test's cart line, and of render.test's mocked pay):
+    two instances of one module.** packages/test's harness imported its compiled files with
+    `Promise.all`. The component's own `import { api }` and the test's import of the same file ran
+    at once, and Vitest's module runner could make two instances. A probe of 300 such pairs made
+    3 duplicates on an idle machine and 10 under load. The mock then replaced one `api`, the
+    component called the other (the real one, which answers at once): "a click with no effect",
+    fewer states, no finding. In shop.test, the store was added to in one instance and the page
+    read the other. The harness now imports one file after the other.
+  - **A second cause, in the explorer:** @qat/devtools' per-event context clear
+    (`clearing ||= setTimeout(…)`) was caught by the explorer's clock. That timer never fired, so
+    devtools never set it again: the first run of a process differed from the rest (a 0 ms timer
+    in its states). The clock is the app's: a timer whose immediate caller is an instrument
+    (@qat/devtools, qat/test's sources) runs on the real one. The explorer's own ids are far from
+    the platform's, and a clear goes to whichever owns the id.
+  - **The bounds that decide a result are counts:** states (4000) and walks (2000, seeded:
+    `--seed`, default 1, printed in every report, in `stats.seed` and the `--json` envelope).
+    The search is no longer cut by time. The walk is a number of runs, not a time. Time (15 s
+    budget, `--walk` 10 s) only stops a run that would not end, and the report then says
+    `capped: 'time'`: such a result is the part it reached.
+  - **What a run leaves behind is restored and counted (`stats.leaks`):** the clock, or a host;
+    a Session that fails to render undoes its clock, mocks and patches. A fingerprint the
+    devtools cannot take is reported (`stats.hashErrors`), never silently dropped. The corpus test
+    asserts `capped: null, leaks: 0, hashErrors: []`.
+  - **Gate:** packages/test/test/explore-determinism.test.ts explores the twenty races 20 times
+    with every core but one kept busy by worker threads. All 20 results are identical (states,
+    sequences, walks, findings minimized to the same steps), in about 30 s. Because it holds the
+    CPU, it runs alone: `pnpm test` is `vitest run` and then this file
+    (`QAT_DETERMINISM=1`). Beside the suite it starved the timing-sensitive tests: dev cold start,
+    init's browser, the language smoke.
+  - **The other flakes, each fixed with its reason:**
+    - server router.test: parallel loads were asserted by wall-clock (< 200 ms). Now by order:
+      both loads start before either ends.
+    - env.test: the teardown (Chrome, then the server, which waits for its connections) ran
+      under the 10 s default hook timeout. It gets the launch's 30 s.
+    - shop.test cart: the duplicate store instance above.
+    - dev.test HMR (seen while fixing): a write can fire the watcher twice, and index.html's
+      second reload answered for the `.env` edit. `after()` now waits for the message of the
+      file it edited.
+    - schemas-emitted `unused` (seen while fixing): `qat check --unused` walked every directory of
+      the shop, including build outputs that other tests create and delete. It crashed on a
+      vanishing one (empty stdout). It now skips build outputs (build/, dist-*, test-results/,
+      playwright-report/, coverage/), as dist/ already was, and a directory or file gone mid-walk.
+      That is also correct: compiled output is not the app's modules.
+    - Test output paths made unique beyond the pid (packages/test and packages/ui harnesses,
+      units.test, ui form and check tests): a recycled pid must not reuse another run's files.
+  - **Result:** six consecutive full runs (`pnpm test`, both steps) green after the fixes.
