@@ -5888,3 +5888,59 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
       as written);
     - `find` after `sortBy`, and `groupBy` assembly, are O(n) without callback reruns;
     - stores' collections (`store({ state })`) as chain sources.
+- **D292 (2026-10-30) — Phase 10b closed, provisionally: tag `phase-10b`; its timed gates not
+  measured — pending Phase 14.** The owner deferred both windows (scripts/10b/window.sh,
+  scripts/10b/window-cold.sh) to Phase 14's measurement day. They join 10a's open rows there.
+  - **Not measured — pending Phase 14** (each script is in the repo and ran once as a smoke, on a
+    busy machine — those numbers are not rows):
+    - B6, one price change in a 10k-row report, delta mode, ≤ 0.1 ms
+      (scripts/10b/collections.mjs; smoke 0.018 ms against 2.87 ms as written);
+    - B6, the first computation within 10 % of the untouched derived (smoke ratio 1.0); the graph's
+      build and heap are reported, not gated (smoke 15 ms once, +5 MB for 10k rows);
+    - B3, the data's share of the heap after 5 min idle ≥ 60 % lower, CPU ×4
+      (scripts/10b/cold.mjs; smoke, 25 s idle: 85 % lower);
+    - B3, a restore from the in-memory index ≤ 20 ms (smoke 0.7 ms; from IndexedDB 37 ms,
+      reported);
+    - B5, admin /orders server against island, resume and INP (scripts/10b/island.mjs; the JS
+      side is measured: island +783 B). Until then auto never picks island;
+    - 10a's open rows: the one-file compress gate ≤ 0.5 s under (f)
+      (benchmarks/scale/compress.mjs), and the select-row 0.59 baseline against Solid.
+  - **Measured and met in 10b:**
+    - B1: every qat/ui page ≤ 50 kB (/ui/date 49,272 B); shop and admin first loads smaller;
+      /reactivity HTML −20 %;
+    - B2's, B4's (identical initial chunk sets with the profile) and B5's (1,067/1,067 picks equal
+      the hand modes, 0 check errors) gates;
+    - the model-equivalence gates of B1, B2 and B6, each with a mutant;
+    - the js-framework-benchmark bundles are byte-identical to 10a's window, so 10a's rows stand;
+    - sizes: core 4,131 B (unchanged); qat package 6,486 B (unchanged); @qat/resume 2,500 B and
+      @qat/server 7,977 B (unchanged, D286 paid in-package); new entries qat/collections 258 B
+      (≤ 300), qat/collections/delta 1,755 B (limit 1.9 kB), qat/cold 1,678 B (limit 1.7 kB);
+    - no network call from any 10b path (no-network.test);
+    - tests: 223 files, 5,085 passed, 1 skipped; typecheck, lint, size, e2e (shop, admin, docs)
+      green.
+  - **Carry-overs:**
+    - **Phase 11:**
+      - `qat upgrade`'s ledger gains 10b's items:
+        - Calendar and Combobox moved to their own folders (D285: `qat add --update` already says
+          so);
+        - new options it may propose: `mode: 'auto'`, `static()`, `{ incremental: true }`,
+          `cold`;
+        - new codes: QX-STATIC-*, QX-INCREMENTAL-UNPROVED, QX-INCREMENTAL-MISMATCH;
+        - the new entries.
+      - The live version transition depends on B1's split: a new version's deferred chunks and its
+        seed's omitted route data (read back from the server's HTML) must match the page that
+        resumes, so the transition compares the plan (`deferred`, `dataOmit`) of both versions.
+      - Virtualization's item (5) builds on B6's delta mode, ready as it is.
+    - **Phase 12:**
+      - scenarios (copy-on-write branches of the stores) must branch a cold store's fields (read
+        with `peek()`; restore before branching) and reach qat/collections/delta's graph through
+        the same signals;
+      - `shared()` collections as incremental chain sources.
+    - **Phase 13:** a `secret()` value or a `persist: 'vault'` store must never go cold: cold writes
+      plain values to the device's IndexedDB. The secret provenance check should name it.
+    - **Phase 14, measurement day:** the rows above. Also:
+      - B4's proposed decisions applied when measured (prefetch, merge, lazy-visible) and `derived`
+        ordering;
+      - the profile from @qat/vitals in UAT;
+      - collection sizes in profile/v1, and stores' collections as chain sources;
+      - after Phase 14: cold for `keep` instances and for a component's `state()`.
