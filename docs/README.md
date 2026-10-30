@@ -71,8 +71,11 @@ usable directly from JavaScript: [runtime.md](./runtime.md).
 
 - **`qat`** is the runtime, and **`qat/*`** are its entry points: `qat/deep`, `qat/deep/collections`,
   `qat/boundary`, `qat/transition`, `qat/element`, `qat/props`, `qat/portal`, `qat/dynamic`,
-  `qat/style`, `qat/keep`, `qat/schedule`, `qat/events` ([the event layer](events.md)). In `.qx` and `.tsx` you never import them: the compiler
-  does, from the syntax you use. Plain `.ts`/`.js` files import them explicitly.
+  `qat/style`, `qat/keep`, `qat/schedule`, `qat/events` ([the event layer](events.md)),
+  `qat/collections/delta`. In `.qx` and `.tsx` you never import them: the compiler does, from the
+  syntax you use. Plain `.ts`/`.js` files import them explicitly. `qat/collections` (`sum`, `count`,
+  `avg`, `sortBy`, `groupBy`) you import yourself
+  ([large collections](reactivity.md#large-collections)).
 - **`@qat/*`** are separate packages you import yourself: `@qat/router`, `@qat/store`,
   `@qat/load`, `@qat/form`, `@qat/head`, `@qat/federate`, `@qat/bridge-react`, `@qat/ui`
   (copy-in components such as `<VirtualList>`), and the tooling (`@qat/compiler`,
@@ -86,6 +89,7 @@ usable directly from JavaScript: [runtime.md](./runtime.md).
 - [dev.md](./dev.md) — `qat init`, `qat dev`, HMR, env, plugins, stylesheets
 - [debug.md](./debug.md) — a bug end to end: explain, snapshot, replay, test
 - [compress.md](./compress.md) — `qat compress`, `qat preview`
+- [optimization.md](./optimization.md) — what the build does on its own, from a profile, and what you ask for
 - [federation.md](./federation.md) — shells, remotes, React remotes, developing a remote
 - [migrate.md](./migrate.md) — `qat migrate` and `--audit`
 - [`packages/qat/DESIGN.md`](../packages/qat/DESIGN.md) — how the reactive graph works
