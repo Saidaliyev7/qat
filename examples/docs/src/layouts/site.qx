@@ -9,9 +9,8 @@ import indexURL from '~docs/search'
 import { navigate } from '@qat/router'
 import routes from '../routes.js'
 import { locale, t } from 'qat/i18n'
-import { codeBlocks } from '../code.js'
 import { pageName } from '../i18n.js'
-import { hrefOf, prepare, search } from '../search/score.js'
+import type { prepare } from '../search/score.js'
 import { LANGS, prefs } from '../stores/prefs.js'
 import { COMPONENTS } from '../data/components.js'
 
@@ -24,12 +23,14 @@ const TOOLS = [
 const GITHUB = 'https://github.com/Saidaliyev7/qat'
 const pageHref = (slug: string): `/${string}` => (slug === 'README' ? '/docs' : `/${slug}`)
 
-/** the prepared index, fetched once per page load, on the palette's first opening */
+/** the search's code and the prepared index, fetched once per page load, on the palette's first
+ * opening (neither is in the page's first load: 10b B1) */
 let fetched
+/** @type {typeof import('../search/score.js') | undefined} */
+let score
 const loadIndex = () =>
-  (fetched ??= fetch(indexURL)
-    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-    .then(prepare)
+  (fetched ??= Promise.all([import('../search/score.js'), fetch(indexURL).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))])
+    .then(([m, data]) => ((score = m), m.prepare(data)))
     .catch((e) => ((fetched = undefined), Promise.reject(e))))
 
 export default function Site() {
@@ -63,7 +64,9 @@ export default function Site() {
   const find = (q: string) => {
     if (!q.trim()) return everyPage()
     const named = COMPONENTS.filter((c) => `${c.name} ${c.tag}`.toLowerCase().includes(q.trim().toLowerCase())).map((c) => ({ id: `ui-${c.slug}`, label: c.name, group: t('groups.ui'), run: go(`/ui/${c.slug}`) }))
-    const found = index ? search(index, q).map((r) => ({ id: `${r.slug}#${r.id}`, label: r.heading ? `${r.page} › ${r.heading}` : r.page, group: t('search.results'), run: go(hrefOf(r)) })) : []
+    const s = score
+    const hits = index && s ? s.search(index, q) : []
+    const found = hits.map((r) => ({ id: `${r.slug}#${r.id}`, label: r.heading ? `${r.page} › ${r.heading}` : r.page, group: t('search.results'), run: go(s!.hrefOf(r)) }))
     return [...found, ...named]
   }
 
@@ -77,8 +80,20 @@ export default function Site() {
       palette = true
     }
     addEventListener('keydown', slash)
-    const stop = codeBlocks()
-    return () => (removeEventListener('keydown', slash), stop())
+    // the code blocks' live parts (hover lights a name's reads; Copy): their code on the first pointer
+    // or focus in a block — not in the page's first load (10b B1)
+    // (Copy shows with JavaScript only, html.js: at once, as before)
+    document.documentElement.classList.add('js')
+    let stop = () => {}
+    const first = (e) => {
+      if (!e.target.closest?.('.code')) return
+      removeEventListener('pointerover', first)
+      removeEventListener('focusin', first)
+      import('../code.js').then((m) => (stop = m.codeBlocks()))
+    }
+    addEventListener('pointerover', first)
+    addEventListener('focusin', first)
+    return () => (removeEventListener('keydown', slash), removeEventListener('pointerover', first), removeEventListener('focusin', first), stop())
   })
 
   return (

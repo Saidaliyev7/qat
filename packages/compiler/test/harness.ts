@@ -78,7 +78,8 @@ export async function load(files: string | Record<string, string>, options: Comp
     const r = compile(src, { filename: name, ...withFixture(options) })
     const errors = r.diagnostics.filter((d) => d.severity === 'error')
     if (errors.length) throw new Error(`${name}: ` + errors.map((d) => `${d.code} ${d.line}:${d.col} ${d.message}`).join('\n'))
-    const code = r.code.replace(/(from |import )'([^']+)'/g, (m, kw, spec) => {
+    // (a dynamic import() too: a component loaded on first render, 10b B1)
+    const code = r.code.replace(/(from |import |import\()'([^']+)'/g, (m, kw, spec) => {
       if (runtime === 'packages' && (spec === 'qat' || spec.startsWith('qat/'))) return m
       if (runtime === 'packages' && spec === '@qat/load') return kw + LOAD_SRC
       if (ENTRIES[spec]) return kw + ENTRIES[spec]

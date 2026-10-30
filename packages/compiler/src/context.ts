@@ -99,6 +99,12 @@ export interface CompileOptions {
    * is static: read once, never an effect
    */
   staticProps?: Record<string, { dynamic: string[] }>
+  /**
+   * 10b B1, D284: the imported components this file renders only where nothing is open yet (a closed
+   * `{if}`, a component only such places render): `qat compress`'s plan. Each is loaded on first
+   * render — its module, and its CSS, a chunk of their own — not with the page
+   */
+  deferred?: string[]
   /** also report the file's share of `qat check --unused`: a state nothing writes, `QX-STATE-NEVER-WRITTEN` (D279) */
   unused?: boolean
   /** dev build: extra runtime checks (children inserted once) */
@@ -155,6 +161,8 @@ export class Ctx {
   readonly pure = new Set<Node>()
   /** identifiers (or shorthand properties) read through `u()` — the shadow TSX mirrors them */
   readonly wrapped = new Set<Node>()
+  /** 10b B1: the deferred imports this file loads on first render (meta.deferred) */
+  readonly deferredUsed = new Set<string>()
   /** the deriveds inlined into their one reader, with their bodies (10a (b), D281) */
   readonly inlined = new Map<Binding, Node>()
   /** the states nothing writes, made constants (10a (a), D279) */

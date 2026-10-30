@@ -1,0 +1,86 @@
+/* The docs site's styles for the benchmark pages (/benchmark, /agents): loaded with those pages, not with every page (10b B1,
+   D284) — moved from site.css, rule for rule, where nothing but these pages can match them. */
+
+.sample {
+  max-width: 46rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--warning);
+  border-left-width: 4px;
+  border-radius: 0.375rem;
+  background: var(--soft);
+}
+
+.meta {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  font-size: 0.925rem;
+}
+
+.meta dt {
+  color: var(--muted);
+}
+
+.meta dd {
+  margin: 0;
+}
+
+.version,
+.description {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.bench td {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.ci,
+.factor {
+  font-size: 0.8rem;
+}
+
+.factor {
+  display: block;
+}
+
+.band-best {
+  background: var(--band-best);
+}
+
+.band-good {
+  background: var(--band-good);
+}
+
+.band-fair {
+  background: var(--band-fair);
+}
+
+.band-slow {
+  background: var(--band-slow);
+}
+
+.own {
+  font-weight: 600;
+}
+
+.geomean th,
+.geomean td {
+  font-weight: 600;
+}
+
+.pending {
+  max-width: 46rem;
+  margin: 1.5rem 0;
+  padding: 1.5rem;
+  border: 1px dashed var(--line);
+  border-radius: 0.5rem;
+  text-align: center;
+}
+
+.pending h2 {
+  margin-top: 0;
+}

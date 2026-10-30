@@ -25,6 +25,7 @@
     "./theme/fonts.css": "./theme/fonts.css",
     "./theme/*": "./theme/*",
     "./intl-az": "./intl/az.js",
+    "./intl-load-az": "./intl/load-az.js",
     "./intl-en": "./intl/en.js",
     "./custom-elements.json": "./custom-elements.json"
   },

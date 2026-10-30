@@ -7,6 +7,7 @@ import samples from '~docs/samples'
 import Editor from '../components/editor.qx'
 import { locale, t } from 'qat/i18n'
 import { applyFix, createEngine, latest, metrics, sourceFromHash } from '../play/engine.js'
+import './play.css'
 
 export default function Play() {
   const sample = samples.qx

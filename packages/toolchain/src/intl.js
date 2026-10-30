@@ -19,6 +19,11 @@ export function intlLocales(/** @type {string} */ root) {
   return INTL.filter((l) => langs.includes(l))
 }
 
-/** `code` with the import of each language module, when it reads the registry (at the end: imports hoist, and a source map's lines stay) */
+/**
+ * `code` with each language's loader (@qat/ui/intl-load-<lang>), when it reads the registry (at the
+ * end, so a source map's lines stay). The loader brings the words only to a page in that language
+ * (10b B1, D284; D241 imported them always): awaited on such a page before the module runs, loaded
+ * when a page switches to it later. A page in another language pays a few bytes, once.
+ */
 export const intlImports = (/** @type {string} */ code, /** @type {string[]} */ langs) =>
-  langs.length && code.includes('__qat_intl') ? `${code}\n${langs.map((l) => `import '@qat/ui/intl-${l}';`).join('\n')}\n` : code
+  langs.length && code.includes('__qat_intl') ? `${code}\n${langs.map((l) => `import '@qat/ui/intl-load-${l}';`).join('\n')}\n` : code

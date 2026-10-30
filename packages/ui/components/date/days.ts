@@ -26,3 +26,8 @@ export const OPTS: Record<Kind, Intl.DateTimeFormatOptions> = { n: { day: '2-dig
 export const extra = (locale: string) => (/^M\d/.test(new Intl.DateTimeFormat(locale, { month: 'long' }).format(0)) ? (globalThis as any).__qat_intl?.[locale.split('-')[0]] : undefined)
 /** `s` as the kind of date text `k`, in `locale` */
 export const format = (s: string, locale: string, k: Kind) => extra(locale)?.date(day(s), k) ?? new Intl.DateTimeFormat(locale, OPTS[k]).format(day(s))
+
+/** today, as '2026-10-23' */
+export const today = () => iso(new Date())
+/** `s` with its first letter in capitals, in `locale` */
+export const cap = (s: string, locale: string) => s.charAt(0).toLocaleUpperCase(locale) + s.slice(1)

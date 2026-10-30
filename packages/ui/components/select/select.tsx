@@ -7,7 +7,6 @@ import Listbox, { type SelectOption } from '../listbox/listbox.tsx'
 export type { SelectOption }
 import '../_core/core.css'
 import '../input/input.css'
-import '../menu/menu.css'
 import './select.css'
 
 

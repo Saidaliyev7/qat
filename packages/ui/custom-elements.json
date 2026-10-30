@@ -1336,7 +1336,7 @@
     },
     {
       "kind": "javascript-module",
-      "path": "components/date/date.qx",
+      "path": "components/date/calendar.qx",
       "declarations": [
         {
           "kind": "class",
@@ -1488,13 +1488,32 @@
                 "text": "CustomEvent<string>"
               }
             }
-          ],
-          "slots": [
-            {
-              "name": ""
-            }
           ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "Calendar",
+          "declaration": {
+            "name": "Calendar",
+            "module": "components/date/calendar.qx"
+          }
         },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-calendar",
+          "declaration": {
+            "name": "Calendar",
+            "module": "components/date/calendar.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "components/date/date.qx",
+      "declarations": [
         {
           "kind": "class",
           "name": "DatePicker",
@@ -1969,22 +1988,6 @@
         }
       ],
       "exports": [
-        {
-          "kind": "js",
-          "name": "Calendar",
-          "declaration": {
-            "name": "Calendar",
-            "module": "components/date/date.qx"
-          }
-        },
-        {
-          "kind": "custom-element-definition",
-          "name": "ui-calendar",
-          "declaration": {
-            "name": "Calendar",
-            "module": "components/date/date.qx"
-          }
-        },
         {
           "kind": "js",
           "name": "DatePicker",

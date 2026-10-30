@@ -2,7 +2,9 @@
 // says, per prop, whether the value it passes can change: a literal or a constant cannot, and
 // `label={props.label + '.1'}` cannot when its own component's `label` cannot (so constancy runs
 // down the tree: a fixpoint). A prop no site passes a changing value to compiles as static in the
-// child — read once, no effect (`staticProps`, the compiler's option).
+// child — read once, no effect (`staticProps`, the compiler's option). And (10b B1, D284) an import
+// a file renders only where nothing is open yet — a closed {if}, a component only such places
+// render — is loaded on first render (`deferred`): its module and its CSS leave the page's first load.
 //
 // Only components every use of which the graph sees: off for a component a route renders, a module
 // imported dynamically (lazy), a federation expose, a module a plain .js/.ts file imports (it may
@@ -21,7 +23,7 @@ const COMPONENT = /\.(qx|tsx|jsx)$/
  *   federation exposes (files); `info`, what `compute` makes of a file's text (compress's goes
  *   through its incremental cache: an unchanged file is not read again); `graphOf`, a component's
  *   program graph (compress's: the build's own compile, which the build then reuses)
- * @returns {Promise<{ plan: Map<string, Record<string, { dynamic: string[] }>>, stats: { components: number, eligible: number, staticProps: number, sites: number } }>}
+ * @returns {Promise<{ plan: Map<string, Record<string, { dynamic: string[] }>>, deferred: Map<string, string[]>, stats: { components: number, eligible: number, staticProps: number, sites: number, closedOnly: number, deferred: number } }>}
  */
 export async function staticPropsPlan(root, o = {}) {
   root = resolve(root)
@@ -67,7 +69,7 @@ export async function staticPropsPlan(root, o = {}) {
     const id = g && g.exports[to.name]
     return id && g.nodes.some((n) => n.id === id && n.kind === 'component') ? `${file}#${id}` : null
   }
-  /** @type {Map<string, { file: string, id: string, sites: { from: string | null, props: Record<string, string[] | null>, open?: true }[], used: boolean }>} */
+  /** @type {Map<string, { file: string, id: string, sites: { from: string | null, props: Record<string, string[] | null>, open?: true, closed?: true }[], used: boolean }>} */
   const comps = new Map()
   for (const [file, g] of graphs) for (const n of g.nodes) if (n.kind === 'component') comps.set(`${file}#${n.id}`, { file, id: n.id, sites: [], used: false })
   let siteCount = 0
@@ -80,7 +82,7 @@ export async function staticPropsPlan(root, o = {}) {
       const t = target(file, s.to)
       if (!t || !comps.has(t)) continue
       siteCount++
-      /** @type {any} */ (comps.get(t)).sites.push({ from: s.in ? `${file}#${s.in}` : null, props: s.props, ...(s.open ? { open: true } : {}) })
+      /** @type {any} */ (comps.get(t)).sites.push({ from: s.in ? `${file}#${s.in}` : null, props: s.props, ...(s.open ? { open: true } : {}), ...(s.closed ? { closed: true } : {}) })
     }
   }
   const eligible = (/** @type {any} */ c) => !!c && !off.has(c.file) && !c.used && c.sites.length > 0 && !c.sites.some((/** @type {any} */ s) => s.open)
@@ -108,5 +110,26 @@ export async function staticPropsPlan(root, o = {}) {
     entry[c.id] = { dynamic: [...set].sort() }
     plan.set(c.file, entry)
   }
-  return { plan, stats: { components: comps.size, eligible: dynamic.size, staticProps, sites: siteCount } }
+  // ---- 10b B1, D284: what renders only where nothing is open yet, loaded on first render
+  // a component is closed-only when every site of it is in a closed {if} or in a closed-only
+  // component (the greatest fixpoint: a cycle of such components stays closed-only)
+  const closedOnly = new Set([...comps].filter(([, c]) => !off.has(c.file) && !c.used && c.sites.length > 0).map(([k]) => k))
+  for (let changed = true; changed; ) {
+    changed = false
+    for (const k of closedOnly)
+      if (/** @type {any} */ (comps.get(k)).sites.some((/** @type {any} */ s) => !s.closed && !(s.from && closedOnly.has(s.from)))) closedOnly.delete(k), (changed = true)
+  }
+  // a file's import is deferred when every tag of it there is such a site
+  /** @type {Map<string, string[]>} */ const deferred = new Map()
+  for (const [file, g] of graphs) {
+    /** @type {Map<string, boolean>} */ const tags = new Map()
+    for (const s of g.sites ?? []) {
+      if (!s.tag || typeof s.to === 'string') continue
+      const ok = !!s.closed || (!!s.in && closedOnly.has(`${file}#${s.in}`))
+      tags.set(s.tag, (tags.get(s.tag) ?? true) && ok)
+    }
+    const names = [...tags].filter(([, ok]) => ok).map(([t]) => t).sort()
+    if (names.length) deferred.set(file, names)
+  }
+  return { plan, deferred, stats: { components: comps.size, eligible: dynamic.size, staticProps, sites: siteCount, closedOnly: closedOnly.size, deferred: [...deferred.values()].reduce((a, n) => a + n.length, 0) } }
 }

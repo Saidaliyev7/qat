@@ -26,6 +26,9 @@
 /** "modules smaller than 3 kB (minified)" */
 export const SMALL = 3000
 
+/** the planner's version: part of its cache key, so a plan made by an older planner is not reused */
+export const PLAN_VERSION = 2
+
 /**
  * @typedef {{ id: string, size: number, imports: string[], dynamicImports: string[], entry?: boolean, pkg?: string | null, package?: string | null }} PlanModule
  * @typedef {'entry' | 'split' | 'own' | 'merged' | 'route-set' | 'package'} Rule
@@ -106,6 +109,22 @@ export function plan(list, { small = SMALL, label = defaultLabel } = {}) {
     const e = entriesOf.get(r)
     return e?.size === 1 ? [...e][0] : -1
   })
+  // each split point's importers (by dynamic import): a module every one of them holds statically is
+  // loaded before the split point can be, so the split point does not count in its set (10b B1,
+  // D284 — a lazily loaded component's runtime unit stays where its page already has it)
+  /** @type {Map<string, string[]>} */ const importersOf = new Map(splits.map((sp) => [sp, []]))
+  for (const m of mods) for (const d of dyn.get(m.id) ?? []) importersOf.get(d)?.push(m.id)
+  /** @type {Map<string, Set<string>>} */ const closureSet = new Map()
+  const holds = (/** @type {string} */ importer, /** @type {string} */ id) => {
+    let c = closureSet.get(importer)
+    if (!c) closureSet.set(importer, (c = new Set(closure(importer))))
+    return c.has(id)
+  }
+  const preloaded = (/** @type {number} */ r, /** @type {string} */ id) => {
+    if (r < entries.length) return false
+    const imp = importersOf.get(roots[r]) ?? []
+    return imp.length > 0 && imp.every((x) => x !== roots[r] && holds(x, id))
+  }
   /** @type {Map<string, string>} */ const setKey = new Map()
   /** @type {Map<string, number[]>} */ const setOf = new Map()
   for (const m of mods) {
@@ -114,6 +133,10 @@ export function plan(list, { small = SMALL, label = defaultLabel } = {}) {
     if (s.length && s[0] < entries.length) {
       const own = new Set(s.filter((r) => r < entries.length))
       s = s.filter((r) => r < entries.length || !own.has(onlyEntry[r]))
+    }
+    if (s.length > 1) {
+      const kept = s.filter((r) => !preloaded(r, m.id))
+      if (kept.length) s = kept
     }
     const key = s.join(',')
     setKey.set(m.id, key)

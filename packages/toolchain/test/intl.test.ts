@@ -26,7 +26,7 @@ describe('qat/ui language modules', () => {
     expect(intlLocales(project('catalog', { 'index.html': '<html lang="en">', 'locales/en.json': '{}', 'locales/az.json': '{}' }))).toEqual(['az'])
   })
   it('the import goes to a module that reads the registry, at its end; no other module, and no app without the language, gets it', () => {
-    expect(intlImports('const x = globalThis.__qat_intl', ['az'])).toBe(`const x = globalThis.__qat_intl\nimport '@qat/ui/intl-az';\n`)
+    expect(intlImports('const x = globalThis.__qat_intl', ['az'])).toBe(`const x = globalThis.__qat_intl\nimport '@qat/ui/intl-load-az';\n`)
     expect(intlImports('const x = 1', ['az'])).toBe('const x = 1')
     expect(intlImports('const x = globalThis.__qat_intl', [])).toBe('const x = globalThis.__qat_intl')
   })
@@ -35,6 +35,6 @@ describe('qat/ui language modules', () => {
     const en = project('dev-en', { 'index.html': '<html lang="en">', 'src/d.qx': reader })
     const a = await createTransformer({ root: az, env }).transform(join(az, 'src/d.qx'))
     const e = await createTransformer({ root: en, env }).transform(join(en, 'src/d.qx'))
-    expect([a.code.includes(`import '@qat/ui/intl-az'`), e.code.includes('@qat/ui/intl-az')]).toEqual([true, false])
+    expect([a.code.includes(`import '@qat/ui/intl-load-az'`), e.code.includes('@qat/ui/intl-load-az')]).toEqual([true, false])
   })
 })

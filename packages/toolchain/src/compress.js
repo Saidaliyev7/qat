@@ -125,33 +125,33 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   /**
    * A component's compile, as the build makes it: from the incremental cache by the source's digest
    * or its text (the build's options, and the plan's static props when it has some for the file).
-   * @param {string} file @param {{ digest: string, text: string | null }} src @param {any} [staticProps]
+   * @param {string} file @param {{ digest: string, text: string | null }} src @param {any} [staticProps] @param {string[]} [deferred]
    * @returns {Promise<import('@qat/compiler').CompileResult>}
    */
-  const compileQx = async (file, src, staticProps) => {
+  const compileQx = async (file, src, staticProps, deferred) => {
     // (this build's own results: the plan's compile of a file, with its source map, is the one the
     // transform then uses — the cache's copy keeps no map, and the core-trimming scan places its
     // findings by it)
-    const k = file + (staticProps ? '\0' + JSON.stringify(staticProps) : '')
+    const k = file + (staticProps || deferred ? '\0' + JSON.stringify([staticProps, deferred]) : '')
     const done = thisBuild.get(k)
     if (done) return done
-    const r = await compileQxOnce(file, src, staticProps)
+    const r = await compileQxOnce(file, src, staticProps, deferred)
     thisBuild.set(k, r)
     return r
   }
   /** @type {Map<string, import('@qat/compiler').CompileResult>} */ const thisBuild = new Map()
-  /** @param {string} file @param {{ digest: string, text: string | null }} src @param {any} [staticProps] */
-  const compileQxOnce = async (file, src, staticProps) => {
+  /** @param {string} file @param {{ digest: string, text: string | null }} src @param {any} [staticProps] @param {string[]} [deferred] */
+  const compileQxOnce = async (file, src, staticProps, deferred) => {
     const text = () => src.text ?? readFileSync(file, 'utf8')
-    const options = { env: env.names, policy, i18n, resume: resumable, program: true, ...(recording ? { record: relativeURL(root, file) } : {}), ...(staticProps ? { staticProps } : {}) }
+    const options = { env: env.names, policy, i18n, resume: resumable, program: true, ...(recording ? { record: relativeURL(root, file) } : {}), ...(staticProps ? { staticProps } : {}), ...(deferred ? { deferred } : {}) }
     /** @type {import('@qat/compiler').CompileResult | undefined} */
     let r = src.text === null ? inc.bySource('qx', file, src.digest, options) : undefined
     // (--sourcemap: the incremental cache keeps no maps, so a cached result is compiled again for its map)
-    if (r && sourcemap && !r.map) r = compile(await preprocessStyle(text(), file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, record: options.record, staticProps, bridges: bridgesOf(file, text()) })
+    if (r && sourcemap && !r.map) r = compile(await preprocessStyle(text(), file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, record: options.record, staticProps, deferred, bridges: bridgesOf(file, text()) })
     if (!r) {
       const source = text()
       const pre = await preprocessStyle(source, file)
-      r = /** @type {import('@qat/compiler').CompileResult} */ (inc.compile('qx', file, pre, options, () => compile(pre, { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, record: options.record, staticProps, bridges: bridgesOf(file, pre) })))
+      r = /** @type {import('@qat/compiler').CompileResult} */ (inc.compile('qx', file, pre, options, () => compile(pre, { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, record: options.record, staticProps, deferred, bridges: bridgesOf(file, pre) })))
       // (a style with nothing to preprocess: the result depends on the source alone, and a later
       // build finds it by the source's digest)
       const key = inc.keyOf(r)
@@ -200,10 +200,11 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
         // (--report: a recording build — state, handlers and nodes named by graph id through @qat/devtools/hot, §6.3)
         // (10a (f): the props no call site passes a changing value, from the plan made before the build)
         const staticProps = propsPlan.plan.get(file)
+        const deferred = propsPlan.deferred.get(file)
         // (compiled once: the core-trimming scan pass and the build share it — and (f)'s plan, for
         // a file the plan gives no static props: the same options, the same cached result)
         /** @type {import('@qat/compiler').CompileResult} */
-        const r = (staticProps ? undefined : compiled.get(file)) ?? (await compileQx(file, src, staticProps))
+        const r = (staticProps || deferred ? undefined : compiled.get(file)) ?? (await compileQx(file, src, staticProps, deferred))
         compiled.set(file, r)
         const bad = r.diagnostics.filter((d) => d.severity === 'error')
         if (bad.length) return fail(file, bad), 'export {}'
@@ -509,7 +510,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     if (/\.(css|scss|sass)$/.test(file) || ASSET.test(file)) return { code: 'export default undefined', moduleType: 'js' }
     if (!existsSync(file) || !resolve(file).startsWith(root) || file.includes('node_modules')) return null
     let code = readFileSync(file, 'utf8')
-    if (/\.(qx|tsx|jsx)$/.test(file) || /\.qx\.(ts|js)$/.test(file)) code = compile(await preprocessStyle(code, file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, extractCss: true, resume: 'later', staticProps: propsPlan.plan.get(file), bridges: bridgesOf(file, code) }).code
+    if (/\.(qx|tsx|jsx)$/.test(file) || /\.qx\.(ts|js)$/.test(file)) code = compile(await preprocessStyle(code, file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, extractCss: true, resume: 'later', staticProps: propsPlan.plan.get(file), deferred: propsPlan.deferred.get(file), bridges: bridgesOf(file, code) }).code
     else if (/(^|[\\/])routes\.js$/.test(file)) code = compileRoutes(aud ? aud.strip(code, file) : code, { filename: file, resume: true, speculate: false, mode: /** @type {any} */ (serverBuild).defaultMode(), base: routeBase(base), prefix }).code
     else if (isAngularComponent(file, code)) return { code: await angularJit(code, file, root), moduleType: 'js' }
     else if (file.endsWith('.ts')) return { code, moduleType: 'ts' }
@@ -541,7 +542,19 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   let page = html ?? ''
   /** @type {Record<string, any>} */
   const manifest = {}
-  for (const c of chunks) manifest[c.facadeModuleId ? relativeURL(root, c.facadeModuleId) : c.fileName] = { file: 'assets/' + c.fileName, imports: c.imports.map((i) => 'assets/' + i), dynamicImports: c.dynamicImports.map((i) => 'assets/' + i), css: cssOf(c)?.entry ? 'inline' : cssOf(c)?.name }
+  // (a module outside the app — a package's, as a lazily loaded @qat/ui/intl/az.js — by its package and
+  // its path in it: a path from the app would differ with where the app is, D284)
+  const keyOf = (/** @type {string} */ file) => {
+    const rel = relativeURL(root, file)
+    if (!rel.startsWith('../')) return rel
+    for (let d = dirname(file); dirname(d) !== d; d = dirname(d)) {
+      const pj = join(d, 'package.json')
+      const name = existsSync(pj) ? JSON.parse(readFileSync(pj, 'utf8')).name : null
+      if (name) return `${name}/${toURLPath(relative(d, file))}`
+    }
+    return rel
+  }
+  for (const c of chunks) manifest[c.facadeModuleId ? keyOf(c.facadeModuleId) : c.fileName] = { file: 'assets/' + c.fileName, imports: c.imports.map((i) => 'assets/' + i), dynamicImports: c.dynamicImports.map((i) => 'assets/' + i), css: cssOf(c)?.entry ? 'inline' : cssOf(c)?.name }
   const builtWorkers = await workers.list()
   for (const w of builtWorkers) manifest[w.file] = { file: w.url.slice(1), imports: [], dynamicImports: [], worker: w.format, integrity: w.integrity }
   for (const s of scripts) {

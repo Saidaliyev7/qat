@@ -104,6 +104,10 @@ export interface PropSite {
   in: string | null
   props: Record<string, string[] | null>
   open?: true
+  /** the tag's local name (10b B1: the import a file may load on first open) */
+  tag?: string
+  /** 10b B1: inside an `{if}` that is closed when its component is made (see closedAt) */
+  closed?: true
 }
 
 export interface FileGraph {
@@ -977,6 +981,41 @@ export function programGraph(ctx: Ctx, dynamic: string[] = [], ids?: Map<number,
   return { nodes: g.nodes, edges: g.edges, ...mod, ...(sites.length ? { sites } : {}), ...(values.length ? { values } : {}) }
 }
 
+/**
+ * 10b B1 (D284): is `el` inside an `{if}` branch that is closed when component `fn` is made, and on
+ * the server — the first branch, whose test is a state of `fn` that starts falsy (`false`, `null`,
+ * `0`, `''`, nothing) and is written only inside functions (handlers, effects), never in setup;
+ * or `a && b` with such an `a`. What such a branch renders is wanted on first open, not at first paint.
+ */
+export function closedAt(ctx: Ctx, el: Node, fn: Node): boolean {
+  const parent = (n: Node) => ctx.printer.parentOf(n)
+  const closedTest = (t: Node | null | undefined): boolean => {
+    if (!t) return false
+    if (t.type === 'ParenthesizedExpression') return closedTest(t.expression)
+    if (t.type === 'LogicalExpression' && t.operator === '&&') return closedTest(t.left)
+    if (t.type !== 'Identifier') return false
+    const b = ctx.info.refs.get(t)
+    if (!b || b.role?.type !== 'state' || b.scope.functionScope().node !== fn) return false
+    const init = b.init?.type === 'CallExpression' ? b.init.arguments[0] : null
+    if (init && !(init.type === 'Literal' && !init.value) && !(init.type === 'Identifier' && init.name === 'undefined')) return false
+    // (every write inside a function of its own: never at setup)
+    return b.references.every((r) => {
+      const up = parent(r)
+      const write = (up?.type === 'AssignmentExpression' && up.left === r) || up?.type === 'UpdateExpression'
+      if (!write) return true
+      for (let x = parent(up!); x && x !== fn; x = parent(x)) if (/Function/.test(x.type)) return true
+      return false
+    })
+  }
+  for (let x: Node | null = el, up = parent(el); up && x !== fn; x = up, up = parent(up)) {
+    if (up.type === 'QxBranch' && up.children?.includes(x)) {
+      const block = parent(up)
+      if (block?.type === 'QxIf' && block.branches[0] === up && closedTest(up.test)) return true
+    }
+  }
+  return false
+}
+
 /** 10a (f): the file's component call sites and its components used as values (see PropSite) */
 function propSites(ctx: Ctx, childOf: (el: Node) => Endpoint | null, compOfBinding: Map<Binding, string>, compId: Map<Node, string>, homeOf: (n: Node) => Node | null): { sites: PropSite[]; values: Endpoint[] } {
   const sites: PropSite[] = []
@@ -1010,7 +1049,7 @@ function propSites(ctx: Ctx, childOf: (el: Node) => Endpoint | null, compOfBindi
     const to = childOf(n)
     if (!to) return
     const fn = homeOf(n)
-    const site: PropSite = { to, in: fn ? compId.get(fn)! : null, props: {} }
+    const site: PropSite = { to, in: fn ? compId.get(fn)! : null, props: {}, tag: n.openingElement.name.name, ...(fn && closedAt(ctx, n, fn) ? { closed: true as const } : {}) }
     for (const a of n.openingElement.attributes as Node[]) {
       if (a.type === 'JSXSpreadAttribute') {
         site.open = true

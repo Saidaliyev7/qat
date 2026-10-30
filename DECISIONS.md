@@ -5450,3 +5450,64 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
       owner);
     - one full-suite run (load 6–8) where bundle-compress's determinism test hit an ENOENT in its
       own .qat-det-* folder. Not seen again in the next run: logged, not explained (A1's rule).
+- **D284 (2026-10-30) — Phase 10b B1, first part: what nothing has opened yet is not in the first
+  load. `/ui/date` 62.6 → 49.9 kB, every qat/ui page ≤ 50 kB.**
+  - **The mechanism (compiler + the plan, automatic).**
+    - Each call site in the program graph records its tag and whether it is *closed*: inside an
+      `{if}`'s first branch whose test is a state that starts falsy and is written only inside
+      functions. Such a branch is closed at setup and on the server.
+    - The plan (static-props.js) finds the *closed-only* components, those every site of which is
+      closed or inside another closed-only component (a greatest fixpoint, whole program). It defers
+      a file's import when every tag of it there is such a site.
+    - The compiler (`deferred`) then drops that static import and renders the tag as a getter over a
+      module-level loader (`import()` once, its module held in a signal). The component comes when
+      its module does: its code and its CSS are a chunk of their own.
+    - The server compiles with the same plan, so the markup matches what the client resumes.
+    - No runtime byte: the core's `signal` and `untrack`, and a dynamic import. The prompt's "Phase 7
+      `lazy({ on })` mechanism" was only ever reserved (`NOT_AVAILABLE`). This is its first use, and
+      it is automatic, not an API.
+    - In docs it defers Select in the calendar, the Calendar in the pickers' popups, and Listbox in
+      Select's and Combobox's panels.
+  - **What else it took, each measured:**
+    - **qat/ui:**
+      - `<Calendar>` is its own module, `date/calendar.qx` (+ .tsx). `firstDay` and `weeks` moved
+        with it; `today` and `cap` moved to days.ts.
+      - date.qx no longer imports select's, listbox's and menu's stylesheets, and select.qx not
+        menu's: each comes with its component.
+      - A copy-installed library, so the import path of Calendar moved. custom-elements.json was
+        regenerated.
+    - **@qat/ui/intl-load-az:** the toolchain imports it (not intl-az) into the modules that read
+      the registry. An az page awaits the words before those modules run, as before; a page
+      switching to az loads them then; an English page pays only the loader. Shop /checkout
+      −1.2 kB.
+    - **The planner:** a split point every importer of which holds a module statically does not
+      count in that module's route set (it is loaded first). The plan cache key now carries the
+      planner's version (`PLAN_VERSION`): a changed planner made its plans again only after that.
+    - **The manifest** keys a module outside the app by package (`@qat/ui/intl/az.js`), not by a path
+      from the app. The determinism test caught the path differing with the app's depth.
+    - **Docs site:**
+      - the palette's search code loads with the palette's index;
+      - the code blocks' listeners load on the first pointer or focus in a block (`html.js` stays
+        eager, so Copy shows as before);
+      - site.css is split, rule for rule, into home/play/benchmark stylesheets that only those
+        pages load: 30.7 → 20.1 kB raw. Only rules that can match no other prerendered page moved;
+        `@media` rules moved with their group, keeping cascade order. A computed-style snapshot of
+        12 routes at three widths is identical before and after.
+  - **The table (first load: HTML, CSS, JS on the wire, without the page's own content and fonts):**
+
+    | page | before | after |
+    |---|---|---|
+    | /ui/date | 62.6 kB | 49.9 kB (49,902 B) |
+    | /ui/select | 53.8 kB | 46.5 kB |
+    | /ui/listbox | 53.5 kB | 46.3 kB |
+    | /ui/dialog | 51.0 kB | 47.4 kB |
+    | /ui/form | 50.4 kB | 46.8 kB |
+    | /ui/command | 50.0 kB | 46.1 kB |
+
+    Every other qat/ui page lost about 2.7–3.5 kB. Shop: every route smaller (−5 B to −1.2 kB);
+    admin 31,503 → 30,576 B. /ui/date's margin is 98 B.
+  - **Not yet, in B1:** the seed partitioned per component and route data deferred to the first
+    interaction (the seed is the document's, which the first-load gate does not count), and code
+    "below the fold" (that needs layout; only closed overlays are known statically). The
+    model-equivalence gate for deferral: a deferred component renders a tick later by design, so
+    a model compares after its load. To come with the data part.

@@ -37,8 +37,11 @@ describe('qat compress on examples/shop', () => {
     expect(sets['/contact']).toContain('form.js')
     expect(sets['/']).not.toContain('form.js')
     // (an opt-in entry, @qat/form/offline, is merged into the one page that imports it)
-    // (@qat/ui/intl-az rides with the route whose copied qat/ui component reads its words: the checkout's <Field>, 9c B1)
-    for (const c of r.chunks.filter((c) => c !== shared && c !== form && c.route !== 'src/pages/contact.qx' && c.packages.length)) expect(c.packages.filter((p) => p !== '@qat/ui').length).toBe(1)
+    // (@qat/ui's az loader rides with the route whose copied qat/ui component reads its words — the
+    // checkout's <Field>, 9c B1 — and the words themselves are a chunk of their own, loaded on an az
+    // page only: 10b B1, D284)
+    for (const c of r.chunks.filter((c) => c !== shared && c !== form && c.route !== 'src/pages/contact.qx' && c.packages.some((p) => p !== '@qat/ui'))) expect(c.packages.filter((p) => p !== '@qat/ui').length).toBe(1)
+    expect(r.chunks.filter((c) => c.packages.length === 1 && c.packages[0] === '@qat/ui').map((c) => c.file.replace(/-[\w-]{8}\.js$/, ''))).toContain('az')
     const contact = readFileSync(join(dist, 'assets', r.chunks.find((c) => c.route === 'src/pages/contact.qx')!.file), 'utf8')
     expect(contact).toContain('qat-form') // the offline queue
     expect(readFileSync(join(dist, 'assets', shared.file), 'utf8')).not.toContain('qat-form')

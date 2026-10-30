@@ -1126,6 +1126,43 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
 
   // ---------------------------------------------------------------- components
 
+  // ---------------------------------------------------------------- 10b B1: a component loaded on first render
+  /** the imports compress deferred whose every use here is a tag (rewritten now, before printing) */
+  const deferrable = new Set<Binding>()
+  /** each deferred import's loader (by binding): its module, fetched once, as a signal */
+  const loaders = new Map<Binding, string>()
+  if (ctx.options.deferred?.length && !ctx.tsx) {
+    const decls = new Set<Node>()
+    for (const name of ctx.options.deferred) {
+      const b = ctx.info.root.bindings.get(name)
+      if (!b || b.kind !== 'import' || b.decl.type !== 'ImportDeclaration' || !b.references.length || !b.references.every((r) => r.type === 'JSXIdentifier')) continue
+      deferrable.add(b)
+      decls.add(b.decl)
+    }
+    // (the static import goes — what is left of it stays: its other names, its side effect)
+    for (const decl of decls) {
+      // (a type-only name is no value: kept, it would leave a side-effect import that loads the module)
+      const keep = (decl.specifiers as Node[]).filter((sp) => !deferrable.has(ctx.info.decls.get(sp.local)!) && sp.importKind !== 'type')
+      const text = (sp: Node) => ctx.src.slice(sp.start, sp.end)
+      const def = keep.filter((sp) => sp.type === 'ImportDefaultSpecifier').map(text)
+      const ns = keep.filter((sp) => sp.type === 'ImportNamespaceSpecifier').map(text)
+      const named = keep.filter((sp) => sp.type === 'ImportSpecifier').map(text)
+      const parts = [...def, ...ns, ...(named.length ? [`{ ${named.join(', ')} }`] : [])]
+      p.replace(decl, parts.length ? `import ${parts.join(', ')} from ${quote(String(decl.source.value))}` : '')
+    }
+  }
+  /** the loader of a deferred import (made on its first use) */
+  function deferredLoader(b: Binding | null | undefined): string | null {
+    if (!b || !deferrable.has(b)) return null
+    const known = loaders.get(b)
+    if (known) return known
+    const loader = ctx.uid('lazy')
+    ctx.hoist(`const ${loader} = /*#__PURE__*/ (() => { let p; const s = ${ctx.core('signal')}(); return () => (p ??= import(${quote(String(b.decl.source.value))}).then((m) => s.set(m)), s()) })()`)
+    loaders.set(b, loader)
+    ctx.deferredUsed.add(b.name)
+    return loader
+  }
+
   function componentCall(el: Node): Code {
     const name = tagOf(el)
     let callee: Code
@@ -1167,6 +1204,16 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         props.push(...g)
       })
       props.push(gen(')', el.end))
+    }
+    // (a deferred import: the component once its module is here — until then, nothing)
+    const b = name.type === 'JSXIdentifier' ? ctx.binding(name) : null
+    const loader = !builtin ? deferredLoader(b) : null
+    if (loader) {
+      const sp = (b!.decl.specifiers as Node[]).find((x) => x.local === b!.id)!
+      const imported = sp.type === 'ImportDefaultSpecifier' ? 'default' : (sp.imported.name ?? sp.imported.value)
+      const m = ctx.uid('m')
+      // (made untracked: its props are getters, read by the component — not by this content)
+      return [gen(`() => { const ${m} = ${loader}(); return ${m} && ${ctx.core('untrack')}(() => ${cc}(${m}[${quote(imported)}], `, el.start), ...props, gen(')) }', el.end)]
     }
     return [gen(cc + '(', el.start), ...callee, gen(', ', el.start), ...props, gen(')', el.end)]
   }

@@ -74,6 +74,8 @@ export interface CompileResult {
     invariants?: Invariant[]
     /** the Phase 10a output optimizations this file used, when any (the do-not-touch gate's list) */
     optimized?: string[]
+    /** 10b B1: the imported components loaded on first render (the plan's `deferred`) */
+    deferred?: string[]
     /** with `program: true`: the file's program graph (program.ts; the toolchain joins the files into graph.json) */
     program?: FileGraph
   }
@@ -222,6 +224,7 @@ function compileFile(source: string, options: CompileOptions): CompileResult {
     facts,
     ...(ctx.invariants.length ? { invariants: ctx.invariants } : {}),
     ...(ctx.optimized.size ? { optimized: [...ctx.optimized].sort() } : {}),
+    ...(ctx.deferredUsed.size ? { deferred: [...ctx.deferredUsed].sort() } : {}),
     ...(options.program && !diagnostics.some((d) => d.severity === 'error') ? { program: programGraph(ctx, facts.dynamic) } : {}),
   }
   const failed = diagnostics.some((d) => d.severity === 'error')

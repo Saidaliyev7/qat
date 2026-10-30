@@ -7,6 +7,7 @@ import type Landing from '~docs/home'
 import { locale, t } from 'qat/i18n'
 import Segmented from '../ui/segmented/segmented.qx'
 import Bill from '../home/Bill.qx'
+import './home.css'
 
 const GITHUB = 'https://github.com/Saidaliyev7/qat'
 const MODES = ['client', 'server', 'static', 'island'] as const

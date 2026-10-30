@@ -6,7 +6,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import * as nodePath from 'node:path'
 import { dirname, join } from 'node:path'
 import { relativeUnder, toURLPath } from '../paths.js'
-import { plan } from './plan.js'
+import { PLAN_VERSION, plan } from './plan.js'
 
 /**
  * An app's own file (under root, not in a node_modules inside it): its path from root with `/`,
@@ -167,7 +167,8 @@ export function chunking({ root, sizes = new Map(), small, label, cache, codeKey
       }
       state.modules = modules
       // (the same graph as last time, its sizes within the plan's margin: the same plan, from the cache)
-      const key = cache?.key('plan', small ?? null, modules.map((m) => ({ ...m, size: 0 })))
+      // (the planner's version too: a changed planner makes its plans again)
+      const key = cache?.key('plan', PLAN_VERSION, small ?? null, modules.map((m) => ({ ...m, size: 0 })))
       const stored = key ? cache?.get(key) : null
       const hit = stored ? reuse(stored, modules) : null
       const made = hit ? { ...hit, nameOf: (/** @type {string} */ id) => hit.units[hit.placement.get(id)?.unit]?.name ?? null } : plan(modules, { small, label })

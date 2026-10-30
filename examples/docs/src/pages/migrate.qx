@@ -6,6 +6,7 @@ import samples from '~docs/samples'
 import Editor from '../components/editor.qx'
 import { locale, t } from 'qat/i18n'
 import { createEngine, latest, metrics } from '../play/engine.js'
+import './play.css'
 
 const PICK = ['code', 'ext', 'constructs', 'todos']
 /** a file name for the converter: TypeScript syntax → App.tsx */
