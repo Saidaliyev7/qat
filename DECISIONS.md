@@ -6147,3 +6147,35 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - The explore corpus has the race's twin `clean/08-optimistic-load.qx`: no finding. It still
       runs one save at a time, because two drafts of one field in flight cannot both be undone
       correctly (recorded in the docs).
+- **D296 (2026-10-30) — Phase 11a closed: completeness, the TanStack set.**
+  - **Built:**
+    - A1 (D293): `@qat/ui/virtual`, 1,198 B;
+    - A2 (D294): DataGrid's nine options, core 3,018 B of 5 kB;
+    - A3 (D295): `@qat/load/pages` 400 B, `/optimistic` 380 B, `/retry` 389 B,
+      `@qat/tanstack-query` 1,045 B.
+    Frozen packages: none grew (core 4,131 B, `@qat/load` 1,369 B). Footprint: typical app
+    9.07 kB of 11, everything the shop uses 13.98 kB of 15.
+  - **Gates:**
+    - met: virtual's 60 fps on 4× CPU (60.5); the compiler's row construct with 10a's selector; SSR
+      of the first window, claimed by resume; `keep`'s offset and sizes; DataGrid's parity table
+      with a reason for every "no"; each option's gallery frame, golden states, graph test and axe;
+      the three load entries ≤ 400 B; the adapter ≤ 200 lines (130); the shop and admin moves;
+      the explore race's fix;
+    - raised, as measured (accepted in D293): allocation per frame, 412 B (event and text nodes;
+      3× below TanStack); filter keystroke (delta mode covers element changes, not a predicate
+      change); SSR HTML +0.5 kB against 2× TTFB;
+    - not measured, pending the 11a window or Phase 14's measurement day: the official 100k
+      table, Qat against TanStack Virtual on an idle machine (`node benchmarks/virtual/bench.mjs`).
+      docs/virtual.md shows the busy-machine run and says so.
+  - **Carry-overs:**
+    - to the 11a window or Phase 14: the official virtual table;
+    - after Phase 14: a predicate index for filter keystrokes; keep-cold (from D288);
+    - qat/ui, when asked: DataGrid row pinning, a range of cells, nested sub-rows, cell spanning;
+    - the compiler, open: auto-unwrap in `.qx` for `query()` and `pages()` results, as `load`'s
+      fields have. They are called today (`q.data()`); a type-driven rule would cover them;
+    - `optimistic`: two drafts of one field in flight cannot both be undone; one save at a time
+      is the documented rule;
+    - found on the way, not 11a's: examples/admin's `src/ui/toggle` is a stale copy with no CSS
+      (`npm run ui` no longer adds it), so `qat check examples/admin` reports 4 errors;
+      `packages/server/test/prioritized.test.ts` failed once in a full run and passed alone (a
+      flake, for Phase 10's list).
