@@ -49,7 +49,8 @@ render(routes, document.getElementById('app'))
 - **Links are plain `<a href>`**: same-origin clicks are routed (no modifier key, no `target`,
   no `download`); `<a data-no-router>` opts out.
 - **Render modes**: `page(p, { mode: 'server' })` renders the route on the server and resumes it in
-  the browser; also `'static'`, `'island'`, and `'client'` (the default). `resume: ['#search']`
+  the browser; also `'static'`, `'island'`, `'client'` (the default), and `'auto'`, the build's
+  choice ([server rendering](server.md#mode-auto-the-build-chooses)). `resume: ['#search']`
   makes the listed parts interactive first; `paths` lists a route's entries for `--static`. See
   [server rendering](server.md).
 - **Audiences**: `page(p, { audience: ['officer', 'admin'] })` keeps the route only in those

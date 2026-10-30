@@ -41,6 +41,8 @@ export interface CheckOptions {
    * reads it; absent: client): the render-mode checks use each page's effective mode (routeMode)
    */
   mode?: string | null
+  /** the render-mode checks report a fault in a shared file for every route it reaches, not once (`mode: 'auto'` asks so) */
+  perRoute?: boolean
 }
 
 const dirname = (f: string) => (f.includes('/') ? f.slice(0, f.lastIndexOf('/')) : '.')
@@ -93,7 +95,7 @@ export function check(files: Record<string, string>, options: CheckOptions = {})
   if (options.policy) for (const [file, src] of Object.entries(modules)) out.push(...checkPolicy(src, file, options.policy))
   if (tables.length) {
     const compiled = new Map([...results].map(([f, r]) => [f, { boundary: r.meta.boundary, graph: r.meta.graph, components: r.meta.components }]))
-    out.push(...renderModeDiagnostics({ sources: { ...modules, ...files }, tables, mode: options.mode, compiled, lint: options.lint }))
+    out.push(...renderModeDiagnostics({ sources: { ...modules, ...files }, tables, mode: options.mode, compiled, lint: options.lint, perRoute: options.perRoute }))
   }
   // audience builds: a link from what one audience's build ships to a route it does not have
   if (Object.entries(modules).some(([f, src]) => isRoutesFile(f) && /\baudience\s*:/.test(src))) {

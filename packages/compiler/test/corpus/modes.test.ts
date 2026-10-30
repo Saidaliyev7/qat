@@ -185,6 +185,13 @@ export default router({
     const ds = check({ 'src/layouts/shell.qx': `export default function Shell({ children }) {\n  const w = window.innerWidth\n  return <main>{children}</main>\n}`, ...prefix(home('')) }, { modules: { 'src/routes.js': table('server') } })
     expect(errors(ds, 'QX-SERVER-DOM').map((d) => d.file)).toEqual(['src/layouts/shell.qx'])
   })
+  it("perRoute (mode: 'auto', D290): a fault in a file two routes reach, once per route — not once", () => {
+    const routes = table('server', `\n    '/b': page('./pages/home.qx', { mode: 'server' }),`)
+    const files = { 'src/layouts/shell.qx': `export default function Shell({ children }) {\n  const w = window.innerWidth\n  return <main>{children}</main>\n}`, ...prefix(home('')) }
+    const route = (ds: Diagnostic[]) => errors(ds, 'QX-SERVER-DOM').map((d) => (d.args as any)?.route)
+    expect(route(check(files, { modules: { 'src/routes.js': routes } }))).toEqual(['/'])
+    expect(route(check(files, { modules: { 'src/routes.js': routes }, perRoute: true }))).toEqual(['/', '/b'])
+  })
   it('client-only places: mount, unmount, idle, effect, the watch callback, on:, a function only defined', () => {
     const body = `let n = state(0)
 mount(() => document.body.classList.add('x'))

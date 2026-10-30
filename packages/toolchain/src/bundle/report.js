@@ -249,5 +249,10 @@ export function analyzeRoutes(/** @type {any} */ report) {
     for (const [m, p] of mods.filter(([, p]) => p.rule !== 'package')) L.push(`    ${p.rule.padEnd(9)} ${m}${p.into ? `  → into ${p.into}` : ''}`)
     if (pkgs.length) L.push(`    package   ${pkgs.length} module${pkgs.length > 1 ? 's' : ''} of ${[...new Set(pkgs.map(([m]) => (/node_modules\/((?:@[^/]+\/)?[^/]+)/.exec(m)?.[1] ?? m.split('/').slice(0, -2).join('/'))))].join(', ')}`)
   }
+  // (10b B4, B5: what the build decided from the graph, the plan and a profile, and why)
+  if (report.decisions?.length) {
+    L.push('', 'decisions (applied or proposed · by · kind · what — why)')
+    for (const d of report.decisions) L.push(`${d.applied ? 'applied ' : 'proposed'} ${d.by.padEnd(7)} ${d.kind.padEnd(12)} ${d.target} — ${d.reason}`)
+  }
   return L.join('\n')
 }

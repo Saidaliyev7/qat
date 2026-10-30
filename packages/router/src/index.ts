@@ -51,10 +51,12 @@ export interface PageOptions {
   /**
    * how this route renders (Phase 7): `'client'` (default) in the browser; `'server'` per request,
    * resumed in the browser; `'static'` once, at build (or on the first request of a path with
-   * params); `'island'` like `'server'`, with only interactive components resumed. Read at build
+   * params); `'island'` like `'server'`, with only interactive components resumed; `'auto'`: the
+   * build picks `'server'` (`'static'` under the static adapter) when every render-mode check passes
+   * for the route, else `'client'` — dist/report.json says which and why (10b B5). Read at build
    * time and by the server; write it as a literal.
    */
-  mode?: 'client' | 'server' | 'static' | 'island'
+  mode?: 'client' | 'server' | 'static' | 'island' | 'auto'
   /** server modes: these subtrees (CSS selectors) resume first, the rest in idle slices */
   resume?: string[]
   /**

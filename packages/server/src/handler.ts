@@ -68,7 +68,8 @@ export function createHandler(o: HandlerOptions): Handler {
     const res = isRouter(o.app) ? await resolve(o.app, url, request.signal) : null
     if (res?.location) return new Response(null, { status: 302, headers: { location: res.location } })
     // (a page's own mode, else the nearest layout's: a federation remote mounted with `ssr`)
-    const mode: Mode = (res && modeOf(res)) ?? o.mode ?? (res ? 'client' : 'server')
+    // (never 'auto' here: `qat compress` wrote the route's chosen mode in its place, D290)
+    const mode: Mode = (res && (modeOf(res) as Mode | undefined)) ?? o.mode ?? (res ? 'client' : 'server')
     if (mode === 'client') return html(o.template)
     // a form posted without JavaScript (@qat/server/form): validated, handled, redirected or re-rendered
     if (request.method === 'POST' && ext.post)

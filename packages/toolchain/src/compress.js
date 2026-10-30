@@ -21,6 +21,7 @@ import { baseOf, cssURLs, publicURLs, RELATIVE, routeBase, urlOf } from './base.
 import { runStatics } from './static-eval.js'
 import { staticPropsPlan } from './static-props.js'
 import { decisions, readProfile } from './profile.js'
+import { autoModes, hasAuto } from './auto-mode.js'
 import { analysisText, catalogue, coreSize, decide, fullDefine, trimPlugins, usesFindings } from './units.js'
 import { chunking, verify } from './bundle/graph.js'
 import { address, plain } from './bundle/address.js'
@@ -120,7 +121,14 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   // A federation remote with server entries resumes in its shells' pages: its route numbers carry its name.
   const remoteSSR = !!fed && !html && Object.values(fed.exposes).some((/** @type {any} */ e) => e && typeof e === 'object' && e.server)
   const serverBuild = (html || remoteSSR) && (await import('./server-build.js'))
-  const resumable = !!serverBuild && (remoteSSR || (await serverBuild.needsServer(root, { routesOf: (file, src) => inc.compile('route-table', file, src, {}, () => compileRoutes(src, { filename: file })).routes })))
+  // 10b B5, D290: each route table's `mode: 'auto'` routes, decided once (auto-mode.js)
+  /** @type {Map<string, ReturnType<typeof autoModes>>} */ const autoOf = new Map()
+  const autoFor = (/** @type {string} */ file, /** @type {string} */ src) => {
+    if (!hasAuto(src)) return undefined
+    if (!autoOf.has(file)) autoOf.set(file, autoModes(root, file))
+    return autoOf.get(file)
+  }
+  const resumable = !!serverBuild && (remoteSSR || (await serverBuild.needsServer(root, { routesOf: (file, src) => inc.compile('route-table', file, src, {}, () => compileRoutes(src, { filename: file, autoModes: autoFor(file, src)?.modes })).routes })))
   const prefix = remoteSSR ? fed.name : undefined
   if (resumable && base === RELATIVE) throw new Error('qat compress: a relative base (./) cannot serve server-rendered routes: the server needs the path (--base /shop/)')
 
@@ -236,7 +244,8 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
         return { code: intlImports(r.code, intl), ...(sourcemap && r.map ? { map: /** @type {any} */ (r.map) } : {}), moduleType: 'js' }
       }
       if (routes) {
-        const routeOptions = { resume: !!resumable, mode: resumable ? serverBuild.defaultMode() : undefined, base: routeBase(base), prefix, program: true, ...(recording ? { record: relativeURL(root, file) } : {}) }
+        const auto = autoFor(file, text())
+        const routeOptions = { resume: !!resumable, mode: resumable ? serverBuild.defaultMode() : undefined, base: routeBase(base), prefix, program: true, ...(recording ? { record: relativeURL(root, file) } : {}), ...(auto ? { autoModes: auto.modes } : {}) }
         // (found by the digest: it passed the env check with these names; an audience build strips it first)
         const byDigest = { ...routeOptions, env: env.names }
         let table = src.text === null && !aud ? inc.bySource('routes', file, src.digest, byDigest) : undefined
@@ -539,7 +548,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
       if (found?.length) r = compile(pre, { ...opts, statics: (await runStatics(file, found, { root })).results })
       code = r.code
     }
-    else if (/(^|[\\/])routes\.js$/.test(file)) code = compileRoutes(aud ? aud.strip(code, file) : code, { filename: file, resume: true, speculate: false, mode: /** @type {any} */ (serverBuild).defaultMode(), base: routeBase(base), prefix, seedOmit: (spec) => propsPlan.dataOmit.get(resolve(dirname(file), spec)) }).code
+    else if (/(^|[\\/])routes\.js$/.test(file)) code = compileRoutes(aud ? aud.strip(code, file) : code, { filename: file, resume: true, speculate: false, mode: /** @type {any} */ (serverBuild).defaultMode(), base: routeBase(base), prefix, seedOmit: (spec) => propsPlan.dataOmit.get(resolve(dirname(file), spec)), autoModes: autoFor(file, code)?.modes }).code
     else if (isAngularComponent(file, code)) return { code: await angularJit(code, file, root), moduleType: 'js' }
     else if (file.endsWith('.ts')) return { code, moduleType: 'ts' }
     else if (!/\.(m?js)$/.test(file)) return null
@@ -711,9 +720,9 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
     decisions: (() => {
       const built = new Set(chunks.flatMap((/** @type {any} */ c) => c.moduleIds ?? []).map((/** @type {string} */ id) => relativeURL(root, id.split('?')[0])))
       const paths = new Set(routeSizes.map((/** @type {any} */ r) => r.path))
-      return decisions(root, propsPlan, profile ? readProfile(profile) : null)
+      return [.../** @type {import('./profile.js').Decision[]} */ ([...autoOf.values()].flatMap((a) => a.decisions)), ...decisions(root, propsPlan, profile ? readProfile(profile) : null)]
         .filter((d) => (!d.file || built.has(d.file)) && (!d.routes || d.routes.every((r) => paths.has(r))))
-        .map(({ file, routes, ...d }) => d)
+        .map((d) => /** @type {import('./profile.js').Decision} */ (Object.fromEntries(Object.entries(d).filter(([k]) => k !== 'file' && k !== 'routes'))))
     })(),
     known: inc.cache.gzip,
     unitCost: cat && trim ? unitCoster(cat, { findings: () => inc.findings().findings, coreSize: inc.memoCore(coreSize), trim: trimNote ? null : trim, names: coreNames, memo: inc.cache.core }) : undefined,

@@ -70,6 +70,8 @@ export interface ModesInput {
   /** compiled files (.qx, .tsx, .jsx): their facts, reactive graphs and components */
   compiled: Map<string, { boundary?: BoundaryFacts; graph?: ComponentGraph[]; components: ComponentMeta[] }>
   lint?: Record<string, 'off' | 'warn' | 'error'>
+  /** every route its own diagnostics: a fault in a file several routes reach, once per route (not once) — `mode: 'auto'` asks so */
+  perRoute?: boolean
 }
 
 const dirname = (f: string) => (f.includes('/') ? f.slice(0, f.lastIndexOf('/')) : '.')
@@ -143,9 +145,11 @@ export function renderModeDiagnostics(input: ModesInput): Diagnostic[] {
 
   const servers = tables.flatMap((t) => t.sites.filter((s) => SERVER_MODES.has(modeOf(s))).map((site) => ({ table: t.file, site, files: reach(t.file, site) })))
   const done = new Set<string>()
-  const once = (key: string) => !done.has(key) && !!done.add(key)
+  let route = ''
+  const once = (key: string) => ((key = input.perRoute ? `${key} ${route}` : key), !done.has(key) && !!done.add(key))
 
   for (const { table, site, files } of servers) {
+    route = `${table} ${site.path}`
     const mode = modeOf(site)
     const pure = new Set<string>()
     const runStarts = new Set(site.runs.map((r) => ('start' in r ? r.start : facts(table)?.functions[r.name])).filter((x) => x !== undefined))

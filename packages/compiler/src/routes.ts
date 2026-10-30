@@ -35,7 +35,7 @@ export interface RouteInfo {
 }
 
 /** the render modes of `page(p, { mode })` (additions §6.2.0); the default is `'client'` */
-export const RENDER_MODES = ['client', 'server', 'static', 'island'] as const
+export const RENDER_MODES = ['client', 'server', 'static', 'island', 'auto'] as const
 
 /**
  * A page's effective mode, as `qat compress`, `qat check` and the server resolve it: its literal
@@ -59,6 +59,8 @@ export interface RouteSite {
   mode: string | null
   /** where the `mode` value is written */
   modeAt: { start: number; end: number } | null
+  /** behind a `guard()` (10b B5: `mode: 'auto'` keeps it on the client) */
+  guarded?: true
   /**
    * the functions the route runs: the page's and its layouts' `load`, and the guards around it —
    * a function's position, or the name of a function declared in the module
@@ -141,6 +143,8 @@ export function compileRoutes(
      * A streamed level (`stream: 'deferred'`) keeps all: its data arrives before its DOM
      */
     seedOmit?: (spec: string) => string[] | undefined
+    /** 10b B5, D290: each `mode: 'auto'` route's chosen mode, by path (`qat compress` chose it) */
+    autoModes?: Record<string, string>
     /** a recording build (`qat compress --report`, `qat repro`): the file's graph path; the router is registered with @qat/devtools/hot */
     record?: string
   } = {},
@@ -193,7 +197,7 @@ export function compileRoutes(
   interface Above {
     /** (RouteInfo: string layouts only, as before) */
     layouts: string[]
-    sites: Pick<RouteSite, 'layouts' | 'catches' | 'runs'>
+    sites: Pick<RouteSite, 'layouts' | 'catches' | 'runs' | 'guarded'>
   }
   const table = (obj: Node, prefix: string, above: Above = { layouts: [], sites: { layouts: [], catches: [], runs: [] } }, top = false) => {
     for (const prop of obj.properties as Node[]) {
@@ -215,7 +219,7 @@ export function compileRoutes(
       else if (!to && third?.type === 'ObjectExpression') edits.push([third.start + 1, third.start + 1, ` redirect: ${prefixed('/')},`])
       else if (!third && second) edits.push([second.end, second.end, `, { redirect: ${prefixed('/')} }`])
     }
-    if (fn === 'guard') return def(second, path, { ...above, sites: { ...above.sites, runs: [...above.sites.runs, ...runs(first)] } })
+    if (fn === 'guard') return def(second, path, { ...above, sites: { ...above.sites, runs: [...above.sites.runs, ...runs(first)], guarded: true } })
     if (fn === 'remote') {
       // (resume: the remote's table is a module the first pass waits for, like a page's)
       if (options.resume) edits.push([call.end - 1, call.end - 1, ', undefined'.repeat(Math.max(0, 3 - call.arguments.length)) + ', __qat_route'])
@@ -236,7 +240,7 @@ export function compileRoutes(
     // in the app's own table (a federation remote's paths are relative to the shell's mount)
     if (first?.type === 'Literal' && (fn === 'page' || fn === 'layout')) {
       const m = option(opts, 'mode')
-      const mode = m?.type === 'Literal' ? m.value : options.mode
+      const mode = m?.type === 'Literal' ? (m.value === 'auto' && options.autoModes ? (options.autoModes[path] ?? 'client') : m.value) : options.mode
       const off = (k: string) => {
         const v = option(opts, k)
         return v !== undefined && !(v.type === 'Literal' && v.value === false)
@@ -247,16 +251,21 @@ export function compileRoutes(
     if (fn === 'layout' && second?.type === 'ObjectExpression')
       return table(second, path, {
         layouts: first?.type === 'Literal' ? [...above.layouts, String(first.value)] : above.layouts,
-        sites: { layouts: spec !== null ? [...above.sites.layouts, spec] : above.sites.layouts, catches, runs: ran },
+        sites: { layouts: spec !== null ? [...above.sites.layouts, spec] : above.sites.layouts, catches, runs: ran, ...(above.sites.guarded ? { guarded: true as const } : {}) },
       })
     if (fn !== 'page') return
     const specOpt = option(opts, 'speculate')
     if (specOpt?.type === 'Literal' && specOpt.value === true) speculated = true
     const modeNode = option(opts, 'mode')
-    const mode = modeNode?.type === 'Literal' && typeof modeNode.value === 'string' ? modeNode.value : null
+    let mode = modeNode?.type === 'Literal' && typeof modeNode.value === 'string' ? modeNode.value : null
+    // (10b B5, D290: `mode: 'auto'`, the mode the build chose for the route — written in its place)
+    if (mode === 'auto' && options.autoModes) {
+      mode = options.autoModes[path] ?? 'client'
+      edits.push([modeNode!.start, modeNode!.end, JSON.stringify(mode)])
+    }
     const budgetNode = option(opts, 'budget')
     const budget = budgetNode?.type === 'Literal' ? parseSize(budgetNode.value) : null
-    if (spec !== null) sites.push({ path, file: spec, layouts: above.sites.layouts, catches, mode, modeAt: mode !== null ? { start: modeNode!.start, end: modeNode!.end } : null, runs: ran, at: { start: call.start, end: call.end }, ...(budget !== null ? { budget } : {}) })
+    if (spec !== null) sites.push({ path, file: spec, layouts: above.sites.layouts, catches, mode, modeAt: mode !== null ? { start: modeNode!.start, end: modeNode!.end } : null, runs: ran, at: { start: call.start, end: call.end }, ...(budget !== null ? { budget } : {}), ...(above.sites.guarded ? { guarded: true as const } : {}) })
     const layouts = above.layouts
     if (first?.type === 'Literal' && path !== '*') {
       const name = String(first.value)

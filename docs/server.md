@@ -23,6 +23,7 @@ export default router({
 | `'server'` | renders each request, streamed | resumes |
 | `'static'` | renders once (at build, or a path's first request) | resumes |
 | `'island'` | renders each request | resumes interactive components only |
+| `'auto'` | what `qat compress` picks: `'server'` or `'client'` | (as the pick) |
 
 Write `mode` as a literal: the build reads it. A page's mode is its literal `mode`, else
 `QAT_MODE`, else `'client'`. `QAT_MODE=server qat compress` renders every route without a `mode`
@@ -32,6 +33,28 @@ and the markup run; `mount`, `effect` and `idle` do not. Use `store.scoped` for 
 is written as Declarative Shadow DOM. A `form(schema)` works without JavaScript: the browser posts
 it, the server validates it with the same schema and runs its submit handler
 ([progressive forms](form.md#progressive-forms-they-work-without-javascript)).
+
+## `mode: 'auto'`: the build chooses
+
+```js
+export default router({
+  '/pricing': page('./pages/pricing.qx', { mode: 'auto' }),
+})
+```
+
+`qat compress` runs the render-mode checks of `qat check` for every `'auto'` route as a server
+route, route by route, and picks:
+
+- `'client'` behind a `guard()`: what it protects is the browser's to fetch;
+- `'client'` when a check fails for it (a browser API in what it renders, a module-scope store it
+  reads): the reason names the codes;
+- else `'server'` (`'static'` under the static adapter: the page is rendered at build).
+
+It never picks a mode the checks fail, and never `'island'`: on the admin example's orders page
+island cost 783 B more JS than server, so it stays a choice you write. The pick replaces the
+literal in the built route table, and `dist/report.json` lists it under `decisions` with its
+reason (`--analyze` prints them). A route that names its mode keeps it: `mode: 'server'` pins it.
+In `qat dev` and `qat check` an `'auto'` route is a client route.
 
 ## `load` on the server
 

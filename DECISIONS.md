@@ -5685,3 +5685,47 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     evaluation by frequency (the runtime evaluates a derived when it is read, so an order would need
     a scheduler, and the core is frozen); the profile from @qat/vitals in UAT (@qat/vitals is
     frozen; a `@qat/vitals/profile` entry is the way, a later item).
+- **D290 (2026-10-30) — Phase 10b B5: `mode: 'auto'`.**
+  - **What it is:** `page(p, { mode: 'auto' })`. `qat compress` chooses the route's render mode at
+    build (packages/toolchain/src/auto-mode.js) and writes it in the built route table in place of
+    the literal. The client build, the server build and `needsServer` all see the chosen mode.
+    `dist/report.json`'s `decisions` carry each pick (`by: 'graph'`, `kind: 'mode'`,
+    `target: '/path → mode'`) with its reason, and `--analyze` prints every decision (B4's too).
+    A route that writes its mode keeps it.
+  - **The rule:** the render-mode checks of `qat check` run once, with every `auto` route as a
+    server route:
+    - behind a `guard()` → `'client'`;
+    - a check error for the route → `'client'`, the reason naming the codes;
+    - else `'server'`, or `'static'` under the static adapter (no server at run time).
+  - **`check({ perRoute: true })` (compiler):** the checks reported a fault in a file several
+    routes reach once, at the first route. auto would then have given the others a mode that fails.
+    The gate script caught it: the shop's `session.js` reads `sessionStorage` at module scope, and
+    `/contact` and `*` were picked `server`. With `perRoute` each route gets its own diagnostic.
+    `qat check` itself is unchanged.
+  - **`'island'` is never chosen.** The first rule picked it where `QX-SERVER-INTERACTIVE` fires
+    (the check's own fix-it). Measured on the admin's `/orders`, a browser's first visit, gzip
+    (scripts/10b/auto-bytes.mjs): server 30,007 B JS, island 30,790 B (+783 B), the same 13
+    requests. Island's gain is resume work (INP), not bytes, and that is a timing measurement, so it
+    goes to the end-of-10b window: admin `/orders`, server against island, INP and resume time. If
+    island wins there, the owner decides whether auto may pick it.
+  - **In `qat dev` and `qat check`** an `auto` route is a client route: `auto` is not a server mode
+    until the build resolves it. RENDER_MODES and the router's `PageOptions['mode']` type include
+    `'auto'`; no runtime bytes.
+  - **The gate** (scripts/10b/auto-modes.mjs): every route of docs, shop, admin and the scale app
+    rewritten as `auto`, 1,067 routes. The picks, written back, give 0 render-mode check errors. Every
+    pick equals the mode written by hand (or the default):
+    - docs: 53/53 `static`;
+    - shop: 10/10 `client` (8 by QX-SERVER-DOM, 2 behind a guard);
+    - admin: 3/3 `server`;
+    - scale: 1,001/1,001 `client` (QX-SERVER-GLOBAL).
+    auto-mode.test (4) covers each rule, the static adapter, the literal replaced, and the admin built
+    with its routes `auto`: the same modes, the decisions in report.json and in `--analyze`. The
+    compiler's modes corpus covers `perRoute`.
+  - **Found on the way: the browser migrate build had been failing since D271.** `pnpm build` for
+    @qat/toolchain failed: the Angular migration imports `../version.js` and `../migrate-ai.js`,
+    which the stubs did not match, and `mkdirSync` had no stub. The test kept passing against a
+    stale dist/browser/ bundle from 2026-10-20. Rebuilt, the bundle's import never settled:
+    migrate.js's dynamic import of `migrate-angular/cli.js` put the parser's top-level await in an
+    import cycle. build-browser.mjs now stubs that module, as it stubs `--ai`: an Angular project is
+    migrated by the CLI. The browser bundle imports again; migrate-browser.test passes against the
+    fresh build.
