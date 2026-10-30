@@ -3,9 +3,11 @@
 .ui-grid-wrap { overflow: auto; position: relative; }
 .ui-grid { table-layout: fixed; }
 /* the rows are virtual's: a pool, each placed by its offset (Phase 11a); cells sized by their column */
+.ui-grid { display: block; width: max-content; min-width: 100%; }
 .ui-grid thead { display: block; position: sticky; top: 0; z-index: 2; background: var(--surface); }
 .ui-grid tbody { display: block; position: relative; }
-.ui-grid tr { display: flex; }
+/* (a row as wide as its cells: a pinned cell sticks within its row's box) */
+.ui-grid tr { display: flex; width: max-content; min-width: 100%; }
 .ui-grid th, .ui-grid td { flex: none; box-sizing: border-box; display: flex; align-items: center; }
 .ui-grid .ui-num { justify-content: flex-end; }
 .ui-grid th, .ui-grid td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -21,7 +23,18 @@
 /* a phone: still a grid, scrolled sideways (not the table's cards) */
 @media (max-width: 640px) {
   .ui-grid thead { position: sticky; width: auto; height: auto; overflow: visible; clip: auto; }
-  .ui-grid { display: table; }
   .ui-grid tr { padding: 0; }
   .ui-grid td { height: 44px; padding: 0 12px; border-bottom: 1px solid var(--line); }
 }
+/* options (Phase 11a A2): the bar above, a header's extras, pinned columns, a group's row */
+.ui-grid-bar { display: flex; gap: 8px; align-items: center; justify-content: flex-end; padding: 8px; border-bottom: 1px solid var(--line); }
+.ui-grid-extra { display: inline-flex; gap: 2px; align-items: center; margin-left: 4px; }
+.ui-grid [data-pin] { position: sticky; z-index: 1; background: var(--surface); }
+.ui-grid thead [data-pin] { z-index: 3; }
+.ui-grid .ui-pin-edge[data-pin='left'] { box-shadow: 6px 0 6px -6px rgb(0 0 0 / 0.18); }
+.ui-grid .ui-pin-edge[data-pin='right'] { box-shadow: -6px 0 6px -6px rgb(0 0 0 / 0.18); }
+.ui-grid tr.ui-grid-group { background: var(--surface-2); font-weight: 500; }
+.ui-grid-grip { width: 8px; height: 16px; cursor: grab; touch-action: none; background: radial-gradient(circle, var(--text-3, #999) 1px, transparent 1.5px) 0 0 / 4px 4px; opacity: 0.6; }
+.ui-sort-badge { font-size: 11px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.ui-grid-toggle { font: inherit; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; border-radius: 2px; }
+.ui-grid-toggle:focus-visible { outline: none; box-shadow: var(--ring); }

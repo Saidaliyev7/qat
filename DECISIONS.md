@@ -6027,3 +6027,59 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
       predicate changes; a predicate index is a post-Phase-14 idea.
     - The SSR HTML, +0.5 kB, is accepted against 2× the TTFB.
     - The official 100k table is taken at the 11a window (deferrable to Phase 14).
+- **D294 (2026-10-30) — Phase 11a A2: DataGrid's options, the TanStack Table set.**
+  - **The shape:** `<DataGrid use={[…]}>`. Each option is a module of qat/ui's `grid/` folder,
+    imported only when used. The headless core threads them (`grid/types.ts`: `GridOption`,
+    `GridApi`):
+    - columns through each option's `columns`;
+    - rows through each option's `rows` stage (a source in, a source out);
+    - sorting handed to a `sort` option;
+    - what an option adds to a header cell (`head`), above the grid (`bar`), as rows of its own
+      (`row`), and on a header key (`key`).
+    - The core is 3,018 B own (limit 5 kB; it was 2,607). Density is now a state, and `virtual`'s
+      `size` may be a function (paid in `virtual` by `view` defaulting to 600 px in place of
+      `initial`: 1,198 B).
+  - **The options are `.ts`, one surface for .qx and .tsx apps.** A `.qx` would need a `.tsx`
+    twin, and `qat add` copies a folder's `.ts` on both surfaces. Their small UI is made with the
+    runtime API, as compiled code makes it (`grid/dom.ts`: a shape parsed once, its events, its
+    content; server-safe). Menus are qat/ui's Menu through `component`.
+  - **The options and their own sizes** (`qat` and Menu not counted; scripts/size/grid-options.mjs):
+    - `reorder()` (633 B): a grip dragged with 9b's `drag`, Alt+Shift+←/→ on a header cell;
+    - `pin({ left, right })` (314 B): sticky with the offsets, an edge shadow;
+    - `visibility({ hidden })` (324 B): a Columns menu of checkboxes. Persisted when the app opts
+      in, by passing a signal it keeps (a `store({ persist })` field), so qat/ui takes no
+      @qat/store dependency;
+    - `group({ by, aggregate })` (834 B): a group's own row is kept per key, its rows and sums
+      signals, so a sum that changes writes that cell and nothing else;
+    - `facets({ columns })` (801 B): a filter menu per column, values with counts;
+    - `multiSort()` (667 B): Shift+click, ▲1 ▼2 badges, aria-sort;
+    - `density()` (336 B): an aria-pressed toggle;
+    - `format.ts` (303 B): `number`, `currency`, `percent`, `date` through qat/i18n's `locale`,
+      the formatters made once per locale and options;
+    - `csv()` (602 B): the view as shown, RFC 4180, formula-leading values written as text, made in
+      the browser.
+  - **Delta mode:** `group` and `facets` use 10b's `incremental` (qat/collections/delta, groupBy
+    end). The aggregates are folded per group on change, without callback reruns. A row moving to
+    another group shifts the rows below it in the window: the recycled slots get new items, bounded
+    by the window, not by the table.
+  - **Found on the way:** DataGrid's table stayed `display: table` around block rows. Its `thead`
+    row shrank to the first cell, and a sticky cell cannot stick outside its row's box. The table
+    is a block now and each row as wide as its cells. Chrome caught it, happy-dom could not.
+  - **Tests:**
+    - packages/ui/test/grid-options.test.ts: 9 options × 2 surfaces;
+    - packages/test/test/grid-options.test.ts: 6 reactive-graph cases — multi-sort writes the moved
+      cells and two badges and makes no row; a reorder writes the two columns' cells; a group's sum
+      writes one cell and the group's sum. Plus 8 golden-state sets, 216 snapshots;
+    - the gallery: 8 option frames, their flows in Chrome (Alt+Shift+→, a grip drag, sticky under
+      a sideways scroll, the menus, a group toggled, Shift+click badges, density, a CSV
+      download), axe over all of it: 104 passed;
+    - parity holds.
+  - **The parity table** (docs/datagrid.md) is against TanStack Table 9.3.1, its stock features
+    read from the package (≥ 2 weeks old, not installed). Every "no" has its reason:
+    - global filtering: the app's `derived` before the grid;
+    - row pinning: not asked of qat/ui yet;
+    - cell selection: the cell is the keyboard's focus; a range is a later item;
+    - cell spanning: the pool is one row shape.
+    "Different": sub-rows (a group's open/close), pagination (virtualized; paging is
+    `@qat/load/pages`), density and formatting (TanStack leaves them to the app).
+    TanStack has no CSV export.

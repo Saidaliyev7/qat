@@ -44,6 +44,15 @@ import { Sidebar, TopBar } from './ui/shell/shell.qx'
 import { ErrorFallback, Inspector, IslandMarker, LoadState, type Loadable } from './ui/framework/framework.qx'
 import WeekView, { type WeekEvent } from './ui/week/week.qx'
 import ChipsInput from './ui/chips/chips.qx'
+import { reorder } from './ui/grid/reorder.ts'
+import { pin } from './ui/grid/pin.ts'
+import { visibility } from './ui/grid/visibility.ts'
+import { group } from './ui/grid/group.ts'
+import { facets } from './ui/grid/facets.ts'
+import { multiSort } from './ui/grid/sort.ts'
+import { density } from './ui/grid/density.ts'
+import { csv } from './ui/grid/csv.ts'
+import { currency, date } from './ui/grid/format.ts'
 
 const rows = Array.from({ length: 1000 }, (_, i) => ({ id: i + 1, name: `Row ${i + 1}` }))
 const few = rows.slice(0, 3)
@@ -66,6 +75,9 @@ const answers: Record<string, string> = {
 }
 const statuses = ['Delivered', 'On the way', 'Failed', 'New']
 const many = Array.from({ length: 1000 }, (_, i) => ({ id: String(10482 - i), name: `Customer ${i + 1}`, status: statuses[i % 4], total: ((i * 37) % 400) + 0.5 }))
+// (the data grid options' frames: 60 orders, a few more fields)
+const first60 = many.slice(0, 60)
+const orders60 = first60.map((o, i) => ({ ...o, placed: Date.UTC(2026, 9, 1 + (i % 28)), city: ['Bakı', 'Gəncə', 'Sumqayıt'][i % 3] }))
 const pending: Loadable<{ name: string }> = { loading: () => true, data: () => undefined, error: () => undefined, reload: () => {} }
 const failed: Loadable<{ name: string }> = { loading: () => false, data: () => undefined, error: () => new Error('api.user(42) answered 503 after 2 tries.'), reload: () => {} }
 const week: WeekEvent[] = [
@@ -439,6 +451,152 @@ export default function Gallery() {
           on:activate={(k) => (activated = k)}
         />
         <p>Opened: {activated || 'none'}</p>
+      </section>
+
+      <section id="grid-reorder" aria-labelledby="grid-reorder-h">
+        <h2 id="grid-reorder-h">Data grid option: reorder</h2>
+        <p>Drag a header’s grip, or Alt+Shift+←/→ on a header cell.</p>
+        <DataGrid
+          label="Orders (reorder)"
+          columns={[
+            { key: 'id', label: 'Order', mono: true, width: 110 },
+            { key: 'name', label: 'Customer', sortable: true, width: 220 },
+            { key: 'status', label: 'Status', sortable: true, width: 140 },
+            { key: 'total', label: 'Total', align: 'end', mono: true, sortable: true, width: 120, format: currency('AZN') },
+          ]}
+          rows={orders60}
+          rowKey={(o) => o.id}
+          height={280}
+          use={[reorder()]}
+        />
+      </section>
+
+      <section id="grid-pin" aria-labelledby="grid-pin-h">
+        <h2 id="grid-pin-h">Data grid option: pin</h2>
+        <p>Order and Total stay at the edges while it scrolls sideways.</p>
+        <DataGrid
+          label="Orders (pin)"
+          columns={[
+            { key: 'id', label: 'Order', mono: true, width: 110 },
+            { key: 'name', label: 'Customer', width: 260 },
+            { key: 'status', label: 'Status', width: 200 },
+            { key: 'placed', label: 'Placed', width: 220, format: date() },
+            { key: 'city', label: 'City', width: 220 },
+            { key: 'total', label: 'Total', align: 'end', mono: true, width: 120, format: currency('AZN') },
+          ]}
+          rows={orders60}
+          rowKey={(o) => o.id}
+          height={280}
+          use={[pin({ left: ['id'], right: ['total'] })]}
+        />
+      </section>
+
+      <section id="grid-visibility" aria-labelledby="grid-visibility-h">
+        <h2 id="grid-visibility-h">Data grid option: visibility</h2>
+        <p>The Columns menu hides and shows each column.</p>
+        <DataGrid
+          label="Orders (visibility)"
+          columns={[
+            { key: 'id', label: 'Order', mono: true, width: 110 },
+            { key: 'name', label: 'Customer', sortable: true, width: 220 },
+            { key: 'status', label: 'Status', sortable: true, width: 140 },
+            { key: 'total', label: 'Total', align: 'end', mono: true, sortable: true, width: 120, format: currency('AZN') },
+          ]}
+          rows={orders60}
+          rowKey={(o) => o.id}
+          height={280}
+          use={[visibility()]}
+        />
+      </section>
+
+      <section id="grid-group" aria-labelledby="grid-group-h">
+        <h2 id="grid-group-h">Data grid option: group</h2>
+        <p>A row per status, its count and total; each opens and closes.</p>
+        <DataGrid
+          label="Orders (group)"
+          columns={[
+            { key: 'id', label: 'Order', mono: true, width: 110 },
+            { key: 'name', label: 'Customer', sortable: true, width: 220 },
+            { key: 'status', label: 'Status', sortable: true, width: 140 },
+            { key: 'total', label: 'Total', align: 'end', mono: true, sortable: true, width: 120, format: currency('AZN') },
+          ]}
+          rows={orders60}
+          rowKey={(o) => o.id}
+          height={280}
+          use={[group({ by: 'status', aggregate: { total: 'sum', name: 'count' } })]}
+        />
+      </section>
+
+      <section id="grid-facets" aria-labelledby="grid-facets-h">
+        <h2 id="grid-facets-h">Data grid option: facets</h2>
+        <p>The filter in the Status header: each status with its count.</p>
+        <DataGrid
+          label="Orders (facets)"
+          columns={[
+            { key: 'id', label: 'Order', mono: true, width: 110 },
+            { key: 'name', label: 'Customer', sortable: true, width: 220 },
+            { key: 'status', label: 'Status', sortable: true, width: 140 },
+            { key: 'total', label: 'Total', align: 'end', mono: true, sortable: true, width: 120, format: currency('AZN') },
+          ]}
+          rows={orders60}
+          rowKey={(o) => o.id}
+          height={280}
+          use={[facets({ columns: ['status'] })]}
+        />
+      </section>
+
+      <section id="grid-sort" aria-labelledby="grid-sort-h">
+        <h2 id="grid-sort-h">Data grid option: multiSort</h2>
+        <p>Shift+click a second header to sort by both; the badges say the order.</p>
+        <DataGrid
+          label="Orders (sort)"
+          columns={[
+            { key: 'id', label: 'Order', mono: true, width: 110 },
+            { key: 'name', label: 'Customer', sortable: true, width: 220 },
+            { key: 'status', label: 'Status', sortable: true, width: 140 },
+            { key: 'total', label: 'Total', align: 'end', mono: true, sortable: true, width: 120, format: currency('AZN') },
+          ]}
+          rows={orders60}
+          rowKey={(o) => o.id}
+          height={280}
+          use={[multiSort()]}
+        />
+      </section>
+
+      <section id="grid-density" aria-labelledby="grid-density-h">
+        <h2 id="grid-density-h">Data grid option: density</h2>
+        <p>Compact rows: 36 px in place of 44.</p>
+        <DataGrid
+          label="Orders (density)"
+          columns={[
+            { key: 'id', label: 'Order', mono: true, width: 110 },
+            { key: 'name', label: 'Customer', sortable: true, width: 220 },
+            { key: 'status', label: 'Status', sortable: true, width: 140 },
+            { key: 'total', label: 'Total', align: 'end', mono: true, sortable: true, width: 120, format: currency('AZN') },
+          ]}
+          rows={orders60}
+          rowKey={(o) => o.id}
+          height={280}
+          use={[density()]}
+        />
+      </section>
+
+      <section id="grid-csv" aria-labelledby="grid-csv-h">
+        <h2 id="grid-csv-h">Data grid option: csv</h2>
+        <p>The view as a CSV file, made in the browser.</p>
+        <DataGrid
+          label="Orders (csv)"
+          columns={[
+            { key: 'id', label: 'Order', mono: true, width: 110 },
+            { key: 'name', label: 'Customer', sortable: true, width: 220 },
+            { key: 'status', label: 'Status', sortable: true, width: 140 },
+            { key: 'total', label: 'Total', align: 'end', mono: true, sortable: true, width: 120, format: currency('AZN') },
+          ]}
+          rows={orders60}
+          rowKey={(o) => o.id}
+          height={280}
+          use={[csv({ filename: 'orders.csv' })]}
+        />
       </section>
 
       <section id="keys" aria-labelledby="keys-h">

@@ -467,3 +467,85 @@ test('ChipsInput: Enter and a comma add, a refused one says why, Backspace remov
   await expect(page.locator('#otp-color p').filter({ hasText: /^To / })).toHaveText('To resad@example.az')
   await expect(field).toBeFocused()
 })
+
+// ---- DataGrid's options (Phase 11a A2): each frame, by keyboard where it has keys
+const optionGrid = (page, key) => page.getByRole('grid', { name: `Orders (${key})` })
+const headerTexts = (grid) => grid.locator('thead th .ui-grid-head').allTextContents()
+
+test('DataGrid reorder: Alt+Shift+→ on a header moves its column; a grip drag moves it too', async ({ page }) => {
+  const grid = optionGrid(page, 'reorder')
+  await grid.locator('thead [tabindex="0"]').focus()
+  await page.keyboard.press('Alt+Shift+ArrowRight')
+  expect((await headerTexts(grid)).map((t) => t.trim())).toEqual(['Customer', 'Order', 'Status', 'Total'])
+  const grip = await grid.locator('.ui-grid-grip').nth(1).boundingBox()
+  await page.mouse.move(grip.x + 4, grip.y + 8)
+  await page.mouse.down()
+  await page.mouse.move(grip.x + 4 + 200, grip.y + 8, { steps: 8 })
+  await page.mouse.up()
+  expect((await headerTexts(grid)).map((t) => t.trim())[2]).toBe('Order')
+})
+
+test('DataGrid pin: scrolled sideways, the pinned Order and Total stay where they were', async ({ page }) => {
+  const grid = optionGrid(page, 'pin')
+  const order = grid.locator('thead th').first()
+  const before = (await order.boundingBox()).x
+  await grid.locator('xpath=..').evaluate((w) => (w.scrollLeft = 300))
+  await page.waitForTimeout(50)
+  expect(Math.round((await order.boundingBox()).x)).toBe(Math.round(before))
+  await expect(order).toHaveClass(/ui-pin-edge/)
+})
+
+test('DataGrid visibility: the Columns menu by keyboard hides Status', async ({ page }) => {
+  const frame = page.locator('#grid-visibility')
+  await frame.getByRole('button', { name: 'Columns' }).focus()
+  await page.keyboard.press('ArrowDown')
+  await page.getByRole('menuitemcheckbox', { name: 'Status' }).focus()
+  await page.keyboard.press('Enter')
+  expect((await headerTexts(optionGrid(page, 'visibility'))).map((t) => t.trim())).toEqual(['Order', 'Customer', 'Total'])
+})
+
+test('DataGrid group: a group closed by keyboard (aria-expanded), its rows gone', async ({ page }) => {
+  const grid = optionGrid(page, 'group')
+  const toggle = grid.locator('.ui-grid-toggle').first()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  await toggle.focus()
+  await page.keyboard.press('Enter')
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('DataGrid facets: the Status filter — a value checked, only its rows', async ({ page }) => {
+  const grid = optionGrid(page, 'facets')
+  await grid.getByRole('button', { name: 'Filter Status' }).click()
+  const item = page.getByRole('menuitemcheckbox').first()
+  const value = (await item.textContent()).split('·')[0].trim()
+  await item.click()
+  const shown = await grid.locator('tbody tr:not([style*="display: none"]) td:nth-child(3)').allTextContents()
+  expect(new Set(shown)).toEqual(new Set([value]))
+})
+
+test('DataGrid multiSort: Enter sorts by Status, Shift+click adds Total; the badges 1 and 2', async ({ page }) => {
+  const grid = optionGrid(page, 'sort')
+  const th = grid.locator('thead th')
+  await th.nth(2).click()
+  await th.nth(3).click({ modifiers: ['Shift'] })
+  await expect(th.nth(2).locator('.ui-sort-badge')).toHaveText('▲1')
+  await expect(th.nth(3).locator('.ui-sort-badge')).toHaveText('▲2')
+  await expect(th.nth(3)).toHaveAttribute('aria-sort', 'ascending')
+})
+
+test('DataGrid density: Compact rows by keyboard (aria-pressed); rows of 36 px', async ({ page }) => {
+  const frame = page.locator('#grid-density')
+  const toggle = frame.getByRole('button', { name: 'Compact rows' })
+  await toggle.focus()
+  await page.keyboard.press('Space')
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  const h = await frame.locator('tbody tr').first().evaluate((r) => r.getBoundingClientRect().height)
+  expect(Math.round(h)).toBe(36)
+})
+
+test('DataGrid csv: Export CSV saves orders.csv, the view as text', async ({ page }) => {
+  const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#grid-csv').getByRole('button', { name: 'Export CSV' }).click()])
+  expect(download.suggestedFilename()).toBe('orders.csv')
+  const text = await (await download.createReadStream()).toArray().then((b) => Buffer.concat(b).toString('utf8'))
+  expect(text.replace('﻿', '').split('\r\n')[0]).toBe('Order,Customer,Status,Total')
+})

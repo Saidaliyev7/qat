@@ -11,6 +11,8 @@ import { mismatches, shadow } from '../src/rules.js'
 import { load } from './harness'
 
 const fixtures = join(process.cwd(), 'packages/test/test/fixtures/virtual')
+// (the files named from packages/: the fixtures import qat/ui's virtual.ts, which must stay under .out)
+const packages = join(process.cwd(), 'packages')
 const G = globalThis as any
 let observers: { cb: (e: any[]) => void; els: Set<Element> }[] = []
 /** what the stub reports as an element's size (px) */
@@ -40,7 +42,7 @@ afterEach(() => (document.body.innerHTML = ''))
 
 const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ id: i, name: 'row ' + i, price: i % 97 }))
 async function mount(n = 100_000, props = {}) {
-  const Rows = (await load(join(fixtures, 'rows.qx'), fixtures)).default
+  const Rows = (await load(join(fixtures, 'rows.qx'), packages)).default
   const r = render(Rows, { rows: rows(n), ...props })
   const scroller = document.querySelector('.scroller') as HTMLElement
   Object.defineProperty(scroller, 'clientHeight', { value: 320, configurable: true })
@@ -134,7 +136,7 @@ describe('virtual: measured sizes', () => {
 
 describe('virtual over an incremental derived (10b B6)', () => {
   it('100k rows filtered in delta mode: a price change rewrites that one drawn row; the delta results match the chain', async () => {
-    const Filtered = (await load(join(fixtures, 'filtered.qx'), fixtures)).default
+    const Filtered = (await load(join(fixtures, 'filtered.qx'), packages)).default
     render(Filtered, { initial: rows(100_000) })
     const scroller = document.querySelector('.scroller') as HTMLElement
     Object.defineProperty(scroller, 'clientHeight', { value: 320, configurable: true })
@@ -164,7 +166,7 @@ describe('virtual over an incremental derived (10b B6)', () => {
 
 describe('virtual: horizontal, and a grid of both', () => {
   it('1,000 × 500: the rows in view, and in each the columns in view, each placed on its axis', async () => {
-    const Cols = (await load(join(fixtures, 'cols.qx'), fixtures)).default
+    const Cols = (await load(join(fixtures, 'cols.qx'), packages)).default
     render(Cols, { rows: rows(1000), cols: Array.from({ length: 500 }, (_, i) => 'c' + i) })
     const scroller = document.querySelector('.scroller') as HTMLElement
     Object.defineProperty(scroller, 'clientHeight', { value: 300, configurable: true })

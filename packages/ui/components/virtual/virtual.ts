@@ -15,8 +15,8 @@
 // `{for}` over a virtual is the compiler's: each pool slot is a row, its item an accessor, so a slot
 // given a new item rewrites only the bindings whose values changed (and 10a's selector applies to
 // `sel === row.id`). A slot's index and item are computeds of the window: scrolling by a row changes
-// one slot — no array, no allocation, no reconciliation. The window's first `initial` items are what
-// a server renders (with the total size): resume claims them, the rest virtualizes in the browser.
+// one slot — no array, no allocation, no reconciliation. The first window — `view` px, else 600 —
+// is what a server renders (with the total size): resume claims it, the rest virtualizes.
 // Measured sizes: a ResizeObserver per drawn item, a Fenwick tree of the differences from the
 // estimate (O(log n) to update and to find), and scroll anchoring — an item above the view that
 // grows moves the scroll offset with it, so the view never jumps. A `keep` page coming back: the
@@ -26,17 +26,15 @@
 import { type Signal, computed, list, onCleanup, signal, style, untrack } from 'qat'
 
 export interface VirtualOptions {
-  /** an item's size in px: exact, or (with `measure`) the estimate before it is drawn */
-  size: number
+  /** an item's size in px — exact, or (with `measure`) the estimate before it is drawn; a function when it changes (a density) */
+  size: number | (() => number)
   /** items drawn beyond the view on each side (default 4) */
   overscan?: number
   axis?: 'x' | 'y'
   /** measure each drawn item: sizes vary */
   measure?: boolean
-  /** the view's size (px) before the scroller is measured — what a server renders; without it, `initial` items */
+  /** the view's size (px) before the scroller is measured — what a server renders (default 600) */
   view?: number
-  /** items drawn before the scroller's size is known, without `view` (default 20) */
-  initial?: number
 }
 
 interface Slot {
@@ -66,7 +64,8 @@ export function virtual<T>(items: T[] | (() => T[]), o: VirtualOptions): Virtual
   const all = computed(() => (typeof items === 'function' ? (items as () => T[])() : items) ?? [])
   const x = o.axis === 'x'
   const over = o.overscan ?? 4
-  const est = o.size
+  const S = o.size
+  const est = typeof S == 'function' ? S : () => S
   const K = x ? 'scrollLeft' : 'scrollTop'
   const W = x ? 'clientWidth' : 'clientHeight'
   const top = signal(0)
@@ -83,10 +82,10 @@ export function virtual<T>(items: T[] | (() => T[]), o: VirtualOptions): Virtual
     for (; i > 0; i -= i & -i) s += tree[i]
     return s
   }
-  const offset = (i: number) => (o.measure ? (sized(), ver(), i * est + diff(i)) : i * est)
+  const offset = (i: number) => (o.measure ? (sized(), ver(), i * est() + diff(i)) : i * est())
   /** the item at `px` */
   const at = (px: number) => {
-    if (!o.measure) return Math.floor(px / est)
+    if (!o.measure) return Math.floor(px / est())
     let lo = 0
     let hi = n()
     while (lo < hi) {
@@ -96,7 +95,7 @@ export function virtual<T>(items: T[] | (() => T[]), o: VirtualOptions): Virtual
     return lo
   }
   const first = computed(() => Math.max(0, at(top()) - over))
-  const last = computed(() => Math.min(n(), view() ? at(top() + view() - 1) + 1 + over : first() + (o.initial ?? 20)))
+  const last = computed(() => Math.min(n(), at(top() + (view() || 600) - 1) + 1 + over))
   // the pool: grows to the largest window, never shrinks (its nodes are kept). A slot's index and
   // item are signals the window writes when they change — a write of the same value notifies
   // nothing, so scrolling by a row reruns only the slots it recycles, not every row's bindings. The
@@ -129,7 +128,7 @@ export function virtual<T>(items: T[] | (() => T[]), o: VirtualOptions): Virtual
             const i = slot ? untrack(slot.index) : -1
             if (i < 0) continue
             const box = e.borderBoxSize[0]
-            const d = box[x ? 'inlineSize' : 'blockSize'] - est - seen[i]
+            const d = box[x ? 'inlineSize' : 'blockSize'] - est() - seen[i]
             if (!d) continue
             seen[i] += d
             for (let j = i + 1; j < tree.length; j += j & -j) tree[j] += d

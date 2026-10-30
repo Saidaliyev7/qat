@@ -50,7 +50,7 @@ export const GROUPS = [
   ['data', ['state', 'load', 'form', 'router', 'head']],
   ['backend', ['backend']],
   ['tooling', ['dev', 'debug', 'testing', 'compress', 'optimization', 'server', 'migrate', 'federation']],
-  ['reference', ['runtime', 'virtual', 'security', 'browsers', 'scale']],
+  ['reference', ['runtime', 'virtual', 'datagrid', 'security', 'browsers', 'scale']],
 ]
 
 /**

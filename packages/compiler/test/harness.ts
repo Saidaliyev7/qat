@@ -22,9 +22,15 @@ export const ENTRIES: Record<string, string> = {
   'qat/schedule': rt('schedule.ts'),
   '@qat/load': JSON.stringify(root + 'packages/compiler/test/load-stub.ts'),
   'qat/events': JSON.stringify(out + 'qat-events.ts'),
+  'qat/collections': rt('collections.ts'),
+  'qat/collections/delta': JSON.stringify(out + 'qat-delta.ts'),
+  'qat/i18n': JSON.stringify(out + 'qat-i18n.ts'),
 }
 // (qat/events imports `qat`: its copy here imports the runtime sources, so both share one owner tree)
 writeFileSync(out + 'qat-events.ts', readFileSync(root + 'packages/qat/src/on.ts', 'utf8').replace(/from 'qat'/, `from ${rt('index.ts')}`))
+// (and so do the entries over the core that import `qat`, their own siblings by their source paths)
+for (const [name, file] of [['qat-delta.ts', 'incremental.ts'], ['qat-i18n.ts', 'i18n.ts']])
+  writeFileSync(out + name, readFileSync(root + 'packages/qat/src/' + file, 'utf8').replace(/from 'qat'/g, `from ${rt('index.ts')}`).replace(/from '\.\/([\w-]+)'/g, (m, f) => `from ${rt(f + '.ts')}`))
 
 let n = 0
 

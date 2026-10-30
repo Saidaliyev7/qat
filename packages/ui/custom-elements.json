@@ -3549,6 +3549,14 @@
               "type": {
                 "text": "QatNode"
               }
+            },
+            {
+              "kind": "field",
+              "name": "use",
+              "description": "options, each its own module (grid/options/): reorder, pin, visibility, group, facets, multiSort, density, csv",
+              "type": {
+                "text": "GridOption<T>[]"
+              }
             }
           ],
           "events": [

@@ -14,7 +14,7 @@ const files = {
   'a.qx': `import { virtual } from './virtual.js'
 export default function A() {
   let rows = state(Array.from({ length: 100000 }, (_, i) => ({ id: i, name: 'row ' + i })))
-  const v = virtual(rows, { size: 32, initial: 15 })
+  const v = virtual(rows, { size: 32, overscan: 0, view: 15 * 32 })
   let scroller
   mount(() => v.attach(scroller))
   return (
