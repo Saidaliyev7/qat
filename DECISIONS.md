@@ -5627,3 +5627,24 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **Also:** the transition pair of the .tsx corpus now toggles its `open`. A `state(false)` nothing
     writes is a constant (10a (a)), and a constant `{if}` now folds, which took the transition away
     with the branch it was in.
+- **D288 (2026-10-30) — Phase 10b B3 (cold signals): stopped, as the prompt says to — the hooks it
+  needs are not in the core.** Cold signals need three things of the core:
+  - a hook on a signal's read (its last read time, and a synchronous restore before the value
+    returns);
+  - its subscriber count ("no subscribers");
+  - releasing its value without notifying.
+
+  None is public. A signal is a closure returning `node._value`. Its observers are `node._obs`.
+  Both are internal fields, and the build mangles their names (`mangleProps: /^_[a-z]/`), so
+  `qat/cold` cannot reach them in a production build. The prompt: "if they do not, stop and report
+  rather than adding to core".
+  - **Options, for the owner:**
+    - (A) add the hooks to the core (an estimated 60–100 B), paid by savings found in the core
+      first, as D286 was;
+    - (B) zero core bytes: the compiler routes `state()` in kept instances and `store({ cold: true })`
+      to a cold-capable signal of `qat/cold` (the core's public `signal` underneath). Cold would
+      then be "no read for `cold.after`", without "no subscribers", because a wrapper cannot count
+      them: a deviation from the spec. A kept page's bound signals would go cold too, which is where
+      most of the memory is. @qat/store would also need the `cold` option, and it is frozen;
+    - (C) carry B3 to Phase 11.
+  - Nothing of B3 is built. B4 follows.
