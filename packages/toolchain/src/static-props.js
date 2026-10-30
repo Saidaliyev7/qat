@@ -1,0 +1,110 @@
+// Phase 10a (f), D280: cross-component constancy. Every component call site the program graph sees
+// says, per prop, whether the value it passes can change: a literal or a constant cannot, and
+// `label={props.label + '.1'}` cannot when its own component's `label` cannot (so constancy runs
+// down the tree: a fixpoint). A prop no site passes a changing value to compiles as static in the
+// child — read once, no effect (`staticProps`, the compiler's option).
+//
+// Only components every use of which the graph sees: off for a component a route renders, a module
+// imported dynamically (lazy), a federation expose, a module a plain .js/.ts file imports (it may
+// render it imperatively, or re-export it), a component used as a value (<Dynamic>, define()),
+// one in a .tsx file (compiled on its own terms), one with a bridge, and one no site renders.
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { compile, moduleEdges } from '@qat/compiler'
+import { modules, resolveFile } from './unused.js'
+
+const COMPONENT = /\.(qx|tsx|jsx)$/
+
+/**
+ * @param {string} root the app
+ * @param {{ exposes?: string[], info?: (file: string, compute: (text: string) => any) => any }} [o]
+ *   federation exposes (files); `info`, what `compute` makes of a file's text (compress's goes
+ *   through its incremental cache: an unchanged file is neither read nor compiled again)
+ * @returns {{ plan: Map<string, Record<string, { dynamic: string[] }>>, stats: { components: number, eligible: number, staticProps: number, sites: number } }}
+ */
+export function staticPropsPlan(root, o = {}) {
+  root = resolve(root)
+  /** @type {Map<string, import('@qat/compiler').FileGraph>} */ const graphs = new Map()
+  /** files that must keep every prop dynamic, with what imports them */
+  /** @type {Set<string>} */ const off = new Set((o.exposes ?? []).map((f) => resolve(root, f)))
+  const files = modules(root)
+  const info =
+    o.info ??
+    ((/** @type {string} */ f, /** @type {(text: string) => any} */ compute) => {
+      try {
+        return compute(readFileSync(f, 'utf8'))
+      } catch {
+        return null
+      }
+    })
+  for (const f of files) {
+    if (COMPONENT.test(f)) {
+      // (its graph, and whether it is a .qx without a bridge or a define(): only those take a plan)
+      const v = info(f, (text) => ({ graph: compile(text, { filename: f, program: true }).meta.program ?? null, own: /\.qx$/.test(f) && !/\bbridge|define\s*\(/.test(text) }))
+      if (!v) continue
+      if (v.graph) graphs.set(f, v.graph)
+      if (!v.own) off.add(f)
+      for (const i of v.graph?.imports ?? []) if (i.dynamic) markOff(f, i.spec)
+    } else {
+      // (a plain module may render or re-export what it imports; a route table names its pages as
+      // strings, page('./home.qx'), as may anything that loads a module by name: every relative one)
+      const v = info(f, (text) => ({ specs: [...new Set([...moduleEdges(f, text).map((e) => e.spec), ...[...text.matchAll(/(['"`])(\.{1,2}\/[^'"`\n]+)\1/g)].map((m) => m[2])])] }))
+      for (const spec of v?.specs ?? []) markOff(f, spec)
+    }
+  }
+  /** @param {string} from @param {string} spec */
+  function markOff(from, spec) {
+    const t = resolveFile(from, spec)
+    if (t) off.add(t)
+  }
+  /** a site's or a value's component: `file#id`, or null when it is not one of the app's */
+  const target = (/** @type {string} */ from, /** @type {any} */ to) => {
+    if (typeof to === 'string') return `${from}#${to}`
+    const file = resolveFile(from, to.spec)
+    const g = file && graphs.get(file)
+    const id = g && g.exports[to.name]
+    return id && g.nodes.some((n) => n.id === id && n.kind === 'component') ? `${file}#${id}` : null
+  }
+  /** @type {Map<string, { file: string, id: string, sites: { from: string | null, props: Record<string, string[] | null>, open?: true }[], used: boolean }>} */
+  const comps = new Map()
+  for (const [file, g] of graphs) for (const n of g.nodes) if (n.kind === 'component') comps.set(`${file}#${n.id}`, { file, id: n.id, sites: [], used: false })
+  let siteCount = 0
+  for (const [file, g] of graphs) {
+    for (const v of g.values ?? []) {
+      const t = target(file, v)
+      if (t) /** @type {any} */ (comps.get(t)).used = true
+    }
+    for (const s of g.sites ?? []) {
+      const t = target(file, s.to)
+      if (!t || !comps.has(t)) continue
+      siteCount++
+      /** @type {any} */ (comps.get(t)).sites.push({ from: s.in ? `${file}#${s.in}` : null, props: s.props, ...(s.open ? { open: true } : {}) })
+    }
+  }
+  const eligible = (/** @type {any} */ c) => !!c && !off.has(c.file) && !c.used && c.sites.length > 0 && !c.sites.some((/** @type {any} */ s) => s.open)
+  /** each eligible component's props some site passes a changing value: grown to the fixpoint */
+  /** @type {Map<string, Set<string>>} */ const dynamic = new Map()
+  for (const [k, c] of comps) if (eligible(c)) dynamic.set(k, new Set())
+  for (let changed = true; changed; ) {
+    changed = false
+    for (const [k, set] of dynamic)
+      for (const s of /** @type {any} */ (comps.get(k)).sites)
+        for (const [prop, deps] of Object.entries(s.props)) {
+          if (set.has(prop)) continue
+          const from = s.from ? dynamic.get(s.from) : undefined
+          const changes = deps === null || (deps.length > 0 && (!from || deps.some((/** @type {string} */ d) => from.has(d))))
+          if (changes) set.add(prop), (changed = true)
+        }
+  }
+  /** @type {Map<string, Record<string, { dynamic: string[] }>>} */ const plan = new Map()
+  let staticProps = 0
+  for (const [k, set] of dynamic) {
+    const c = /** @type {any} */ (comps.get(k))
+    const passed = new Set(c.sites.flatMap((/** @type {any} */ s) => Object.keys(s.props)))
+    staticProps += [...passed].filter((p) => !set.has(p)).length
+    const entry = plan.get(c.file) ?? {}
+    entry[c.id] = { dynamic: [...set].sort() }
+    plan.set(c.file, entry)
+  }
+  return { plan, stats: { components: comps.size, eligible: dynamic.size, staticProps, sites: siteCount } }
+}

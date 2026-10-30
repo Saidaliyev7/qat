@@ -21,7 +21,7 @@ const MODULE = /\.(qx|tsx|jsx|ts|js|mjs)$/
 const SKIP = new Set(['node_modules', 'dist', 'build', '.git', '.qat', 'test-results', 'playwright-report', 'coverage'])
 
 /** the project's modules (not tests, not declarations) */
-function modules(/** @type {string} */ dir, /** @type {string[]} */ out = []) {
+export function modules(/** @type {string} */ dir, /** @type {string[]} */ out = []) {
   // (a directory removed while it is walked — another tool's output — is skipped, not a crash)
   let entries
   try {
@@ -38,7 +38,7 @@ function modules(/** @type {string} */ dir, /** @type {string[]} */ out = []) {
 }
 
 /** `./x` from `from` → the file (extension and index resolution, .qx included: the compiler's order) */
-function resolveFile(/** @type {string} */ from, /** @type {string} */ spec) {
+export function resolveFile(/** @type {string} */ from, /** @type {string} */ spec) {
   if (!spec.startsWith('.') && !spec.startsWith('/')) return null
   const base = resolve(dirname(from), spec.split('?')[0])
   for (const c of moduleCandidates(base, sep)) if (existsSync(c) && statSync(c).isFile()) return c

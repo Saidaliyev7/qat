@@ -1,0 +1,15 @@
+// a prop passed a state that changes, at one site: dynamic, as it is everywhere
+function Row(props) {
+  return <li>{props.label}</li>
+}
+
+export default function Dynamic() {
+  let name = state('a')
+  return (
+    <ul>
+      <Row label="fixed" />
+      <Row label={name} />
+      <button on:click={() => (name += '!')}>more</button>
+    </ul>
+  )
+}

@@ -52,6 +52,23 @@ export function incremental(root, { read = true } = {}) {
   /** @type {WeakMap<object, string>} compile result → its cache key */ const keys = new WeakMap()
   /** @type {Map<string, string>} module id → the digest of its facts */ const factKeys = new Map()
   /** @type {{ key: string, value: any } | null} */ let decided = null
+  /** @type {Map<string, ReturnType<typeof readSource>>} this build's answers of source() */ const sources = new Map()
+  /** @param {string} file @returns {{ digest: string, text: string | null, glob: boolean } | null} */
+  function readSource(file) {
+    const st = statSync(file, { bigint: true, throwIfNoEntry: false })
+    if (!st?.isFile()) return null
+    const sig = `${st.size}:${st.mtimeNs}:${st.ctimeNs}:${st.ino}`
+    const k = rel(file)
+    const known = cache.files.get(k)
+    if (known && known[0] === sig) return { digest: known[1], text: null, glob: known[2] }
+    const text = readFileSync(file, 'utf8')
+    reads++
+    const digest = createHash('sha256').update(text).digest('base64url')
+    const glob = text.includes('import.meta.glob')
+    const now = BigInt(Date.now()) * 1000000n
+    if (now - st.mtimeNs > 2000000000n && now - st.ctimeNs > 2000000000n) cache.files.set(k, [sig, digest, glob])
+    return { digest, text, glob }
+  }
   return {
     cache,
     facts,
@@ -107,19 +124,12 @@ export function incremental(root, { read = true } = {}) {
      *   not read; glob: does it mention import.meta.glob; null: no such file
      */
     source(file) {
-      const st = statSync(file, { bigint: true, throwIfNoEntry: false })
-      if (!st?.isFile()) return null
-      const sig = `${st.size}:${st.mtimeNs}:${st.ctimeNs}:${st.ino}`
-      const k = rel(file)
-      const known = cache.files.get(k)
-      if (known && known[0] === sig) return { digest: known[1], text: null, glob: known[2] }
-      const text = readFileSync(file, 'utf8')
-      reads++
-      const digest = createHash('sha256').update(text).digest('base64url')
-      const glob = text.includes('import.meta.glob')
-      const now = BigInt(Date.now()) * 1000000n
-      if (now - st.mtimeNs > 2000000000n && now - st.ctimeNs > 2000000000n) cache.files.set(k, [sig, digest, glob])
-      return { digest, text, glob }
+      // (once per build: the static-props plan and the transform ask for the same file)
+      const once = sources.get(file)
+      if (once !== undefined) return once
+      const r = readSource(file)
+      sources.set(file, r)
+      return r
     },
     /**
      * What a source with this digest gave last time (`kind`, `options`: how it was read), without

@@ -4,7 +4,7 @@
 // state — the page, its fields, what waits — and the event leading from one to another, by the
 // bounded search). The two models must be the same: the optimization keeps what the page does. And
 // the two outputs must differ: the corpus is what the optimization changes.
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { explore } from '../src/explore.js'
@@ -23,10 +23,13 @@ for (const item of ITEMS)
         // (the harness compiles with the built compiler: a stale build would compare two equal outputs)
         const src = readFileSync(path, 'utf8')
         // (on is asked for: a never-written state stays a signal in a recording build by default, D279)
-        const compiled = (options = {}) => compileForTest(src, path, file, '@qat/test/counter', options).code
+        // ((f)'s whole-program input, plan.json: what `qat compress` passes this file)
+        const plan = join(dir, item, 'plan.json')
+        const whole = existsSync(plan) ? { staticProps: JSON.parse(readFileSync(plan, 'utf8'))[file] } : {}
+        const compiled = (options = {}) => compileForTest(src, path, file, '@qat/test/counter', { ...whole, ...options }).code
         expect(compiled({ optimize: { [item]: true } }), 'the optimization changes this file (is packages/compiler built?)').not.toBe(compiled({ optimize: { [item]: false } }))
-        const [on] = await loadAll([path], dir, { optimize: { [item]: true } })
-        const [off] = await loadAll([path], dir, { optimize: { [item]: false } })
+        const [on] = await loadAll([path], dir, { ...whole, optimize: { [item]: true } })
+        const [off] = await loadAll([path], dir, { ...whole, optimize: { [item]: false } })
         const options = { depth: 4, budget: 120_000 }
         const a = await explore(on.default, { ...options, model: true })
         const b = await explore(off.default, { ...options, model: true })

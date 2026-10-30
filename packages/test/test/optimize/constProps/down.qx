@@ -1,0 +1,24 @@
+// (10a (f)) constancy runs down the tree: Item's title comes from Group's static name
+function Item({ title }) {
+  let done = state(false)
+  return <p class:done={done} title={title} on:click={() => (done = !done)}>{title}</p>
+}
+
+function Group(props) {
+  return (
+    <section>
+      <h3>{props.name}</h3>
+      <Item title={props.name + ' one'} />
+      <Item title={`${props.name} two`} />
+    </section>
+  )
+}
+
+export default function Down() {
+  return (
+    <div>
+      <Group name="cups" />
+      <Group name="pots" />
+    </div>
+  )
+}

@@ -1,0 +1,25 @@
+// what the graph cannot follow: a spread, a component used as a value, a page's own props
+function Spread(props) {
+  return <p>{props.label}</p>
+}
+
+function Valued(props) {
+  return <p>{props.label}</p>
+}
+
+function Forward(props) {
+  return <p>{props.label}</p>
+}
+
+export const registry = { Valued }
+
+export default function Boundaries(props) {
+  const extra = { label: 'x' }
+  return (
+    <div>
+      <Spread {...extra} />
+      <Valued label="v" />
+      <Forward label={props.title} />
+    </div>
+  )
+}

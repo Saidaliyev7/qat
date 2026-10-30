@@ -93,6 +93,19 @@ export interface FileNode {
 
 export type FileEdge = [Endpoint, EdgeKind, Endpoint]
 
+/**
+ * A component call site, for Phase 10a (f) (D280): the child, the component it is in, and each prop
+ * as passed — `[]` a value that never changes (a literal, a constant), the enclosing component's
+ * props it is computed from (`label={props.label + '.1'}`: `['label']`), or null for anything that
+ * may change. `open`: a spread, so any prop may be passed.
+ */
+export interface PropSite {
+  to: Endpoint
+  in: string | null
+  props: Record<string, string[] | null>
+  open?: true
+}
+
 export interface FileGraph {
   nodes: FileNode[]
   edges: FileEdge[]
@@ -102,6 +115,10 @@ export interface FileGraph {
   reexports: { spec: string; name: string; imported: string }[]
   /** every import, re-export source and literal `import()` */
   imports: { spec: string; dynamic?: true }[]
+  /** 10a (f): each component call site (not in graph.json: `qat compress` reads it from the file graphs) */
+  sites?: PropSite[]
+  /** 10a (f): the components used other than as a tag (`<Dynamic component={C}>`, `define('x', C)`) */
+  values?: Endpoint[]
 }
 
 const FN = new Set(['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration'])
@@ -956,7 +973,68 @@ export function programGraph(ctx: Ctx, dynamic: string[] = [], ids?: Map<number,
     const to = resolveChain(env, chain(top))
     if (to !== null && epKey(to) !== epKey(from)) g.edge(from, 'reads', to)
   }
-  return { nodes: g.nodes, edges: g.edges, ...mod }
+  const { sites, values } = propSites(ctx, childOf, compOfBinding, compId, homeOf)
+  return { nodes: g.nodes, edges: g.edges, ...mod, ...(sites.length ? { sites } : {}), ...(values.length ? { values } : {}) }
+}
+
+/** 10a (f): the file's component call sites and its components used as values (see PropSite) */
+function propSites(ctx: Ctx, childOf: (el: Node) => Endpoint | null, compOfBinding: Map<Binding, string>, compId: Map<Node, string>, homeOf: (n: Node) => Node | null): { sites: PropSite[]; values: Endpoint[] } {
+  const sites: PropSite[] = []
+  const values: Endpoint[] = []
+  /** a value as passed, in component `fn`: [] constant, the props it reads, or null */
+  const passed = (e: Node, fn: Node | null): string[] | null => {
+    const deps = new Set<string>()
+    let ok = true
+    const propsParam = fn?.params?.[0]?.type === 'Identifier' ? ctx.info.decls.get(fn.params[0]) : null
+    walk(e, (x: Node) => {
+      if (!ok) return false
+      if (/^(ParenthesizedExpression|BinaryExpression|LogicalExpression|ConditionalExpression|UnaryExpression|TemplateLiteral|TemplateElement|Literal|TSAsExpression|TSNonNullExpression)$/.test(x.type)) return
+      if (x.type === 'MemberExpression' && !x.computed && !x.optional && x.object.type === 'Identifier' && propsParam && ctx.info.refs.get(x.object) === propsParam) {
+        deps.add(x.property.name)
+        return false
+      }
+      if (x.type === 'Identifier') {
+        const b = ctx.info.refs.get(x)
+        const role = b?.role
+        if (b && role?.type === 'prop' && fn && b.scope.functionScope().node === fn && role.path.length === 1 && (!role.fallback || ctx.staticExpr(role.fallback))) deps.add(role.path[0])
+        else if (!b || (!ctx.constants.has(b) && !(ctx.staticBinding(b) && b.kind === 'const' && /Literal$/.test(b.init?.type ?? '')))) ok = false
+        return false
+      }
+      ok = false
+      return false
+    })
+    return ok ? [...deps] : null
+  }
+  walk(ctx.program, (n: Node) => {
+    if (n.type !== 'JSXElement') return
+    const to = childOf(n)
+    if (!to) return
+    const fn = homeOf(n)
+    const site: PropSite = { to, in: fn ? compId.get(fn)! : null, props: {} }
+    for (const a of n.openingElement.attributes as Node[]) {
+      if (a.type === 'JSXSpreadAttribute') {
+        site.open = true
+        continue
+      }
+      const ns = a.name.type === 'JSXNamespacedName' ? a.name.namespace.name : null
+      const name = ns ? a.name.name.name : a.name.name
+      if (ns === 'bind') site.props[name] = null
+      if (ns || name === 'key' || name === 'ref') continue
+      const v = a.value
+      site.props[name] = !v || v.type === 'Literal' ? [] : v.type === 'JSXExpressionContainer' && v.expression.type !== 'JSXEmptyExpression' ? passed(v.expression, fn) : null
+    }
+    if (n.children.some((c: Node) => c.type !== 'JSXText' || c.value.trim())) site.props.children = null
+    sites.push(site)
+  })
+  // (used other than as a tag: a JSX tag name is a JSXIdentifier, every other use an Identifier)
+  for (const [id, b] of ctx.info.refs) {
+    if (!b || id.type !== 'Identifier' || !/^[A-Z]/.test(id.name)) continue
+    const local = compOfBinding.get(b)
+    const imp = local ? null : importOf(b)
+    if (local) values.push(local)
+    else if (imp && appSpec(imp.spec)) values.push({ spec: imp.spec, name: imp.name })
+  }
+  return { sites, values }
 }
 
 /** the file graph of a module the compiler does not compile (`.js`, `.ts`): stores, signals, imports */

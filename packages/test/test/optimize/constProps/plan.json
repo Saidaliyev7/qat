@@ -1,0 +1,36 @@
+{
+  "down.qx": {
+    "Item": {
+      "dynamic": []
+    },
+    "Group": {
+      "dynamic": []
+    }
+  },
+  "labels.qx": {
+    "Row": {
+      "dynamic": []
+    }
+  },
+  "mixed.qx": {
+    "Badge": {
+      "dynamic": [
+        "count"
+      ]
+    }
+  },
+  "untouched/boundaries.qx": {
+    "Forward": {
+      "dynamic": [
+        "label"
+      ]
+    }
+  },
+  "untouched/dynamic.qx": {
+    "Row": {
+      "dynamic": [
+        "label"
+      ]
+    }
+  }
+}

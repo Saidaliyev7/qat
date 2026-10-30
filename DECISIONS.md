@@ -5262,3 +5262,63 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     Admin: byte-identical (it has no such state). The row is small because the repository's code
     writes what it declares. (a)'s value is in the code it meets elsewhere, and in what (f) builds
     on it. Shop e2e: build 22/22, dev 34/34 (the HMR matrix renames `label`: dev keeps its signal).
+- **D280 (2026-10-30) — Phase 10a (f): cross-component constancy, from every call site.** Before its
+  build, `qat compress` reads every component's call sites (static-props.js, the program graph of
+  each file through the incremental cache). Each prop as passed is one of three things: a value
+  that never changes (a literal, a constant, (a)'s constants included), the enclosing component's
+  props it is computed from (`label={props.label + '.183'}`), or anything else (may change). A
+  fixpoint runs down the tree. A prop is static when no site passes it a changing value: either
+  directly, or through a prop of the parent that changes. The child then reads it once:
+  `insert(el, props.label)`, `attr(el, 'data-depth', props.depth ?? 0)`, no effect. Destructured
+  props and `props.x` reads both count.
+  - **Off where the graph cannot see every use:**
+    - a component a route renders (a route table names pages as strings: every relative string
+      in a plain module takes its target off);
+    - a module imported lazily, or imported or re-exported by a plain .js/.ts module;
+    - a federation expose;
+    - a component used as a value (`<Dynamic component={C}>`, `define()`, `{ C }`);
+    - a spread at any site;
+    - .tsx (compiled on its own terms) and files with a bridge or a `define(`;
+    - a component no site renders.
+
+    `children`, `bind:` and function values are never static.
+  - **Incremental:** what the plan reads of a file (its graph, or a plain module's specs) is kept
+    by the file's digest. An unchanged file is neither read nor compiled for the plan, and the
+    incremental tests still see "no change compiles nothing; one change compiles one". A changed
+    file is read once per build: `inc.source()` now answers each file once per build, so the plan
+    and the transform share the read. The plan's analysis compile of a changed file is not counted
+    among `compiled` (it makes no module).
+  - **Where the data lives:** each file's graph carries `sites` and `values` (FileGraph). graph.json
+    does not (its schema is strict and published; the linker copies nodes and edges only). The
+    prompt's "from graph.json" is read as "from the program graph graph.json is made of". The
+    compiler takes the plan as `staticProps` (component → the props some site passes a changing
+    value). Without it nothing changes, so per-file builds, dev and tests are byte-identical.
+  - **The server build gets the same plan.** Found by admin's e2e, not by the equivalence gate.
+    The server compiled Button without the plan, so `{props.iconEnd}` was a range there, which the
+    resumed client (static) never claimed. Every later node of the row went out of step: one button
+    landed inside another (axe: nested-interactive). The server transform now passes the client's
+    plan, and admin is 5/5 again. The rule: the server and the client must compile a resumed
+    component the same way.
+  - Zero runtime bytes.
+  - **Gates:**
+    - corpus: 3 changed (literals at every site; constancy two levels down; one static prop beside
+      one passed a state), 2 untouched (a prop passed a changing state at one site; a spread, a
+      component used as a value, a page's own props). plan.json is the plan the gates compile
+      with, and a toolchain test checks that static-props.js makes exactly it;
+    - models: equal. A mutant that makes every prop static fails (mixed.qx);
+    - plan: 8 toolchain tests (across files; off for a route, a plain module, lazy, a value, an
+      expose, .tsx, an unrendered component);
+    - repository, per file: 0 of 1,716 changed (the plan only exists in a build);
+    - e2e on builds: docs 123/123, admin 5/5, shop 22/22.
+  - **What the plan finds:**
+    - scale app: 300 of 1,301 components eligible (the 1,000 pages are route-rendered), 599
+      static props over 3,295 sites;
+    - docs: 71 of 208 eligible, 159 static props;
+    - admin: 23 of 35, 32;
+    - shop: 3 of 27, 1.
+  - **Sizes:**
+    - /ui/date: 39,458 → 39,436 B gzip in its route's chunks (−22 B). The site's first-load
+      metric (size.spec) is 62.6 kB code. (f) is not the path to ≤ 50 kB; the 10b route-data split
+      is.
+    - Scale-app create and memory, and compress's cost of the plan (cold and warm), are timings:
+      the batched window.

@@ -1,0 +1,15 @@
+// (10a (f)) one prop static, the other passed a state somewhere: only the first loses its effect
+function Badge(props) {
+  return <span class="badge" data-tone={props.tone}>{props.count}</span>
+}
+
+export default function Mixed() {
+  let n = state(0)
+  return (
+    <div>
+      <Badge tone="info" count={n} />
+      <Badge tone="warn" count={3} />
+      <button on:click={() => n++}>more</button>
+    </div>
+  )
+}

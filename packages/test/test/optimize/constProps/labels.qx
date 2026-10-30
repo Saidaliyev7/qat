@@ -1,0 +1,19 @@
+// (10a (f)) every call site passes literals: the row's label and depth are read once, no effects
+function Row(props) {
+  let n = state(0)
+  return (
+    <li data-depth={props.depth ?? 0}>
+      {props.label}: {n}
+      <button on:click={() => n++}>+</button>
+    </li>
+  )
+}
+
+export default function Labels() {
+  return (
+    <ul>
+      <Row label="tea" depth={1} />
+      <Row label="milk" />
+    </ul>
+  )
+}

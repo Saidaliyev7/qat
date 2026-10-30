@@ -2,6 +2,7 @@
 import type { Node } from './ast'
 import type { Diagnostic, FixSpec, Phrase } from './diagnostics'
 import { diag, ignoredAt } from './diagnostics'
+import { defaultName } from './modes'
 import { type Code, Printer, gen } from './printer'
 import type { ScanResult } from './scan'
 import type { Binding, ScopeInfo } from './scope'
@@ -92,6 +93,12 @@ export interface CompileOptions {
    * changes what the page does.
    */
   optimize?: Partial<Record<Optimization, boolean>>
+  /**
+   * 10a (f), D280: the components of this file that only call sites `qat compress` sees render, by
+   * graph id, with the props some site passes a value that may change. Every other prop of theirs
+   * is static: read once, never an effect
+   */
+  staticProps?: Record<string, { dynamic: string[] }>
   /** also report the file's share of `qat check --unused`: a state nothing writes, `QX-STATE-NEVER-WRITTEN` (D279) */
   unused?: boolean
   /** dev build: extra runtime checks (children inserted once) */
@@ -150,6 +157,19 @@ export class Ctx {
   readonly wrapped = new Set<Node>()
   /** the states nothing writes, made constants (10a (a), D279) */
   readonly constants = new Set<Binding>()
+  /**
+   * 10a (f): is prop `key` of component `fn` static (no call site passes it a value that may
+   * change)? Only in .qx, and only when compress said so (`staticProps`).
+   */
+  staticProp(fn: Node | null | undefined, key: string): boolean {
+    const list = this.options.staticProps
+    const meta = fn && !this.tsx && list && this.optimizing('constProps') ? this.components.get(fn) : null
+    if (!meta) return false
+    const s = list![meta.name === 'default' ? defaultName(this.file) : meta.name]
+    if (!s || s.dynamic.includes(key)) return false
+    this.optimized.add('constProps')
+    return true
+  }
   /** in .tsx, a read of such a constant (`x()`, its value): the identifier; else null */
   constantRead(e: Node): Node | null {
     return this.tsx && e.type === 'CallExpression' && !e.arguments.length && !e.optional && e.callee.type === 'Identifier' && this.constants.has(this.binding(e.callee)!) ? e.callee : null
@@ -349,7 +369,16 @@ export class Ctx {
         return e.expressions.every((x: Node) => this.staticExpr(x))
       case 'Identifier': {
         const b = this.binding(e)
+        if (b?.role?.type === 'prop' && b.role.path.length === 1 && this.options.staticProps)
+          return (!b.role.fallback || this.staticExpr(b.role.fallback)) && this.staticProp(b.scope.functionScope().node, b.role.path[0])
         return !!b && this.staticBinding(b)
+      }
+      case 'MemberExpression': {
+        // (`props.label`, the component's props object read by a static prop's name)
+        if (e.computed || e.optional || e.object.type !== 'Identifier' || !this.options.staticProps) return false
+        const b = this.binding(e.object)
+        const fn = b?.kind === 'param' ? b.scope.functionScope().node : null
+        return !!fn && fn.params?.[0] === b!.id && this.staticProp(fn, e.property.name)
       }
       case 'ParenthesizedExpression':
       case 'TSAsExpression':

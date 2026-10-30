@@ -9,10 +9,15 @@ import { compile } from '../src/index'
 
 const dir = join(process.cwd(), 'packages/test/test/optimize')
 const ITEMS = existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name) : []
+/** an item's whole-program input, when it has one: (f)'s plan.json, what `qat compress` would pass (static-props.js; the toolchain's test checks it is that) */
+const planOf = (item: string, file: string) => {
+  const plan = join(dir, item, 'plan.json')
+  return existsSync(plan) ? { staticProps: JSON.parse(readFileSync(plan, 'utf8'))[file.slice(join(dir, item).length + 1)] } : {}
+}
 const both = (file: string, item: string) => {
   const src = readFileSync(file, 'utf8')
-  const on = compile(src, { filename: file })
-  const off = compile(src, { filename: file, optimize: { [item]: false } as any })
+  const on = compile(src, { filename: file, ...planOf(item, file) })
+  const off = compile(src, { filename: file, ...planOf(item, file), optimize: { [item]: false } as any })
   for (const r of [on, off]) expect(r.diagnostics.filter((d) => d.severity === 'error').map((d) => d.message)).toEqual([])
   return { on, off }
 }
