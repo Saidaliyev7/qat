@@ -55,9 +55,11 @@ describe('the catalogue and the builds', () => {
   })
   it('dist/ and dist/min/ are the full core (no flag left); dist/units/ keeps every flag free', () => {
     const read = (d: string) => readdirSync(join(pkg, d)).filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(pkg, d, f), 'utf8')).join('\n')
-    expect(read('dist/min')).not.toMatch(/__QAT_/)
-    expect(read('dist')).not.toMatch(/__QAT_/)
-    const units = new Set(read('dist/units').match(/__QAT_[A-Z_]+__/g))
+    // (a unit flag left; `__QAT_DEVTOOLS__`, @qat/store's devtools global that qat/cold writes too, is not one)
+    const flags = (text: string) => [...new Set(text.match(/__QAT_[A-Z_]+__/g))].filter((f) => f in catalogue.flags)
+    expect(flags(read('dist/min'))).toEqual([])
+    expect(flags(read('dist'))).toEqual([])
+    const units = new Set(flags(read('dist/units')))
     expect([...units].sort()).toEqual(Object.keys(catalogue.flags).sort())
   })
   it('the delegation table of units.json is the runtime’s', () => {

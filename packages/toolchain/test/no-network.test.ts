@@ -22,6 +22,8 @@ const FILES: [string, RegExp[]][] = [
   ['packages/qat/src/incremental.ts', []],
   ['packages/qat/src/collections.ts', []],
   ['packages/compiler/src/incremental.ts', []],
+  ['packages/qat/src/cold.ts', []],
+  ['packages/compiler/src/cold.ts', []],
   ['packages/ui/intl/load-az.js', []],
 ]
 /** a call or a construction of a network API (a word in a string is not one) */

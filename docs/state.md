@@ -77,6 +77,56 @@ export default function CartButton({ product }) {
 }
 ```
 
+## Large stores: `cold`
+
+```js
+// catalog.js
+import { store } from '@qat/store'
+
+export const catalog = store({
+  name: 'catalog',
+  state: { pages: [] },
+  cold: { after: 60_000 }, // or `cold: true` (60 s)
+  actions: {
+    async fill(s) {
+      s.pages = await (await fetch('/api/catalog')).json()
+    },
+  },
+})
+```
+
+A field of a `cold` store that nothing has read for `after` milliseconds goes **cold**:
+
+- It is written to IndexedDB on the user's device, and the store lets go of it. Nothing bound to it
+  changes, since the page already shows it.
+- Its next read brings it back:
+  - at once, while the browser still holds the value (until the garbage collector clears it);
+  - else from IndexedDB, asynchronously. Meanwhile the read returns a copy of the field's initial
+    value, `pending(catalog)` (from `qat/cold`) is `true`, and what read the field reruns when it
+    is back.
+- Rows still referenced elsewhere (a derived's filtered list) come back as the same objects, with
+  what was written to them.
+
+What it saves on a store of 50 pages of data is measured in DECISIONS (D292).
+
+**Rules:**
+- Write `cold` in the `store({ … })` literal: the compiler sees it there. A module with a cold
+  store uses `qat/cold`'s store, which behaves the same; @qat/store's own bytes do not change.
+- A field's initial value always stays in memory: fill a large store with an action (a load),
+  not in `state`.
+- While `pending`, replace a field with `set()` or an assignment (that wins over the restore). A
+  write in place into the stand-in copy is lost, and `qat dev` says so in the console.
+- Never cold:
+  - a value IndexedDB cannot clone (functions, DOM nodes);
+  - a `redact` field (its value never leaves the page);
+  - primitives;
+  - a store on a server, or in a browser without IndexedDB.
+- "Not read" is the rule, not "no subscribers". A store cannot count its readers without a hook the
+  core does not have (D288), and a bound field going cold is harmless: nothing is written.
+- `@qat/devtools` shows a cold field greyed, "in IndexedDB", with its size, without bringing it
+  back.
+- `keep` pages do not go cold yet (that needs the router's keep, which is frozen; after Phase 14).
+
 ## One store per tree: `store.scoped`
 
 A module-scope store is one global instance — right in the browser. When each subtree needs its

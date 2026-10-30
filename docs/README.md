@@ -72,7 +72,7 @@ usable directly from JavaScript: [runtime.md](./runtime.md).
 - **`qat`** is the runtime, and **`qat/*`** are its entry points: `qat/deep`, `qat/deep/collections`,
   `qat/boundary`, `qat/transition`, `qat/element`, `qat/props`, `qat/portal`, `qat/dynamic`,
   `qat/style`, `qat/keep`, `qat/schedule`, `qat/events` ([the event layer](events.md)),
-  `qat/collections/delta`. In `.qx` and `.tsx` you never import them: the compiler does, from the
+  `qat/collections/delta`, `qat/cold`. In `.qx` and `.tsx` you never import them: the compiler does, from the
   syntax you use. Plain `.ts`/`.js` files import them explicitly. `qat/collections` (`sum`, `count`,
   `avg`, `sortBy`, `groupBy`) you import yourself
   ([large collections](reactivity.md#large-collections)).

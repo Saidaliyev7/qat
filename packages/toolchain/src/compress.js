@@ -85,7 +85,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   const intl = intlLocales(root)
   // (QX-I18N-MISSING-KEY and QX-I18N-BARE-TEXT: the catalogs' keys, qat/i18n)
   const i18n = (await import('./i18n.js')).i18nKeys(root)
-  const { compile, compileRoutes, checkEnv, moduleGraph } = await import('@qat/compiler')
+  const { compile, compileRoutes, checkEnv, moduleGraph, coldStores } = await import('@qat/compiler')
   const { css: processCSS, finish: finish0, preprocessStyle: preprocess, inlineImports, preloadsOf } = await import('./css.js')
   // (`at`: the stylesheet's directory in dist/, for its public/ URLs under a relative base)
   const finished = inc.memoCSS((/** @type {string} */ text) => finish0(text, root))
@@ -405,7 +405,9 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
       },
     },
   })
-  const after = [noting(globPlugin({ root })), noting(workers.plugin)]
+  // 10b B3 (D288): a module with a `store({ … cold: true })` uses qat/cold's store
+  const coldPlugin = { name: 'qat-cold', transform: { handler: (/** @type {string} */ code, /** @type {string} */ id) => (id.includes('node_modules') || !code.includes('cold') ? null : coldStores(code, id.split('?')[0].replace(/\.(qx|vue)$/, '.js'))) } }
+  const after = [noting(globPlugin({ root })), noting(workers.plugin), noting(coldPlugin)]
   const options = (/** @type {any[]} */ plugins, /** @type {Record<string, string>} */ more = {}) => ({
     input,
     cwd: root,
@@ -550,9 +552,9 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
     }
     else if (/(^|[\\/])routes\.js$/.test(file)) code = compileRoutes(aud ? aud.strip(code, file) : code, { filename: file, resume: true, speculate: false, mode: /** @type {any} */ (serverBuild).defaultMode(), base: routeBase(base), prefix, seedOmit: (spec) => propsPlan.dataOmit.get(resolve(dirname(file), spec)), autoModes: autoFor(file, code)?.modes }).code
     else if (isAngularComponent(file, code)) return { code: await angularJit(code, file, root), moduleType: 'js' }
-    else if (file.endsWith('.ts')) return { code, moduleType: 'ts' }
+    else if (file.endsWith('.ts')) return { code: coldStores(code, file) ?? code, moduleType: 'ts' }
     else if (!/\.(m?js)$/.test(file)) return null
-    return { code, moduleType: 'js' }
+    return { code: coldStores(code, file.replace(/\.(qx|tsx|jsx)$/, '.js')) ?? code, moduleType: 'js' }
   }
 
   // federation: the shared packages, built once; qat.json

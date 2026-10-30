@@ -265,6 +265,8 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
       // (the app's own modules: a workspace package served by its real path is not the app's)
       result = { code: hmr && !file.includes('node_modules') && file.startsWith(root) ? instrument(code) : code, program: self.onProgram && !file.includes('node_modules') ? (await load()).moduleGraph(file, code) : null }
     }
+    // 10b B3 (D288): a module with a `store({ … cold: true })` uses qat/cold's store
+    if (!file.includes('node_modules') && result.code.includes('cold')) result.code = (await load()).coldStores(result.code, file.replace(/\.(qx|vue)$/, '.js')) ?? result.code
     if (plugins) result.code = (await plugins.transform(result.code, file)) ?? result.code
     if (plugins) result.code = await resolveSpecs(result.code, file)
     // import.meta.glob → imports; worker URLs → `?worker` (glob.js, workers.js)

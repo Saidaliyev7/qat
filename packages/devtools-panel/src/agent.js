@@ -635,11 +635,15 @@
       const named = names()
       return [...named].map(([n, info]) => {
         const obs = observersOf(n)
-        const v = nodeValue(n)
-        let size = 0
-        try {
-          size = JSON.stringify(v ?? null)?.length ?? 0
-        } catch {}
+        // (a qat/cold store field, 10b B3: its value without a read — a cold one in IndexedDB, with its size)
+        const fn = /** @type {any} */ (info).fn
+        const stored = !!fn?.cold
+        const v = fn?.peek ? fn.peek() : nodeValue(n)
+        let size = stored ? fn.size : 0
+        if (!stored)
+          try {
+            size = JSON.stringify(v ?? null)?.length ?? 0
+          } catch {}
         return {
           id: info.id,
           name: info.name,
@@ -658,6 +662,7 @@
           }),
           size,
           cold: obs.length === 0,
+          stored,
           large: size > 10_000 || (Array.isArray(v) && v.length > 1000),
         }
       })

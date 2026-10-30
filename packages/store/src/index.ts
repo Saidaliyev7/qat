@@ -30,6 +30,12 @@ export interface StoreDef<S, D, A> {
   /** log actions and snapshots to `window.__QAT_DEVTOOLS__` */
   devtools?: boolean
   /**
+   * 10b B3: fields nothing reads for `after` ms (default 60 s) go to IndexedDB and are released,
+   * and come back on their next read. The compiler routes such a store to `qat/cold`'s `coldStore`
+   * (this package's bytes do not change); write it in the `store({ … })` literal.
+   */
+  cold?: boolean | { after?: number }
+  /**
    * state fields whose values never leave the page: @qat/devtools' `snapshot()`, `report()` and its
    * action log list their ids in `redacted` instead (read by the devtools only: 0 B here)
    */

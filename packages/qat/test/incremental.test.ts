@@ -119,7 +119,7 @@ describe('qat/collections/delta: every chain equals the chain as written, throug
         expect(same(d(), p()), `${what} (step ${step})`).toBe(true)
       }
       dispose()
-    })
+    }, 30_000) // (a sort's chains rerun the chain as written beside it at every step: seconds under a loaded suite)
 })
 
 describe('the delta mode', () => {

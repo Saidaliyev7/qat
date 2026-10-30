@@ -1,0 +1,30 @@
+// 10b B3, D288 (option B): a module with a `store({ … cold: true })` uses qat/cold's store — its
+// `store` import routed there, aliased, on the import's own line; every other module unchanged.
+import { describe, expect, it } from 'vitest'
+import { coldStores } from '../src/index'
+
+const STORE = "import { store, type Store } from '@qat/store'\n"
+describe('coldStores', () => {
+  it('routes the import when a store literal says cold; the lines after it do not move', () => {
+    const src = STORE + "export const report = store({\n  state: { rows: [] },\n  cold: true,\n})\nexport const ui = store({ state: { open: false } })\n"
+    const out = coldStores(src, 'src/stores.ts')!
+    expect(out).toContain("import { type Store } from '@qat/store'; import { coldStore as store } from 'qat/cold'")
+    expect(out.split('\n').length).toBe(src.split('\n').length)
+    expect(out.slice(out.indexOf('\n'))).toBe(src.slice(src.indexOf('\n')))
+  })
+  it('store.scoped, `cold: { after }`, and the dev instrumentation passing `store` along', () => {
+    expect(coldStores("import { store } from '@qat/store'\nconst c = store.scoped({ state: { a: [] }, cold: { after: 30000 } })\n", 'a.js')).toContain("import { coldStore as store } from 'qat/cold'")
+    expect(coldStores("import { store } from '@qat/store'\nexport const c = __qat_hot.store(import.meta.url, \"c\", store, { state: { a: [] }, cold: true })\n", 'a.js')).toContain("import { coldStore as store } from 'qat/cold'")
+    expect(coldStores("import { store as make } from '@qat/store'\nexport const c = make({ state: {}, cold: true })\n", 'a.js')).toContain("import { coldStore as make } from 'qat/cold'")
+  })
+  it('left as it is: no cold store, `cold: false`, a type import, cold elsewhere', () => {
+    for (const src of [
+      "import { store } from '@qat/store'\nexport const s = store({ state: { a: 1 } })\n",
+      "import { store } from '@qat/store'\nexport const s = store({ state: { a: 1 }, cold: false })\n",
+      "import type { store } from '@qat/store'\nconst x = { cold: true }\n",
+      "import { store } from '@qat/store'\nconst cold = true\nexport const s = store({ state: { a: 1 } })\n",
+      "import { other } from 'x'\nexport const s = other({ cold: true })\n",
+    ])
+      expect(coldStores(src, 'a.ts'), src).toBe(null)
+  })
+})

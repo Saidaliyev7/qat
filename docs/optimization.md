@@ -69,8 +69,9 @@ states nothing writes, components rarely seen, and each collection chain left as
   10,000-row report that is about 0.02 ms for a price change, against milliseconds for the chain
   ([Large collections](reactivity.md#large-collections)). A `state(static(…))` of 500 elements
   or more is known large without asking.
-- **Cold signals** (freeing what a kept page or a large store has not read for a while) are not
-  built yet: they need hooks in the core that it does not have (DECISIONS D288).
+- **`store({ cold: true })`** lets a large store's unread fields go to IndexedDB and frees them;
+  a read brings them back ([Large stores](state.md#large-stores-cold)). Kept pages (`keep`) do not
+  go cold yet.
 
 ## Nothing is sent anywhere
 

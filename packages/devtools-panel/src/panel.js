@@ -142,6 +142,7 @@ export const STYLE = `
 .qd table[data-table=actions] th:nth-child(5) { width: 14%; } .qd table[data-table=actions] td:first-child { white-space: nowrap; color: var(--muted); }
 /* (the signal tables of every group share their columns) */
 .qd table[data-table=signals] { table-layout: fixed; }
+.qd .stored { color: #6b7088; font-style: italic; }
 .qd table[data-table=signals] th:nth-child(1) { width: 17%; } .qd table[data-table=signals] th:nth-child(2) { width: 9%; }
 .qd table[data-table=signals] th:nth-child(3) { width: 24%; } .qd table[data-table=signals] th:nth-child(4) { width: 9%; }
 .qd table[data-table=signals] th:nth-child(5) { width: 23%; } .qd table[data-table=signals] th:nth-child(6) { width: 18%; }
@@ -290,7 +291,7 @@ export function mountPanel(host, bridge, { tab = 'explain', interval = 1000 } = 
             gr.title,
             gr.rows.length,
             gr.span ?? '',
-            table(['signal', 'kind', 'value', 'subscribers', 'read by', 'source'], gr.rows.map((/** @type {any} */ s) => [name(s), s.kind, json(s.value), String(s.subscribers), readers(s), h('span', { class: 'span' }, spanOf(g, s.id) ?? '')]), 'signals'),
+            table(['signal', 'kind', 'value', 'subscribers', 'read by', 'source'], gr.rows.map((/** @type {any} */ s) => [name(s), s.kind, s.stored ? h('span', { class: 'stored' }, `in IndexedDB · ${s.size} B`) : json(s.value), String(s.subscribers), readers(s), h('span', { class: 'span' }, spanOf(g, s.id) ?? '')]), 'signals'),
           ),
         ),
         loads.size

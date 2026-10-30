@@ -5648,6 +5648,63 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
       most of the memory is. @qat/store would also need the `cold` option, and it is frozen;
     - (C) carry B3 to Phase 11.
   - Nothing of B3 is built. B4 follows.
+  - **The owner's choice (2026-10-30): option B.**
+    - The compiler emits a qat/cold wrapper for `store({ cold: true })`, with zero bytes in the
+      core.
+    - If cold for `keep` instances needs the frozen router, v1 is stores only and keep-cold goes
+      after Phase 14. It does: a kept page's states live in instances the router's `keep` and
+      qat/keep own, both frozen. So v1 is stores only.
+    - The heap gate is measured in a second, short window.
+  - **What is built (B3, v1):**
+    - **The route** (compiler cold.ts, `coldStores`): a module whose `store({ … })` (or
+      `store.scoped`, or the dev instrumentation's call passing `store` along) has a `cold` key in
+      its literal gets `import { coldStore as store } from 'qat/cold'` in place of @qat/store's
+      `store`, on the import's own line. Every store of that module follows. A `cold` the
+      compiler cannot see (a definition in a variable) is not routed.
+      - `qat dev` applies it to every served module;
+      - `qat compress`, to the client build (a transform after load) and the server's;
+      - @qat/store's `StoreDef` gains the `cold` option (types only: its bytes are unchanged, and
+        frozen.mjs passes).
+    - **`coldStore`** (qat/cold, 1.54 kB, size-limit 1.6 kB) is @qat/store's behavior re-built:
+      fields, derived, batched actions, scoped, persist, devtools. @qat/store cannot take a signal
+      factory without growing. Its state fields are cold-capable signals: the value in a closure,
+      a core `signal` only as the notifier, which is what tools see as the field.
+      - **Going cold:** a sweep every `after`/2 advances a clock; a field unread for three ticks
+        (at least `after`) is put into IndexedDB as a structured clone of its raw value, one
+        database per page. The next page deletes a closed page's database (deleting one an open
+        page holds waits until it closes). Only a WeakRef is kept, plus WeakRefs to its
+        first-level elements. The signal is not written, so nothing bound to it reruns.
+      - **Restore:** while the WeakRef holds (the in-memory index), synchronously. Else from
+        IndexedDB, asynchronously: the read returns a copy of the initial value and
+        `pending(store)` is true; then the field is set and its readers rerun. Elements still
+        referenced elsewhere are grafted back, so their identity and later writes hold. A `set()`
+        while pending wins. A write in place into the stand-in is lost, and `qat dev` warns.
+    - **Deviations, stated:**
+      - "No subscribers" is not checked: a wrapper cannot count them. "Cold" is "no read for
+        `after`", harmless because release writes nothing.
+      - A field's initial value stays in memory (the stand-in needs it).
+      - Never cold: what IndexedDB cannot clone, `redact` fields, primitives, a server or a browser
+        without IndexedDB.
+      - The snapshot mechanism is IndexedDB's structured clone, not @qat/devtools' snapshot JSON:
+        the clone keeps Map, Set and Date.
+    - **Devtools:** the panel's agent reads a cold-capable field with `peek()` (no read, so it
+      stays cold) and lists a cold one greyed, "in IndexedDB · <size> B".
+    - **Tests:**
+      - packages/store/test/cold.test.ts (8), with an in-memory IndexedDB and a stub WeakRef:
+        store parity; cold and an immediate restore; read keeps it hot; collected, pending, rerun;
+        grafted rows with a write made while cold; release reruns nothing; write while cold; never
+        cold.
+      - compiler test/cold.test.ts (3: routed, the forms, left alone).
+      - toolchain cold-build.test.ts (the shop's cart cold: the build's bundle and `qat dev`'s
+        module).
+      - no-network.test (the IndexedDB is the device's own).
+    - **The gate** (scripts/10b/cold.mjs, second window): the scale app with a store of 50 pages'
+      data, CPU ×4, 5 min idle; the data's share of the heap against the same store without cold
+      (≥ 60 % lower), and a restore from the in-memory index ≤ 20 ms. A smoke run, 25 s idle
+      (`after` 4 s), not a row: 85 % lower (381 KB against 2,476 KB); in-index 0.7 ms; from
+      IndexedDB 37 ms.
+    - **Carried:** keep-instance cold (after Phase 14, with the router unfrozen); cold for a
+      component's `state()`.
 - **D289 (2026-10-30) — Phase 10b B4: the local build profile.**
   - **The format:** `profile/v1` (@qat/schemas). Counters only: route visits and `from -> to`
     transitions by pattern, each component's rendered and ever-seen element counts, signal

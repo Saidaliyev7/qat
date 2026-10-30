@@ -79,6 +79,10 @@
       "types": "./dist/incremental.d.ts",
       "default": "./dist/incremental.js"
     },
+    "./cold": {
+      "types": "./dist/cold.d.ts",
+      "default": "./dist/cold.js"
+    },
     "./invariant": {
       "types": "./dist/invariant.d.ts",
       "default": "./dist/invariant.js"

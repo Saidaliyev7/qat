@@ -98,6 +98,14 @@
       "gzip": true
     },
     {
+      "name": "qat/cold (a store whose unread fields go to IndexedDB: what store({ cold: true }) compiles to; over the core, 10b B3)",
+      "path": "packages/qat/dist/min/cold.js",
+      "import": "*",
+      "ignore": ["qat", "qat/deep"],
+      "limit": "1.7 kB",
+      "gzip": true
+    },
+    {
       "name": "qat/collections (sum, count, avg, sortBy, groupBy; 10b B6)",
       "path": "packages/qat/dist/min/collections.js",
       "import": "*",
