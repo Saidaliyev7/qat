@@ -50,9 +50,12 @@ export function configure(c: Partial<typeof config>) {
   Object.assign(config, c)
 }
 
-type Spec = { path: string[]; query: string[]; header: string[]; body: string | null; response: string }
+type Spec = { path: string[]; query: string[]; header: string[]; body: string | null; response: string; idempotent?: boolean }
 /** an operation's function: `params` may be left out when none is required */
-type Call<P, R, O extends boolean> = O extends true ? (params?: P, init?: CallInit) => Promise<R> : (params: P, init?: CallInit) => Promise<R>
+type Call<P, R, O extends boolean> = (O extends true ? (params?: P, init?: CallInit) => Promise<R> : (params: P, init?: CallInit) => Promise<R>) & {
+  /** may run twice with one effect (its method's, or the document's `x-idempotent`): `@qat/load/retry` retries it */
+  idempotent: boolean
+}
 function operation<P, R, E extends { status: number; body: unknown }, O extends boolean>(id: string, method: string, path: string, spec: Spec, optional: O): Call<P, R, O> {
   void optional
   const call = async (params: P = {} as P, init: CallInit = {}): Promise<R> => {
@@ -80,7 +83,7 @@ function operation<P, R, E extends { status: number; body: unknown }, O extends 
     if (!res.ok) throw new ApiError<E>(id, { status: res.status, body: data } as E)
     return data as R
   }
-  return call as Call<P, R, O>
+  return Object.assign(call, { idempotent: spec.idempotent ?? /^(GET|HEAD|OPTIONS|PUT|DELETE)$/.test(method) }) as Call<P, R, O>
 }
 function formData(o: Record<string, any>) {
   const f = new FormData()

@@ -223,6 +223,9 @@ importers:
       '@qat/head':
         specifier: workspace:*
         version: link:../../packages/head
+      '@qat/load':
+        specifier: workspace:*
+        version: link:../../packages/load
       '@qat/router':
         specifier: workspace:*
         version: link:../../packages/router
@@ -1287,6 +1290,18 @@ importers:
         specifier: workspace:*
         version: link:../qat
 
+  packages/tanstack-query:
+    devDependencies:
+      '@qat/load':
+        specifier: workspace:*
+        version: link:../load
+      '@tanstack/query-core':
+        specifier: 5.104.1
+        version: 5.104.1
+      qat:
+        specifier: workspace:*
+        version: link:../qat
+
   packages/test:
     dependencies:
       '@qat/compiler':
@@ -1320,6 +1335,9 @@ importers:
       '@qat/store':
         specifier: workspace:*
         version: link:../store
+      '@qat/ui':
+        specifier: workspace:*
+        version: link:../ui
       qat:
         specifier: workspace:*
         version: link:../qat

@@ -6083,3 +6083,67 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     "Different": sub-rows (a group's open/close), pagination (virtualized; paging is
     `@qat/load/pages`), density and formatting (TanStack leaves them to the app).
     TanStack has no CSV export.
+- **D295 (2026-10-30) — Phase 11a A3: @qat/load's three entries, the TanStack Query adapter.**
+  - **Three entries, built apart; `@qat/load` itself untouched (1,369 B, as before).** Each is
+    over the core and `@qat/load`, ≤ 400 B, in size-limit:
+    - `@qat/load/pages` (400 B): the first page is a `createLoad`, so it is cached by key,
+      rendered on the server and resumed. Later and earlier pages go into `items`, one deep store
+      (`push`, `unshift`), so a page is element changes for `virtual` and delta mode. Cursors are
+      `[prev, next]`. `loading()` covers every page. A later page's failure rejects its call.
+    - `@qat/load/optimistic` (380 B): a proxy over the deep store records each write's inverse; an
+      array's length is recorded first, so an appended element goes when it is undone. A rejection
+      undoes those writes in reverse, in one batch; a write made meanwhile by others stays. A
+      plain-object response that contradicts a value the draft wrote is a conflict: undone, then
+      the server's values. Otherwise the server's values are merged in.
+    - `@qat/load/retry` (389 B): count, exponential or fixed backoff, jitter (half to all of each
+      wait), `when`, the load's signal ends it mid-wait. A write (`write: true`) is retried only
+      when `idempotent: true` or the function carries `idempotent`.
+  - **Cut to fit the 400 B:** `pages` has no `follow` option and no `hasPrev`. Following the window
+    is one documented `effect` line, and `prev()` does nothing when there is no `prev` cursor.
+    `optimistic` keeps its two `batch`es: without them an effect sees the draft's writes one at a
+    time.
+  - **Found by the shop, fixed with a test:** `pages` cleared `busy` in the fetch's `finally`,
+    before writing the items and the cursor. A follower woken by `busy` saw the old cursor and
+    fetched that page again (7 products of 5). `busy` now ends after both are written. The test is
+    "a follower that asks whenever it can gets each page once"; it fails on the old code.
+  - **Found by the shop under `qat dev`:** a package's own `.ts` (`@qat/ui/virtual`, a source file
+    since A1) was served from `/@modules/` as it is, `application/octet-stream`, so the page did not
+    load. `qat dev` now transforms a package's `.ts`, `.tsx`, `.mts`, `.qx` as it does the app's
+    (a test in dev.test.ts). It was latent: before the shop, only qat/ui's own components imported
+    `virtual`, by a relative path.
+  - **A virtual list keeps its recycled rows when it shrinks:** hidden, holding their last items.
+    A user sees the rows shown, but a test that counts nodes sees the hidden ones too. After a
+    server-rendered page filtered to one row, it found three. The shop's `products` locator is
+    `li:visible` now. The hidden rows are `display: none`, so they are out of the accessibility
+    tree and the tab order.
+  - **`qat api` operations say if they are idempotent.** Each generated function carries
+    `.idempotent`: true for its method (GET, HEAD, OPTIONS, PUT, DELETE), or what the document's
+    `x-idempotent` says. A POST with an idempotency key is `x-idempotent: true`. `retry` reads it;
+    the generated types have it. The shop's generated contract is regenerated.
+  - **`@qat/tanstack-query`** (130 lines, 1,045 B; `@tanstack/query-core` 5.104.1, already in the
+    lockfile through launch/, a peer `^5.90.0`). It is in the bridges layer, since it is an adapter
+    over a third-party library. Its `query(fn, options)` has load's shape over a `QueryObserver`,
+    and `pending()` counts it. `queryClient(client)` provides a client to a subtree, or sets the
+    app's when called outside a component. It is not a backend inside `load`, because that would
+    mean opening `@qat/load`'s cache (a Map whose fields the build mangles) and moving its bytes.
+    So it is a sibling with the same shape: the `load` macro stays `load`. A `query()`'s fields are
+    called (`q.data()`).
+    - Where TanStack's rules differ, they apply: a query refetches when its key changes, not on
+      what `fn` reads.
+    - Without a key it is the component's own: a key of its own, `gcTime: 0`, removed with it.
+    - Found by its test: the observer's unsubscribe sat in the key effect's cleanup, so a key
+      change unsubscribed it and nothing fetched. It now belongs to the component.
+  - **Docs:** docs/load.md has a section per entry, the adapter, "which to use" (`load` by default;
+    the adapter when a QueryClient is already shared: a React Query migration, a React island,
+    TanStack's persisters or devtools), and the table against TanStack Query 5.104, the gaps closed
+    marked.
+  - **The apps:**
+    - The shop's product list is `pages` + `virtual`, three products a page; the next page is
+      fetched when the window is two rows from the end. The route has no `load` for it now: the
+      list loads itself. Rows are absolutely placed, so the catalog's "grid" mode is a taller
+      card row, not two columns.
+    - The admin's status change (cancel, and its Undo) goes through `optimistic`, against
+      `src/api.js`'s `setStatus`: a refusal puts the status back and says so in a toast.
+    - The explore corpus has the race's twin `clean/08-optimistic-load.qx`: no finding. It still
+      runs one save at a time, because two drafts of one field in flight cannot both be undone
+      correctly (recorded in the docs).

@@ -6,7 +6,8 @@ test.beforeEach(async ({ page }) => {
   await page.evaluate(() => (localStorage.clear(), sessionStorage.clear()))
 })
 
-const products = (page) => page.locator('.products li a')
+// (the rows shown: a virtual list keeps its recycled rows, hidden, when the list shrinks)
+const products = (page) => page.locator('.products li:visible a')
 
 test('nested layouts: the catalog layout survives navigations between its pages', async ({ page }) => {
   await page.goto('/products')

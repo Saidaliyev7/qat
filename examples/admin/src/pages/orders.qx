@@ -1,7 +1,8 @@
 // Kassa's orders (design: "UI Orders Page"), from qat/ui. The server renders the list as the URL asks
 // (?q= and ?status=: query(), bound both ways); in the browser: search, the status filter, selection
 // with its bar, an order's side sheet (its details, history and a note), cancelling behind a
-// confirm, and a toast whose Undo puts the order back. On a phone the table is cards (qat/ui's
+// confirm (the status changed at once, through @qat/load/optimistic: put back if the backend refuses
+// it), and a toast whose Undo puts the order back. On a phone the table is cards (qat/ui's
 // Table) and the navigation a sheet behind "Menu".
 import { Head } from '@qat/head'
 import { query } from '@qat/router'
@@ -10,6 +11,7 @@ import { type NavItem, Sidebar, TopBar } from '../ui/shell/shell.qx'
 import { SearchField } from '../ui/input/input.qx'
 import { Field, Form } from '../ui/form/form.qx'
 import { form } from '@qat/form'
+import { optimistic } from '@qat/load/optimistic'
 import { Select } from '../ui/select/select.qx'
 import Table from '../ui/table/table.qx'
 import Badge from '../ui/badge/badge.qx'
@@ -21,6 +23,7 @@ import Timeline from '../ui/timeline/timeline.qx'
 import { Toaster, toast } from '../ui/toast/toast.qx'
 import EmptyState from '../ui/empty/empty.qx'
 import type { Order, Status } from '../data.js'
+import { setStatus } from '../api.js'
 
 const STATUSES: Status[] = ['New', 'On the way', 'Delivered', 'Failed']
 const TONES = { New: 'info', 'On the way': 'warning', Delivered: 'success', Failed: 'danger', Cancelled: undefined } as const
@@ -50,14 +53,18 @@ export default function Orders({ data }: { data: Order[] }) {
   invariant(!doomed || (doomed.status !== 'Cancelled' && doomed.status !== 'Delivered'), 'only an open order can be cancelled')
 
   const clear = () => (q.set(''), status.set(''))
+  /** the order's status shown changed at once, the backend asked; refused: put back, and said */
+  const change = (o: Order, to: Status) => optimistic(o, (d) => (d.status = to), () => setStatus(o.id, to))
   const cancel = (id: string) => {
     const o = orders.find((x) => x.id === id)
     if (!o) return
     const before = o.status
-    o.status = 'Cancelled'
     asking = ''
     open = ''
-    toast({ title: `Order ${id} cancelled. Refund started.`, kind: 'success', action: { label: 'Undo', run: () => (o.status = before) } })
+    change(o, 'Cancelled').then(
+      () => toast({ title: `Order ${id} cancelled. Refund started.`, kind: 'success', action: { label: 'Undo', run: () => change(o, before) } }),
+      () => toast({ title: `Order ${id} could not be cancelled.`, kind: 'error' }),
+    )
   }
   const save = () => {
     toast({ title: `Note added to order ${open}.`, kind: 'success' })

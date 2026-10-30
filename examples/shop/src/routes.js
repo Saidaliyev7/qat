@@ -13,7 +13,8 @@ export default router(
       '/products': layout(
         './layouts/catalog.qx',
         {
-          '/': page('./pages/products/list.qx', { load: ({ signal }) => api.products(signal) }),
+          // (its own load, a page at a time: @qat/load/pages)
+          '/': page('./pages/products/list.qx'),
           '/:id': page('./pages/products/detail.qx', {
             // runs in parallel with the layout's load; parent() joins it for the category
             load: async ({ params, signal, parent }) => {

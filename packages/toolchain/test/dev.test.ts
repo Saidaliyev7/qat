@@ -21,6 +21,8 @@ function app() {
   write('node_modules/esm-lib/package.json', JSON.stringify({ name: 'esm-lib', version: '1.0.0', type: 'module', exports: { '.': './index.js', './extra': { import: './extra.js', require: './extra.cjs' } } }))
   write('node_modules/esm-lib/index.js', 'export const hello = "esm"\n')
   write('node_modules/esm-lib/extra.js', 'export const extra = 1\n')
+  // (a package that ships its TypeScript sources, as @qat/ui's `virtual` does)
+  write('node_modules/esm-lib/src.ts', 'export const n: number = 1\n')
   write('node_modules/cjs-lib/package.json', JSON.stringify({ name: 'cjs-lib', version: '2.0.0', main: 'index.js' }))
   write('node_modules/cjs-lib/index.js', 'exports.add = (a, b) => a + b\nexports.name = "cjs"\n')
   write('.env', 'PUBLIC_TITLE=Dev app\nSECRET=hunter2\n')
@@ -124,6 +126,11 @@ describe('qat dev: serving', () => {
     expect(mod.name).toBe('cjs')
     expect(mod.default.name).toBe('cjs')
     expect(JSON.parse(read('node_modules/.qat/deps/_meta.json')).map).toEqual({ 'cjs-lib': '/@deps/cjs_lib.js' })
+  })
+
+  it('a package’s own .ts is transformed, as the app’s is (a module script, its types stripped)', async () => {
+    const r = await get('/@modules/esm-lib/src.ts')
+    expect([r.type, r.text]).toEqual(['text/javascript', expect.stringMatching(/^const n = 1;\nexport {/)])
   })
 
   it('.qx is compiled on request with the dev output (hot wrappers, state keys)', async () => {

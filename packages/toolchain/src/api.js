@@ -150,7 +150,7 @@ const doc1 = (/** @type {string | undefined} */ s) => (s ? s.replace(/\*\//g, '*
  *   id: string, ns: string, name: string, method: string, path: string, summary: string, deprecated: boolean,
  *   params: Param[], body: { kind: 'json' | 'form' | 'urlencoded' | 'binary' | 'text', schema: any, required: boolean } | null,
  *   response: { kind: 'json' | 'binary' | 'text' | 'none', schema: any }, errors: { status: string, schema: any, kind: string }[],
- *   security: string[], typeBase: string,
+ *   security: string[], typeBase: string, idempotent?: boolean,
  * }} Operation
  */
 
@@ -214,6 +214,8 @@ export function operations(/** @type {any} */ doc) {
         }),
         security: [...new Set((o.security ?? doc.security ?? []).flatMap((/** @type {any} */ s) => Object.keys(s)))],
         typeBase: pascal(`${ns} ${name}`),
+        // (declared: `x-idempotent` — a POST with an idempotency key, say; else its method's, at run time)
+        ...(typeof o['x-idempotent'] == 'boolean' && { idempotent: o['x-idempotent'] }),
       })
     }
   }
@@ -407,7 +409,7 @@ export function generate(doc, o) {
   for (const [ns, list] of byNs) {
     out.push(`  ${prop(ns)}: {`)
     for (const op of list) {
-      const spec = { path: op.params.filter((p) => p.in === 'path').map((p) => p.name), query: op.params.filter((p) => p.in === 'query').map((p) => p.name), header: op.params.filter((p) => p.in === 'header').map((p) => p.name), body: op.body?.kind ?? null, response: op.response.kind }
+      const spec = { path: op.params.filter((p) => p.in === 'path').map((p) => p.name), query: op.params.filter((p) => p.in === 'query').map((p) => p.name), header: op.params.filter((p) => p.in === 'header').map((p) => p.name), body: op.body?.kind ?? null, response: op.response.kind, ...(op.idempotent !== undefined && { idempotent: op.idempotent }) }
       const optional = !op.params.some((p) => p.required) && !op.body?.required
       if (op.summary || op.deprecated) out.push(`    /** ${op.deprecated ? '@deprecated ' : ''}${op.method} ${op.path}${op.summary ? ` — ${op.summary}` : ''} */`)
       else out.push(`    /** ${op.method} ${op.path} */`)
@@ -464,9 +466,12 @@ export function configure(c: Partial<typeof config>) {
   Object.assign(config, c)
 }
 
-type Spec = { path: string[]; query: string[]; header: string[]; body: string | null; response: string }
+type Spec = { path: string[]; query: string[]; header: string[]; body: string | null; response: string; idempotent?: boolean }
 /** an operation's function: \`params\` may be left out when none is required */
-type Call<P, R, O extends boolean> = O extends true ? (params?: P, init?: CallInit) => Promise<R> : (params: P, init?: CallInit) => Promise<R>
+type Call<P, R, O extends boolean> = (O extends true ? (params?: P, init?: CallInit) => Promise<R> : (params: P, init?: CallInit) => Promise<R>) & {
+  /** may run twice with one effect (its method's, or the document's \`x-idempotent\`): \`@qat/load/retry\` retries it */
+  idempotent: boolean
+}
 function operation<P, R, E extends { status: number; body: unknown }, O extends boolean>(id: string, method: string, path: string, spec: Spec, optional: O): Call<P, R, O> {
   void optional
   const call = async (params: P = {} as P, init: CallInit = {}): Promise<R> => {
@@ -492,7 +497,7 @@ function operation<P, R, E extends { status: number; body: unknown }, O extends 
 ${validate ? `    // @ts-ignore: import.meta.env is typed by the app's env.d.ts (qat dev and qat check write it)\n    if (import.meta.env?.DEV) (await import('./validate.ts')).check(id, res.status, data)\n` : ''}    if (!res.ok) throw new ApiError<E>(id, { status: res.status, body: data } as E)
     return data as R
   }
-  return call as Call<P, R, O>
+  return Object.assign(call, { idempotent: spec.idempotent ?? /^(GET|HEAD|OPTIONS|PUT|DELETE)$/.test(method) }) as Call<P, R, O>
 }
 function formData(o: Record<string, any>) {
   const f = new FormData()

@@ -237,6 +237,24 @@ describe('qat api --validate: a response checked against its schema in dev, noth
 })
 
 
+describe('idempotent operations (Phase 11a A3, D295): what @qat/load/retry may retry', () => {
+  it('its method’s (GET, PUT, DELETE: yes; POST, PATCH: no), or the document’s x-idempotent; retry() retries only those', async () => {
+    const op = (extra = {}) => ({ responses: { 200: { description: 'ok' } }, ...extra })
+    const doc = { openapi: '3.1.0', info: { title: 't', version: '1' }, paths: { '/o': { get: op({ operationId: 'list' }), post: op({ operationId: 'create' }), put: op({ operationId: 'replace', 'x-idempotent': false }), patch: op({ operationId: 'edit' }) }, '/o/pay': { post: op({ operationId: 'pay', 'x-idempotent': true }) }, '/o/{id}': { delete: op({ operationId: 'remove', parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }] }) } } }
+    const g = generate(doc, { source: 'inline.json', hash: hashOf(doc) })
+    const file = join(out, 'idempotent.mjs')
+    writeFileSync(file, transformSync(g.files['index.ts'], { loader: 'ts', format: 'esm' }).code)
+    const { api: a, configure } = await import(file)
+    expect(Object.fromEntries(Object.entries(a.default).map(([k, f]: [string, any]) => [k, f.idempotent]))).toEqual({ list: true, create: false, replace: false, edit: false, pay: true, remove: true })
+    // (each call answered 503: a write is tried once; one declared idempotent, again)
+    let calls = 0
+    configure({ fetch: async () => (calls++, new Response('{}', { status: 503, headers: { 'content-type': 'application/json' } })) })
+    const { retry } = await import('../../load/src/retry')
+    const tries = async (f: any) => ((calls = 0), await retry(f, { write: true, count: 1, delay: 1 })({}).catch(() => {}), calls)
+    expect([await tries(a.default.create), await tries(a.default.pay)]).toEqual([1, 2])
+  })
+})
+
 describe('forms on the contract: QX-FORM-UNKNOWN-FIELD and QX-FORM-SCHEMA-DRIFT', () => {
   const app = (doc: any) =>
     write(join(out, 'form-app'), {

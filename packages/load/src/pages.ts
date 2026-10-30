@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: MIT
+// `@qat/load/pages` (Phase 11a A3, D295): a paged or endless list. `fetch(cursor)` answers
+// `{ items, next?, prev? }`; the first page is an ordinary load (cached by `key`, rendered on a
+// server, resumed), the pages after it — and before it, with `prev` — are added to `items`, a deep
+// store, so a page is element changes, not a new list (a virtual window, a delta-mode chain over it,
+// redo only what is new). `prev()` loads the page before the first, when the first had a `prev`.
+// A virtual window asks for the next page when it nears the end, one line:
+//   effect(() => v.last > orders.items.length - 20 && orders.next())
+// A later page's failure rejects its `next()`/`prev()`; `error()` is the first page's.
+//   let orders = pages(['orders', q], (cursor, { signal }) => api.orders.list({ cursor, q, signal }))   (a third argument: the first page's cursor)
+//   const v = virtual(orders.items, { size: 48 })
+import { effect, signal, untrack } from 'qat'
+import { deep } from 'qat/deep'
+import { createLoad } from '@qat/load'
+
+export interface Page<T, C> {
+  items: T[]
+  next?: C | null
+  prev?: C | null
+}
+
+export function pages<T, C = unknown>(key: unknown, fetch: (cursor: C | undefined, ctx: { signal?: AbortSignal }) => Promise<Page<T, C>>, from?: C) {
+  const first = createLoad((ctx) => fetch(from, ctx), { key })
+  const items = deep([] as T[])
+  // (the cursors before the first page and after the last, [prev, next]; while a page loads, `busy`)
+  const at = signal<(C | null | undefined)[]>([])
+  const busy = signal(false)
+  // (a new first page — a new key, a reload — starts the list again)
+  effect(() => {
+    const p = first.data()
+    p && untrack(() => ((items.length = 0), items.push(...p.items), at.set([p.prev, p.next])))
+  })
+  /** the page after (1) or before (0); a failure rejects the call (the first page's is `error()`) */
+  const more = async (d: 0 | 1) => {
+    const c = at()[d]
+    if (c == null || busy()) return
+    busy.set(true)
+    // (a later page has no signal: it is the user's to stop, not a key's; `busy` until its items and
+    // cursor are in, so a follower woken by it never asks for the same page twice)
+    try {
+      const p = await fetch(c, {})
+      items[d ? 'push' : 'unshift'](...p.items)
+      const x = [...at()]
+      x[d] = p[d ? 'next' : 'prev']
+      at.set(x)
+    } finally {
+      busy.set(false)
+    }
+  }
+  // (the first page's load — its `error`, `reload`, its `data` the first page itself — and the list)
+  return {
+    ...first,
+    items,
+    loading: () => first.loading() || busy(),
+    hasNext: () => at()[1] != null,
+    next: () => more(1),
+    prev: () => more(0),
+  }
+}

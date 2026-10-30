@@ -1,0 +1,24 @@
+// Fixed with @qat/load/optimistic (Phase 11a A3, D295): the draft shows at once, and a failed save
+// undoes exactly its writes. (One save at a time: two drafts of one field cannot both be undone.)
+import { optimistic } from '@qat/load/optimistic'
+import { api } from '../api.js'
+
+export default function Like() {
+  let like = state({ liked: false })
+  let server = state(false)
+  let out = state(0)
+  async function toggle() {
+    if (out) return
+    const sent = !like.liked
+    out++
+    try {
+      await optimistic(like, (l) => (l.liked = sent), () => api.save({ liked: sent }).then(() => undefined))
+      server = sent
+    } catch {
+    } finally {
+      out--
+    }
+  }
+  invariant(out > 0 || like.liked === server, 'what is shown is what the server has, once nothing is out')
+  return <button class="like" on:click={toggle}>{like.liked ? 'Liked' : 'Like'}</button>
+}

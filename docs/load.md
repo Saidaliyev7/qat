@@ -130,3 +130,132 @@ invalidate(['reviews', '3']) // mark stale and refetch for every live load of th
 The cache is global by default. `provide(LoadCache, createCache())` (from `@qat/load`) gives a tree
 its own. The server renderer does this for every request, so one user's data never reaches another
 (see [server rendering](server.md)).
+
+## A list a page at a time: `@qat/load/pages`
+
+```jsx
+// orders.qx
+import { pages } from '@qat/load/pages'
+import { virtual } from '@qat/ui/virtual'
+
+export default function Orders() {
+  const orders = pages(['orders'], (cursor, { signal }) => api.orders.list({ cursor, signal }))
+  const v = virtual(orders.items, { size: 48 })
+  let scroller
+  mount(() => v.attach(scroller))
+  // the window near the end: the next page (none while one is on its way)
+  effect(() => v.last > orders.items.length - 20 && orders.hasNext() && orders.next())
+  return (
+    <div ref={scroller} class="list">
+      <div style:height={v.total + 'px'} style:position="relative">
+        {for (const o of v)}<div class="row">{o.name}</div>{/for}
+      </div>
+      {if (orders.loading())}<p role="status">Loading…</p>{/if}
+    </div>
+  )
+}
+```
+
+`fetch(cursor)` answers `{ items, next?, prev? }`. The first page is an ordinary load: cached by
+its key, rendered on the server and resumed. Pages after it (`next()`) and before it (`prev()`) are
+added to `items`, one deep store, so a page arrives as element changes, not as a new list. A virtual
+window and a delta-mode chain over `items` redo only what is new. A new key (or `reload()`) starts
+the list again. A later page that fails rejects its `next()`; `error()` is the first page's.
+`loading()` is true while any page is on its way. 398 B.
+
+## A store changed at once, undone if refused: `@qat/load/optimistic`
+
+```jsx
+// order.qx
+import { optimistic } from '@qat/load/optimistic'
+
+export default function Order({ order }) {
+  const cancel = () =>
+    optimistic(order, (o) => (o.status = 'Cancelled'), () => api.orders.update({ id: order.id, status: 'Cancelled' }))
+      .catch(() => toast({ title: 'Not cancelled', kind: 'error' }))
+  return <button on:click={cancel}>Cancel ({order.status})</button>
+}
+```
+
+`mutate` replaces a load's data. `optimistic` writes into a deep store: a `state`, a store's field,
+or one row of a list. `draft` writes through a proxy that records each write's inverse. If
+`commit` rejects, exactly those writes are undone, in reverse; a write made meanwhile by someone
+else stays. If the response contradicts a value the draft wrote, that is a conflict: the draft is
+undone and the server's values are taken. Otherwise the server's values are merged in. Two drafts of
+one field in flight at once cannot both be undone correctly, so let one save run at a time (the
+explore corpus's `08-optimistic` shows the race and this fix). 398 B.
+
+## Retries: `@qat/load/retry`
+
+```js
+import { retry } from '@qat/load/retry'
+
+let orders = load(retry(({ signal }) => api.orders.list({}, { signal }), { count: 4, when: (e) => e.status >= 500 }))
+await retry(() => api.orders.replace({ id, body }), { write: true })() // PUT: retried
+await retry(() => api.orders.create({ body }), { write: true })() // POST: tried once
+```
+
+`count` retries (default 3), `backoff: 'exponential'` (delay × 2ⁿ, from `delay`, default 300 ms)
+or a fixed number of ms, each wait jittered (half to all of it, so many clients do not retry in
+step). `when(err, attempt)` decides per error. The load's signal stops it, even mid-wait. A write
+(`write: true`) is retried only if it is idempotent: `idempotent: true`, or a `qat api` operation
+that is idempotent (GET, PUT, DELETE, or one the document marks `x-idempotent: true`; each
+operation carries `.idempotent`). 389 B.
+
+## An app with a TanStack QueryClient: `@qat/tanstack-query`
+
+```js
+// main.js
+import { QueryClient } from '@tanstack/query-core'
+import { queryClient } from '@qat/tanstack-query'
+
+queryClient(new QueryClient())
+```
+
+```jsx
+// products.qx
+import { query } from '@qat/tanstack-query'
+
+export default function Products({ page }) {
+  const products = query(({ signal }) => api.products({ page }, { signal }), { key: ['products', page] })
+  return <p>{products.loading() ? 'Loading…' : `${products.data()?.length} products`}</p>
+}
+```
+
+`query()` has load's shape (`loading`, `data`, `error`, `reload`, `mutate`), and `pending()` counts
+it. Its data lives in the QueryClient, so it is shared with whatever already reads and writes that
+client: a React island, `queryClient.invalidateQueries(…)`, TanStack's devtools and persisters.
+TanStack's rules apply where the two differ: a query refetches when its key changes, not when what
+`fn` reads changes. Its fields are functions (`products.data()`); the `load` macro's auto-unwrap is
+for `load` itself.
+
+**Which to use.** `load` by default: it is in the 11 kB, keyed by structural equality, server
+rendered and resumed, with `pending()`, `mutate`, `stale`, `dedupe`. Use `@qat/tanstack-query` when
+the app already has a QueryClient that other code shares: a migration from React Query, a React
+island beside Qat pages, or TanStack's persisters and devtools. It costs @tanstack/query-core's
+client and observer (8.8 kB gzip) plus 1.1 kB.
+
+## Against TanStack Query
+
+TanStack Query 5.104 (`@tanstack/query-core`), its features as its docs list them, against `load`
+and its three entries. "Gap closed" marks what Phase 11a added.
+
+| Feature | Qat | TanStack Query 5.104 |
+|---|---|---|
+| a shared cache by key, structural | yes (`key`) | yes |
+| stale-while-revalidate, `stale` | yes | yes (`staleTime`) |
+| dedupe | yes | yes |
+| refetch on an interval, on focus | yes (`refetch`, `refetchOnFocus`) | yes |
+| invalidate, prefetch | yes | yes |
+| retry with backoff | yes: `retry` (count, delay); **gap closed:** `@qat/load/retry` adds jitter, `when`, abort mid-wait, writes only when idempotent | yes (count, delay function; mutations not retried by default) |
+| optimistic update of a load's data | yes (`mutate`, rolled back) | yes (`onMutate`, the app rolls back) |
+| optimistic update of a store, exact undo | **gap closed:** `@qat/load/optimistic` (the writes' inverse, a conflict undone) | no: the app keeps the previous value |
+| infinite / cursor queries | **gap closed:** `@qat/load/pages` (bidirectional, one deep store, a virtual window drives it) | yes (`InfiniteQueryObserver`, pages as an array of arrays) |
+| a loading flag per subtree | yes (`pending()`) | different: `useIsFetching` counts the whole client |
+| server render and resume | yes (the first page too) | yes (dehydrate / hydrate, by hand) |
+| abort on unmount | yes | yes (when the function reads the signal) |
+| garbage collection of unused entries | different: the cache is per root (per request on the server) | yes (`gcTime`) |
+| persisters (localStorage, IndexedDB) | different: `store({ persist })` for state; a load's cache is not persisted | yes (plugins) |
+| devtools | yes (`__qat.explain()` lists the cache; @qat/devtools) | yes (a panel) |
+| offline mutation queue | different: `@qat/form/offline` queues form submissions | yes (paused mutations) |
+| use TanStack's own cache | **gap closed:** `@qat/tanstack-query` | — |

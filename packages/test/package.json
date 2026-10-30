@@ -40,6 +40,7 @@
     "@qat/router": "workspace:*",
     "@qat/head": "workspace:*",
     "@qat/schemas": "workspace:*",
-    "@qat/policy": "workspace:*"
+    "@qat/policy": "workspace:*",
+    "@qat/ui": "workspace:*"
   }
 }

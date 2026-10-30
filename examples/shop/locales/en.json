@@ -33,6 +33,7 @@
     "heading": "Products",
     "slow": "A slow product",
     "broken": "A broken one",
+    "loading": "Loading more…",
     "reviews": "{count, plural, one {# review} other {# reviews}}"
   },
   "product": {

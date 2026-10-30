@@ -46,6 +46,7 @@ declare module 'qat/i18n' {
     "product.showing": { tab: string | number }
     "products.broken": void
     "products.heading": void
+    "products.loading": void
     "products.reviews": { count: number }
     "products.slow": void
     "reports.heading": void

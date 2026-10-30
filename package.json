@@ -60,6 +60,38 @@
       ]
     },
     {
+      "name": "@qat/load/pages (cursor-paged loads into one deep store; over the core and @qat/load, Phase 11a A3)",
+      "path": "packages/load/dist/min/pages.js",
+      "import": "*",
+      "ignore": ["qat", "qat/deep", "qat/schedule", "@qat/load"],
+      "limit": "400 B",
+      "gzip": true
+    },
+    {
+      "name": "@qat/load/optimistic (a draft at once, its writes undone on a rejection or a conflict; over the core and @qat/load, Phase 11a A3)",
+      "path": "packages/load/dist/min/optimistic.js",
+      "import": "*",
+      "ignore": ["qat", "qat/deep", "qat/schedule", "@qat/load"],
+      "limit": "400 B",
+      "gzip": true
+    },
+    {
+      "name": "@qat/load/retry (count, backoff, jitter, when; writes only when idempotent; over the core and @qat/load, Phase 11a A3)",
+      "path": "packages/load/dist/min/retry.js",
+      "import": "*",
+      "ignore": ["qat", "qat/deep", "qat/schedule", "@qat/load"],
+      "limit": "400 B",
+      "gzip": true
+    },
+    {
+      "name": "@qat/tanstack-query (a load whose cache is a TanStack QueryClient; opt-in, outside the 15 kB total; qat, @qat/load and @tanstack/query-core not counted)",
+      "path": "packages/tanstack-query/dist/min/index.js",
+      "import": "*",
+      "ignore": ["qat", "@qat/load", "@tanstack/query-core"],
+      "limit": "1.2 kB",
+      "gzip": true
+    },
+    {
       "name": "@qat/store",
       "path": "packages/store/dist/min/index.js",
       "import": "*",

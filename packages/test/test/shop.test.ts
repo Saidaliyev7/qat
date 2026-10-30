@@ -17,6 +17,15 @@ beforeAll(async () => {
 })
 const src = (f: string) => join(root, 'src', f)
 const probe = (name: string, u: any) => process.env.QAT_PROBE && console.log(`PROBE ${name}: ${u.describe().split('\n').join(' | ')} effects ${u.effects}`)
+/** the product list and the view store, the catalog's one page answered at once (the list loads it itself: @qat/load/pages) */
+const catalog = async (items: object[]) => {
+  const [list, view, api] = await loadAll([src('pages/products/list.qx'), src('stores/view.js'), src('api.js')], root)
+  api.api.productsPage = async () => ({ items, next: null, prev: null })
+  return [list, view]
+}
+const settle = async () => {
+  for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0))
+}
 beforeEach(() => localStorage.clear())
 afterEach(() => (document.body.innerHTML = ''))
 
@@ -30,18 +39,21 @@ describe('examples/shop', () => {
     expect(u).toRunEffects(1)
   })
   it('a search updates the list, and nothing else', async () => {
-    const [list, view] = await loadAll([src('pages/products/list.qx'), src('stores/view.js')], root)
-    const data = [{ id: '1', name: 'Kettle', price: 40 }, { id: '2', name: 'Teapot', price: 25 }, { id: '3', name: 'Lamp', price: 60 }]
-    const r = render(() => (provide(view.View, view.viewStore()), component(list.default, { data })))
+    const [list, view] = await catalog([{ id: '1', name: 'Kettle', price: 40 }, { id: '2', name: 'Teapot', price: 25 }, { id: '3', name: 'Lamp', price: 60 }])
+    const r = render(() => (provide(view.View, view.viewStore()), component(list.default, {})))
+    await settle()
     const u = r.input('input.search', 'te')
     probe('search', u)
-    expect(u).toUpdate(['ul.products'])
-    expect(r.all('ul.products > li').map((li) => li.querySelector('a')!.textContent)).toEqual(['Teapot'])
+    // (a window of recycled rows: the list's height, each row's place and visibility, and the one row
+    // that now shows another product — its link and price; the hidden two keep theirs)
+    expect(u).toUpdate(['ul.products', 'ul.products > li', 'ul.products > li:first-child > a', 'ul.products > li:first-child > .price'])
+    // (the rows shown: the window's recycled rows stay, hidden, when the list shrinks)
+    expect(r.all('ul.products > li').filter((li) => li.style.display !== 'none').map((li) => li.querySelector('a')!.textContent)).toEqual(['Teapot'])
   })
   it('the view toggle updates the list’s class and the button, not the rows', async () => {
-    const [list, view] = await loadAll([src('pages/products/list.qx'), src('stores/view.js')], root)
-    const data = [{ id: '1', name: 'Kettle', price: 40 }]
-    const r = render(() => (provide(view.View, view.viewStore()), component(list.default, { data })))
+    const [list, view] = await catalog([{ id: '1', name: 'Kettle', price: 40 }])
+    const r = render(() => (provide(view.View, view.viewStore()), component(list.default, {})))
+    await settle()
     const u = r.click('button.toggle')
     probe('toggle', u)
     expect(u).toUpdate(['ul.products', 'button.toggle'])

@@ -16,6 +16,8 @@ const categories = [
   { id: 'office', name: 'Office' },
 ]
 const reviews = { 1: [{ text: 'Fast and quiet.' }], 3: [{ text: 'Lovely glow.' }, { text: 'Bright enough.' }] }
+/** products per page (five in all: two pages) */
+const PAGE = 3
 const log = () => ((globalThis.__api ??= { aborted: [], calls: [] }))
 
 const sleep = (ms, signal, what) =>
@@ -42,6 +44,13 @@ export const api = {
     log().calls.push('products')
     await sleep(150, signal, 'products')
     return products.filter((p) => p.id !== 'slow' && p.id !== 'broken')
+  },
+  /** the catalog a page at a time (@qat/load/pages): `cursor` is where the page starts; `next`, the next one's */
+  async productsPage(cursor = 0, signal) {
+    log().calls.push('products ' + cursor)
+    await sleep(150, signal, 'products ' + cursor)
+    const all = products.filter((p) => p.id !== 'slow' && p.id !== 'broken')
+    return { items: all.slice(cursor, cursor + PAGE), next: cursor + PAGE < all.length ? cursor + PAGE : null, prev: cursor ? Math.max(0, cursor - PAGE) : null }
   },
   async product(id, signal) {
     log().calls.push('product ' + id)

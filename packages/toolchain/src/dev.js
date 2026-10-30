@@ -235,6 +235,8 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
         // (a package's stylesheet imported by a module — `import 'pkg/dist/main.css'` — is a JS module
         // that adds it, as an app's own is; Phase 10 B1)
         if (url.searchParams.has('import')) return send200(res, '.js', await importModule(f, path))
+        // (a package that ships its sources — @qat/ui's `.ts`, `.qx` — transformed as the app's own are)
+        if (/\.(ts|tsx|mts|qx)$/.test(f) && isModule(f)) return send200(res, '.js', forWorker((await tx.transform(f)).code), true)
         // (process.env.NODE_ENV: packages written for bundlers read it; pre-bundled ones get it defined, these too)
         return send200(res, extname(f), extname(f) === '.js' || extname(f) === '.mjs' ? forWorker(envPrelude(readFileSync(f, 'utf8').replace(/\bprocess\.env\.NODE_ENV\b/g, '"development"').replace(/\b__VUE_(OPTIONS_API|PROD_DEVTOOLS|PROD_HYDRATION_MISMATCH_DETAILS)__\b/g, (k) => VUE_FLAGS[/** @type {keyof typeof VUE_FLAGS} */ (k)]), env.client, env.runtime)) : readFileSync(f))
       }

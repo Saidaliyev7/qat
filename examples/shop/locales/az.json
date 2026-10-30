@@ -33,6 +33,7 @@
     "heading": "Məhsullar",
     "slow": "Yavaş məhsul",
     "broken": "Xarab məhsul",
+    "loading": "Daha çoxu yüklənir…",
     "reviews": "{count, plural, one {# rəy} other {# rəy}}"
   },
   "product": {
