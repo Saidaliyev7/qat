@@ -72,6 +72,8 @@ export interface CompileResult {
     facts?: BundleFacts
     /** the file's `invariant()` rules, when it has any (9c B6: what `qat check --explore` reports on) */
     invariants?: Invariant[]
+    /** 10b B6: each `derived` collection chain — whether it runs in delta mode, and why (`qat check --suggest`) */
+    incremental?: { name: string; line: number; col: number; applied: boolean; reason: string }[]
     /** the Phase 10a output optimizations this file used, when any (the do-not-touch gate's list) */
     optimized?: string[]
     /** 10b B1: the imported components loaded on first render (the plan's `deferred`) */
@@ -225,6 +227,7 @@ function compileFile(source: string, options: CompileOptions): CompileResult {
     ...(boundary ? { boundary } : {}),
     facts,
     ...(ctx.invariants.length ? { invariants: ctx.invariants } : {}),
+    ...(ctx.incremental.length ? { incremental: ctx.incremental } : {}),
     ...(ctx.optimized.size ? { optimized: [...ctx.optimized].sort() } : {}),
     ...(ctx.deferredUsed.size ? { deferred: [...ctx.deferredUsed].sort() } : {}),
     ...(ctx.statics.length ? { statics: ctx.statics } : {}),

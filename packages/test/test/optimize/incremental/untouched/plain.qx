@@ -1,0 +1,10 @@
+// (10b B6, not touched) a chain not asked for and not known large, and one asked for that is not
+// proved (it reads the clock): both stay the derived as written
+import { sum } from 'qat/collections'
+
+export default function Plain() {
+  let rows = state([{ id: 1, price: 2, at: 0, open: true }])
+  let open = derived(rows.filter((r) => r.open).length)
+  let late = derived(rows.filter((r) => r.at < Date.now()).map((r) => r.price).reduce(sum, 0), { incremental: true })
+  return <p on:click={() => rows.push({ id: 2, price: 3, at: 1, open: false })}>{open} {late}</p>
+}

@@ -9,7 +9,7 @@ import type { Binding, ScopeInfo } from './scope'
 
 /** Reserved compiler globals in .qx/.qx.ts files (fix prompt B5). */
 /** Phase 10a's output optimizations: (e) snapshot, (c) selector, (d) one effect per element, (a) const state, (f) cross-component constancy, (b) inline derived */
-export type Optimization = 'snapshot' | 'selector' | 'effects' | 'constState' | 'constProps' | 'inlineDerived' | 'deferred' | 'static'
+export type Optimization = 'snapshot' | 'selector' | 'effects' | 'constState' | 'constProps' | 'inlineDerived' | 'deferred' | 'static' | 'incremental'
 
 export const RESERVED = [
   'state', 'derived', 'load', 'effect', 'watch', 'mount', 'unmount', 'idle', 'visible', 'resize', 'lazy', 'emits', 'emit', 'expose',
@@ -36,6 +36,7 @@ export const ENTRY = {
   schedule: 'qat/schedule',
   load: '@qat/load',
   events: 'qat/events',
+  delta: 'qat/collections/delta',
 } as const
 
 /** an `invariant(cond, message)` rule of the file (9c B6) */
@@ -257,6 +258,10 @@ export class Ctx {
 
   /** the file's `invariant()` rules (meta.invariants: what `qat check --explore` reports on) */
   invariants: Invariant[] = []
+  /** 10b B6: each `derived` collection chain — run in delta mode or not, and why (`qat check --suggest`) */
+  incremental: { name: string; line: number; col: number; applied: boolean; reason: string }[] = []
+  /** 10b B6: the length of each `static()` whose result is an array (a collection known large) */
+  staticSizes = new Map<Node, number>()
   /** the Phase 10a optimizations this file's output used (meta.optimized: the do-not-touch gate reads it) */
   optimized = new Set<Optimization>()
   /**

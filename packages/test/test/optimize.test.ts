@@ -8,6 +8,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { explore } from '../src/explore.js'
+import { mismatches, shadow } from '../src/rules.js'
 import { compileForTest } from '../src/transform.js'
 import { loadAll } from './harness'
 
@@ -36,7 +37,12 @@ for (const item of ITEMS)
         const [on] = await loadAll([path, ...parts], dir, { ...whole, optimize: { [item]: true } })
         const [off] = await loadAll([path, ...parts], dir, { ...whole, optimize: { [item]: false } })
         const options = { depth: 4, budget: 120_000 }
+        mismatches.length = 0
+        shadow.checks = 0
         const a = await explore(on.default, { ...options, model: true })
+        // (10b B6: the delta mode ran, and every result of it was checked against the chain as written — none differed)
+        if (item === 'incremental') expect(shadow.checks).toBeGreaterThan(0)
+        expect(mismatches).toEqual([])
         const b = await explore(off.default, { ...options, model: true })
         expect(a.stats.capped).toBe(null)
         expect(a.model!.states.length).toBeGreaterThan(0)

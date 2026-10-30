@@ -14,6 +14,7 @@ const TRIGGERS: Record<string, string> = {
   [ENTRY.portal]: `import { Portal } from 'qat'\nexport default function A() { return <div><Portal>x</Portal></div> }`,
   [ENTRY.dynamic]: `import { Dynamic } from 'qat'\nexport default function A() { return <div><Dynamic tag="b">x</Dynamic></div> }`,
   [ENTRY.style]: `import './a.css' with { scope: 'component' }\nexport default function A() { return <p/> }`,
+  [ENTRY.delta]: `import { state, derived } from 'qat'\nexport default function A() { const rows = state([{ n: 1 }]); const k = derived(() => rows().filter((r) => r.n > 0).length, { incremental: true }); return <p>{k()}</p> }`,
 }
 const tsx = (src: string) => compile(src, { filename: '/x/a.tsx', readFile: () => 'p { margin: 0 }' })
 const imports = (code: string) => [...code.matchAll(/^import (?:.* from )?'([^']+)'/gm)].map((m) => m[1])
@@ -28,7 +29,7 @@ describe('.tsx: secondary entry points are reachable only through syntax', () =>
     })
     it(`${entry} is not imported by any other syntax`, () => {
       for (const [other, s] of Object.entries(TRIGGERS)) {
-        if (other === entry || (entry === ENTRY.deep && other === ENTRY.collections)) continue
+        if (other === entry || (entry === ENTRY.deep && (other === ENTRY.collections || other === ENTRY.delta))) continue
         expect(imports(tsx(s).code), `${other} sample`).not.toContain(entry)
       }
     })
@@ -46,6 +47,9 @@ describe('.tsx: secondary entry points are reachable only through syntax', () =>
       if (src.includes('<Portal')) expected.add(ENTRY.portal)
       if (src.includes('<Dynamic')) expected.add(ENTRY.dynamic)
       if (src.includes("scope: 'component'")) expected.add(ENTRY.style)
+      if (src.includes('{ incremental: true }')) expected.add(ENTRY.delta)
+      // (an import the file writes itself)
+      if (src.includes("from 'qat/collections'")) expected.add('qat/collections')
       // (whether the core itself is imported depends on what the file renders)
       const secondary = (list: Iterable<string>) => new Set([...list].filter((s) => s !== 'qat'))
       expect(secondary(used), name).toEqual(secondary(expected))

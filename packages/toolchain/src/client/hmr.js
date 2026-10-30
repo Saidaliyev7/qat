@@ -22,6 +22,24 @@ G.__qat_dev = true
 // invariant() rules (9c B6): asserted after each change, once the change's handler has returned
 // (not between two writes of one handler): a broken rule is a QX-INVARIANT error in the overlay and
 // the console
+// a collection chain in delta mode (10b B6): each result checked against the chain as written; a
+// mismatch is a QX-INCREMENTAL-MISMATCH error in the overlay and the console (the chain's result is shown)
+G.__qat_shadow ??= (/** @type {any} */ got, /** @type {any} */ want, /** @type {{ where?: string, element?: number, stage: string }} */ at) => {
+  /** @returns {boolean} */
+  const same = (/** @type {any} */ a, /** @type {any} */ b) =>
+    typeof a === 'number' && typeof b === 'number'
+      ? Object.is(a, b) || Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b))
+      : a && b && typeof a === 'object' && typeof b === 'object'
+        ? Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k, i) => k === Object.keys(b)[i] && same(a[k], b[k]))
+        : Object.is(a, b)
+  if (same(got, want)) return true
+  const where = at.where ?? ''
+  const [, file = where, line = ''] = /^(.*?):(\d+)/.exec(where) ?? []
+  const message = `\`${where.replace(/^.*?:\d+ ?/, '')}\`: delta mode gave another result than the chain as written, at ${at.stage}, element ${at.element}`
+  console.error(`QX-INCREMENTAL-MISMATCH ${where}: ${message}`)
+  overlay({ file, diagnostics: [{ code: 'QX-INCREMENTAL-MISMATCH', message, line, col: 1 }] })
+  return false
+}
 G.__qat_invariant ??= (/** @type {() => unknown} */ rule, /** @type {string} */ message, /** @type {string} */ where) => {
   let queued = false
   const holds = () => {

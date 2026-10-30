@@ -157,6 +157,23 @@ export default function C() {
   return <p>{total()}</p>
 }`,
   ],
+  'derived: a collection chain in delta mode (10b B6)': [
+    `import { sortBy, sum } from 'qat/collections'
+export default function C() {
+  let rows = state([{ id: 1, price: 2, open: true }])
+  let total = derived(rows.filter((r) => r.open).map((r) => r.price).reduce(sum, 0), { incremental: true })
+  let order = derived(sortBy(rows, (r) => -r.price), { incremental: true })
+  return <p on:click={() => rows.push({ id: 2, price: 3, open: false })}>{total} {order.length}</p>
+}`,
+    `import { state, derived } from 'qat'
+import { sortBy, sum } from 'qat/collections'
+export default function C() {
+  const rows = state([{ id: 1, price: 2, open: true }])
+  const total = derived(() => rows().filter((r) => r.open).map((r) => r.price).reduce(sum, 0), { incremental: true })
+  const order = derived(() => sortBy(rows(), (r) => -r.price), { incremental: true })
+  return <p on:click={() => rows().push({ id: 2, price: 3, open: false })}>{total()} {order().length}</p>
+}`,
+  ],
   'derived: of a prop': [
     `export default function C({ n }: { n: number }) {
   let double = derived(n * 2)

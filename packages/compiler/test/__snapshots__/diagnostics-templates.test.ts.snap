@@ -246,6 +246,16 @@ QX-I18N-MISSING-KEY The message key '‹key›' is missing in ‹where›
 QX-I18N-MISSING-KEY '‹key›' mesaj açarı burada yoxdur: ‹where›
 → Onu əlavə edin, ya da \`qat i18n extract\` işlədin
 
+QX-INCREMENTAL-MISMATCH \`‹name›\`: delta mode gave another result than the chain as written, at ‹stage›, element ‹element›
+→ Report it: the result shown is the chain as written
+QX-INCREMENTAL-MISMATCH \`‹name›\`: delta rejimi yazılmış zəncirdən fərqli nəticə verdi, ‹stage› mərhələsində, ‹element› elementində
+→ Bildirin: göstərilən nəticə yazılmış zəncirindir
+
+QX-INCREMENTAL-UNPROVED \`‹name›\` asks for delta mode, and the chain is left as written: ‹reason›
+→ Write each callback in place, reading only its element, signals and constants (see docs/reactivity.md, "Large collections")
+QX-INCREMENTAL-UNPROVED \`‹name›\` delta rejimini istəyir, zəncir isə yazıldığı kimi qalır: ‹reason›
+→ Hər callback-i yerində yazın, yalnız öz elementini, siqnalları və sabitləri oxusun (docs/reactivity.md, "Large collections")
+
 QX-INVARIANT The rule '‹message›' does not hold (‹where›)
 → Find the change that broke it: \`qat check --explore\` searches the event orders that do
 QX-INVARIANT '‹message›' qaydası pozulub (‹where›)

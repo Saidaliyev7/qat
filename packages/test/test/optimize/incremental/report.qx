@@ -1,0 +1,20 @@
+// (10b B6) filter → map → reduce(sum), and a filter's length, over 600 rows: a price, a quantity
+// across the filter's edge (left, entered), a push, a splice
+import { sum } from 'qat/collections'
+
+export default function Report() {
+  let rows = state(Array.from({ length: 600 }, (_, i) => ({ id: i, price: (i * 7) % 50, qty: i % 4 })))
+  let total = derived(rows.filter((r) => r.qty > 0).map((r) => r.price * r.qty).reduce(sum, 0), { incremental: true })
+  let empty = derived(rows.filter((r) => r.qty === 0).length, { incremental: true })
+  return (
+    <div>
+      <p class="total">{total}</p>
+      <p class="empty">{empty}</p>
+      <button class="raise" on:click={() => (rows[7].price += 5)}>raise</button>
+      <button class="zero" on:click={() => (rows[5].qty = 0)}>zero</button>
+      <button class="restock" on:click={() => (rows[4].qty = 3)}>restock</button>
+      <button class="add" on:click={() => rows.push({ id: rows.length, price: 9, qty: 1 })}>add</button>
+      <button class="drop" on:click={() => rows.splice(1, 1)}>drop</button>
+    </div>
+  )
+}

@@ -174,6 +174,73 @@ A `{for}` creates every row in one go. For lists in the thousands:
   scrolls by keyboard (it takes focus), and its rows carry `aria-posinset`/`aria-setsize`, so a
   screen reader still says "501 of 10,000".
 
+## Large collections
+
+A `derived` already knows *which* derived to recompute. Over a large collection it can also know
+*what inside it* to recompute: one element changed, so only that element's part of the chain runs
+again.
+
+```jsx
+// report.qx
+import { sortBy, sum } from 'qat/collections'
+
+export default function Report() {
+  let rows = state([]) // a deep store, filled by a load or a store action
+  let total = derived(rows.filter((r) => r.qty > 0).map((r) => r.price * r.qty).reduce(sum, 0), { incremental: true })
+  let cheapest = derived(sortBy(rows.filter((r) => r.open), (r) => r.price), { incremental: true })
+  return <p>{total} · {cheapest[0]?.name}</p>
+}
+```
+
+**The chain.** It reads a deep store collection (a `state([...])`, or a path into one). It then
+has `filter`, `map` and `sortBy` stages in any order, and at most one end: `length`, `reduce`,
+`find`, `some`, `every` or `groupBy`. `sortBy(xs, key)` and `groupBy(xs, key)` come from
+`qat/collections`, with the reducers `sum`, `count` and `avg` (`xs.reduce(sum, 0)`). They are plain
+functions anywhere; in a chain the compiler recognizes them.
+
+**Delta mode.** With `{ incremental: true }`, or when the collection is known large (a
+`state(static(…))` of 500 elements or more), the compiler proves the callbacks pure:
+
+- each callback is written in place;
+- it takes one parameter (a reducer, two): the index would change with every insertion;
+- it reads only its element, its own locals, signals, constants and pure built-ins (`Math.*`
+  but `random`, string and array methods that do not mutate);
+- it writes nothing outside itself.
+
+The chain then compiles to `incremental(…)` from `qat/collections/delta`.
+
+**What one change costs.**
+- A changed element reruns that element's callbacks, plus a scan of √n records to find it.
+- Then each stage forwards only that change:
+  - a filter: the element entered, left, stayed or changed;
+  - a map: the element's value;
+  - `sortBy`: one remove and one insert;
+  - `sum`, `count`, `avg` and a literal `(a, b) => a + b`: an inverse;
+  - `max`, `min` and other reducers: the records folded again, without rerunning a callback.
+- On a 10,000-row report, one price change costs about 0.02 ms against 3–6 ms for the chain.
+- A signal read inside a callback (`r.price > threshold`) reruns every element when it changes.
+  That is the chain as written.
+
+**What stays the same.**
+- The first computation runs the chain as written, so a page rendered once (on a server) costs
+  what it did.
+- The next computation builds the per-element graph, once. It costs about 2–3 times one run of the
+  chain, and the graph holds about as much memory again as the collection.
+- Below 500 elements the chain always runs as written.
+- A change of the structure goes back through the chain as written. That is a push, a splice, or
+  a new array; an index replaced is one element's change.
+- It is a graph of computeds: a read inside a `batch` sees the write before it, as with any
+  `derived`.
+
+**Checked in development.** In `qat dev` and in `qat/test`, every delta result is compared with the
+chain as written. A difference is `QX-INCREMENTAL-MISMATCH` in the overlay, with the stage and the
+element, and the page shows the chain's result. A build has no check.
+
+**When it is not proved.** The `derived` is left as written: the same behavior, no speedup.
+`qat check --suggest` lists each such chain with the reason (for example "`(r) => r.at <
+Date.now()` reads the clock"). Asked for with `{ incremental: true }`, it is also the warning
+`QX-INCREMENTAL-UNPROVED`. In `.tsx`, write `derived(() => rows().filter(…)…, { incremental: true })`.
+
 ## `watch` with debounce or throttle
 
 ```jsx

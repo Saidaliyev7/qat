@@ -1,0 +1,21 @@
+// (10b B6) find, some, every and reduce(avg): the first match moving, none matching, all matching
+import { avg } from 'qat/collections'
+
+export default function Search() {
+  let rows = state(Array.from({ length: 600 }, (_, i) => ({ id: i, price: 10 + (i % 80), sold: i % 5 === 0 })))
+  let first = derived(rows.find((r) => r.price > 85), { incremental: true })
+  let anySold = derived(rows.some((r) => r.sold && r.price > 88), { incremental: true })
+  let allCheap = derived(rows.every((r) => r.price < 95), { incremental: true })
+  let mean = derived(rows.map((r) => r.price).reduce(avg, 0), { incremental: true })
+  return (
+    <div>
+      <p class="first">{first ? first.id : 'none'}</p>
+      <p class="flags">{anySold ? 'sold' : 'unsold'} {allCheap ? 'cheap' : 'dear'}</p>
+      <p class="mean">{mean.toFixed(6)}</p>
+      <button class="early" on:click={() => (rows[2].price = 99)}>early</button>
+      <button class="late" on:click={() => (rows[76].price = 11)}>late</button>
+      <button class="sell" on:click={() => (rows[79].sold = !rows[79].sold)}>sell</button>
+      <button class="cut" on:click={() => (rows[2].price = 12)}>cut</button>
+    </div>
+  )
+}

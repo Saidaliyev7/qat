@@ -8,6 +8,7 @@ import { type FixSpec, phrase } from './diagnostics'
 import { type Code, type Printer, gen } from './printer'
 import { type Binding, patternIds } from './scope'
 import { keyTest, parseMods } from './events'
+import { analyzeChain } from './incremental'
 
 /** globals an invariant may read: values, not the outside world (`document`, `localStorage` are not) */
 const INVARIANT_GLOBALS = new Set(['undefined', 'NaN', 'Infinity', 'Math', 'Number', 'String', 'Boolean', 'Array', 'Object', 'JSON', 'Date', 'now'])
@@ -25,6 +26,8 @@ const REACTIVE_ARG = new Set(['derived', 'effect', 'watch', 'load'])
 const KNOWN_PURE_CALLEES = new Set(['String', 'Number', 'Boolean', 'structuredClone', 'encodeURIComponent', 'decodeURIComponent', 'parseInt', 'parseFloat', 'isNaN', 'isFinite'])
 const KNOWN_PURE_OBJECTS = new Set(['console', 'JSON', 'Math', 'Array', 'Object', 'Number', 'String', 'Date', 'Intl'])
 const IMPURE_CALLEES = new Set(['fetch', 'alert', 'confirm', 'prompt', 'setTimeout', 'setInterval', 'requestAnimationFrame', 'queueMicrotask'])
+/** globals that exist only in a browser: a static() that reads one cannot run at build */
+const RUNTIME_ONLY = new Set(['window', 'document', 'navigator', 'location', 'localStorage', 'sessionStorage', 'fetch', 'XMLHttpRequest', 'indexedDB', 'history', 'screen', 'alert', 'requestAnimationFrame', 'matchMedia'])
 const IMPURE_OBJECTS = new Set(['console', 'localStorage', 'sessionStorage', 'document', 'window', 'navigator', 'history', 'location'])
 
 export interface ComponentInfo {
@@ -384,23 +387,16 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
   }
 
   // ---------------------------------------------------------------- 10b B2: static()
-  /** globals that exist only in a browser: a static() that reads one cannot run at build */
-  const RUNTIME_ONLY = new Set(['window', 'document', 'navigator', 'location', 'localStorage', 'sessionStorage', 'fetch', 'XMLHttpRequest', 'indexedDB', 'history', 'screen', 'alert', 'requestAnimationFrame', 'matchMedia'])
   /** a string's FNV-1a hash, base 36: the id of a static() (its code and its imports) */
-  const hashOf = (text: string) => {
+  function hashOf(text: string) {
     let h = 0x811c9dc5
     for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193)
     return (h >>> 0).toString(36)
   }
-  /**
-   * `static(() => expr)` (D287): run at build by the toolchain, in Node, with the file's imports — and
-   * replaced by its result, a literal. What it reads must exist there: imports, its own locals, the
-   * language's globals. Until the toolchain gives the result (`statics`), it is the call itself, run
-   * in the browser: the same value, without the saving.
-   */
-  function staticCall(n: Node, args: Node[]) {
+  /** a static() call's function, what it imports, and what it may not read (or null: not one function) */
+  function staticPlan(args: Node[]) {
     const fn = args[0] && unparenNode(args[0])
-    if (args.length !== 1 || !fn || !FN.has(fn.type) || fn.params.length) return ctx.error('QX-MACRO-ARGS', n, { name: 'static', expected: phrase('one function without parameters: static(() => buildMenu(routes))') })
+    if (args.length !== 1 || !fn || !FN.has(fn.type) || fn.params.length) return null
     const imports: { local: string; imported: string; source: string }[] = []
     let bad: Node | null = null
     let why = ''
@@ -420,15 +416,35 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       }
       ;(bad = x), (why = 'local')
     })
+    const code = ctx.src.slice(fn.start, fn.end)
+    return { fn, imports, bad: bad as Node | null, why, code, id: hashOf(code + '\0' + JSON.stringify(imports)) }
+  }
+  /** 10b B6: the length of a static() call's array result, when the toolchain gave it */
+  function staticSize(n: Node): number | undefined {
+    if (ctx.staticSizes.has(n)) return ctx.staticSizes.get(n)
+    if (n.type !== 'CallExpression' || n.callee.type !== 'Identifier' || macroName(n.callee) !== 'static') return undefined
+    const plan = staticPlan(n.arguments as Node[])
+    const v = plan && !plan.bad && ctx.optimizing('static') ? ctx.options.statics?.[plan.id]?.value : undefined
+    return Array.isArray(v) ? v.length : undefined
+  }
+  /**
+   * `static(() => expr)` (D287): run at build by the toolchain, in Node, with the file's imports — and
+   * replaced by its result, a literal. What it reads must exist there: imports, its own locals, the
+   * language's globals. Until the toolchain gives the result (`statics`), it is the call itself, run
+   * in the browser: the same value, without the saving.
+   */
+  function staticCall(n: Node, args: Node[]) {
+    const plan = staticPlan(args)
+    if (!plan) return ctx.error('QX-MACRO-ARGS', n, { name: 'static', expected: phrase('one function without parameters: static(() => buildMenu(routes))') })
+    const { fn, imports, bad, why, code, id } = plan
     const at = bad as Node | null
     if (at) return ctx.error(why === 'runtime' ? 'QX-STATIC-RUNTIME' : 'QX-STATIC-FREE', at, { name: at.name })
-    const code = ctx.src.slice(fn.start, fn.end)
-    const id = hashOf(code + '\0' + JSON.stringify(imports))
     ctx.statics.push({ id, code, imports, line: lineColOf(ctx.src, n.start)[0] })
     const done = ctx.optimizing('static') ? ctx.options.statics?.[id] : undefined
     if (!done) return p.replace(n, (pr) => [gen('(', n.start), ...pr.print(fn), gen(')()', n.end)])
     resolvedStatics.push(fn)
     ctx.optimized.add('static')
+    if (Array.isArray(done.value)) ctx.staticSizes.set(n, done.value.length)
     p.replace(n, `(${done.code})`)
     // (its binding: a const holding that literal — static where it is read; a string, number,
     // boolean or null folds the branches it chooses)
@@ -499,17 +515,24 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     } else if (name === 'derived' && tsx) {
       // .tsx: derived(() => a() + b()) is computed(() => a() + b())
       const fn = args[0] && unparenNode(args[0])
-      if (args.length !== 1 || !fn || !FN.has(fn.type)) return ctx.error('QX-MACRO-ARGS', call, { name, expected: phrase('one function: derived(() => a() + b())') })
+      const incremental = incrementalOption(args[1])
+      if (args.length < 1 || args.length > 2 || (args.length === 2 && incremental === null) || !fn || !FN.has(fn.type)) return ctx.error('QX-MACRO-ARGS', call, { name, expected: phrase('one function: derived(() => a() + b())') })
       b.role = { type: 'derived' }
       checkPure(fn.body)
+      if (fn.body.type !== 'BlockStatement' && incrementalDerived(b, call, fn.body, incremental)) return
       if (fn.body.type !== 'BlockStatement' && inlineDerived(b, d, fn.body)) return
-      p.replace(call.callee, ctx.core('computed'))
+      // (its options, read: the computed takes the function alone, as .qx's)
+      if (args[1]) p.replace(call, (pr) => [gen(ctx.core('computed') + '(', call.start), ...pr.print(args[0]), gen(')', call.end)])
+      else p.replace(call.callee, ctx.core('computed'))
     } else if (name === 'derived') {
-      if (args.length !== 1) ctx.error('QX-MACRO-ARGS', call, { name, expected: phrase('one expression: derived(a + b)') })
+      // (10b B6: a second argument, `{ incremental: true }`, asks a collection chain to run in delta mode)
+      const incremental = incrementalOption(args[1])
+      if (args.length < 1 || args.length > 2 || (args.length === 2 && incremental === null)) ctx.error('QX-MACRO-ARGS', call, { name, expected: phrase('one expression: derived(a + b), or a chain and `{ incremental: true }`') })
       b.role = { type: 'derived' }
       const computed = ctx.core('computed')
       if (args[0] && !arrowSource(name, args[0])) {
         checkPure(args[0])
+        if (incrementalDerived(b, call, args[0], incremental)) return
         if (inlineDerived(b, d, args[0])) return
         p.replace(call, (pr) => [gen(computed + '(() => ', call.start), ...pr.print(args[0]), gen(')', call.end)])
       }
@@ -683,6 +706,64 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       m.set(k, member.typeAnnotation?.typeAnnotation?.type === 'TSTupleType')
     }
     return m
+  }
+
+  /**
+   * 10b B6, D291: a `derived` collection chain in delta mode — when the chain is proved (incremental.ts)
+   * and its collection known large: `{ incremental: true }`, or a `state(static(…))` of ≥ 500. It
+   * compiles to `incremental(() => source, [[stage, callback], …], end)` from qat/collections/delta;
+   * the callbacks are printed as written. Whatever is not applied is listed with its reason
+   * (meta.incremental: `qat check --suggest`); asked for and not proved, it is QX-INCREMENTAL-UNPROVED.
+   */
+  /** a derived's second argument, `{ incremental: true | false }` (null: none, or anything else) */
+  function incrementalOption(opt: Node | undefined): boolean | null {
+    const prop = opt?.type === 'ObjectExpression' && opt.properties.length === 1 ? opt.properties[0] : null
+    return prop?.type === 'Property' && !prop.computed && (prop.key.name ?? prop.key.value) === 'incremental' && prop.value.type === 'Literal' && typeof prop.value.value === 'boolean' ? prop.value.value : null
+  }
+  function incrementalDerived(b: Binding, call: Node, body: Node, asked: boolean | null): boolean {
+    if (asked === false) return false
+    const constant = (x: Binding) => x.kind === 'const' && (ctx.constants.has(x) || (x.init?.type === 'Literal' && x.init.value !== undefined) || (x.init?.type === 'UnaryExpression' && x.init.argument.type === 'Literal'))
+    const a = analyzeChain(body, info, ctx.src, constant, tsx)
+    if (!a) return false
+    const [line, col] = lineColOf(ctx.src, call.start)
+    const note = (applied: boolean, reason: string) => ctx.incremental.push({ name: b.name, line, col, applied, reason })
+    if ('reason' in a) {
+      note(false, a.reason)
+      if (asked) ctx.error('QX-INCREMENTAL-UNPROVED', call, { name: b.name, reason: a.reason })
+      return false
+    }
+    const { source, stages, end } = a.chain
+    // (known large: asked for, or a static() collection of ≥ 500 — its length at build)
+    let root = source
+    while (root.type === 'MemberExpression') root = root.object
+    if (root.type === 'CallExpression') root = root.callee
+    const init = info.refs.get(root)?.init
+    const size = init?.type === 'CallExpression' && init.arguments[0] ? staticSize(unparenNode(init.arguments[0])) : undefined
+    if (!asked && !((source === root || (source.type === 'CallExpression' && source.callee === root)) && size !== undefined && size >= 500)) {
+      note(false, `not known large: \`{ incremental: true }\` runs it in delta mode once it holds 500 elements${size !== undefined ? ` (its static() size is ${size})` : ''}`)
+      return false
+    }
+    if (!ctx.optimizing('incremental')) return note(false, 'turned off (optimize.incremental: false)'), false
+    note(true, asked ? 'asked for: { incremental: true }' : `its static() collection holds ${size}`)
+    ctx.optimized.add('incremental')
+    const fn = ctx.use(ENTRY.delta, 'incremental')
+    const where = ctx.instrumented || ctx.options.dev ? `, ${JSON.stringify(`${ctx.options.record ?? ctx.file}:${line} ${b.name}`)}` : ''
+    p.replace(call, (pr) => {
+      const out: Code = [gen(`${fn}(() => `, call.start), ...pr.print(source), gen(', [', source.end)]
+      stages.forEach(([kind, f], i) => out.push(gen(`${i ? ', ' : ''}[${kind}, `, f.start), ...pr.print(f), gen(']', f.end)))
+      out.push(gen('], ', body.end))
+      if (!end) out.push(gen('null', body.end))
+      else {
+        out.push(gen(`[${end.kind}`, body.end))
+        if (end.fn) out.push(gen(', ', end.fn.start), ...pr.print(end.fn))
+        if (end.init) out.push(gen(', ', end.init.start), ...pr.print(end.init))
+        if (end.kind === 1) out.push(gen(`, ${end.inverse}`, body.end))
+        out.push(gen(']', body.end))
+      }
+      out.push(gen(`${where})`, call.end))
+      return out
+    })
+    return true
   }
 
   function checkPure(e: Node) {

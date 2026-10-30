@@ -37,9 +37,31 @@ export function broken() {
   return out
 }
 
+/**
+ * 10b B6: a collection chain in delta mode (`qat/collections/delta`) checks each result against the
+ * chain as written through `globalThis.__qat_shadow`; a mismatch is kept here, and the check after
+ * the action throws QX-INCREMENTAL-MISMATCH (the chain's own result is what the component shows).
+ * @type {{ where?: string, element?: number, stage: string }[]}
+ */
+export const mismatches = []
+/** how many delta results were checked (a gate asserts the delta mode ran at all) */
+export const shadow = { checks: 0 }
+G.__qat_shadow = (/** @type {unknown} */ got, /** @type {unknown} */ want, /** @type {{ where?: string, element?: number, stage: string }} */ at) => (shadow.checks++, same(got, want) || (mismatches.push(at), false))
+
+/** equal values: numbers within float error (a sum taken in another order), objects and arrays by their entries */
+export function same(/** @type {any} */ a, /** @type {any} */ b) {
+  if (typeof a === 'number' && typeof b === 'number') return Object.is(a, b) || Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a), Math.abs(b))
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object') return Object.is(a, b)
+  const ka = Object.keys(a)
+  const kb = Object.keys(b)
+  return ka.length === kb.length && ka.every((k, i) => k === kb[i] && same(a[k], b[k]))
+}
+
 /** qat/test's check after an action: a broken rule throws QX-INVARIANT (as qat dev does) */
 export function assertRules() {
   if (state.exploring) return
+  const m = mismatches.shift()
+  if (m) throw new Error(`QX-INCREMENTAL-MISMATCH ${m.where ?? ''}: delta mode gave another result than the chain as written, at ${m.stage}, element ${m.element}`)
   const [first] = broken()
   if (first) throw new Error(`QX-INVARIANT ${first[0].where}: ${first[0].message}${first[1] ? ` (the condition threw: ${String(first[1])})` : ''}`)
 }

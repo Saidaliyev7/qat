@@ -98,6 +98,21 @@
       "gzip": true
     },
     {
+      "name": "qat/collections (sum, count, avg, sortBy, groupBy; 10b B6)",
+      "path": "packages/qat/dist/min/collections.js",
+      "import": "*",
+      "limit": "300 B",
+      "gzip": true
+    },
+    {
+      "name": "qat/collections/delta (what a derived chain in delta mode compiles to; over the core, 10b B6)",
+      "path": "packages/qat/dist/min/incremental.js",
+      "import": "*",
+      "ignore": ["qat"],
+      "limit": "1.9 kB",
+      "gzip": true
+    },
+    {
       "name": "@qat/policy",
       "path": "packages/policy/dist/min/index.js",
       "import": "*",

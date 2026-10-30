@@ -26,8 +26,11 @@ export declare function state<T>(initial: T): State<T>
 export declare function state<T = undefined>(): State<T | undefined>
 /** State that notifies only when replaced; its value is never proxied. */
 export declare function shallow<T>(initial: T): State<T>
-/** A lazily computed, cached value: `derived(() => a() + b())`. */
-export declare function derived<T>(fn: () => T): Computed<T>
+/**
+ * A lazily computed, cached value: `derived(() => a() + b())`. A collection chain over a large deep
+ * store may ask for delta mode (10b B6): `derived(() => rows().filter(…).map(…).reduce(sum, 0), { incremental: true })`.
+ */
+export declare function derived<T>(fn: () => T, options?: { incremental: boolean }): Computed<T>
 
 /** The value `load()` returns: each field is read by calling it. */
 export interface Load<T> {

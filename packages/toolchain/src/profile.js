@@ -6,7 +6,8 @@
 // Qat never sends a profile anywhere: it is a file of the project's own, counters only.
 import { readFileSync } from 'node:fs'
 import { relative } from 'node:path'
-import { findUnused } from './unused.js'
+import { compile } from '@qat/compiler'
+import { findUnused, modules } from './unused.js'
 import { readManifest } from '@qat/schemas'
 
 /** @typedef {{ by: 'plan' | 'profile' | 'graph', kind: string, target: string, applied: boolean, reason: string, file?: string, routes?: string[] }} Decision */
@@ -68,6 +69,10 @@ export function suggest(root, profileFile) {
   for (const p of findUnused(root).packages)
     for (const u of p.unused)
       if (u.kind === 'state') out.push({ kind: 'const', target: `${u.file}:${u.line} ${u.name}`, reason: 'nothing writes it: the build makes it a constant already', fix: /** @type {any} */ (u).fixes?.[0]?.message })
+  // 10b B6, D291: a derived collection chain left as written, and why (what delta mode needs)
+  for (const f of modules(root).filter((x) => x.endsWith('.qx')))
+    for (const c of compile(readFileSync(f, 'utf8'), { filename: f }).meta.incremental ?? [])
+      if (!c.applied) out.push({ kind: 'incremental', target: `${relative(root, f).replaceAll('\\', '/')}:${c.line} ${c.name}`, reason: `left as written: ${c.reason}` })
   if (!profileFile) return out
   const profile = readProfile(profileFile)
   for (const d of decisions(root, { plan: new Map(), deferred: new Map(), dataOmit: new Map() }, profile)) if (d.kind === 'lazy-visible') out.push({ kind: 'lazy-visible', target: d.target, reason: d.reason.replace(/ — proposed.*$/, '') })

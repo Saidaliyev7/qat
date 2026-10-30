@@ -5729,3 +5729,105 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     import cycle. build-browser.mjs now stubs that module, as it stubs `--ai`: an Angular project is
     migrated by the CLI. The browser bundle imports again; migrate-browser.test passes against the
     fresh build.
+- **D291 (2026-10-30) — Phase 10b B6: incremental collection operators on `derived`.**
+  - **The surface:**
+    - `derived(chain, { incremental: true })`, or in .tsx `derived(() => chain, { incremental: true })`.
+    - A new entry, `qat/collections` (258 B of 300): `sum`, `count`, `avg` (reducers: `xs.reduce(sum, 0)`),
+      and `sortBy(xs, key)` and `groupBy(xs, key)` (stable; a null-prototype object, keys in first-seen
+      order). They are plain functions, recognized by identity in a chain.
+    - The chain:
+      - a deep store collection: a `state([...])` or a path into one;
+      - `filter`, `map` and `sortBy` stages in any order;
+      - at most one end: `length`, `reduce`, `find`, `some`, `every` or `groupBy`.
+  - **Where the delta mode lives: `qat/collections/delta`** (1.75 kB, its own size-limit entry,
+    1.9 kB). The spec puts `sum`/`count`/`avg` in `qat/collections` ≤ 300 B and says nothing of
+    where the delta-mode variant's runtime goes. A 300 B entry cannot hold it, and inlining it into
+    every chain would repeat it per chain. So it is a second entry, imported only by compiled
+    delta chains (as `qat/deep` is by deep states). Both are built apart: the core's bytes are
+    unchanged, and frozen.mjs passes.
+  - **The mechanism. The core's deep proxy cannot report the element change:** the core is frozen,
+    and B3 found it has no such hook. So the change is found from outside, with the public API only:
+    - Each element gets a `computed` of its record: what the stages make of it, the sort key, the
+      end's own value.
+    - The records are read in √n blocks, each block a `computed` that scans its records and yields
+      (index, old, new) for those that changed.
+    - Each stage then forwards only that:
+      - the filter: entered, left, stayed, changed;
+      - the position in the output, from per-block counts;
+      - `sortBy`: a binary-search remove and insert, ties by index as sortBy's;
+      - `find`: per-block counts of the predicate;
+      - `some`/`every`: a count;
+      - `groupBy`: the groups assembled again (no callback reruns);
+      - `sum`/`count`/`avg`/literal `(a, b) => a + b`: an inverse;
+      - other reducers (`max`, custom): the records folded again.
+    - It is a graph of computeds, pull-based. It is glitch-free and lazy like any `derived`, and
+      a read inside a `batch` sees the write before it. An effect-based push would not; one was
+      tried and rejected for that reason.
+    - Each element's node reads its own index, so an index replaced is one element's change. The
+      structure (the array, its length) is one small computed: a push, a splice or a new array goes
+      back through the chain as written.
+  - **Where it costs:**
+    - The first computation, and any of fewer than 500 elements, runs the chain as written. It costs
+      what the untouched derived does, and a page rendered once (a server) never builds more.
+    - The next computation builds the graph, once; again after a change of the structure. No timer:
+      an idle-time build was tried first, and the explorer's model gate saw its timer as a waiting
+      event the untouched component does not have.
+    - Many changes at once (an in-place sort, a signal every callback reads) rebuild the stages'
+      state from the records.
+    - The sum's float error never accumulates: it is folded again every n changes, and on any value
+      that is not a finite number.
+  - **The proof (compiler incremental.ts):**
+    - every callback written in place, not async;
+    - one parameter (the reducer, two): the index changes with insertions;
+    - it reads only its parameters, its locals, signals (state, derived, load, props, `{for}`
+      accessors; .tsx's `props`), constants (`const` of a literal, 10a's constant states) and pure
+      built-ins: `Math.*` but `random`, `Number`/`Object`/`Array`/`JSON` statics, string and array
+      methods that do not mutate;
+    - no writes outside itself, no `new`, no `this`, no `Date`.
+    - A side effect that `derived` itself forbids is still QX-DERIVED-IMPURE, first.
+  - **Applied when the collection is known large:**
+    - `{ incremental: true }`;
+    - a `state(static(…))` whose build-time array holds ≥ 500 elements (its length from the static()
+      result);
+    - not the profile: profile/v1 counts no collection sizes; adding them is a carry-over.
+    - The runtime keeps the 500 floor regardless.
+    - `optimize.incremental: false` turns it off (the model gate's "off").
+  - **What is not proved or not applied is listed with its reason:**
+    - `meta.incremental` → `qat check --suggest` (kind `incremental`);
+    - asked for and not proved, it is also the warning `QX-INCREMENTAL-UNPROVED` (en, az).
+  - **The dev shadow check:**
+    - The engine calls `globalThis.__qat_shadow(result, chainAsWritten, { where, element, stage })`
+      when it exists, as qat/invariant's hook does.
+    - `qat dev`'s client installs it: a mismatch is `QX-INCREMENTAL-MISMATCH` in the overlay and the
+      console, and the chain's result is shown.
+    - qat/test installs it too: its check after an action throws.
+    - A build has no hook, so no check. Numbers compare within 1e-9 relative: a sum taken in
+      another order.
+  - **Corpus and gates:**
+    - packages/qat/test/incremental.test.ts: 44 chains (each operator; every filter transition;
+      invertible and not; floats, NaN, string and mixed sort keys; signals in filter, map, key and
+      predicate), each through 120 random writes:
+      - price, quantity across the edge, category, flag, nested property, name;
+      - push, splice, index replaced, array replaced;
+      - a signal; two writes in a batch.
+      Plus 6 behavior tests: one element reruns one callback; below 500 all; batch reads; the
+      first computation as written; the dev check; disposal.
+    - compiler corpus/incremental.test.ts: 30 chains applied, 18 left as written with their
+      reasons, 4 QX-DERIVED-IMPURE, plus the option, static size, dev naming and the off switch.
+    - A .qx/.tsx parity pair, byte-identical.
+    - The model-equivalence gate: optimize/incremental/ has 4 components of 600 rows (report,
+      sorted, groups, search), explored with and without. The models are equal, the delta mode
+      ran (shadow.checks > 0), and no mismatch was recorded.
+    - A mutant (the sum's inverse broken) fails 2 of 4 model gates and 9 of 50 runtime tests.
+  - **The timing gate goes to the window** (scripts/10b/collections.mjs: the scale app with a
+    10k-row report, delta and as written, in Chrome). A smoke run on a busy machine, not a row:
+    - one price change 0.018 ms against 2.87 ms;
+    - the first computation equal (ratio 1.0);
+    - the build 15 ms once, against 7 ms for the chain;
+    - heap +5 MB for 10k rows.
+  - **Carried:**
+    - collection sizes in profile/v1, so a profile can mark a collection large;
+    - incremental reuse of element nodes across a push/splice (now it goes back through the chain
+      as written);
+    - `find` after `sortBy`, and `groupBy` assembly, are O(n) without callback reruns;
+    - stores' collections (`store({ state })`) as chain sources.

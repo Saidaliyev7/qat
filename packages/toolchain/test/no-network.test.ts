@@ -1,0 +1,65 @@
+// 10b's definition of done: nothing in this phase sends data anywhere — no network call from any 10b
+// code path outside the app's own configured endpoints. Two checks:
+//   - the sources: no network API in a 10b file, but the dev count client's POST to its own dev
+//     server (`/@qat/count`, same origin);
+//   - running them: the build-time paths (the profile's decisions, `--suggest`, `mode: 'auto'`, the
+//     static() runner) with every network API of the process replaced by one that records a call —
+//     none is made.
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+import { autoModes } from '../src/auto-mode.js'
+import { decisions, readProfile, suggest } from '../src/profile.js'
+
+const repo = join(import.meta.dirname, '../../..')
+/** every file 10b added or gave a code path, and the network calls each may make */
+const FILES: [string, RegExp[]][] = [
+  ['packages/toolchain/src/client/count.js', [/fetch\('\/@qat\/count'/]],
+  ['packages/toolchain/src/profile.js', []],
+  ['packages/toolchain/src/auto-mode.js', []],
+  ['packages/toolchain/src/static-eval.js', []],
+  ['packages/toolchain/src/static-props.js', []],
+  ['packages/qat/src/incremental.ts', []],
+  ['packages/qat/src/collections.ts', []],
+  ['packages/compiler/src/incremental.ts', []],
+  ['packages/ui/intl/load-az.js', []],
+]
+/** a call or a construction of a network API (a word in a string is not one) */
+const NETWORK = /\b(fetch|sendBeacon)\s*\(|\bnew\s+(XMLHttpRequest|WebSocket|EventSource|RTCPeerConnection)\b|\b(http|https|net|tls|dgram)\.(request|get|connect|createConnection)\b|from 'node:(http|https|net|tls|dgram)'/g
+
+describe('10b sends nothing anywhere', () => {
+  it('its sources: no network API, but the dev count client posting to its own dev server', () => {
+    for (const [file, allowed] of FILES) {
+      const src = readFileSync(join(repo, file), 'utf8').replace(/^\s*(\/\/|\*).*$/gm, '')
+      const calls = [...src.matchAll(NETWORK)].map((m) => src.slice(m.index, m.index + 40))
+      expect(
+        calls.filter((c) => !allowed.some((a) => a.test(c))),
+        file,
+      ).toEqual([])
+      for (const a of allowed) expect(src, `${file}: ${a}`).toMatch(a)
+    }
+  })
+  it('running them: decisions, --suggest and mode: auto on the shop make no network call', () => {
+    const G = globalThis as any
+    const saved = { fetch: G.fetch, XMLHttpRequest: G.XMLHttpRequest, WebSocket: G.WebSocket }
+    const made: string[] = []
+    G.fetch = (u: unknown) => (made.push(String(u)), Promise.reject(new Error('no network')))
+    G.XMLHttpRequest = function () {
+      made.push('XMLHttpRequest')
+    }
+    G.WebSocket = function (u: unknown) {
+      made.push(String(u))
+    }
+    try {
+      const shop = join(repo, 'examples/shop')
+      const profile = join(import.meta.dirname, 'fixtures/shop-profile.json')
+      decisions(shop, { plan: new Map(), deferred: new Map(), dataOmit: new Map() }, readProfile(profile))
+      suggest(shop, profile)
+      const routes = readFileSync(join(shop, 'src/routes.js'), 'utf8').replace("page('./pages/cart.tsx')", "page('./pages/cart.tsx', { mode: 'auto' })")
+      autoModes(shop, join(shop, 'src/routes.js'), routes)
+    } finally {
+      Object.assign(G, saved)
+    }
+    expect(made).toEqual([])
+  })
+})

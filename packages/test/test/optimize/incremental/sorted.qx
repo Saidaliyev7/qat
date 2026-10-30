@@ -1,0 +1,19 @@
+// (10b B6) sortBy over a filter, then map: the order of the open rows by price — a flag (entered,
+// left), a key moving across others, an index replaced, the array replaced
+import { sortBy } from 'qat/collections'
+
+export default function Sorted() {
+  let rows = state(Array.from({ length: 600 }, (_, i) => ({ id: i, price: (i * 37) % 101, open: i % 3 !== 0 })))
+  let order = derived(sortBy(rows.filter((r) => r.open), (r) => -r.price).map((r) => r.id), { incremental: true })
+  return (
+    <div>
+      <p class="top">{order.slice(0, 4).join(',')}</p>
+      <p class="size">{order.length}</p>
+      <button class="close" on:click={() => (rows[1].open = !rows[1].open)}>close</button>
+      <button class="open" on:click={() => (rows[3].open = true)}>open</button>
+      <button class="up" on:click={() => (rows[8].price += 60)}>up</button>
+      <button class="swap" on:click={() => (rows[2] = { id: 900, price: 100, open: true })}>swap</button>
+      <button class="cheap" on:click={() => (rows = rows.map((r) => ({ ...r, price: r.price % 10 })))}>cheap</button>
+    </div>
+  )
+}
