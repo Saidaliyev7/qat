@@ -614,6 +614,182 @@
     },
     {
       "kind": "javascript-module",
+      "path": "components/calendar/calendar.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "Calendar",
+          "tagName": "ui-calendar",
+          "customElement": true,
+          "description": "a month to choose a day — or, with `range`, two — from; `bind:value`, or `bind:start` and `bind:end`",
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "value",
+              "fieldName": "value",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "start",
+              "fieldName": "start",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "end",
+              "fieldName": "end",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "range",
+              "fieldName": "range",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "min",
+              "fieldName": "min",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "max",
+              "fieldName": "max",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "locale",
+              "fieldName": "locale",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "autofocus",
+              "fieldName": "autofocus",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "start",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "end",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "range",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "min",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "max",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "locale",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "autofocus",
+              "type": {
+                "text": "boolean"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "update:value",
+              "type": {
+                "text": "CustomEvent<string>"
+              }
+            },
+            {
+              "name": "update:start",
+              "type": {
+                "text": "CustomEvent<string>"
+              }
+            },
+            {
+              "name": "update:end",
+              "type": {
+                "text": "CustomEvent<string>"
+              }
+            },
+            {
+              "name": "pick",
+              "type": {
+                "text": "CustomEvent<string>"
+              }
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "Calendar",
+          "declaration": {
+            "name": "Calendar",
+            "module": "components/calendar/calendar.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-calendar",
+          "declaration": {
+            "name": "Calendar",
+            "module": "components/calendar/calendar.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "components/card/card.qx",
       "declarations": [
         {
@@ -1207,6 +1383,239 @@
     },
     {
       "kind": "javascript-module",
+      "path": "components/combobox/combobox.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "Combobox",
+          "tagName": "ui-combobox",
+          "customElement": true,
+          "description": "a searchable choice — one (`value`) or several (`multiple`, `values`, shown as chips)",
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [
+            {
+              "name": "required",
+              "fieldName": "required",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "disabled",
+              "fieldName": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "size",
+              "fieldName": "size",
+              "type": {
+                "text": "'sm' | 'md' | 'lg'"
+              }
+            },
+            {
+              "name": "placeholder",
+              "fieldName": "placeholder",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "value",
+              "fieldName": "value",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "name": "multiple",
+              "fieldName": "multiple",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "max-chips",
+              "fieldName": "maxChips",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "name": "loading",
+              "fieldName": "loading",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "creatable",
+              "fieldName": "creatable",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "name": "empty",
+              "fieldName": "empty",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "help",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "error",
+              "type": {
+                "text": "QatNode"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "required",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "disabled",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "size",
+              "type": {
+                "text": "'sm' | 'md' | 'lg'"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "placeholder",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "options",
+              "type": {
+                "text": "SelectOption[]"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "string"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "values",
+              "type": {
+                "text": "string[]"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "multiple",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "maxChips",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "loading",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "creatable",
+              "type": {
+                "text": "boolean"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "empty",
+              "type": {
+                "text": "string"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "update:value",
+              "type": {
+                "text": "CustomEvent<string>"
+              }
+            },
+            {
+              "name": "update:values",
+              "type": {
+                "text": "CustomEvent<string[]>"
+              }
+            },
+            {
+              "name": "create",
+              "type": {
+                "text": "CustomEvent<string>"
+              }
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "Combobox",
+          "declaration": {
+            "name": "Combobox",
+            "module": "components/combobox/combobox.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-combobox",
+          "declaration": {
+            "name": "Combobox",
+            "module": "components/combobox/combobox.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "components/command/command.qx",
       "declarations": [
         {
@@ -1330,182 +1739,6 @@
           "declaration": {
             "name": "CommandPalette",
             "module": "components/command/command.qx"
-          }
-        }
-      ]
-    },
-    {
-      "kind": "javascript-module",
-      "path": "components/date/calendar.qx",
-      "declarations": [
-        {
-          "kind": "class",
-          "name": "Calendar",
-          "tagName": "ui-calendar",
-          "customElement": true,
-          "description": "a month to choose a day — or, with `range`, two — from; `bind:value`, or `bind:start` and `bind:end`",
-          "superclass": {
-            "name": "HTMLElement"
-          },
-          "attributes": [
-            {
-              "name": "value",
-              "fieldName": "value",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "name": "start",
-              "fieldName": "start",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "name": "end",
-              "fieldName": "end",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "name": "range",
-              "fieldName": "range",
-              "type": {
-                "text": "boolean"
-              }
-            },
-            {
-              "name": "min",
-              "fieldName": "min",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "name": "max",
-              "fieldName": "max",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "name": "locale",
-              "fieldName": "locale",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "name": "autofocus",
-              "fieldName": "autofocus",
-              "type": {
-                "text": "boolean"
-              }
-            }
-          ],
-          "members": [
-            {
-              "kind": "field",
-              "name": "value",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "start",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "end",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "range",
-              "type": {
-                "text": "boolean"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "min",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "max",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "locale",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "autofocus",
-              "type": {
-                "text": "boolean"
-              }
-            }
-          ],
-          "events": [
-            {
-              "name": "update:value",
-              "type": {
-                "text": "CustomEvent<string>"
-              }
-            },
-            {
-              "name": "update:start",
-              "type": {
-                "text": "CustomEvent<string>"
-              }
-            },
-            {
-              "name": "update:end",
-              "type": {
-                "text": "CustomEvent<string>"
-              }
-            },
-            {
-              "name": "pick",
-              "type": {
-                "text": "CustomEvent<string>"
-              }
-            }
-          ]
-        }
-      ],
-      "exports": [
-        {
-          "kind": "js",
-          "name": "Calendar",
-          "declaration": {
-            "name": "Calendar",
-            "module": "components/date/calendar.qx"
-          }
-        },
-        {
-          "kind": "custom-element-definition",
-          "name": "ui-calendar",
-          "declaration": {
-            "name": "Calendar",
-            "module": "components/date/calendar.qx"
           }
         }
       ]
@@ -5952,215 +6185,6 @@
               }
             }
           ]
-        },
-        {
-          "kind": "class",
-          "name": "Combobox",
-          "tagName": "ui-combobox",
-          "customElement": true,
-          "description": "a searchable choice — one (`value`) or several (`multiple`, `values`, shown as chips)",
-          "superclass": {
-            "name": "HTMLElement"
-          },
-          "attributes": [
-            {
-              "name": "required",
-              "fieldName": "required",
-              "type": {
-                "text": "boolean"
-              }
-            },
-            {
-              "name": "disabled",
-              "fieldName": "disabled",
-              "type": {
-                "text": "boolean"
-              }
-            },
-            {
-              "name": "size",
-              "fieldName": "size",
-              "type": {
-                "text": "'sm' | 'md' | 'lg'"
-              }
-            },
-            {
-              "name": "placeholder",
-              "fieldName": "placeholder",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "name": "value",
-              "fieldName": "value",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "name": "multiple",
-              "fieldName": "multiple",
-              "type": {
-                "text": "boolean"
-              }
-            },
-            {
-              "name": "max-chips",
-              "fieldName": "maxChips",
-              "type": {
-                "text": "number"
-              }
-            },
-            {
-              "name": "loading",
-              "fieldName": "loading",
-              "type": {
-                "text": "boolean"
-              }
-            },
-            {
-              "name": "creatable",
-              "fieldName": "creatable",
-              "type": {
-                "text": "boolean"
-              }
-            },
-            {
-              "name": "empty",
-              "fieldName": "empty",
-              "type": {
-                "text": "string"
-              }
-            }
-          ],
-          "members": [
-            {
-              "kind": "field",
-              "name": "label",
-              "type": {
-                "text": "QatNode"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "help",
-              "type": {
-                "text": "QatNode"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "error",
-              "type": {
-                "text": "QatNode"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "required",
-              "type": {
-                "text": "boolean"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "disabled",
-              "type": {
-                "text": "boolean"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "size",
-              "type": {
-                "text": "'sm' | 'md' | 'lg'"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "placeholder",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "options",
-              "type": {
-                "text": "SelectOption[]"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "value",
-              "type": {
-                "text": "string"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "values",
-              "type": {
-                "text": "string[]"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "multiple",
-              "type": {
-                "text": "boolean"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "maxChips",
-              "type": {
-                "text": "number"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "loading",
-              "type": {
-                "text": "boolean"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "creatable",
-              "type": {
-                "text": "boolean"
-              }
-            },
-            {
-              "kind": "field",
-              "name": "empty",
-              "type": {
-                "text": "string"
-              }
-            }
-          ],
-          "events": [
-            {
-              "name": "update:value",
-              "type": {
-                "text": "CustomEvent<string>"
-              }
-            },
-            {
-              "name": "update:values",
-              "type": {
-                "text": "CustomEvent<string[]>"
-              }
-            },
-            {
-              "name": "create",
-              "type": {
-                "text": "CustomEvent<string>"
-              }
-            }
-          ]
         }
       ],
       "exports": [
@@ -6177,22 +6201,6 @@
           "name": "ui-select",
           "declaration": {
             "name": "Select",
-            "module": "components/select/select.qx"
-          }
-        },
-        {
-          "kind": "js",
-          "name": "Combobox",
-          "declaration": {
-            "name": "Combobox",
-            "module": "components/select/select.qx"
-          }
-        },
-        {
-          "kind": "custom-element-definition",
-          "name": "ui-combobox",
-          "declaration": {
-            "name": "Combobox",
             "module": "components/select/select.qx"
           }
         }

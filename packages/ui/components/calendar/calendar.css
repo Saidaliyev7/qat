@@ -1,0 +1,68 @@
+/* qat/ui <Calendar> (10b B1: its own module and stylesheet — a picker loads both when its popup first
+   opens). Cells 36 px: today outlined, the chosen day an accent fill, the days between accent-soft. */
+
+/* the month: cells 36 px; today outlined, the chosen day filled, the days between soft */
+.ui-calendar { width: 272px; }
+.ui-cal-head { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 8px; }
+.ui-cal-title { font-weight: 500; }
+.ui-cal-nav {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.ui-cal-nav:hover { background: var(--surface-2); }
+.ui-cal-nav:focus-visible { outline: none; box-shadow: var(--ring); }
+.ui-cal-nav svg { width: 16px; height: 16px; }
+.ui-cal-grid { border-collapse: collapse; table-layout: fixed; width: 100%; }
+.ui-cal-grid th { font-size: 13px; font-weight: 500; color: var(--text-2); line-height: 28px; padding: 0; text-align: center; }
+.ui-cal-grid td { padding: 0; text-align: center; }
+.ui-cal-day {
+  font: inherit;
+  font-size: 14px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.ui-cal-day:hover { background: var(--surface-2); }
+.ui-cal-day:focus-visible { outline: none; box-shadow: var(--ring); }
+/* (the other months' days in text-2, not text-3: they are numbers someone reads, held to 4.5:1) */
+.ui-cal-day.ui-other { color: var(--text-2); }
+.ui-cal-day[aria-current='date'] { border-color: var(--accent); }
+.ui-cal-day.ui-between { background: var(--accent-soft); color: var(--text); }
+.ui-cal-day.ui-chosen { background: var(--accent); color: var(--on-accent); }
+.ui-cal-day[aria-disabled='true'] { color: var(--text-3); background: transparent; cursor: not-allowed; }
+.ui-cal-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 0; padding: 8px 4px 0; font-size: 13px; color: var(--text-2); }
+.ui-cal-today {
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+}
+.ui-cal-today:hover { background: var(--surface-2); }
+.ui-cal-today:focus-visible { outline: none; box-shadow: var(--ring); }
+
+/* the header's month and year: <Select>s that read as plain 15/500 text, their labels for screen readers */
+.ui-cal-title { display: flex; gap: 2px; }
+.ui-cal-title .ui-field { gap: 0; }
+.ui-cal-title .ui-field-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ui-cal-title .ui-select-trigger { height: 28px; width: auto; padding: 0 6px 0 8px; gap: 4px; border: 0; background: transparent; font-weight: 500; }
+.ui-cal-title .ui-select-trigger:hover { background: var(--surface-2); }

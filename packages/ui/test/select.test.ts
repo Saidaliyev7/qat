@@ -51,7 +51,7 @@ for (const surface of ['qx', 'tsx']) {
   describe(`<Combobox> (.${surface})`, () => {
     const type = (i: HTMLInputElement, v: string) => ((i.value = v), i.dispatchEvent(new Event('input', { bubbles: true })))
     it('typing filters and marks the match; Enter picks the active one; the input shows its label', async () => {
-      const { Combobox } = await load(`select/select.${surface}`)
+      const { Combobox } = await load(`combobox/combobox.${surface}`)
       const got: string[] = []
       const t = await mount(Combobox, { label: () => 'Courier', options, 'on:update:value': (v: string) => got.push(v) })
       const i = t.q('input') as HTMLInputElement
@@ -63,7 +63,7 @@ for (const surface of ['qx', 'tsx']) {
       expect([got, i.value, t.q('[role=listbox]')]).toEqual([['aze'], 'AzərExpress', null])
     })
     it('no match: the empty row; creatable: a "create" row that emits create', async () => {
-      const { Combobox } = await load(`select/select.${surface}`)
+      const { Combobox } = await load(`combobox/combobox.${surface}`)
       const made: string[] = []
       const t = await mount(Combobox, { label: () => 'Courier', options, empty: 'No courier', 'on:create': (v: string) => made.push(v) })
       type(t.q('input') as HTMLInputElement, 'zz')
@@ -76,7 +76,7 @@ for (const surface of ['qx', 'tsx']) {
       expect(made).toEqual(['Kuryer'])
     })
     it('multiple: chips, "+N" past maxChips, picking toggles and stays open, Backspace removes the last', async () => {
-      const { Combobox } = await load(`select/select.${surface}`)
+      const { Combobox } = await load(`combobox/combobox.${surface}`)
       const got: string[][] = []
       const t = await mount(Combobox, { label: () => 'Tags', multiple: true, maxChips: 1, options, values: ['azp', 'dhl'], 'on:update:values': (v: string[]) => got.push(v) })
       expect([t.all('.ui-chip').map((c) => c.textContent!.trim()), t.q('.ui-chip-more').textContent]).toEqual([['Azərpoçt'], '+1'])
@@ -90,7 +90,7 @@ for (const surface of ['qx', 'tsx']) {
       expect(got.slice(-2)).toEqual([['azp', 'dhl'], ['dhl']])
     })
     it('Esc closes the list first and stops there (a dialog around it stays open)', async () => {
-      const { Combobox } = await load(`select/select.${surface}`)
+      const { Combobox } = await load(`combobox/combobox.${surface}`)
       const t = await mount(Combobox, { label: () => 'Courier', options })
       let reached = false
       t.host.addEventListener('keydown', () => (reached = true))

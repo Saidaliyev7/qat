@@ -1,0 +1,14 @@
+import { Calendar } from '../ui/calendar/calendar.qx'
+
+export default function Example() {
+  let day = state<string | undefined>('2026-10-23')
+  let from = state<string | undefined>('2026-10-10')
+  let to = state<string | undefined>('2026-10-14')
+  return (
+    <div class="example-grid">
+      <Calendar locale="en" min="2026-10-05" bind:value={day} />
+      <Calendar range locale="en" bind:start={from} bind:end={to} />
+    </div>
+    <p i18n-ignore>Day {day ?? 'none'}; from {from ?? 'any'} to {to ?? 'any'}</p>
+  )
+}

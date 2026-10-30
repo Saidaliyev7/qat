@@ -1,0 +1,141 @@
+// <Combobox> (qat/ui, 9b B2; design: "Select and combobox"): a searchable choice — the match in 500,
+// empty, loading and "create" rows — of one (`value`) or several (`multiple`, `values`, chips in the
+// trigger, "+3" past `maxChips`). Its own module (10b B1, D285): a page with a <Select> alone does not
+// load it. WAI-APG combobox: focus stays on the input, the list follows aria-activedescendant; ↓/↑
+// open and move, Enter picks, Esc closes, typing filters, Backspace in an empty multiple input
+// removes the last chip; a pointerdown outside closes it.
+//
+//   <Combobox label="Courier" options={couriers} creatable bind:value={courier} on:create={add} />
+//   <Combobox label="Tags" multiple options={tags} bind:values={picked} />
+import type { QatNode } from 'qat'
+import { step, uid, say } from '../_core/core.ts'
+import { Field } from '../input/input.qx'
+import Listbox, { type SelectOption } from '../listbox/listbox.qx'
+import '../_core/core.css'
+import '../input/input.css'
+import '../select/select.css'
+import './combobox.css'
+
+interface FieldProps {
+  label?: QatNode
+  help?: QatNode
+  error?: QatNode
+  required?: boolean
+  disabled?: boolean
+  size?: 'sm' | 'md' | 'lg'
+  placeholder?: string
+}
+
+/** a searchable choice — one (`value`) or several (`multiple`, `values`, shown as chips) */
+export function Combobox(props: FieldProps & { options: SelectOption[]; value?: string; values?: string[]; multiple?: boolean; maxChips?: number; loading?: boolean; creatable?: boolean; empty?: string }) {
+  let emit = emits<{ 'update:value': string; 'update:values': string[]; create: string }>()
+  let chosen = state(props.value)
+  watch(props.value, (v) => (chosen = v))
+  let many = shallow<string[]>(props.values ?? [])
+  watch(props.values, (v) => (many = v ?? []))
+  const labelOf = (v: string | undefined) => props.options.find((o) => o.value === v)?.label ?? v ?? ''
+  let query = state(props.multiple ? '' : labelOf(props.value))
+  let open = state(false)
+  let active = state(-1)
+  let input
+  let control
+  const id = `${uid('combobox')}` // (a template literal: a string, not a signal)
+  // (a single choice shows its label in the input: all options until the text changes)
+  let typed = derived(props.multiple || query !== labelOf(chosen) ? query.trim() : '')
+  let shown = derived(typed ? props.options.filter((o) => o.label.toLowerCase().includes(typed.toLowerCase())) : props.options)
+  let create = derived(props.creatable && typed && !shown.some((o) => o.label.toLowerCase() === typed.toLowerCase()) ? typed : '')
+  const rows = () => shown.length + (create ? 1 : 0)
+  const skip = (i: number) => !!shown[i]?.disabled
+  const pick = (i: number) => {
+    if (i === shown.length) return emit('create', create), (query = props.multiple ? '' : create), (open = false)
+    const o = shown[i]
+    if (props.multiple) {
+      many = many.includes(o.value) ? many.filter((v) => v !== o.value) : [...many, o.value]
+      emit('update:values', many)
+      query = ''
+      return input.focus()
+    }
+    chosen = o.value
+    query = o.label
+    open = false
+    emit('update:value', o.value)
+  }
+  const remove = (v: string) => {
+    many = many.filter((x) => x !== v)
+    emit('update:values', many)
+    input.focus()
+  }
+  const key = (e: KeyboardEvent) => {
+    if (e.key === 'Backspace' && props.multiple && !query && many.length) return remove(many[many.length - 1])
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault()
+      if (!open) return (open = true), (active = step(e.key === 'ArrowUp' ? 'End' : 'Home', 0, rows(), skip) ?? -1)
+      const next = step(e.key, active, rows(), skip)
+      if (next !== null) active = next
+      return
+    }
+    if (e.key === 'Enter' && open && active >= 0 && active < rows() && !skip(active)) return e.preventDefault(), pick(active)
+    if (e.key === 'Tab') open = false
+  }
+  return (
+    <Field {...props} id={id}>
+      {/* qat-ignore QX-A11Y-CLICK — the click only focuses the input inside, which has the keys */}
+      <span ref={control} class="ui-control ui-combobox" class:ui-multiple={props.multiple} on:click={() => input.focus()}>
+        {if (props.multiple)}
+          {for (const v of many.slice(0, props.maxChips ?? 2))}
+            <span key={v} class="ui-chip">
+              {labelOf(v)}
+              <button type="button" class="ui-chip-remove" aria-label={say('removeItem', 'Remove {name}', { name: labelOf(v) })} disabled={props.disabled} on:click|stop={() => remove(v)}>
+                <svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M6 6l8 8M14 6l-8 8"></path></svg>
+              </button>
+            </span>
+          {/for}
+          {if (many.length > (props.maxChips ?? 2))}<span class="ui-chip-more">+{many.length - (props.maxChips ?? 2)}</span>{/if}
+        {/if}
+        <input
+          ref={input}
+          id={id}
+          class="ui-input"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={open ? 'true' : 'false'}
+          aria-controls={id + '-list'}
+          aria-activedescendant={open && active >= 0 ? `${id}-list-${active}` : undefined}
+          aria-invalid={props.error ? 'true' : undefined}
+          aria-describedby={props.error || props.help ? id + '-help' : undefined}
+          autocomplete="off"
+          value={query}
+          placeholder={props.multiple && many.length ? '' : props.placeholder}
+          required={props.required}
+          disabled={props.disabled}
+          on:input={(e, el, v) => {
+            query = v
+            open = true
+            active = step('Home', 0, rows(), skip) ?? -1
+          }}
+          on:keydown={key}
+          on:escape={(e) => open && (e.stopPropagation(), (open = false))}
+        />
+        {if (props.loading)}<span class="ui-spinner" aria-hidden="true"></span>{/if}
+        <svg class="ui-select-chevron" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l5 5 5-5"></path></svg>
+      </span>
+      {if (open)}
+        <Listbox
+          id={id + '-list'}
+          anchor={control}
+          options={shown}
+          active={active}
+          chosen={(o) => (props.multiple ? many.includes(o.value) : o.value === chosen)}
+          pick={pick}
+          hover={(i) => (active = i)}
+          close={() => (open = false)}
+          multiple={props.multiple}
+          query={typed}
+          loading={props.loading}
+          empty={props.empty}
+          create={create}
+        />
+      {/if}
+    </Field>
+  )
+}

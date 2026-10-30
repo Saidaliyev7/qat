@@ -11,7 +11,7 @@
 //   qat check --impact main            Markdown (a PR comment: .github/actions/impact)
 //   qat check --impact main --json     { schema: 1, … }
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve, sep } from 'node:path'
@@ -96,6 +96,33 @@ async function side(/** @type {string} */ top, /** @type {string} */ app, /** @t
   }
 }
 
+/**
+ * `from`, a node_modules folder of the checkout (real path `topReal`), at `to` in worktree `tree`: each
+ * entry linked — but a workspace package, a link into the checkout's packages/, to the worktree's own,
+ * so the past is built with its own packages (D285: the docs at a past ref copy qat/ui's components
+ * from @qat/ui, which must be that ref's)
+ */
+function linkInto(/** @type {string} */ from, /** @type {string} */ to, /** @type {string} */ topReal, /** @type {string} */ tree) {
+  mkdirSync(to, { recursive: true })
+  const packages = join(topReal, 'packages') + sep
+  for (const e of readdirSync(from, { withFileTypes: true })) {
+    const src = join(from, e.name)
+    const dest = join(to, e.name)
+    if (existsSync(dest)) continue
+    if (e.name.startsWith('@') && e.isDirectory()) {
+      linkInto(src, dest, topReal, tree)
+      continue
+    }
+    let target = src
+    try {
+      const real = realpathSync(src)
+      const own = real.startsWith(packages) ? join(tree, 'packages', real.slice(packages.length)) : null
+      if (own && existsSync(own)) target = own
+    } catch {} // (a dangling link: linked as it is)
+    symlinkSync(target, dest, existsSync(target) && statSync(target).isDirectory() ? 'dir' : 'file')
+  }
+}
+
 /** the checkout's installed dependencies, in a worktree (node_modules is not in git): each node_modules folder, linked */
 function linkModules(/** @type {string} */ top, /** @type {string} */ tree) {
   const walk = (/** @type {string} */ rel, /** @type {number} */ depth) => {
@@ -104,7 +131,7 @@ function linkModules(/** @type {string} */ top, /** @type {string} */ tree) {
       if (!e.isDirectory() || e.name.startsWith('.') || e.name === 'dist') continue
       const sub = join(rel, e.name)
       if (e.name === 'node_modules') {
-        if (existsSync(join(tree, rel)) && !existsSync(join(tree, sub))) symlinkSync(join(top, sub), join(tree, sub), 'dir')
+        if (existsSync(join(tree, rel)) && !existsSync(join(tree, sub))) linkInto(join(top, sub), join(tree, sub), realpathSync(top), tree)
         continue
       }
       if (depth < 3) walk(sub, depth + 1)

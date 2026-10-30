@@ -19,7 +19,7 @@ for (const surface of ['qx', 'tsx']) {
   describe(`dates (.${surface})`, () => {
     it('helpers: ISO days, months clamped to their end, six weeks from the first weekday, parsing in the locale order', async () => {
       const { add, parse, ago } = await load(`date/date.${surface}`)
-      const { weeks, firstDay } = await load(`date/calendar.${surface}`)
+      const { weeks, firstDay } = await load(`calendar/calendar.${surface}`)
       expect([add('2026-01-31', 0, 1), add('2026-12-31', 1), add('2026-03-01', -1), firstDay('az'), firstDay('en')]).toEqual(['2026-02-28', '2027-01-01', '2026-02-28', 1, 0])
       const w = weeks('2026-10-23', 1)
       expect([w.length, w[0][0], w[5][6], weeks('2026-10-23', 0)[0][0]]).toEqual([6, '2026-09-28', '2026-11-08', '2026-09-27'])
@@ -28,7 +28,7 @@ for (const surface of ['qx', 'tsx']) {
       expect([ago('2026-10-23T11:12', 'en', now), ago('2026-10-22T10:00', 'en', now), ago('2026-10-23T11:12', 'az', now)]).toEqual(['3 hours ago', 'yesterday', '3 saat öncə'])
     })
     it('Calendar (az): Monday first, the month capitalised, a grid of named days; today and the chosen day; a click chooses', async () => {
-      const { Calendar } = await load(`date/calendar.${surface}`)
+      const { Calendar } = await load(`calendar/calendar.${surface}`)
       const { iso } = await load(`date/date.${surface}`)
       const got: string[] = []
       const t = await mount(Calendar, { value: '2026-10-23', locale: 'az', 'on:update:value': (v: string) => got.push(v) })
@@ -41,7 +41,7 @@ for (const surface of ['qx', 'tsx']) {
       expect([got, t.q('.ui-chosen').dataset.date]).toEqual([['2026-10-02'], '2026-10-02'])
     })
     it('Calendar header: the month and the year are selects (for touch); choosing one moves the month shown, keeping the day where it can', async () => {
-      const { Calendar } = await load(`date/calendar.${surface}`)
+      const { Calendar } = await load(`calendar/calendar.${surface}`)
       const t = await mount(Calendar, { value: '2026-01-31', locale: 'en-GB', min: '2020-01-01', max: '2030-12-31' })
       const [month, year] = t.all('.ui-cal-title [role=combobox]') as HTMLButtonElement[]
       expect([month.textContent, year.textContent, document.getElementById(month.id)?.closest('.ui-field')?.querySelector('label')?.textContent]).toEqual(['January', '2026', 'Month'])
@@ -56,7 +56,7 @@ for (const surface of ['qx', 'tsx']) {
       expect([title(t), (t.all('.ui-cal-title [role=combobox]')[1] as HTMLElement).textContent]).toEqual(['February 2028', '2028'])
     })
     it('Calendar keys: arrows a day or a week, PageDown a month (into the next month), Shift+PageUp a year, Home/End the week, Enter chooses', async () => {
-      const { Calendar } = await load(`date/calendar.${surface}`)
+      const { Calendar } = await load(`calendar/calendar.${surface}`)
       const got: string[] = []
       const t = await mount(Calendar, { value: '2026-10-23', locale: 'en-GB', autofocus: true, 'on:pick': (v: string) => got.push(v) })
       const grid = t.q('[role=grid]')
@@ -76,7 +76,7 @@ for (const surface of ['qx', 'tsx']) {
       expect(got).toEqual(['2025-12-06'])
     })
     it('Calendar range: the first pick starts, the second ends (swapped when earlier); the days between; hover previews the end; min/max disable', async () => {
-      const { Calendar } = await load(`date/calendar.${surface}`)
+      const { Calendar } = await load(`calendar/calendar.${surface}`)
       const got: string[] = []
       const t = await mount(Calendar, { range: true, start: '2026-10-10', end: '2026-10-12', min: '2026-10-03', locale: 'en', 'on:update:start': (v: string) => got.push('s' + v), 'on:update:end': (v: string) => got.push('e' + v) })
       const between = () => t.all('.ui-between').map((d) => d.dataset.date)

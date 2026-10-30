@@ -5,10 +5,10 @@
 //
 //   <Calendar bind:value={day} min="2026-10-01" />
 import { pageLang, uid, say } from '../_core/core.ts'
-import { add, cap, day, format, iso, pad, today } from './days.ts'
+import { add, cap, day, format, iso, pad, today } from '../date/days.ts'
 import { Select } from '../select/select.qx'
 import '../_core/core.css'
-import './date.css'
+import './calendar.css'
 
 const lang = pageLang
 /** 0 for Sunday … 6 for Saturday: the locale's first day of the week */

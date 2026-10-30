@@ -8,8 +8,10 @@ qat preview --port 4180
 `qat compress` builds `dist/` with Rolldown, from the same compiler output `qat dev` serves:
 
 - **Each route loads exactly what it needs** ([route sets](#exact-route-sets)): every `page()`,
-  `layout()`, `lazy()` and `remote()` is its own chunk, and every other module goes where the
-  routes that use it are — no route downloads code it does not run.
+  `layout()` and `remote()` is its own chunk, and every other module goes where the routes that
+  use it are — no route downloads code it does not run.
+- **What nothing has opened yet loads when it opens** ([on first render](#on-first-render)): a
+  component that renders only inside a closed `{if}` is a chunk of its own, with its CSS.
 - **Chunks are addressed by their content through the import map**
   ([below](#content-addressing)): a chunk imports `./tabs.js`, the page's import map points that at
   `tabs-Ab3dE9xY.js`, so editing one component changes one file, and the browser keeps the rest.
@@ -52,16 +54,54 @@ qat                              7.17 kB  package
 …
 ```
 
+## On first render
+
+There is no `lazy()` to write: `compress` finds what to load late from the program graph (10b B1,
+D284). A component is loaded the first time it renders — its module and its CSS a chunk of their
+own, not in the page's first load — when every place that renders it is *closed*:
+
+- inside an `{if}`'s first branch whose condition is a `state` that starts falsy (`false`, `null`,
+  `0`, `''`, nothing) and is written only in handlers or effects — closed at setup and on the
+  server: a dialog's body, a popover's panel, a picker's calendar;
+- or inside a component that only such places render (the whole program is read, so a component
+  rendered open anywhere else is not deferred).
+
+```jsx
+import { Calendar } from './ui/calendar/calendar.qx'
+
+export default function Pick() {
+  let open = state(false)
+  let day = state('2026-10-23')
+  return (
+    <div>
+      <button on:click={() => (open = !open)}>Choose date</button>
+      {if (open)}
+        <Calendar bind:value={day} />
+      {/if}
+    </div>
+  )
+}
+```
+
+(The calendar's module and its stylesheet load on the first click.)
+
+The tag compiles to a getter over a loader (`import()` once, the module held in a signal): until the
+module is here the branch shows nothing, then the component, its props live, its events through. The
+server compiles with the same plan, so what it writes is what the browser resumes. `lazy` stays a
+reserved word. What `--analyze` lists as `split` includes these chunks.
+
 ## Exact route sets
 
-A module's *route set* is the set of split points (entries, `page()`, `layout()`, `lazy()`,
-`remote()`) whose static imports reach it. `compress` places every module by one of six rules, in
+A module's *route set* is the set of split points (entries, `page()`, `layout()`, `remote()`, and
+the components loaded [on first render](#on-first-render)) whose static imports reach it. A split
+point every importer of which already holds a module statically does not count for it: that module
+is loaded first. `compress` places every module by one of six rules, in
 this order, and `--analyze` names the one it used:
 
 | rule | what goes there |
 |---|---|
 | `entry` | index.html's module script (or a federation expose): its own chunk |
-| `split` | a `page()`/`layout()`/`lazy()`/`remote()` target: its own chunk |
+| `split` | a `page()`/`layout()`/`remote()` target, or a component loaded on first render: its own chunk |
 | `package` | a package's modules of one route set are one unit (`qat` and `@qat/*` count as one package) |
 | `own` | a module (or unit) of 3 kB or more, minified: its own chunk |
 | `merged` | under 3 kB: merged into its most common requester among the modules of the *same* route set |

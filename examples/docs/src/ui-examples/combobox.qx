@@ -1,0 +1,20 @@
+import { Combobox } from '../ui/combobox/combobox.qx'
+
+const couriers = [
+  { value: 'azp', label: 'Azərpoçt', group: 'Baku' },
+  { value: 'aze', label: 'AzərExpress', group: 'Baku' },
+  { value: 'dhl', label: 'DHL', group: 'International' },
+  { value: 'ups', label: 'UPS', group: 'International' },
+]
+
+export default function Example() {
+  let tags = state(['azp', 'dhl'])
+  let courier = state<string | undefined>(undefined)
+  return (
+    <div class="example-grid">
+      <Combobox label="Couriers" multiple options={couriers} bind:values={tags} />
+      <Combobox label="Courier" options={couriers} bind:value={courier} />
+    </div>
+    <p i18n-ignore>Couriers: {tags.join(', ')}; one: {courier ?? 'none'}</p>
+  )
+}

@@ -164,7 +164,7 @@ const kB = (/** @type {number} */ n) => `${(n / 1000).toFixed(1)} kB`
  * @param {string} root the project
  * @param {string[]} names component folders (`select`, `menu`, …)
  * @param {{ surface?: 'qx' | 'tsx', to?: string, update?: boolean, force?: boolean, log?: (s: string) => void }} [o]
- * @returns {Promise<{ copied: string[], unchanged: string[], kept: string[], diffs: string[] }>}
+ * @returns {Promise<{ copied: string[], unchanged: string[], kept: string[], diffs: string[], moved?: string[] }>} `moved`: with `update`, the exports that left one of your files for another
  */
 export async function add(root, names, o = {}) {
   const log = o.log ?? console.log
@@ -176,7 +176,7 @@ export async function add(root, names, o = {}) {
   const to = join(root, o.to ?? 'src/ui')
   const files = closure(ui, names, surface)
   const folders = [...new Set(files.map((f) => f.split('/')[0]))]
-  /** @type {{ copied: string[], unchanged: string[], kept: string[], diffs: string[] }} */
+  /** @type {{ copied: string[], unchanged: string[], kept: string[], diffs: string[], moved?: string[] }} */
   const r = { copied: [], unchanged: [], kept: [], diffs: [] }
   /** @returns {unknown} */
   const put = (/** @type {string} */ from, /** @type {string} */ dest) => {
@@ -193,14 +193,31 @@ export async function add(root, names, o = {}) {
     r.copied.push(rel)
   }
   for (const f of files) put(join(ui, 'components', f), join(to, f))
+  // (an export that left one of your files for another: named, with where it went — your imports of it
+  // change, D285)
+  /** @type {string[]} */ const moved = []
+  if (o.update) {
+    const exported = (/** @type {string} */ text) => new Set([...text.matchAll(/^export (?:async )?(?:function|const|let|class) ([\w$]+)/gm)].map((m) => m[1]))
+    const nowOf = new Map(files.map((f) => [f, exported(readFileSync(join(ui, 'components', f), 'utf8'))]))
+    for (const f of files) {
+      const dest = join(to, f)
+      if (!existsSync(dest)) continue
+      const gone = [...exported(readFileSync(dest, 'utf8'))].filter((n) => !nowOf.get(f)?.has(n))
+      for (const n of gone) {
+        const where = files.find((g) => g !== f && nowOf.get(g)?.has(n))
+        if (where) moved.push(`${n}: moved from ${relative(root, dest)} to ${relative(root, join(to, where))} — import it from there`)
+      }
+    }
+  }
   // the theme, once
   const theme = join(ui, 'theme')
   /** @type {(d: string) => string[]} */
   const walk = (d) => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? walk(join(d, f)) : [join(d, f)]))
   for (const f of walk(theme).filter((f) => !f.endsWith('.js'))) put(f, join(to, 'theme', relative(theme, f)))
   if (o.update) {
-    log(r.diffs.length ? r.diffs.join('\n\n') : `qat add --update: ${names.join(', ')} as in qat/ui`)
-    return r
+    moved.sort()
+    log(r.diffs.length ? [...moved, ...r.diffs].join('\n\n') : `qat add --update: ${names.join(', ')} as in qat/ui`)
+    return { ...r, moved }
   }
   // (both numbers: what each adds once an app has what it builds on, and what it costs as the first)
   for (const n of names) {

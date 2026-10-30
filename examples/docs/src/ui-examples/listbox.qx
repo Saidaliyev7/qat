@@ -1,6 +1,6 @@
 // <Listbox> is the list inside <Select>, <Combobox> and <CommandPalette>: it holds no focus,
 // the control that opens it keeps it. Here, through a Combobox:
-import { Combobox } from '../ui/select/select.qx'
+import { Combobox } from '../ui/combobox/combobox.qx'
 
 export default function Example() {
   let courier = state<string | undefined>(undefined)

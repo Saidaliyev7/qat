@@ -5511,3 +5511,36 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     "below the fold" (that needs layout; only closed overlays are known statically). The
     model-equivalence gate for deferral: a deferred component renders a tick later by design, so
     a model compares after its load. To come with the data part.
+- **D285 (2026-10-30) — The automatic deferral is `lazy({ on })`'s implementation; Calendar and
+  Combobox are components of their own.** The owner accepted D284.
+  - **`lazy`** stays a reserved word with no API. What it was reserved for, "a component loaded when
+    it is first needed", is D284's deferral from the graph. docs/compress.md now says so
+    ("On first render": what is deferred, why, its compiled form, a compiled example), and no doc
+    names `lazy()` as a split point. The README's reserved words say what `lazy` is.
+  - **Calendar's own folder** (accepted path change): `components/calendar/` (calendar.qx, .tsx,
+    calendar.css with the month's and the header selects' rules, which left date.css). date.qx
+    imports it from there. It has its own docs page, `/ui/calendar` (`qat add calendar`), its own
+    keys, and its own entry in custom-elements.json (`components/calendar/calendar.qx`).
+  - **`qat add --update` names what moved:** an export that left one of the app's copied files for
+    another file of the same update is reported first ("Calendar: moved from src/ui/date/date.qx to
+    src/ui/calendar/calendar.qx — import it from there"), then the new files ("new in qat/ui"), then
+    the diffs. Tested on an app holding phase-10a's date folder.
+  - **Combobox, the same way:** with Calendar inline on its own page, /ui/calendar loaded select.qx
+    whole, Combobox included: 50.3 kB. `components/combobox/` (+ .tsx, combobox.css with the chips)
+    now holds it, and a page with a `<Select>` alone loads neither. Its own docs page `/ui/combobox`;
+    the select page shows Select. Importers updated: the docs' select and listbox examples, the
+    gallery, the test cases.
+  - **Every qat/ui docs page ≤ 50 kB, measured:**
+
+    | page | first load |
+    |---|---|
+    | /ui/date | 49,272 B |
+    | /ui/calendar | 49,111 B |
+    | /ui/dialog | 47.2 kB |
+    | /ui/combobox | 45,672 B |
+  - **`qat check --impact` builds the past with the past's packages.** Its worktree linked the
+    checkout's node_modules whole, and pnpm's workspace links in there point at today's packages/.
+    So the docs at b8fb243^ copied today's qat/ui and failed (their select example imports
+    Combobox from select.qx). Each node_modules folder is now linked entry by entry, and a workspace
+    package resolves to the worktree's own packages/<name>. This was latent since --impact existed:
+    no earlier change broke a past build.

@@ -4,7 +4,7 @@ import { For, If, derived, emits, mount, state, watch, withModifiers, type Event
 import { float, pageLang, trapTab, uid, say } from '../_core/core.ts'
 import { OPTS, add, cap, day, extra, format, iso, pad, today } from './days.ts'
 import { Field } from '../input/input.tsx'
-import { Calendar } from './calendar.tsx'
+import { Calendar } from '../calendar/calendar.tsx'
 import '../_core/core.css'
 import '../input/input.css'
 import './date.css'
