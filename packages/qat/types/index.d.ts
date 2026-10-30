@@ -95,6 +95,8 @@ export declare function If(props: { when: unknown; fallback?: QatNode; children?
  * `{for (const item of each)}`. With `key`, rows are matched by key and the item is an accessor
  * (`item()`); without, the item is the value. The index is an accessor (`index()`).
  */
+/** over a virtual window (`@qat/ui/virtual`): its pool's recycler — the item and the index are accessors (Phase 11a) */
+export declare function For<T>(props: { each: { list(map: (item: () => T, index: () => number) => Node): Node }; key?: undefined; children: (item: () => T, index: () => number) => QatNode }): QatNode
 export declare function For<T>(props: { each: Iterable<T> | null | undefined | false; key: (item: T) => unknown; children: (item: () => T, index: () => number) => QatNode }): QatNode
 export declare function For<T>(props: { each: Iterable<T> | null | undefined | false; key?: undefined; children: (item: T, index: () => number) => QatNode }): QatNode
 /** `{switch (on)} {case value} … {default} … {/switch}` */

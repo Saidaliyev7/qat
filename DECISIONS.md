@@ -5944,3 +5944,80 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
       - the profile from @qat/vitals in UAT;
       - collection sizes in profile/v1, and stores' collections as chain sources;
       - after Phase 14: cold for `keep` instances and for a component's `state()`.
+- **D293 (2026-10-30) — Phase 11a A1: virtualization, `@qat/ui/virtual`.**
+  - **The primitive:** `virtual(items, { size, overscan, axis, measure, view, initial })`
+    (packages/ui/components/virtual/virtual.ts, 1,195 B by size-limit, limit 1.2 kB; exported as
+    `@qat/ui/virtual`, copied by `qat add` with whatever uses it). It is a window over the list;
+    the nodes are a pool, recycled.
+    - A slot's index and item are signals. One computed of the window writes the slots that
+      changed; a write of the same value notifies nothing.
+    - The ring is the pool's size: item i is slot i mod pool. Scrolling by a row hides the slot that
+      leaves and fills the one that enters; no other row's bindings run, nothing is reconciled, no
+      array is made. The list sees a new array only when the pool grows.
+    - Two first designs were measured and replaced, both found by the benchmark:
+      - each slot's index a computed of the window: every row's bindings were checked on every
+        scroll step;
+      - the ring taken modulo the window's own size, which moves by a row as the offset crosses
+        rows: 18 rows remapped per frame instead of 1–2.
+  - **Sizes:**
+    - fixed (exact): closed form;
+    - measured (`measure: true`, `size` the estimate): a ResizeObserver per drawn row, and a Fenwick
+      tree of the differences from the estimate (O(log n) to update, O(log² n) to find an offset's
+      row).
+    - Scroll anchoring: a row above the view that changes size moves the offset with it, and the
+      scroller has `overflow-anchor: none`.
+  - **Variants:** `axis: 'x'` is horizontal; a grid is a virtual of rows and one of columns on one
+    scroller. Sticky header: CSS, as DataGrid's.
+  - **Keyboard:** `scrollTo(i)` brings row i to the nearest edge; its row is then drawn, to focus.
+  - **aria:** `aria-rowindex` / `aria-posinset` come from the row template's index accessor
+    (`entries(v)`), `aria-rowcount` from the list's own length. Keeping them out of the primitive
+    paid for the 1.2 kB.
+  - **(2) The compiler construct** (compiler virtual.ts):
+    - `{for}` over a const bound to `virtual(…)` (imported from `@qat/ui/virtual` or a copied
+      `…/virtual.ts`) compiles to `v.list((row, i) => …)`, the row and the index accessors, as a
+      keyed row's. The row template is the compiler's, known at build, so 10a's selector applies.
+    - In .qx the first argument is passed as a function, so the window follows the list.
+    - The virtual is never a signal (no `u()`), never a snapshot, and not a QX-REACTIVE-ARG.
+    - .tsx: `<For each={v}>`, with a `For` overload for a `list`-bearing value; `Virtual<T>` is
+      declared `Iterable` for qx2tsx's type check only.
+  - **(3) SSR:** the first window (from `view` px, or `initial` rows) is server-rendered, at its
+    offsets, with the total size (through @qat/server/styles under strict CSP), and resume claims
+    every node (server/test/virtual.test.ts).
+  - **(4) keep:** the offset and measured sizes live in the virtual. When the scroller is laid out
+    again (a kept page shown), the offset is written back.
+  - **(5)** A virtual over a `derived(…, { incremental: true })` chain: a one-row change rewrites that
+    one drawn row, and the delta results matched the chain (test/virtual.test.ts).
+  - **Table, DataGrid, VirtualList on the primitive:**
+    - DataGrid's rows are the recycled pool (flex rows, cells sized by their column); its
+      reactive-graph case says that a sort rewrites the two moved cells and makes no row.
+    - Table with `height` virtualizes; without it, every row as before.
+    - VirtualList is a thin wrapper (and `measure`).
+    - The .qx/.tsx twins compile byte-identical.
+  - **Found on the way:** `style:x="literal"` (a string, not `{…}`) compiled to nothing. DataGrid's
+    `<col style:width="44px">` had been silently dropped. It is now set once, as `{'…'}` is
+    (corpus/virtual.test).
+  - **The benchmark** (benchmarks/virtual/bench.mjs): 100k rows, the same shell, Qat against React
+    19.2 + @tanstack/react-virtual 3.14.21 (pinned, 14 days old, `--ignore-scripts`; virtual-core
+    3.19.6), CPU ×4, scroll by a real wheel gesture. Pages:
+    - qat-plain: the data as React has it;
+    - qat: a deep store in delta mode;
+    - react.
+    A smoke run on a busy machine, not the rows:
+    - first render 39.6 against 90.3 ms;
+    - scroll: script 0.27 against 0.87 ms per frame, script + style + layout 0.54 against 1.12 ms,
+      412 against 1,235 B allocated per frame, 60 fps both;
+    - one-row change 8.8 against 9.5 ms (delta mode 0.86 ms);
+    - keystroke 12.5 against 19.1 ms;
+    - jump to row 50,000: 0.01 against 2.6 ms;
+    - memory 9.0 against 10.4 MB;
+    - SSR TTFB 9.8 against 22.8 ms, 23 rows each.
+    SSR HTML is 1.2 against 0.7 KB gzip: "raised, as measured" if the idle run confirms it. The
+    reasons are Qat's early-event-capture boot and strict CSP's per-page stylesheet.
+    "Zero allocations per frame" is not met as written: 412 B per frame are the scroll event's and
+    the rows' new text. The gate as measured is fewer than TanStack's.
+  - **Not measured — the official rows:** an idle machine (announced with 11a's window).
+  - **Spec point (5) as worded** ("typing in a filter box costs the delta"): a keystroke changes the
+    signal every filter callback reads, which by 10b's rule reruns the whole chain. Delta mode
+    makes the one-row change cheap, not the keystroke. The plain filter is faster on a keystroke
+    (12.5 ms) than the delta-mode one (405 ms: the first keystroke also builds the graph). Stated
+    on the docs page.

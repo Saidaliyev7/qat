@@ -1,0 +1,23 @@
+// (Phase 11a A1 (5)) a virtual over a filter in delta mode (10b B6): the window follows the chain
+import { virtual } from '../../../../ui/components/virtual/virtual.ts'
+
+export default function Filtered({ initial }) {
+  let rows = state(initial)
+  let min = state(0)
+  let shown = derived(rows.filter((r) => r.price >= min), { incremental: true })
+  const v = virtual(shown, { size: 32, overscan: 2 })
+  let scroller
+  mount(() => v.attach(scroller))
+  return (
+    <div ref={scroller} class="scroller">
+      <button class="bump" on:click={() => (rows[3].price += 1)}>bump</button>
+      <button class="raise" on:click={() => (min = 50)}>raise</button>
+      <p class="count">{shown.length}</p>
+      <div class="body" style:height={v.total + 'px'}>
+        {for (const [i, row] of entries(v))}
+          <div class="row" data-index={i}><span class="name">{row.name}</span> <span class="price">{row.price}</span></div>
+        {/for}
+      </div>
+    </div>
+  )
+}

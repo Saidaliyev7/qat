@@ -2,7 +2,8 @@
 // <DataGrid> (9b B2 wave 2), both surfaces: only the rows in view exist (aria-rowcount and
 // aria-rowindex say where they are); the WAI-APG grid keys from cell to cell, the header row
 // included, scrolling the active row into view; Enter sorts a header and activates a row; Space
-// selects; Shift+←/→ resizes a column; scrolling moves the window; the empty state.
+// selects; Shift+←/→ resizes a column; scrolling moves the window; the empty state. Since Phase 11a
+// the rows are `virtual()`'s recycled pool.
 import { afterEach, describe, expect, it } from 'vitest'
 import { load, mount } from './harness'
 
@@ -24,7 +25,8 @@ for (const surface of ['qx', 'tsx']) {
       const grid = t.q('[role=grid]')
       const drawn = t.all('tbody tr[aria-rowindex]')
       expect([grid.getAttribute('aria-label'), grid.getAttribute('aria-rowcount'), grid.getAttribute('aria-colcount'), drawn.length, drawn[0].getAttribute('aria-rowindex'), t.all('[tabindex="0"]').map((c) => c.dataset.cell)]).toEqual(['Orders', '1001', '3', 15, '2', ['-1:0']])
-      expect([t.all('.ui-grid-pad').map((p) => p.style.height), drawn[0].textContent]).toEqual([['0px', `${(1000 - 15) * 44}px`], '10000Customer 00.00'])
+      // (the rows are virtual's pool, placed by offset in a body the size of all 1,000; Phase 11a)
+      expect([t.q('tbody').style.height, drawn[0].style.transform, drawn[0].textContent]).toEqual([`${1000 * 44}px`, 'translateY(0px)', '10000Customer 00.00'])
     })
     it('arrows move cell to cell; End and Home; Ctrl+End goes to the last row (scrolled into view, its rowindex 1001); PageUp by a screenful', async () => {
       const { default: DataGrid } = await load(`grid/grid.${surface}`)
@@ -58,7 +60,7 @@ for (const surface of ['qx', 'tsx']) {
       key(grid, 'ArrowDown')
       key(grid, 'Enter')
       key(grid, ' ')
-      expect([got, sel, t.all('tbody tr')[1].getAttribute('aria-selected'), t.q('[role=status]').textContent, (t.all('tbody input')[0] as HTMLInputElement).checked]).toEqual([['10004'], [['10004']], 'true', '1 selected', true])
+      expect([got, sel, t.all('tbody tr')[0].getAttribute('aria-selected'), t.q('[role=status]').textContent, (t.all('tbody input')[0] as HTMLInputElement).checked]).toEqual([['10004'], [['10004']], 'true', '1 selected', true])
       ;(t.q('thead input') as HTMLInputElement).click()
       expect(sel.at(-1)!.length).toBe(5)
     })
@@ -72,7 +74,8 @@ for (const surface of ['qx', 'tsx']) {
       const wrap = t.q('.ui-grid-wrap')
       wrap.scrollTop = 3600
       wrap.dispatchEvent(new Event('scroll'))
-      expect(t.q('tbody tr[aria-rowindex]').getAttribute('aria-rowindex')).toBe(String(100 - 6 + 2))
+      // (the pool's DOM order is its ring's: the window's first row is the least aria-rowindex)
+      expect(Math.min(...t.all('tbody tr[aria-rowindex]').filter((r) => r.style.display !== 'none').map((r) => Number(r.getAttribute('aria-rowindex'))))).toBe(100 - 6 + 2)
       const e = await mount(DataGrid, { label: 'Orders', columns, rows: [], rowKey: (r: any) => r.id, empty: () => 'No orders match' })
       expect(e.q('.ui-table-state').textContent).toBe('No orders match')
     })

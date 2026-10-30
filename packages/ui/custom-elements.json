@@ -7031,6 +7031,14 @@
               }
             },
             {
+              "name": "height",
+              "fieldName": "height",
+              "description": "px: the body scrolls within it, and only the rows in view are drawn (many rows)",
+              "type": {
+                "text": "number"
+              }
+            },
+            {
               "name": "actions-label",
               "fieldName": "actionsLabel",
               "type": {
@@ -7108,6 +7116,14 @@
               "name": "density",
               "type": {
                 "text": "'comfortable' | 'compact'"
+              }
+            },
+            {
+              "kind": "field",
+              "name": "height",
+              "description": "px: the body scrolls within it, and only the rows in view are drawn (many rows)",
+              "type": {
+                "text": "number"
               }
             },
             {

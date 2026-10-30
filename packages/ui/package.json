@@ -24,6 +24,7 @@
     "./theme/tokens.css": "./theme/tokens.css",
     "./theme/fonts.css": "./theme/fonts.css",
     "./theme/*": "./theme/*",
+    "./virtual": "./components/virtual/virtual.ts",
     "./intl-az": "./intl/az.js",
     "./intl-load-az": "./intl/load-az.js",
     "./intl-en": "./intl/en.js",

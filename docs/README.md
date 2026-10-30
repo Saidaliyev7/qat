@@ -89,6 +89,7 @@ usable directly from JavaScript: [runtime.md](./runtime.md).
 - [dev.md](./dev.md) — `qat init`, `qat dev`, HMR, env, plugins, stylesheets
 - [debug.md](./debug.md) — a bug end to end: explain, snapshot, replay, test
 - [compress.md](./compress.md) — `qat compress`, `qat preview`
+- [virtual.md](./virtual.md) — 100,000 rows with nodes only for those in view; against TanStack Virtual
 - [optimization.md](./optimization.md) — what the build does on its own, from a profile, and what you ask for
 - [federation.md](./federation.md) — shells, remotes, React remotes, developing a remote
 - [migrate.md](./migrate.md) — `qat migrate` and `--audit`

@@ -13,6 +13,7 @@ import { type Mods, GESTURES, SWIPE, handlerLint, keyTest, modifierInName, parse
 import { phrase } from './diagnostics'
 import type { Binding } from './scope'
 import { dataOmitSites } from './program'
+import { virtualFor } from './virtual'
 
 /** never in a snapshot's initializer: what may call, create, or hand back a function */
 const NOT_A_VALUE = /^(CallExpression|NewExpression|ArrowFunctionExpression|FunctionExpression|ClassExpression|JSXElement|JSXFragment|AwaitExpression|YieldExpression|TaggedTemplateExpression|AssignmentExpression|UpdateExpression|ImportExpression|ChainExpression|SequenceExpression)$/
@@ -198,10 +199,13 @@ export function assignBlockRoles(ctx: Ctx) {
   walk(ctx.program, (n) => {
     if (n.type === 'QxFor') {
       // .tsx: <For key={(item) => …}> (the function itself); .qx: key={…} on the single child
-      const key = forKey(n) ?? (n as any).keyFn ?? null
+      // (Phase 11a: a `{for}` over a virtual is its recycler; its item an accessor, as a keyed row's)
+      const recycled = virtualFor(n.iterable, ctx.info)
+      ;(n as any).virtual = recycled
+      const key = recycled ? null : (forKey(n) ?? (n as any).keyFn ?? null)
       ;(n as any).key = key
       const ids = patternIds(n.item)
-      if (key) {
+      if (key || recycled) {
         if (n.item.type === 'Identifier') {
           const b = ctx.info.decls.get(n.item)
           if (b) b.role = { type: 'accessor' }
@@ -777,8 +781,9 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         return ''
       }
       case 'style': {
-        if (!expr) return ''
-        const lit = staticText(expr, ctx)
+        // (`style:position="relative"`, a literal value: set once, as `style:position={'relative'}` is)
+        const lit = expr ? staticText(expr, ctx) : value?.type === 'Literal' ? String(value.value) : null
+        if (!expr && lit === null) return ''
         if (lit !== null) op((el) => [gen(`${el}.style.setProperty(${quote(kebab(name))}, ${quote(lit)})`, a.start)])
         else binding(t, queue, 'style', kebab(name), expr, a, () => binderArg(expr, a.start))
         return ''
@@ -1455,6 +1460,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
   }
 
   function forBlock(n: Node): Code {
+    if ((n as any).virtual) return virtualBlock(n)
     const list = ctx.core('list')
     const key = (n as any).key as Node | null
     const param = (n as any).param as string | undefined
@@ -1482,6 +1488,23 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     out.push(gen(')', n.end))
     if (!selectors.length) return out
     // (the selectors are made where the list is: once per list, owned by it)
+    return [
+      gen('(() => {\n', n.start),
+      ...selectors.flatMap((x) => [gen(`  const ${x.name} = ${ctx.core('selector')}(() => `, n.start), ...p.print(x.source), gen(')\n', n.start)]),
+      gen('  return ', n.start),
+      ...out,
+      gen('\n})()', n.end),
+    ]
+  }
+
+  /** Phase 11a A1: `{for (const row of v)}` over a virtual — `v.list((row, i) => …)`, the pool's recycler */
+  function virtualBlock(n: Node): Code {
+    const param = (n as any).param as string | undefined
+    const itemCode: Code = param ? [gen(param, n.item.start)] : n.item.type === 'Identifier' ? [gen(n.item.name, n.item.start)] : p.print(n.item)
+    const indexCode: Code = n.index ? [gen(', ', n.index.start), ...p.print(n.index)] : []
+    const selectors = ctx.optimizing('selector') ? rowSelectors(n) : []
+    const out: Code = [...p.print(n.iterable), gen('.list((', n.start), ...itemCode, ...indexCode, gen(') => ', n.start), ...content(items(ctx, n.children), n), gen(')', n.end)]
+    if (!selectors.length) return out
     return [
       gen('(() => {\n', n.start),
       ...selectors.flatMap((x) => [gen(`  const ${x.name} = ${ctx.core('selector')}(() => `, n.start), ...p.print(x.source), gen(')\n', n.start)]),

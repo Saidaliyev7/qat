@@ -1,0 +1,39 @@
+// The benchmark's page (Phase 11a A1): 100k rows in a 600 px scroller, filtered in delta mode,
+// drawn by virtual()'s recycled pool. The same shell as ../react/app.jsx.
+import { virtual } from '@qat/ui/virtual'
+
+const make = () => Array.from({ length: 100_000 }, (_, i) => ({ id: i, name: 'Customer ' + i, price: (i * 37) % 1000, status: i % 3 ? 'paid' : 'open' }))
+
+export default function App() {
+  let rows = state(make())
+  let q = state('')
+  let shown = derived(rows.filter((r) => r.name.includes(q)), { incremental: true })
+  const v = virtual(shown, { size: 32, overscan: 4, view: 600 })
+  let scroller
+  mount(() => {
+    v.attach(scroller)
+    globalThis.__jump = (i) => {
+      v.scrollTo(i)
+      scroller.querySelector(`[aria-rowindex="${i + 1}"]`)?.focus()
+    }
+    globalThis.__ready = true
+  })
+  return (
+    <main>
+      <input class="filter" aria-label="Filter" bind:value={q} />
+      <button class="bump" on:click={() => (rows[10].price += 1)}>bump</button>
+      <div ref={scroller} class="scroller" role="grid" aria-rowcount={shown.length}>
+        <div class="body" style:height={v.total + 'px'}>
+          {for (const [i, row] of entries(v))}
+            <div class="row" role="row" tabindex="-1" aria-rowindex={i + 1}>
+              <span class="c">{row.id}</span>
+              <span class="c">{row.name}</span>
+              <span class="c">{row.price}</span>
+              <span class="c">{row.status}</span>
+            </div>
+          {/for}
+        </div>
+      </div>
+    </main>
+  )
+}

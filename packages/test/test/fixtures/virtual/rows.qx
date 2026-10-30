@@ -1,0 +1,22 @@
+// (Phase 11a A1) a virtual of rows, its row template fine-grained: a name, a price, a selection
+import { virtual } from '../../../../ui/components/virtual/virtual.ts'
+
+export default function Rows({ rows, measure = false }) {
+  let sel = state(-1)
+  const v = virtual(rows, { size: 32, overscan: 2, measure })
+  let scroller
+  mount(() => v.attach(scroller))
+  return (
+    <div ref={scroller} class="scroller" role="grid" aria-rowcount={rows.length}>
+      <div class="body" style:height={v.total + 'px'}>
+        {for (const [i, row] of entries(v))}
+          <div class="row" role="row" aria-rowindex={i + 1} data-index={i} class:sel={sel === row.id}>
+            <span class="name">{row.name}</span>
+            <span class="price">{row.price}</span>
+            <button type="button" on:click={() => (sel = row.id)}>pick</button>
+          </div>
+        {/for}
+      </div>
+    </div>
+  )
+}

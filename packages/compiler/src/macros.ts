@@ -9,6 +9,7 @@ import { type Code, type Printer, gen } from './printer'
 import { type Binding, patternIds } from './scope'
 import { keyTest, parseMods } from './events'
 import { analyzeChain } from './incremental'
+import { isVirtualCall } from './virtual'
 
 /** globals an invariant may read: values, not the outside world (`document`, `localStorage` are not) */
 const INVARIANT_GLOBALS = new Set(['undefined', 'NaN', 'Infinity', 'Math', 'Number', 'String', 'Boolean', 'Array', 'Object', 'JSON', 'Date', 'now'])
@@ -869,6 +870,11 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
   walk(ctx.program, (n) => {
     if (n.type !== 'CallExpression') return
     const callee = n.callee as Node
+    // (Phase 11a: `virtual(rows, …)` in .qx follows the list — its items passed as a function)
+    if (!tsx && isVirtualCall(n, info) && n.arguments[0] && !FN.has(unparenNode(n.arguments[0]).type)) {
+      const [a, ...rest] = n.arguments as Node[]
+      p.replace(n, (pr) => [...pr.print(n.callee), gen('(() => (', a.start), ...pr.print(a), gen(')', a.end), ...rest.flatMap((r) => [gen(', ', r.start), ...pr.print(r)]), gen(')', n.end)])
+    }
     // emit('x', …) calls
     if (callee.type === 'Identifier') {
       const b = info.refs.get(callee)
@@ -1067,6 +1073,8 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
   if (!tsx)
     for (const b of info.bindings) {
       if (b.kind !== 'const' || b.role || !b.init || b.id.type !== 'Identifier' || FN.has(b.init.type)) continue
+      // (a virtual's items are read as a function: it follows them, Phase 11a)
+      if (isVirtualCall(b.init, info)) continue
       const f = enclosingFn(b.id)
       if (!f || !components.has(f)) continue
       /** the reactive names its expression reads at setup (not inside a function of its own) */
@@ -1112,6 +1120,8 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     if (ctx.staticBinding(b)) return false
     // (`let el` given by `ref={el}` holds an element: never a signal)
     if (refTargets().has(b)) return false
+    // (a `virtual(…)` is an object of getters, never a signal: Phase 11a)
+    if (b.kind === 'const' && isVirtualCall(b.init, info)) return false
     if (b.kind === 'param' && components.has(b.decl)) return false
     // {for} items/indices and {catch} errors compile by role (accessors) or are plain values (SPEC §3)
     if (b.kind === 'for-index' || b.kind === 'catch-param') return false
@@ -1144,6 +1154,8 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     const root = callee.type === 'MemberExpression' ? rootObject(callee) : callee
     if (root.type === 'Identifier' && (isMacro(root) || (info.refs.get(root) === null && (KNOWN_PURE_CALLEES.has(root.name) || KNOWN_PURE_OBJECTS.has(root.name))))) return
     if (suppressed(id.start, 'reactive-arg')) return
+    // (`virtual(rows, …)`: the compiler passes its items as a function, Phase 11a)
+    if (isVirtualCall(call, info) && call.arguments[0] === id) return
     const rb = root.type === 'Identifier' ? info.refs.get(root) : null
     if (b.role?.type === 'state' && b.role.deep && rb?.kind === 'import') {
       const src = String(rb.decl.source.value)

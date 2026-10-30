@@ -98,6 +98,14 @@
       "gzip": true
     },
     {
+      "name": "@qat/ui/virtual (the window over a large list: a recycled pool, measured sizes, anchoring; over the core, Phase 11a)",
+      "path": "packages/ui/components/virtual/virtual.ts",
+      "import": "*",
+      "ignore": ["qat"],
+      "limit": "1.2 kB",
+      "gzip": true
+    },
+    {
       "name": "qat/cold (a store whose unread fields go to IndexedDB: what store({ cold: true }) compiles to; over the core, 10b B3)",
       "path": "packages/qat/dist/min/cold.js",
       "import": "*",

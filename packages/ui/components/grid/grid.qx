@@ -6,6 +6,8 @@
 // grid's, PageUp/PageDown by a screenful; Enter on a sortable header sorts, on a row it emits
 // `activate`; Space selects the row (`selectable`). Drag a header's edge to resize its column (by
 // keyboard: Shift+←/→ on the header). aria-rowcount and aria-rowindex tell where a row is.
+// The rows are `virtual()`'s (Phase 11a A1): a pool of row nodes recycled as it scrolls, each
+// rewriting only the cells whose values changed; the row height is the density's, fixed.
 //
 //   <DataGrid label="Orders" columns={columns} rows={orders} rowKey={(o) => o.id} height={480} selectable bind:selected={picked} on:activate={open} />
 import type { QatNode } from 'qat'
@@ -13,6 +15,7 @@ import '../_core/core.css'
 import '../table/table.css'
 import './grid.css'
 import { say } from '../_core/core.ts'
+import { virtual } from '../virtual/virtual.ts'
 
 export interface GridColumn<T> {
   key: string
@@ -52,7 +55,6 @@ export default function DataGrid<T extends Record<string, any>>(props: {
   let order = shallow<GridSort>(props.sort ?? null)
   watch(props.sort, (v) => (order = v ?? null))
   let widths = shallow<Record<string, number>>({})
-  let top = state(0)
   // (the active cell: its row in the sorted rows, -1 for the header; its column, the check column first)
   let ar = state(-1)
   let ac = state(0)
@@ -60,14 +62,13 @@ export default function DataGrid<T extends Record<string, any>>(props: {
   let shown = derived(
     !order || props.manualSort ? props.rows : [...props.rows].sort((a, b) => compare(a[order!.key], b[order!.key]) * (order!.dir === 'asc' ? 1 : -1)),
   )
-  let rh = derived(props.density === 'compact' ? 36 : 44)
+  const rh = props.density === 'compact' ? 36 : 44
+  const v = virtual(shown, { size: rh, overscan: OVERSCAN, view: (props.height ?? 400) - HEAD })
+  mount(() => v.attach(scroller))
   let view = derived((props.height ?? 400) - HEAD)
-  let first = derived(Math.max(0, Math.floor(top / rh) - OVERSCAN))
-  let last = derived(Math.min(shown.length, Math.ceil((top + view) / rh) + OVERSCAN))
-  let win = derived(shown.slice(first, last))
   let extra = derived(props.selectable ? 1 : 0)
   // (the one Tab stop: the active cell while its row is drawn, else the first drawn row's)
-  let stop = derived(ar < 0 || (ar >= first && ar < last) ? ar : first)
+  let stop = derived(ar < 0 || (ar >= v.first && ar < v.last) ? ar : v.first)
   let all = derived(shown.length > 0 && shown.every((r) => picked.includes(props.rowKey(r))))
   const width = (c: GridColumn<T>) => widths[c.key] ?? c.width ?? 160
   const pick = (next: string[]) => {
@@ -87,11 +88,7 @@ export default function DataGrid<T extends Record<string, any>>(props: {
   const go = (r: number, c: number) => {
     ar = Math.max(-1, Math.min(r, shown.length - 1))
     ac = Math.max(0, Math.min(c, props.columns.length + extra - 1))
-    if (ar >= 0) {
-      const y = ar * rh
-      const to = y < top ? y : y + rh > top + view ? y + rh - view : top
-      if (to !== top) (top = to), (scroller.scrollTop = to)
-    }
+    if (ar >= 0) v.scrollTo(ar)
     scroller.querySelector(`[data-cell="${ar}:${ac}"]`)?.focus()
   }
   const key = (e: KeyboardEvent) => {
@@ -113,7 +110,7 @@ export default function DataGrid<T extends Record<string, any>>(props: {
   const dragged = (d: { phase: string; dx: number }, c: GridColumn<T>) => (d.phase === 'start' ? (base = width(c)) : setWidth(c.key, base + d.dx))
   return (
     <div class={`ui-grid-outer ui-density-${props.density ?? 'comfortable'}`}>
-      <div ref={scroller} class="ui-grid-wrap" style:height={(props.height ?? 400) + 'px'} on:scroll|passive|throttle:16={(e, el) => (top = el.scrollTop)}>
+      <div ref={scroller} class="ui-grid-wrap" style:height={(props.height ?? 400) + 'px'}>
         <table
           role="grid"
           class="ui-table ui-grid"
@@ -130,13 +127,14 @@ export default function DataGrid<T extends Record<string, any>>(props: {
           <thead>
             <tr aria-rowindex="1">
               {if (props.selectable)}
-                <th role="columnheader" class="ui-col-check" data-cell="-1:0" tabindex={stop === -1 && ac === 0 ? '0' : '-1'} on:focus={() => ((ar = -1), (ac = 0))}>
+                <th role="columnheader" style:width="44px" class="ui-col-check" data-cell="-1:0" tabindex={stop === -1 && ac === 0 ? '0' : '-1'} on:focus={() => ((ar = -1), (ac = 0))}>
                   <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label={say('selectAll', 'Select all rows')} checked={all} on:change={(e, el, v) => pick(v ? shown.map(props.rowKey) : [])} />
                 </th>
               {/if}
               {for (const [i, c] of entries(props.columns))}
                 <th
                   role="columnheader"
+                  style:width={width(c) + 'px'}
                   class:ui-num={c.align === 'end'}
                   data-cell={`-1:${i + extra}`}
                   tabindex={stop === -1 && ac === i + extra ? '0' : '-1'}
@@ -155,39 +153,38 @@ export default function DataGrid<T extends Record<string, any>>(props: {
               {/for}
             </tr>
           </thead>
-          <tbody>
+          <tbody style:height={shown.length ? v.total + 'px' : undefined}>
             {if (!shown.length)}
               <tr><td colspan={props.columns.length + extra} class="ui-table-state">{props.empty ?? say('nothingYet', 'Nothing here yet')}</td></tr>
             {else}
-              <tr class="ui-grid-pad" aria-hidden="true" style:height={first * rh + 'px'}></tr>
-              {for (const [k, row] of entries(win))}
+              {for (const [k, row] of entries(v))}
                 {/* qat-ignore QX-A11Y-CLICK — a row click is the mouse's shortcut; the keys are the grid's (Space selects) */}
                 <tr
-                  key={props.rowKey(row)}
-                  aria-rowindex={first + k + 2}
+                  aria-rowindex={k + 2}
                   aria-selected={props.selectable ? (picked.includes(props.rowKey(row)) ? 'true' : 'false') : undefined}
                   data-selected={picked.includes(props.rowKey(row)) ? '' : undefined}
                   on:click={(e) => props.selectable && !(e.target as Element).closest('a, button, input, select, textarea') && toggle(props.rowKey(row))}
                 >
                   {if (props.selectable)}
-                    <td class="ui-col-check" data-cell={`${first + k}:0`} tabindex={stop === first + k && ac === 0 ? '0' : '-1'} on:focus={() => ((ar = first + k), (ac = 0))}>
+                    <td style:width="44px" class="ui-col-check" data-cell={`${k}:0`} tabindex={stop === k && ac === 0 ? '0' : '-1'} on:focus={() => ((ar = k), (ac = 0))}>
                       <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label={`Select ${String(row[props.columns[0]?.key] ?? props.rowKey(row))}`} checked={picked.includes(props.rowKey(row))} on:change={() => toggle(props.rowKey(row))} />
                     </td>
                   {/if}
                   {for (const [i, c] of entries(props.columns))}
                     <td
+                      style:width={width(c) + 'px'}
                       class:ui-num={c.align === 'end'}
                       class:ui-mono={c.mono}
-                      data-cell={`${first + k}:${i + extra}`}
-                      tabindex={stop === first + k && ac === i + extra ? '0' : '-1'}
-                      on:focus={() => ((ar = first + k), (ac = i + extra))}
+                      data-cell={`${k}:${i + extra}`}
+                      tabindex={stop === k && ac === i + extra ? '0' : '-1'}
+                      on:focus={() => ((ar = k), (ac = i + extra))}
                     >
                       {c.cell ? c.cell(row) : String(row[c.key] ?? '')}
                     </td>
                   {/for}
                 </tr>
               {/for}
-              <tr class="ui-grid-pad" aria-hidden="true" style:height={(shown.length - last) * rh + 'px'}></tr>
+
             {/if}
           </tbody>
         </table>

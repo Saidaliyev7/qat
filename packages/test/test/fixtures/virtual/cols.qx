@@ -1,0 +1,22 @@
+// (Phase 11a A1) the horizontal variant, and a grid: a virtual of rows and one of columns on one scroller
+import { virtual } from '../../../../ui/components/virtual/virtual.ts'
+
+export default function Cols({ rows, cols }) {
+  const r = virtual(rows, { size: 30, overscan: 1 })
+  const c = virtual(cols, { size: 100, overscan: 1, axis: 'x' })
+  let scroller
+  mount(() => (r.attach(scroller), c.attach(scroller)))
+  return (
+    <div ref={scroller} class="scroller">
+      <div class="body" style:height={r.total + 'px'} style:width={c.total + 'px'}>
+        {for (const row of r)}
+          <div class="row">
+            {for (const col of c)}
+              <span class="cell">{row.name + ':' + col}</span>
+            {/for}
+          </div>
+        {/for}
+      </div>
+    </div>
+  )
+}

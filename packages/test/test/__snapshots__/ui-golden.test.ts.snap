@@ -5049,14 +5049,14 @@ exports[`ContextMenu > every state it can be in, each one a snapshot > ContextMe
 
 exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"prop:density":"comfortable","prop:selectable":false} 1`] = `
 "<div class="ui-grid-outer ui-density-comfortable">
-<div class="ui-grid-wrap" style="height: 200px;">
+<div class="ui-grid-wrap" style="height: 200px; overflow-anchor: none;">
 <table role="grid" class="ui-table ui-grid" aria-label="Orders" aria-rowcount="3" aria-colcount="1">
 <colgroup>
 <col style="width: 160px;">
 </colgroup>
 <thead>
 <tr aria-rowindex="1">
-<th role="columnheader" data-cell="-1:0" tabindex="0" aria-sort="none">
+<th role="columnheader" style="width: 160px;" data-cell="-1:0" tabindex="0" aria-sort="none">
 <span class="ui-grid-head">Order<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ui-sort-off">
 <path d="M6 12l4-4 4 4">
 </path>
@@ -5067,16 +5067,12 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 </th>
 </tr>
 </thead>
-<tbody>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tbody style="height: 88px;">
+<tr aria-rowindex="2" style="position: absolute; inset: 0 0 auto; transform: translateY(0px);">
+<td style="width: 160px;" data-cell="0:0" tabindex="-1">b</td>
 </tr>
-<tr aria-rowindex="2">
-<td data-cell="0:0" tabindex="-1">b</td>
-</tr>
-<tr aria-rowindex="3">
-<td data-cell="1:0" tabindex="-1">a</td>
-</tr>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tr aria-rowindex="3" style="position: absolute; inset: 0 0 auto; transform: translateY(44px);">
+<td style="width: 160px;" data-cell="1:0" tabindex="-1">a</td>
 </tr>
 </tbody>
 </table>
@@ -5086,18 +5082,18 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 
 exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"prop:density":"comfortable","prop:selectable":true} 1`] = `
 "<div class="ui-grid-outer ui-density-comfortable">
-<div class="ui-grid-wrap" style="height: 200px;">
+<div class="ui-grid-wrap" style="height: 200px; overflow-anchor: none;">
 <table role="grid" class="ui-table ui-grid" aria-label="Orders" aria-rowcount="3" aria-colcount="2" aria-multiselectable="true">
 <colgroup>
-<col>
+<col style="width: 44px;">
 <col style="width: 160px;">
 </colgroup>
 <thead>
 <tr aria-rowindex="1">
-<th role="columnheader" class="ui-col-check" data-cell="-1:0" tabindex="0">
+<th role="columnheader" class="ui-col-check" data-cell="-1:0" style="width: 44px;" tabindex="0">
 <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label="Select all rows">
 </th>
-<th role="columnheader" data-cell="-1:1" tabindex="-1" aria-sort="none">
+<th role="columnheader" style="width: 160px;" data-cell="-1:1" tabindex="-1" aria-sort="none">
 <span class="ui-grid-head">Order<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ui-sort-off">
 <path d="M6 12l4-4 4 4">
 </path>
@@ -5108,22 +5104,18 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 </th>
 </tr>
 </thead>
-<tbody>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
-</tr>
-<tr aria-rowindex="2" aria-selected="false">
-<td class="ui-col-check" data-cell="0:0" tabindex="-1">
+<tbody style="height: 88px;">
+<tr aria-rowindex="2" aria-selected="false" style="position: absolute; inset: 0 0 auto; transform: translateY(0px);">
+<td class="ui-col-check" style="width: 44px;" data-cell="0:0" tabindex="-1">
 <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label="Select b">
 </td>
-<td data-cell="0:1" tabindex="-1">b</td>
+<td style="width: 160px;" data-cell="0:1" tabindex="-1">b</td>
 </tr>
-<tr aria-rowindex="3" aria-selected="false">
-<td class="ui-col-check" data-cell="1:0" tabindex="-1">
+<tr aria-rowindex="3" aria-selected="false" style="position: absolute; inset: 0 0 auto; transform: translateY(44px);">
+<td class="ui-col-check" style="width: 44px;" data-cell="1:0" tabindex="-1">
 <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label="Select a">
 </td>
-<td data-cell="1:1" tabindex="-1">a</td>
-</tr>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<td style="width: 160px;" data-cell="1:1" tabindex="-1">a</td>
 </tr>
 </tbody>
 </table>
@@ -5133,14 +5125,14 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 
 exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"prop:density":"comfortable"} 1`] = `
 "<div class="ui-grid-outer ui-density-comfortable">
-<div class="ui-grid-wrap" style="height: 200px;">
+<div class="ui-grid-wrap" style="height: 200px; overflow-anchor: none;">
 <table role="grid" class="ui-table ui-grid" aria-label="Orders" aria-rowcount="3" aria-colcount="1">
 <colgroup>
 <col style="width: 160px;">
 </colgroup>
 <thead>
 <tr aria-rowindex="1">
-<th role="columnheader" data-cell="-1:0" tabindex="0" aria-sort="none">
+<th role="columnheader" style="width: 160px;" data-cell="-1:0" tabindex="0" aria-sort="none">
 <span class="ui-grid-head">Order<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ui-sort-off">
 <path d="M6 12l4-4 4 4">
 </path>
@@ -5151,16 +5143,12 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 </th>
 </tr>
 </thead>
-<tbody>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tbody style="height: 88px;">
+<tr aria-rowindex="2" style="position: absolute; inset: 0 0 auto; transform: translateY(0px);">
+<td style="width: 160px;" data-cell="0:0" tabindex="-1">b</td>
 </tr>
-<tr aria-rowindex="2">
-<td data-cell="0:0" tabindex="-1">b</td>
-</tr>
-<tr aria-rowindex="3">
-<td data-cell="1:0" tabindex="-1">a</td>
-</tr>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tr aria-rowindex="3" style="position: absolute; inset: 0 0 auto; transform: translateY(44px);">
+<td style="width: 160px;" data-cell="1:0" tabindex="-1">a</td>
 </tr>
 </tbody>
 </table>
@@ -5170,14 +5158,14 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 
 exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"prop:density":"compact","prop:selectable":false} 1`] = `
 "<div class="ui-grid-outer ui-density-compact">
-<div class="ui-grid-wrap" style="height: 200px;">
+<div class="ui-grid-wrap" style="height: 200px; overflow-anchor: none;">
 <table role="grid" class="ui-table ui-grid" aria-label="Orders" aria-rowcount="3" aria-colcount="1">
 <colgroup>
 <col style="width: 160px;">
 </colgroup>
 <thead>
 <tr aria-rowindex="1">
-<th role="columnheader" data-cell="-1:0" tabindex="0" aria-sort="none">
+<th role="columnheader" style="width: 160px;" data-cell="-1:0" tabindex="0" aria-sort="none">
 <span class="ui-grid-head">Order<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ui-sort-off">
 <path d="M6 12l4-4 4 4">
 </path>
@@ -5188,16 +5176,12 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 </th>
 </tr>
 </thead>
-<tbody>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tbody style="height: 72px;">
+<tr aria-rowindex="2" style="position: absolute; inset: 0 0 auto; transform: translateY(0px);">
+<td style="width: 160px;" data-cell="0:0" tabindex="-1">b</td>
 </tr>
-<tr aria-rowindex="2">
-<td data-cell="0:0" tabindex="-1">b</td>
-</tr>
-<tr aria-rowindex="3">
-<td data-cell="1:0" tabindex="-1">a</td>
-</tr>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tr aria-rowindex="3" style="position: absolute; inset: 0 0 auto; transform: translateY(36px);">
+<td style="width: 160px;" data-cell="1:0" tabindex="-1">a</td>
 </tr>
 </tbody>
 </table>
@@ -5207,18 +5191,18 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 
 exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"prop:density":"compact","prop:selectable":true} 1`] = `
 "<div class="ui-grid-outer ui-density-compact">
-<div class="ui-grid-wrap" style="height: 200px;">
+<div class="ui-grid-wrap" style="height: 200px; overflow-anchor: none;">
 <table role="grid" class="ui-table ui-grid" aria-label="Orders" aria-rowcount="3" aria-colcount="2" aria-multiselectable="true">
 <colgroup>
-<col>
+<col style="width: 44px;">
 <col style="width: 160px;">
 </colgroup>
 <thead>
 <tr aria-rowindex="1">
-<th role="columnheader" class="ui-col-check" data-cell="-1:0" tabindex="0">
+<th role="columnheader" class="ui-col-check" data-cell="-1:0" style="width: 44px;" tabindex="0">
 <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label="Select all rows">
 </th>
-<th role="columnheader" data-cell="-1:1" tabindex="-1" aria-sort="none">
+<th role="columnheader" style="width: 160px;" data-cell="-1:1" tabindex="-1" aria-sort="none">
 <span class="ui-grid-head">Order<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ui-sort-off">
 <path d="M6 12l4-4 4 4">
 </path>
@@ -5229,22 +5213,18 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 </th>
 </tr>
 </thead>
-<tbody>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
-</tr>
-<tr aria-rowindex="2" aria-selected="false">
-<td class="ui-col-check" data-cell="0:0" tabindex="-1">
+<tbody style="height: 72px;">
+<tr aria-rowindex="2" aria-selected="false" style="position: absolute; inset: 0 0 auto; transform: translateY(0px);">
+<td class="ui-col-check" style="width: 44px;" data-cell="0:0" tabindex="-1">
 <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label="Select b">
 </td>
-<td data-cell="0:1" tabindex="-1">b</td>
+<td style="width: 160px;" data-cell="0:1" tabindex="-1">b</td>
 </tr>
-<tr aria-rowindex="3" aria-selected="false">
-<td class="ui-col-check" data-cell="1:0" tabindex="-1">
+<tr aria-rowindex="3" aria-selected="false" style="position: absolute; inset: 0 0 auto; transform: translateY(36px);">
+<td class="ui-col-check" style="width: 44px;" data-cell="1:0" tabindex="-1">
 <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label="Select a">
 </td>
-<td data-cell="1:1" tabindex="-1">a</td>
-</tr>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<td style="width: 160px;" data-cell="1:1" tabindex="-1">a</td>
 </tr>
 </tbody>
 </table>
@@ -5254,14 +5234,14 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 
 exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"prop:density":"compact"} 1`] = `
 "<div class="ui-grid-outer ui-density-compact">
-<div class="ui-grid-wrap" style="height: 200px;">
+<div class="ui-grid-wrap" style="height: 200px; overflow-anchor: none;">
 <table role="grid" class="ui-table ui-grid" aria-label="Orders" aria-rowcount="3" aria-colcount="1">
 <colgroup>
 <col style="width: 160px;">
 </colgroup>
 <thead>
 <tr aria-rowindex="1">
-<th role="columnheader" data-cell="-1:0" tabindex="0" aria-sort="none">
+<th role="columnheader" style="width: 160px;" data-cell="-1:0" tabindex="0" aria-sort="none">
 <span class="ui-grid-head">Order<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ui-sort-off">
 <path d="M6 12l4-4 4 4">
 </path>
@@ -5272,16 +5252,12 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 </th>
 </tr>
 </thead>
-<tbody>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tbody style="height: 72px;">
+<tr aria-rowindex="2" style="position: absolute; inset: 0 0 auto; transform: translateY(0px);">
+<td style="width: 160px;" data-cell="0:0" tabindex="-1">b</td>
 </tr>
-<tr aria-rowindex="2">
-<td data-cell="0:0" tabindex="-1">b</td>
-</tr>
-<tr aria-rowindex="3">
-<td data-cell="1:0" tabindex="-1">a</td>
-</tr>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tr aria-rowindex="3" style="position: absolute; inset: 0 0 auto; transform: translateY(36px);">
+<td style="width: 160px;" data-cell="1:0" tabindex="-1">a</td>
 </tr>
 </tbody>
 </table>
@@ -5291,14 +5267,14 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 
 exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"prop:manualSort":false,"prop:density":"comfortable","prop:selectable":false} 1`] = `
 "<div class="ui-grid-outer ui-density-comfortable">
-<div class="ui-grid-wrap" style="height: 200px;">
+<div class="ui-grid-wrap" style="height: 200px; overflow-anchor: none;">
 <table role="grid" class="ui-table ui-grid" aria-label="Orders" aria-rowcount="3" aria-colcount="1">
 <colgroup>
 <col style="width: 160px;">
 </colgroup>
 <thead>
 <tr aria-rowindex="1">
-<th role="columnheader" data-cell="-1:0" tabindex="0" aria-sort="none">
+<th role="columnheader" style="width: 160px;" data-cell="-1:0" tabindex="0" aria-sort="none">
 <span class="ui-grid-head">Order<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ui-sort-off">
 <path d="M6 12l4-4 4 4">
 </path>
@@ -5309,16 +5285,12 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 </th>
 </tr>
 </thead>
-<tbody>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tbody style="height: 88px;">
+<tr aria-rowindex="2" style="position: absolute; inset: 0 0 auto; transform: translateY(0px);">
+<td style="width: 160px;" data-cell="0:0" tabindex="-1">b</td>
 </tr>
-<tr aria-rowindex="2">
-<td data-cell="0:0" tabindex="-1">b</td>
-</tr>
-<tr aria-rowindex="3">
-<td data-cell="1:0" tabindex="-1">a</td>
-</tr>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tr aria-rowindex="3" style="position: absolute; inset: 0 0 auto; transform: translateY(44px);">
+<td style="width: 160px;" data-cell="1:0" tabindex="-1">a</td>
 </tr>
 </tbody>
 </table>
@@ -5328,18 +5300,18 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 
 exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"prop:manualSort":false,"prop:density":"comfortable","prop:selectable":true} 1`] = `
 "<div class="ui-grid-outer ui-density-comfortable">
-<div class="ui-grid-wrap" style="height: 200px;">
+<div class="ui-grid-wrap" style="height: 200px; overflow-anchor: none;">
 <table role="grid" class="ui-table ui-grid" aria-label="Orders" aria-rowcount="3" aria-colcount="2" aria-multiselectable="true">
 <colgroup>
-<col>
+<col style="width: 44px;">
 <col style="width: 160px;">
 </colgroup>
 <thead>
 <tr aria-rowindex="1">
-<th role="columnheader" class="ui-col-check" data-cell="-1:0" tabindex="0">
+<th role="columnheader" class="ui-col-check" data-cell="-1:0" style="width: 44px;" tabindex="0">
 <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label="Select all rows">
 </th>
-<th role="columnheader" data-cell="-1:1" tabindex="-1" aria-sort="none">
+<th role="columnheader" style="width: 160px;" data-cell="-1:1" tabindex="-1" aria-sort="none">
 <span class="ui-grid-head">Order<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ui-sort-off">
 <path d="M6 12l4-4 4 4">
 </path>
@@ -5350,22 +5322,18 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 </th>
 </tr>
 </thead>
-<tbody>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
-</tr>
-<tr aria-rowindex="2" aria-selected="false">
-<td class="ui-col-check" data-cell="0:0" tabindex="-1">
+<tbody style="height: 88px;">
+<tr aria-rowindex="2" aria-selected="false" style="position: absolute; inset: 0 0 auto; transform: translateY(0px);">
+<td class="ui-col-check" style="width: 44px;" data-cell="0:0" tabindex="-1">
 <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label="Select b">
 </td>
-<td data-cell="0:1" tabindex="-1">b</td>
+<td style="width: 160px;" data-cell="0:1" tabindex="-1">b</td>
 </tr>
-<tr aria-rowindex="3" aria-selected="false">
-<td class="ui-col-check" data-cell="1:0" tabindex="-1">
+<tr aria-rowindex="3" aria-selected="false" style="position: absolute; inset: 0 0 auto; transform: translateY(44px);">
+<td class="ui-col-check" style="width: 44px;" data-cell="1:0" tabindex="-1">
 <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label="Select a">
 </td>
-<td data-cell="1:1" tabindex="-1">a</td>
-</tr>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<td style="width: 160px;" data-cell="1:1" tabindex="-1">a</td>
 </tr>
 </tbody>
 </table>
@@ -5375,14 +5343,14 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 
 exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"prop:manualSort":false,"prop:density":"comfortable"} 1`] = `
 "<div class="ui-grid-outer ui-density-comfortable">
-<div class="ui-grid-wrap" style="height: 200px;">
+<div class="ui-grid-wrap" style="height: 200px; overflow-anchor: none;">
 <table role="grid" class="ui-table ui-grid" aria-label="Orders" aria-rowcount="3" aria-colcount="1">
 <colgroup>
 <col style="width: 160px;">
 </colgroup>
 <thead>
 <tr aria-rowindex="1">
-<th role="columnheader" data-cell="-1:0" tabindex="0" aria-sort="none">
+<th role="columnheader" style="width: 160px;" data-cell="-1:0" tabindex="0" aria-sort="none">
 <span class="ui-grid-head">Order<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ui-sort-off">
 <path d="M6 12l4-4 4 4">
 </path>
@@ -5393,16 +5361,12 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 </th>
 </tr>
 </thead>
-<tbody>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tbody style="height: 88px;">
+<tr aria-rowindex="2" style="position: absolute; inset: 0 0 auto; transform: translateY(0px);">
+<td style="width: 160px;" data-cell="0:0" tabindex="-1">b</td>
 </tr>
-<tr aria-rowindex="2">
-<td data-cell="0:0" tabindex="-1">b</td>
-</tr>
-<tr aria-rowindex="3">
-<td data-cell="1:0" tabindex="-1">a</td>
-</tr>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tr aria-rowindex="3" style="position: absolute; inset: 0 0 auto; transform: translateY(44px);">
+<td style="width: 160px;" data-cell="1:0" tabindex="-1">a</td>
 </tr>
 </tbody>
 </table>
@@ -5412,14 +5376,14 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 
 exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"prop:manualSort":false,"prop:density":"compact","prop:selectable":false} 1`] = `
 "<div class="ui-grid-outer ui-density-compact">
-<div class="ui-grid-wrap" style="height: 200px;">
+<div class="ui-grid-wrap" style="height: 200px; overflow-anchor: none;">
 <table role="grid" class="ui-table ui-grid" aria-label="Orders" aria-rowcount="3" aria-colcount="1">
 <colgroup>
 <col style="width: 160px;">
 </colgroup>
 <thead>
 <tr aria-rowindex="1">
-<th role="columnheader" data-cell="-1:0" tabindex="0" aria-sort="none">
+<th role="columnheader" style="width: 160px;" data-cell="-1:0" tabindex="0" aria-sort="none">
 <span class="ui-grid-head">Order<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ui-sort-off">
 <path d="M6 12l4-4 4 4">
 </path>
@@ -5430,16 +5394,12 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 </th>
 </tr>
 </thead>
-<tbody>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tbody style="height: 72px;">
+<tr aria-rowindex="2" style="position: absolute; inset: 0 0 auto; transform: translateY(0px);">
+<td style="width: 160px;" data-cell="0:0" tabindex="-1">b</td>
 </tr>
-<tr aria-rowindex="2">
-<td data-cell="0:0" tabindex="-1">b</td>
-</tr>
-<tr aria-rowindex="3">
-<td data-cell="1:0" tabindex="-1">a</td>
-</tr>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tr aria-rowindex="3" style="position: absolute; inset: 0 0 auto; transform: translateY(36px);">
+<td style="width: 160px;" data-cell="1:0" tabindex="-1">a</td>
 </tr>
 </tbody>
 </table>
@@ -5449,18 +5409,18 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 
 exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"prop:manualSort":false,"prop:density":"compact","prop:selectable":true} 1`] = `
 "<div class="ui-grid-outer ui-density-compact">
-<div class="ui-grid-wrap" style="height: 200px;">
+<div class="ui-grid-wrap" style="height: 200px; overflow-anchor: none;">
 <table role="grid" class="ui-table ui-grid" aria-label="Orders" aria-rowcount="3" aria-colcount="2" aria-multiselectable="true">
 <colgroup>
-<col>
+<col style="width: 44px;">
 <col style="width: 160px;">
 </colgroup>
 <thead>
 <tr aria-rowindex="1">
-<th role="columnheader" class="ui-col-check" data-cell="-1:0" tabindex="0">
+<th role="columnheader" class="ui-col-check" data-cell="-1:0" style="width: 44px;" tabindex="0">
 <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label="Select all rows">
 </th>
-<th role="columnheader" data-cell="-1:1" tabindex="-1" aria-sort="none">
+<th role="columnheader" style="width: 160px;" data-cell="-1:1" tabindex="-1" aria-sort="none">
 <span class="ui-grid-head">Order<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ui-sort-off">
 <path d="M6 12l4-4 4 4">
 </path>
@@ -5471,22 +5431,18 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 </th>
 </tr>
 </thead>
-<tbody>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
-</tr>
-<tr aria-rowindex="2" aria-selected="false">
-<td class="ui-col-check" data-cell="0:0" tabindex="-1">
+<tbody style="height: 72px;">
+<tr aria-rowindex="2" aria-selected="false" style="position: absolute; inset: 0 0 auto; transform: translateY(0px);">
+<td class="ui-col-check" style="width: 44px;" data-cell="0:0" tabindex="-1">
 <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label="Select b">
 </td>
-<td data-cell="0:1" tabindex="-1">b</td>
+<td style="width: 160px;" data-cell="0:1" tabindex="-1">b</td>
 </tr>
-<tr aria-rowindex="3" aria-selected="false">
-<td class="ui-col-check" data-cell="1:0" tabindex="-1">
+<tr aria-rowindex="3" aria-selected="false" style="position: absolute; inset: 0 0 auto; transform: translateY(36px);">
+<td class="ui-col-check" style="width: 44px;" data-cell="1:0" tabindex="-1">
 <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label="Select a">
 </td>
-<td data-cell="1:1" tabindex="-1">a</td>
-</tr>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<td style="width: 160px;" data-cell="1:1" tabindex="-1">a</td>
 </tr>
 </tbody>
 </table>
@@ -5496,14 +5452,14 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 
 exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"prop:manualSort":false,"prop:density":"compact"} 1`] = `
 "<div class="ui-grid-outer ui-density-compact">
-<div class="ui-grid-wrap" style="height: 200px;">
+<div class="ui-grid-wrap" style="height: 200px; overflow-anchor: none;">
 <table role="grid" class="ui-table ui-grid" aria-label="Orders" aria-rowcount="3" aria-colcount="1">
 <colgroup>
 <col style="width: 160px;">
 </colgroup>
 <thead>
 <tr aria-rowindex="1">
-<th role="columnheader" data-cell="-1:0" tabindex="0" aria-sort="none">
+<th role="columnheader" style="width: 160px;" data-cell="-1:0" tabindex="0" aria-sort="none">
 <span class="ui-grid-head">Order<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ui-sort-off">
 <path d="M6 12l4-4 4 4">
 </path>
@@ -5514,16 +5470,12 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 </th>
 </tr>
 </thead>
-<tbody>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tbody style="height: 72px;">
+<tr aria-rowindex="2" style="position: absolute; inset: 0 0 auto; transform: translateY(0px);">
+<td style="width: 160px;" data-cell="0:0" tabindex="-1">b</td>
 </tr>
-<tr aria-rowindex="2">
-<td data-cell="0:0" tabindex="-1">b</td>
-</tr>
-<tr aria-rowindex="3">
-<td data-cell="1:0" tabindex="-1">a</td>
-</tr>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tr aria-rowindex="3" style="position: absolute; inset: 0 0 auto; transform: translateY(36px);">
+<td style="width: 160px;" data-cell="1:0" tabindex="-1">a</td>
 </tr>
 </tbody>
 </table>
@@ -5533,14 +5485,14 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 
 exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"prop:manualSort":false,"prop:selectable":false} 1`] = `
 "<div class="ui-grid-outer ui-density-comfortable">
-<div class="ui-grid-wrap" style="height: 200px;">
+<div class="ui-grid-wrap" style="height: 200px; overflow-anchor: none;">
 <table role="grid" class="ui-table ui-grid" aria-label="Orders" aria-rowcount="3" aria-colcount="1">
 <colgroup>
 <col style="width: 160px;">
 </colgroup>
 <thead>
 <tr aria-rowindex="1">
-<th role="columnheader" data-cell="-1:0" tabindex="0" aria-sort="none">
+<th role="columnheader" style="width: 160px;" data-cell="-1:0" tabindex="0" aria-sort="none">
 <span class="ui-grid-head">Order<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ui-sort-off">
 <path d="M6 12l4-4 4 4">
 </path>
@@ -5551,16 +5503,12 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 </th>
 </tr>
 </thead>
-<tbody>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tbody style="height: 88px;">
+<tr aria-rowindex="2" style="position: absolute; inset: 0 0 auto; transform: translateY(0px);">
+<td style="width: 160px;" data-cell="0:0" tabindex="-1">b</td>
 </tr>
-<tr aria-rowindex="2">
-<td data-cell="0:0" tabindex="-1">b</td>
-</tr>
-<tr aria-rowindex="3">
-<td data-cell="1:0" tabindex="-1">a</td>
-</tr>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tr aria-rowindex="3" style="position: absolute; inset: 0 0 auto; transform: translateY(44px);">
+<td style="width: 160px;" data-cell="1:0" tabindex="-1">a</td>
 </tr>
 </tbody>
 </table>
@@ -5570,18 +5518,18 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 
 exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"prop:manualSort":false,"prop:selectable":true} 1`] = `
 "<div class="ui-grid-outer ui-density-comfortable">
-<div class="ui-grid-wrap" style="height: 200px;">
+<div class="ui-grid-wrap" style="height: 200px; overflow-anchor: none;">
 <table role="grid" class="ui-table ui-grid" aria-label="Orders" aria-rowcount="3" aria-colcount="2" aria-multiselectable="true">
 <colgroup>
-<col>
+<col style="width: 44px;">
 <col style="width: 160px;">
 </colgroup>
 <thead>
 <tr aria-rowindex="1">
-<th role="columnheader" class="ui-col-check" data-cell="-1:0" tabindex="0">
+<th role="columnheader" class="ui-col-check" data-cell="-1:0" style="width: 44px;" tabindex="0">
 <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label="Select all rows">
 </th>
-<th role="columnheader" data-cell="-1:1" tabindex="-1" aria-sort="none">
+<th role="columnheader" style="width: 160px;" data-cell="-1:1" tabindex="-1" aria-sort="none">
 <span class="ui-grid-head">Order<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ui-sort-off">
 <path d="M6 12l4-4 4 4">
 </path>
@@ -5592,22 +5540,18 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 </th>
 </tr>
 </thead>
-<tbody>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
-</tr>
-<tr aria-rowindex="2" aria-selected="false">
-<td class="ui-col-check" data-cell="0:0" tabindex="-1">
+<tbody style="height: 88px;">
+<tr aria-rowindex="2" aria-selected="false" style="position: absolute; inset: 0 0 auto; transform: translateY(0px);">
+<td class="ui-col-check" style="width: 44px;" data-cell="0:0" tabindex="-1">
 <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label="Select b">
 </td>
-<td data-cell="0:1" tabindex="-1">b</td>
+<td style="width: 160px;" data-cell="0:1" tabindex="-1">b</td>
 </tr>
-<tr aria-rowindex="3" aria-selected="false">
-<td class="ui-col-check" data-cell="1:0" tabindex="-1">
+<tr aria-rowindex="3" aria-selected="false" style="position: absolute; inset: 0 0 auto; transform: translateY(44px);">
+<td class="ui-col-check" style="width: 44px;" data-cell="1:0" tabindex="-1">
 <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label="Select a">
 </td>
-<td data-cell="1:1" tabindex="-1">a</td>
-</tr>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<td style="width: 160px;" data-cell="1:1" tabindex="-1">a</td>
 </tr>
 </tbody>
 </table>
@@ -5617,14 +5561,14 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 
 exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"prop:manualSort":false} 1`] = `
 "<div class="ui-grid-outer ui-density-comfortable">
-<div class="ui-grid-wrap" style="height: 200px;">
+<div class="ui-grid-wrap" style="height: 200px; overflow-anchor: none;">
 <table role="grid" class="ui-table ui-grid" aria-label="Orders" aria-rowcount="3" aria-colcount="1">
 <colgroup>
 <col style="width: 160px;">
 </colgroup>
 <thead>
 <tr aria-rowindex="1">
-<th role="columnheader" data-cell="-1:0" tabindex="0" aria-sort="none">
+<th role="columnheader" style="width: 160px;" data-cell="-1:0" tabindex="0" aria-sort="none">
 <span class="ui-grid-head">Order<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ui-sort-off">
 <path d="M6 12l4-4 4 4">
 </path>
@@ -5635,16 +5579,12 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 </th>
 </tr>
 </thead>
-<tbody>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tbody style="height: 88px;">
+<tr aria-rowindex="2" style="position: absolute; inset: 0 0 auto; transform: translateY(0px);">
+<td style="width: 160px;" data-cell="0:0" tabindex="-1">b</td>
 </tr>
-<tr aria-rowindex="2">
-<td data-cell="0:0" tabindex="-1">b</td>
-</tr>
-<tr aria-rowindex="3">
-<td data-cell="1:0" tabindex="-1">a</td>
-</tr>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tr aria-rowindex="3" style="position: absolute; inset: 0 0 auto; transform: translateY(44px);">
+<td style="width: 160px;" data-cell="1:0" tabindex="-1">a</td>
 </tr>
 </tbody>
 </table>
@@ -5654,14 +5594,14 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 
 exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"prop:manualSort":true,"prop:density":"comfortable","prop:selectable":false} 1`] = `
 "<div class="ui-grid-outer ui-density-comfortable">
-<div class="ui-grid-wrap" style="height: 200px;">
+<div class="ui-grid-wrap" style="height: 200px; overflow-anchor: none;">
 <table role="grid" class="ui-table ui-grid" aria-label="Orders" aria-rowcount="3" aria-colcount="1">
 <colgroup>
 <col style="width: 160px;">
 </colgroup>
 <thead>
 <tr aria-rowindex="1">
-<th role="columnheader" data-cell="-1:0" tabindex="0" aria-sort="none">
+<th role="columnheader" style="width: 160px;" data-cell="-1:0" tabindex="0" aria-sort="none">
 <span class="ui-grid-head">Order<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ui-sort-off">
 <path d="M6 12l4-4 4 4">
 </path>
@@ -5672,16 +5612,12 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 </th>
 </tr>
 </thead>
-<tbody>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tbody style="height: 88px;">
+<tr aria-rowindex="2" style="position: absolute; inset: 0 0 auto; transform: translateY(0px);">
+<td style="width: 160px;" data-cell="0:0" tabindex="-1">b</td>
 </tr>
-<tr aria-rowindex="2">
-<td data-cell="0:0" tabindex="-1">b</td>
-</tr>
-<tr aria-rowindex="3">
-<td data-cell="1:0" tabindex="-1">a</td>
-</tr>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tr aria-rowindex="3" style="position: absolute; inset: 0 0 auto; transform: translateY(44px);">
+<td style="width: 160px;" data-cell="1:0" tabindex="-1">a</td>
 </tr>
 </tbody>
 </table>
@@ -5691,18 +5627,18 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 
 exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"prop:manualSort":true,"prop:density":"comfortable","prop:selectable":true} 1`] = `
 "<div class="ui-grid-outer ui-density-comfortable">
-<div class="ui-grid-wrap" style="height: 200px;">
+<div class="ui-grid-wrap" style="height: 200px; overflow-anchor: none;">
 <table role="grid" class="ui-table ui-grid" aria-label="Orders" aria-rowcount="3" aria-colcount="2" aria-multiselectable="true">
 <colgroup>
-<col>
+<col style="width: 44px;">
 <col style="width: 160px;">
 </colgroup>
 <thead>
 <tr aria-rowindex="1">
-<th role="columnheader" class="ui-col-check" data-cell="-1:0" tabindex="0">
+<th role="columnheader" class="ui-col-check" data-cell="-1:0" style="width: 44px;" tabindex="0">
 <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label="Select all rows">
 </th>
-<th role="columnheader" data-cell="-1:1" tabindex="-1" aria-sort="none">
+<th role="columnheader" style="width: 160px;" data-cell="-1:1" tabindex="-1" aria-sort="none">
 <span class="ui-grid-head">Order<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ui-sort-off">
 <path d="M6 12l4-4 4 4">
 </path>
@@ -5713,22 +5649,18 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 </th>
 </tr>
 </thead>
-<tbody>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
-</tr>
-<tr aria-rowindex="2" aria-selected="false">
-<td class="ui-col-check" data-cell="0:0" tabindex="-1">
+<tbody style="height: 88px;">
+<tr aria-rowindex="2" aria-selected="false" style="position: absolute; inset: 0 0 auto; transform: translateY(0px);">
+<td class="ui-col-check" style="width: 44px;" data-cell="0:0" tabindex="-1">
 <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label="Select b">
 </td>
-<td data-cell="0:1" tabindex="-1">b</td>
+<td style="width: 160px;" data-cell="0:1" tabindex="-1">b</td>
 </tr>
-<tr aria-rowindex="3" aria-selected="false">
-<td class="ui-col-check" data-cell="1:0" tabindex="-1">
+<tr aria-rowindex="3" aria-selected="false" style="position: absolute; inset: 0 0 auto; transform: translateY(44px);">
+<td class="ui-col-check" style="width: 44px;" data-cell="1:0" tabindex="-1">
 <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label="Select a">
 </td>
-<td data-cell="1:1" tabindex="-1">a</td>
-</tr>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<td style="width: 160px;" data-cell="1:1" tabindex="-1">a</td>
 </tr>
 </tbody>
 </table>
@@ -5738,14 +5670,14 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 
 exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"prop:manualSort":true,"prop:density":"comfortable"} 1`] = `
 "<div class="ui-grid-outer ui-density-comfortable">
-<div class="ui-grid-wrap" style="height: 200px;">
+<div class="ui-grid-wrap" style="height: 200px; overflow-anchor: none;">
 <table role="grid" class="ui-table ui-grid" aria-label="Orders" aria-rowcount="3" aria-colcount="1">
 <colgroup>
 <col style="width: 160px;">
 </colgroup>
 <thead>
 <tr aria-rowindex="1">
-<th role="columnheader" data-cell="-1:0" tabindex="0" aria-sort="none">
+<th role="columnheader" style="width: 160px;" data-cell="-1:0" tabindex="0" aria-sort="none">
 <span class="ui-grid-head">Order<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ui-sort-off">
 <path d="M6 12l4-4 4 4">
 </path>
@@ -5756,16 +5688,12 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 </th>
 </tr>
 </thead>
-<tbody>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tbody style="height: 88px;">
+<tr aria-rowindex="2" style="position: absolute; inset: 0 0 auto; transform: translateY(0px);">
+<td style="width: 160px;" data-cell="0:0" tabindex="-1">b</td>
 </tr>
-<tr aria-rowindex="2">
-<td data-cell="0:0" tabindex="-1">b</td>
-</tr>
-<tr aria-rowindex="3">
-<td data-cell="1:0" tabindex="-1">a</td>
-</tr>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tr aria-rowindex="3" style="position: absolute; inset: 0 0 auto; transform: translateY(44px);">
+<td style="width: 160px;" data-cell="1:0" tabindex="-1">a</td>
 </tr>
 </tbody>
 </table>
@@ -5775,14 +5703,14 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 
 exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"prop:manualSort":true,"prop:density":"compact","prop:selectable":false} 1`] = `
 "<div class="ui-grid-outer ui-density-compact">
-<div class="ui-grid-wrap" style="height: 200px;">
+<div class="ui-grid-wrap" style="height: 200px; overflow-anchor: none;">
 <table role="grid" class="ui-table ui-grid" aria-label="Orders" aria-rowcount="3" aria-colcount="1">
 <colgroup>
 <col style="width: 160px;">
 </colgroup>
 <thead>
 <tr aria-rowindex="1">
-<th role="columnheader" data-cell="-1:0" tabindex="0" aria-sort="none">
+<th role="columnheader" style="width: 160px;" data-cell="-1:0" tabindex="0" aria-sort="none">
 <span class="ui-grid-head">Order<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ui-sort-off">
 <path d="M6 12l4-4 4 4">
 </path>
@@ -5793,16 +5721,12 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 </th>
 </tr>
 </thead>
-<tbody>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tbody style="height: 72px;">
+<tr aria-rowindex="2" style="position: absolute; inset: 0 0 auto; transform: translateY(0px);">
+<td style="width: 160px;" data-cell="0:0" tabindex="-1">b</td>
 </tr>
-<tr aria-rowindex="2">
-<td data-cell="0:0" tabindex="-1">b</td>
-</tr>
-<tr aria-rowindex="3">
-<td data-cell="1:0" tabindex="-1">a</td>
-</tr>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tr aria-rowindex="3" style="position: absolute; inset: 0 0 auto; transform: translateY(36px);">
+<td style="width: 160px;" data-cell="1:0" tabindex="-1">a</td>
 </tr>
 </tbody>
 </table>
@@ -5812,18 +5736,18 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 
 exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"prop:manualSort":true,"prop:density":"compact","prop:selectable":true} 1`] = `
 "<div class="ui-grid-outer ui-density-compact">
-<div class="ui-grid-wrap" style="height: 200px;">
+<div class="ui-grid-wrap" style="height: 200px; overflow-anchor: none;">
 <table role="grid" class="ui-table ui-grid" aria-label="Orders" aria-rowcount="3" aria-colcount="2" aria-multiselectable="true">
 <colgroup>
-<col>
+<col style="width: 44px;">
 <col style="width: 160px;">
 </colgroup>
 <thead>
 <tr aria-rowindex="1">
-<th role="columnheader" class="ui-col-check" data-cell="-1:0" tabindex="0">
+<th role="columnheader" class="ui-col-check" data-cell="-1:0" style="width: 44px;" tabindex="0">
 <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label="Select all rows">
 </th>
-<th role="columnheader" data-cell="-1:1" tabindex="-1" aria-sort="none">
+<th role="columnheader" style="width: 160px;" data-cell="-1:1" tabindex="-1" aria-sort="none">
 <span class="ui-grid-head">Order<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ui-sort-off">
 <path d="M6 12l4-4 4 4">
 </path>
@@ -5834,22 +5758,18 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 </th>
 </tr>
 </thead>
-<tbody>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
-</tr>
-<tr aria-rowindex="2" aria-selected="false">
-<td class="ui-col-check" data-cell="0:0" tabindex="-1">
+<tbody style="height: 72px;">
+<tr aria-rowindex="2" aria-selected="false" style="position: absolute; inset: 0 0 auto; transform: translateY(0px);">
+<td class="ui-col-check" style="width: 44px;" data-cell="0:0" tabindex="-1">
 <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label="Select b">
 </td>
-<td data-cell="0:1" tabindex="-1">b</td>
+<td style="width: 160px;" data-cell="0:1" tabindex="-1">b</td>
 </tr>
-<tr aria-rowindex="3" aria-selected="false">
-<td class="ui-col-check" data-cell="1:0" tabindex="-1">
+<tr aria-rowindex="3" aria-selected="false" style="position: absolute; inset: 0 0 auto; transform: translateY(36px);">
+<td class="ui-col-check" style="width: 44px;" data-cell="1:0" tabindex="-1">
 <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label="Select a">
 </td>
-<td data-cell="1:1" tabindex="-1">a</td>
-</tr>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<td style="width: 160px;" data-cell="1:1" tabindex="-1">a</td>
 </tr>
 </tbody>
 </table>
@@ -5859,14 +5779,14 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 
 exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"prop:manualSort":true,"prop:density":"compact"} 1`] = `
 "<div class="ui-grid-outer ui-density-compact">
-<div class="ui-grid-wrap" style="height: 200px;">
+<div class="ui-grid-wrap" style="height: 200px; overflow-anchor: none;">
 <table role="grid" class="ui-table ui-grid" aria-label="Orders" aria-rowcount="3" aria-colcount="1">
 <colgroup>
 <col style="width: 160px;">
 </colgroup>
 <thead>
 <tr aria-rowindex="1">
-<th role="columnheader" data-cell="-1:0" tabindex="0" aria-sort="none">
+<th role="columnheader" style="width: 160px;" data-cell="-1:0" tabindex="0" aria-sort="none">
 <span class="ui-grid-head">Order<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ui-sort-off">
 <path d="M6 12l4-4 4 4">
 </path>
@@ -5877,16 +5797,12 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 </th>
 </tr>
 </thead>
-<tbody>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tbody style="height: 72px;">
+<tr aria-rowindex="2" style="position: absolute; inset: 0 0 auto; transform: translateY(0px);">
+<td style="width: 160px;" data-cell="0:0" tabindex="-1">b</td>
 </tr>
-<tr aria-rowindex="2">
-<td data-cell="0:0" tabindex="-1">b</td>
-</tr>
-<tr aria-rowindex="3">
-<td data-cell="1:0" tabindex="-1">a</td>
-</tr>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tr aria-rowindex="3" style="position: absolute; inset: 0 0 auto; transform: translateY(36px);">
+<td style="width: 160px;" data-cell="1:0" tabindex="-1">a</td>
 </tr>
 </tbody>
 </table>
@@ -5896,14 +5812,14 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 
 exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"prop:manualSort":true,"prop:selectable":false} 1`] = `
 "<div class="ui-grid-outer ui-density-comfortable">
-<div class="ui-grid-wrap" style="height: 200px;">
+<div class="ui-grid-wrap" style="height: 200px; overflow-anchor: none;">
 <table role="grid" class="ui-table ui-grid" aria-label="Orders" aria-rowcount="3" aria-colcount="1">
 <colgroup>
 <col style="width: 160px;">
 </colgroup>
 <thead>
 <tr aria-rowindex="1">
-<th role="columnheader" data-cell="-1:0" tabindex="0" aria-sort="none">
+<th role="columnheader" style="width: 160px;" data-cell="-1:0" tabindex="0" aria-sort="none">
 <span class="ui-grid-head">Order<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ui-sort-off">
 <path d="M6 12l4-4 4 4">
 </path>
@@ -5914,16 +5830,12 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 </th>
 </tr>
 </thead>
-<tbody>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tbody style="height: 88px;">
+<tr aria-rowindex="2" style="position: absolute; inset: 0 0 auto; transform: translateY(0px);">
+<td style="width: 160px;" data-cell="0:0" tabindex="-1">b</td>
 </tr>
-<tr aria-rowindex="2">
-<td data-cell="0:0" tabindex="-1">b</td>
-</tr>
-<tr aria-rowindex="3">
-<td data-cell="1:0" tabindex="-1">a</td>
-</tr>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tr aria-rowindex="3" style="position: absolute; inset: 0 0 auto; transform: translateY(44px);">
+<td style="width: 160px;" data-cell="1:0" tabindex="-1">a</td>
 </tr>
 </tbody>
 </table>
@@ -5933,18 +5845,18 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 
 exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"prop:manualSort":true,"prop:selectable":true} 1`] = `
 "<div class="ui-grid-outer ui-density-comfortable">
-<div class="ui-grid-wrap" style="height: 200px;">
+<div class="ui-grid-wrap" style="height: 200px; overflow-anchor: none;">
 <table role="grid" class="ui-table ui-grid" aria-label="Orders" aria-rowcount="3" aria-colcount="2" aria-multiselectable="true">
 <colgroup>
-<col>
+<col style="width: 44px;">
 <col style="width: 160px;">
 </colgroup>
 <thead>
 <tr aria-rowindex="1">
-<th role="columnheader" class="ui-col-check" data-cell="-1:0" tabindex="0">
+<th role="columnheader" class="ui-col-check" data-cell="-1:0" style="width: 44px;" tabindex="0">
 <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label="Select all rows">
 </th>
-<th role="columnheader" data-cell="-1:1" tabindex="-1" aria-sort="none">
+<th role="columnheader" style="width: 160px;" data-cell="-1:1" tabindex="-1" aria-sort="none">
 <span class="ui-grid-head">Order<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ui-sort-off">
 <path d="M6 12l4-4 4 4">
 </path>
@@ -5955,22 +5867,18 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 </th>
 </tr>
 </thead>
-<tbody>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
-</tr>
-<tr aria-rowindex="2" aria-selected="false">
-<td class="ui-col-check" data-cell="0:0" tabindex="-1">
+<tbody style="height: 88px;">
+<tr aria-rowindex="2" aria-selected="false" style="position: absolute; inset: 0 0 auto; transform: translateY(0px);">
+<td class="ui-col-check" style="width: 44px;" data-cell="0:0" tabindex="-1">
 <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label="Select b">
 </td>
-<td data-cell="0:1" tabindex="-1">b</td>
+<td style="width: 160px;" data-cell="0:1" tabindex="-1">b</td>
 </tr>
-<tr aria-rowindex="3" aria-selected="false">
-<td class="ui-col-check" data-cell="1:0" tabindex="-1">
+<tr aria-rowindex="3" aria-selected="false" style="position: absolute; inset: 0 0 auto; transform: translateY(44px);">
+<td class="ui-col-check" style="width: 44px;" data-cell="1:0" tabindex="-1">
 <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label="Select a">
 </td>
-<td data-cell="1:1" tabindex="-1">a</td>
-</tr>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<td style="width: 160px;" data-cell="1:1" tabindex="-1">a</td>
 </tr>
 </tbody>
 </table>
@@ -5980,14 +5888,14 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 
 exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"prop:manualSort":true} 1`] = `
 "<div class="ui-grid-outer ui-density-comfortable">
-<div class="ui-grid-wrap" style="height: 200px;">
+<div class="ui-grid-wrap" style="height: 200px; overflow-anchor: none;">
 <table role="grid" class="ui-table ui-grid" aria-label="Orders" aria-rowcount="3" aria-colcount="1">
 <colgroup>
 <col style="width: 160px;">
 </colgroup>
 <thead>
 <tr aria-rowindex="1">
-<th role="columnheader" data-cell="-1:0" tabindex="0" aria-sort="none">
+<th role="columnheader" style="width: 160px;" data-cell="-1:0" tabindex="0" aria-sort="none">
 <span class="ui-grid-head">Order<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ui-sort-off">
 <path d="M6 12l4-4 4 4">
 </path>
@@ -5998,16 +5906,12 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 </th>
 </tr>
 </thead>
-<tbody>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tbody style="height: 88px;">
+<tr aria-rowindex="2" style="position: absolute; inset: 0 0 auto; transform: translateY(0px);">
+<td style="width: 160px;" data-cell="0:0" tabindex="-1">b</td>
 </tr>
-<tr aria-rowindex="2">
-<td data-cell="0:0" tabindex="-1">b</td>
-</tr>
-<tr aria-rowindex="3">
-<td data-cell="1:0" tabindex="-1">a</td>
-</tr>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tr aria-rowindex="3" style="position: absolute; inset: 0 0 auto; transform: translateY(44px);">
+<td style="width: 160px;" data-cell="1:0" tabindex="-1">a</td>
 </tr>
 </tbody>
 </table>
@@ -6017,14 +5921,14 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 
 exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"prop:selectable":false} 1`] = `
 "<div class="ui-grid-outer ui-density-comfortable">
-<div class="ui-grid-wrap" style="height: 200px;">
+<div class="ui-grid-wrap" style="height: 200px; overflow-anchor: none;">
 <table role="grid" class="ui-table ui-grid" aria-label="Orders" aria-rowcount="3" aria-colcount="1">
 <colgroup>
 <col style="width: 160px;">
 </colgroup>
 <thead>
 <tr aria-rowindex="1">
-<th role="columnheader" data-cell="-1:0" tabindex="0" aria-sort="none">
+<th role="columnheader" style="width: 160px;" data-cell="-1:0" tabindex="0" aria-sort="none">
 <span class="ui-grid-head">Order<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ui-sort-off">
 <path d="M6 12l4-4 4 4">
 </path>
@@ -6035,16 +5939,12 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 </th>
 </tr>
 </thead>
-<tbody>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tbody style="height: 88px;">
+<tr aria-rowindex="2" style="position: absolute; inset: 0 0 auto; transform: translateY(0px);">
+<td style="width: 160px;" data-cell="0:0" tabindex="-1">b</td>
 </tr>
-<tr aria-rowindex="2">
-<td data-cell="0:0" tabindex="-1">b</td>
-</tr>
-<tr aria-rowindex="3">
-<td data-cell="1:0" tabindex="-1">a</td>
-</tr>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tr aria-rowindex="3" style="position: absolute; inset: 0 0 auto; transform: translateY(44px);">
+<td style="width: 160px;" data-cell="1:0" tabindex="-1">a</td>
 </tr>
 </tbody>
 </table>
@@ -6054,18 +5954,18 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 
 exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"prop:selectable":true} 1`] = `
 "<div class="ui-grid-outer ui-density-comfortable">
-<div class="ui-grid-wrap" style="height: 200px;">
+<div class="ui-grid-wrap" style="height: 200px; overflow-anchor: none;">
 <table role="grid" class="ui-table ui-grid" aria-label="Orders" aria-rowcount="3" aria-colcount="2" aria-multiselectable="true">
 <colgroup>
-<col>
+<col style="width: 44px;">
 <col style="width: 160px;">
 </colgroup>
 <thead>
 <tr aria-rowindex="1">
-<th role="columnheader" class="ui-col-check" data-cell="-1:0" tabindex="0">
+<th role="columnheader" class="ui-col-check" data-cell="-1:0" style="width: 44px;" tabindex="0">
 <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label="Select all rows">
 </th>
-<th role="columnheader" data-cell="-1:1" tabindex="-1" aria-sort="none">
+<th role="columnheader" style="width: 160px;" data-cell="-1:1" tabindex="-1" aria-sort="none">
 <span class="ui-grid-head">Order<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ui-sort-off">
 <path d="M6 12l4-4 4 4">
 </path>
@@ -6076,22 +5976,18 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 </th>
 </tr>
 </thead>
-<tbody>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
-</tr>
-<tr aria-rowindex="2" aria-selected="false">
-<td class="ui-col-check" data-cell="0:0" tabindex="-1">
+<tbody style="height: 88px;">
+<tr aria-rowindex="2" aria-selected="false" style="position: absolute; inset: 0 0 auto; transform: translateY(0px);">
+<td class="ui-col-check" style="width: 44px;" data-cell="0:0" tabindex="-1">
 <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label="Select b">
 </td>
-<td data-cell="0:1" tabindex="-1">b</td>
+<td style="width: 160px;" data-cell="0:1" tabindex="-1">b</td>
 </tr>
-<tr aria-rowindex="3" aria-selected="false">
-<td class="ui-col-check" data-cell="1:0" tabindex="-1">
+<tr aria-rowindex="3" aria-selected="false" style="position: absolute; inset: 0 0 auto; transform: translateY(44px);">
+<td class="ui-col-check" style="width: 44px;" data-cell="1:0" tabindex="-1">
 <input type="checkbox" class="ui-table-check" tabindex="-1" aria-label="Select a">
 </td>
-<td data-cell="1:1" tabindex="-1">a</td>
-</tr>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<td style="width: 160px;" data-cell="1:1" tabindex="-1">a</td>
 </tr>
 </tbody>
 </table>
@@ -6101,14 +5997,14 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {"p
 
 exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {} 1`] = `
 "<div class="ui-grid-outer ui-density-comfortable">
-<div class="ui-grid-wrap" style="height: 200px;">
+<div class="ui-grid-wrap" style="height: 200px; overflow-anchor: none;">
 <table role="grid" class="ui-table ui-grid" aria-label="Orders" aria-rowcount="3" aria-colcount="1">
 <colgroup>
 <col style="width: 160px;">
 </colgroup>
 <thead>
 <tr aria-rowindex="1">
-<th role="columnheader" data-cell="-1:0" tabindex="0" aria-sort="none">
+<th role="columnheader" style="width: 160px;" data-cell="-1:0" tabindex="0" aria-sort="none">
 <span class="ui-grid-head">Order<svg viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="ui-sort-off">
 <path d="M6 12l4-4 4 4">
 </path>
@@ -6119,16 +6015,12 @@ exports[`DataGrid > every state it can be in, each one a snapshot > DataGrid {} 
 </th>
 </tr>
 </thead>
-<tbody>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tbody style="height: 88px;">
+<tr aria-rowindex="2" style="position: absolute; inset: 0 0 auto; transform: translateY(0px);">
+<td style="width: 160px;" data-cell="0:0" tabindex="-1">b</td>
 </tr>
-<tr aria-rowindex="2">
-<td data-cell="0:0" tabindex="-1">b</td>
-</tr>
-<tr aria-rowindex="3">
-<td data-cell="1:0" tabindex="-1">a</td>
-</tr>
-<tr class="ui-grid-pad" aria-hidden="true" style="height: 0px;">
+<tr aria-rowindex="3" style="position: absolute; inset: 0 0 auto; transform: translateY(44px);">
+<td style="width: 160px;" data-cell="1:0" tabindex="-1">a</td>
 </tr>
 </tbody>
 </table>
@@ -20245,11 +20137,29 @@ exports[`Tree > every state it can be in, each one a snapshot > Tree {} 1`] = `
 </ul>"
 `;
 
-exports[`VirtualList > every state it can be in, each one a snapshot > VirtualList {} 1`] = `
-"<div class="virtual-list" role="list" tabindex="0" aria-label="Rows" style="height: 100px; overflow-y: auto; position: relative;">
+exports[`VirtualList > every state it can be in, each one a snapshot > VirtualList {"prop:measure":false} 1`] = `
+"<div class="virtual-list" role="list" tabindex="0" aria-label="Rows" style="height: 100px; overflow-y: auto; position: relative; overflow-anchor: none;">
 <div role="none" style="height: 40px; position: relative;">
-<div class="virtual-list-row" role="listitem" aria-setsize="2" aria-posinset="1" style="position: absolute; top: 0px; left: 0px; right: 0px; height: 20px;">a</div>
-<div class="virtual-list-row" role="listitem" aria-setsize="2" aria-posinset="2" style="position: absolute; top: 20px; left: 0px; right: 0px; height: 20px;">b</div>
+<div class="virtual-list-row" role="listitem" aria-setsize="2" aria-posinset="1" style="height: 20px; position: absolute; inset: 0 0 auto; transform: translateY(0px);">a</div>
+<div class="virtual-list-row" role="listitem" aria-setsize="2" aria-posinset="2" style="height: 20px; position: absolute; inset: 0 0 auto; transform: translateY(20px);">b</div>
+</div>
+</div>"
+`;
+
+exports[`VirtualList > every state it can be in, each one a snapshot > VirtualList {"prop:measure":true} 1`] = `
+"<div class="virtual-list" role="list" tabindex="0" aria-label="Rows" style="height: 100px; overflow-y: auto; position: relative; overflow-anchor: none;">
+<div role="none" style="height: 40px; position: relative;">
+<div class="virtual-list-row" role="listitem" aria-setsize="2" aria-posinset="1" style="position: absolute; inset: 0 0 auto; transform: translateY(0px);">a</div>
+<div class="virtual-list-row" role="listitem" aria-setsize="2" aria-posinset="2" style="position: absolute; inset: 0 0 auto; transform: translateY(20px);">b</div>
+</div>
+</div>"
+`;
+
+exports[`VirtualList > every state it can be in, each one a snapshot > VirtualList {} 1`] = `
+"<div class="virtual-list" role="list" tabindex="0" aria-label="Rows" style="height: 100px; overflow-y: auto; position: relative; overflow-anchor: none;">
+<div role="none" style="height: 40px; position: relative;">
+<div class="virtual-list-row" role="listitem" aria-setsize="2" aria-posinset="1" style="height: 20px; position: absolute; inset: 0 0 auto; transform: translateY(0px);">a</div>
+<div class="virtual-list-row" role="listitem" aria-setsize="2" aria-posinset="2" style="height: 20px; position: absolute; inset: 0 0 auto; transform: translateY(20px);">b</div>
 </div>
 </div>"
 `;

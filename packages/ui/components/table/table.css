@@ -41,6 +41,14 @@ th[aria-sort='ascending'], th[aria-sort='descending'] { color: var(--text); }
 @keyframes ui-shimmer { 0%, 100% { opacity: 0.6; } 50% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .ui-skeleton { animation: none; } }
 
+/* with `height`: the rows are virtual's pool (Phase 11a), placed by offset; cells sized by their column */
+.ui-table-virtual thead { display: block; position: sticky; top: 0; z-index: 2; background: var(--surface); }
+.ui-table-virtual tbody { display: block; position: relative; }
+.ui-table-virtual tr { display: flex; }
+.ui-table-virtual th, .ui-table-virtual td { flex: 1 1 0; min-width: 0; box-sizing: border-box; display: flex; align-items: center; }
+.ui-table-virtual th[style*='width'], .ui-table-virtual .ui-col-check, .ui-table-virtual .ui-col-actions { flex: none; }
+.ui-table-virtual .ui-num { justify-content: flex-end; }
+
 /* a phone: one card per row, each cell with its column's name */
 @media (max-width: 640px) {
   .ui-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

@@ -1,0 +1,23 @@
+{
+  "name": "virtual-benchmark",
+  "private": true,
+  "type": "module",
+  "description": "Phase 11a A1: 100k rows, the same page shell — Qat's virtual() against React + TanStack Virtual (pinned).",
+  "scripts": {
+    "bench": "node bench.mjs"
+  },
+  "dependencies": {
+    "@qat/ui": "workspace:*",
+    "qat": "workspace:*"
+  },
+  "devDependencies": {
+    "@qat/compiler": "workspace:*",
+    "@qat/server": "workspace:*",
+    "@qat/toolchain": "workspace:*",
+    "@tanstack/react-virtual": "3.14.21",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.64.1",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  }
+}

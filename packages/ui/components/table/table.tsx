@@ -1,8 +1,9 @@
 // <Table> (qat/ui, 9b B2), the .tsx twin of table.qx: the same component, the same output.
-import { For, If, derived, effect, emits, shallow, watch, type Events, type QatNode } from 'qat'
+import { For, If, derived, effect, emits, mount, shallow, watch, type Events, type QatNode } from 'qat'
 import '../_core/core.css'
 import './table.css'
 import { say } from '../_core/core.ts'
+import { virtual } from '../virtual/virtual.ts'
 
 export interface Column<T> {
   key: string
@@ -30,6 +31,8 @@ export default function Table<T extends Record<string, any>>(
     /** the rows come sorted (the server sorts): emit update:sort, do not sort here */
     manualSort?: boolean
     density?: 'comfortable' | 'compact'
+    /** px: the body scrolls within it, and only the rows in view are drawn (many rows) */
+    height?: number
     actions?: (row: T) => QatNode
     actionsLabel?: string
     loading?: boolean
@@ -47,6 +50,9 @@ export default function Table<T extends Record<string, any>>(
   const some = derived(() => !all() && shown().some((r) => picked().includes(props.rowKey(r))))
   let head!: HTMLInputElement
   effect(() => head && (head.indeterminate = some()))
+  const v = virtual(() => shown(), { size: props.density === 'compact' ? 36 : 44, view: (props.height ?? 0) - 40 })
+  let scroller!: HTMLDivElement
+  mount(() => props.height && v.attach(scroller))
   const span = () => props.columns.length + (props.selectable ? 1 : 0) + (props.actions ? 1 : 0)
   const pick = (next: string[]) => {
     picked.set(next)
@@ -58,8 +64,8 @@ export default function Table<T extends Record<string, any>>(
     emit('update:sort', order())
   }
   return (
-    <div class={`ui-table-wrap ui-density-${props.density ?? 'comfortable'}`}>
-      <table class="ui-table" aria-busy={props.loading ? 'true' : undefined}>
+    <div ref={scroller} class={`ui-table-wrap ui-density-${props.density ?? 'comfortable'}`} class:ui-table-virtual={!!props.height} style:height={props.height ? props.height + 'px' : undefined}>
+      <table class="ui-table" aria-busy={props.loading ? 'true' : undefined} aria-rowcount={props.height ? shown().length + 1 : undefined}>
         <caption class="ui-sr-only">{props.label}</caption>
         <thead>
           <tr>
@@ -83,7 +89,7 @@ export default function Table<T extends Record<string, any>>(
             <If when={props.actions}><th scope="col" class="ui-col-actions"><span class="ui-sr-only">{props.actionsLabel ?? say('actions', 'Actions')}</span></th></If>
           </tr>
         </thead>
-        <tbody>
+        <tbody style:height={props.height && shown().length ? v.total + 'px' : undefined}>
           <If
             when={props.loading}
             fallback={
@@ -93,6 +99,7 @@ export default function Table<T extends Record<string, any>>(
                   <If
                     when={!shown().length}
                     fallback={
+                      <If when={props.height} fallback={
                       <For each={shown()} key={(row) => props.rowKey(row)}>
                         {(row) => (
                           // qat-ignore QX-A11Y-CLICK — a row click is the mouse's shortcut; the keys use the row's checkbox
@@ -114,6 +121,30 @@ export default function Table<T extends Record<string, any>>(
                           </tr>
                         )}
                       </For>
+                      }>
+                      <For each={v}>
+                        {(row, i) => (
+                          // qat-ignore QX-A11Y-CLICK — a row click is the mouse's shortcut; the keys use the row's checkbox
+                          <tr
+                            aria-rowindex={i() + 2}
+                            data-selected={picked().includes(props.rowKey(row())) ? '' : undefined}
+                            on:click={(e) => props.selectable && !(e.target as Element).closest('a, button, input, select, textarea') && toggle(props.rowKey(row()))}
+                          >
+                            <If when={props.selectable}>
+                              <td class="ui-col-check">
+                                <input type="checkbox" class="ui-table-check" aria-label={`Select ${String(row()[props.columns[0]?.key] ?? props.rowKey(row()))}`} checked={picked().includes(props.rowKey(row()))} on:change={() => toggle(props.rowKey(row()))} />
+                              </td>
+                            </If>
+                            <For each={props.columns}>
+                              {(c) => (
+                                <td class:ui-num={c.align === 'end'} class:ui-mono={c.mono} data-label={c.label}>{c.cell ? c.cell(row()) : String(row()[c.key] ?? '')}</td>
+                              )}
+                            </For>
+                            <If when={props.actions}><td class="ui-row-actions">{props.actions!(row())}</td></If>
+                          </tr>
+                        )}
+                      </For>
+                      </If>
                     }
                   >
                     <tr><td colspan={span()} class="ui-table-state">{props.empty ?? say('nothingYet', 'Nothing here yet')}</td></tr>

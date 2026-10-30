@@ -1,0 +1,7 @@
+/* the shell both pages share */
+body { margin: 0; font: 14px system-ui, sans-serif; }
+main { padding: 12px; }
+.scroller { height: 600px; overflow: auto; position: relative; border: 1px solid #ccc; margin-top: 8px; }
+.body { position: relative; }
+.row { height: 32px; display: flex; align-items: center; box-sizing: border-box; border-bottom: 1px solid #eee; }
+.c { flex: 1 1 0; padding: 0 8px; white-space: nowrap; overflow: hidden; }

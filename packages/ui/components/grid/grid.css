@@ -2,6 +2,12 @@
 .ui-grid-outer { border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); overflow: hidden; }
 .ui-grid-wrap { overflow: auto; position: relative; }
 .ui-grid { table-layout: fixed; }
+/* the rows are virtual's: a pool, each placed by its offset (Phase 11a); cells sized by their column */
+.ui-grid thead { display: block; position: sticky; top: 0; z-index: 2; background: var(--surface); }
+.ui-grid tbody { display: block; position: relative; }
+.ui-grid tr { display: flex; }
+.ui-grid th, .ui-grid td { flex: none; box-sizing: border-box; display: flex; align-items: center; }
+.ui-grid .ui-num { justify-content: flex-end; }
 .ui-grid th, .ui-grid td { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-grid th { z-index: 1; }
 .ui-grid-head { display: inline-flex; align-items: center; gap: 4px; }
@@ -12,13 +18,10 @@
 .ui-grid-resize { position: absolute; top: 8px; bottom: 8px; right: 0; width: 8px; cursor: col-resize; touch-action: none; }
 .ui-grid-resize::after { content: ''; position: absolute; top: 0; bottom: 0; right: 3px; width: 1px; background: var(--line); }
 .ui-grid-resize:hover::after { background: var(--accent); width: 2px; right: 2px; }
-.ui-grid-pad, .ui-grid-pad:hover { background: none; }
-.ui-grid-pad td { padding: 0; border: 0; }
 /* a phone: still a grid, scrolled sideways (not the table's cards) */
 @media (max-width: 640px) {
-  .ui-grid thead { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+  .ui-grid thead { position: sticky; width: auto; height: auto; overflow: visible; clip: auto; }
   .ui-grid { display: table; }
-  .ui-grid tbody { display: table-row-group; }
-  .ui-grid tr { display: table-row; padding: 0; }
-  .ui-grid td { display: table-cell; height: 44px; padding: 0 12px; border-bottom: 1px solid var(--line); }
+  .ui-grid tr { padding: 0; }
+  .ui-grid td { height: 44px; padding: 0 12px; border-bottom: 1px solid var(--line); }
 }
