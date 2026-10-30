@@ -20,13 +20,14 @@ const solid = {
     })
   },
 }
-// .qx (Phase 2) and Qat .tsx (Phase 2b) files are compiled by @qat/compiler
-const qx = {
+// .qx (Phase 2) and Qat .tsx (Phase 2b) files are compiled by @qat/compiler (`options`: more
+// compile options — qat-qx-10a-off turns every Phase 10a output optimization off)
+const qxWith = (options = {}) => ({
   name: 'qx',
   setup(b) {
     b.onLoad({ filter: /\.(qx|tsx)$/ }, async (args) => {
       const { compile } = await import('@qat/compiler')
-      const r = compile(readFileSync(args.path, 'utf8'), { filename: args.path })
+      const r = compile(readFileSync(args.path, 'utf8'), { filename: args.path, ...options })
       const errors = r.diagnostics.filter((d) => d.severity === 'error')
       if (errors.length) return { errors: errors.map((d) => ({ text: `${d.code} ${d.message}`, location: { file: args.path, line: d.line, column: d.col - 1 } })) }
       scan?.(r.code, args.path, r.map)
@@ -38,7 +39,10 @@ const qx = {
       return { contents: code, loader: 'js' }
     })
   },
-}
+})
+const qx = qxWith()
+/** the same .qx app with every Phase 10a optimization off: what each one changes, measured against it */
+const OFF = { optimize: { snapshot: false, selector: false, effects: false, constState: false, constProps: false, inlineDerived: false } }
 
 // core trimming: qat and qat/* from dist/units, with the unit flags of what the app uses
 const cat = process.argv.includes('--full-core') ? null : catalogue(import.meta.dirname)
@@ -51,11 +55,12 @@ const units = (define) => ({
     b.initialOptions.define = { ...b.initialOptions.define, ...define }
   },
 })
-const frameworks = { qat: 'src/qat/main.js', 'qat-qx': 'src/qat-qx/main.js', 'qat-tsx': 'src/qat-tsx/main.js', 'qat-chunked': 'src/qat-chunked/main.js', solid: 'src/solid/main.jsx' }
+const frameworks = { qat: 'src/qat/main.js', 'qat-qx': 'src/qat-qx/main.js', 'qat-qx-10a-off': 'src/qat-qx/main.js', 'qat-tsx': 'src/qat-tsx/main.js', 'qat-chunked': 'src/qat-chunked/main.js', solid: 'src/solid/main.jsx' }
 mkdirSync('build', { recursive: true })
 copyFileSync('src/shared/style.css', 'build/style.css')
 for (const [name, entry] of Object.entries(frameworks)) {
   mkdirSync(`build/${name}`, { recursive: true })
+  const own = name === 'qat-qx-10a-off' ? qxWith(OFF) : qx
   const options = {
     entryPoints: [entry],
     bundle: true,
@@ -64,17 +69,17 @@ for (const [name, entry] of Object.entries(frameworks)) {
     outfile: `build/${name}/main.js`,
     conditions: ['browser', 'production'],
     define: { 'process.env.NODE_ENV': '"production"' },
-    plugins: [solid, qx],
+    plugins: [solid, own],
     logLevel: 'warning',
   }
   let trimmed = null
   if (cat && name.startsWith('qat')) {
     const findings = []
     scan = (code, file, map) => findings.push(...scanModule(cat, code, { file: relative(import.meta.dirname, file), map }))
-    await build({ ...options, write: false, plugins: [solid, qx, units(fullDefine(cat))] })
+    await build({ ...options, write: false, plugins: [solid, own, units(fullDefine(cat))] })
     scan = null
     trimmed = decide(cat, findings)
-    options.plugins = [solid, qx, units(trimmed.define)]
+    options.plugins = [solid, own, units(trimmed.define)]
   }
   await build(options)
   writeFileSync(`build/${name}/index.html`, readFileSync('src/shared/index.html', 'utf8').replace('__NAME__', name))
