@@ -179,13 +179,13 @@ const USAGE = `usage: qat <command>
  * (`check --json=0`: the v0 array, for one minor version).
  */
 const COMMANDS = {
-  check: { values: ['--header', '--impact', '--head', '--depth', '--walk', '--walks', '--seed', '--only'], flags: ['--json', '--no-types', '--unused', '--api-drift', '--policy', '--markdown', '--explore', '--no-write'], inline: { '--json': ['0', '1'] } },
+  check: { values: ['--header', '--impact', '--head', '--depth', '--walk', '--walks', '--seed', '--only', '--profile'], flags: ['--json', '--no-types', '--unused', '--suggest', '--api-drift', '--policy', '--markdown', '--explore', '--no-write'], inline: { '--json': ['0', '1'] } },
   api: { values: ['--out', '--header'], flags: ['--validate'] },
   i18n: { values: [], flags: ['--json', '--defaults'] },
   dts: { values: ['--out'], flags: [] },
   lsp: { values: [], flags: ['--stdio', '--node-ipc', '--socket'] },
-  dev: { values: ['--port', '--proxy', '--mode', '--remote', '--shell', '--token'], flags: ['--no-hmr', '--no-open', '--https', '--force', '--devtools'] },
-  compress: { values: ['--out', '--mode', '--audience', '--base', '--site', '--compare', '--fail-on', '--sign'], flags: ['--analyze', '--sourcemap', '--full-core', '--pwa', '--lib', '--static', '--no-cache', '--devtools', '--report'] },
+  dev: { values: ['--port', '--proxy', '--mode', '--remote', '--shell', '--token'], flags: ['--no-hmr', '--no-open', '--https', '--force', '--devtools', '--count'] },
+  compress: { values: ['--profile', '--out', '--mode', '--audience', '--base', '--site', '--compare', '--fail-on', '--sign'], flags: ['--analyze', '--sourcemap', '--full-core', '--pwa', '--lib', '--static', '--no-cache', '--devtools', '--report'] },
   replay: { values: ['--port', '--out'], flags: ['--to-test', '--no-open'] },
   repro: { values: ['--out'], flags: [] },
   compare: { values: ['--fail-on'], flags: ['--markdown'] },
@@ -279,7 +279,7 @@ export async function main(args) {
     let failed = false
     // (--audience a --audience b: one build each, dist/a/ and dist/b/)
     for (const audience of all('--audience').length ? all('--audience') : [null]) {
-      const r = await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core'), pwa: a.flag('--pwa'), audience, base: opt('--base'), lib: a.flag('--lib'), cache: !a.flag('--no-cache'), compare: opt('--compare') ? resolve(/** @type {string} */ (opt('--compare'))) : undefined, failOn, sign: opt('--sign') ? resolve(/** @type {string} */ (opt('--sign'))) : null, static: a.flag('--static'), site: opt('--site') ?? null, devtools: a.flag('--devtools'), report: a.flag('--report') })
+      const r = await compress({ root: dir, out: opt('--out') ?? 'dist', mode: opt('--mode') ?? 'production', sourcemap: sm, analyze: rest.includes('--analyze'), fullCore: a.flag('--full-core'), pwa: a.flag('--pwa'), audience, base: opt('--base'), lib: a.flag('--lib'), cache: !a.flag('--no-cache'), compare: opt('--compare') ? resolve(/** @type {string} */ (opt('--compare'))) : undefined, failOn, sign: opt('--sign') ? resolve(/** @type {string} */ (opt('--sign'))) : null, static: a.flag('--static'), site: opt('--site') ?? null, devtools: a.flag('--devtools'), report: a.flag('--report'), profile: opt('--profile') ? resolve(/** @type {string} */ (opt('--profile'))) : null })
       failed ||= !!r.failed?.length
     }
     return failed ? 1 : 0
@@ -444,7 +444,7 @@ export async function main(args) {
   if (cmd === 'dev') {
     const { dev } = await import('./dev.js')
     const remotes = Object.fromEntries(all('--remote').map((/** @type {any} */ r) => r.split(/=(.*)/).slice(0, 2)))
-    const s = await dev({ root: dir, port: Number(opt('--port') ?? 5173), proxy: all('--proxy'), mode: opt('--mode') ?? 'development', hmr: !rest.includes('--no-hmr'), remotes, shell: opt('--shell'), token: opt('--token'), https: rest.includes('--https'), force: rest.includes('--force'), devtools: rest.includes('--devtools') })
+    const s = await dev({ root: dir, port: Number(opt('--port') ?? 5173), proxy: all('--proxy'), mode: opt('--mode') ?? 'development', hmr: !rest.includes('--no-hmr'), remotes, shell: opt('--shell'), token: opt('--token'), https: rest.includes('--https'), force: rest.includes('--force'), devtools: rest.includes('--devtools'), count: rest.includes('--count') })
     if (s.shellURL && !rest.includes('--no-open') && !process.env.QAT_NO_OPEN) {
       const { spawn } = await import('node:child_process')
       spawn(process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'explorer' : 'xdg-open', [s.shellURL], { stdio: 'ignore', detached: true }).unref()
@@ -476,7 +476,7 @@ export async function main(args) {
       return 1
     }
   }
-  if (cmd === 'check') return checkCommand(dir, rest, opt('--json'), all('--header'))
+  if (cmd === 'check') return checkCommand(dir, rest, opt('--json'), all('--header'), opt('--profile'))
   if (cmd === 'dts') {
     const { emitDeclarations } = await import('@qat/language')
     const out = opt('--out') ? resolve(/** @type {string} */ (opt('--out'))) : undefined
@@ -576,10 +576,18 @@ async function freshGraph(/** @type {string} */ dir) {
   return readGraph((await buildGraph(dir)).text())
 }
 
-async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, /** @type {string | undefined} */ jsonVersion, /** @type {string[]} */ headerFlags = []) {
+async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, /** @type {string | undefined} */ jsonVersion, /** @type {string[]} */ headerFlags = [], /** @type {string | undefined} */ profileArg = undefined) {
   const json = rest.includes('--json')
   const legacy = jsonVersion === '0'
   // --unused: dead code across the app, reported (D140)
+  // --suggest (10b B4, D289): what the profile and the graph say could be cheaper, with fix-its
+  if (rest.includes('--suggest')) {
+    const { suggest } = await import('./profile.js')
+    const prof = profileArg ?? (existsSync(join(dir, 'qat.profile.json')) ? join(dir, 'qat.profile.json') : null)
+    const r = suggest(dir, prof ? resolve(prof) : null)
+    console.log(json ? JSON.stringify(r, null, 2) : r.map((x) => `${x.kind.padEnd(13)} ${x.target}  ${x.reason}${x.fix ? `\n${''.padEnd(14)}fix: ${x.fix}` : ''}`).join('\n') || 'qat check --suggest: nothing to suggest')
+    return 0
+  }
   if (rest.includes('--unused')) {
     const { findUnused, formatUnused } = await import('./unused.js')
     const r = findUnused(dir)

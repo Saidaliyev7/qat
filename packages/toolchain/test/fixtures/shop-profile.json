@@ -1,0 +1,55 @@
+{
+  "$schema": "https://qat.dev/schema/profile/v1.json",
+  "version": 1,
+  "source": "dev",
+  "routes": {
+    "visits": {
+      "/": 2,
+      "/products/:id": 1,
+      "/cart": 1
+    },
+    "transitions": {
+      "/products/:id -> /cart": 1,
+      "/cart -> /": 1
+    }
+  },
+  "components": {
+    "src/components/tabs.qx#Tab": {
+      "rendered": 8,
+      "visible": 8
+    },
+    "src/components/tabs.qx#List": {
+      "rendered": 3,
+      "visible": 3
+    },
+    "src/pages/home.qx#Home": {
+      "rendered": 4,
+      "visible": 4
+    },
+    "src/components/tabs.qx#Panel": {
+      "rendered": 8,
+      "visible": 3
+    },
+    "src/components/tabs.qx#Tabs": {
+      "rendered": 3,
+      "visible": 3
+    },
+    "src/components/likes.qx#Likes": {
+      "rendered": 4,
+      "visible": 4
+    },
+    "src/layouts/shell.qx#Shell": {
+      "rendered": 8,
+      "visible": 8
+    },
+    "src/pages/products/detail.qx#Detail": {
+      "rendered": 4,
+      "visible": 3
+    },
+    "src/pages/cart.tsx#Cart": {
+      "rendered": 2,
+      "visible": 2
+    }
+  },
+  "signals": {}
+}

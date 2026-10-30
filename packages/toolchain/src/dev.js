@@ -1,11 +1,11 @@
 // `qat dev` (main spec §9): a static server with per-file transforms on request, an import map over
 // node_modules, `--proxy`, an error overlay with source locations, and HMR (additions §2) over a
 // WebSocket. No bundling, no config.
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, watch } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, watch, writeFileSync } from 'node:fs'
 import { VUE_FLAGS } from './bridges.js'
 import { createServer, request } from 'node:http'
 import { createSecureServer } from 'node:http2'
-import { extname, join, resolve } from 'node:path'
+import { dirname, extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { envBootHTML, loadEnv, writeEnvTypes } from './env.js'
 import { bootCode, bootHTML, devManifest, readFederation, sharedPackages, shellEnv } from './federation.js'
@@ -36,13 +36,13 @@ export const devtoolsDir = () => join(fileURLToPath(new URL('.', import.meta.res
  * registration). `replay` (`qat replay`: `{ start, sequence, play }`): the page starts in the
  * `start` snapshot's state, and plays `sequence` once the app is up (unless `play` is false).
  */
-export function injectHTML(/** @type {string} */ html, /** @type {any} */ map, /** @type {any} */ { hmr, replay = null, devtools: drawer = false }) {
+export function injectHTML(/** @type {string} */ html, /** @type {any} */ map, /** @type {any} */ { hmr, replay = null, devtools: drawer = false, count = false }) {
   const devtools = !!map.imports?.['@qat/devtools']
   // (inside a <script>: `</script>` and `<!--` in the JSON must not end it)
   const json = (/** @type {any} */ v) => JSON.stringify(v).replace(/</g, '\\u003c')
   const restore = replay?.start && devtools ? `\n<script>globalThis.__qat_restore = ${json(replay.start)}</script>` : ''
   const play = replay?.sequence && replay.play !== false && devtools ? `\n<script type="module">import { replayInPage } from '@qat/devtools/replay'\naddEventListener('load', () => setTimeout(() => replayInPage(${json({ ...replay.sequence, start: null })}), 300))</script>` : ''
-  const head = `<script type="importmap">${JSON.stringify(map)}</script>${hmr ? '\n<script type="module" src="/@qat/hmr.js"></script>' : '\n<script type="module" src="/@qat/hmr.js?reload"></script>'}${restore}${devtools ? `\n<script type="module">import '@qat/devtools'</script>` : ''}${drawer ? '\n<script type="module" src="/@qat/devtools/drawer.js"></script>' : ''}${play}`
+  const head = `<script type="importmap">${JSON.stringify(map)}</script>${hmr ? '\n<script type="module" src="/@qat/hmr.js"></script>' : '\n<script type="module" src="/@qat/hmr.js?reload"></script>'}${restore}${devtools ? `\n<script type="module">import '@qat/devtools'</script>` : ''}${drawer ? '\n<script type="module" src="/@qat/devtools/drawer.js"></script>' : ''}${count ? '\n<script type="module" src="/@qat/count.js"></script>' : ''}${play}`
   return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (/** @type {any} */ m) => m + '\n' + head) : head + html
 }
 
@@ -72,10 +72,33 @@ async function budgetRows(/** @type {string} */ root, /** @type {string | null} 
 const remoteVars = (/** @type {any} */ remotes) => Object.fromEntries(Object.entries(remotes).map(([n, u]) => ['PUBLIC_QAT_REMOTE_' + n.toUpperCase().replace(/-/g, '_'), /\.json(\?|$)/.test(u) ? u : u.replace(/\/$/, '') + '/qat.json']))
 
 /**
+ * a session's counters (count.js), added to `root`/qat.profile.json (profile/v1): the app's own
+ * file, written here only
+ */
+export function addCounts(/** @type {string} */ root, /** @type {any} */ d) {
+  const file = join(root, 'qat.profile.json')
+  /** @type {any} */ let p = { $schema: 'https://qat.dev/schema/profile/v1.json', version: 1, source: 'dev', routes: { visits: {}, transitions: {} }, components: {}, signals: {} }
+  try {
+    p = { ...p, ...JSON.parse(readFileSync(file, 'utf8')) }
+  } catch {} // (the first session)
+  const add = (/** @type {any} */ into, /** @type {any} */ from) => {
+    for (const [k, v] of Object.entries(from ?? {})) into[k] = (into[k] ?? 0) + Number(v)
+  }
+  add((p.routes.visits ??= {}), d.visits)
+  add((p.routes.transitions ??= {}), d.transitions)
+  for (const [k, v] of Object.entries(d.components ?? {})) {
+    const c = (p.components[k] ??= { rendered: 0, visible: 0 })
+    c.rendered += Number(/** @type {any} */ (v).rendered) || 0
+    c.visible += Number(/** @type {any} */ (v).visible) || 0
+  }
+  writeFileSync(file, JSON.stringify(p, null, 2) + '\n')
+}
+
+/**
  * @param {import('./types').DevOptions} [options]
  * @returns {Promise<import('./types').DevServer>}
  */
-export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr = true, mode = 'development', remotes = {}, shell = null, token = null, https = false, force = false, replay = null, devtools = false, log = console.log } = {}) {
+export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr = true, mode = 'development', remotes = {}, shell = null, token = null, https = false, force = false, replay = null, devtools = false, count = false, log = console.log } = {}) {
   const t0 = performance.now()
   root = resolve(root)
   // (--remote overrides win over PUBLIC_QAT_REMOTE_* from the .env files)
@@ -183,6 +206,15 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
         const { stamp } = await import('@qat/schemas')
         return send200(res, '.json', JSON.stringify(stamp('messages', { locale: l, messages: compileDictionary(dicts[l]).messages })), true)
       }
+      // `--count` (10b B4, D289): the session's counters, added to the app's local profile
+      if (count && path === '/@qat/count.js') return send200(res, '.js', readFileSync(join(dirname(CLIENT), 'count.js'), 'utf8'))
+      if (count && path === '/@qat/count' && req.method === 'POST') {
+        let body = ''
+        for await (const chunk of req) body += chunk
+        addCounts(root, JSON.parse(body || '{}'))
+        res.writeHead(204).end()
+        return
+      }
       if (path === '/@qat/hmr.js') return send200(res, '.js', readFileSync(CLIENT, 'utf8').replace('__QAT_HMR__', JSON.stringify(hmr && !url.searchParams.has('reload'))))
       // --devtools: the drawer (agent, then the panel when it opens), and the seam for `qat budget`
       if (devtools && path.startsWith('/@qat/devtools/')) {
@@ -225,7 +257,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       // pages: index.html for anything else (single-page fallback)
       const html = isFile ? file : join(root, 'index.html')
       if (!existsSync(html)) return notFound(res)
-      let page = injectHTML(readFileSync(html, 'utf8'), map, { hmr, replay, devtools })
+      let page = injectHTML(readFileSync(html, 'utf8'), map, { hmr, replay, devtools, count })
       // (a preload of a package's file: served from /@modules/, as its CSS imports are)
       for (const [tag, spec] of preloadsOf(page)) page = page.replace(tag, tag.replace(spec, '/@modules/' + spec))
       // the first page's modules, all asked for at once (a federated shell's own import map comes later: no hints there)

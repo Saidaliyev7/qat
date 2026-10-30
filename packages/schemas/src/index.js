@@ -42,6 +42,7 @@ import unused1 from '../schemas/unused/v1.json' with { type: 'json' }
 import upgradeLedger1 from '../schemas/upgrade-ledger/v1.json' with { type: 'json' }
 import variables1 from '../schemas/variables/v1.json' with { type: 'json' }
 import vitals1 from '../schemas/vitals/v1.json' with { type: 'json' }
+import profile1 from '../schemas/profile/v1.json' with { type: 'json' }
 
 export { validateSchema }
 
@@ -73,6 +74,7 @@ export const SCHEMAS = Object.freeze({
   explain: { 1: explain1 },
   variables: { 1: variables1 },
   vitals: { 1: vitals1 },
+  profile: { 1: profile1 },
   shake: { 1: shake1 },
   'shake-report': { 1: shakeReport1 },
   audience: { 1: audience1 },

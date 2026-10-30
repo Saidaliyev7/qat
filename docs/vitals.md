@@ -32,6 +32,10 @@ render(routes, document.getElementById('app'))
 - Call it once, early: in `main.js`, before or right after `render`. It reads metrics the browser
   already recorded (`buffered`), so the page load's TTFB and LCP are never missed.
 
+**Qat never sends data to Qat.** Any endpoint is the project's own; production collection is opt-in,
+identifier-free, counters only. A build profile (`qat dev --count`, `qat compress --profile`) is a
+file of the project's: nothing reads it but its own toolchain.
+
 ## What is measured
 
 | Metric | Unit | Value for a visit |

@@ -5648,3 +5648,40 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
       most of the memory is. @qat/store would also need the `cold` option, and it is frozen;
     - (C) carry B3 to Phase 11.
   - Nothing of B3 is built. B4 follows.
+- **D289 (2026-10-30) — Phase 10b B4: the local build profile.**
+  - **The format:** `profile/v1` (@qat/schemas). Counters only: route visits and `from -> to`
+    transitions by pattern, each component's rendered and ever-seen element counts, signal
+    writes. No ids, URLs or values. The app's file is `qat.profile.json` (git-ignored).
+  - **The producer, `qat dev --count`:** a dev-only client (client/count.js). It hooks the dev
+    client's `hot.r` (the router: each route by pattern) and `hot.d` (each bound element, observed
+    by an IntersectionObserver), and posts its counters to the dev server's own `/@qat/count`,
+    which adds them to the file (`addCounts`). Signal writes and load cache hits are not counted
+    by it: that needs the devtools registry. A profile may carry them, and `--suggest` reads them.
+    `scripts/10b/profile-shop.mjs` records the shop's (`test/fixtures/shop-profile.json`).
+  - **The consumer, `qat compress --profile <file>`:** `dist/report.json` gains `decisions`
+    (`by`, `kind`, `target`, `applied`, `reason`).
+    - The plan's, with or without a profile: `static-props` (10a (f)), `deferred` and
+      `seed-omit` (10b B1).
+    - The profile's: `prefetch` (most of a route's navigations go there), `lazy-visible`
+      (rendered, mostly outside the viewport: B1's "below the fold"), `merge` (routes visited back
+      and forth).
+    - **Those three are proposed, not applied, each saying why.** Prefetch at idle would load on
+      routes the profile has not seen. A server-rendered component is resumed where the server
+      wrote it, so it cannot wait to be seen. A merge would put each route's code in the other's
+      first load.
+    - An audience build lists only what it holds: decisions of modules or routes it left out are
+      dropped. The audience test caught `user-table` in the officer build's report.
+  - **`qat check --suggest`** (`--profile`, or the app's file): the profile's rarely-seen
+    components and never-written signals, and the states nothing writes (D279), with fix-its.
+    "Loads always served from cache" needs load counters the dev client does not have yet, so it
+    is not listed.
+  - **The rule,** on docs/vitals.md and docs/compress.md: Qat never sends data to Qat; any endpoint
+    is the project's own; production collection is opt-in, identifier-free, counters only. The
+    count client posts only to its own dev server.
+  - **The gate:** on the shop with the recorded dev profile, every route's initial chunk set and
+    size equals the build without it (none grows), and report.json carries both kinds of
+    decision with their reasons (profile.test).
+  - **Not done, stated:** applying `prefetch`, `merge` and `lazy-visible`; ordering `derived`
+    evaluation by frequency (the runtime evaluates a derived when it is read, so an order would need
+    a scheduler, and the core is frozen); the profile from @qat/vitals in UAT (@qat/vitals is
+    frozen; a `@qat/vitals/profile` entry is the way, a later item).

@@ -83,3 +83,6 @@ examples/bridge-angular/test-results
 examples/shop/src/ui/theme
 packages/devtools/test/.out
 packages/test/test/.out
+
+# a local build profile (qat dev --count, 10b B4): the app's own data
+qat.profile.json

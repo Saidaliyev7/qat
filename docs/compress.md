@@ -127,6 +127,27 @@ export default function Nav() {
   run time. `static` is a reserved word in `.qx` (`.tsx` has no `static()`: its name cannot be an
   identifier there).
 
+## A build profile: `--profile`
+
+`qat dev --count` adds up what the app's own sessions did: route visits and transitions (by
+pattern), how many of each component's elements were rendered and how many were ever in view. It
+writes them, counters only, to `qat.profile.json` in the app (profile/v1; ignored by git). `qat
+compress --profile qat.profile.json` reads it, and `dist/report.json` lists what the build decided
+and why (`decisions`):
+
+- from the program graph, with or without a profile: the props that never change (`static-props`),
+  the components loaded on first render (`deferred`), the route data the seed leaves out
+  (`seed-omit`);
+- from the profile: the likely next route (`prefetch`, where most navigations from a route go), the
+  components rarely seen (`lazy-visible`, below the fold), the routes visited back and forth
+  (`merge`). These are proposed, not applied: each says why. No route's initial chunk set grows
+  from a profile.
+
+`qat check --suggest` (with `--profile`, or the app's `qat.profile.json`) lists them with fix-its,
+and the states nothing writes. **Qat never sends data to Qat.** Any endpoint is the project's own; production collection is opt-in,
+identifier-free, counters only. A build profile (`qat dev --count`, `qat compress --profile`) is a
+file of the project's: nothing reads it but its own toolchain.
+
 ## Exact route sets
 
 A module's *route set* is the set of split points (entries, `page()`, `layout()`, `remote()`, and

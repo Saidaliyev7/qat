@@ -43,6 +43,7 @@ export function previousReport(outDir, compare, cacheDir) {
  *   unitCost?: (unit: string) => Promise<number | null>,
  *   known?: { get(k: string): any, set(k: string, v: any): any },
  *   bridges?: any[],
+ *   decisions?: any[],
  * }} o
  */
 export async function regression(o) {
@@ -70,7 +71,8 @@ export async function regression(o) {
     unitsKey: o.cat ? o.cat.version : 'none',
   })
   // (the bridges' runtime, when the app has any: Phase 10 B1)
-  const report = stamp('report', o.bridges?.length ? { ...body, bridges: o.bridges } : body)
+  // (and what the build decided and why — the plan's, the profile's: 10b B4, D289)
+  const report = stamp('report', { ...body, ...(o.bridges?.length ? { bridges: o.bridges } : {}), ...(o.decisions?.length ? { decisions: o.decisions } : {}) })
   // (one line: on a large app the report is megabytes, and its readers are programs and `qat compare`)
   const text = JSON.stringify(report) + '\n'
   writeFileSync(join(o.outDir, 'report.json'), text)

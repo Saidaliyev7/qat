@@ -25,6 +25,8 @@ export interface DevOptions {
   replay?: { start?: unknown; sequence?: unknown; play?: boolean } | null
   /** `--devtools`: the devtools drawer on every page (@qat/devtools-panel) */
   devtools?: boolean
+  /** `--count` (10b B4, D289): this session's route, component and signal counters, added to qat.profile.json */
+  count?: boolean
   log?: Log
 }
 export interface DevServer {
@@ -40,6 +42,8 @@ export interface DevServer {
 }
 
 export interface CompressOptions {
+  /** `--profile <file>` (10b B4, D289): a local build profile (profile/v1, `qat dev --count`); its decisions go into report.json */
+  profile?: string | null
   root?: string
   out?: string
   mode?: string

@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qat.dev/schema/profile/v1.json",
+  "title": "A local build profile",
+  "description": "Aggregate counters an app's own sessions produced (`qat dev --count`, or @qat/vitals in the team's UAT): route visits and transitions by pattern, how often each component was rendered and seen, how often each signal was written. Counters only — no ids, no URLs, no values; it never leaves the project unless the project sends it (10b B4, D289). `qat compress --profile` and `qat check --suggest` read it.",
+  "type": "object",
+  "required": ["$schema", "version", "routes"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "const": "https://qat.dev/schema/profile/v1.json" },
+    "version": { "const": 1 },
+    "source": { "enum": ["dev", "uat"], "description": "who counted: `qat dev --count`, or the team's UAT/staging through @qat/vitals" },
+    "routes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "visits": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 }, "description": "route pattern → visits" },
+        "transitions": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 }, "description": "'from -> to' (route patterns) → navigations" }
+      }
+    },
+    "components": {
+      "type": "object",
+      "description": "graph id (src/file.qx#Component) → how many of its elements were rendered, and how many of those were ever in the viewport",
+      "additionalProperties": { "type": "object", "required": ["rendered", "visible"], "additionalProperties": false, "properties": { "rendered": { "type": "integer", "minimum": 0 }, "visible": { "type": "integer", "minimum": 0 } } }
+    },
+    "signals": { "type": "object", "additionalProperties": { "type": "integer", "minimum": 0 }, "description": "graph id of a state → writes" }
+  }
+}

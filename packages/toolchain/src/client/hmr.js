@@ -256,10 +256,12 @@ const own = {
   d(/** @type {string} */ url, /** @type {string} */ id, /** @type {Element} */ el) {
     const r = G.__qat_dev_reg
     if (r && !Array.isArray(r)) r.d(graphId(base(url)) + '#' + id, el)
+    G.__qat_count?.dom(graphId(base(url)) + '#' + id, el)
   },
   /** the app's router (routes.js) */
   r(/** @type {string} */ url, /** @type {any} */ router) {
     tell('r', graphId(base(url)), router)
+    G.__qat_count?.router(router)
     return router
   },
   /**

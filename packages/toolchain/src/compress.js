@@ -20,6 +20,7 @@ import { bootCode, bootHTML, buildShared, compressReact, federateBuilt, shellEnv
 import { baseOf, cssURLs, publicURLs, RELATIVE, routeBase, urlOf } from './base.js'
 import { runStatics } from './static-eval.js'
 import { staticPropsPlan } from './static-props.js'
+import { decisions, readProfile } from './profile.js'
 import { analysisText, catalogue, coreSize, decide, fullDefine, trimPlugins, usesFindings } from './units.js'
 import { chunking, verify } from './bundle/graph.js'
 import { address, plain } from './bundle/address.js'
@@ -59,7 +60,7 @@ function htmlEntries(/** @type {string} */ html) {
  * @param {import('./types').CompressOptions} [options]
  * @returns {Promise<import('./types').CompressResult>}
  */
-export async function compress({ root = process.cwd(), out = 'dist', mode = 'production', sourcemap = false, analyze = false, fullCore = false, pwa = false, audience = null, base: givenBase, lib = false, static: prerenderAll = false, site = null, cache: useCache = true, compare, failOn = [], sign = null, report: recording = false, devtools = false, log = console.log } = {}) {
+export async function compress({ profile = null, root = process.cwd(), out = 'dist', mode = 'production', sourcemap = false, analyze = false, fullCore = false, pwa = false, audience = null, base: givenBase, lib = false, static: prerenderAll = false, site = null, cache: useCache = true, compare, failOn = [], sign = null, report: recording = false, devtools = false, log = console.log } = {}) {
   // --lib: a package of components (ESM, .d.ts, custom-elements.json), lib.js
   if (lib) return /** @type {any} */ ((await import('./lib.js')).compressLib({ root, out, sourcemap: sourcemap || true, log }))
   const t0 = performance.now()
@@ -706,6 +707,14 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     previous,
     failOn,
     bridges,
+    // (only of what this build holds: an audience build names nothing it left out — 10b B4)
+    decisions: (() => {
+      const built = new Set(chunks.flatMap((/** @type {any} */ c) => c.moduleIds ?? []).map((/** @type {string} */ id) => relativeURL(root, id.split('?')[0])))
+      const paths = new Set(routeSizes.map((/** @type {any} */ r) => r.path))
+      return decisions(root, propsPlan, profile ? readProfile(profile) : null)
+        .filter((d) => (!d.file || built.has(d.file)) && (!d.routes || d.routes.every((r) => paths.has(r))))
+        .map(({ file, routes, ...d }) => d)
+    })(),
     known: inc.cache.gzip,
     unitCost: cat && trim ? unitCoster(cat, { findings: () => inc.findings().findings, coreSize: inc.memoCore(coreSize), trim: trimNote ? null : trim, names: coreNames, memo: inc.cache.core }) : undefined,
   })
