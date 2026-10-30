@@ -1,0 +1,170 @@
+{
+  "before-c": {
+    "label": "before-c",
+    "commit": "16d0899",
+    "select": {
+      "msPerSelection": 1.47,
+      "min": 1.452,
+      "max": 1.514,
+      "batches": 20
+    }
+  },
+  "before-f-plan": {
+    "label": "before-f-plan",
+    "commit": "810ddd5",
+    "compress": {
+      "cold": 4321,
+      "warm": 871,
+      "coldRuns": [
+        4023,
+        4321,
+        4397
+      ],
+      "warmRuns": [
+        663,
+        914,
+        871
+      ]
+    }
+  },
+  "before-f": {
+    "label": "before-f",
+    "commit": "810ddd5",
+    "compress": {
+      "cold": 3827,
+      "warm": 656,
+      "coldRuns": [
+        5039,
+        3827,
+        3813
+      ],
+      "warmRuns": [
+        661,
+        649,
+        656
+      ]
+    },
+    "select": {
+      "msPerSelection": 0.006,
+      "min": 0.004,
+      "max": 0.01,
+      "batches": 20
+    },
+    "create": {
+      "scriptMs": 54.4,
+      "heapKB": 7547,
+      "scriptRuns": [
+        55.8,
+        68.4,
+        54.1,
+        54.4,
+        53.2,
+        54.3,
+        54.4
+      ],
+      "heapRuns": [
+        7563,
+        7560,
+        7546,
+        7547,
+        7546,
+        7547,
+        7562
+      ]
+    }
+  },
+  "head-plan": {
+    "label": "head-plan",
+    "commit": "e248d0f",
+    "compress": {
+      "cold": 5313,
+      "warm": 841,
+      "coldRuns": [
+        5885,
+        4360,
+        5313
+      ],
+      "warmRuns": [
+        897,
+        702,
+        841
+      ]
+    }
+  },
+  "head": {
+    "label": "head",
+    "commit": "e248d0f",
+    "compress": {
+      "cold": 5471,
+      "warm": 695,
+      "coldRuns": [
+        6859,
+        5471,
+        5463
+      ],
+      "warmRuns": [
+        2315,
+        695,
+        687
+      ]
+    },
+    "select": {
+      "msPerSelection": 0.006,
+      "min": 0.004,
+      "max": 0.008,
+      "batches": 20
+    },
+    "create": {
+      "scriptMs": 49.2,
+      "heapKB": 6886,
+      "scriptRuns": [
+        49.3,
+        49.4,
+        49,
+        49.1,
+        49.3,
+        49.2,
+        48.3
+      ],
+      "heapRuns": [
+        6887,
+        6885,
+        6887,
+        6887,
+        6886,
+        6885,
+        6869
+      ]
+    }
+  },
+  "with-f": {
+    "label": "with-f",
+    "commit": "7c6f363",
+    "create": {
+      "scriptMs": 50.9,
+      "heapKB": 6990,
+      "scriptRuns": [
+        52.9,
+        50.9,
+        49.9,
+        48.6,
+        49.8,
+        52.9,
+        53.9
+      ],
+      "heapRuns": [
+        6991,
+        6990,
+        6973,
+        6973,
+        6973,
+        6990,
+        6994
+      ]
+    }
+  },
+  "explore": {
+    "shop": "src/pages/checkout.qx#Checkout 4.5 s (22 states, 2131 sequences, 2000 walks, depth 5)",
+    "admin": "src/pages/orders.qx#Orders 15.1 s (capped: time; 274 states, 1128 sequences, depth 5)"
+  }
+}
