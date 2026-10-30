@@ -36,9 +36,10 @@ const asked: string[] = []
 
 beforeAll(async () => {
   rmSync(shop, { recursive: true, force: true })
-  // (not what other tests write and remove meanwhile — dist-* builds, node_modules/.qat's caches —
+  // (not what other tests write and remove meanwhile — dist-* builds, .qat-* work dirs (the
+  // determinism test's), node_modules/.qat's caches —
   // which a copy trips over half-deleted, ENOENT; node_modules is copied below, its links as they are)
-  cpSync(join(repo, 'examples/shop'), shop, { recursive: true, filter: (s) => !/[\\/](dist|dist-[^\\/]*|node_modules|test-results|playwright-report|\.out|\.qat|e2e)$/.test(s) })
+  cpSync(join(repo, 'examples/shop'), shop, { recursive: true, filter: (s) => !/[\\/](dist|dist-[^\\/]*|node_modules|test-results|playwright-report|\.out|\.qat[^\\/]*|e2e)$/.test(s) })
   rmSync(join(shop, 'node_modules'), { recursive: true, force: true })
   cpSync(join(repo, 'examples/shop/node_modules'), join(shop, 'node_modules'), { recursive: true, verbatimSymlinks: true, filter: (s) => !/[\\/]\.qat$/.test(s) })
   // (two budgets: /cart's generous, /contact's just under its size until the test lowers it)
