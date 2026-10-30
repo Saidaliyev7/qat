@@ -5419,3 +5419,34 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     pruning, is deferred by the owner.
   - **/ui/date:** 39,458 → 39,436 B gzip in its route's chunks with (f); first load 62.6 kB
     (size.spec). The ≤ 50 kB gate is 10b's, with the route-data split.
+- **D283 (2026-10-30) — Phase 10a closed: tag `phase-10a`; carry-overs to 10b.** The six items:
+  (e) D275, (c) D276–D277, (d) D278, (a) D279, (f) D280, (b) D281; the rows in D282. Each has its
+  own commit, a change corpus and a do-not-touch corpus. Each passed the model-equivalence gate,
+  hardened in D277 to check that the item changes its corpus, with a mutant per item that fails
+  it. The deterministic build is identical outside the corpora (1,716 modules). Zero runtime bytes;
+  frozen packages unchanged. Full suite 211 files, 4,858 tests; docs 123, admin 5, shop 22 e2e on
+  builds.
+  - **To 10b, as the prompt lists:**
+    - the route-data split by reader, with /ui/date ≤ 50 kB (today 62.6 kB first load; (f) gave
+      −22 B there);
+    - `mode: 'auto'`;
+    - PGO (`compress --profile`);
+    - incremental collection operators on `derived`.
+  - **To 10b, what (f) could not do without a profile:**
+    - pages: a route renders them, so their props (route data, params) are the router's. A route
+      profile could show the data a page actually gets;
+    - components used as values (`<Dynamic>`, registries) and lazy boundaries;
+    - function props and `children`;
+    - .tsx components;
+    - a prop static in all but a rare branch (a profile could split the component).
+
+    (a)'s deep states (alias analysis) are 10b's too.
+  - **Open, measured or seen:**
+    - the one-file compress gate (≤ 0.5 s) under (f), to confirm on a quiet machine (D282:
+      ≈ 0.45–0.48 s by the delta, unjudgeable at load 6–8);
+    - the select-row baseline: 0.59 vs Solid did not reproduce in this window even for the
+      unchanged hand-written qat (1.010);
+    - the explorer at its cap on admin orders (15.1 s, D261's write-set pruning, deferred by the
+      owner);
+    - one full-suite run (load 6–8) where bundle-compress's determinism test hit an ENOENT in its
+      own .qat-det-* folder. Not seen again in the next run: logged, not explained (A1's rule).
