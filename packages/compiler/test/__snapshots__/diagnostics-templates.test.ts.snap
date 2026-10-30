@@ -416,6 +416,21 @@ QX-STATE-NEVER-WRITTEN \`‹name›\` is a state nothing writes, so it never cha
 QX-STATE-NEVER-WRITTEN \`‹name›\` heç nəyin yazmadığı state-dir, heç vaxt dəyişmir: build onu sabitə çevirir
 → Onu \`const ‹name›\` edin, ya da silin
 
+QX-STATIC-FREE \`static()\` reads \`‹name›\`, a value of this file: it runs at build, with imports and literals only
+→ Import it, or write it inside the function
+QX-STATIC-FREE \`static()\` bu faylın \`‹name›\` dəyərini oxuyur: o build zamanı, yalnız import və literallarla işləyir
+→ Onu import edin, ya da funksiyanın içində yazın
+
+QX-STATIC-RUNTIME \`static()\` reads \`‹name›\`, which only a browser has: it runs at build, in Node
+→ Read it at run time instead, outside \`static()\`
+QX-STATIC-RUNTIME \`static()\` \`‹name›\` oxuyur, onu yalnız brauzer bilir: o build zamanı, Node-da işləyir
+→ Onu \`static()\`-dən kənarda, işləmə zamanı oxuyun
+
+QX-STATIC-VALUE \`static()\` gave ‹what› at \`‹path›\`, which a build cannot write as a literal
+→ Return JSON, a Map, a Set, a Date or a typed array
+QX-STATIC-VALUE \`static()\` \`‹path›\`-də ‹what› verdi, build onu literal kimi yaza bilmir
+→ JSON, Map, Set, Date və ya typed array qaytarın
+
 QX-STYLE-DUPLICATE This is a second top-level <style>, and a file has one
 → Merge its rules into the first <style>
 QX-STYLE-DUPLICATE Bu ikinci üst səviyyəli <style>-dır, faylda isə yalnız biri olur

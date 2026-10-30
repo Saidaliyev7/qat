@@ -26,7 +26,8 @@ for (const item of ITEMS)
         // ((f)'s whole-program input, plan.json: what `qat compress` passes this file)
         const plan = join(dir, item, 'plan.json')
         const deferredOf = join(dir, item, 'deferred.json')
-        const whole = { ...(existsSync(plan) ? { staticProps: JSON.parse(readFileSync(plan, 'utf8'))[file] } : {}), ...(existsSync(deferredOf) ? { deferred: JSON.parse(readFileSync(deferredOf, 'utf8'))[file] } : {}) }
+        const staticsOf = join(dir, item, 'statics.json')
+        const whole = { ...(existsSync(plan) ? { staticProps: JSON.parse(readFileSync(plan, 'utf8'))[file] } : {}), ...(existsSync(deferredOf) ? { deferred: JSON.parse(readFileSync(deferredOf, 'utf8'))[file] } : {}), ...(existsSync(staticsOf) ? { statics: JSON.parse(readFileSync(staticsOf, 'utf8'))[file] } : {}) }
         // (10b B1: a deferred component's module loaded with the rest — the gate compares what is shown,
         // not when: a render one tick later is the same model, D286)
         const parts = existsSync(join(dir, item, 'parts')) ? readdirSync(join(dir, item, 'parts')).filter((f) => f.endsWith('.qx')).map((f) => join(dir, item, 'parts', f)) : []

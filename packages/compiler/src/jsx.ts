@@ -1146,9 +1146,14 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
   const deferrable = new Set<Binding>()
   /** each deferred import's loader (by binding): its module, fetched once, as a signal */
   const loaders = new Map<Binding, string>()
-  if (ctx.options.deferred?.length && !ctx.tsx && ctx.optimizing('deferred')) {
-    const decls = new Set<Node>()
-    for (const name of ctx.options.deferred) {
+  /** imports only resolved static() calls read (10b B2): they go with the calls */
+  const staticOnly = new Set<Binding>()
+  if (ctx.staticFns.length)
+    for (const b of ctx.info.root.bindings.values())
+      if (b.kind === 'import' && b.decl.type === 'ImportDeclaration' && b.references.length && b.references.every((r) => ctx.staticFns.some((f) => r.start >= f.start && r.end <= f.end))) staticOnly.add(b)
+  if ((ctx.options.deferred?.length && !ctx.tsx && ctx.optimizing('deferred')) || staticOnly.size) {
+    const decls = new Set<Node>([...staticOnly].map((b) => b.decl))
+    for (const name of (!ctx.tsx && ctx.optimizing('deferred') && ctx.options.deferred) || []) {
       const b = ctx.info.root.bindings.get(name)
       if (!b || b.kind !== 'import' || b.decl.type !== 'ImportDeclaration' || !b.references.length || !b.references.every((r) => r.type === 'JSXIdentifier')) continue
       deferrable.add(b)
@@ -1157,7 +1162,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     // (the static import goes — what is left of it stays: its other names, its side effect)
     for (const decl of decls) {
       // (a type-only name is no value: kept, it would leave a side-effect import that loads the module)
-      const keep = (decl.specifiers as Node[]).filter((sp) => !deferrable.has(ctx.info.decls.get(sp.local)!) && sp.importKind !== 'type')
+      const keep = (decl.specifiers as Node[]).filter((sp) => !deferrable.has(ctx.info.decls.get(sp.local)!) && !staticOnly.has(ctx.info.decls.get(sp.local)!) && sp.importKind !== 'type')
       const text = (sp: Node) => ctx.src.slice(sp.start, sp.end)
       const def = keep.filter((sp) => sp.type === 'ImportDefaultSpecifier').map(text)
       const ns = keep.filter((sp) => sp.type === 'ImportNamespaceSpecifier').map(text)
@@ -1400,7 +1405,22 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     return out
   }
 
+  /** 10b B2: the branch a block's compile-time-constant tests choose (null: none; undefined: not constant) */
+  function chosen(branches: Node[], hit: (b: Node) => { v: unknown } | null | 'else'): Node | null | undefined {
+    for (const b of branches) {
+      const t = hit(b)
+      if (t === 'else') return b
+      if (!t) return undefined
+      if (t.v) return b
+    }
+    return null
+  }
+
   function ifBlock(n: Node): Code {
+    // (every test up to the chosen branch known at build — a static() value, a literal const: that
+    // branch, inserted once; no branch() and no effect, 10b B2)
+    const fold = chosen(n.branches, (b) => (b.test ? constant(ctx, b.test) : 'else'))
+    if (fold !== undefined) return fold ? content(items(ctx, fold.children), fold) : [gen('null', n.start)]
     const sel: Code = [gen(`${ctx.core('branch')}(() => (`, n.start)]
     let hasElse = false
     n.branches.forEach((b: Node, i: number) => {
@@ -1416,6 +1436,15 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
   }
 
   function switchBlock(n: Node): Code {
+    const d = constant(ctx, n.discriminant)
+    if (d) {
+      const fold = chosen(n.cases, (c) => {
+        if (!c.test) return 'else'
+        const t = constant(ctx, c.test)
+        return t && { v: t.v === d.v }
+      })
+      if (fold !== undefined) return fold ? content(items(ctx, fold.children), fold) : [gen('null', n.start)]
+    }
     const out: Code = [gen(`${ctx.core('branch')}(() => {\n  switch (`, n.start), ...p.print(n.discriminant), gen(') {\n', n.discriminant.end)]
     n.cases.forEach((c: Node, i: number) => {
       if (c.test) out.push(gen('    case ', c.start), ...p.print(c.test), gen(`: return ${i}\n`, c.test.end))

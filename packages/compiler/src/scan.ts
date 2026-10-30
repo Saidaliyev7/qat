@@ -197,6 +197,13 @@ export function scan(src: string, file = 'input.qx'): ScanResult {
         const before = exprAllowed()
         while (i < n && isWord(src[i])) i++
         const w = src.slice(s, i)
+        // `static(() => …)` (10b B2): a strict-mode reserved word, so the parser could not read the call —
+        // written `_qstat` (the same length), which the compiler knows as the macro
+        if (w === 'static' && before && prev !== '.' && /^\s*\(/.test(src.slice(i, i + 40))) {
+          for (let k = 0; k < 6; k++) out[s + k] = '_qstat'[k]
+          prev = 'value'
+          continue
+        }
         // an event as a signal: `on:<event>[|modifiers](` where an expression may start
         // (`{ on: x }` — with a space — stays an object key)
         if (w === 'on' && before && src[i] === ':' && /[a-z]/.test(src[i + 1] || '')) {

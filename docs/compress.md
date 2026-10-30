@@ -90,6 +90,43 @@ module is here the branch shows nothing, then the component, its props live, its
 server compiles with the same plan, so what it writes is what the browser resumes. `lazy` stays a
 reserved word. What `--analyze` lists as `split` includes these chunks.
 
+## Build-time values: `static()`
+
+`static(() => …)` runs at build, not in the browser (10b B2, D287): `qat compress` (and `qat dev`)
+runs the function in Node with the file's imports, and writes its result where the call was, as a
+literal. The function and what only it imports are not in the output.
+
+```jsx
+import { routes } from './routes.js'
+import { buildMenu } from './menu.js'
+
+export default function Nav() {
+  const menu = static(() => buildMenu(routes))
+  return (
+    <nav>
+      {for (const m of menu)}
+        <a key={m.href} href={m.href}>{m.label}</a>
+      {/for}
+    </nav>
+  )
+}
+```
+
+- **What it may return:** JSON, a `Map`, a `Set`, a `Date`, a typed array — anything a literal can
+  write. A function, a class's instance or a cycle is `QX-STATIC-VALUE`, naming where it is
+  (`the result.items[2]`).
+- **What it may read:** its imports and its own locals. A browser-only global (`window`, `fetch`,
+  `localStorage`, …) is `QX-STATIC-RUNTIME`; a value of the file (a `state`, a local) is
+  `QX-STATIC-FREE`.
+- **It is stopped after 5 s.** Its result is kept by the hash of what ran (the function and
+  everything it imports), so unchanged code does not run again.
+- **A string, number, boolean or null folds** the `{if}` or `{switch}` it decides: only the chosen
+  branch is in the output. A `const` holding any result is static where it is read: no effect.
+- In `qat dev` it runs when its file changes (not when only what it imports does).
+- Compiled without the toolchain (a test, the playground), `static(f)` is `f()`: the same value, at
+  run time. `static` is a reserved word in `.qx` (`.tsx` has no `static()`: its name cannot be an
+  identifier there).
+
 ## Exact route sets
 
 A module's *route set* is the set of split points (entries, `page()`, `layout()`, `remote()`, and

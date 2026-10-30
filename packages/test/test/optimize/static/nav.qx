@@ -1,0 +1,21 @@
+// (10b B2) a menu from routes, a mode that chooses a branch: written at build, the same page
+import { ROUTES, buildMenu } from './parts/menu.js'
+
+export default function Nav() {
+  const menu = static(() => buildMenu(ROUTES))
+  const mode = static(() => (ROUTES.length > 2 ? 'full' : 'compact'))
+  let open = state(false)
+  return (
+    <nav>
+      <button class="toggle" on:click={() => (open = !open)}>menu</button>
+      {if (open)}
+        <ul>
+          {for (const m of menu)}
+            <li key={m.href}><a href={m.href}>{m.label}</a></li>
+          {/for}
+        </ul>
+      {/if}
+      {if (mode === 'full')}<b>full</b>{else}<i>compact</i>{/if}
+    </nav>
+  )
+}

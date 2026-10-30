@@ -224,8 +224,16 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
       const options = { filename: file, dev: true, hmr, env: self.env.names, lint, program: true, policy: policyNames(root), i18n: localeKeys(root), bridges: bridgesOf(file, code) }
       // compiled before (an earlier run), else in worker threads for a large project (compile-pool.js), else here
       const saved = disk?.get(code, options)
-      const r = saved ?? (await pool?.compile(code, options)) ?? (await load()).compile(code, options)
-      if (!saved && !r.diagnostics.some((/** @type {any} */ d) => d.severity === 'error')) disk?.set(code, options, { code: r.code, map: r.map, meta: r.meta, css: r.css, diagnostics: r.diagnostics })
+      let r = saved ?? (await pool?.compile(code, options)) ?? (await load()).compile(code, options)
+      // 10b B2, D287: static() calls run here too (in Node, as at build) — a page that reads one sees
+      // its result; it is run again when this file changes (not when only what it imports does)
+      const found = r.meta?.statics
+      if (found?.length && !r.diagnostics.some((/** @type {any} */ d) => d.severity === 'error')) {
+        const { results, errors } = await (await import('./static-eval.js')).runStatics(file, found, { root })
+        if (errors.length) throw new TransformError(file, errors.map((e) => ({ code: e.code, message: e.message, line: e.line, col: 1, severity: 'error' })))
+        r = (await load()).compile(code, { ...options, statics: results })
+      }
+      if (!saved && !found?.length && !r.diagnostics.some((/** @type {any} */ d) => d.severity === 'error')) disk?.set(code, options, { code: r.code, map: r.map, meta: r.meta, css: r.css, diagnostics: r.diagnostics })
       const errors = r.diagnostics.filter((/** @type {any} */ d) => d.severity === 'error')
       if (errors.length) throw new TransformError(file, errors)
       result = { code: r.code, map: r.map ?? null, meta: r.meta, css: r.css, warnings: r.diagnostics.filter((/** @type {any} */ d) => d.severity === 'warning'), program: r.meta?.program ?? null }

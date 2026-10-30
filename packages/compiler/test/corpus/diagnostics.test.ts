@@ -12,7 +12,7 @@ describe('reserved identifiers (B5)', () => {
   it('the list is exported', () => {
     expect(RESERVED).toEqual([
       'state', 'derived', 'load', 'effect', 'watch', 'mount', 'unmount', 'idle', 'visible', 'resize', 'lazy', 'emits', 'emit', 'expose',
-      'provide', 'inject', 'raw', 'shallow', 'ref', 'untrack', 'batch', 'defer', 'transition', 'invariant',
+      'provide', 'inject', 'raw', 'shallow', 'ref', 'untrack', 'batch', 'defer', 'transition', 'invariant', 'static',
     ])
   })
   it('importing a reserved name, with an alias fix-it named after the module', () => {

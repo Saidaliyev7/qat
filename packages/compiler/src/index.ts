@@ -76,6 +76,8 @@ export interface CompileResult {
     optimized?: string[]
     /** 10b B1: the imported components loaded on first render (the plan's `deferred`) */
     deferred?: string[]
+    /** 10b B2: each `static()` — its id, its function's code, the imports it reads — for the toolchain to run */
+    statics?: { id: string; code: string; imports: { local: string; imported: string; source: string }[]; line: number }[]
     /** with `program: true`: the file's program graph (program.ts; the toolchain joins the files into graph.json) */
     program?: FileGraph
   }
@@ -225,6 +227,7 @@ function compileFile(source: string, options: CompileOptions): CompileResult {
     ...(ctx.invariants.length ? { invariants: ctx.invariants } : {}),
     ...(ctx.optimized.size ? { optimized: [...ctx.optimized].sort() } : {}),
     ...(ctx.deferredUsed.size ? { deferred: [...ctx.deferredUsed].sort() } : {}),
+    ...(ctx.statics.length ? { statics: ctx.statics } : {}),
     ...(options.program && !diagnostics.some((d) => d.severity === 'error') ? { program: programGraph(ctx, facts.dynamic) } : {}),
   }
   const failed = diagnostics.some((d) => d.severity === 'error')

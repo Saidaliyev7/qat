@@ -18,6 +18,7 @@ import { relativeURL, toURLPath } from './paths.js'
 import { stamp } from '@qat/schemas'
 import { bootCode, bootHTML, buildShared, compressReact, federateBuilt, shellEnv, isShared, manifest as fedManifest, readFederation, remoteFrameworks, remoteUses, scanShared, sharedPackages } from './federation.js'
 import { baseOf, cssURLs, publicURLs, RELATIVE, routeBase, urlOf } from './base.js'
+import { runStatics } from './static-eval.js'
 import { staticPropsPlan } from './static-props.js'
 import { analysisText, catalogue, coreSize, decide, fullDefine, trimPlugins, usesFindings } from './units.js'
 import { chunking, verify } from './bundle/graph.js'
@@ -143,15 +144,31 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   /** @param {string} file @param {{ digest: string, text: string | null }} src @param {any} [staticProps] @param {string[]} [deferred] @param {string[]} [domData] */
   const compileQxOnce = async (file, src, staticProps, deferred, domData) => {
     const text = () => src.text ?? readFileSync(file, 'utf8')
-    const options = { env: env.names, policy, i18n, resume: resumable, program: true, ...(recording ? { record: relativeURL(root, file) } : {}), ...(staticProps ? { staticProps } : {}), ...(deferred ? { deferred } : {}), ...(domData ? { domData } : {}) }
+    // 10b B2, D287: a file with static() calls — known by its digest — has them run first (their results
+    // are part of what it compiles to, so of its cache key: an import they read may have changed)
+    const hasStatics = src.text !== null ? /\bstatic\s*\(/.test(src.text) : inc.bySource('qx-statics', file, src.digest, {}) === true
+    if (src.text !== null) inc.rememberSource('qx-statics', file, src.digest, {}, hasStatics)
+    /** @type {Record<string, { code: string, value?: unknown }> | undefined} */
+    let statics
+    if (hasStatics) {
+      const pre = await preprocessStyle(text(), file)
+      const probe = compile(pre, { filename: file, env: env.names, policy, i18n })
+      const found = /** @type {any} */ (probe.meta).statics
+      if (found?.length && !probe.diagnostics.some((d) => d.severity === 'error')) {
+        const { results, errors } = await runStatics(file, found, { root, cache: { get: (k) => inc.bySource('static', k, k, {}), set: (k, v) => inc.rememberSource('static', k, k, {}, v) } })
+        if (errors.length) return { ...probe, diagnostics: [...probe.diagnostics, ...errors.map((e) => /** @type {any} */ ({ file, line: e.line, col: 1, endLine: e.line, endCol: 1, code: e.code, severity: 'error', message: e.message, args: e.args }))] }
+        statics = results
+      }
+    }
+    const options = { env: env.names, policy, i18n, resume: resumable, program: true, ...(recording ? { record: relativeURL(root, file) } : {}), ...(staticProps ? { staticProps } : {}), ...(deferred ? { deferred } : {}), ...(domData ? { domData } : {}), ...(statics ? { statics } : {}) }
     /** @type {import('@qat/compiler').CompileResult | undefined} */
     let r = src.text === null ? inc.bySource('qx', file, src.digest, options) : undefined
     // (--sourcemap: the incremental cache keeps no maps, so a cached result is compiled again for its map)
-    if (r && sourcemap && !r.map) r = compile(await preprocessStyle(text(), file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, record: options.record, staticProps, deferred, domData, bridges: bridgesOf(file, text()) })
+    if (r && sourcemap && !r.map) r = compile(await preprocessStyle(text(), file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, record: options.record, staticProps, deferred, domData, statics, bridges: bridgesOf(file, text()) })
     if (!r) {
       const source = text()
       const pre = await preprocessStyle(source, file)
-      r = /** @type {import('@qat/compiler').CompileResult} */ (inc.compile('qx', file, pre, options, () => compile(pre, { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, record: options.record, staticProps, deferred, domData, bridges: bridgesOf(file, pre) })))
+      r = /** @type {import('@qat/compiler').CompileResult} */ (inc.compile('qx', file, pre, options, () => compile(pre, { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, record: options.record, staticProps, deferred, domData, statics, bridges: bridgesOf(file, pre) })))
       // (a style with nothing to preprocess: the result depends on the source alone, and a later
       // build finds it by the source's digest)
       const key = inc.keyOf(r)
@@ -512,7 +529,15 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     if (/\.(css|scss|sass)$/.test(file) || ASSET.test(file)) return { code: 'export default undefined', moduleType: 'js' }
     if (!existsSync(file) || !resolve(file).startsWith(root) || file.includes('node_modules')) return null
     let code = readFileSync(file, 'utf8')
-    if (/\.(qx|tsx|jsx)$/.test(file) || /\.qx\.(ts|js)$/.test(file)) code = compile(await preprocessStyle(code, file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, extractCss: true, resume: 'later', staticProps: propsPlan.plan.get(file), deferred: propsPlan.deferred.get(file), bridges: bridgesOf(file, code) }).code
+    if (/\.(qx|tsx|jsx)$/.test(file) || /\.qx\.(ts|js)$/.test(file)) {
+      const pre = await preprocessStyle(code, file)
+      const opts = { filename: file, scopeKey: relativeURL(root, file), env: env.names, extractCss: true, resume: /** @type {const} */ ('later'), staticProps: propsPlan.plan.get(file), deferred: propsPlan.deferred.get(file), bridges: bridgesOf(file, code) }
+      // (static() as the client's build has it, 10b B2: the markup the browser resumes)
+      let r = compile(pre, opts)
+      const found = /** @type {any} */ (r.meta).statics
+      if (found?.length) r = compile(pre, { ...opts, statics: (await runStatics(file, found, { root })).results })
+      code = r.code
+    }
     else if (/(^|[\\/])routes\.js$/.test(file)) code = compileRoutes(aud ? aud.strip(code, file) : code, { filename: file, resume: true, speculate: false, mode: /** @type {any} */ (serverBuild).defaultMode(), base: routeBase(base), prefix, seedOmit: (spec) => propsPlan.dataOmit.get(resolve(dirname(file), spec)) }).code
     else if (isAngularComponent(file, code)) return { code: await angularJit(code, file, root), moduleType: 'js' }
     else if (file.endsWith('.ts')) return { code, moduleType: 'ts' }

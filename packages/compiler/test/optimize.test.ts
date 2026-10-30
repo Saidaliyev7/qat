@@ -14,7 +14,7 @@ const planOf = (item: string, file: string) => {
   const rel = file.slice(join(dir, item).length + 1)
   const read = (name: string) => (existsSync(join(dir, item, name)) ? JSON.parse(readFileSync(join(dir, item, name), 'utf8'))[rel] : undefined)
   // (plan.json: (f)'s static props; deferred.json: 10b B1's deferred imports, D286)
-  return { ...(read('plan.json') ? { staticProps: read('plan.json') } : {}), ...(read('deferred.json') ? { deferred: read('deferred.json') } : {}) }
+  return { ...(read('plan.json') ? { staticProps: read('plan.json') } : {}), ...(read('deferred.json') ? { deferred: read('deferred.json') } : {}), ...(read('statics.json') ? { statics: read('statics.json') } : {}) }
 }
 const both = (file: string, item: string) => {
   const src = readFileSync(file, 'utf8')

@@ -25,7 +25,7 @@ A component function runs once; updates go straight to the DOM nodes that depend
 
 **Reserved in `.qx` files** (compiler globals — they cannot be imported, declared or shadowed):
 `state derived load effect watch mount unmount idle visible resize lazy emits emit expose provide
-inject raw shallow ref untrack batch defer transition`. (`lazy` is reserved, not an API: a component that renders only in a closed
+inject raw shallow ref untrack batch defer transition static`. (`lazy` is reserved, not an API: a component that renders only in a closed
 `{if}` is loaded on first render, automatically — [compress](compress.md#on-first-render).)
 
 ## A component

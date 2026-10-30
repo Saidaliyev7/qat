@@ -550,12 +550,12 @@ export default function C() {
   'transition: fade': [
     `export default function C() {
   let open = state(false)
-  return <div>{if (open)}<p transition:fade>hi</p>{/if}</div>
+  return <div><button on:click={() => (open = !open)}>toggle</button>{if (open)}<p transition:fade>hi</p>{/if}</div>
 }`,
     `import { state, If } from 'qat'
 export default function C() {
   const open = state(false)
-  return <div><If when={open()}><p transition:fade>hi</p></If></div>
+  return <div><button on:click={() => open.set(!open())}>toggle</button><If when={open()}><p transition:fade>hi</p></If></div>
 }`,
   ],
   'Portal and Dynamic': [

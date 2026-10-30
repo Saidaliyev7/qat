@@ -1,0 +1,11 @@
+{
+  "nav.qx": {
+    "1i80aqb": {
+      "code": "[{ \"href\": \"/\", \"label\": \"Home\" }, { \"href\": \"/cart\", \"label\": \"Cart\" }]"
+    },
+    "1wa9s8x": {
+      "code": "\"full\"",
+      "value": "full"
+    }
+  }
+}

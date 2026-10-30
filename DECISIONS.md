@@ -5578,3 +5578,52 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     it is replayed. The landing test caught it.
   - **Not in B1, stated:** "below the fold" needs layout, which no static view of the program has.
     It is carried to the profile (B4: `component visible ratio`).
+- **D287 (2026-10-30) — Phase 10b B2: `static()`, build-time evaluation.**
+  - **In .qx:** `static(() => …)`. `static` is a strict-mode reserved word, so no JavaScript parser
+    reads it as a call. The scanner writes it `_qstat` (same length, positions kept) where an
+    expression starts and a `(` follows, and the compiler knows that name as the macro. A member
+    `o.static(`, a class's `static` and strings stay as written. `static` joins the reserved words.
+    .tsx has no `static()`: the name cannot be an identifier there.
+  - **The compiler** finds each call (`meta.statics`: an id hashed from its code and imports, the
+    function's code, the imports it reads). It refuses what cannot run at build:
+    - `QX-STATIC-RUNTIME`: a browser-only global (`window`, `fetch`, `localStorage`, …);
+    - `QX-STATIC-FREE`: a value of the file;
+    - `QX-MACRO-ARGS`: anything but one function without parameters.
+
+    Given the results (`statics`), it writes each literal in place of its call, drops imports
+    only resolved calls read, and makes the binding a `const` holding that literal. A string,
+    number, boolean or null folds the `{if}`/`{switch}` it decides (B2's branch fold: only the
+    chosen branch is emitted, no `branch()`). Without results (a test, the playground), `static(f)`
+    is `f()` at run time: the same value.
+  - **The toolchain** (static-eval.js; static.js stays `--static`'s prerender): each call's function
+    and imports are bundled (esbuild, .qx compiled, packages external) and run in a worker. It is
+    stopped after 5 s. The value is checked and written as a literal: JSON, NaN/±Infinity/−0,
+    bigint, Map, Set, Date, typed arrays. A function, a class's instance or a cycle is
+    `QX-STATIC-VALUE` with its path (`the result.run`).
+    - Results are kept by the bundle's hash, in memory and in the incremental cache.
+    - `qat compress` knows by a file's digest whether it has static() calls and then always runs
+      them (cheap when nothing changed), so an import a call reads changing recompiles the file.
+    - The server build runs them too, so its markup is what the client resumes. `qat dev` runs them
+      when the file changes.
+  - **Corpus:**
+    - toolchain: a menu from routes (literal, imports gone), an i18n table (a Map from JSON), a
+      config object (Date, Set, Uint8Array, NaN, −Infinity), values no literal can be (a function, a
+      URL instance), a runtime global and a file value, a branch fold, the fallback, the 5 s stop,
+      the cache;
+    - compiler: the macro, the scanner's limits, arguments;
+    - equivalence: `optimize/static` (`statics.json`, checked against what runStatics gives), the
+      same model with and without.
+  - **Applied, the bytes it removes:**
+    - **docs:** the qat/ui list (`COMPONENTS`) in the site layout (sidebar and palette) and in the
+      /ui index is written into those modules. The data module and its chunk are no longer loaded:
+      every page −363 B (/ 42,874 → 42,511; /docs 34,408 → 34,045; /ui/date 49,327 → 48,964); /ui
+      +456 B (33,264 → 33,720), as the index holds its own copy. (Exporting the layout's copy for
+      it made every page 20 B larger: a static import of the layout moves how it is placed.)
+      The benchmark pages are not converted: their data comes through the docs plugin's
+      `readData`, which reads a file the bundle does not hold, so its hash would not see the data
+      change.
+    - **admin template: 0 B.** Its nav needs `t()` and live order counts, and its other tables
+      (`STATUSES`, `TONES`, `MONTHS`) are literals already: nothing there runs at build.
+  - **Also:** the transition pair of the .tsx corpus now toggles its `open`. A `state(false)` nothing
+    writes is a constant (10a (a)), and a constant `{if}` now folds, which took the transition away
+    with the branch it was in.

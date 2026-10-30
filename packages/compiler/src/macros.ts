@@ -383,6 +383,71 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     return true
   }
 
+  // ---------------------------------------------------------------- 10b B2: static()
+  /** globals that exist only in a browser: a static() that reads one cannot run at build */
+  const RUNTIME_ONLY = new Set(['window', 'document', 'navigator', 'location', 'localStorage', 'sessionStorage', 'fetch', 'XMLHttpRequest', 'indexedDB', 'history', 'screen', 'alert', 'requestAnimationFrame', 'matchMedia'])
+  /** a string's FNV-1a hash, base 36: the id of a static() (its code and its imports) */
+  const hashOf = (text: string) => {
+    let h = 0x811c9dc5
+    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193)
+    return (h >>> 0).toString(36)
+  }
+  /**
+   * `static(() => expr)` (D287): run at build by the toolchain, in Node, with the file's imports — and
+   * replaced by its result, a literal. What it reads must exist there: imports, its own locals, the
+   * language's globals. Until the toolchain gives the result (`statics`), it is the call itself, run
+   * in the browser: the same value, without the saving.
+   */
+  function staticCall(n: Node, args: Node[]) {
+    const fn = args[0] && unparenNode(args[0])
+    if (args.length !== 1 || !fn || !FN.has(fn.type) || fn.params.length) return ctx.error('QX-MACRO-ARGS', n, { name: 'static', expected: phrase('one function without parameters: static(() => buildMenu(routes))') })
+    const imports: { local: string; imported: string; source: string }[] = []
+    let bad: Node | null = null
+    let why = ''
+    walk(fn.body, (x: Node) => {
+      if (bad || x.type !== 'Identifier' || !info.refs.has(x)) return
+      const b = info.refs.get(x)
+      if (b === null) {
+        if (RUNTIME_ONLY.has(x.name)) (bad = x), (why = 'runtime')
+        return
+      }
+      if (!b || (b.id.start >= fn.start && b.id.end <= fn.end)) return
+      if (b.kind === 'import' && b.decl.type === 'ImportDeclaration') {
+        const sp = (b.decl.specifiers as Node[]).find((s) => s.local === b.id)!
+        const imported = sp.type === 'ImportDefaultSpecifier' ? 'default' : sp.type === 'ImportNamespaceSpecifier' ? '*' : (sp.imported.name ?? sp.imported.value)
+        if (!imports.some((i) => i.local === b.name)) imports.push({ local: b.name, imported, source: String(b.decl.source.value) })
+        return
+      }
+      ;(bad = x), (why = 'local')
+    })
+    const at = bad as Node | null
+    if (at) return ctx.error(why === 'runtime' ? 'QX-STATIC-RUNTIME' : 'QX-STATIC-FREE', at, { name: at.name })
+    const code = ctx.src.slice(fn.start, fn.end)
+    const id = hashOf(code + '\0' + JSON.stringify(imports))
+    ctx.statics.push({ id, code, imports, line: lineColOf(ctx.src, n.start)[0] })
+    const done = ctx.optimizing('static') ? ctx.options.statics?.[id] : undefined
+    if (!done) return p.replace(n, (pr) => [gen('(', n.start), ...pr.print(fn), gen(')()', n.end)])
+    resolvedStatics.push(fn)
+    ctx.optimized.add('static')
+    p.replace(n, `(${done.code})`)
+    // (its binding: a const holding that literal — static where it is read; a string, number,
+    // boolean or null folds the branches it chooses)
+    const par = parent(n)
+    const b = par?.type === 'VariableDeclarator' && par.init === n && par.id.type === 'Identifier' ? info.decls.get(par.id) : undefined
+    const stmt = par && parent(par)
+    if (b && stmt?.type === 'VariableDeclaration' && stmt.declarations.length === 1) {
+      if (stmt.kind !== 'const' && !b.references.some((r) => (parent(r)?.type === 'AssignmentExpression' && parent(r)!.left === r) || parent(r)?.type === 'UpdateExpression')) {
+        p.replace(stmt, (pr) => [gen('const', stmt.start), ...pr.slice(stmt.start + stmt.kind.length, stmt.end, stmt)])
+        b.kind = 'const'
+      }
+      const primitive = done.value === null || ['string', 'number', 'boolean'].includes(typeof done.value)
+      const shape = primitive ? 'Literal' : /^\s*\[/.test(done.code) ? 'ArrayExpression' : /^\s*\{/.test(done.code) ? 'ObjectExpression' : 'NewExpression'
+      b.init = { type: shape, value: primitive ? done.value : undefined, raw: done.code, start: n.start, end: n.end, elements: [], properties: [] } as Node
+    }
+  }
+  /** the functions of the static() calls replaced by their results: what they import alone goes */
+  const resolvedStatics = ctx.staticFns
+
   function declarationMacro(d: Node) {
     const call = d.init as Node
     const name = macroName(call.callee)!
@@ -748,6 +813,10 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       return !!comp
     }
     switch (name) {
+      case 'static': {
+        staticCall(n, args)
+        return
+      }
       case 'effect':
       case 'watch':
         if (nestedFn) return ctx.error('QX-MACRO-PLACEMENT', callee, { name, where: phrase('in a component body or at module top level') })

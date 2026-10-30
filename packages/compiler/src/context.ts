@@ -9,11 +9,11 @@ import type { Binding, ScopeInfo } from './scope'
 
 /** Reserved compiler globals in .qx/.qx.ts files (fix prompt B5). */
 /** Phase 10a's output optimizations: (e) snapshot, (c) selector, (d) one effect per element, (a) const state, (f) cross-component constancy, (b) inline derived */
-export type Optimization = 'snapshot' | 'selector' | 'effects' | 'constState' | 'constProps' | 'inlineDerived' | 'deferred'
+export type Optimization = 'snapshot' | 'selector' | 'effects' | 'constState' | 'constProps' | 'inlineDerived' | 'deferred' | 'static'
 
 export const RESERVED = [
   'state', 'derived', 'load', 'effect', 'watch', 'mount', 'unmount', 'idle', 'visible', 'resize', 'lazy', 'emits', 'emit', 'expose',
-  'provide', 'inject', 'raw', 'shallow', 'ref', 'untrack', 'batch', 'defer', 'transition', 'invariant',
+  'provide', 'inject', 'raw', 'shallow', 'ref', 'untrack', 'batch', 'defer', 'transition', 'invariant', 'static',
 ] as const
 export const RESERVED_SET = new Set<string>(RESERVED)
 /** unbound names in .qx that the compiler replaces (macros and built-in components): not user names */
@@ -111,6 +111,12 @@ export interface CompileOptions {
    * resume, what the server wrote there
    */
   domData?: string[]
+  /**
+   * 10b B2, D287: what each `static()` gave when the toolchain ran it, by its id (meta.statics):
+   * `code`, a literal; `value`, the value itself when it is a string, number, boolean or null (the
+   * branches it chooses fold)
+   */
+  statics?: Record<string, { code: string; value?: unknown }>
   /** also report the file's share of `qat check --unused`: a state nothing writes, `QX-STATE-NEVER-WRITTEN` (D279) */
   unused?: boolean
   /** dev build: extra runtime checks (children inserted once) */
@@ -167,6 +173,10 @@ export class Ctx {
   readonly pure = new Set<Node>()
   /** identifiers (or shorthand properties) read through `u()` — the shadow TSX mirrors them */
   readonly wrapped = new Set<Node>()
+  /** 10b B2: the functions of the static() calls replaced by their results (an import only they read goes) */
+  readonly staticFns: Node[] = []
+  /** 10b B2: each `static()` of the file, for the toolchain to run (meta.statics) */
+  readonly statics: { id: string; code: string; imports: { local: string; imported: string; source: string }[]; line: number }[] = []
   /** 10b B1: the deferred imports this file loads on first render (meta.deferred) */
   readonly deferredUsed = new Set<string>()
   /** the deriveds inlined into their one reader, with their bodies (10a (b), D281) */
@@ -223,6 +233,8 @@ export class Ctx {
     if (!id || (id.type !== 'Identifier' && id.type !== 'JSXIdentifier')) return null
     const b = this.info.refs.get(id)
     if (this.tsx) return b ? (this.tsx.get(b) ?? null) : null
+    // (`static(` is written `_qstat(` by the scanner: a strict-mode reserved word, 10b B2)
+    if (b === null && id.name === '_qstat') return 'static'
     return b === null && (RESERVED_SET.has(id.name) || id.name === 'Portal' || id.name === 'Dynamic' || id.name === 'define' || id.name === 'chunked') ? id.name : null
   }
   /** the local name of `import { name } from entry` in the user's code, if any */
