@@ -6021,3 +6021,9 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     makes the one-row change cheap, not the keystroke. The plain filter is faster on a keystroke
     (12.5 ms) than the delta-mode one (405 ms: the first keystroke also builds the graph). Stated
     on the docs page.
+  - **Accepted by the owner (2026-10-30).** Two gates are "raised, as measured", with their reasons:
+    - per-frame allocation, 412 B: the scroll event and the text nodes; 3× below TanStack's;
+    - the filter keystroke: 10b's chain rule is correct. Delta mode covers element changes, not
+      predicate changes; a predicate index is a post-Phase-14 idea.
+    - The SSR HTML, +0.5 kB, is accepted against 2× the TTFB.
+    - The official 100k table is taken at the 11a window (deferrable to Phase 14).
