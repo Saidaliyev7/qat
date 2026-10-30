@@ -45,10 +45,11 @@ export interface Compiled {
 /** compile one file (no evaluation) */
 /**
  * The corpus's fixtures declare a state as the reactive value under test and often never write it:
- * Phase 10a (a) would make it a constant (D279), and the case would test a constant. So it is off
- * here unless a test asks for it; (a)'s own tests (corpus/never-written, optimize) do.
+ * Phase 10a (a) would make it a constant (D279), and the case would test a constant. Likewise a
+ * derived read once, which (b) inlines (D281). So both are off here unless a test asks for them;
+ * their own tests (corpus/never-written, corpus/inline-derived, optimize) do.
  */
-const FIXTURE = { optimize: { constState: false } } satisfies CompileOptions
+const FIXTURE = { optimize: { constState: false, inlineDerived: false } } satisfies CompileOptions
 const withFixture = (options: CompileOptions): CompileOptions => ({ ...options, optimize: { ...FIXTURE.optimize, ...options.optimize } })
 
 export function qx(src: string, options: CompileOptions = {}): Compiled {

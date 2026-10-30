@@ -464,7 +464,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     const fixed = (id: Node) => {
       const b = ctx.binding(id)
       if (!b) return false
-      if (b.role) return b.role.type === 'state' || b.role.type === 'derived' || b.role.type === 'accessor'
+      if (b.role) return !ctx.inlined.has(b) && (b.role.type === 'state' || b.role.type === 'derived' || b.role.type === 'accessor')
       return ['const', 'function', 'import', 'for-item', 'for-index'].includes(b.kind)
     }
     if (e.type === 'Identifier') {

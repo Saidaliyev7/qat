@@ -1,0 +1,15 @@
+// (10a (b)) a derived read once, as an {if} test and as an attribute
+export default function Branch() {
+  let n = state(0)
+  let many = derived(n > 2)
+  let label = derived(`${n} cups`)
+  return (
+    <div>
+      {if (many)}
+        <p>that is a lot</p>
+      {/if}
+      <span title={label}>cups</span>
+      <button on:click={() => n++}>more</button>
+    </div>
+  )
+}

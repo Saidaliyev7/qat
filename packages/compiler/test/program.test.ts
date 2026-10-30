@@ -11,7 +11,7 @@ import { PAIRS } from './tsx/pairs'
 // (the fixtures declare states to see their nodes, and rarely write them: Phase 10a (a) would make
 // those constants, never nodes, D279 — off here; its own case is below)
 const graph = (src: string, filename = 'src/a.qx', constState = false): FileGraph => {
-  const r = compile(src, { filename, program: true, optimize: { constState } })
+  const r = compile(src, { filename, program: true, optimize: { constState, inlineDerived: false } })
   const errors = r.diagnostics.filter((d) => d.severity === 'error')
   if (errors.length) throw new Error(errors.map((d) => `${d.code} ${d.message}`).join('\n'))
   return r.meta.program!

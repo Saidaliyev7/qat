@@ -1,0 +1,11 @@
+// (10a (b)) a member read and a condition: still reads, still cheap
+export default function Member() {
+  let user = state({ name: 'ali', cups: 0 })
+  let shown = derived(user.cups > 0 ? user.name + ' x' + user.cups : user.name)
+  return (
+    <p class:busy={user.cups > 3}>
+      {shown}
+      <button on:click={() => user.cups++}>one more</button>
+    </p>
+  )
+}

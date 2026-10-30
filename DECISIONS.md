@@ -5322,3 +5322,36 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
       is.
     - Scale-app create and memory, and compress's cost of the plan (cold and warm), are timings:
       the batched window.
+- **D281 (2026-10-30) — Phase 10a (b): a derived with one reader is its body, there.** A `derived` read
+  in exactly one place is inlined into that reader: `insert(el, () => (price() * qty()))`, one node
+  instead of two. Its statement goes. The reader must sit where a binder compares what it gets:
+  an element's attribute (`class:`, `style:` too), an element's child, an `{if}` test or a `{switch}`
+  value, never inside a function. There the memo's only other effect, fewer evaluations, cannot be
+  seen. The body must be cheap and pure: reads (members with a literal key), operators, conditions,
+  templates; no call (in .tsx, explicit reads `n()` only). Both forms compile the same.
+  - **Kept:**
+    - two readers; a call in the body;
+    - a reader in an effect or a watch (the memo's equality decides when those run, and without it
+      they would run more);
+    - a reader in a handler;
+    - a component's prop (a getter the child may read anywhere);
+    - an exported derived;
+    - a body name that another binding of the file shares (a row's item could shadow it at the
+      reader).
+  - **Off in dev and recording builds unless asked**, as (a) is: devtools shows a derived by name.
+    The corpus harness and the program-graph helper turn it off for their fixtures, which
+    read their deriveds once.
+  - Zero runtime bytes.
+  - **Gates:**
+    - corpus: 3 changed (a text child; an `{if}` test and an attribute; members and a condition),
+      2 untouched (two readers, a call, an effect, a handler, a component's prop; a shadowing row
+      item). Plus unit cases for .qx = .tsx, exported, and the recording default;
+    - models: equal. A mutant that inlines a wrong value fails all three;
+    - repository against D279's build: 301 of 1,716 changed (each scale-app component's
+      `title = derived(`${props.label} (${total})`)` read once in its `<h3>`, and the docs home's
+      Bill), 1,415 untouched;
+    - e2e on builds: docs 123/123, shop 22/22, admin 5/5.
+  - **The row:** the shop's node count is unchanged: it has no derived that qualifies (its
+    deriveds have calls or several readers). On the scale app, 300 computeds fewer at creation,
+    one per component instance kind. What that buys in create time and memory is measured in the
+    batched window, with (f).

@@ -1,0 +1,15 @@
+// the body's name means something else at the reader (a row's item): the memo stays
+export default function Shadow() {
+  let n = state(1)
+  let rows = state([1, 2])
+  let big = derived(n > 1)
+  return (
+    <ul>
+      {for (const n of rows)}
+        <li key={n}>{n}</li>
+      {/for}
+      <li>{big ? 'big' : 'small'}</li>
+      <button on:click={() => n++}>more</button>
+    </ul>
+  )
+}

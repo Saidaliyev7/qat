@@ -1,0 +1,22 @@
+// the memo stays: two readers, a call, a reader in an effect, in a handler, as a component's prop
+function Show(props) {
+  return <b>{props.v}</b>
+}
+
+export default function Kept() {
+  let n = state(1)
+  let twice = derived(n * 2)
+  let named = derived(String(n))
+  let logged = derived(n + 1)
+  let clicked = derived(n - 1)
+  let passed = derived(n * 3)
+  effect(() => console.log(logged))
+  return (
+    <div>
+      <p title={twice}>{twice} {named}</p>
+      <button on:click={() => console.log(clicked)}>log</button>
+      <Show v={passed} />
+      <button on:click={() => n++}>more</button>
+    </div>
+  )
+}

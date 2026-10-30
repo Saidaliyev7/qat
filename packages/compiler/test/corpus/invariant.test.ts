@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { compile, qx2tsx } from '../../src/index'
 
 // (the fixtures' states stand for what an event changes, and are seldom written: 10a (a) off, D279)
-const run = (src: string, o: Record<string, unknown> = { dev: true }, filename = 'src/save.qx') => compile(src, { filename, optimize: { constState: false }, ...o })
+const run = (src: string, o: Record<string, unknown> = { dev: true }, filename = 'src/save.qx') => compile(src, { filename, optimize: { constState: false, inlineDerived: false }, ...o })
 const codes = (r: { diagnostics: { code: string }[] }) => r.diagnostics.map((d) => d.code)
 
 const SAVE = `import { api } from './api.js'

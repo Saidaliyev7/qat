@@ -262,7 +262,8 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     const macroDecls = n.declarations.filter((d: Node) => d.init?.type === 'CallExpression' && DECL_MACROS.has(macroName(d.init.callee) ?? ''))
     if (!macroDecls.length) return
     for (const d of macroDecls) declarationMacro(d)
-    if (macroDecls.length === n.declarations.length && n.kind !== 'const') {
+    // (a derived inlined into its reader takes its statement with it: 10a (b))
+    if (macroDecls.length === n.declarations.length && n.kind !== 'const' && !n.declarations.some((d: Node) => ctx.inlined.has(info.decls.get(d.id)!))) {
       const kindLen = n.kind.length
       p.replace(n, (pr) => [gen('const', n.start), ...pr.slice(n.start + kindLen, n.end, n)])
     }
@@ -322,6 +323,66 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     ctx.error('QX-STATE-NEVER-WRITTEN', d.id, { name: b.name }, fixes)
   }
 
+  // ---------------------------------------------------------------- 10a (b): a derived with one reader
+  /**
+   * A derived read in exactly one place, where a binder compares what it gets (an element's
+   * attribute or child, an `{if}` or `{switch}` test, not inside a function), whose body only reads
+   * and computes (no call but .tsx's explicit reads), is that body, there: one node instead of two
+   * (D281). The memo's only other effect, fewer evaluations, cannot be seen there. Its statement
+   * goes; the reader prints the body in parentheses.
+   */
+  function inlineDerived(b: Binding, d: Node, body: Node): boolean {
+    if (!ctx.optimizing('inlineDerived') || b.references.length !== 1) return false
+    const stmt = parent(d)
+    if (stmt?.type !== 'VariableDeclaration' || stmt.declarations.length !== 1 || parent(stmt)?.type === 'ExportNamedDeclaration') return false
+    // (cheap and pure: reads, operators, conditions, templates)
+    let cheap = true
+    walk(body, (x: Node) => {
+      if (!cheap) return false
+      if (x.type === 'Identifier') return
+      if (x.type === 'CallExpression' && tsx && !x.arguments.length && !x.optional && x.callee.type === 'Identifier') return
+      if (x.type === 'MemberExpression') return x.computed && x.property.type !== 'Literal' ? void (cheap = false) : undefined
+      if (/^(Literal|BinaryExpression|LogicalExpression|ConditionalExpression|TemplateLiteral|TemplateElement|ParenthesizedExpression|TSAsExpression|TSNonNullExpression|ChainExpression)$/.test(x.type)) return
+      if (x.type === 'UnaryExpression' && x.operator !== 'delete') return
+      cheap = false
+    })
+    if (!cheap) return false
+    // (the body's names mean the same at the reader: no other binding of the file shares one)
+    const own = new Map<string, Binding | null>()
+    walk(body, (x: Node) => void (x.type === 'Identifier' && info.refs.has(x) && own.set(x.name, info.refs.get(x) ?? null)))
+    for (const other of info.bindings) if (own.has(other.name) && own.get(other.name) !== other) return false
+    // (the reader: in a template position, no function between)
+    const r = b.references[0]
+    let at: Node = tsx ? parent(r)! : r
+    if (tsx && !(at?.type === 'CallExpression' && at.callee === r && !at.arguments.length)) return false
+    const read = at
+    for (let x = parent(at); ; at = x, x = parent(x)) {
+      if (!x || FN.has(x.type)) return false
+      if (x.type === 'JSXExpressionContainer') {
+        const up = parent(x)
+        if (up?.type === 'JSXElement') break
+        if (up?.type !== 'JSXAttribute') return false
+        const ns = up.name.type === 'JSXNamespacedName' ? up.name.namespace.name : null
+        const nm = ns ? up.name.name.name : up.name.name
+        if ((ns && ns !== 'class' && ns !== 'style') || /^(ref|key)$/.test(nm) || /^on[A-Z]/.test(nm)) return false
+        // (a component's prop is a getter its child may read anywhere: an element's only)
+        const opening = parent(up)
+        const el = opening && parent(opening)
+        const tag = el?.openingElement?.name
+        if (tag?.type !== 'JSXIdentifier' || !/^[a-z]/.test(tag.name)) return false
+        break
+      }
+      if (x.type === 'QxBranch' && x.test === at && parent(x)?.type === 'QxIf') break
+      if (x.type === 'QxSwitch' && x.discriminant === at) break
+      if (/^(JSXElement|JSXAttribute|Qx\w+|Program|BlockStatement|ReturnStatement)$/.test(x.type)) return false
+    }
+    ctx.optimized.add('inlineDerived')
+    ctx.inlined.set(b, body)
+    p.replace(stmt, '')
+    p.replace(read, (pr) => [gen('(', read.start), ...pr.print(body), gen(')', read.end)])
+    return true
+  }
+
   function declarationMacro(d: Node) {
     const call = d.init as Node
     const name = macroName(call.callee)!
@@ -376,6 +437,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       if (args.length !== 1 || !fn || !FN.has(fn.type)) return ctx.error('QX-MACRO-ARGS', call, { name, expected: phrase('one function: derived(() => a() + b())') })
       b.role = { type: 'derived' }
       checkPure(fn.body)
+      if (fn.body.type !== 'BlockStatement' && inlineDerived(b, d, fn.body)) return
       p.replace(call.callee, ctx.core('computed'))
     } else if (name === 'derived') {
       if (args.length !== 1) ctx.error('QX-MACRO-ARGS', call, { name, expected: phrase('one expression: derived(a + b)') })
@@ -383,6 +445,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       const computed = ctx.core('computed')
       if (args[0] && !arrowSource(name, args[0])) {
         checkPure(args[0])
+        if (inlineDerived(b, d, args[0])) return
         p.replace(call, (pr) => [gen(computed + '(() => ', call.start), ...pr.print(args[0]), gen(')', call.end)])
       }
     } else if (name === 'load') {
@@ -952,6 +1015,7 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
   }
 
   function rewrite(id: Node, b: Binding, par: Node | null) {
+    if (ctx.inlined.has(b)) return
     const role = b.role!
     const isWrite = (par?.type === 'AssignmentExpression' && par.left === id) || par?.type === 'UpdateExpression'
     if (par && (par.type === 'ArrayPattern' || par.type === 'ObjectPattern' || (par.type === 'Property' && p.parentOf(par)?.type === 'ObjectPattern') || par.type === 'AssignmentPattern' && par.left === id)) {

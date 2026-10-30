@@ -1,0 +1,13 @@
+// (10a (b)) a derived read once, in a text child: its body there, no memo
+export default function Total() {
+  let price = state(2)
+  let qty = state(1)
+  let total = derived(price * qty)
+  return (
+    <p>
+      {total} ₼
+      <button on:click={() => qty++}>more</button>
+      <button on:click={() => (price = price + 1)}>dearer</button>
+    </p>
+  )
+}

@@ -155,6 +155,8 @@ export class Ctx {
   readonly pure = new Set<Node>()
   /** identifiers (or shorthand properties) read through `u()` — the shadow TSX mirrors them */
   readonly wrapped = new Set<Node>()
+  /** the deriveds inlined into their one reader, with their bodies (10a (b), D281) */
+  readonly inlined = new Map<Binding, Node>()
   /** the states nothing writes, made constants (10a (a), D279) */
   readonly constants = new Set<Binding>()
   /**
@@ -234,10 +236,11 @@ export class Ctx {
   /**
    * is optimization `o` on for this compile? All are by default, but a never-written state stays a
    * signal in dev and recording builds unless asked: devtools edits and golden() write registered
-   * states there, an indirect write path (D279)
+   * states there, an indirect write path (D279); and a derived stays one there, devtools shows it
+   * by name (D281)
    */
   optimizing(o: Optimization) {
-    return this.options.optimize?.[o] ?? (o !== 'constState' || !this.instrumented)
+    return this.options.optimize?.[o] ?? ((o !== 'constState' && o !== 'inlineDerived') || !this.instrumented)
   }
 
   error(code: string, n: { start: number; end: number }, args: Record<string, string | Phrase> = {}, fixes: FixSpec[] = []) {
