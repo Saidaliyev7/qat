@@ -207,6 +207,57 @@ describe('load', () => {
   })
 })
 
+describe('a load by another name: query() and pages() read as load does (11b, D298)', () => {
+  const out = (src: string, filename?: string) => qx(src, filename ? { filename } : {}).code
+  it('basic: query()’s loading, data, error are read as calls — in markup, setup and handlers', () => {
+    const code = out(`import { query } from '@qat/tanstack-query'
+export default function A() {
+  const q = query(() => fetch('/x'), { key: ['x'] })
+  const n = () => q.data?.length
+  return <p title={q.error ? 'e' : ''} on:click={() => console.log(q.data)}>{q.loading ? '…' : n()}</p>
+}`)
+    expect(code).toContain('q.data()?.length')
+    expect(code).toContain('q.error() ?')
+    expect(code).toContain('console.log(q.data())')
+    expect(code).toContain('q.loading() ?')
+    // (the call is the import's, as written: no createLoad)
+    expect(code).toContain("query(() => fetch('/x'), { key: ['x'] })")
+    expect(code).not.toContain('createLoad')
+  })
+  it('pages(): loading, data, error as calls; items (a deep store), next() and hasNext() as written', () => {
+    const code = out(`import { pages } from '@qat/load/pages'
+export default function A() {
+  let list = pages(['o'], (c) => fetch('/o?c=' + c))
+  return <ul on:click={() => list.next()}>{list.loading ? '…' : list.items.length}{list.hasNext() ? '+' : ''}</ul>
+}`)
+    expect(code).toContain('list.loading() ?')
+    expect(code).toContain('list.items.length')
+    expect(code).toContain('list.next()')
+    expect(code).toContain('list.hasNext()')
+  })
+  it('closure and already called: `q.data()` stays one call (a load’s too)', () => {
+    expect(out(`import { query } from '@qat/tanstack-query'
+export default function A() { const q = query(() => 1, { key: 'k' }); return <p>{q.data()}</p> }`)).not.toContain('q.data()()')
+    expect(out(`export default function A() { let r = load(() => 1); return <p>{r.data()}</p> }`)).not.toContain('r.data()()')
+  })
+  it('nested: a query in a block and a list reads as calls', () => {
+    const code = out(`import { query } from '@qat/tanstack-query'
+export default function A() {
+  const q = query(() => [1], { key: 'k' })
+  return <div>{if (q.loading)}<i>…</i>{else}{for (const x of q.data ?? [])}<b>{x}</b>{/for}{/if}</div>
+}`)
+    expect(code).toContain('q.loading()')
+    expect(code).toContain('q.data() ?? []')
+  })
+  it('not another module’s query, and not in .tsx (explicit calls there)', () => {
+    expect(out(`import { query } from './my-query'
+export default function A() { const q = query(); return <p>{q.data}</p> }`)).not.toContain('q.data()')
+    expect(out(`export default function A() { const query = (x: any) => x; const q = query({ data: 1 }); return <p>{q.data}</p> }`)).not.toContain('q.data()')
+    expect(out(`import { query } from '@qat/tanstack-query'
+export default function A() { const q = query(() => 1, { key: 'k' }); return <p>{q.data()}</p> }`, 'a.tsx')).toMatch(/q\.data\(\)(?!\()/)
+  })
+})
+
 describe('load: signals in the function read as values (B1, as in derived/effect)', () => {
   const STORE = `import { signal } from 'qat'\nexport const page = signal(3)\n`
   it('local state reads as x()', async () => {

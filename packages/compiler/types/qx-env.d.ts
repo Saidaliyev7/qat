@@ -80,6 +80,8 @@ declare global {
 
   // ---- generated code only
   function __qx_u<T>(value: T): Unwrap<T>
+  /** `query()`, `pages()` in .qx: `loading`, `data`, `error` read as values, as a load's */
+  function __qx_load<L>(value: L): { [K in keyof L]: K extends 'loading' | 'data' | 'error' ? (L[K] extends () => infer R ? R : L[K]) : L[K] }
   /** `on:<event>(target, map)`: the value `map` gives for the last event, undefined before one */
   const __qx_on: { [K in keyof AnyEvents]: EventSignal<AnyEvents[K]> } & { [event: string]: EventSignal<Event> }
   function __qx_ret<H, E extends QatEvents = never>(content: unknown, handle: H, emit: Emit<E> | undefined): QatComponentResult<H, E>

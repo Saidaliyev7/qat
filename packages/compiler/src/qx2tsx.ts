@@ -92,6 +92,9 @@ export function qx2tsx(source: string, options: { filename?: string; env?: strin
       insert(id.end, ')', 1e9)
     }
 
+    // a load by another name (`query()`, `pages()`): its loading, data, error typed as values
+    for (const call of ctx.loadLike) insert(call.start, '__qx_load(', -1e9), insert(call.end, ')', 1e9)
+
     // components: returns carry the handle and the events
     for (const c of components.values()) {
       const fn = c.fn

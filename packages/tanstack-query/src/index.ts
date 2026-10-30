@@ -14,7 +14,7 @@
  * queryClient(new QueryClient())
  * // products.qx
  * const products = query(({ signal }) => api.products({ signal }), { key: ['products', page] })
- * {if (products.loading())} <Spinner /> {else} {products.data()?.length} products {/if}
+ * {if (products.loading)} <Spinner /> {else} {products.data?.length} products {/if}   (in .qx, read as a load's)
  */
 import { type QueryClient, type QueryKey, type QueryObserverResult, QueryObserver, notifyManager } from '@tanstack/query-core'
 import { batch, effect, getOwner, inject, onCleanup, provide, signal, untrack } from 'qat'

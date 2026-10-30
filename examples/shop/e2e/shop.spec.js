@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 // (the rows shown: a virtual list keeps its recycled rows, hidden, when the list shrinks)
-const products = (page) => page.locator('.products li:visible a')
+const products = (page) => page.locator('.products .product:visible a')
 
 test('nested layouts: the catalog layout survives navigations between its pages', async ({ page }) => {
   await page.goto('/products')
@@ -36,7 +36,7 @@ test('navigation abort: a superseded navigation is aborted and never rendered', 
   await page.goto('/products')
   await page.getByText('A slow product').click()
   await expect(page.getByTestId('pending')).toBeVisible()
-  await page.locator('.products li a', { hasText: 'Lamp' }).click()
+  await page.locator('.products .product a', { hasText: 'Lamp' }).click()
   await expect(page.locator('.detail h1')).toHaveText('Lamp')
   await expect(page.getByTestId('pending')).toHaveCount(0)
   expect(await page.evaluate(() => globalThis.__api.aborted)).toContain('product slow')
@@ -83,7 +83,7 @@ test('keep with max: instances come back with their state; the least recent is e
   await page.goto('/products') // (a full load resets everything: navigate within the app instead)
   const go = async (name) => {
     await page.locator('header a', { hasText: 'Products' }).click()
-    await page.locator('.products li a', { hasText: name }).click()
+    await page.locator('.products .product a', { hasText: name }).click()
     await expect(page.locator('.detail h1')).toHaveText(name)
   }
   await go('Kettle')
@@ -143,7 +143,7 @@ test('load with a shared key: the list’s badge and the page’s reviews; optim
   await expect(page.locator('.reviews li')).toHaveCount(3) // rolled back
   await expect(page.locator('.detail .error')).toHaveText('Your review was not saved.')
   await page.locator('header a', { hasText: 'Products' }).click()
-  await expect(page.locator('.products li', { hasText: 'Lamp' }).locator('.badge')).toHaveText('3 reviews') // the same cache entry
+  await expect(page.locator('.products .product', { hasText: 'Lamp' }).locator('.badge')).toHaveText('3 reviews') // the same cache entry
 })
 
 test('form(schema): native validation with the shop’s messages', async ({ page }) => {

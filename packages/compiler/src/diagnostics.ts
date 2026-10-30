@@ -119,6 +119,7 @@ export const DIAGNOSTICS: Record<string, [Severity, string, string]> = {
   'QX-EVENT-UNDEBOUNCED': ['warning', 'This on:{event} handler {what} on every keystroke, and the framework never debounces on its own', 'Add |debounce:<ms>'],
   'QX-EVENT-UNTHROTTLED': ['warning', 'This on:{event} handler {what} on every event, and the framework never throttles on its own', 'Add |throttle:<ms>'],
   'QX-TRANSITION': ['error', '`{name}` is not a transition Qat knows', 'Use `fade`, `slide`, or a transition function in scope'],
+  'QX-VIRTUAL-ROW': ['error', 'A {for} over a virtual draws each item as one element, which it places and recycles; this one has {found}', 'Wrap the row in one element: `<div class="row">…</div>` (an {if} goes inside it)'],
   'QX-FOR-HEAD': ['error', '{for} has a head it cannot read', 'Write `const item of list`, or `const [i, item] of entries(list)`'],
   'QX-CHILDREN-TWICE': ['warning', '`children` is inserted more than once, and children can be inserted once', 'Repeat them with a render prop'],
   // styling (additions §5.1–5.2)

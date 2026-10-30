@@ -40,6 +40,7 @@ export const AZ: Record<string, [string, string]> = {
   'QX-STATIC-RUNTIME': ['`static()` `{name}` oxuyur, onu yalnız brauzer bilir: o build zamanı, Node-da işləyir', 'Onu `static()`-dən kənarda, işləmə zamanı oxuyun'],
   'QX-STATIC-FREE': ['`static()` bu faylın `{name}` dəyərini oxuyur: o build zamanı, yalnız import və literallarla işləyir', 'Onu import edin, ya da funksiyanın içində yazın'],
   'QX-STATIC-VALUE': ['`static()` `{path}`-də {what} verdi, build onu literal kimi yaza bilmir', 'JSON, Map, Set, Date və ya typed array qaytarın'],
+  'QX-VIRTUAL-ROW': ['Virtual üzərində {for} hər elementi bir element kimi çəkir, onu yerləşdirir və təkrar istifadə edir; burada {found} var', 'Sətri bir elementə bükün: `<div class="row">…</div>` ({if} onun içinə)'],
   'QX-SNAPSHOT': ['`{name}` {reads} dəyərini setup zamanı bir dəfə oxuyur, göstərildiyi və oxunduğu yerdə heç vaxt dəyişmir', 'Onu `let {name} = derived(…)`-a çevirin'],
   'QX-PROXY-ESCAPE': ['`{name}` dərin state-dir (proxy) və `{source}`-dən gələn `{callee}`-ə ötürülür, o isə proxy gözləməyə bilər', '`raw({name})` ötürün, ya da onu shallow() ilə elan edin'],
   'QX-REACT-ATTR': ['`{name}` React sintaksisidir, Qat onu oxumur', '`{replacement}` yazın'],

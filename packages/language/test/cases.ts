@@ -13,6 +13,8 @@ import { count, name, doubled } from './lib/store'
 import type { Row, Shape, User } from './lib/types'
 import type { Expose } from 'qat/jsx-runtime'
 `
+/** the two loads by another name (declared in lib/load-like.d.ts) */
+const loadLike = `import { query } from '@qat/tanstack-query'\nimport { pages } from '@qat/load/pages'\n`
 /** a component around `body` (statements) returning `jsx` */
 const c = (body: string, jsx = '<p/>') => `${imports}export default function Case() {\n${body}\nreturn (${jsx})\n}\n`
 
@@ -27,6 +29,9 @@ export const ERRORS: Record<string, string> = {
   'state: null state used without a check': c(`let user = state<User | null>(null)\nconsole.log(@@user.name)`),
   'derived: wrong type used': c(`let n = state(1)\nlet d = derived(n * 2)\nconst s: string = @@d`, '<p/>').replace('const s: string = @@d', 'const @@s: string = d'),
   'derived: calling a number': c(`let d = derived(1 + 1)\n@@d()`),
+  // ---- query(), pages(): a load by another name (11b, D298)
+  'query: loading is a boolean, not a function (no length)': `${loadLike}` + c(`const q = query(() => [1], { key: 'k' })\nconsole.log(q.loading.@@length)`),
+  'pages: loading is a boolean': `${loadLike}` + c(`const p = pages<number, number>(['p'], async () => ({ items: [1] }))\nconst @@s: string = p.loading`),
   'shallow: assign wrong type': c(`let xs = shallow([1])\nxs = [@@'a']`),
   'state: increment a string': c(`let s = state('a')\n@@s++`),
 
@@ -103,6 +108,7 @@ export const ERRORS: Record<string, string> = {
 
 /** must report nothing (narrowing, destructured props with defaults, spread, bind: on components, …) */
 export const PASSES: Record<string, string> = {
+  'query and pages: fields read as a load’s, items and next as written': `${loadLike}` + c(`const q = query(() => [1, 2], { key: 'k' })\nconst list = pages<number, number>(['p'], async () => ({ items: [1] }))\nlet n = derived(q.data?.length)\nconst more: boolean = list.hasNext()`, '<p>{q.loading ? "…" : n}{list.loading ? "…" : list.items.length}<button on:click={() => list.next()}>more</button></p>'),
   'state: number arithmetic': c(`let n = state(0)\nn += 2\nn++`, `<p>{n * 2}</p>`),
   'state: object fields': c(`let u = state({ name: 'a', age: 1 })\nu.age++\nu.name = 'b'`, `<p>{u.name}</p>`),
   'state: arrays': c(`let xs = state([1])\nxs.push(2)\nxs = [...xs, 3]`, `<p>{xs.length}</p>`),

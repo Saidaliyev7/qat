@@ -174,6 +174,8 @@ export class Ctx {
   readonly pure = new Set<Node>()
   /** identifiers (or shorthand properties) read through `u()` — the shadow TSX mirrors them */
   readonly wrapped = new Set<Node>()
+  /** `query()` / `pages()` calls read as a load (11b, D298): the shadow types their fields as values */
+  readonly loadLike = new Set<Node>()
   /** 10b B2: the functions of the static() calls replaced by their results (an import only they read goes) */
   readonly staticFns: Node[] = []
   /** 10b B2: each `static()` of the file, for the toolchain to run (meta.statics) */

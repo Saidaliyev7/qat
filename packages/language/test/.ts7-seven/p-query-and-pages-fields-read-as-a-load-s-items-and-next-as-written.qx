@@ -1,0 +1,18 @@
+import { query } from '@qat/tanstack-query'
+import { pages } from '@qat/load/pages'
+import Card from './lib/card.qx'
+import Toggle from './lib/toggle.qx'
+import Editor from './lib/editor.qx'
+import Table from './lib/table.qx'
+import Plain from './lib/plain.qx'
+import Tabs from './lib/tabs.qx'
+import { count, name, doubled } from './lib/store'
+import type { Row, Shape, User } from './lib/types'
+import type { Expose } from 'qat/jsx-runtime'
+export default function Case() {
+const q = query(() => [1, 2], { key: 'k' })
+const list = pages<number, number>(['p'], async () => ({ items: [1] }))
+let n = derived(q.data?.length)
+const more: boolean = list.hasNext()
+return (<p>{q.loading ? "…" : n}{list.loading ? "…" : list.items.length}<button on:click={() => list.next()}>more</button></p>)
+}

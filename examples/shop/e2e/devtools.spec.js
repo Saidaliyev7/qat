@@ -117,7 +117,7 @@ test('Resources: per owner, what mount and effect left open', async ({ page }) =
   // Likes adds a window resize listener in mount and removes it in its cleanup
   await expect(main.locator('[data-owner="src/components/likes.qx#Likes"]')).toContainText('window resize')
   await page.locator('header a', { hasText: 'Products' }).click()
-  await expect(page.locator('.products li a')).toHaveCount(5)
+  await expect(page.locator('.products .product a')).toHaveCount(5)
   await expect(main.locator('[data-owner^="src/components/likes.qx#Likes"]')).toHaveCount(0)
 })
 
@@ -127,8 +127,8 @@ test('Resources: the count does not grow across repeated navigation', async ({ p
   const totals = []
   for (let i = 0; i < 6; i++) {
     await page.locator('header a', { hasText: 'Products' }).click()
-    await expect(page.locator('.products li a')).toHaveCount(5)
-    await page.locator('.products li a', { hasText: 'Kettle' }).click()
+    await expect(page.locator('.products .product a')).toHaveCount(5)
+    await page.locator('.products .product a', { hasText: 'Kettle' }).click()
     await expect(page.locator('.detail h1')).toHaveText('Kettle')
     await page.locator('header a.cart-link').click()
     await expect(page.locator('h1', { hasText: 'Cart' })).toBeVisible()
@@ -290,8 +290,8 @@ test('without @qat/devtools: the registration queue is dropped after load and st
       // a round: the catalog and the product page mounted again (their state, loads and forms are
       // told to the dev client), a quantity typed, the product added to the cart
       document.querySelector('header a[href="/products"]').click()
-      await until(() => location.pathname === '/products' && document.querySelectorAll('.products li a').length === 5)
-      document.querySelector('.products li a[href="/products/1"]').click()
+      await until(() => location.pathname === '/products' && document.querySelectorAll('.products .product a').length === 5)
+      document.querySelector('.products .product a[href="/products/1"]').click()
       await until(() => document.querySelector('.detail h1')?.textContent === 'Kettle' && document.querySelector('input.qty'))
       const qty = document.querySelector('input.qty')
       qty.value = String((i % 9) + 1)

@@ -45,4 +45,12 @@ describe('style directives: the literal form', () => {
     expect(a.code).toContain("style.setProperty('position', 'relative')")
     expect(a.code).toContain("style(_div$1, 'height', () => props.h)")
   })
+  it('QX-VIRTUAL-ROW: each item is one element — a block, text or two parts as the row is an error (11b, D298)', () => {
+    const errors = (row: string) => qx(`  const v = virtual(rows, { size: 32 })\n  return <div>{for (const row of v)}${row}{/for}</div>`).diagnostics.filter((d) => d.severity === 'error').map((d) => d.code)
+    expect(errors('{if (row.on)}<p>{row.name}</p>{/if}')).toEqual(['QX-VIRTUAL-ROW'])
+    expect(errors('<p>a</p><p>b</p>')).toEqual(['QX-VIRTUAL-ROW'])
+    expect(errors('{row.name}')).toEqual(['QX-VIRTUAL-ROW'])
+    expect(errors('<div class="row">{if (row.on)}<p>{row.name}</p>{/if}</div>')).toEqual([])
+    expect(qx(`  const v = virtual(rows, { size: 32 })\n  return <div>{for (const row of v)}{if (row.on)}<p/>{/if}{/for}</div>`).diagnostics.find((d) => d.code === 'QX-VIRTUAL-ROW')?.message).toMatch(/one element.*a block/)
+  })
 })

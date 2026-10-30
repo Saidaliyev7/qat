@@ -41,16 +41,16 @@ test('--pwa offline: the precached route and a runtime-cached one open, an uncac
   await controlled(page)
   // a route visited online: its chunks and CSS go into the runtime cache
   await page.locator('header a', { hasText: 'Products' }).click()
-  await expect(page.locator('.products li').first()).toBeVisible()
+  await expect(page.locator('.products .product').first()).toBeVisible()
 
   await context.setOffline(true)
   await page.reload()
-  await expect(page.locator('.products li').first()).toBeVisible()
+  await expect(page.locator('.products .product').first()).toBeVisible()
   await page.goto('/')
   await expect(page.locator('.featured li').first()).toBeVisible()
   await expect(page.locator('header')).toHaveCSS('display', 'flex') // (the global stylesheet, precached)
   await page.goto('/products')
-  await expect(page.locator('.products li')).toHaveCount(5)
+  await expect(page.locator('.products .product')).toHaveCount(5)
   // never visited, its chunk not cached: the offline page, with the app's stylesheet
   await page.goto('/done')
   await expect(page.locator('h1')).toHaveText('You are offline')

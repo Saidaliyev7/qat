@@ -150,7 +150,7 @@ export default function Orders() {
       <div style:height={v.total + 'px'} style:position="relative">
         {for (const o of v)}<div class="row">{o.name}</div>{/for}
       </div>
-      {if (orders.loading())}<p role="status">Loading…</p>{/if}
+      {if (orders.loading)}<p role="status">Loading…</p>{/if}
     </div>
   )
 }
@@ -161,7 +161,8 @@ its key, rendered on the server and resumed. Pages after it (`next()`) and befor
 added to `items`, one deep store, so a page arrives as element changes, not as a new list. A virtual
 window and a delta-mode chain over `items` redo only what is new. A new key (or `reload()`) starts
 the list again. A later page that fails rejects its `next()`; `error()` is the first page's.
-`loading()` is true while any page is on its way. 398 B.
+`loading` is true while any page is on its way. In `.qx`, `loading`, `data` and `error` read as a
+load's do; `items` is a deep store, read as it is. 400 B.
 
 ## A store changed at once, undone if refused: `@qat/load/optimistic`
 
@@ -218,7 +219,7 @@ import { query } from '@qat/tanstack-query'
 
 export default function Products({ page }) {
   const products = query(({ signal }) => api.products({ page }, { signal }), { key: ['products', page] })
-  return <p>{products.loading() ? 'Loading…' : `${products.data()?.length} products`}</p>
+  return <p>{products.loading ? 'Loading…' : `${products.data?.length} products`}</p>
 }
 ```
 
@@ -226,8 +227,8 @@ export default function Products({ page }) {
 it. Its data lives in the QueryClient, so it is shared with whatever already reads and writes that
 client: a React island, `queryClient.invalidateQueries(…)`, TanStack's devtools and persisters.
 TanStack's rules apply where the two differ: a query refetches when its key changes, not when what
-`fn` reads changes. Its fields are functions (`products.data()`); the `load` macro's auto-unwrap is
-for `load` itself.
+`fn` reads changes. In `.qx` its `loading`, `data` and `error` read as a load's do; in `.ts` and
+`.tsx` they are called (`products.data()`).
 
 **Which to use.** `load` by default: it is in the 11 kB, keyed by structural equality, server
 rendered and resumed, with `pending()`, `mutate`, `stale`, `dedupe`. Use `@qat/tanstack-query` when

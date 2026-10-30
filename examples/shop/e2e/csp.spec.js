@@ -41,7 +41,7 @@ test('csp.json: the shop works under its strict policy, with no violation', asyn
   await page.getByRole('tab', { name: 'About us' }).click()
   await expect(page.locator('p', { hasText: 'A small shop' })).toHaveCSS('letter-spacing', /px/)
   await page.locator('header a', { hasText: 'Products' }).click()
-  await page.locator('.products li a').first().click()
+  await page.locator('.products .product a').first().click()
   await expect(page.locator('.detail h1')).toBeVisible()
   // a purchase: the cart, the form's validation messages, the order
   await page.goto('/products/5')

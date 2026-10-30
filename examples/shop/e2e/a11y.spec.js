@@ -13,7 +13,7 @@ test('three routes reached by navigation: announced, focused, and axe-clean', as
   await expect(live).toHaveText('') // nothing announced on the first render
   const steps = [
     [() => page.getByRole('link', { name: 'Products', exact: true }).first().click(), /\/products$/],
-    [() => page.locator('.products li a').first().click(), /\/products\/\d+$/],
+    [() => page.locator('.products .product a').first().click(), /\/products\/\d+$/],
     [() => page.getByRole('link', { name: /cart/i }).first().click(), /\/cart$/],
   ]
   let before = await page.title()

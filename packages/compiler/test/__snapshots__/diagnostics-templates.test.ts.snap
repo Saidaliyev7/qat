@@ -494,5 +494,10 @@ QX-UI-FOCUS-REMOVED \`‹selector›\` fokus xəttini götürür və yerinə he�
 QX-VARIANT-UNSTYLED \`class:‹name›\` has values that no rule styles
 → Add ‹missing›
 QX-VARIANT-UNSTYLED \`class:‹name›\`-in heç bir qaydanın stil vermədiyi dəyərləri var
-→ ‹missing› əlavə edin"
+→ ‹missing› əlavə edin
+
+QX-VIRTUAL-ROW A {for} over a virtual draws each item as one element, which it places and recycles; this one has ‹found›
+→ Wrap the row in one element: \`<div class="row">…</div>\` (an {if} goes inside it)
+QX-VIRTUAL-ROW Virtual üzərində {for} hər elementi bir element kimi çəkir, onu yerləşdirir və təkrar istifadə edir; burada ‹found› var
+→ Sətri bir elementə bükün: \`<div class="row">…</div>\` ({if} onun içinə)"
 `;

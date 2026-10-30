@@ -32,6 +32,9 @@ export default function Orders({ orders }) {
   slot of the pool is a row: its item and its index are accessors. As the list scrolls, the slot that
   leaves the view is given the item that enters, and only the bindings whose values changed are
   written. Scrolling by a row writes one row; no node is made, and nothing is reconciled.
+- **A row is one element.** The pool places and recycles each row by its node, so the `{for}`'s body
+  is one element (or a component). An `{if}` goes inside it; a block or text as the row is
+  `QX-VIRTUAL-ROW`, with the fix.
 - **Selection is a selector.** `class:on={picked === order.id}` in the row is 10a's selector: picking
   a row writes the two rows whose answer changed.
 - **Fixed sizes are exact:** `size: 32`. **Measured sizes:** `size: 48, measure: true` takes 48 as

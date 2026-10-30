@@ -6179,3 +6179,35 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
       (`npm run ui` no longer adds it), so `qat check examples/admin` reports 4 errors;
       `packages/server/test/prioritized.test.ts` failed once in a full run and passed alone (a
       flake, for Phase 10's list).
+- **D297 (2026-10-30) — the owner on 11a: accepted (D293–D296), and decisions.**
+  - `@qat/tanstack-query` as a sibling `query()` with load's shape: accepted.
+  - At the start of 11b: `.qx` auto-unwrap for `query()` and `pages()` fields (the load role,
+    zero runtime bytes), and the shop's grid view on virtual's two-axis variant (D298).
+  - The stale `examples/admin/src/ui/toggle` copy is `qat upgrade`'s first real case (B1).
+  - The official 100k virtual table goes to Phase 14's measurement day.
+- **D298 (2026-10-30) — 11b opening: `query()` and `pages()` read as a load; the shop's grid on both axes.**
+  - **Auto-unwrap, compile time only.** A binding initialized by `query` imported from
+    `@qat/tanstack-query`, or `pages` from `@qat/load/pages`, takes the compiler's `load` role.
+    Its `loading`, `data` and `error` read as calls, as a load's do, and the call itself is left as
+    written. Not another module's `query`, and not in `.tsx` (explicit calls there). The type view
+    agrees: the shadow `.tsx` wraps the call in `__qx_load(…)`, typed so those three fields are
+    values. A field already called (`q.data()`) stays one call; that is also new for `load`.
+    Zero runtime bytes.
+    - The load role brings the load rules with it: a setup-time read of `q.data` is QX-SNAPSHOT,
+      as it is for a load.
+    - Tests: the macros corpus (basic, pages, already called, nested, not another module's, .tsx)
+      and the language corpus (loading is a boolean, a field-wise pass case).
+  - **The shop's grid view** is a virtual of rows (chunks of `cols` products) and a virtual of
+    columns (`axis: 'x'`) on one scroller. Grid: two columns of 260 px, rows 72 px. List: one
+    column, rows 40 px. The markup is `role="list"`, rows `role="none"`, cells `role="none"`,
+    products `role="listitem"` with their place in the whole list. A cell `<li>` inside a placed
+    row `<div>` would be invalid HTML. The e2e selectors are `.products .product`.
+  - **Found on the way:** an `{if}` as a virtual row's body crashed at run time: virtual styles
+    each row node, and a block has no `style`. It is now `QX-VIRTUAL-ROW` at compile time (en
+    and az), with a test, and docs/virtual.md says a row is one element.
+  - **The shop's reactive-graph test** states the new exact sets:
+    - a search writes the first row's product, its second cell, and the second row with its
+      product;
+    - the toggle writes the list, the second column (hidden) and the button: no row, and not
+      Kettle's cell or product.
+    Each case gets a fresh load cache and a reset URL. A case's `?q=` used to leak into the next.

@@ -128,11 +128,11 @@ test('change routes.js: the current page instance is preserved', async ({ page }
 
 test('edit a layout: its outlet is filled again, the page inside is the same route', async ({ page }) => {
   await page.goto('/products')
-  await expect(page.locator('.products li a')).toHaveCount(5)
+  await expect(page.locator('.products .product a')).toHaveCount(5)
   const h = await swap(page, 'layouts/catalog.qx', (s) => s.replace('<aside', '<aside data-edited="yes"'))
   expect(h.kind).toBe('component')
   await expect(page.locator('aside[data-edited=yes]')).toBeAttached()
-  await expect(page.locator('.products li a')).toHaveCount(5)
+  await expect(page.locator('.products .product a')).toHaveCount(5)
 })
 
 test('ten consecutive swaps leave exactly one effect and one listener', async ({ page }) => {
@@ -153,11 +153,11 @@ test('ten consecutive swaps leave exactly one effect and one listener', async ({
 test('a kept page swapped while hidden shows the new version when shown again, its state kept', async ({ page }) => {
   await page.goto('/products')
   await page.evaluate(() => (globalThis.__alive = true))
-  await page.locator('.products li a', { hasText: 'Kettle' }).click()
+  await page.locator('.products .product a', { hasText: 'Kettle' }).click()
   await expect(page.locator('.detail h1')).toHaveText('Kettle')
   await page.locator('.qty').fill('3')
   await page.locator('header a', { hasText: 'Products' }).click()
-  await page.locator('.products li a', { hasText: 'Teapot' }).click()
+  await page.locator('.products .product a', { hasText: 'Teapot' }).click()
   await expect(page.locator('.detail h1')).toHaveText('Teapot')
   // Kettle's page is kept (hidden); Teapot's is shown
   const h = await swap(page, 'pages/products/detail.qx', (s) => s.replace('<h1>', '<h1 data-v="2">'))
@@ -170,7 +170,7 @@ test('a kept page swapped while hidden shows the new version when shown again, i
   await expect(page.locator('.qty')).toHaveValue('3')
   // shown again later, still the new version
   await page.locator('header a', { hasText: 'Products' }).click()
-  await page.locator('.products li a', { hasText: 'Kettle' }).click()
+  await page.locator('.products .product a', { hasText: 'Kettle' }).click()
   await expect(page.locator('.detail h1')).toHaveAttribute('data-v', '2')
   expect(await page.evaluate(() => globalThis.__alive)).toBe(true)
 })

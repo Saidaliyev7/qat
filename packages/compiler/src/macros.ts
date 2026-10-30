@@ -252,6 +252,14 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     const sp = b.decl.specifiers.find((x: Node) => x.local === b.id)
     return sp?.type === 'ImportSpecifier' && (sp.imported.name ?? sp.imported.value) === 'form'
   }
+  /** `query` imported from @qat/tanstack-query, or `pages` from @qat/load/pages, called directly */
+  const LOAD_LIKE: Record<string, string> = { '@qat/tanstack-query': 'query', '@qat/load/pages': 'pages' }
+  const loadLike = (call: Node) => {
+    const b = call.callee.type === 'Identifier' ? info.refs.get(call.callee) : null
+    if (!b || b.kind !== 'import' || b.decl.type !== 'ImportDeclaration' || !(b.decl.source.value in LOAD_LIKE)) return false
+    const sp = b.decl.specifiers.find((x: Node) => x.local === b.id)
+    return sp?.type === 'ImportSpecifier' && (sp.imported.name ?? sp.imported.value) === LOAD_LIKE[b.decl.source.value]
+  }
   walk(ctx.program, (n) => {
     if (n.type !== 'VariableDeclaration') return
     // dev and recording builds (§6.3): a component's form is named, `hot.n("f", "form", form(…))`
@@ -263,6 +271,9 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
         }
     // an event as a signal (`let pos = on:pointermove(el, map)`): read like a derived value
     for (const d of n.declarations as Node[]) if (d.id.type === 'Identifier' && d.init && eventSignal(d.init)) info.decls.get(d.id)!.role = { type: 'derived' }
+    // a load by another name — `query()` (@qat/tanstack-query), `pages()` (@qat/load/pages): its
+    // `loading`, `data`, `error` read as a load's are (11b, D298); the call itself is left as it is
+    if (!tsx) for (const d of n.declarations as Node[]) if (d.id.type === 'Identifier' && d.init?.type === 'CallExpression' && loadLike(d.init)) (info.decls.get(d.id)!.role = { type: 'load' }), ctx.loadLike.add(d.init)
     const macroDecls = n.declarations.filter((d: Node) => d.init?.type === 'CallExpression' && DECL_MACROS.has(macroName(d.init.callee) ?? ''))
     if (!macroDecls.length) return
     for (const d of macroDecls) declarationMacro(d)
@@ -1191,7 +1202,9 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     }
     if (role.type === 'emit') return
     if (role.type === 'load') {
-      if (par?.type === 'MemberExpression' && par.object === id && !par.computed && ['loading', 'data', 'error'].includes(par.property.name))
+      // (called already, `r.data()`, it stays as written)
+      const up = par && parent(par)
+      if (par?.type === 'MemberExpression' && par.object === id && !par.computed && ['loading', 'data', 'error'].includes(par.property.name) && !(up?.type === 'CallExpression' && up.callee === par))
         p.replace(par, `${id.name}.${par.property.name}()`)
       return
     }

@@ -1499,6 +1499,11 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
 
   /** Phase 11a A1: `{for (const row of v)}` over a virtual — `v.list((row, i) => …)`, the pool's recycler */
   function virtualBlock(n: Node): Code {
+    // (each item is one element, placed and recycled by the virtual: a block or text is not)
+    // (a component's row is its own: what it renders is not known here)
+    const rows = items(ctx, n.children)
+    if (rows.length !== 1 || (rows[0].kind !== 'element' && rows[0].kind !== 'component'))
+      ctx.error('QX-VIRTUAL-ROW', n, { found: phrase(!rows.length ? 'nothing' : rows.length > 1 ? `${rows.length} parts` : rows[0].kind === 'block' ? 'a block' : 'text') })
     const param = (n as any).param as string | undefined
     const itemCode: Code = param ? [gen(param, n.item.start)] : n.item.type === 'Identifier' ? [gen(n.item.name, n.item.start)] : p.print(n.item)
     const indexCode: Code = n.index ? [gen(', ', n.index.start), ...p.print(n.index)] : []
