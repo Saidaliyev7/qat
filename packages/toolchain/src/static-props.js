@@ -17,12 +17,13 @@ const COMPONENT = /\.(qx|tsx|jsx)$/
 
 /**
  * @param {string} root the app
- * @param {{ exposes?: string[], info?: (file: string, compute: (text: string) => any) => any }} [o]
+ * @param {{ exposes?: string[], info?: (file: string, compute: (text: string) => any) => any, graphOf?: (file: string) => Promise<any> }} [o]
  *   federation exposes (files); `info`, what `compute` makes of a file's text (compress's goes
- *   through its incremental cache: an unchanged file is neither read nor compiled again)
- * @returns {{ plan: Map<string, Record<string, { dynamic: string[] }>>, stats: { components: number, eligible: number, staticProps: number, sites: number } }}
+ *   through its incremental cache: an unchanged file is not read again); `graphOf`, a component's
+ *   program graph (compress's: the build's own compile, which the build then reuses)
+ * @returns {Promise<{ plan: Map<string, Record<string, { dynamic: string[] }>>, stats: { components: number, eligible: number, staticProps: number, sites: number } }>}
  */
-export function staticPropsPlan(root, o = {}) {
+export async function staticPropsPlan(root, o = {}) {
   root = resolve(root)
   /** @type {Map<string, import('@qat/compiler').FileGraph>} */ const graphs = new Map()
   /** files that must keep every prop dynamic, with what imports them */
@@ -40,11 +41,12 @@ export function staticPropsPlan(root, o = {}) {
   for (const f of files) {
     if (COMPONENT.test(f)) {
       // (its graph, and whether it is a .qx without a bridge or a define(): only those take a plan)
-      const v = info(f, (text) => ({ graph: compile(text, { filename: f, program: true }).meta.program ?? null, own: /\.qx$/.test(f) && !/\bbridge|define\s*\(/.test(text) }))
+      const v = info(f, (text) => ({ own: /\.qx$/.test(f) && !/\bbridge|define\s*\(/.test(text) }))
       if (!v) continue
-      if (v.graph) graphs.set(f, v.graph)
+      const graph = o.graphOf ? await o.graphOf(f) : info(f, (text) => compile(text, { filename: f, program: true }).meta.program ?? null)
+      if (graph) graphs.set(f, graph)
       if (!v.own) off.add(f)
-      for (const i of v.graph?.imports ?? []) if (i.dynamic) markOff(f, i.spec)
+      for (const i of graph?.imports ?? []) if (i.dynamic) markOff(f, i.spec)
     } else {
       // (a plain module may render or re-export what it imports; a route table names its pages as
       // strings, page('./home.qx'), as may anything that loads a module by name: every relative one)

@@ -8,21 +8,21 @@ import { staticPropsPlan } from '../src/static-props.js'
 const corpus = join(process.cwd(), 'packages/test/test/optimize/constProps')
 const ws = join(import.meta.dirname, '.out/static-props')
 const write = (f: string, text: string) => (mkdirSync(dirname(join(ws, f)), { recursive: true }), writeFileSync(join(ws, f), text))
-const plan = () => Object.fromEntries([...staticPropsPlan(ws).plan].map(([f, e]) => [relative(ws, f), e]))
+const plan = async () => Object.fromEntries([...(await staticPropsPlan(ws)).plan].map(([f, e]) => [relative(ws, f), e]))
 const CARD = "export default function Card(props) {\n  return <p title={props.title}>{props.title}</p>\n}\n"
 
 describe('the static-props plan', () => {
   beforeEach(() => rmSync(ws, { recursive: true, force: true }))
 
-  it('is the corpus plan the compiler gates read (plan.json)', () => {
-    const made = Object.fromEntries([...staticPropsPlan(corpus).plan].map(([f, e]) => [relative(corpus, f), e]))
+  it('is the corpus plan the compiler gates read (plan.json)', async () => {
+    const made = Object.fromEntries([...(await staticPropsPlan(corpus)).plan].map(([f, e]) => [relative(corpus, f), e]))
     expect(made).toEqual(JSON.parse(readFileSync(join(corpus, 'plan.json'), 'utf8')))
   })
 
-  it('across files: an imported component, passed literals at every site', () => {
+  it('across files: an imported component, passed literals at every site', async () => {
     write('src/card.qx', CARD)
     write('src/home.qx', "import Card from './card.qx'\nexport default function Home() {\n  return <div><Card title=\"a\" /><Card title=\"b\" /></div>\n}\n")
-    expect(plan()['src/card.qx']).toEqual({ Card: { dynamic: [] } })
+    expect((await plan())['src/card.qx']).toEqual({ Card: { dynamic: [] } })
   })
 
   it.each([
@@ -30,22 +30,22 @@ describe('the static-props plan', () => {
     ['a plain module imports it', 'src/registry.js', "export { default as Card } from './card.qx'\n"],
     ['it is imported lazily', 'src/lazy.qx', "export default function L() {\n  const C = import('./card.qx')\n  return <p>{String(!!C)}</p>\n}\n"],
     ['it is used as a value', 'src/value.qx', "import Card from './card.qx'\nexport default function V() {\n  return <Dynamic component={Card} title=\"x\" />\n}\n"],
-  ])('off when %s', (_, file, text) => {
+  ])('off when %s', async (_, file, text) => {
     write('src/card.qx', CARD)
     write('src/home.qx', "import Card from './card.qx'\nexport default function Home() {\n  return <Card title=\"a\" />\n}\n")
     write(file, text)
-    expect(plan()['src/card.qx']).toBeUndefined()
+    expect((await plan())['src/card.qx']).toBeUndefined()
   })
 
-  it('off at a federation expose', () => {
+  it('off at a federation expose', async () => {
     write('src/card.qx', CARD)
     write('src/home.qx', "import Card from './card.qx'\nexport default function Home() {\n  return <Card title=\"a\" />\n}\n")
-    expect(Object.keys(Object.fromEntries(staticPropsPlan(ws, { exposes: ['src/card.qx'] }).plan))).not.toContain(join(ws, 'src/card.qx'))
+    expect(Object.keys(Object.fromEntries((await staticPropsPlan(ws, { exposes: ['src/card.qx'] })).plan))).not.toContain(join(ws, 'src/card.qx'))
   })
 
-  it('off in .tsx, and for a component no site renders', () => {
+  it('off in .tsx, and for a component no site renders', async () => {
     write('src/card.tsx', "export default function Card(props: { title: string }) {\n  return <p>{props.title}</p>\n}\n")
     write('src/home.qx', "import Card from './card.tsx'\nexport default function Home() {\n  return <Card title=\"a\" />\n}\n")
-    expect(plan()).toEqual({})
+    expect(await plan()).toEqual({})
   })
 })

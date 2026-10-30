@@ -98,19 +98,6 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   const shared = fed ? sharedPackages(root, fed) : []
   const html = existsSync(join(root, 'index.html')) ? readFileSync(join(root, 'index.html'), 'utf8') : null
   if (!html && !Object.keys(fed?.exposes ?? {}).length) throw new Error(`qat compress: ${root} has no index.html (and no exposes in qat.federate.js)`)
-  // 10a (f), D280: cross-component constancy — every call site read first (static-props.js)
-  // (what the plan reads of each file, through the incremental cache: by its digest, so an unchanged
-  // file is neither read nor compiled again — a changed one is read once, the transform shares it)
-  const planInfo = (/** @type {string} */ f, /** @type {(text: string) => any} */ compute) => {
-    const src = inc.source(f)
-    if (!src) return null
-    const known = src.text === null ? inc.bySource('props-plan', f, src.digest, {}) : undefined
-    if (known !== undefined) return known
-    const v = compute(src.text ?? readFileSync(f, 'utf8'))
-    inc.rememberSource('props-plan', f, src.digest, {}, v)
-    return v
-  }
-  const propsPlan = staticPropsPlan(root, { exposes: Object.values(fed?.exposes ?? {}).map((e) => (typeof e === 'string' ? e : e.file)), info: planInfo })
   const { scripts, styles } = html ? htmlEntries(html) : { scripts: [], styles: [] }
   const input = Object.fromEntries(scripts.map((s, i) => [basename(s.src).replace(/\.\w+$/, '') + (i ? i : ''), join(root, s.src)]))
   // (module ids compared with `/` separators: on Windows a plugin's id may use either)
@@ -135,6 +122,43 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   const prefix = remoteSSR ? fed.name : undefined
   if (resumable && base === RELATIVE) throw new Error('qat compress: a relative base (./) cannot serve server-rendered routes: the server needs the path (--base /shop/)')
 
+  /**
+   * A component's compile, as the build makes it: from the incremental cache by the source's digest
+   * or its text (the build's options, and the plan's static props when it has some for the file).
+   * @param {string} file @param {{ digest: string, text: string | null }} src @param {any} [staticProps]
+   * @returns {Promise<import('@qat/compiler').CompileResult>}
+   */
+  const compileQx = async (file, src, staticProps) => {
+    // (this build's own results: the plan's compile of a file, with its source map, is the one the
+    // transform then uses — the cache's copy keeps no map, and the core-trimming scan places its
+    // findings by it)
+    const k = file + (staticProps ? '\0' + JSON.stringify(staticProps) : '')
+    const done = thisBuild.get(k)
+    if (done) return done
+    const r = await compileQxOnce(file, src, staticProps)
+    thisBuild.set(k, r)
+    return r
+  }
+  /** @type {Map<string, import('@qat/compiler').CompileResult>} */ const thisBuild = new Map()
+  /** @param {string} file @param {{ digest: string, text: string | null }} src @param {any} [staticProps] */
+  const compileQxOnce = async (file, src, staticProps) => {
+    const text = () => src.text ?? readFileSync(file, 'utf8')
+    const options = { env: env.names, policy, i18n, resume: resumable, program: true, ...(recording ? { record: relativeURL(root, file) } : {}), ...(staticProps ? { staticProps } : {}) }
+    /** @type {import('@qat/compiler').CompileResult | undefined} */
+    let r = src.text === null ? inc.bySource('qx', file, src.digest, options) : undefined
+    // (--sourcemap: the incremental cache keeps no maps, so a cached result is compiled again for its map)
+    if (r && sourcemap && !r.map) r = compile(await preprocessStyle(text(), file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, record: options.record, staticProps, bridges: bridgesOf(file, text()) })
+    if (!r) {
+      const source = text()
+      const pre = await preprocessStyle(source, file)
+      r = /** @type {import('@qat/compiler').CompileResult} */ (inc.compile('qx', file, pre, options, () => compile(pre, { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, record: options.record, staticProps, bridges: bridgesOf(file, pre) })))
+      // (a style with nothing to preprocess: the result depends on the source alone, and a later
+      // build finds it by the source's digest)
+      const key = inc.keyOf(r)
+      if (key && pre === source) inc.rememberSource('qx', file, src.digest, options, { compiled: key })
+    }
+    return r
+  }
   const qat = {
     name: 'qat',
     /**
@@ -176,20 +200,10 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
         // (--report: a recording build — state, handlers and nodes named by graph id through @qat/devtools/hot, §6.3)
         // (10a (f): the props no call site passes a changing value, from the plan made before the build)
         const staticProps = propsPlan.plan.get(file)
-        const options = { env: env.names, policy, i18n, resume: resumable, program: true, ...(recording ? { record: relativeURL(root, file) } : {}), ...(staticProps ? { staticProps } : {}) }
-        /** @type {import('@qat/compiler').CompileResult | undefined} */
-        let r = compiled.get(file) ?? (src.text === null ? inc.bySource('qx', file, src.digest, options) : undefined)
-        // (--sourcemap: the incremental cache keeps no maps, so a cached result is compiled again for its map)
-        if (r && sourcemap && !r.map) r = compile(await preprocessStyle(text(), file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, record: options.record, staticProps: options.staticProps, bridges: bridgesOf(file, text()) })
-        if (!r) {
-          const source = text()
-          const pre = await preprocessStyle(source, file)
-          r = /** @type {import('@qat/compiler').CompileResult} */ (inc.compile('qx', file, pre, options, () => compile(pre, { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, record: options.record, staticProps: options.staticProps, bridges: bridgesOf(file, pre) })))
-          // (a style with nothing to preprocess: the result depends on the source alone, and a later
-          // build finds it by the source's digest)
-          const key = inc.keyOf(r)
-          if (key && pre === source) inc.rememberSource('qx', file, src.digest, options, { compiled: key })
-        }
+        // (compiled once: the core-trimming scan pass and the build share it — and (f)'s plan, for
+        // a file the plan gives no static props: the same options, the same cached result)
+        /** @type {import('@qat/compiler').CompileResult} */
+        const r = (staticProps ? undefined : compiled.get(file)) ?? (await compileQx(file, src, staticProps))
         compiled.set(file, r)
         const bad = r.diagnostics.filter((d) => d.severity === 'error')
         if (bad.length) return fail(file, bad), 'export {}'
@@ -301,6 +315,36 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   const cssOf = (/** @type {any} */ c) => chunkCSS.get(chunkKey(c))
 
   const preprocessStyle = (/** @type {string} */ code, /** @type {string} */ file) => preprocess(code, file, { root, build: true, plugins: user })
+  // 10a (f), D280: cross-component constancy — every call site read before the build (static-props.js)
+  // (what the plan reads of each file, through the incremental cache: by its digest, so an unchanged
+  // file is neither read nor compiled again — a changed one is read once, the transform shares it)
+  const planInfo = (/** @type {string} */ f, /** @type {(text: string) => any} */ compute) => {
+    const src = inc.source(f)
+    if (!src) return null
+    const known = src.text === null ? inc.bySource('props-plan', f, src.digest, {}) : undefined
+    if (known !== undefined) return known
+    const v = compute(src.text ?? readFileSync(f, 'utf8'))
+    inc.rememberSource('props-plan', f, src.digest, {}, v)
+    return v
+  }
+  // (a component's graph, as much of it as the plan reads — its exports, components, sites, values,
+  // lazy imports — kept by the file's digest: an unchanged file costs neither a compile nor its whole
+  // graph's parse. A changed one: its build compile, which the build then reuses — the plan costs a
+  // compile only for the files it gives static props)
+  const graphOf = async (/** @type {string} */ f) => {
+    const src = inc.source(f)
+    if (!src) return null
+    const known = src.text === null ? inc.bySource('props-plan-graph', f, src.digest, {}) : undefined
+    if (known !== undefined) return known
+    const r = await compileQx(f, src)
+    if (r.diagnostics.some((d) => d.severity === 'error')) return null
+    const p = /** @type {any} */ (r).programText ?? /** @type {any} */ (r).program ?? r.meta?.program
+    const g = typeof p === 'string' ? JSON.parse(p) : p
+    const part = g && { exports: g.exports, nodes: g.nodes.filter((/** @type {any} */ n) => n.kind === 'component').map((/** @type {any} */ n) => ({ id: n.id, kind: n.kind })), sites: g.sites, values: g.values, imports: g.imports.filter((/** @type {any} */ i) => i.dynamic) }
+    inc.rememberSource('props-plan-graph', f, src.digest, {}, part ?? null)
+    return part ?? null
+  }
+  const propsPlan = await staticPropsPlan(root, { exposes: Object.values(fed?.exposes ?? {}).map((e) => (typeof e === 'string' ? e : e.file)), info: planInfo, graphOf })
   // additions §6.2.1: audience builds, semantic shaking (qat.shake.json), locale-split messages (src/bundle/)
   const aud = audience ? await (await import('./bundle/audience.js')).audienceBuild(root, audience, { compiled, fail }) : null
   const shake = await (await import('./bundle/shake.js')).shakePlan(root, { compiled })

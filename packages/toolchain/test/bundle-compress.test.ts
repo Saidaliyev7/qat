@@ -183,8 +183,10 @@ describe('incremental compress', () => {
     edit(join(app, file), from, to)
     try {
       const one = await compress({ root: app, log: null })
-      // (a component is compiled again; a store is a plain module)
-      expect(one.compiled).toBe(file.endsWith('.qx') ? 1 : 0)
+      // (a component is compiled again; a store is a plain module. A component 10a (f)'s plan gives
+      // static props — review-count's — twice: as the plan reads its graph, then with its props
+      // (D282); the shell is a layout, a route renders it: once)
+      expect(one.compiled).toBe(file.endsWith('review-count.qx') ? 2 : file.endsWith('.qx') ? 1 : 0)
       expect(one.read).toBe(1)
       await compress({ root: app, out: 'dist-clean', cache: false, log: null })
       expect(treeDiff(join(app, 'dist'), join(app, 'dist-clean'))).toEqual([])

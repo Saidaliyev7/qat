@@ -5355,3 +5355,67 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     deriveds have calls or several readers). On the scale app, 300 computeds fewer at creation,
     one per component instance kind. What that buys in create time and memory is measured in the
     batched window, with (f).
+- **D282 (2026-10-30) — Phase 10a's measured rows (the owner's idle window), and (f)'s cost in
+  `qat compress`, made smaller.** One run, `sh scripts/10a/window.sh`, load average 2–4. The
+  "before" builds are the commits themselves (git worktrees), building the same scale app.
+  - **js-framework-benchmark** (15 runs, medians; `qat-qx-10a-off` is the same .qx app with every
+    10a item off):
+
+    | row | qat-qx | qat-qx-10a-off | qat (hand-written) | solid | qat-qx / solid |
+    |---|---|---|---|---|---|
+    | 04 select 1k | 0.54 ms | 0.94 ms | 0.53 ms | 0.52 ms | 1.029 (10a off: 1.800) |
+    | 01 create 1k | 16.65 ms | 16.81 ms | 16.79 ms | 16.11 ms | 1.034 |
+    | 07 create 10k | 173.0 ms | 170.0 ms | 172.5 ms | 169.1 ms | 1.023 |
+    | 22 run-memory | 3.131 MB | 3.004 MB | 3.137 MB | 2.920 MB | 1.072 |
+
+    - (c): the selection written as it reads costs 0.54 ms, as the hand-written selector does,
+      and 0.94 ms without (c) (−43 %). "Below 0.59 vs Solid" is **raised, as measured**: in this
+      window the unchanged hand-written qat is itself at 1.010, so the 0.59 of the earlier window
+      does not reproduce. Selecting is at Solid's speed, ±0.03 ms.
+    - (c)'s price: the app takes the core's selector unit, 10,034 → 10,323 B (+289 B in the app,
+      no runtime byte). Run-memory is 3.004 → 3.131 MB (+4 %): a selector keeps a subscription per
+      key, where a row effect kept one closure.
+    - (d): the output is byte-identical (D278), and create 1k/10k and run-memory sit within noise
+      of the 10a-off build. As stated beforehand, they cannot move.
+  - **Scale app** (scripts/10a/scale.mjs):
+    - (c) a 10k-row table's selection: **1.47 ms → 0.006 ms** per selection (16d0899, before
+      (c) → HEAD; median of 20 batches of 50).
+    - (f) + (b) /p500 (the header's 300-component subtree), median of 7:
+
+      | build | script | JS heap after GC |
+      |---|---|---|
+      | before (f) (810ddd5) | 54.4 ms | 7,547 KB |
+      | (f) (7c6f363) | 50.9 ms (−6.4 %) | 6,990 KB (−7.4 %) |
+      | (f) + (b) (HEAD) | 49.2 ms (−9.6 %) | 6,886 KB (−8.8 %) |
+  - **(f)'s cost in `qat compress`, found by the window and made smaller** (algorithm first):
+    - In the window, cold went 3,827 → 5,471 ms (+43 %) and warm 656 → 695 ms. The plan was
+      compiling every component a second time.
+    - Now the plan compiles a component as the build does (the same options and cache, so the
+      build reuses it; `compileQx`, shared by both). Only the files the plan gives static props
+      compile twice: on the scale app, the 300 components. The plan also keeps, per file and by
+      digest, only the part of the graph it reads (exports, components, sites, values, lazy
+      imports), so an unchanged file costs neither a compile nor its graph's parse. The one-file
+      test now says it: an edited component the plan gives static props compiles twice.
+      A build keeps its own fresh results: the cache's copy has no source map, and the
+      core-trimming report places its findings by the map. units.test caught the transform taking
+      the map-less copy after the plan.
+    - After both, interleaved with the before build (3 pairs; load 6–8, a browser and Spotlight
+      busy):
+
+      | build | before (f) | HEAD |
+      |---|---|---|
+      | clean | 3,850–4,340 ms | 4,340–4,930 ms (about +13 %) |
+      | no change | 550–610 ms | 600–650 ms (+30–90 ms) |
+      | one file | 590–620 ms | 650–700 ms (+30–110 ms) |
+
+      **Raised, as measured.** The one-file gate (≤ 0.5 s, D193's 0.41 s on a quiet machine) cannot
+      be judged at this load: the before build reads 0.6 s too. From 0.41 s plus this delta it
+      would be about 0.45–0.48 s. To confirm on a quiet machine (10b's first window). What is left
+      is the route table's ~1,000 page strings, resolved on the file system each build. Cached,
+      they could leave a newly added page's component eligible, so they are not cached.
+  - **`qat check --explore`** (D262's ≤ 15 s per component; on this machine, as the CI runner's
+    proxy): shop checkout 4.5 s (22 states). Admin orders reaches the explorer's time cap,
+    15.1 s ("capped: time", 274 states): it is at the cap, as D261 found. Its remedy, write-set
+    pruning, is deferred by the owner.
+  - **/ui/date:** 39,458 → 39,436 B gzip in its route's chunks with (f); first load 62.6 kB
+    (size.spec). The ≤ 50 kB gate is 10b's, with the route-data split.
