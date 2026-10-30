@@ -23,7 +23,7 @@ const COMPONENT = /\.(qx|tsx|jsx)$/
  *   federation exposes (files); `info`, what `compute` makes of a file's text (compress's goes
  *   through its incremental cache: an unchanged file is not read again); `graphOf`, a component's
  *   program graph (compress's: the build's own compile, which the build then reuses)
- * @returns {Promise<{ plan: Map<string, Record<string, { dynamic: string[] }>>, deferred: Map<string, string[]>, stats: { components: number, eligible: number, staticProps: number, sites: number, closedOnly: number, deferred: number } }>}
+ * @returns {Promise<{ plan: Map<string, Record<string, { dynamic: string[] }>>, deferred: Map<string, string[]>, dataOmit: Map<string, string[]>, stats: { components: number, eligible: number, staticProps: number, sites: number, closedOnly: number, deferred: number } }>}
  */
 export async function staticPropsPlan(root, o = {}) {
   root = resolve(root)
@@ -131,5 +131,8 @@ export async function staticPropsPlan(root, o = {}) {
     const names = [...tags].filter(([, ok]) => ok).map(([t]) => t).sort()
     if (names.length) deferred.set(file, names)
   }
-  return { plan, deferred, stats: { components: comps.size, eligible: dynamic.size, staticProps, sites: siteCount, closedOnly: closedOnly.size, deferred: [...deferred.values()].reduce((a, n) => a + n.length, 0) } }
+  // ---- 10b B1, D286: each page's (or layout's) route data that only its elements' innerHTML/textContent read
+  /** @type {Map<string, string[]>} */ const dataOmit = new Map()
+  for (const [file, g] of graphs) if (g.dataOmit?.length) dataOmit.set(file, g.dataOmit)
+  return { plan, deferred, dataOmit, stats: { components: comps.size, eligible: dynamic.size, staticProps, sites: siteCount, closedOnly: closedOnly.size, deferred: [...deferred.values()].reduce((a, n) => a + n.length, 0) } }
 }

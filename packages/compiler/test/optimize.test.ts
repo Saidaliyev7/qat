@@ -11,8 +11,10 @@ const dir = join(process.cwd(), 'packages/test/test/optimize')
 const ITEMS = existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name) : []
 /** an item's whole-program input, when it has one: (f)'s plan.json, what `qat compress` would pass (static-props.js; the toolchain's test checks it is that) */
 const planOf = (item: string, file: string) => {
-  const plan = join(dir, item, 'plan.json')
-  return existsSync(plan) ? { staticProps: JSON.parse(readFileSync(plan, 'utf8'))[file.slice(join(dir, item).length + 1)] } : {}
+  const rel = file.slice(join(dir, item).length + 1)
+  const read = (name: string) => (existsSync(join(dir, item, name)) ? JSON.parse(readFileSync(join(dir, item, name), 'utf8'))[rel] : undefined)
+  // (plan.json: (f)'s static props; deferred.json: 10b B1's deferred imports, D286)
+  return { ...(read('plan.json') ? { staticProps: read('plan.json') } : {}), ...(read('deferred.json') ? { deferred: read('deferred.json') } : {}) }
 }
 const both = (file: string, item: string) => {
   const src = readFileSync(file, 'utf8')

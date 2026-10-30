@@ -1,0 +1,16 @@
+// (10b B1) a component that renders only in a closed {if}: loaded on first render; the same page
+import Panel from './parts/panel.qx'
+
+export default function Menu() {
+  let open = state(false)
+  let label = state('tea')
+  return (
+    <div>
+      <button class="open" on:click={() => (open = !open)}>menu</button>
+      <button class="rename" on:click={() => (label = label === 'tea' ? 'milk' : 'tea')}>rename</button>
+      {if (open)}
+        <Panel label={label} />
+      {/if}
+    </div>
+  )
+}

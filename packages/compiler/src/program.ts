@@ -123,6 +123,12 @@ export interface FileGraph {
   sites?: PropSite[]
   /** 10a (f): the components used other than as a tag (`<Dynamic component={C}>`, `define('x', C)`) */
   values?: Endpoint[]
+  /**
+   * 10b B1 (D286): the paths of the default component's `data` (a page's or a layout's route data)
+   * read only as an element's whole `innerHTML` or `textContent`: what the server writes there, the
+   * browser has — the seed may leave them out
+   */
+  dataOmit?: string[]
 }
 
 const FN = new Set(['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration'])
@@ -978,7 +984,8 @@ export function programGraph(ctx: Ctx, dynamic: string[] = [], ids?: Map<number,
     if (to !== null && epKey(to) !== epKey(from)) g.edge(from, 'reads', to)
   }
   const { sites, values } = propSites(ctx, childOf, compOfBinding, compId, homeOf)
-  return { nodes: g.nodes, edges: g.edges, ...mod, ...(sites.length ? { sites } : {}), ...(values.length ? { values } : {}) }
+  const omit = dataOmit(ctx)
+  return { nodes: g.nodes, edges: g.edges, ...mod, ...(sites.length ? { sites } : {}), ...(values.length ? { values } : {}), ...(omit.length ? { dataOmit: omit } : {}) }
 }
 
 /**
@@ -1014,6 +1021,67 @@ export function closedAt(ctx: Ctx, el: Node, fn: Node): boolean {
     }
   }
   return false
+}
+
+/**
+ * 10b B1, D286: the default component's `data` paths read only as an element's whole `innerHTML` or
+ * `textContent` (`<article innerHTML={data.html} />`). Any other read of a path, of its parent or of
+ * `data` itself (passed on, spread, a computed key) keeps it — and everything under it — in the seed.
+ */
+export function dataOmit(ctx: Ctx): string[] {
+  return [...dataOmitSites(ctx).keys()].sort()
+}
+
+/** dataOmit's paths, each with the expressions that read it (the innerHTML/textContent values) */
+export function dataOmitSites(ctx: Ctx): Map<string, Node[]> {
+  const fn = [...ctx.components].find(([, m]) => m.exported === 'default')?.[0]
+  const param = fn?.params?.[0]
+  if (!fn || !param) return new Map()
+  const parent = (n: Node) => ctx.printer.parentOf(n)
+  /** the binding whose reads are `data`, and the path prefix they stand for */
+  let root: Binding | undefined
+  let prefix: string[] = []
+  if (param.type === 'ObjectPattern') {
+    const prop = param.properties.find((x: Node) => x.type === 'Property' && !x.computed && (x.key.name ?? x.key.value) === 'data' && x.value.type === 'Identifier')
+    root = prop ? ctx.info.decls.get(prop.value) : undefined
+  } else if (param.type === 'Identifier') {
+    root = ctx.info.decls.get(param)
+    prefix = ['data']
+  }
+  if (!root) return new Map()
+  const dom = new Map<string, Node[]>()
+  const read = new Set<string>()
+  for (const r of root.references) {
+    // (the member chain from the reference: data.a.b)
+    let x: Node = r
+    const path: string[] = []
+    while (true) {
+      const up = parent(x)
+      if (up?.type !== 'MemberExpression' || up.object !== x || up.computed || up.optional) break
+      path.push(up.property.name)
+      x = up
+    }
+    if (path.slice(0, prefix.length).join('.') !== prefix.join('.')) {
+      if (path.length < prefix.length) read.add('')
+      continue
+    }
+    const rest = path.slice(prefix.length)
+    const key = rest.join('.')
+    if (!rest.length) {
+      read.add('')
+      continue
+    }
+    // (the whole value of innerHTML / textContent on an element)
+    const box = parent(x)
+    const attr = box?.type === 'JSXExpressionContainer' ? parent(box) : null
+    const name = attr?.type === 'JSXAttribute' && attr.name.type === 'JSXIdentifier' ? attr.name.name : null
+    const el = attr ? parent(parent(attr)!) : null
+    const tag = el?.openingElement?.name
+    if ((name === 'innerHTML' || name === 'textContent') && tag?.type === 'JSXIdentifier' && /^[a-z]/.test(tag.name)) dom.set(key, [...(dom.get(key) ?? []), x])
+    else read.add(key)
+  }
+  const kept = (k: string) => [...read].some((r) => r === '' || r === k || k.startsWith(r + '.') || r.startsWith(k + '.'))
+  return new Map([...dom].filter(([k]) => !kept(k)))
 }
 
 /** 10a (f): the file's component call sites and its components used as values (see PropSite) */

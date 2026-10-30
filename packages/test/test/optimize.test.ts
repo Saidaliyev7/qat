@@ -25,11 +25,15 @@ for (const item of ITEMS)
         // (on is asked for: a never-written state stays a signal in a recording build by default, D279)
         // ((f)'s whole-program input, plan.json: what `qat compress` passes this file)
         const plan = join(dir, item, 'plan.json')
-        const whole = existsSync(plan) ? { staticProps: JSON.parse(readFileSync(plan, 'utf8'))[file] } : {}
+        const deferredOf = join(dir, item, 'deferred.json')
+        const whole = { ...(existsSync(plan) ? { staticProps: JSON.parse(readFileSync(plan, 'utf8'))[file] } : {}), ...(existsSync(deferredOf) ? { deferred: JSON.parse(readFileSync(deferredOf, 'utf8'))[file] } : {}) }
+        // (10b B1: a deferred component's module loaded with the rest — the gate compares what is shown,
+        // not when: a render one tick later is the same model, D286)
+        const parts = existsSync(join(dir, item, 'parts')) ? readdirSync(join(dir, item, 'parts')).filter((f) => f.endsWith('.qx')).map((f) => join(dir, item, 'parts', f)) : []
         const compiled = (options = {}) => compileForTest(src, path, file, '@qat/test/counter', { ...whole, ...options }).code
         expect(compiled({ optimize: { [item]: true } }), 'the optimization changes this file (is packages/compiler built?)').not.toBe(compiled({ optimize: { [item]: false } }))
-        const [on] = await loadAll([path], dir, { ...whole, optimize: { [item]: true } })
-        const [off] = await loadAll([path], dir, { ...whole, optimize: { [item]: false } })
+        const [on] = await loadAll([path, ...parts], dir, { ...whole, optimize: { [item]: true } })
+        const [off] = await loadAll([path, ...parts], dir, { ...whole, optimize: { [item]: false } })
         const options = { depth: 4, budget: 120_000 }
         const a = await explore(on.default, { ...options, model: true })
         const b = await explore(off.default, { ...options, model: true })

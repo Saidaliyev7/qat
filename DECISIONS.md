@@ -5544,3 +5544,37 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     Combobox from select.qx). Each node_modules folder is now linked entry by entry, and a workspace
     package resolves to the worktree's own packages/<name>. This was latent since --impact existed:
     no earlier change broke a past build.
+- **D286 (2026-10-30) — Phase 10b B1, second part: the seed holds what the page cannot read back.
+  Zero bytes in @qat/resume and @qat/server.** The owner chose to pay inside those packages rather
+  than raise their limits. It turned out to cost them nothing: both sides are compiler output.
+  - **What leaves the seed:** a route-data path that the page's (or layout's) default component
+    reads only as an element's whole `innerHTML` or `textContent`. That is the program graph's
+    `dataOmit` (`<article innerHTML={data.html} />` → `html`; the qat/ui layout's `source` and
+    `addCode`). A path stays when it, its parent or `data` itself is read any other way: passed
+    on, spread, in a template, a computed key, a component's prop.
+  - **The server** (its route table, `seedOmit`): the level's load result keeps those keys and
+    makes them not enumerable (`__qat_hide`, inline in the compiled table). The render reads them;
+    the seed's JSON skips them. A streamed level (`stream: 'deferred'`) keeps all, since its data
+    arrives before its DOM.
+  - **The client** (`domData`): the binding becomes `() => (data.html) ?? el.innerHTML`. On resume
+    the value is what the server wrote, so nothing is written. A later navigation loads the whole
+    data, as before. If a claim ever fell back to a fresh render (a mismatch, itself a bug), such
+    an element would be empty; recorded, not hidden.
+  - **Measured (docs, prerendered):**
+
+    | page | HTML gzip | seed gzip |
+    |---|---|---|
+    | /reactivity | 29.0 → 23.2 kB (−20 %) | 7.9 → 0.5 kB |
+    | /ui/date | 20.4 → 19.6 kB | 2.5 → 0.8 kB |
+    | / | unchanged | unchanged (its data is passed on whole: `ships(data)`) |
+
+    The first-load gate (which counts code, not the document) is unchanged by this part.
+  - **The deferral's equivalence gate** (the owner: observable output, not timing). The
+    optimize corpus has `deferred/`: a closed-`{if}` component in `parts/` and a `deferred.json`.
+    The gate loads the deferred module with the rest, so the deferred render lands inside the
+    explorer's settle: the same model. A mutant that renders it with other props fails. `deferred`
+    is an `optimize` switch for the gates.
+  - **Also fixed:** the code blocks' first hover was lost once their listeners loaded on it (D284);
+    it is replayed. The landing test caught it.
+  - **Not in B1, stated:** "below the fold" needs layout, which no static view of the program has.
+    It is carried to the profile (B4: `component visible ratio`).

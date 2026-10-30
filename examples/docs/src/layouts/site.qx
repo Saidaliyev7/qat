@@ -89,7 +89,8 @@ export default function Site() {
       if (!e.target.closest?.('.code')) return
       removeEventListener('pointerover', first)
       removeEventListener('focusin', first)
-      import('../code.js').then((m) => (stop = m.codeBlocks()))
+      // (the hover that asked for the code is shown once it is here: the pointer is still over it)
+      import('../code.js').then((m) => ((stop = m.codeBlocks()), e.type === 'pointerover' && e.target.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))))
     }
     addEventListener('pointerover', first)
     addEventListener('focusin', first)

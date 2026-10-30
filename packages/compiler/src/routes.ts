@@ -134,6 +134,13 @@ export function compileRoutes(
     program?: boolean
     /** `qat dev`: the router is registered with the dev client (`hot.r`), for @qat/devtools */
     dev?: boolean
+    /**
+     * 10b B1, D286 (the server's table): the route-data paths a page or layout (by its spec as written)
+     * reads only as an element's innerHTML/textContent — what the server writes there, the browser has.
+     * Its load's result keeps them for the render and leaves them out of the seed (not enumerable).
+     * A streamed level (`stream: 'deferred'`) keeps all: its data arrives before its DOM
+     */
+    seedOmit?: (spec: string) => string[] | undefined
     /** a recording build (`qat compress --report`, `qat repro`): the file's graph path; the router is registered with @qat/devtools/hot */
     record?: string
   } = {},
@@ -299,6 +306,7 @@ export function compileRoutes(
   const rec = options.record ? JSON.stringify(options.record) : options.dev ? 'import.meta.url' : null
   const recOpen = (load: Node) => (rec && at.router && recLoads.has(load) ? `__qat_rec.rl(${rec}, ${JSON.stringify(recLoads.get(load))}, ` : '')
   const recDone = new Set<Node>()
+  let hides = false
   if (options.resume)
     for (const l of levels) {
       const n = num.get(l.first)
@@ -307,8 +315,12 @@ export function compileRoutes(
         // (both wrappers in one edit at each end: `__qat_load(n, __qat_rec.rl(…, load), to)`)
         const open = recOpen(l.load)
         if (open) recDone.add(l.load)
-        edits.push([l.load.start, l.load.start, `__qat_load(${n}, ${open}`])
-        edits.push([l.load.end, l.load.end, `${open ? ')' : ''}${to})`])
+        const streamed = option(l.opts, 'stream')
+        const omit = streamed?.type === 'Literal' && streamed.value === 'deferred' ? undefined : options.seedOmit?.(String(l.first.value))
+        if (omit?.length) hides = true
+        const [hideOpen, hideClose] = omit?.length ? ['__qat_hide(', `, ${JSON.stringify(omit)})`] : ['', '']
+        edits.push([l.load.start, l.load.start, `__qat_load(${n}, ${open}${hideOpen}`])
+        edits.push([l.load.end, l.load.end, `${hideClose}${open ? ')' : ''}${to})`])
       } else if (l.opts?.type === 'ObjectExpression') edits.push([l.opts.start + 1, l.opts.start + 1, ` load: __qat_load(${n}, undefined${to}),`])
       else if (!l.opts && l.after) edits.push([l.after.end, l.after.end, `, { load: __qat_load(${n}, undefined${to}) }`])
     }
@@ -323,6 +335,11 @@ export function compileRoutes(
   const rank = (e: [number, number, string]) => (e[2].endsWith(')') && !e[2].startsWith('__qat') ? 0 : e[1] > e[0] ? 1 : 2)
   for (const [s, e, t] of edits.sort((a, b) => b[0] - a[0] || rank(a) - rank(b))) code = code.slice(0, s) + t + code.slice(e)
   if (options.resume) code = `import { app as __qat_app, route as __qat_route, routeLoad as __qat_load } from '@qat/resume/delta'\n` + code
+  // (10b B1: what the seed leaves out — the paths' last keys made not enumerable, so JSON skips them)
+  if (hides)
+    code =
+      `const __qat_hide = (load, paths) => (a) => { const hide = (v) => { for (const p of paths) { const k = p.split('.'); let o = v; for (let i = 0; i < k.length - 1 && o; i++) o = o[k[i]]; try { if (o && typeof o == 'object' && Object.hasOwn(o, k[k.length - 1])) Object.defineProperty(o, k[k.length - 1], { enumerable: false }) } catch {} } return v }; const r = load(a); return r && typeof r.then == 'function' ? r.then(hide) : hide(r) }\n` +
+      code
   if (rec && at.router) code = `import { hot as __qat_rec } from '${options.record ? '@qat/devtools/hot' : '/@qat/hmr.js'}'; ` + code
   if (speculated && options.speculate !== false && calls.length) code = `import { speculate as __qat_speculate } from '@qat/router/speculate'\n` + code
   // (on the first line: the module's lines stay where they were)

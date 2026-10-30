@@ -1,0 +1,12 @@
+// shown from the start: not deferred (the plan gives it nothing; asked anyway, an open use keeps it)
+import Panel from '../parts/panel.qx'
+
+export default function Shown() {
+  let open = state(true)
+  return (
+    <div>
+      <button class="toggle" on:click={() => (open = !open)}>toggle</button>
+      <Panel label="always" />
+    </div>
+  )
+}

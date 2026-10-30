@@ -1,0 +1,10 @@
+// (a component a corpus file defers: its module loaded on its first render)
+export default function Panel(props) {
+  let count = state(0)
+  return (
+    <div class="panel">
+      <p>{props.label}</p>
+      <button class="inc" on:click={() => count++}>{count}</button>
+    </div>
+  )
+}

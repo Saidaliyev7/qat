@@ -9,7 +9,7 @@ import type { Binding, ScopeInfo } from './scope'
 
 /** Reserved compiler globals in .qx/.qx.ts files (fix prompt B5). */
 /** Phase 10a's output optimizations: (e) snapshot, (c) selector, (d) one effect per element, (a) const state, (f) cross-component constancy, (b) inline derived */
-export type Optimization = 'snapshot' | 'selector' | 'effects' | 'constState' | 'constProps' | 'inlineDerived'
+export type Optimization = 'snapshot' | 'selector' | 'effects' | 'constState' | 'constProps' | 'inlineDerived' | 'deferred'
 
 export const RESERVED = [
   'state', 'derived', 'load', 'effect', 'watch', 'mount', 'unmount', 'idle', 'visible', 'resize', 'lazy', 'emits', 'emit', 'expose',
@@ -105,6 +105,12 @@ export interface CompileOptions {
    * render — its module, and its CSS, a chunk of their own — not with the page
    */
   deferred?: string[]
+  /**
+   * 10b B1, D286: the route-data paths compress left out of this page's (or layout's) seed — read only
+   * as an element's innerHTML/textContent. Such a binding falls back to what the element holds: on
+   * resume, what the server wrote there
+   */
+  domData?: string[]
   /** also report the file's share of `qat check --unused`: a state nothing writes, `QX-STATE-NEVER-WRITTEN` (D279) */
   unused?: boolean
   /** dev build: extra runtime checks (children inserted once) */

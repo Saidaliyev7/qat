@@ -125,33 +125,33 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
   /**
    * A component's compile, as the build makes it: from the incremental cache by the source's digest
    * or its text (the build's options, and the plan's static props when it has some for the file).
-   * @param {string} file @param {{ digest: string, text: string | null }} src @param {any} [staticProps] @param {string[]} [deferred]
+   * @param {string} file @param {{ digest: string, text: string | null }} src @param {any} [staticProps] @param {string[]} [deferred] @param {string[]} [domData]
    * @returns {Promise<import('@qat/compiler').CompileResult>}
    */
-  const compileQx = async (file, src, staticProps, deferred) => {
+  const compileQx = async (file, src, staticProps, deferred, domData) => {
     // (this build's own results: the plan's compile of a file, with its source map, is the one the
     // transform then uses — the cache's copy keeps no map, and the core-trimming scan places its
     // findings by it)
-    const k = file + (staticProps || deferred ? '\0' + JSON.stringify([staticProps, deferred]) : '')
+    const k = file + (staticProps || deferred || domData ? '\0' + JSON.stringify([staticProps, deferred, domData]) : '')
     const done = thisBuild.get(k)
     if (done) return done
-    const r = await compileQxOnce(file, src, staticProps, deferred)
+    const r = await compileQxOnce(file, src, staticProps, deferred, domData)
     thisBuild.set(k, r)
     return r
   }
   /** @type {Map<string, import('@qat/compiler').CompileResult>} */ const thisBuild = new Map()
-  /** @param {string} file @param {{ digest: string, text: string | null }} src @param {any} [staticProps] @param {string[]} [deferred] */
-  const compileQxOnce = async (file, src, staticProps, deferred) => {
+  /** @param {string} file @param {{ digest: string, text: string | null }} src @param {any} [staticProps] @param {string[]} [deferred] @param {string[]} [domData] */
+  const compileQxOnce = async (file, src, staticProps, deferred, domData) => {
     const text = () => src.text ?? readFileSync(file, 'utf8')
-    const options = { env: env.names, policy, i18n, resume: resumable, program: true, ...(recording ? { record: relativeURL(root, file) } : {}), ...(staticProps ? { staticProps } : {}), ...(deferred ? { deferred } : {}) }
+    const options = { env: env.names, policy, i18n, resume: resumable, program: true, ...(recording ? { record: relativeURL(root, file) } : {}), ...(staticProps ? { staticProps } : {}), ...(deferred ? { deferred } : {}), ...(domData ? { domData } : {}) }
     /** @type {import('@qat/compiler').CompileResult | undefined} */
     let r = src.text === null ? inc.bySource('qx', file, src.digest, options) : undefined
     // (--sourcemap: the incremental cache keeps no maps, so a cached result is compiled again for its map)
-    if (r && sourcemap && !r.map) r = compile(await preprocessStyle(text(), file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, record: options.record, staticProps, deferred, bridges: bridgesOf(file, text()) })
+    if (r && sourcemap && !r.map) r = compile(await preprocessStyle(text(), file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, record: options.record, staticProps, deferred, domData, bridges: bridgesOf(file, text()) })
     if (!r) {
       const source = text()
       const pre = await preprocessStyle(source, file)
-      r = /** @type {import('@qat/compiler').CompileResult} */ (inc.compile('qx', file, pre, options, () => compile(pre, { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, record: options.record, staticProps, deferred, bridges: bridgesOf(file, pre) })))
+      r = /** @type {import('@qat/compiler').CompileResult} */ (inc.compile('qx', file, pre, options, () => compile(pre, { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, record: options.record, staticProps, deferred, domData, bridges: bridgesOf(file, pre) })))
       // (a style with nothing to preprocess: the result depends on the source alone, and a later
       // build finds it by the source's digest)
       const key = inc.keyOf(r)
@@ -201,10 +201,12 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
         // (10a (f): the props no call site passes a changing value, from the plan made before the build)
         const staticProps = propsPlan.plan.get(file)
         const deferred = propsPlan.deferred.get(file)
+        // (10b B1, D286: the route data the seed leaves out, which its element holds on resume)
+        const domData = resumable ? propsPlan.dataOmit.get(file) : undefined
         // (compiled once: the core-trimming scan pass and the build share it — and (f)'s plan, for
         // a file the plan gives no static props: the same options, the same cached result)
         /** @type {import('@qat/compiler').CompileResult} */
-        const r = (staticProps || deferred ? undefined : compiled.get(file)) ?? (await compileQx(file, src, staticProps, deferred))
+        const r = (staticProps || deferred || domData ? undefined : compiled.get(file)) ?? (await compileQx(file, src, staticProps, deferred, domData))
         compiled.set(file, r)
         const bad = r.diagnostics.filter((d) => d.severity === 'error')
         if (bad.length) return fail(file, bad), 'export {}'
@@ -341,7 +343,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     if (r.diagnostics.some((d) => d.severity === 'error')) return null
     const p = /** @type {any} */ (r).programText ?? /** @type {any} */ (r).program ?? r.meta?.program
     const g = typeof p === 'string' ? JSON.parse(p) : p
-    const part = g && { exports: g.exports, nodes: g.nodes.filter((/** @type {any} */ n) => n.kind === 'component').map((/** @type {any} */ n) => ({ id: n.id, kind: n.kind })), sites: g.sites, values: g.values, imports: g.imports.filter((/** @type {any} */ i) => i.dynamic) }
+    const part = g && { exports: g.exports, nodes: g.nodes.filter((/** @type {any} */ n) => n.kind === 'component').map((/** @type {any} */ n) => ({ id: n.id, kind: n.kind })), sites: g.sites, values: g.values, imports: g.imports.filter((/** @type {any} */ i) => i.dynamic), ...(g.dataOmit ? { dataOmit: g.dataOmit } : {}) }
     inc.rememberSource('props-plan-graph', f, src.digest, {}, part ?? null)
     return part ?? null
   }
@@ -511,7 +513,7 @@ export async function compress({ root = process.cwd(), out = 'dist', mode = 'pro
     if (!existsSync(file) || !resolve(file).startsWith(root) || file.includes('node_modules')) return null
     let code = readFileSync(file, 'utf8')
     if (/\.(qx|tsx|jsx)$/.test(file) || /\.qx\.(ts|js)$/.test(file)) code = compile(await preprocessStyle(code, file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, extractCss: true, resume: 'later', staticProps: propsPlan.plan.get(file), deferred: propsPlan.deferred.get(file), bridges: bridgesOf(file, code) }).code
-    else if (/(^|[\\/])routes\.js$/.test(file)) code = compileRoutes(aud ? aud.strip(code, file) : code, { filename: file, resume: true, speculate: false, mode: /** @type {any} */ (serverBuild).defaultMode(), base: routeBase(base), prefix }).code
+    else if (/(^|[\\/])routes\.js$/.test(file)) code = compileRoutes(aud ? aud.strip(code, file) : code, { filename: file, resume: true, speculate: false, mode: /** @type {any} */ (serverBuild).defaultMode(), base: routeBase(base), prefix, seedOmit: (spec) => propsPlan.dataOmit.get(resolve(dirname(file), spec)) }).code
     else if (isAngularComponent(file, code)) return { code: await angularJit(code, file, root), moduleType: 'js' }
     else if (file.endsWith('.ts')) return { code, moduleType: 'ts' }
     else if (!/\.(m?js)$/.test(file)) return null

@@ -12,6 +12,7 @@ import { patternIds } from './scope'
 import { type Mods, GESTURES, SWIPE, handlerLint, keyTest, modifierInName, parseMods, reactEvent } from './events'
 import { phrase } from './diagnostics'
 import type { Binding } from './scope'
+import { dataOmitSites } from './program'
 
 /** never in a snapshot's initializer: what may call, create, or hand back a function */
 const NOT_A_VALUE = /^(CallExpression|NewExpression|ArrowFunctionExpression|FunctionExpression|ClassExpression|JSXElement|JSXFragment|AwaitExpression|YieldExpression|TaggedTemplateExpression|AssignmentExpression|UpdateExpression|ImportExpression|ChainExpression|SequenceExpression)$/
@@ -562,7 +563,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
    * changed (the `prev` record): written in source order, as before. `class:` is only ever the last
    * (a plain call cannot take its previous class off); the others never hold a function.
    */
-  function binding(t: TNode, queue: Queue, kind: string, name: string, expr: Node, a: Node, arg: () => Code) {
+  function binding(t: TNode, queue: Queue, kind: string, name: string, expr: Node, a: Node, arg: (el: string) => Code) {
     const thunked = !ctx.staticExpr(expr) && !isFunction(unparen(expr))
     const b: Bound = { kind, name, expr, a, at: queue.length, deps: thunked && ctx.optimizing('effects') ? depsOf(expr) : null }
     const list = bound.get(t) ?? []
@@ -585,7 +586,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         }
         close()
       }
-      if (!b.group) return [gen(`${ctx.core(kind)}(${el}, ${quote(name)}, `, a.start), ...arg(), gen(')', a.end)]
+      if (!b.group) return [gen(`${ctx.core(kind)}(${el}, ${quote(name)}, `, a.start), ...arg(el), gen(')', a.end)]
       const last = b.group[b.group.length - 1]
       if (last !== b) return []
       ctx.optimized.add('effects')
@@ -705,7 +706,10 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         op((el) => styleAttr(el, expr))
         return ''
       }
-      const bind = (kind: string, prop: string, known = false) => binding(t, queue, kind, prop, expr!, a, () => binderArg(expr!, a.start, known))
+      // (10b B1, D286: route data the seed left out — what the server wrote there is the value)
+      const fromDom = (prop: string) => (prop === 'innerHTML' || prop === 'textContent') && domData().has(unparen(expr!))
+      const bind = (kind: string, prop: string, known = false) =>
+        binding(t, queue, kind, prop, expr!, a, (el) => (kind === 'prop' && fromDom(prop) ? [gen('() => (', a.start), ...p.print(expr!), gen(`) ?? ${el}.${prop}`, a.end)] : binderArg(expr!, a.start, known)))
       // textContent with a value that cannot change on an empty element: insert it once (no effect)
       if (name === 'textContent' && ctx.staticExpr(expr) && !items(ctx, (p.parentOf(p.parentOf(a)!) as Node).children).length) {
         op((el) => [gen(`${ctx.core('insert')}(${el}, `, a.start), ...p.print(expr), gen(')', a.end)])
@@ -1126,12 +1130,23 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
 
   // ---------------------------------------------------------------- components
 
+  // ---------------------------------------------------------------- 10b B1: route data from the DOM
+  let domNodes: Set<Node> | null = null
+  /** the `data` reads (whole innerHTML/textContent values) whose path compress left out of the seed */
+  function domData(): Set<Node> {
+    if (domNodes) return domNodes
+    domNodes = new Set()
+    const want = ctx.options.domData
+    if (want?.length) for (const [key, nodes] of dataOmitSites(ctx)) if (want.includes(key)) for (const n of nodes) domNodes.add(n)
+    return domNodes
+  }
+
   // ---------------------------------------------------------------- 10b B1: a component loaded on first render
   /** the imports compress deferred whose every use here is a tag (rewritten now, before printing) */
   const deferrable = new Set<Binding>()
   /** each deferred import's loader (by binding): its module, fetched once, as a signal */
   const loaders = new Map<Binding, string>()
-  if (ctx.options.deferred?.length && !ctx.tsx) {
+  if (ctx.options.deferred?.length && !ctx.tsx && ctx.optimizing('deferred')) {
     const decls = new Set<Node>()
     for (const name of ctx.options.deferred) {
       const b = ctx.info.root.bindings.get(name)
@@ -1160,6 +1175,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     ctx.hoist(`const ${loader} = /*#__PURE__*/ (() => { let p; const s = ${ctx.core('signal')}(); return () => (p ??= import(${quote(String(b.decl.source.value))}).then((m) => s.set(m)), s()) })()`)
     loaders.set(b, loader)
     ctx.deferredUsed.add(b.name)
+    ctx.optimized.add('deferred')
     return loader
   }
 
