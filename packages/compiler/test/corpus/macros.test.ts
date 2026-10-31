@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Corpus: every macro × { basic, closure, destructuring, nested, error } (main spec §4.7).
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { app, codes, qx } from '../harness'
+import { app, codes, load, qx } from '../harness'
 
 const g = globalThis as any
 afterEach(() => {
@@ -255,6 +255,40 @@ export default function A() { const q = query(); return <p>{q.data}</p> }`)).not
     expect(out(`export default function A() { const query = (x: any) => x; const q = query({ data: 1 }); return <p>{q.data}</p> }`)).not.toContain('q.data()')
     expect(out(`import { query } from '@qat/tanstack-query'
 export default function A() { const q = query(() => 1, { key: 'k' }); return <p>{q.data()}</p> }`, 'a.tsx')).toMatch(/q\.data\(\)(?!\()/)
+  })
+})
+
+describe('an imported store field in an object or array given to a call at setup is its value (Phase 12 A, D307)', () => {
+  const out = (src: string) => qx(src).code
+  it('basic: { initial: { email: draft.email } } passes the value; a direct argument and a closure as written', () => {
+    const code = out(`import { draft } from './d.js'
+export default function A() {
+  const f = form({ email: { type: 'email' } }, { initial: { email: draft.email, tags: [draft.zip] } })
+  go(draft.email)
+  const later = () => draft.email
+  return <p>{f.values.email}</p>
+}`)
+    expect(code).toContain('initial: { email: u(draft).email, tags: [u(draft).zip] }')
+    expect(code).toContain('go(draft.email)')
+    expect(code).toContain('const later = () => draft.email')
+  })
+  it('runs: what the call receives is the value, not the signal', async () => {
+    const m = await load({
+      'main.qx': `import { draft } from './d.js'
+import { kinds } from './k.js'
+export default function A() {
+  const got = kinds({ initial: { email: draft.email }, tags: [draft.email] })
+  return <p>{got}</p>
+}`,
+      // (a store as @qat/store makes one: a function of its view, marked SIG, its fields signals)
+      'd.js': "import { SIG, signal } from 'qat'\nexport const draft = Object.assign(() => ({ email: 'ann@x.az' }), { email: signal('ann@x.az'), [SIG]: true })\n",
+      'k.js': 'export const kinds = (o) => `${typeof o.initial.email} ${typeof o.tags[0]}`\n',
+    })
+    const host = document.createElement('div')
+    document.body.append(host)
+    const { render, component } = await import('../../../qat/src/index')
+    render(() => component(m.default, {}), host)
+    expect(host.textContent).toBe('string string')
   })
 })
 

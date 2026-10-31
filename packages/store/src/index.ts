@@ -60,9 +60,11 @@ export type Store<S, D = object, A = object> = Signal<StoreView<S, D, A>> & { [K
 export function store<S extends object, D = object, A = object>(def: StoreDef<S, D, A>): Store<S, D, A> {
   const name = def.name ?? 'store'
   const view: any = {}
-  const fields: any = {}
+  // (the store itself, a function that reads the view, holds the fields: defined, not assigned —
+  // a function's own `name` and `length` are read-only, so a state field `name` could not be set)
+  const fields: any = () => view
   const field = (k: string, f: any, set?: (v: unknown) => void) => {
-    fields[k] = f
+    Object.defineProperty(fields, k, { value: f, enumerable: true })
     Object.defineProperty(view, k, { get: f, set, enumerable: true })
   }
   // (a server render has no storage: the store starts from its state, the browser restores it on resume)
@@ -90,12 +92,12 @@ export function store<S extends object, D = object, A = object>(def: StoreDef<S,
       ;(r as any)?.catch?.(report)
       return r
     }
+    // (an action is assigned: one named `name` or `length` would meet the function's own, D307)
     fields[k] = view[k] = act
   }
   if (storage) effect(() => storage.setItem(key, JSON.stringify(snapshot())))
-  const self: any = () => view
-  self[SIG] = true
-  return Object.assign(self, fields)
+  fields[SIG] = true
+  return fields
 }
 
 /**

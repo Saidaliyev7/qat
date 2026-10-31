@@ -1071,6 +1071,10 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     }
     if (b?.role) rewrite(id, b, par)
     else if (b && reactive(id) && !localTo(id, b) && mayBeSignal(b) && !isCalleeOrTarget(id, par)) wrapU(id, par)
+    // (Phase 12 A, D307: an imported store's field in an object or array given to a call at setup —
+    // `form(op, { initial: { email: draft.email } })` — is its value, as the closure rule passes a
+    // state's; `u()` leaves anything that is not a signal as it is)
+    else if (b && b.kind === 'import' && mayBeSignal(b) && setupLevel(id) && argLiteralMember(id, par)) wrapU(id, par)
     // lints on call arguments
     // the closure rule only bites in plain setup code: reactive positions and closures re-read anyway
     if (par?.type === 'CallExpression' && par.arguments.includes(id) && b?.role && ['state', 'derived', 'load'].includes(b.role.type) && !reactive(id) && setupLevel(par))
@@ -1101,6 +1105,24 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       const one = decl?.type === 'VariableDeclaration' && decl.declarations.length === 1
       ctx.error('QX-SNAPSHOT', b.id, { name: b.name, reads: reads.map((r) => '`' + r + '`').join(', ') }, one && decl ? [{ message: `convert to \`let ${b.name} = derived(…)\``, edits: [{ start: decl.start, end: decl.start + 5, text: 'let' }, { start: b.init.start, end: b.init.start, text: 'derived(' }, { start: b.init.end, end: b.init.end, text: ')' }] }] : [])
     }
+
+  /**
+   * `x.field` (not called, not written) inside an object or array literal that is (through others) a
+   * call's argument: `f({ a: x.field })`, `f([x.field])` — not `f(x.field)`, given as it is
+   */
+  function argLiteralMember(id: Node, par: Node | null) {
+    if (par?.type !== 'MemberExpression' || par.object !== id || par.computed) return false
+    const up = parent(par)
+    if ((up?.type === 'CallExpression' && up.callee === par) || (up?.type === 'AssignmentExpression' && up.left === par)) return false
+    let node: Node = par
+    let literal = false
+    for (let at = parent(node); at; node = at, at = parent(at)) {
+      if (at.type === 'Property' && at.value === node && parent(at)?.type === 'ObjectExpression') at = parent(at)!
+      else if (at.type !== 'ArrayExpression') return literal && (at.type === 'CallExpression' || at.type === 'NewExpression') && (at.arguments as Node[]).includes(node)
+      literal = true
+    }
+    return false
+  }
 
   /** is `n` evaluated directly by setup (component body or module top), not inside a nested closure? */
   function setupLevel(n: Node) {

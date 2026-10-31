@@ -6617,3 +6617,17 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
       - the security email's domain;
       - Deno and Bun runs of the edge build.
     - **Owner, any time:** enable Discussions and private vulnerability reporting.
+- **D307 (2026-10-31) — Phase 12 A3, A4: a store field named `name`; a store field in an object
+  literal given to a call.**
+  - **A3, @qat/store (frozen):** a store is a function that reads its view, so its own `name` and
+    `length` are read-only and a state field so named could not be set. Fields are now defined
+    (`Object.defineProperty`), not assigned. The store is 590 B (was 591): zero net bytes, the
+    baseline lowered. Actions stay assigned: defining them too cost 4–9 B, so an action named
+    `name` or `length` is still not supported. qat/cold took the
+    same fix (1,679 B, under its 1.7 kB). Tests: read, write, persist and the view for `name` and
+    `length`.
+  - **A4, the compiler:** an imported store field read at setup inside an object or array literal
+    that is an argument of a call (`form(x, { initial: { email: draft.email } })`) is its value:
+    `u(draft).email`. Unchanged, as before: a field given directly (`go(draft.email)`, the
+    callee decides), a field read in a closure (read live), a method call and an assignment
+    target. Corpus: the output, and the value's type at run time.

@@ -12,7 +12,7 @@
     "@qat/server (server-only: never shipped to the browser)": 7977,
     "@qat/server/delta (server-only; with the render core it shares with @qat/server)": 6050,
     "@qat/load": 1369,
-    "@qat/store": 591,
+    "@qat/store": 590,
     "@qat/form": 1204,
     "@qat/federate": 1947
   }

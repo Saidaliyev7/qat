@@ -134,9 +134,10 @@ function field(key: string, initial: unknown, canCold: boolean, clock: { t: numb
 export function coldStore(def: any): any {
   const name = def.name ?? 'store'
   const view: any = {}
-  const fields: any = {}
+  // (the store itself holds its fields, defined: a function's own `name` is read-only — D307)
+  const fields: any = () => view
   const add = (k: string, f: any, set?: (v: unknown) => void) => {
-    fields[k] = f
+    Object.defineProperty(fields, k, { value: f, enumerable: true })
     Object.defineProperty(view, k, { get: f, set, enumerable: true })
   }
   const storage = def.persist === 'local' ? G.localStorage : def.persist === 'session' ? G.sessionStorage : def.persist
@@ -179,10 +180,9 @@ export function coldStore(def: any): any {
     }
     setTimeout(sweep, after / 2)
   }
-  const self: any = () => view
-  self[SIG] = true
-  self[PENDING] = pend.s
-  return Object.assign(self, fields)
+  fields[SIG] = true
+  fields[PENDING] = pend.s
+  return fields
 }
 coldStore.scoped = (def: any) => coldStore(def)
 

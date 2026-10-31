@@ -131,3 +131,19 @@ describe('async actions', () => {
     }
   })
 })
+
+// D307 (Phase 12 A): a store is a function (it reads its view), and a function's own `name` and
+// `length` are read-only — a state field of that name could not be set on it. The fields are
+// defined on the store now, not assigned.
+describe('a state field named as a function’s own property', () => {
+  it('`name` and `length` read, write, persist and show in the view', () => {
+    const saved = new Map<string, string>()
+    const storage = { getItem: (k: string) => saved.get(k) ?? null, setItem: (k: string, v: string) => void saved.set(k, v) }
+    const s: any = store({ name: 'who', state: { name: 'Ada', length: 3 }, persist: storage as any })
+    expect([s.name(), s.length(), s().name, s().length]).toEqual(['Ada', 3, 'Ada', 3])
+    s.name.set('Grace')
+    s().length = 5
+    expect([s.name(), s.length()]).toEqual(['Grace', 5])
+    expect(JSON.parse(saved.get('qat:who')!)).toEqual({ name: 'Grace', length: 5 })
+  })
+})
