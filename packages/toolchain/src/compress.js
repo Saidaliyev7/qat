@@ -136,6 +136,8 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   // since 12 A1, D310: their wrappers are claimed with the server's nodes, and each module's markup
   // is in versions.json — a switch needs it unchanged)
   const live = !recording && (await import('./versions.js')).liveWanted(root, versionStores)
+  // (13.1: an app with secrets shows them revealed in their own view)
+  const secrets = await (await import('./secrets.js')).usesSecrets(root)
   /** @type {Map<string, string>} a resumable live build's modules: their templates' hash */ const markup = new Map()
   /** a recording build's options: --report's, or a live build's */
   // (a remote's: its name first, as the shell's page holds its components and the shell's under one
@@ -182,15 +184,15 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
         statics = results
       }
     }
-    const options = { env: env.names, policy, i18n, resume: resumable, program: true, ...recorded(file), ...(staticProps ? { staticProps } : {}), ...(deferred ? { deferred } : {}), ...(domData ? { domData } : {}), ...(statics ? { statics } : {}) }
+    const options = { env: env.names, policy, i18n, resume: resumable, program: true, ...(secrets ? { secrets } : {}), ...recorded(file), ...(staticProps ? { staticProps } : {}), ...(deferred ? { deferred } : {}), ...(domData ? { domData } : {}), ...(statics ? { statics } : {}) }
     /** @type {import('@qat/compiler').CompileResult | undefined} */
     let r = src.text === null ? inc.bySource('qx', file, src.digest, options) : undefined
     // (--sourcemap: the incremental cache keeps no maps, so a cached result is compiled again for its map)
-    if (r && sourcemap && !r.map) r = compile(await preprocessStyle(text(), file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, record: options.record, hotFrom: /** @type {any} */ (options).hotFrom, staticProps, deferred, domData, statics, bridges: bridgesOf(file, text()) })
+    if (r && sourcemap && !r.map) r = compile(await preprocessStyle(text(), file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, secrets, record: options.record, hotFrom: /** @type {any} */ (options).hotFrom, staticProps, deferred, domData, statics, bridges: bridgesOf(file, text()) })
     if (!r) {
       const source = text()
       const pre = await preprocessStyle(source, file)
-      r = /** @type {import('@qat/compiler').CompileResult} */ (inc.compile('qx', file, pre, options, () => compile(pre, { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, record: options.record, hotFrom: /** @type {any} */ (options).hotFrom, staticProps, deferred, domData, statics, bridges: bridgesOf(file, pre) })))
+      r = /** @type {import('@qat/compiler').CompileResult} */ (inc.compile('qx', file, pre, options, () => compile(pre, { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, secrets, record: options.record, hotFrom: /** @type {any} */ (options).hotFrom, staticProps, deferred, domData, statics, bridges: bridgesOf(file, pre) })))
       // (a style with nothing to preprocess: the result depends on the source alone, and a later
       // build finds it by the source's digest)
       const key = inc.keyOf(r)
@@ -404,6 +406,9 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   // (a store the kept builds' sessions hold that this build cannot migrate by itself: stopped here)
   const needed = migrationsNeeded(storeShapes(root), earlier ? [earlier.current, ...(earlier.previous ?? [])].slice(0, keepBuilds) : [], live)
   if (needed.length) throw new Error(`qat compress: QX-STORE-MIGRATION-NEEDED\n${needed.map((n) => '  ' + n.message).join('\n')}`)
+  // (13.1, D318: where every secret flows — a flow to a sink stops the build, before anything is written)
+  const leaks = await (await import('./secrets.js')).secretErrors(root)
+  if (leaks.length) throw new Error(`qat compress: a secret leaves its view\n${leaks.map((l) => '  ' + l).join('\n')}`)
   const { rolldown } = await import('rolldown')
   // build-time values inlined; runtime ones (and the whole object) read from the page (#qat-env)
   /** @type {Record<string, string>} */

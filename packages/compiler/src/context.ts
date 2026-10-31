@@ -127,6 +127,8 @@ export interface CompileOptions {
    * and `qat check --explore` searches; a build without it drops each call (9c B6)
    */
   invariant?: boolean
+  /** the app uses secrets (qat/secret, a vault store: 13.1): what the markup shows is revealed there */
+  secrets?: boolean
   /** lint settings from package.json#qat.lint, e.g. { 'reactive-arg': 'off' } */
   lint?: Record<string, 'off' | 'warn' | 'error'>
   /** the .env variables: enables QX-ENV-UNKNOWN and QX-ENV-PRIVATE */

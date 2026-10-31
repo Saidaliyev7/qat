@@ -56,6 +56,7 @@ const USAGE = `usage: qat <command>
           (on the tsconfig.json under dir, if any)
           --json       print { $schema, version, diagnostics: [{ file, line, col, code, severity, message, fix? }] }
           --strict     QX-SCENARIO-UNTRACKED is an error (a call a scenario cannot hold back)
+          --strict-secrets  QX-SECRET-ESCAPES-UNCHECKED is an error (a secret where the compiler cannot follow it)
           --json=0     the bare diagnostics array of 0.9.0-rc.1 and before (deprecated: accepted
                        through 0.9.x, removed in 0.10.0; see packages/toolchain/upgrade-ledger.json)
           --no-types   skip TypeScript (no typescript install needed)
@@ -187,7 +188,7 @@ const USAGE = `usage: qat <command>
  * (`check --json=0`: the v0 array, for one minor version).
  */
 const COMMANDS = {
-  check: { values: ['--header', '--impact', '--head', '--depth', '--walk', '--walks', '--seed', '--only', '--profile'], flags: ['--json', '--no-types', '--unused', '--suggest', '--api-drift', '--policy', '--markdown', '--explore', '--no-write', '--strict'], inline: { '--json': ['0', '1'] } },
+  check: { values: ['--header', '--impact', '--head', '--depth', '--walk', '--walks', '--seed', '--only', '--profile'], flags: ['--json', '--no-types', '--unused', '--suggest', '--api-drift', '--policy', '--markdown', '--explore', '--no-write', '--strict', '--strict-secrets'], inline: { '--json': ['0', '1'] } },
   api: { values: ['--out', '--header'], flags: ['--validate'] },
   i18n: { values: [], flags: ['--json', '--defaults'] },
   dts: { values: ['--out'], flags: [] },
@@ -669,11 +670,11 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, 
     for (const f of plainModules(dir)) modules[relativeURL(dir, f)] = readFileSync(f, 'utf8')
     const html = join(dir, 'index.html')
     const entries = existsSync(html) ? [...readFileSync(html, 'utf8').matchAll(/<script\b[^>]*\bsrc=["']\/?([^"':]+)["']/g)].map((m) => m[1]) : []
-    diagnostics = check(sources, { lint: lintConfig(dir), modules, env: env?.names, entries, mode, policy: policy?.names, i18n })
+    diagnostics = check(sources, { lint: lintConfig(dir), modules, env: env?.names, entries, mode, policy: policy?.names, i18n, strictSecrets: rest.includes('--strict-secrets') })
     count = Object.keys(sources).length
   } else {
     const { checkAll } = await import('@qat/language')
-    diagnostics = await checkAll(dir, { lint: lintConfig(dir), env: env?.names, mode, policy: policy?.names, i18n })
+    diagnostics = await checkAll(dir, { lint: lintConfig(dir), env: env?.names, mode, policy: policy?.names, i18n, strictSecrets: rest.includes('--strict-secrets') })
     count = files(dir).length
   }
   // a federation shell: what its remotes expect from it

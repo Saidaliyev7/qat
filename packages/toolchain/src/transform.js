@@ -184,6 +184,8 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
     onGlobs: /** @type {((file: string) => void) | null} */ (null),
     /** a module was transformed: its program graph (the compile's; null: none), for .qat/graph.json */
     onProgram: /** @type {((file: string, graph: any) => void) | null} */ (null),
+    /** the app uses secrets (13.1): compiled with `secrets`, set by qat dev at its start */
+    secrets: false,
   }
   let compiler
   const load = async () => (compiler ??= await import('@qat/compiler'))
@@ -221,7 +223,7 @@ export function createTransformer(/** @type {any} */ { root, env, hmr = false, l
     if (REACT_ISLAND.test(file)) result = { code: await reactJSX(code, file, true) }
     else if (ext === '.qx' || ext === '.tsx' || ext === '.jsx' || /\.qx\.(ts|js)$/.test(file)) {
       code = await preprocess(code, file)
-      const options = { filename: file, dev: true, hmr, env: self.env.names, lint, program: true, policy: policyNames(root), i18n: localeKeys(root), bridges: bridgesOf(file, code) }
+      const options = { filename: file, dev: true, hmr, env: self.env.names, lint, program: true, policy: policyNames(root), i18n: localeKeys(root), bridges: bridgesOf(file, code), ...(self.secrets ? { secrets: true } : {}) }
       // compiled before (an earlier run), else in worker threads for a large project (compile-pool.js), else here
       const saved = disk?.get(code, options)
       let r = saved ?? (await pool?.compile(code, options)) ?? (await load()).compile(code, options)

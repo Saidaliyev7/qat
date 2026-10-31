@@ -406,6 +406,56 @@ QX-SCENARIO-UNTRACKED \`‹call›\` runs for real, at once, when the scenario \
 QX-SCENARIO-UNTRACKED \`‹call›\` ssenari \`‹scenario›\` onu işə saldıqda dərhal, həqiqətən işləyir: ssenari yalnız öz budağının yazılarını qeyd edir, bunu yox
 → Onu mutate-in commit-inə köçürün — \`‹scenario›.mutate(target, apply, () => …)\` — o, ssenari commit olunanda işləyir
 
+QX-SECRET-ESCAPES-UNCHECKED \`‹path›\`: a secret goes where the compiler cannot follow it: ‹boundary›
+→ Reveal it there deliberately, or keep it out (\`qat check --strict-secrets\` makes this an error)
+QX-SECRET-ESCAPES-UNCHECKED \`‹path›\`: sirr kompilyatorun izləyə bilmədiyi yerə gedir: ‹boundary›
+→ Orada bilərəkdən reveal() edin, ya da kənarda saxlayın (\`qat check --strict-secrets\` bunu xətaya çevirir)
+
+QX-SECRET-IN-CACHE \`‹path›\`: a secret would be in a cache everyone shares
+→ Cache it per user (cache: 'user'), or not at all
+QX-SECRET-IN-CACHE \`‹path›\`: sirr hamının paylaşdığı keşdə olardı
+→ Onu istifadəçi üçün keşləyin (cache: 'user'), ya da heç keşləməyin
+
+QX-SECRET-IN-SCENARIO \`‹path›\`: a secret cannot be branched in a scenario
+→ Try the change without it
+QX-SECRET-IN-SCENARIO \`‹path›\`: sirr ssenaridə budaqlana bilməz
+→ Dəyişikliyi onsuz sınayın
+
+QX-SECRET-IN-SEED \`‹path›\`: a secret would be in the resume seed or a trace (a snapshot, report(), a replay)
+→ Load what is public; read the secret in the browser
+QX-SECRET-IN-SEED \`‹path›\`: sirr resume seed-də və ya izdə olardı (snapshot, report(), replay)
+→ Açıq olanı yükləyin; sirri brauzerdə oxuyun
+
+QX-SECRET-IN-STORAGE \`‹path›\`: a secret would be stored in the clear, or released to IndexedDB as cold
+→ Keep it in a vault store: persist: 'vault'
+QX-SECRET-IN-STORAGE \`‹path›\`: sirr açıq saxlanardı, ya da cold kimi IndexedDB-yə buraxılardı
+→ Onu vault store-da saxlayın: persist: 'vault'
+
+QX-SECRET-IN-SYNC \`‹path›\`: a secret would go into a shared document, through the relay
+→ Keep it out of shared(); a vault store syncs encrypted
+QX-SECRET-IN-SYNC \`‹path›\`: sirr relay vasitəsilə paylaşılan sənədə gedərdi
+→ Onu shared()-dən kənarda saxlayın; vault store şifrələnmiş sinxronlaşır
+
+QX-SECRET-IN-URL \`‹path›\`: a secret would be in a URL (the history, server logs, the Referer)
+→ Keep it in the page; put an id in the URL instead
+QX-SECRET-IN-URL \`‹path›\`: sirr URL-də olardı (tarixçə, server logları, Referer)
+→ Onu səhifədə saxlayın; URL-ə id qoyun
+
+QX-SECRET-LOGGED \`‹path›\`: a secret would be logged
+→ Log what is around it, not it
+QX-SECRET-LOGGED \`‹path›\`: sirr loglanardı
+→ Onun ətrafını loglayın, özünü yox
+
+QX-SECRET-REVEALED \`‹path›\` is revealed here: from here on it is a plain value
+→ Make sure where it goes is meant to have it
+QX-SECRET-REVEALED \`‹path›\` burada açılır: bundan sonra adi dəyərdir
+→ Getdiyi yerin ona sahib olmalı olduğuna əmin olun
+
+QX-SECRET-TO-SERVER \`‹path›\`: a secret would reach the server
+→ Keep it out of the request — or reveal() it, deliberately, where it must go
+QX-SECRET-TO-SERVER \`‹path›\`: sirr serverə çatardı
+→ Onu sorğudan kənarda saxlayın — ya da lazım olan yerdə, bilərəkdən reveal() edin
+
 QX-SEO-CLIENT-ONLY ‹what› on the ‹mode› route \`‹route›\`, so crawlers that do not run JavaScript see ‹seen›
 → ‹remedy›
 QX-SEO-CLIENT-ONLY ‹what› — ‹mode› marşrutunda \`‹route›\`; JavaScript işlətməyən crawler-lər bunu görür: ‹seen›

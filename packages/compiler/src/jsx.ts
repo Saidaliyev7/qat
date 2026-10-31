@@ -490,6 +490,8 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
    */
   function binderArg(expr: Node, at: number, known = false): Code {
     const e = unparen(expr)
+    const shown = revealed(expr, at)
+    if (shown) return shown
     if (!ctx.staticExpr(expr) || isFunction(e)) return thunk(expr, at)
     if (e.type === 'Identifier') {
       const b = ctx.binding(e)!
@@ -506,11 +508,24 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     return !role || (!!ctx.tsx && (role.type === 'state' || role.type === 'derived' || role.type === 'accessor'))
   }
 
+  /**
+   * 13.1, D318: in an app that uses secrets (`secrets`), what the markup shows is revealed there —
+   * its own view is where a secret may be seen — as a getter, `() => reveal(x)`
+   */
+  function revealed(expr: Node, at: number): Code | null {
+    if (!ctx.options.secrets) return null
+    const e = unparen(expr)
+    if (isFunction(e) || e.type === 'JSXElement' || e.type === 'JSXFragment' || e.type === 'Literal') return null
+    return [gen(`() => ${ctx.use('qat/secret', 'reveal')}(`, at), ...p.print(expr), gen(')', expr.end)]
+  }
+
   /** the value inserted for a dynamic child */
   function childValue(it: Item): Code {
     if (it.kind === 'component') return componentCall(it.node)
     if (it.kind === 'block') return block(it.node)
     if (it.kind === 'expr') {
+      const shown = revealed(it.expr, it.expr.start)
+      if (shown) return shown
       const e = unparen(it.expr)
       // functions are reactive content already; values that cannot change are inserted once
       if (isFunction(e) || e.type === 'JSXElement' || ctx.staticExpr(it.expr)) return p.print(it.expr)

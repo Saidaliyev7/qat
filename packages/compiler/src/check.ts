@@ -12,6 +12,7 @@ import { moduleCandidates, moduleEdges } from './boundary'
 import { hasServerRoutes, isRoutesFile, renderModeDiagnostics, routeTables } from './modes'
 import { audienceDiagnostics } from './audience'
 import { moduleBundleFacts } from './facts'
+import { secretDiagnostics, usesSecrets } from './secrets'
 
 export interface CheckOptions {
   /** package.json#qat.lint */
@@ -34,6 +35,8 @@ export interface CheckOptions {
   i18n?: import('./i18n').I18nKeys
   /** the permissions policy.json declares: QX-POLICY-UNKNOWN in components and modules */
   policy?: readonly string[]
+  /** `--strict-secrets` (13.1): where a secret goes unverified is an error, not a warning */
+  strictSecrets?: boolean
   /** the app's entry modules (index.html's module scripts), as keys of `modules` */
   entries?: string[]
   /**
@@ -107,6 +110,9 @@ export function check(files: Record<string, string>, options: CheckOptions = {})
     }
     out.push(...audienceDiagnostics({ sources: { ...modules, ...files }, modules: graph, entries: options.entries ?? [], lint: options.lint }))
   }
+  // secrets (13.1): where each one flows, across the app's modules — only when the app has one
+  const all = { ...modules, ...files }
+  if (usesSecrets(all)) out.push(...secretDiagnostics(all, { lint: options.lint, strict: options.strictSecrets }))
   return out.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.start - b.start))
 }
 

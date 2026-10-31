@@ -2,6 +2,7 @@
 // default customer), the resolver reading it, so `{if (can(…))}` follows a change of role. The
 // roles are policy.json's; this is the app's own auth, any backend would fit the same resolver.
 import { signal } from 'qat'
+import { secret } from 'qat/secret'
 import { providePolicy } from '@qat/policy'
 
 /** what each role may do (policy.json's roles) */
@@ -14,3 +15,9 @@ export const resolver = providePolicy((p) => {
   const allowed = ROLES[role()] ?? []
   return allowed.includes('*') || allowed.includes(p)
 })
+
+/**
+ * the session token the shop's backend gave this tab (13.1: a secret — it goes only to the shop's
+ * own API, revealed there in its authorization header, src/backend.js)
+ */
+export const token = secret(globalThis.sessionStorage?.getItem('session') ?? 'guest')

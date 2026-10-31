@@ -102,6 +102,10 @@
       "types": "./dist/live.d.ts",
       "default": "./dist/live.js"
     },
+    "./secret": {
+      "types": "./dist/secret.d.ts",
+      "default": "./dist/secret.js"
+    },
     "./scenario": {
       "types": "./dist/scenario.d.ts",
       "default": "./dist/scenario.js"

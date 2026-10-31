@@ -323,6 +323,13 @@
       "gzip": true
     },
     {
+      "name": "qat/secret (a value that must not leave its view: a wrapper that prints as [secret], reveal(); 13.1)",
+      "path": "packages/qat/dist/min/secret.js",
+      "import": "*",
+      "limit": "200 B",
+      "gzip": true
+    },
+    {
       "name": "qat/scenario (try a change before making it: a copy-on-write branch, an ordered commit; opt-in, qat and qat/deep not counted; 12 B3)",
       "path": "packages/qat/dist/min/scenario.js",
       "import": "*",

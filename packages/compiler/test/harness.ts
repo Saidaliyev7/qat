@@ -27,6 +27,7 @@ export const ENTRIES: Record<string, string> = {
   'qat/i18n': JSON.stringify(out + 'qat-i18n.ts'),
   '@qat/head': JSON.stringify(out + 'qat-head.ts'),
   'qat/live': JSON.stringify(out + 'qat-live.ts'),
+  'qat/secret': rt('secret.ts'),
 }
 // (qat/events imports `qat`: its copy here imports the runtime sources, so both share one owner tree)
 writeFileSync(out + 'qat-events.ts', readFileSync(root + 'packages/qat/src/on.ts', 'utf8').replace(/from 'qat'/, `from ${rt('index.ts')}`))

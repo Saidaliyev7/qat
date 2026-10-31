@@ -127,6 +127,8 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   const disk = diskCache(root)
   if (force) disk.clear()
   const tx = createTransformer({ root, env, hmr, lint, plugins, disk, pool: { compile: (/** @type {string} */ c, /** @type {any} */ o) => pool?.compile(c, o) ?? null } })
+  // (13.1: an app with secrets shows them revealed in their own view)
+  tx.secrets = await (await import('./secrets.js')).usesSecrets(root)
   const clients = new Set()
   /** @type {any} */ let hot
   // file changes → HMR messages (or full reloads), see hmr.js
