@@ -93,3 +93,9 @@ declare module '~docs/home' {
   }
   export default home
 }
+declare module '~docs/archive' {
+  /** every page of every minor served: the previous one's (docs/archive/<minor>/) and the current one's */
+  export const paths: { minor: string; slug: string }[]
+  /** one page of a minor, or null */
+  export function archived(minor: string, slug: string): Promise<(import('~docs').Doc & { minor: string; current: boolean }) | null>
+}

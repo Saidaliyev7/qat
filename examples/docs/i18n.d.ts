@@ -24,6 +24,8 @@ declare module 'qat/i18n' {
     "agents.title": void
     "agents.withAgents": void
     "agents.withoutAgents": void
+    "archived.current": void
+    "archived.note": { minor: string | number }
     "bench.date": void
     "bench.factor": void
     "bench.framework": void

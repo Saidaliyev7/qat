@@ -673,7 +673,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
     if (pwa) page = (await import('./pwa.js')).pwaPage(page, base) // (--pwa: the manifest link and the worker's registration)
     page = publicURLs(page, base, join(root, 'public'))
     if (usesVersion) page = page.replace(/<head>/i, `$&<meta name="qat-version" content="${versionId}">`)
-    const final = addIntegrity(addNonce(await user.html(page, '/')), outDir, { importMap: !boot, base, imports: importMap, known: inc.cache.gzip })
+    const final = addIntegrity(addNonce(await user.html(page, '/')), outDir, { importMap: !boot, base, imports: importMap, known: inc.cache.gzip, skip: new Set([...retained(earlier, keepBuilds), ...Object.values(variants).flat()].filter((p) => !ownChunks.includes(p))) })
     writeFileSync(join(outDir, 'index.html'), final)
     writeFileSync(join(outDir, 'csp.json'), JSON.stringify(cspOf(final, { remotes: boot ? Object.values(fed.remotes).map(String) : [], workers: builtWorkers.length > 0 }), null, 2) + '\n')
   }

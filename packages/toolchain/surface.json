@@ -627,6 +627,19 @@
   "@qat/test/vitest": [
    "qat"
   ],
+  "@qat/ui/intl-az": [
+   "default"
+  ],
+  "@qat/ui/intl-en": [
+   "default",
+   "words"
+  ],
+  "@qat/ui/intl-load-az": [],
+  "@qat/ui/virtual": [
+   "Virtual",
+   "VirtualOptions",
+   "virtual"
+  ],
   "@qat/ui:_core/core.ts": [
    "float",
    "keepFocus",

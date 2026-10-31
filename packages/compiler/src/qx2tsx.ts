@@ -73,6 +73,8 @@ export function qx2tsx(source: string, options: { filename?: string; env?: strin
     replace(at + k, at + k + 1, [name === 'on:*' ? '_' : '-'])
   }
   for (const s of scanned.eventSignals?.values() ?? []) replace(s.start, s.end, [`__qx_on.${s.event}`])
+  // `static(() => …)` (10b B2): the scanner's `_qstat`, the same length — `static` is a strict-mode reserved word
+  for (const m of scanned.code.matchAll(/_qstat/g)) if (source.slice(m.index!, m.index! + 6) === 'static') replace(m.index!, m.index! + 6, ['_qstat'])
 
   let diagnostics: Diagnostic[] = [...scanned.diagnostics, ...parsed.diagnostics]
   if (!parsed.diagnostics.length) {

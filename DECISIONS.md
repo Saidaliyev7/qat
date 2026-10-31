@@ -6444,3 +6444,75 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
       re-boot to change a remote's build).
   - **Tests:** the refusal rules and state by name (happy-dom), the variants' rewrite, the remote's
     retention, the five scenarios. Docs: docs/compress.md, docs/runtime.md.
+- **D303 (2026-10-31) — 11b B3: governance; channels, versioned docs; what it found.**
+  - **GOVERNANCE.md:**
+    - today, one owner decides what is built, the budgets, and what is published;
+    - where decisions are written: DECISIONS.md, RFCs, and the upgrade ledger with its rule (no
+      breaking change without its entry and codemod, CI-held: D299);
+    - the rules no decision skips;
+    - how this changes: a maintainer per area; then three or more maintainers deciding by
+      consensus, a vote, the owner breaking a tie and keeping a veto over publishing and licensing;
+      a successor.
+  - **RFCs (`rfcs/`):**
+    - the README: when one is needed (a new package or entry point, the public API, the language,
+      semantics, a budget, anything breaking), the steps (proposed in a pull request; numbered on
+      acceptance; declined ones merged with the reason), the statuses and an index;
+    - `0000-template.md`;
+    - `0001-live-version-transition.md`, implemented: a retroactive record of D300–D302, so the
+      index starts with real work.
+  - **SECURITY.md:** reports go through GitHub's private vulnerability reporting (the Security tab;
+    the email address stays a placeholder until the domain is set). The supported versions are
+    the latest `0.9.0-rc.N` on `next`, and the latest stable once it exists.
+  - **Release channels:**
+    - `next`: prereleases `0.9.0-rc.N` under the npm dist-tag next;
+    - `stable`: releases under latest.
+    - The release workflow has a `channel` input. Its pack job stops a version that does not
+      belong on the channel; the GitHub release is a prerelease only on next; the tag goes to
+      `npm publish`. scripts/test/release.test.ts holds it.
+    - `.changeset/pre.json` was a hand-written stub (tag `next`, no initialVersions), which
+      Changesets cannot read. It is now Changesets' own pre mode: tag `rc`, initial versions those
+      of 0.9.0-rc.2. `pnpm changeset status` plans 0.9.0-rc.3 for the fixed group. Nothing was
+      versioned or published.
+  - **Found by the channel check, a release blocker since 9b:** `@qat/toolchain` depends on
+    `@qat/ui` (`qat add` copies from it), but `@qat/ui` was private, at 0.0.0. A published
+    toolchain would not install, and Changesets refused the tree. `@qat/ui` is now publishable:
+    0.9.0-rc.2 in the fixed group, a LICENSE, `qat` as a peer, engines. The surface check covers
+    its entries.
+  - **Versioned docs:**
+    - The site serves the current docs and the previous minor's, under `/v/<minor>/<page>`, from
+      `docs/archive/<minor>/`. `scripts/docs/archive-docs.mjs <minor>` writes it when a minor
+      starts and removes any older archive.
+    - The docs plugin gains `~docs/archive` (`paths`, `archived(minor, slug)`, each page its own
+      chunk, its images emitted).
+    - The current minor's pages are served at `/v/<current>/<page>` too, canonical at their own
+      address, so those addresses keep working once the minor is archived. The route therefore
+      always has paths. An empty `paths` had made `--static` leave the route to the browser and
+      answer unknown addresses with the 200 shell. Fixing that in the router's entries cost the
+      frozen router 1 B, so it was not done there.
+    - `pages/doc.qx` renders both: the previous minor's page under a note, in en and az, linking
+      the current one. Its links stay in its minor (`docHref` with a base). A page of its own cost
+      the site 813 B.
+    - 0.9 is the first minor, so there is no archive yet. A build with a test archive prerendered
+      `/v/0.8/*` with links inside it; `examples/docs/test/archive.test.js` holds the reading and
+      the links.
+  - **Discussions:** `.github/DISCUSSION_TEMPLATE/` (Ideas, Q&A), with a contact link in the issue
+    chooser.
+    - **The owner's two settings:** enabling Discussions, and private vulnerability reporting, are
+      repository settings. Nothing here changes them.
+  - **Found on the way:**
+    - `qat check` on examples/docs had 4 TS errors since 10b B2: `static(…)` in the type view is a
+      strict-mode reserved word. The shadow now writes the scanner's `_qstat` (the same length),
+      typed in qx-env.d.ts; examples/docs checks with 0 errors.
+    - B2's retention put the kept builds' chunks into the page's import-map integrity list. That
+      was wasted bytes in index.html, and the SRI e2e (server, static and island modes) picked an
+      old chunk. `addIntegrity` takes `skip`: the kept builds' chunks and their variants. A list
+      of this build's own chunks would have left out its workers.
+    - The docs site's size check summed every file in assets/, the kept builds' too. It measures
+      this build now (`versions.json` `current.chunks`).
+    - **Raised, as measured:** the docs site's code goes from under 50 kB to under 51 kB. It is at
+      50.4 kB with the versioned docs (the archive module 231 B, the note and canonical link in
+      doc.qx, the route); a page of their own would have cost 813 B more.
+    - Every docs page now names its current address as canonical, and `--static`'s sitemap lists
+      only canonical addresses, so the `/v/<current>/…` copies stay out of it (79 URLs). A
+      `<link>` inside an `{if}` within `<Head>` was not rendered on the server: a carry-over for
+      @qat/head.

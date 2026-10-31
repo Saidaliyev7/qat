@@ -7,6 +7,7 @@
 // the browser resumes it.
 import { layout, notFound, page, redirect, router } from '@qat/router'
 import { doc, pages } from '~docs'
+import { archived, paths as versioned } from '~docs/archive'
 
 /** a docs page's content (its own chunk), or the 404 page */
 const read = async (slug) => {
@@ -74,6 +75,12 @@ export default router({
       '/ui/banner': layout('./layouts/ui.qx', { '/': page('./ui-examples/banner.qx', { mode: 'static' }) }, { load: () => component('banner') }),
       '/ui/kbd': layout('./layouts/ui.qx', { '/': page('./ui-examples/kbd.qx', { mode: 'static' }) }, { load: () => component('kbd') }),
       '/ui/framework': layout('./layouts/ui.qx', { '/': page('./ui-examples/framework.qx', { mode: 'static' }) }, { load: () => component('framework') }),
+      // (the docs by minor: the previous one's as they were when it shipped, the current one's under its version — B3, D303)
+      '/v/:minor/:slug': page('./pages/doc.qx', {
+        mode: 'static',
+        load: async ({ params }) => (await archived(params.minor, params.slug)) ?? Promise.reject(notFound()),
+        paths: () => versioned,
+      }),
       // (the docs layout's data: the page's table of contents, from the page's own chunk — the page's load imports the same)
       '': layout(
         './layouts/doc.qx',

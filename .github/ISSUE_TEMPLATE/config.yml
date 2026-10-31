@@ -1,8 +1,11 @@
 blank_issues_enabled: false
 contact_links:
+  - name: A question, or an idea
+    url: https://github.com/qat-dev/qat/discussions
+    about: Discussions (Q&A, Ideas). A large change becomes an RFC (rfcs/README.md).
   - name: Security vulnerability
     url: https://github.com/qat-dev/qat/blob/main/SECURITY.md
-    about: Do not open an issue. Write to the address in SECURITY.md (security@<domain-tbd> until the domain is set).
+    about: Do not open an issue. Report it privately (the Security tab → Report a vulnerability), as SECURITY.md says.
   - name: Documentation
     url: https://github.com/qat-dev/qat/blob/main/docs/README.md
     about: The React → Qat dictionary first, then a page per topic.

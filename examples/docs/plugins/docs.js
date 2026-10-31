@@ -15,6 +15,10 @@
 //                      runtime's size (scripts/size/frozen.json), the server render's p95 (the
 //                      scale benchmark's result file), migrate's coverage (launch/out/numbers.json),
 //                      Bill.qx compiled, the .qx/.tsx pair compiled, a real `qat check` finding
+//   ~docs/archive      the docs by minor: the previous one's (docs/archive/<minor>/, written by
+//                      scripts/docs/archive-docs.mjs when a minor starts) and the current one's,
+//                      each page at /v/<minor>/<page>: `paths`, `archived(minor, slug)` (each page its
+//                      own chunk: ~docs/archive/page/…, the current one's ~docs/page/…)
 //   ~docs/ui           `ui(slug)`: one qat/ui page's data (its own chunk)
 //   ~docs/ui/<slug>    { slug, name, add, keys, components, source } for one folder of qat/ui:
 //                      each component's props and events from @qat/ui's custom-elements.json,
@@ -41,6 +45,8 @@ const site = join(here, '..')
 /** a sample as the page shows it: without `i18n-ignore` (the check's mark: it never reaches the output; the samples' text is the demo's, not the site's prose) */
 const shown = (/** @type {string} */ src) => src.replace(/ i18n-ignore(?=[\s/>])/g, '')
 const DOCS = join(site, '../../docs')
+/** the current minor (the qat package's version): its pages are served under /v/<minor>/ too */
+const CURRENT = JSON.parse(readFileSync(join(site, '../../packages/qat/package.json'), 'utf8')).version.split('.').slice(0, 2).join('.')
 const require = createRequire(join(site, 'package.json'))
 const pkgDir = (name) => dirname(require.resolve(name + '/package.json'))
 
@@ -86,23 +92,33 @@ export function imageSize(b) {
 
 /** every page of docs/, rendered (cached per file version) */
 const cache = new Map()
-export function readDocs(dir = DOCS, { command = 'serve' } = {}) {
+export function readDocs(dir = DOCS, { command = 'serve', base = '' } = {}) {
   const files = readdirSync(dir).filter((f) => extname(f) === '.md').sort()
   const slugs = new Set(files.map((f) => f.slice(0, -3)))
   const listed = GROUPS.flatMap(([, s]) => s)
   const order = [...listed.filter((s) => slugs.has(s)), ...[...slugs].filter((s) => !listed.includes(s))]
   return order.map((slug) => {
     const file = join(dir, slug + '.md')
-    const key = file + statSync(file).mtimeMs + command
+    const key = file + statSync(file).mtimeMs + command + base
     const images = []
     const image = (src) => {
       const img = imageOf(src, { dir, command })
       if (img) images.push(img)
       return img
     }
-    if (!cache.has(key)) cache.set(key, { slug, group: GROUPS.find(([, s]) => s.includes(slug))?.[0] ?? GROUPS.at(-1)[0], ...renderPage(readFileSync(file, 'utf8'), { pages: slugs, image }), images })
+    if (!cache.has(key)) cache.set(key, { slug, group: GROUPS.find(([, s]) => s.includes(slug))?.[0] ?? GROUPS.at(-1)[0], ...renderPage(readFileSync(file, 'utf8'), { pages: slugs, image, base }), images })
     return cache.get(key)
   })
+}
+
+/**
+ * The previous minor's docs (docs/archive/<minor>/<slug>.md): the site serves the current docs and
+ * those (B3, D303). One minor is archived at a time: the release script replaces it.
+ * @param {string} command
+ */
+export function archives(command, dir = join(DOCS, 'archive')) {
+  if (!existsSync(dir)) return []
+  return readdirSync(dir).filter((m) => /^\d+\.\d+$/.test(m) && statSync(join(dir, m)).isDirectory()).sort().map((minor) => ({ minor, pages: readDocs(join(dir, minor), { command, base: '/v/' + minor }) }))
 }
 
 /** the search index: one entry per section (a page's intro, each h2/h3), text capped */
@@ -306,6 +322,30 @@ export default function docs() {
         // (its images, beside the assets under their content-hashed names)
         if (command === 'build') for (const img of p.images) if (!emittedImages.has(img.fileName)) emittedImages.add(img.fileName), this.emitFile({ type: 'asset', fileName: img.fileName.replace(/^assets\//, ''), source: readFileSync(img.file) }) // (relative to the build's assets/)
         return `export default ${JSON.stringify({ slug: p.slug, title: p.title, description: p.description, html: p.html, toc: p.toc })}\n`
+      }
+      if (what === 'archive') {
+        // (the current minor's pages too, under its own version: those addresses stay when it is archived)
+        // (the current one's from ~docs itself: its pages and their chunks are there already)
+        const old = archives(command).flatMap((m) => m.pages.map((p) => ({ minor: m.minor, slug: p.slug })))
+        return [
+          "import { doc, pages } from '~docs'",
+          `const current = ${JSON.stringify(CURRENT)}`,
+          `export const paths = [...${JSON.stringify(old)}, ...pages.map((p) => ({ minor: current, slug: p.slug }))]`,
+          `const content = {\n${old.map(({ minor, slug }) => `  ${JSON.stringify(minor + '/' + slug)}: () => import(${JSON.stringify(`~docs/archive/page/${minor}/${slug}`)}),`).join('\n')}\n}`,
+          '/** one page of a minor: { minor, current, slug, title, description, html }, or null */',
+          'export const archived = async (minor, slug) => {',
+          '  const d = minor == current ? await doc(slug) : Object.hasOwn(content, minor + "/" + slug) ? (await content[minor + "/" + slug]()).default : null',
+          '  return d && { ...d, minor, current: minor == current }',
+          '}',
+          '',
+        ].join('\n')
+      }
+      if (what.startsWith('archive/page/')) {
+        const [minor, slug] = what.slice('archive/page/'.length).split('/')
+        const p = archives(command).find((m) => m.minor === minor)?.pages.find((x) => x.slug === slug)
+        if (!p) return null
+        if (command === 'build') for (const img of p.images) if (!emittedImages.has(img.fileName)) emittedImages.add(img.fileName), this.emitFile({ type: 'asset', fileName: img.fileName.replace(/^assets\//, ''), source: readFileSync(img.file) })
+        return `export default ${JSON.stringify({ minor, slug: p.slug, title: p.title, description: p.description, html: p.html })}\n`
       }
       if (what === 'home') return `export default ${JSON.stringify(await homeData())}\n`
       if (what === 'ui') {

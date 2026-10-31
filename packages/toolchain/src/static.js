@@ -90,8 +90,11 @@ export async function prerender(o) {
         skipped.push({ pattern: path, why: `answered ${res.status}` })
         continue
       }
-      listed.push(path)
-      out.push([path, isStatic ? fileOfPath(outDir, path, base) : join(outDir, PAGE(path)), await res.text()])
+      const html = await res.text()
+      // (the sitemap lists canonical addresses: a page whose canonical link names another is not one)
+      const canonical = /<link\b[^>]*\brel="canonical"[^>]*\bhref="([^"]+)"/.exec(html)?.[1]
+      if (!canonical || new URL(canonical, 'http://localhost' + path).pathname === path) listed.push(path)
+      out.push([path, isStatic ? fileOfPath(outDir, path, base) : join(outDir, PAGE(path)), html])
     }
   }
   // the '*' page, for a static host's 404

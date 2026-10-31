@@ -65,10 +65,11 @@ export function slugger() {
 }
 
 /** the page a docs link points at: `router.md#x` → `/router#x`, `./README.md` → `/docs`; null when it leaves docs/ */
-export function docHref(href, pages) {
+export function docHref(href, pages, base = '') {
   const m = /^(?:\.\/)?([\w-]+)\.md(#.*)?$/.exec(href)
   if (!m || (pages && !pages.has(m[1]))) return null
-  return (m[1] === 'README' ? '/docs' : '/' + m[1]) + (m[2] ?? '')
+  // (an archived minor's pages link among themselves: `/v/0.9/router`, its README `/v/0.9/README`)
+  return (base ? `${base}/${m[1]}` : m[1] === 'README' ? '/docs' : '/' + m[1]) + (m[2] ?? '')
 }
 
 /** base64url of UTF-8 text (the playground reads `#src=` with the same encoding) */
@@ -80,12 +81,12 @@ const plain = (tokens) => tokens.map((t) => (t.children ? plain(t.children) : t.
 /**
  * Render one page.
  * @param {string} md the Markdown source
- * @param {{ pages?: Set<string>, image?: (src: string) => { url: string, width: number, height: number } | null }} [options]
+ * @param {{ pages?: Set<string>, image?: (src: string) => { url: string, width: number, height: number } | null, base?: string }} [options]
  *   the slugs of every page (links to others are rewritten); an image's URL and size (without it,
  *   an image is its alt text)
  * @returns {{ title: string, description: string, html: string, toc: { level: number, id: string, text: string }[], sections: { id: string, heading: string, text: string }[] }}
  */
-export function renderPage(md, { pages, image } = {}) {
+export function renderPage(md, { pages, image, base = '' } = {}) {
   const it = new MarkdownIt({ html: false, linkify: false, typographer: false })
   const slug = slugger()
   const tokens = it.parse(md, {})
@@ -113,7 +114,7 @@ export function renderPage(md, { pages, image } = {}) {
     const href = ts[i].attrGet('href') ?? ''
     if (/^https?:\/\//.test(href)) return ts[i].attrSet('rel', 'noopener'), self.renderToken(ts, i, opts)
     if (href.startsWith('#')) return self.renderToken(ts, i, opts)
-    const to = docHref(href, pages)
+    const to = docHref(href, pages, base)
     if (to) return ts[i].attrSet('href', to), self.renderToken(ts, i, opts)
     ts[i].meta = { dropped: true }
     for (let j = i + 1; j < ts.length; j++) if (ts[j].type === 'link_close') {

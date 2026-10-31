@@ -79,6 +79,8 @@ declare global {
   const Dynamic: (props: { component?: ((props: any) => unknown) | string | null; tag?: string; children?: () => QatNode; [prop: string]: unknown }) => QatNode
 
   // ---- generated code only
+  /** `static(() => value)`: run at build time, its result written into the module (10b B2) — the scanner's name for it */
+  function _qstat<T>(fn: () => T | Promise<T>): Awaited<T>
   function __qx_u<T>(value: T): Unwrap<T>
   /** `query()`, `pages()` in .qx: `loading`, `data`, `error` read as values, as a load's */
   function __qx_load<L>(value: L): { [K in keyof L]: K extends 'loading' | 'data' | 'error' ? (L[K] extends () => infer R ? R : L[K]) : L[K] }

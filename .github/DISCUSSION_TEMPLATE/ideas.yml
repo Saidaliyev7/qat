@@ -1,0 +1,21 @@
+# An idea for Qat, before it is an issue or an RFC (rfcs/README.md): the problem first.
+title: '[idea] '
+labels: [idea]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to do, and what Qat makes hard or impossible today. Code helps.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What you would write instead. A large change (a new package, the language, the public API, a budget) becomes an RFC.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you tried
+      description: Workarounds today, and other frameworks' answers.

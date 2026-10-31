@@ -384,6 +384,14 @@ main:focus {
   margin-left: auto;
   text-align: right;
 }
+/* (a page of the previous minor's docs: said above it) */
+.archived {
+  margin: 0 0 var(--gap, 1rem);
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface-2);
+}
 .prose {
   overflow-wrap: break-word;
 }

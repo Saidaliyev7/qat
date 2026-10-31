@@ -18,13 +18,14 @@ const digest = (/** @type {string} */ alg, /** @type {string | Buffer} */ data) 
  * SRI on the page's own references, and an integrity map for the other chunks (lazily imported).
  * @param {string} html
  * @param {string} outDir
- * @param {{ importMap?: boolean, base?: string, imports?: Record<string, string> | null, known?: { get(k: string): any, set(k: string, v: any): any } }} [options]
+ * @param {{ importMap?: boolean, base?: string, imports?: Record<string, string> | null, known?: { get(k: string): any, set(k: string, v: any): any }, skip?: Set<string> }} [options]
  *   `importMap` false for a federated shell (its import map is built at boot); `base`: the
  *   build's (base.js), which the URLs start with; `imports`, the chunks' stable URLs → their
  *   content-addressed files (they go into the same import map); `known`, hashes of
- *   content-addressed files already computed (by name)
+ *   content-addressed files already computed (by name); `skip`, files (paths in dist) left out of
+ *   the map: the chunks of the earlier builds versions.json keeps, and their variants
  */
-export function addIntegrity(html, outDir, { importMap = true, base = '/', imports = null, known } = {}) {
+export function addIntegrity(html, outDir, { importMap = true, base = '/', imports = null, known, skip } = {}) {
   /** sha384 of a file, remembered by name when the name carries the content's hash */
   const sri384 = (/** @type {string} */ path) => {
     const named = known && /-[\w-]{8}\.js$/.test(path) ? 'sri:' + path.slice(path.lastIndexOf('/') + 1) : null
@@ -59,7 +60,10 @@ export function addIntegrity(html, outDir, { importMap = true, base = '/', impor
       const p = join(d, e.name)
       if (e.isDirectory()) walk(p)
       else if (e.name.endsWith('.js')) {
-        const url = urlOf(base, relative(outDir, p).split(sep).join('/'))
+        const rel = relative(outDir, p).split(sep).join('/')
+        // (not an earlier build's chunk, kept for its sessions: it is not this page's)
+        if (skip?.has(rel)) continue
+        const url = urlOf(base, rel)
         if (!referenced.has(url)) integrity[url] = sri384(p)
       }
     }

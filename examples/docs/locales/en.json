@@ -237,5 +237,9 @@
     "key": "Key",
     "does": "Does",
     "indexLead": "Components you own: {command} copies one into your app’s {dir}, in .qx and .tsx, with its stylesheet on the design’s tokens. Every page has the component live, its props, its events and its keys."
+  },
+  "archived": {
+    "note": "These are the docs of Qat {minor}.",
+    "current": "The current version of this page"
   }
 }

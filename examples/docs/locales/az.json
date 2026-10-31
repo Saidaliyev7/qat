@@ -237,5 +237,9 @@
     "key": "Düymə",
     "does": "Nə edir",
     "indexLead": "Sizə məxsus komponentlər: {command} birini tətbiqinizin {dir} qovluğuna .qx və .tsx olaraq, dizayn token-ləri üzərində stili ilə köçürür. Hər səhifədə komponent canlı işləyir, onun prop-ları, hadisələri və düymələri var."
+  },
+  "archived": {
+    "note": "Bu, Qat {minor} sənədləridir.",
+    "current": "Bu səhifənin indiki versiyası"
   }
 }

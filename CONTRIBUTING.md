@@ -64,6 +64,9 @@ These come from the project's working rules (CLAUDE.md §13) and apply to every 
 
 ## How decisions are recorded
 
+Who decides, and how that changes: [GOVERNANCE.md](./GOVERNANCE.md). A large change (a new package,
+the public API, the language, a budget, anything breaking) starts as an RFC: [rfcs/](./rfcs/README.md).
+
 [DECISIONS.md](./DECISIONS.md) holds every open point of the spec and how it was resolved, newest
 last, grouped by date and phase: *decision — reason*, with a number (`D145`, …) and its source (the
 spec section, or the project owner). A pull request that makes such a choice adds its entry, or
@@ -77,7 +80,7 @@ made to save bytes is listed as such and covered by a test (D56).
   `test(toolchain): …`, `chore: …`, `ci: …`. The scope is the package directory name.
 - **Changesets**: a change to a published package adds one with `pnpm changeset` (patch, minor or
   major, and one line for the changelog). All Qat packages share one version (a `fixed` group), and
-  the repository is in prerelease mode (`next`). See [.changeset/README.md](./.changeset/README.md).
+  the repository is in prerelease mode (`rc`, the `next` channel; `stable` is `latest`). See [.changeset/README.md](./.changeset/README.md).
 - **Releases are not made from a pull request.** Nobody runs `npm publish` or `changeset publish`:
   publishing is the owner's step, through the release workflow (SECURITY.md lists what is
   supported).

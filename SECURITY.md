@@ -2,8 +2,12 @@
 
 ## Reporting a vulnerability
 
-Write to **`security@<domain-tbd>`** (a placeholder: the address is set before the first
-publish). Do not open a public issue, pull request or discussion for a vulnerability.
+Report it privately, through GitHub: this repository's **Security** tab → **Report a
+vulnerability** (GitHub's private vulnerability reporting). Only the maintainers see the report,
+and the fix is prepared in a private fork. If you cannot use GitHub, write to
+**`security@<domain-tbd>`** (a placeholder until the domain is set before the first publish).
+
+Do not open a public issue, pull request or discussion for a vulnerability.
 
 Please send:
 
@@ -34,10 +38,12 @@ credits the reporter unless you ask us not to. Please do not disclose before the
 
 | Version | Supported |
 |---|---|
-| 0.9.x (`next` prereleases) | yes: fixes land in the next `0.9.0-next.N` |
+| the latest `0.9.0-rc.N` (the `next` channel) | yes: a fix ships as the next `0.9.0-rc.N` |
+| an earlier `0.9.0-rc.N` | no: upgrade (`qat upgrade` moves the project) |
 | < 0.9 (`0.0.0`, unreleased development builds) | no |
 
-Until 1.0, only the latest prerelease receives fixes.
+Once `stable` exists (0.9.0 on `latest`), its latest patch receives fixes too. Until 1.0, only the
+latest prerelease and the latest stable release are supported.
 
 ## Scope
 
