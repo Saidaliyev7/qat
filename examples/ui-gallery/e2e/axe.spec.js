@@ -49,6 +49,7 @@ for (const [state, id] of [
   ['File upload: drop zone, a file uploading', '#upload'],
   ['Top bar and sidebar', '#shell'],
   ['Load states (pending, error, ready), error fallback, island marker, inspector', '#framework'],
+  ['Vault: opening, new (passkey, passphrase), locked, opened weaker; the recovery code shown and typed', '#vault'],
   ['Week view: events, the all-day row, the now line', '#week'],
   ['VirtualList with 1,000 text rows', '#virtual-list-text'],
   ['VirtualList with fewer rows than fit', '#virtual-list-short'],

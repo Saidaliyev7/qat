@@ -44,6 +44,7 @@ import { Sidebar, TopBar } from './ui/shell/shell.qx'
 import { ErrorFallback, Inspector, IslandMarker, LoadState, type Loadable } from './ui/framework/framework.qx'
 import WeekView, { type WeekEvent } from './ui/week/week.qx'
 import ChipsInput from './ui/chips/chips.qx'
+import { RecoveryCode, VaultUnlock, type VaultLike } from './ui/vault/vault.qx'
 import { reorder } from './ui/grid/reorder.ts'
 import { pin } from './ui/grid/pin.ts'
 import { visibility } from './ui/grid/visibility.ts'
@@ -86,6 +87,9 @@ const week: WeekEvent[] = [
   { id: 'stock', title: 'Stocktake', start: '2026-10-23', allDay: true },
 ]
 const noOrders: { id: string }[] = []
+// (stand-ins of @qat/vault's vault, one per state: the gallery opens nothing)
+const vaultIn = (status: ReturnType<VaultLike['status']>, prf = true, weak = false): VaultLike => ({ status: () => status, weak: () => weak, passkeys: async () => prf, create: async () => [], unlock: async () => {}, recover: async () => {} })
+const recovery = 'legal winner thank year wave sausage worth useful legal winner thank yellow'.split(' ')
 const orders = [
   { id: '10482', name: 'Leyla Məmmədova', status: 'Delivered', total: 84 },
   { id: '10481', name: 'Rəşad Əliyev', status: 'On the way', total: 212.5 },
@@ -690,6 +694,17 @@ export default function Gallery() {
           ]}
         />
         <p>Tab {inspectorTab}, node {node}{made ? `, ${made}` : ''}</p>
+      </section>
+
+      <section id="vault" aria-labelledby="vault-h">
+        <h2 id="vault-h">Vault: opening, new (passkey), new (passphrase, weaker), locked, opened with a passphrase; the recovery code shown and typed</h2>
+        <VaultUnlock vault={vaultIn('opening')} />
+        <VaultUnlock vault={vaultIn('new')} />
+        <VaultUnlock vault={vaultIn('new', false)} />
+        <VaultUnlock vault={vaultIn('locked')} />
+        <VaultUnlock vault={vaultIn('unlocked', false, true)}><p>Notes</p></VaultUnlock>
+        <RecoveryCode words={recovery} />
+        <RecoveryCode />
       </section>
 
       <section id="week" aria-labelledby="week-h">

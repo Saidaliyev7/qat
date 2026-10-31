@@ -7710,6 +7710,104 @@
     },
     {
       "kind": "javascript-module",
+      "path": "components/vault/vault.qx",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "RecoveryCode",
+          "tagName": "ui-recovery-code",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [],
+          "members": [
+            {
+              "kind": "field",
+              "name": "words",
+              "type": {
+                "text": "string[]"
+              }
+            }
+          ],
+          "events": [
+            {
+              "name": "done",
+              "type": {
+                "text": "CustomEvent<undefined>"
+              }
+            },
+            {
+              "name": "submit",
+              "type": {
+                "text": "CustomEvent<string>"
+              }
+            }
+          ]
+        },
+        {
+          "kind": "class",
+          "name": "VaultUnlock",
+          "tagName": "ui-vault-unlock",
+          "customElement": true,
+          "superclass": {
+            "name": "HTMLElement"
+          },
+          "attributes": [],
+          "members": [
+            {
+              "kind": "field",
+              "name": "vault",
+              "type": {
+                "text": "VaultLike"
+              }
+            }
+          ],
+          "events": [],
+          "slots": [
+            {
+              "name": ""
+            }
+          ]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "RecoveryCode",
+          "declaration": {
+            "name": "RecoveryCode",
+            "module": "components/vault/vault.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-recovery-code",
+          "declaration": {
+            "name": "RecoveryCode",
+            "module": "components/vault/vault.qx"
+          }
+        },
+        {
+          "kind": "js",
+          "name": "VaultUnlock",
+          "declaration": {
+            "name": "VaultUnlock",
+            "module": "components/vault/vault.qx"
+          }
+        },
+        {
+          "kind": "custom-element-definition",
+          "name": "ui-vault-unlock",
+          "declaration": {
+            "name": "VaultUnlock",
+            "module": "components/vault/vault.qx"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
       "path": "components/week/week.qx",
       "declarations": [
         {

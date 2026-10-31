@@ -1,5 +1,5 @@
 // <Button> (qat/ui, 9b B2), the .tsx twin of button.qx: the same component, the same output.
-import { If, withModifiers, type QatNode } from 'qat'
+import { If, withModifiers, type Events, type QatNode } from 'qat'
 import '../_core/core.css'
 import './button.css'
 
@@ -14,7 +14,7 @@ export default function Button(props: {
   icon?: QatNode
   iconEnd?: QatNode
   children?: QatNode
-}) {
+} & Events<{ click: MouseEvent }>) {
   return (
     <button
       type={props.type ?? 'button'}
