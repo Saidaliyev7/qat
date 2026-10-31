@@ -6631,3 +6631,20 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     `u(draft).email`. Unchanged, as before: a field given directly (`go(draft.email)`, the
     callee decides), a field read in a closure (read live), a method call and an assignment
     target. Corpus: the output, and the value's type at run time.
+- **D308 (2026-10-31) — Phase 12 A5: `{if}` and `{switch}` inside `<Head>`.**
+  - **The cause:** `<Head>` (frozen, browser and server) reads its children once and keeps the
+    elements. A block's output is a marker and a branch, not an element, so a conditional
+    `<link rel="canonical">` was dropped on the server (and in the browser).
+  - **The fix is the compiler's, zero bytes in @qat/head:** inside `<Head>` imported from
+    `@qat/head`, `{if}` compiles to a conditional expression and `{switch}` to a switch that returns
+    the case's elements. Both are read when Head reads its children. A `Head` from any other module
+    keeps reactive blocks. `{for}` is unchanged; none of the apps needed it.
+  - **The rule, documented in head.md:** the choice is made once, at setup. Attributes stay reactive.
+    For a choice that changes later, put the `<Head>` inside the `{if}`.
+  - **Model equivalence:** the output changes only inside such a `<Head>`, where the old output
+    rendered nothing.
+  - **Tests:**
+    - the corpus (the output; another module's Head; document.head in the browser);
+    - the server's carry test (the server's `<head>`, then resume);
+    - the docs site: doc.qx's canonical link back in `{if}`, plus an e2e check that each page has
+      one canonical link (/docs, /state, /v/0.9/state).

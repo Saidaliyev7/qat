@@ -330,3 +330,33 @@ export default function A() {
     expect(shadow.code.slice(m.generatedOffsets[0] + at - m.sourceOffsets[0]).startsWith("prefs).theme === 'light'")).toBe(true)
   })
 })
+
+describe('blocks inside <Head> from @qat/head are plain values: Head keeps the elements its children give (Phase 12 A5, D308)', () => {
+  const src = (from: string) => `import { Head } from '${from}'
+export default function P(props) {
+  let n = state(1)
+  return <main><Head>
+    <title>x</title>
+    {if (props.home)}<link rel="canonical" href="/" />{else if (n > 1)}<meta name="a" content="b" />{else}<link rel="canonical" href={props.slug} />{/if}
+    {switch (props.kind)}{case 'a'}<meta name="k" content="a" />{default}<meta name="k" content="z" />{/switch}
+  </Head></main>
+}`
+  it('{if} is a conditional and {switch} a switch, read when Head reads its children', () => {
+    const { code, diagnostics } = qx(src('@qat/head'))
+    expect(diagnostics.filter((d) => d.severity === 'error')).toEqual([])
+    expect(code).not.toContain('branch(')
+    expect(code).toMatch(/\(props\.home \? _tpl\$\d+\(\) : n\(\) > 1 \? _tpl\$\d+\(\) : /)
+    expect(code).toMatch(/switch \(props\.kind\) \{\s+case 'a': return _tpl\$\d+\(\)\s+default: return _tpl\$\d+\(\)\s+\}\s+return null\s+\}\)\(\)/)
+  })
+
+  it('a Head of another module keeps its blocks reactive', () => {
+    expect(qx(src('./my-head.qx')).code).toContain('branch(')
+  })
+
+  it('in the browser: the chosen branch of each in document.head', async () => {
+    document.head.innerHTML = ''
+    await app(src('@qat/head'), { home: false, slug: '/docs/state', kind: 'a' })
+    await new Promise((r) => setTimeout(r, 0))
+    expect([...document.head.children].map((e) => e.outerHTML)).toEqual(['<title>x</title>', '<link rel="canonical" href="/docs/state">', '<meta name="k" content="a">'])
+  })
+})

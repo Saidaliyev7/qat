@@ -1189,6 +1189,15 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     return loader
   }
 
+  /** inside `<Head>` from @qat/head: its children are read once, for their elements */
+  let inHead = false
+  function isHead(name: Node): boolean {
+    const b = name.type === 'JSXIdentifier' ? ctx.binding(name) : null
+    if (b?.kind !== 'import' || b.decl.source?.value !== '@qat/head') return false
+    const sp = (b.decl.specifiers as Node[]).find((x) => x.local === b.id)
+    return sp?.type === 'ImportSpecifier' && (sp.imported.name ?? sp.imported.value) === 'Head'
+  }
+
   function componentCall(el: Node): Code {
     const name = tagOf(el)
     let callee: Code
@@ -1214,7 +1223,12 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       if (prop) current.push(...prop)
     }
     const kids = items(ctx, el.children)
+    // (Phase 12 A5: inside @qat/head's <Head>, blocks are plain values — Head keeps the elements its
+    // children give, once, on the server and in the browser, D308)
+    const outer = inHead
+    inHead = isHead(name)
     if (kids.length) current.push(...childrenProps(kids, el))
+    inHead = outer
     flush()
     // (a resumable build with prioritized resume or islands, Phase 7: components the server left for
     // later are claimed by @qat/resume/later)
@@ -1426,6 +1440,16 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     // branch, inserted once; no branch() and no effect, 10b B2)
     const fold = chosen(n.branches, (b) => (b.test ? constant(ctx, b.test) : 'else'))
     if (fold !== undefined) return fold ? content(items(ctx, fold.children), fold) : [gen('null', n.start)]
+    if (inHead) {
+      const out: Code = [gen('(', n.start)]
+      let hasElse = false
+      for (const b of n.branches as Node[]) {
+        if (b.test) out.push(...p.print(b.test), gen(' ? ', b.test.end), ...content(items(ctx, b.children), b), gen(' : ', b.end))
+        else (hasElse = true), out.push(...content(items(ctx, b.children), b))
+      }
+      if (!hasElse) out.push(gen('null', n.end))
+      return [...out, gen(')', n.end)]
+    }
     const sel: Code = [gen(`${ctx.core('branch')}(() => (`, n.start)]
     let hasElse = false
     n.branches.forEach((b: Node, i: number) => {
@@ -1449,6 +1473,11 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
         return t && { v: t.v === d.v }
       })
       if (fold !== undefined) return fold ? content(items(ctx, fold.children), fold) : [gen('null', n.start)]
+    }
+    if (inHead) {
+      const out: Code = [gen('(() => {\n  switch (', n.start), ...p.print(n.discriminant), gen(') {\n', n.discriminant.end)]
+      for (const c of n.cases as Node[]) out.push(...(c.test ? [gen('    case ', c.start), ...p.print(c.test), gen(': ', c.test.end)] : [gen('    default: ', c.start)]), gen('return ', c.start), ...content(items(ctx, c.children), c), gen('\n', c.end))
+      return [...out, gen('  }\n  return null\n})()', n.end)]
     }
     const out: Code = [gen(`${ctx.core('branch')}(() => {\n  switch (`, n.start), ...p.print(n.discriminant), gen(') {\n', n.discriminant.end)]
     n.cases.forEach((c: Node, i: number) => {

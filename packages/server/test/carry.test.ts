@@ -32,6 +32,30 @@ describe('carried into SSR', () => {
     expect(root.querySelector('p')!.textContent).toBe('Kettle')
   })
 
+  it('<Head> with {if} and {switch} inside: the chosen elements on the server and in the browser (Phase 12 A5, D308)', async () => {
+    const f = build({
+      'a.qx': `import { Head } from '@qat/head'
+      export default function A() {
+        const slug = globalThis.__slug ?? 'README', kind = globalThis.__kind ?? 'doc'
+        return <div><Head>
+          <title>Docs</title>
+          {if (slug === 'README')}<link rel="canonical" href="/docs" />{else}<link rel="canonical" href={'/' + slug} />{/if}
+          {switch (kind)}{case 'doc'}<meta name="kind" content="doc" />{default}<meta name="kind" content="other" />{/switch}
+        </Head><p>body</p></div>
+      }`,
+    })
+    const { html } = await serverRender(f.server)
+    const head = /<head>([\s\S]*)<\/head>/.exec(html)![1]
+    expect(head).toContain('<link rel="canonical" href="/docs" data-qat-head>')
+    expect(head).toContain('<meta name="kind" content="doc" data-qat-head>')
+    expect(head.match(/canonical/g)!.length).toBe(1)
+    await resume(html, f.client)
+    await tick(10)
+    expect(document.head.querySelectorAll('link[rel=canonical]').length).toBe(1)
+    expect(document.head.querySelector('link[rel=canonical]')!.getAttribute('href')).toBe('/docs')
+    expect(document.head.querySelector('meta[name=kind]')!.getAttribute('content')).toBe('doc')
+  })
+
   it('{try}{catch}: the catch branch on the server, retry in the browser', async () => {
     const f = build({
       'a.qx': `export default function A() {

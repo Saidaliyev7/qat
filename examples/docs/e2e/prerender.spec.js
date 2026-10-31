@@ -29,6 +29,14 @@ test.describe('without JavaScript', () => {
     })
 })
 
+test('a docs page names its canonical address in the server’s HTML: one link, chosen by {if} in <Head> (Phase 12 A5, D308)', async ({ request }) => {
+  for (const [route, canonical] of [['/docs', '/docs'], ['/state', '/state'], ['/v/0.9/state', '/state']]) {
+    const html = await (await request.get(route)).text()
+    const links = [...html.matchAll(/<link rel="canonical" href="([^"]+)"/g)].map((m) => m[1])
+    expect(links, route).toEqual([canonical])
+  }
+})
+
 test('sitemap.xml lists every route, each one a page; robots.txt points at it', async ({ request }) => {
   const xml = await (await request.get('/sitemap.xml')).text()
   const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname)

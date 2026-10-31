@@ -10,7 +10,11 @@ export default function Doc({ data }) {
     <Head>
       <title>{data.slug === 'README' ? 'Qat — React, finished' : data.title + ' · Qat'}</title>
       <meta name="description" content={data.description} />
-      <link rel="canonical" href={data.slug === 'README' ? '/docs' : `/${data.slug}`} />
+      {if (data.slug === 'README')}
+        <link rel="canonical" href="/docs" />
+      {else}
+        <link rel="canonical" href={`/${data.slug}`} />
+      {/if}
     </Head>
     {if (data.minor && !data.current)}
       <p class="archived" role="note">{t('archived.note', { minor: data.minor })} <a href={data.slug === 'README' ? '/docs' : `/${data.slug}`}>{t('archived.current')}</a></p>
