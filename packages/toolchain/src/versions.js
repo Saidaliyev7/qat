@@ -270,15 +270,20 @@ const stableOf = (/** @type {string} */ chunk) => chunk.replace(/^assets\//, '')
 export function liveVariants({ outDir, own, earlier, write }) {
   const js = own.filter((c) => c.endsWith('.js'))
   const now = new Map(js.map((c) => [stableOf(c), c]))
+  const hashed = new Set(js.map((c) => c.slice('assets/'.length)))
   /** @type {Record<string, string[]>} */ const out = {}
   for (const e of earlier) {
     const had = new Map(e.chunks.filter((/** @type {string} */ c) => c.endsWith('.js')).map((/** @type {string} */ c) => [stableOf(c), c]))
     const changed = js.filter((c) => had.get(stableOf(c)) !== c)
+    const ran = new Set([...had.values()].map((c) => c.slice('assets/'.length)))
     if (!changed.length) continue
     const dir = `assets/live/${e.id}`
     const files = []
     for (const c of changed) {
       const code = readFileSync(join(outDir, c), 'utf8').replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)(["'])\.\/([\w.-]+\.js)\2/g, (m, kw, q, name) => {
+        // (by its hashed name, as a federation remote's chunks import each other — 12 A2: the running
+        // build's file when it has it, else this one's variant)
+        if (hashed.has(name)) return `${kw}${q}${ran.has(name) ? '../../' : './'}${name}${q}`
         const target = now.get(name)
         if (!target) return m
         // (the same file in the running build: that module; else its variant beside this one)

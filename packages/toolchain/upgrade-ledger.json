@@ -267,6 +267,29 @@
         "qat#list"
       ],
       "decision": "D309"
+    },
+    {
+      "id": "live-remotes",
+      "from": "0.9.0-rc.1",
+      "to": "0.9.0-rc.2",
+      "kind": "addition",
+      "packages": [
+        "@qat/federate",
+        "qat"
+      ],
+      "surface": "@qat/federate/live (new entry); federate({ pin }); qat/version/live's into(), refusal(v, running)",
+      "changed": "A federation remote's newer deploy switches into the open page alone: the shell imports @qat/federate/live, a remote that imports qat/version/live is a live build, and qat federate writes its build id and contract into qat.json. `pin` keeps a remote as the page booted it (D311). Server-rendered pages switch too (D310).",
+      "adapt": "Nothing to adapt.",
+      "codemod": {
+        "id": "0.9/live-remotes",
+        "status": "report"
+      },
+      "exports": [
+        "@qat/federate#FederateOptions",
+        "@qat/federate/boot#FederateOptions",
+        "qat/version/live#refusal"
+      ],
+      "decision": "D311"
     }
   ]
 }

@@ -6714,3 +6714,52 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **And D309's check, found by this change:** renaming a parameter (`hot.l`'s `_n` to `name`)
     counted as a changed signature. A parameter's name is not something a caller adapts to, so the
     comparison now leaves names out. The stored text keeps them, for the `.d.ts` diff.
+- **D311 (2026-10-31) — Phase 12 A2: federation remotes in the live switch, one at a time.**
+  - **The entry:** `@qat/federate/live` (800 B; limit 850 B, qat/version/live not counted). It is
+    built apart, so `@qat/federate` (frozen, 1,947 B) is unchanged. A shell imports it. A remote
+    takes part when it is a live build: it imports `qat/version/live`, the rule an app follows.
+  - **What a remote's build adds:**
+    - `qat federate` writes `build` (its versions.json id) into `qat.json`, and `contract` (a
+      12-hex hash of `custom-elements.json`) when it defines elements.
+    - A live remote's hot ids carry its name (`payments:src/pages/checkout.qx`): the page holds the
+      shell's components and every remote's in one registry.
+  - **The decision, per remote.** When the page comes back or navigates, each remote's `qat.json`
+    is read again (`no-store`). For a newer build:
+    - pinned (`pin: ['payments']` in the shell's qat.federate.js): not switched;
+    - another contract: kept, `its contract changed (custom-elements.json)`, since the shell was
+      checked against the elements it booted with;
+    - a React, Vue or Angular remote: kept, and the next full load has it. Their elements are
+      defined once and mount through the import map, which cannot change.
+    - otherwise qat/version/live's `into(v, base, running)` decides, with the remote's directory as
+      `base`, from its versions.json, and switches at a quiet moment.
+    A kept remote holds back no other. `__qat.explain('remotes')` gives each one's state and reason.
+  - **qat/version/live, generalized:** `refusal(v, running)` and `into()` serve the shell and each
+    remote alike. The shell's own switch goes through `into()` too. It stays at 2.39 kB, under its
+    2.4 kB limit: one refusal message was shortened ("nothing to switch: not a live build, or
+    nothing changed").
+  - **Found by the remote's e2e:** a remote's chunks import each other by hashed names. A changed
+    page therefore renamed its route table's chunk, and the switch refused ("src/routes.js
+    changed"). The fixes:
+    - A live remote's versions.json has `code`: each module's chunk hashed with the hashed names it
+      imports left out. A switch compares that.
+    - The live variants rewrite a hashed relative import: to the running build's file when it has
+      that file, else to the variant beside it.
+  - **`pin` costs @qat/federate nothing:** storing it in `federate()` cost +12 B in a frozen
+    package. The inline boot that `qat dev` and `qat compress` write sets `__qat_federation_pin`
+    before calling `federate()`; FederateOptions documents the option.
+  - **The federation example's shell** imports `@qat/federate/live`. Its suites pass: 22 built
+    (1 skipped) and 7 dev.
+  - **Tests:**
+    - unit: a switch decided from the remote's versions.json with its directory as base; a contract
+      change keeps only that remote while the other switches; pinned, framework and refused
+      remotes, each with its reason;
+    - toolchain: the boot keeps `pin`; variants point at the running file or the variant;
+    - Chrome (examples/federation/e2e/live.spec.js), on copies of payments and account served on
+      their own ports through the shell's overrides:
+      (1) payments deployed with a changed handler switches in place, its tips kept, the newer
+      handler in force, account untouched;
+      (2) payments' element gains a prop and account changes in the same round: payments is kept
+      for its contract, while account's profile is re-created with its load's data and no new run.
+    - The federation e2e needs Node ≥ 22.22.3 for the Angular CLI. It ran on 24.22.
+  - **Ledger:** `live-remotes` (addition) lists the three signatures that changed: FederateOptions
+    (pin) and `refusal`.

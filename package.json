@@ -301,6 +301,17 @@
       ]
     },
     {
+      "name": "@qat/federate/live (each remote's newer deploy switched into the open page alone; opt-in, qat/version/live not counted; 12 A2)",
+      "path": "packages/federate/dist/min/live.js",
+      "import": "*",
+      "limit": "850 B",
+      "gzip": true,
+      "ignore": [
+        "qat",
+        "qat/version/live"
+      ]
+    },
+    {
       "name": "@qat/vitals",
       "path": "packages/vitals/dist/min/index.js",
       "import": "*",

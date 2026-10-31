@@ -267,7 +267,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
       // a federated shell: the boot runs before the app's modules (the shared packages are in the map above)
       if (fed && Object.keys(fed.remotes).length) {
         const shared = Object.fromEntries(sharedPackages(root, fed).map((/** @type {any} */ p) => [p.name, { version: p.version, imports: {} }]))
-        page = bootHTML(page, { code: (boot ??= await bootCode(root, { env: env.client })), options: { name: fed.name, remotes: fed.remotes, shared, env: shellEnv(fed, env), ...(fed.overrides ? { overrides: fed.overrides } : {}) } })
+        page = bootHTML(page, { code: (boot ??= await bootCode(root, { env: env.client })), options: { name: fed.name, remotes: fed.remotes, shared, env: shellEnv(fed, env), ...(fed.overrides ? { overrides: fed.overrides } : {}), ...(fed.pin ? { pin: fed.pin } : {}) } })
       }
       // runtime variables in dev: the same bootstrap, filled from the process environment (QAT_PUBLIC_X or PUBLIC_X)
       if (env.runtime.length) {

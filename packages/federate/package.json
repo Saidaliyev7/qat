@@ -7,7 +7,9 @@
   "engines": {
     "node": ">=22.12"
   },
-  "sideEffects": false,
+  "sideEffects": [
+    "./dist/live.js"
+  ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -16,6 +18,10 @@
     "./boot": {
       "types": "./dist/boot.d.ts",
       "default": "./dist/boot.js"
+    },
+    "./live": {
+      "types": "./dist/live.d.ts",
+      "default": "./dist/live.js"
     }
   },
   "files": [

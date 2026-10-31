@@ -270,6 +270,10 @@
    "federate",
    "plan"
   ],
+  "@qat/federate/live": [
+   "check",
+   "remotes"
+  ],
   "@qat/form": [
    "FieldRule",
    "Form",
@@ -1248,6 +1252,7 @@
   ],
   "qat/version/live": [
    "hot",
+   "into",
    "refusal",
    "status"
   ]

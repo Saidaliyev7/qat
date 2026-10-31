@@ -164,17 +164,18 @@ const busy = () => (inflight ? 'a request in flight' : document.activeElement?.m
 
 /** the newest build's changed modules, and the chunks a switch imports (those of its components and stores) */
 const plan = (old: any, now: any) => {
-  const changed = Object.keys(now.modules).filter((m) => old.modules[m] && old.modules[m] != now.modules[m])
+  // (`code`: a remote's modules by their code, not their chunks' names — 12 A2)
+  const changed = Object.keys(now.modules).filter((m) => old.modules[m] && (old.code?.[m] ?? old.modules[m]) != (now.code?.[m] ?? now.modules[m]))
   const holds = (m: string) => [...Object.keys(now.components), ...Object.keys(now.stores)].some((k) => k.startsWith(m + '#'))
   return { changed, chunks: new Set(changed.filter(holds).map((m) => now.modules[m] as string)) }
 }
 
-/** why `v`'s newest build cannot be switched into this page, or null */
-export function refusal(v: any): string | null {
-  const old = v.previous.find((e: any) => e.id == status.running)
+/** why `v`'s newest build cannot be switched into this page (running build `running`: the app's, or a remote's), or null */
+export function refusal(v: any, running = status.running): string | null {
+  const old = v.previous.find((e: any) => e.id == running)
   if (!old) return 'the running build is not among the ones versions.json keeps'
   const now = v.current
-  if (!now.live?.[old.id]) return 'the newest build has nothing to switch this one with (not a live build, or nothing changed)'
+  if (!now.live?.[old.id]) return 'nothing to switch: not a live build, or nothing changed'
   const core = (e: any) => e.chunks.find((c: string) => /\/qat-[\w-]{8}\.js$/.test(c))
   if (core(old) != core(now)) return 'the runtime changed'
   if (old.routes.join() != now.routes.join()) return 'the route table changed'
@@ -189,11 +190,10 @@ export function refusal(v: any): string | null {
   return null
 }
 
-/** switch into `v`'s newest build: its changed chunks imported (their variants for this build), their mounted components re-created */
-async function live(v: any) {
-  const old = v.previous.find((e: any) => e.id == status.running)
+/** switch into `v`'s newest build: its changed chunks imported (their variants for build `running`, under `base`), their mounted components re-created */
+async function live(v: any, base: string, running: string) {
+  const old = v.previous.find((e: any) => e.id == running)
   const now = v.current
-  const base = (import.meta as any).env?.BASE_URL ?? '/'
   const { changed, chunks } = plan(old, now)
   switching = true
   try {
@@ -216,20 +216,34 @@ async function live(v: any) {
       inst.render((nodes) => nodes.forEach((n) => parent.insertBefore(n, inst.end)))
     }
   }
-  status.running = now.id
-  if (meta) meta.content = now.id
-  outdated.set(null)
+}
+
+/**
+ * Switch `v`'s newest build in at a quiet moment — the app's (`base` its BASE_URL), or a federation
+ * remote's (`base` its directory, @qat/federate/live): the refusal, or null once switched. `wait`
+ * hears what the switch waits for.
+ */
+export function into(v: any, base: string, running: string, wait: (why: string | null) => void = () => {}): Promise<string | null> {
+  const why = refusal(v, running)
+  return why
+    ? Promise.resolve(why)
+    : new Promise((done) => {
+        // (a switch that fails half-way keeps the running build, and says why)
+        const go = () => (wait(busy() || null), busy() ? setTimeout(go, 500) : live(v, base, running).then(() => done(null), (e) => done('the switch failed: ' + e.message)))
+        // (idle, or within 2 s: a page that is never idle still switches at a quiet moment)
+        G.requestIdleCallback ? G.requestIdleCallback(go, { timeout: 2e3 }) : setTimeout(go)
+      })
 }
 
 const decide = (v: any) => {
   status.newest = v.current.id
-  const why = refusal(v)
-  if (why) return void Object.assign(status, { state: 'kept', reason: why })
   status.state = 'waiting'
-  // (a switch that fails half-way keeps the running build, and says why)
-  const go = () => (!(status.reason = busy() || null) ? live(v).then(() => Object.assign(status, { state: 'switched', reason: null }), (e) => Object.assign(status, { state: 'kept', reason: 'the switch failed: ' + e.message })) : setTimeout(go, 500))
-  // (idle, or within 2 s: a page that is never idle still switches at a quiet moment)
-  G.requestIdleCallback ? G.requestIdleCallback(go, { timeout: 2e3 }) : setTimeout(go)
+  into(v, (import.meta as any).env?.BASE_URL ?? '/', status.running!, (why) => (status.reason = why)).then((why) => {
+    if (why) return void Object.assign(status, { state: 'kept', reason: why })
+    Object.assign(status, { running: v.current.id, state: 'switched', reason: null })
+    if (meta) meta.content = v.current.id
+    outdated.set(null)
+  })
 }
 let seen: string | null = null
 if (meta) {

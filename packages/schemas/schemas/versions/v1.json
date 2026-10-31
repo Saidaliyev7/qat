@@ -146,6 +146,13 @@
             "type": "string"
           },
           "description": "(a live build with server-rendered routes, 12 A1) each component module → a hash of its templates: a switch needs a changed module's markup unchanged, as its components still to claim the server's HTML and the newer server's pages need it"
+        },
+        "code": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "(a live federation remote, 12 A2) each module → a hash of its chunk's code with the hashed names it imports left out: its chunks import each other by those names, so a changed page renames every chunk that imports it; a switch compares this instead"
         }
       }
     }

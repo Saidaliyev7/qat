@@ -138,7 +138,10 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   const live = !recording && (await import('./versions.js')).liveWanted(root, versionStores)
   /** @type {Map<string, string>} a resumable live build's modules: their templates' hash */ const markup = new Map()
   /** a recording build's options: --report's, or a live build's */
-  const recorded = (/** @type {string} */ file) => (recording ? { record: relativeURL(root, file) } : live ? { record: relativeURL(root, file), hotFrom: 'qat/version/live' } : {})
+  // (a remote's: its name first, as the shell's page holds its components and the shell's under one
+  // registry — 12 A2, D311)
+  const hotId = (/** @type {string} */ file) => (fed && !html ? fed.name + ':' : '') + relativeURL(root, file)
+  const recorded = (/** @type {string} */ file) => (recording ? { record: relativeURL(root, file) } : live ? { record: hotId(file), hotFrom: 'qat/version/live' } : {})
   const prefix = remoteSSR ? fed.name : undefined
   if (resumable && base === RELATIVE) throw new Error('qat compress: a relative base (./) cannot serve server-rendered routes: the server needs the path (--base /shop/)')
 
@@ -301,7 +304,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
       const moduleType = file.endsWith('.ts') ? 'ts' : 'js'
       // (--report: its stores and signals are told to @qat/devtools by graph id, and its awaits carry
       // their events — the app's own modules only: a package's code resolves no @qat/devtools)
-      const rec = (recording || live) && file.startsWith(root) && !file.includes('node_modules') ? relativeURL(root, file) : ''
+      const rec = (recording || live) && file.startsWith(root) && !file.includes('node_modules') ? (live ? hotId(file) : relativeURL(root, file)) : ''
       codeKeys.set(id, inc.cache.key('js', moduleType, src.digest, first + (rec && (live ? '\0live' : '\0report')) + intl.join()))
       // (qat/ui's language modules, as for a component: a plain module of the app may read the registry too, D248)
       return { code: first + intlImports(rec ? instrument(code, rec, live ? 'qat/version/live' : undefined) : code, intl), moduleType }
@@ -663,7 +666,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   }
   if (boot) {
     const own = Object.fromEntries(Object.entries(sharedFiles).map(([n, s]) => [n, { ...s, imports: Object.fromEntries(Object.entries(s.imports).map(([k, v]) => [k, urlOf(base, v)])) }]))
-    page = bootHTML(page, { code: await bootCode(root), options: { name: fed.name, remotes: fed.remotes, shared: own, env: shellEnv(fed, env), ...(fed.overrides ? { overrides: fed.overrides } : {}) } })
+    page = bootHTML(page, { code: await bootCode(root), options: { name: fed.name, remotes: fed.remotes, shared: own, env: shellEnv(fed, env), ...(fed.overrides ? { overrides: fed.overrides } : {}), ...(fed.pin ? { pin: fed.pin } : {}) } })
   }
   if (html && env.runtime.length) page = envBootHTML(page, env, { loader: !boot })
   // --devtools (only then): the devtools drawer, before the app's first module
@@ -772,7 +775,14 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   // (only of what this build holds: an audience build names no route or component it left out)
   const builtModules = new Set(chunks.flatMap((/** @type {any} */ c) => c.moduleIds ?? []).map((/** @type {string} */ id) => relativeURL(root, id.split('?')[0])))
   const builtRoutes = new Set(routeSizes.map((/** @type {any} */ r) => r.path))
-  writeFileSync(join(outDir, 'versions.json'), JSON.stringify(versionsOf({ ...entryOf({ root, manifest, graph: graphNodes, chunks: ownChunks, holds: { modules: builtModules, routes: builtRoutes } }), ...(live && { live: variants }), ...(markup.size && { markup: Object.fromEntries([...markup].sort()) }) }, earlier, keepBuilds), null, 2) + '\n')
+  const entry = entryOf({ root, manifest, graph: graphNodes, chunks: ownChunks, holds: { modules: builtModules, routes: builtRoutes } })
+  // (a live remote's chunks import each other by their hashed names, so a changed page renames each
+  // chunk that imports it: each module's code, those names left out, is what a switch compares —
+  // 12 A2, D311)
+  /** @type {Record<string, string>} */ const code = {}
+  if (live && fed && !html)
+    for (const [m, c] of Object.entries(entry.modules)) if (c.endsWith('.js') && existsSync(join(outDir, c))) code[m] = createHash('sha256').update(readFileSync(join(outDir, c), 'utf8').replace(/-[\w-]{8}(\.js["'`])/g, '$1')).digest('hex').slice(0, 12)
+  writeFileSync(join(outDir, 'versions.json'), JSON.stringify(versionsOf({ ...entry, ...(live && { live: variants }), ...(markup.size && { markup: Object.fromEntries([...markup].sort()) }), ...(Object.keys(code).length && { code }) }, earlier, keepBuilds), null, 2) + '\n')
   files.prune()
   const proof = writeProof(outDir, { root, sign, known: inc.cache.gzip, digests, owned: { dir: 'graph', files: graphDone.files } })
   inc.cache.save()

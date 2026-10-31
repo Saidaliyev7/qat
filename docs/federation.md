@@ -341,6 +341,51 @@ as a fragment (its `/slow` page outlasts the timeout and falls back to the brows
 again at `/ssr/me` without `ssr`. The React widget on `/ssr` is client-only by nature: the server
 writes its element, and React renders inside it.
 
+## A remote's newer deploy, in an open page
+
+A shell that imports `@qat/federate/live` switches each remote's newer deploy into the open page.
+Each remote is handled on its own, as [`qat/version/live`](compress.md#switching-in-place-qatversionlive)
+handles the shell's own deploys:
+
+```js
+// shell/src/main.js
+import '@qat/federate/live'
+import { render } from 'qat'
+import routes from './routes.js'
+
+render(routes, document.getElementById('app'))
+```
+
+```js
+// payments/src/routes.js: a live build, as an app opts in
+import 'qat/version/live'
+import { page } from '@qat/router'
+
+export default { '/': page('./pages/checkout.qx') }
+```
+
+`qat federate` writes the remote's build id into its `qat.json`. When the remote defines elements,
+it also writes a hash of its `custom-elements.json` (`contract`). When the page comes back or
+navigates, the shell reads each remote's `qat.json` again. For a newer build:
+
+- **A changed remote switches alone.** Its `versions.json` is checked as the shell's would be: state
+  signatures, routes, `qat api` operations and markup. At a quiet moment its changed components are
+  imported and re-created where they are, with their state, and their loads start from the data
+  they had. The shell and the other remotes are not touched.
+- **A contract change blocks only that remote.** The shell was checked against the elements it
+  booted with, so that remote keeps its build until the next full load. The others still switch.
+- **A pinned remote is never switched.** It keeps the build the page booted with:
+
+  ```js
+  // shell/qat.federate.js
+  export default { name: 'shop', remotes: { payments: 'https://pay.example/qat.json' }, pin: ['payments'] }
+  ```
+
+- **A React, Vue or Angular remote** is not switched in place: the next full load has it.
+
+`__qat.explain('remotes')` gives each remote's running build, the newest one seen, and its state
+(`running`, `waiting`, `switched`, `kept`, `pinned`) with the reason.
+
 ## Developing a remote
 
 In dev every app is its own `qat dev`, and HMR crosses apps: the shell page's dev client listens to

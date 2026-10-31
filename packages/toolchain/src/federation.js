@@ -262,7 +262,7 @@ export function bootHTML(/** @type {string} */ html, /** @type {any} */ { code, 
   const scripts = [...html.matchAll(/<script\b[^>]*type=["']module["'][^>]*src=["']([^"']+)["'][^>]*><\/script>\s*/gi)]
   // in document order, one after the other (the dev client first: packages look for it)
   const imports = (entries ?? scripts.map((m) => m[1])).reduce((/** @type {any} */ chain, /** @type {any} */ src) => `${chain}.then(function(){return import(${JSON.stringify(src)})})`, '.then(function(){if(globalThis.__qat_env_error)throw globalThis.__qat_env_error})') // (a runtime env error stops the boot)
-  const boot = `<script>${code}\n(function(o){return __qatFederate.federate(o).then(function(r){__qatFederate.checkUnits&&__qatFederate.checkUnits(o.shared,r)})})(${JSON.stringify(options)})${imports}.catch(function(e){console.error(e);document.body.insertAdjacentHTML('afterbegin','<pre data-qat-federation-error style="color:#b00;white-space:pre-wrap">'+String(e&&e.message||e).replace(/</g,'&lt;')+'</pre>')})</script>`
+  const boot = `<script>${code}\n(function(o){globalThis.__qat_federation_pin=o.pin;return __qatFederate.federate(o).then(function(r){__qatFederate.checkUnits&&__qatFederate.checkUnits(o.shared,r)})})(${JSON.stringify(options)})${imports}.catch(function(e){console.error(e);document.body.insertAdjacentHTML('afterbegin','<pre data-qat-federation-error style="color:#b00;white-space:pre-wrap">'+String(e&&e.message||e).replace(/</g,'&lt;')+'</pre>')})</script>`
   for (const m of scripts) html = html.replace(m[0], '')
   return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, boot + '\n</head>') : boot + html
 }

@@ -1,0 +1,68 @@
+// @vitest-environment happy-dom
+// @qat/federate/live (Phase 12 A2, D311): each remote's newer deploy, decided alone — switched
+// through qat/version/live, kept when its contract changed or it is a framework remote, not
+// switched when the shell pins it — and a remote that is kept does not hold the others back.
+// (The switch itself, in Chrome: examples/federation/e2e/live.spec.js.)
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const into = vi.fn<(v: any, base: string, running: string, wait?: unknown) => Promise<string | null>>(async () => null)
+vi.mock('qat/version/live', () => ({ into: (...a: [any, string, string, unknown]) => into(...a) }))
+const { check, remotes } = await import('../src/live')
+
+let files: Record<string, unknown> = {}
+const fetched: string[] = []
+beforeEach(() => {
+  into.mockClear()
+  fetched.length = 0
+  for (const k in remotes) delete remotes[k]
+  vi.stubGlobal('fetch', async (u: string | URL) => (fetched.push(String(u)), { json: async () => files[String(u)] }))
+})
+const remote = (name: string, o: object = {}) => ({ name, url: `https://${name}.example/qat.json`, exposes: {}, build: 'aaaaaaaaaaaa', ...o })
+const boot = (...rs: any[]) => ((globalThis as any).__qat_federation = Object.fromEntries(rs.map((r) => [r.name, r])))
+const versions = (id: string) => ({ current: { id }, previous: [{ id: 'aaaaaaaaaaaa' }] })
+
+describe('@qat/federate/live', () => {
+  it('a newer build of a remote: decided by qat/version/live from its versions.json, its directory the base; switched', async () => {
+    boot(remote('payments'))
+    files = { 'https://payments.example/qat.json': remote('payments', { build: 'bbbbbbbbbbbb' }), 'https://payments.example/versions.json': versions('bbbbbbbbbbbb') }
+    await check()
+    expect(into).toHaveBeenCalledWith(versions('bbbbbbbbbbbb'), 'https://payments.example/', 'aaaaaaaaaaaa', expect.any(Function))
+    expect(remotes.payments).toEqual({ running: 'bbbbbbbbbbbb', newest: 'bbbbbbbbbbbb', state: 'switched', reason: null })
+    expect((globalThis as any).__qat_federation.payments.build).toBe('bbbbbbbbbbbb')
+    // (the same build seen again: nothing read but its qat.json)
+    fetched.length = 0
+    await check()
+    expect(fetched).toEqual(['https://payments.example/qat.json'])
+  })
+
+  it('a contract change keeps that remote only; the other switches', async () => {
+    boot(remote('payments', { contract: 'c1c1c1c1c1c1' }), remote('account'))
+    files = {
+      'https://payments.example/qat.json': remote('payments', { build: 'bbbbbbbbbbbb', contract: 'c2c2c2c2c2c2' }),
+      'https://account.example/qat.json': remote('account', { build: 'bbbbbbbbbbbb' }),
+      'https://account.example/versions.json': versions('bbbbbbbbbbbb'),
+    }
+    await check()
+    expect(remotes.payments).toMatchObject({ running: 'aaaaaaaaaaaa', state: 'kept', reason: 'its contract changed (custom-elements.json)' })
+    expect(remotes.account).toMatchObject({ running: 'bbbbbbbbbbbb', state: 'switched' })
+    expect(into).toHaveBeenCalledTimes(1)
+  })
+
+  it('a pinned remote is not read; a framework remote, or a refusal, is kept with the reason', async () => {
+    ;(globalThis as any).__qat_federation_pin = ['payments']
+    boot(remote('payments'), remote('widgets', { framework: 'react' }), remote('account'))
+    files = {
+      'https://widgets.example/qat.json': remote('widgets', { framework: 'react', build: 'bbbbbbbbbbbb' }),
+      'https://account.example/qat.json': remote('account', { build: 'bbbbbbbbbbbb' }),
+      'https://account.example/versions.json': versions('bbbbbbbbbbbb'),
+    }
+    into.mockResolvedValueOnce('src/pages/profile.qx#Profile: its state changed')
+    await check()
+    expect(remotes.payments).toMatchObject({ state: 'pinned', reason: 'the shell pins it' })
+    expect(fetched).not.toContain('https://payments.example/qat.json')
+    expect(remotes.widgets).toMatchObject({ state: 'kept', reason: 'a react remote switches at the next full load' })
+    expect(remotes.account).toMatchObject({ running: 'aaaaaaaaaaaa', state: 'kept', reason: 'src/pages/profile.qx#Profile: its state changed' })
+    expect((globalThis as any).__qat.explain('remotes')).toEqual(remotes)
+    delete (globalThis as any).__qat_federation_pin
+  })
+})

@@ -123,6 +123,16 @@
         "type": "string"
       }
     },
+    "build": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{12}$",
+      "description": "(12 A2) the build's id, its versions.json `current.id`: a shell's @qat/federate/live sees a newer deploy of this remote by it"
+    },
+    "contract": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{12}$",
+      "description": "(12 A2) a hash of custom-elements.json, its elements' contract: a newer build with another contract is not switched into an open page"
+    },
     "dev": {
       "const": true
     },

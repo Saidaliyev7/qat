@@ -437,10 +437,20 @@ export async function main(args) {
     const { federationElements } = await import('./lib.js')
     const { compile } = await import('@qat/compiler')
     const elements = /** @type {any} */ (r).elements ?? (await federationElements(dir, fed, (f) => compile(readFileSync(f, 'utf8'), { filename: f })))
-    if (elements.modules.length) {
-      const { writeFileSync } = await import('node:fs')
-      writeFileSync(join(r.outDir, 'custom-elements.json'), JSON.stringify(elements, null, 2) + '\n')
+    const { writeFileSync, existsSync } = await import('node:fs')
+    const contract = elements.modules.length ? JSON.stringify(elements, null, 2) + '\n' : null
+    if (contract) {
+      writeFileSync(join(r.outDir, 'custom-elements.json'), contract)
       console.log(`custom-elements.json → ${relative(process.cwd(), join(r.outDir, 'custom-elements.json'))} (${elements.modules.flatMap((/** @type {any} */ m) => m.declarations.map((/** @type {any} */ d) => '<' + d.tagName + '>')).join(', ')})`)
+    }
+    // (12 A2, D311: the build's id and its elements' contract, for a shell's @qat/federate/live)
+    const versions = join(r.outDir, 'versions.json')
+    if (existsSync(file)) {
+      const { createHash } = await import('node:crypto')
+      const m = JSON.parse(readFileSync(file, 'utf8'))
+      if (existsSync(versions)) m.build = JSON.parse(readFileSync(versions, 'utf8')).current.id
+      if (contract) m.contract = createHash('sha256').update(contract).digest('hex').slice(0, 12)
+      writeFileSync(file, JSON.stringify(m, null, 2))
     }
     if (opt('--sign')) {
       const { sign } = await import('./sign.js')

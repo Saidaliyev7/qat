@@ -115,6 +115,12 @@ export interface FederateOptions {
    * page's runtime env (#qat-env).
    */
   env?: Record<string, unknown>
+  /**
+   * Remotes a newer deploy of which is never switched into an open page (`@qat/federate/live`, 12 A2):
+   * the page keeps the build it booted with, and its next full load has the newer one. (The inline
+   * boot `qat dev` and `qat compress` write keeps it for @qat/federate/live, as `__qat_federation_pin`.)
+   */
+  pin?: string[]
 }
 
 /** two parties need different majors of a singleton: lists each party and its version */
