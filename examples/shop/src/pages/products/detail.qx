@@ -62,6 +62,6 @@ export default function Detail({ data }: { data: { product: Product; category?: 
 
 <style>
 .detail h1 { margin-bottom: 0; }
-.stock { color: #2a6; font-size: 0.9em; }
+.stock { color: #1a6b33; font-size: 0.9em; }
 .category { color: var(--muted); }
 </style>

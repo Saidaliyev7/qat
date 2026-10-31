@@ -14,7 +14,8 @@ const csp = () => JSON.parse(readFileSync(join(dist, 'csp.json'), 'utf8'))
 async function strict(page) {
   const { policy } = csp()
   await page.route(
-    (url) => url.pathname === '/' || !/\.\w+$/.test(url.pathname),
+    // (documents: not a live hub's stream, /__qat/live, which a fetch here would wait on forever)
+    (url) => url.pathname === '/' || (!/\.\w+$/.test(url.pathname) && !url.pathname.startsWith('/__qat/')),
     async (route) => {
       const res = await route.fetch()
       await route.fulfill({ response: res, headers: { ...res.headers(), 'content-security-policy': policy } })
