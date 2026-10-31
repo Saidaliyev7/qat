@@ -6966,3 +6966,55 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     dependencies, installed with `--ignore-scripts`.
   - Tests: two editors through the relay in process. Concurrent inserts make one text, and offline
     edits merge on reconnect.
+- **D317 (2026-10-31) — Phase 12 closed: collaboration.**
+  - **Built:**
+    - Part A (D307–D311): store fields `name` and `length` (store 590 B, lowered); a store field in
+      an object literal; `{if}` in `<Head>`; the surface by signature; the live switch on
+      server-rendered routes, with the markup check; each federation remote switched alone, `pin`,
+      a contract change keeping only that remote.
+    - B1 (D312): qat/sync with its own CRDT; @qat/sync-server; qat dev and qat preview as the
+      relay; QX-SYNC-STATIC; the devtools Sync tab; examples/sync.
+    - B2 (D313): live loads; qat/live and qat/live/ws; @qat/server/live and its adapters;
+      `server/live.js`; the shop's stock and the admin's statuses.
+    - B3 (D314): qat/scenario; `<App scope>`; `<Compare>`; the ordered commit with conflicts;
+      QX-SCENARIO-UNTRACKED (`--strict`) and QX-SCENARIO-STATIC; the admin's "Try: move to
+      courier".
+    - B4: docs/collaboration.md, tested against the code and the examples; the owner's two traces
+      (D315); @qat/sync-yjs (D316).
+  - **Sizes (gzip; frozen packages: none grew):**
+    - qat/sync 2.17 kB of 3 kB (the CRDT 665 B), qat/live 499 B of 500, qat/live/ws 160 B,
+      qat/scenario 1.67 kB of 2 kB;
+    - qat/version/live 2.39 kB (limit raised from 2.2 to 2.4 kB as measured, D310),
+      @qat/federate/live 800 B, @qat/sync-yjs 1.01 kB (limit 1.1, mine);
+    - @qat/server/live 1.62 kB (server only), @qat/sync-server 280 LOC.
+  - **Gates:**
+    - merge: 500 ops into 500 concurrent ones, median 11.97 ms (≤ 50 ms), this machine;
+    - unit: 250 files, 5,351 tests;
+    - e2e:
+      - shop: build 29, preview 37 + the reruns, dev 34 + the reruns, server mode 26 + the reruns;
+      - admin 9, sync 4, docs 130, ssr 13, workerd 10, vercel-edge 9;
+      - federation 22 (1 skipped) and dev 7.
+    - lint, typecheck and size: green.
+  - **Found by the final gates:**
+    - the stock count's green failed axe's contrast check;
+    - the CSP spec's document route waited on the live stream.
+    Both fixed (d01a1ca); the specs pass in preview, dev and server mode.
+  - **Carry-overs:**
+    - **13** (B3's v1 limits, D314):
+      - SSR with a scenario id;
+      - `keep` per scope, and a navigation test;
+      - warming cold fields before branching;
+      - diff names from graph ids;
+      - a customer page in the admin scenario;
+      - the branch rule for `secret()`/vault once such stores exist.
+      Also:
+      - the live switch for framework (React/Vue/Angular) remotes;
+      - the markup check per component instead of per module;
+      - two clients migrating a shared room at once.
+    - **14:**
+      - the CRDT fuzz gate (N clients, random op sequences, ≥ 10k iterations, convergence: the
+        owner's);
+      - Vercel Edge SSE as a CI job (the owner's);
+      - the merge gate on CI's machine;
+      - the idle-machine measurements carried from 10–11b.
+    - **Owner, any time:** GitHub Discussions and private vulnerability reporting.
