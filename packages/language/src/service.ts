@@ -12,6 +12,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { globalStylesheets, projectStyles } from './styles'
 import { i18nHints, i18nHover } from './i18n'
+import { secretHover } from './secrets'
 import { DOCS, card, command, hint } from './cards'
 import { URI } from 'vscode-uri'
 import { fileURLToPath } from 'node:url'
@@ -187,6 +188,9 @@ export function createQatServicePlugin(locale = 'en'): LanguageServicePlugin {
           const dir = context.env.workspaceFolders[0]?.fsPath
           const message = dir && authored(document.uri) ? i18nHover(dir, document.getText(), document.offsetAt(position)) : null
           if (message) return { contents: { kind: 'markdown', value: message.markdown } }
+          // a secret (13.1): where it came from, never its value
+          const locked = dir && authored(document.uri) ? secretHover(dir, pathOf(document.uri), document.getText(), document.offsetAt(position)) : null
+          if (locked) return { contents: { kind: 'markdown', value: locked } }
           // a state/derived/load name where it is declared: what reads it, and where
           const graph = await graphOf(document)
           for (const c of graph ?? [])

@@ -7018,3 +7018,74 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
       - the merge gate on CI's machine;
       - the idle-machine measurements carried from 10–11b.
     - **Owner, any time:** GitHub Discussions and private vulnerability reporting.
+- **D318 (2026-10-31) — Phase 13.1: `Secret<T>`, build-time provenance.**
+  - **The runtime, `qat/secret` (198 B, limit 200):**
+    - `secret(v)` returns a Proxy over a four-key table (toString, toJSON, valueOf,
+      Symbol.toPrimitive). Each of those returns `[secret]`; any other key reads through to the
+      value. It enumerates and spreads as those four names only, never as the value.
+    - A method runs on the wrapper. Array and object methods work; a string's sees `[secret]`, so a
+      string is revealed to compute with it (not `bind`, which was bigger and leaked the value).
+    - `reveal(s)` is `s?.[S] ?? s`. Built apart; frozen packages unchanged.
+  - **The analysis (`compiler/src/secrets.ts`), a program pass over every module of the app:**
+    - lexical scopes, imports resolved to their exporters' bindings (re-exports too);
+    - flow-insensitive and context-insensitive taint, iterated to a fixed point and memoized per
+      round;
+    - sources: `secret(…)` and every field of a vault store. Propagation:
+      - property, destructuring, template, concatenation, array and object;
+      - a call into the app's functions (arguments to parameters, the return to the call);
+      - a method given a secret marks its object; a secret's method's callback receives it;
+      - closures (a function value carries what it returns);
+      - `derived`/`state`/`load`;
+      - props (named, or `props`), children, an emit's payload to the parent's handler,
+        `provide`→`inject` by token;
+      - `{for}` items and `for…of`.
+    - The seven sink families, each an error with the path (`token → build() → payload →
+      fetch()`); QX-SECRET-IN-SCENARIO (Phase 12's reserved slot) and QX-SECRET-IN-SYNC, now
+      enforced.
+    - The response of `fetch()` is not a secret.
+    - QX-SECRET-ESCAPES-UNCHECKED is a warning that names the boundary: a package's function or
+      object, an unknown global, `as any`, a dynamic key on an object the app does not hold, a
+      method chosen by name, eval-like code, a bridged or package component's prop.
+      `--strict-secrets` (and lint `secret-escapes-unchecked: error`) makes it an error.
+      QX-SECRET-REVEALED (info) marks each `reveal()`.
+    - qat's macros and the browser's schedulers run the app's own code: no boundary.
+  - **Where it runs:**
+    - `check()` runs it only when an app has secrets: the compiler's `qat check --no-types`,
+      `@qat/language`'s `checkAll` and `qat mcp check`;
+    - `qat compress` runs it before Rolldown, and an error stops the build;
+    - `qat dev` and `qat compress` compile with `secrets`, so the markup's dynamic text and
+      attributes are `() => reveal(x)`: a secret shown in its own view is its value. This is the
+      allowed sink, and it changes compiled output only for apps with secrets.
+  - **Found by the examples gate, before any example went green:**
+    - Function values first carried any secret their body mentioned, even inside `reveal()`. A
+      revealed auth header then spread a warning through the admin's whole UI, so a function value
+      now carries only what it returns, and the sinks inside it are checked where they are.
+    - The analysis was quadratic: `check` on the shop took minutes and a parity test 1,060 s. Per
+      round memos (and nothing at all for an app without a secret source) bring the shop to 40 ms,
+      admin 34 ms, docs (170 files) 65 ms.
+  - **The proof on the examples:**
+    - the shop's session token is a secret, sent only in its API client's authorization header,
+      revealed there;
+    - the admin's credentials are a secret, read at the first request (the module also runs on the
+      server), and revealed into that request's header;
+    - every app under `examples/*` gives no error and no warning; the two give one
+      QX-SECRET-REVEALED each.
+    - My reading: "zero secret diagnostics" means no errors or warnings. A token meant for the
+      app's own server must be revealed, which is the explicit, info-level act the spec describes.
+  - **The corpus (`compiler/test/corpus/secrets.test.ts`):**
+    - 87 flows, each with its expected codes: every sink family; every propagation the prompt lists
+      (property, template, concat, array, object, return, closure, async/await, derived, store
+      field, prop, emit, provide/inject, shared, scenario, bridged prop, third-party, dynamic key,
+      `any`); reveal; vault fields;
+    - 8 clean cases;
+    - false negatives 0; false positives 0 on the clean cases and on `examples/*`.
+  - **Surfaces:**
+    - `Secret<T>` is branded: a secret is not a `string` to TypeScript, and `reveal` is the one
+      `Secret<T> → T`. Tested in `.ts` and `.tsx`; `.qx`'s shadow TSX imports the same types.
+    - The LSP hover over a secret is a card: `🔒 secret` and its path, never the value
+      (`secretFlows`).
+    - devtools and `__qat.explain` show `🔒 secret`: the agent's and the dev client's summaries
+      detect the wrapper. Snapshots and `report()` serialize it as `[secret]`.
+    - `qat mcp` returns code and graphs only, so never a value.
+  - **Docs:** docs/secrets.md (the sink table, verified and not verified, the runtime);
+    docs/runtime.md.

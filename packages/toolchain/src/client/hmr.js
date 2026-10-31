@@ -358,12 +358,23 @@ function keyed(/** @type {any} */ key, /** @type {string} */ tag, /** @type {any
 
 // ---------------------------------------------------------------- __qat.explain (dev only)
 
+/** a secret (qat/secret): a wrapper that serializes as `[secret]` */
+const isSecret = (/** @type {any} */ v) => {
+  try {
+    return typeof v === 'object' && typeof v.toJSON === 'function' && v.toJSON() === '[secret]'
+  } catch {
+    return false
+  }
+}
+
 /**
  * a value as JSON can carry it: short strings, numbers, booleans, shapes of the rest
  * @returns {any}
  */
 function summary(/** @type {any} */ v, depth = 0) {
   if (v == null || typeof v === 'boolean' || typeof v === 'number') return v
+  // (a secret, qat/secret: shown locked, never its value — 13.1)
+  if (isSecret(v)) return '🔒 secret'
   if (typeof v === 'string') return v.length > 80 ? v.slice(0, 77) + '…' : v
   if (typeof v === 'function') return v.set ? summary(untrack(v), depth) : '[function]'
   if (v instanceof Node) return `<${v.nodeName.toLowerCase()}>`

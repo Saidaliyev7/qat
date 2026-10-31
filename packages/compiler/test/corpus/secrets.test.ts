@@ -179,3 +179,16 @@ describe('Secret<T> on examples/*: no false positive (the shop’s session token
       if (a === 'shop' || a === 'admin') expect(ds.map((d) => d.code)).toEqual(['QX-SECRET-REVEALED'])
     })
 })
+
+describe('secretFlows: each reference to a secret, with its path (hover, devtools, qat mcp)', () => {
+  it('token, and what was built from it', async () => {
+    const { secretFlows } = await import('../../src/index')
+    const flows = secretFlows(app(`const token = secret('x')\nconst header = 'Bearer ' + token\nconst id = 7\nexport default function A() { return <p>{header}{id}</p> }`))
+    expect(flows.map((f) => [f.name, f.path.join(' → ')])).toEqual([
+      ['token', 'token'],
+      ['header', 'token → header'],
+      ['token', 'token'],
+      ['header', 'token → header'],
+    ])
+  })
+})

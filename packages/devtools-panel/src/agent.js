@@ -83,7 +83,15 @@
   const isComputation = (/** @type {any} */ o) => !!o && typeof o[K.fn] === 'function'
   const idOf = (/** @type {any} */ inst) => dev.graphId(`${inst.rec.file}#${inst.rec.name}`)
   const where = (/** @type {any} */ inst) => (inst ? { component: inst.rec.name, id: idOf(inst), file: inst.rec.file, line: inst.rec.line } : null)
-  const summary = (/** @type {any} */ v) => (dev ? dev.summary(v) : String(v))
+  // (a secret, qat/secret: shown locked, never its value — 13.1; the dev client's summary says so too)
+  const locked = (/** @type {any} */ v) => {
+    try {
+      return typeof v === 'object' && v !== null && typeof v.toJSON === 'function' && v.toJSON() === '[secret]'
+    } catch {
+      return false
+    }
+  }
+  const summary = (/** @type {any} */ v) => (locked(v) ? '🔒 secret' : dev ? dev.summary(v) : String(v))
   const nodeValue = (/** @type {any} */ n) => (n ? (K.value in n ? n[K.value] : n[K.cvalue]) : undefined)
 
   // ------------------------------------------------------------------ resources

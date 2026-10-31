@@ -626,6 +626,21 @@ import { stale } from 'qat/live'
 check(stale(), false) // (no session lost yet)
 ```
 
+## Secrets — `qat/secret`
+
+### `secret(value)` · `reveal(s)`
+
+A value that must not leave its view (198 B): the compiler follows it and reports each sink it would
+reach. `reveal` is the only exit. The guide: [Secrets](secrets.md).
+
+```js
+import { reveal, secret } from 'qat/secret'
+
+const t = secret('abc')
+check(JSON.stringify({ t }), '{"t":"[secret]"}')
+check(reveal(t), 'abc')
+```
+
 ## Scenarios — `qat/scenario`
 
 ### `scenario({ name })` · `scoped(x)` · `within(s, render)` · `Compare`

@@ -84,6 +84,11 @@ const FILES_12: [string, RegExp[]][] = [
   ['packages/qat/src/scenario.ts', []],
   // (it names such calls in its messages: `fetch(…)`, `new WebSocket(…)`, text in a comment)
   ['packages/compiler/src/scenario.ts', [/fetch\(…\)/, /new WebSocket\(…\)/]],
+  // (13.1: a secret's wrapper and the analysis that follows it — nothing sent)
+  ['packages/qat/src/secret.ts', []],
+  ['packages/compiler/src/secrets.ts', []],
+  ['packages/toolchain/src/secrets.js', []],
+  ['packages/language/src/secrets.ts', []],
 ]
 describe('Phase 12 sends nothing but to the app’s own server', () => {
   it('its sources: the relay socket, the configured remotes’ manifests; the relay listens only', () => {

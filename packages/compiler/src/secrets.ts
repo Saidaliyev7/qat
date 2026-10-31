@@ -278,8 +278,27 @@ export interface SecretOptions {
 /** does any of these sources use secrets (the analysis runs only then) */
 export const usesSecrets = (sources: Record<string, string>) => Object.values(sources).some((s) => s.includes('qat/secret') || /persist\s*:\s*['"]vault['"]/.test(s))
 
+/** a reference to a secret: where, its name, and where it came from */
+export interface SecretFlow {
+  file: string
+  name: string
+  start: number
+  end: number
+  /** `token → build() → payload` */
+  path: string[]
+}
+
 /** the secret diagnostics of an app: `sources` are its modules (.qx, .tsx, .js, .ts) by path */
 export function secretDiagnostics(sources: Record<string, string>, o: SecretOptions = {}): Diagnostic[] {
+  return secretAnalysis(sources, o).diagnostics
+}
+
+/** every reference to a secret in the app (the LSP's hover, devtools, `qat mcp`'s explain show the path) */
+export function secretFlows(sources: Record<string, string>): SecretFlow[] {
+  return secretAnalysis(sources).flows
+}
+
+function secretAnalysis(sources: Record<string, string>, o: SecretOptions = {}): { diagnostics: Diagnostic[]; flows: SecretFlow[] } {
   const mods = new Map<string, Mod>()
   for (const [file, src] of Object.entries(sources)) {
     if (!/\.(qx|[jt]sx?|mjs)$/.test(file)) continue
@@ -451,7 +470,7 @@ export function secretDiagnostics(sources: Record<string, string>, o: SecretOpti
   // ---------------------------------------------------------------- the passes
   // (nothing marked secret anywhere, no vault store: nothing to follow)
   const sources0 = [...mods.values()].some((m) => m.src.includes('qat/secret') || /persist\s*:\s*['"]vault['"]/.test(m.src))
-  if (!sources0) return []
+  if (!sources0) return { diagnostics: [], flows: [] }
   for (let round = 0; changed && round < 50; round++) {
     changed = false
     memo = new Map()
@@ -829,5 +848,11 @@ export function secretDiagnostics(sources: Record<string, string>, o: SecretOpti
     return n ? m.src.slice(n.start, Math.min(n.end, n.start + 40)) : ''
   }
 
-  return [...out.values()].sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.start - b.start))
+  const flows: SecretFlow[] = []
+  for (const m of mods.values())
+    for (const [id, b] of m.refs) {
+      const t = real(b)?.taint
+      if (t && (id.type === 'Identifier' || id.type === 'JSXIdentifier')) flows.push({ file: m.file, name: id.name, start: id.start, end: id.end, path: t })
+    }
+  return { diagnostics: [...out.values()].sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.start - b.start)), flows: flows.sort((a, b) => (a.file < b.file ? -1 : a.file > b.file ? 1 : a.start - b.start)) }
 }
