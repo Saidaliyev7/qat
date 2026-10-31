@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Runs every ```js example in docs/runtime.md against the runtime sources.
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { afterAll, beforeEach, describe, it } from 'vitest'
+import { afterAll, afterEach, beforeEach, describe, it } from 'vitest'
 
 const root = process.cwd() + '/' // vitest runs from the repo root
 const md = readFileSync(root + 'docs/runtime.md', 'utf8')
@@ -41,9 +41,16 @@ for (const block of md.split(/^(?=### |```js\n)/m)) {
 }
 
 describe('docs/runtime.md examples', () => {
+  // (the examples never reach a network: qat/version's check() reads versions.json, which this page
+  // has none of — refused at once, instead of happy-dom trying localhost:3000)
+  const fetch0 = globalThis.fetch
   beforeEach(() => {
     document.body.innerHTML = ''
+    globalThis.fetch = (async () => {
+      throw new TypeError('no network in the docs examples')
+    }) as typeof fetch
   })
+  afterEach(() => void (globalThis.fetch = fetch0))
   afterAll(() => rmSync(tmp, { recursive: true, force: true }))
   examples.forEach(({ title, code }, i) =>
     it(title, async () => {

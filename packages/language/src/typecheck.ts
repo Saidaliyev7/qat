@@ -214,7 +214,8 @@ function focusRings(root: string, lint?: Record<string, 'off' | 'warn' | 'error'
 }
 
 /** the project's own stylesheets (not node_modules, dist or a dot-directory) */
-const projectSheets = (root: string) => ts.sys.readDirectory(root, ['.css'], ['**/node_modules/**', '**/dist/**'], undefined).filter((f) => !/(^|\/)\.[^/]+\//.test(relativePosix(root, f)))
+// (build output is not source: dist/, and the other outputs a build names dist-<something>, as `--pwa`'s dist-pwa/)
+const projectSheets = (root: string) => ts.sys.readDirectory(root, ['.css'], ['**/node_modules/**', '**/dist/**', '**/dist-*/**'], undefined).filter((f) => !/(^|\/)\.[^/]+\//.test(relativePosix(root, f)))
 
 /**
  * QX-TOKEN-UNKNOWN over the project's own stylesheets (9b B4): each `var(--name)` without a fallback

@@ -6945,3 +6945,12 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
       in the recorded bug. The stock load is added to `bugs/cart-checkout.json`; a fresh recording
       changed unrelated step selectors, so only that entry was taken from it. The recorder now
       waits for the count. The in-test recording answers the hub's read, as the server would.
+- **D315 (2026-10-31) — Phase 12 B4: the owner's two traces.**
+  - **`scripts/test/docs.test.ts` connecting to :3000:** the qat/version example calls `check()`,
+    which reads `/versions.json`. Under happy-dom the page is `http://localhost:3000`, so a real
+    connection was tried and its refusal logged; the example swallowed the error and passed. The
+    docs examples now run with a `fetch` that refuses at once, so they never reach a network. No
+    library change.
+  - **`dist-pwa/` in `qat check`:** the stylesheet scan left out `dist/` only, so the `--pwa`
+    build's CSS was read as source (QX-UI-FOCUS-REMOVED on built qat/ui). It now leaves out
+    `dist-*/` too, and the focus test holds it. The shop checks with 0 errors.

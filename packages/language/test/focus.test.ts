@@ -1,5 +1,5 @@
 // `qat check` runs QX-UI-FOCUS-REMOVED over the project's own stylesheets (9b B2): not
-// node_modules, dist or a dot-directory; the lint key `ui-focus-removed` turns it down or off.
+// node_modules, dist, dist-<name> (another build's output) or a dot-directory; the lint key `ui-focus-removed` turns it down or off.
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -12,6 +12,8 @@ const files: Record<string, string> = {
   'src/app.css': '.ok:focus-visible { outline: none; box-shadow: var(--ring); }\n.bad { outline: none; }\n',
   'node_modules/x/x.css': '.a { outline: none }\n',
   'dist/x.css': '.a { outline: none }\n',
+  // (another build's output: `--pwa` writes dist-pwa/ — 12 B4)
+  'dist-pwa/assets/x.css': '.a { outline: none }\n',
   '.cache/x.css': '.a { outline: none }\n',
 }
 rmSync(dir, { recursive: true, force: true })
