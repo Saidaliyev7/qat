@@ -15,6 +15,9 @@
  *   changes after the build; a server route is seeded from the relay instead);
  * - QX-SERVER-GLOBAL: a module-scope `store()`/`signal`/`state` read by code a server-rendered
  *   route runs on the server (a read in a handler or `mount` happens in one user's browser);
+ * - QX-VAULT-IN-SERVER-RENDER: a vault store (`persist: 'vault'`, Phase 13.2) read by code a
+ *   server-rendered route runs on the server, outside a test on `vault.status`: the server has no key
+ *   (it renders the skeleton), the browser decrypts;
  * - QX-CACHE-LEAK: a `cache: 'user'` load whose data flows (reactive graph: derived values, loads,
  *   props) into a load cached for everyone (`'static'` or a duration);
  * - QX-RESUME-STRUCTURE (a warning): a `cache: 'user'` value the server does not render (a static
@@ -189,6 +192,11 @@ export function renderModeDiagnostics(input: ModesInput): Diagnostic[] {
           }
         }
         if (!reader || !once(`global ${file} ${g.start}`)) continue
+        // (a vault store: the server, locked, has only its initial state — the browser decrypts it)
+        if (g.vault) {
+          report('QX-VAULT-IN-SERVER-RENDER', file, g.start, g.end, { name: g.name, mode, route: site.path, reader })
+          continue
+        }
         const remedy = g.kind === 'store' ? phrase('`store.scoped(…)` and provide()/inject()') : phrase('state inside the component, or a `store.scoped(…)` with provide()/inject()')
         report('QX-SERVER-GLOBAL', file, g.start, g.end, { name: g.name, kind: g.kind === 'store' ? 'store()' : g.kind === 'signal' ? 'signal()' : 'state()', mode, route: site.path, reader, remedy })
       }

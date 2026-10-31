@@ -85,9 +85,9 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   const intl = intlLocales(root)
   // (QX-I18N-MISSING-KEY and QX-I18N-BARE-TEXT: the catalogs' keys, qat/i18n)
   const i18n = (await import('./i18n.js')).i18nKeys(root)
-  const { compile, compileRoutes, checkEnv, moduleGraph, coldStores: cold, versionStores } = await import('@qat/compiler')
+  const { compile, compileRoutes, checkEnv, moduleGraph, coldStores: cold, versionStores, vaultStores } = await import('@qat/compiler')
   // (a store literal saying `cold:` → qat/cold, `version:` → @qat/store/version: D288, D300)
-  const coldStores = (/** @type {string} */ code, /** @type {string} */ file) => { const c = cold(code, file) ?? code; return versionStores(c, file) ?? (c === code ? null : c) }
+  const coldStores = (/** @type {string} */ code, /** @type {string} */ file) => { const v = vaultStores(code, file) ?? code; const c = cold(v, file) ?? v; return versionStores(c, file) ?? (c === code ? null : c) }
   const { css: processCSS, finish: finish0, preprocessStyle: preprocess, inlineImports, preloadsOf } = await import('./css.js')
   // (`at`: the stylesheet's directory in dist/, for its public/ URLs under a relative base)
   const finished = inc.memoCSS((/** @type {string} */ text) => finish0(text, root))
@@ -409,6 +409,10 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   // (13.1, D318: where every secret flows — a flow to a sink stops the build, before anything is written)
   const leaks = await (await import('./secrets.js')).secretErrors(root)
   if (leaks.length) throw new Error(`qat compress: a secret leaves its view\n${leaks.map((l) => '  ' + l).join('\n')}`)
+  // (13.2, D319: a vault store's page — index.html may not weaken the policy the build writes)
+  const vaultPage = await (await import('./secrets.js')).checkVaultPage(root)
+  if (vaultPage.length) throw new Error(`qat compress: QX-VAULT-NO-CSP\n${vaultPage.map((d) => `  ${d.file}:${d.line}:${d.col} ${d.message}`).join('\n')}`)
+  const vaultApp = (await import('@qat/compiler')).usesVault((await import('./secrets.js')).appSources(root))
   const { rolldown } = await import('rolldown')
   // build-time values inlined; runtime ones (and the whole object) read from the page (#qat-env)
   /** @type {Record<string, string>} */
@@ -432,7 +436,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
     },
   })
   // 10b B3 (D288): a module with a `store({ … cold: true })` uses qat/cold's store
-  const coldPlugin = { name: 'qat-cold', transform: { handler: (/** @type {string} */ code, /** @type {string} */ id) => (id.includes('node_modules') || !/\b(cold|version)\b/.test(code) ? null : coldStores(code, id.split('?')[0].replace(/\.(qx|vue)$/, '.js'))) } }
+  const coldPlugin = { name: 'qat-cold', transform: { handler: (/** @type {string} */ code, /** @type {string} */ id) => (id.includes('node_modules') || !/\b(cold|version|vault)\b/.test(code) ? null : coldStores(code, id.split('?')[0].replace(/\.(qx|vue)$/, '.js'))) } }
   const after = [noting(globPlugin({ root })), noting(workers.plugin), noting(coldPlugin)]
   const options = (/** @type {any[]} */ plugins, /** @type {Record<string, string>} */ more = {}) => ({
     input,
@@ -705,6 +709,13 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
     const { BOOT } = await import('@qat/server')
     const withBoot = cspOf(readFileSync(join(outDir, 'index.html'), 'utf8') + `<script>${BOOT}</script>`, { remotes: boot ? Object.values(fed.remotes).map(String) : [], workers: builtWorkers.length > 0 })
     writeFileSync(join(outDir, 'csp.json'), JSON.stringify({ ...csp, policy: withBoot.policy, directives: withBoot.directives, inline: withBoot.inline }, null, 2) + '\n')
+  }
+  // (13.2, D319: a vault build carries its strict policy in the page itself — wherever it is served,
+  // it has one; `frame-ancestors` is a header's only, csp.json keeps it)
+  if (html && vaultApp) {
+    const csp = JSON.parse(readFileSync(join(outDir, 'csp.json'), 'utf8'))
+    const meta = Object.entries(/** @type {Record<string, string[]>} */ (csp.directives)).filter(([k]) => k !== 'frame-ancestors').map(([k, v]) => `${k} ${v.join(' ')}`).join('; ')
+    writeFileSync(join(outDir, 'index.html'), readFileSync(join(outDir, 'index.html'), 'utf8').replace(/<head[^>]*>/i, (h) => `${h}<meta http-equiv="Content-Security-Policy" content="${meta}">`))
   }
   // the deploy adapter (package.json#qat.adapter) and --static's pages and sitemap (src/adapters/, src/static.js)
   // (a federated shell: only the edge targets, which bundle its remotes' configuration into the worker)

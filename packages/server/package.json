@@ -68,6 +68,10 @@
     "./styles": {
       "types": "./dist/styles.d.ts",
       "default": "./dist/styles.js"
+    },
+    "./vault": {
+      "types": "./dist/vault.d.ts",
+      "default": "./dist/vault.js"
     }
   },
   "files": [

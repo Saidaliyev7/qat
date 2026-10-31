@@ -1551,6 +1551,15 @@ importers:
         specifier: 2.9.0
         version: 2.9.0
 
+  packages/vault:
+    devDependencies:
+      '@qat/store':
+        specifier: workspace:*
+        version: link:../store
+      qat:
+        specifier: workspace:*
+        version: link:../qat
+
   packages/vitals:
     devDependencies:
       qat:

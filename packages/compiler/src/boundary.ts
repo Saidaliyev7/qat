@@ -78,6 +78,8 @@ export interface GlobalState {
   exported: string[]
   /** read in its own module, by code that runs on the server */
   read: boolean
+  /** a vault store (`persist: 'vault'`, Phase 13.2): locked on the server, its fields are their initial state */
+  vault?: true
   start: number
   end: number
 }
@@ -190,6 +192,8 @@ const KNOWN_IMPORTS: Record<string, Record<string, string>> = {
   qat: Object.fromEntries(['signal', 'computed', 'effect', 'watch', 'untrack', 'batch', 'root', 'onMount', 'onCleanup', 'state', 'shallow', 'derived', 'load', 'mount', 'unmount', 'idle', 'transition', 'defer'].map((n) => [n, n])),
   '@qat/store': { store: 'store' },
   '@qat/load': { createLoad: 'load' },
+  // (Phase 13.2: a test on the vault's status — `{if (vault.status === 'unlocked')}` — is a client-only boundary)
+  '@qat/vault': { vault: 'vault' },
 }
 /** the canonical name an import binding stands for, if the classification knows it */
 export function knownImport(b: Binding | null | undefined): string | null {
@@ -325,6 +329,8 @@ export function boundaryFacts(input: FactsInput): BoundaryFacts {
     }
     return null
   }
+  /** a test that reads `@qat/vault`'s `vault` (its status): what it guards runs unlocked, in the browser */
+  const vaulted = (t: Node | null | undefined): boolean => !!t && ((t.type === 'Identifier' && knownImport(info.refs.get(t)) === 'vault') || childNodes(t).some(vaulted))
   /** `typeof window !== 'undefined'` (any browser global): which side of the test it guards */
   const guarded = (test: Node): 'yes' | 'no' | null => {
     let t = test
@@ -375,8 +381,25 @@ export function boundaryFacts(input: FactsInput): BoundaryFacts {
       case 'UnaryExpression':
         if (n.operator === 'typeof' && n.argument.type === 'Identifier') return // (`typeof window` reads nothing)
         break
+      case 'QxIf':
+        // (a branch on the vault's status runs in the browser only: the server, locked, renders the others)
+        if (region && n.branches.some((b: Node) => vaulted(b.test))) {
+          const r: Region = region.place === 'setup' ? { ...region, place: 'render' } : region
+          for (const b of n.branches) {
+            if (b.test) go(b.test, r)
+            for (const c of b.children) go(c, vaulted(b.test) ? null : r)
+          }
+          return
+        }
+        break
       case 'IfStatement':
       case 'ConditionalExpression': {
+        if (region && vaulted(n.test)) {
+          go(n.test)
+          go(n.consequent, null)
+          if (n.alternate) go(n.alternate)
+          return
+        }
         const g = region && guarded(n.test)
         if (!g) break
         go(n.test)
@@ -385,7 +408,7 @@ export function boundaryFacts(input: FactsInput): BoundaryFacts {
         return
       }
       case 'LogicalExpression':
-        if (region && n.operator === '&&' && guarded(n.left) === 'yes') {
+        if (region && n.operator === '&&' && (guarded(n.left) === 'yes' || vaulted(n.left))) {
           go(n.left)
           go(n.right, null)
           return
@@ -468,7 +491,8 @@ export function boundaryFacts(input: FactsInput): BoundaryFacts {
         const b = v.id.type === 'Identifier' ? info.decls.get(v.id) : undefined
         if (!kind || !b) continue
         const call = unwrap(v.init)!
-        globals.push({ name: b.name, kind, exported: exportedAs.get(b) ?? [], read: serverReads.has(b), start: call.callee.start, end: call.callee.end })
+        const vault = kind === 'store' && call.arguments[0]?.type === 'ObjectExpression' && call.arguments[0].properties.some((p: Node) => p.type === 'Property' && (p.key.name ?? p.key.value) === 'persist' && p.value.type === 'Literal' && p.value.value === 'vault')
+        globals.push({ name: b.name, kind, exported: exportedAs.get(b) ?? [], read: serverReads.has(b), ...(vault ? { vault: true as const } : {}), start: call.callee.start, end: call.callee.end })
       }
     if (s.type === 'ExportDefaultDeclaration' && s.declaration.type !== 'Identifier') {
       const kind = kindOf(s.declaration)

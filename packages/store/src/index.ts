@@ -26,7 +26,13 @@ export interface StoreDef<S, D, A> {
   derived?: D & { [K in keyof D]: (state: S) => unknown }
   /** synchronous actions run batched; async actions are ordinary async functions */
   actions?: A & { [K in keyof A]: (state: S & Values<D>, ...args: any[]) => unknown }
-  persist?: 'local' | 'session' | Adapter
+  /**
+   * `'vault'` (Phase 13.2): device-encrypted, server-blind — the compiler routes such a store to
+   * `@qat/vault`'s `vaultStore` (this package's bytes do not change); write it in the literal
+   */
+  persist?: 'local' | 'session' | 'vault' | Adapter
+  /** with `persist: 'vault'`: shared by the user's devices, its operations sealed (`@qat/vault/sync`) */
+  sync?: boolean
   /** log actions and snapshots to `window.__QAT_DEVTOOLS__` */
   devtools?: boolean
   /**

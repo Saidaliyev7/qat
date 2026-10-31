@@ -94,6 +94,16 @@ const RULES: Record<string, Rule> = {
     // (a static page's data from a load: built once, as the page is)
     allowed: () => [{ 'pages/home.qx': `export default function Home() {\n  let r = load(() => fetch('/api/todos').then((x) => x.json()), { cache: 'static' })\n  return <p>{r.data?.length}</p>\n}` }],
   },
+  '8. a vault store on the server (Phase 13.2)': {
+    code: 'QX-VAULT-IN-SERVER-RENDER',
+    errorIn: ['server', 'static', 'island'],
+    forbidden: () => [{ 'pages/home.qx': `import { notes } from '../notes.js'\nexport default function Home() { return <p>{notes.items.length}</p> }` }, { 'notes.js': `import { store } from '@qat/store'\nexport const notes = store({ name: 'notes', state: { items: [] }, persist: 'vault' })\n` }],
+    // (under a test on the vault's status: the server, locked, renders the skeleton)
+    allowed: () => [
+      { 'pages/home.qx': `import { vault } from '@qat/vault'\nimport { notes } from '../notes.js'\nexport default function Home() {\n  return <main>{if (vault.status === 'unlocked')}<p>{notes.items.length}</p>{else}<p class="skeleton">Locked</p>{/if}</main>\n}` },
+      { 'notes.js': `import { store } from '@qat/store'\nexport const notes = store({ name: 'notes', state: { items: [] }, persist: 'vault' })\n` },
+    ],
+  },
   '7. a scenario on a static route (qat/scenario, 12 B3)': {
     code: 'QX-SCENARIO-STATIC',
     errorIn: ['static'],
@@ -297,6 +307,30 @@ describe('QX-ENV-PRIVATE: a server mode does not make a variable private-safe', 
   })
   it('a module the browser never loads (a Node script) is not checked', () => {
     expect(errors(app('server', home, { 'scripts/seed.js': `console.log(import.meta.env.API_SECRET)\n` }), 'QX-ENV-PRIVATE')).toEqual([])
+  })
+})
+
+// ---------------------------------------------------------------- 8. QX-VAULT-IN-SERVER-RENDER
+describe('QX-VAULT-IN-SERVER-RENDER', () => {
+  const NOTES = { 'notes.js': `import { store } from '@qat/store'\nexport const notes = store({ name: 'notes', state: { items: [] }, persist: 'vault' })\n` }
+  it('a vault store read on the server: at its store() call, in place of QX-SERVER-GLOBAL', () => {
+    const ds = app('server', { 'pages/home.qx': `import { notes } from '../notes.js'\nexport default function Home() { return <p>{notes.items.length}</p> }` }, NOTES)
+    const [d] = errors(ds, 'QX-VAULT-IN-SERVER-RENDER')
+    expect([d.file, d.line]).toEqual(['src/notes.js', 2])
+    expect(d.message).toContain('the server holds no key')
+    expect(errors(ds, 'QX-SERVER-GLOBAL')).toEqual([])
+  })
+  it('a branch on vault.status, a ternary and && on it, mount and handlers run in the browser', () => {
+    for (const body of [
+      `return <p>{vault.status === 'unlocked' ? notes.items.length : '…'}</p>`,
+      `return <p>{vault.status === 'unlocked' && notes.items.length}</p>`,
+      `mount(() => console.log(notes.items))\n  return <button on:click={() => notes.items.push('x')}>add</button>`,
+    ])
+      expect(errors(app('server', { 'pages/home.qx': `import { vault } from '@qat/vault'\nimport { notes } from '../notes.js'\nexport default function Home() {\n  ${body}\n}` }, NOTES), 'QX-VAULT-IN-SERVER-RENDER'), body).toEqual([])
+  })
+  it('the other branch still runs on the server', () => {
+    const page = `import { vault } from '@qat/vault'\nimport { notes } from '../notes.js'\nexport default function Home() {\n  return <main>{if (vault.status === 'unlocked')}<p>ok</p>{else}<p>{notes.items.length}</p>{/if}</main>\n}`
+    expect(errors(app('server', { 'pages/home.qx': page }, NOTES), 'QX-VAULT-IN-SERVER-RENDER')).toHaveLength(1)
   })
 })
 

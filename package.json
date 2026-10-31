@@ -323,6 +323,22 @@
       "gzip": true
     },
     {
+      "name": "@qat/vault (device-encrypted, server-blind stores: what store({ persist: 'vault' }) compiles to — AES-256-GCM, HKDF, passkey PRF, IndexedDB; qat and @qat/store not counted, nor what it loads once: the word list, setup, escrow; 13.2)",
+      "path": "packages/vault/dist/min/index.js",
+      "import": "*",
+      "ignore": ["qat", "@qat/store", "./words-*", "./setup-*", "./escrow.js"],
+      "limit": "3 kB",
+      "gzip": true
+    },
+    {
+      "name": "@qat/vault/sync (a vault store shared by the user's devices, its operations sealed; qat, qat/sync and @qat/vault not counted; 13.2)",
+      "path": "packages/vault/dist/min/sync.js",
+      "import": "*",
+      "ignore": ["qat", "qat/sync", "qat/deep", "@qat/store", "@qat/vault"],
+      "limit": "1.5 kB",
+      "gzip": true
+    },
+    {
       "name": "qat/secret (a value that must not leave its view: a wrapper that prints as [secret], reveal(); 13.1)",
       "path": "packages/qat/dist/min/secret.js",
       "import": "*",

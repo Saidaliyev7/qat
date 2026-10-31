@@ -566,6 +566,16 @@ QX-VARIANT-UNSTYLED \`class:‹name›\` has values that no rule styles
 QX-VARIANT-UNSTYLED \`class:‹name›\`-in heç bir qaydanın stil vermədiyi dəyərləri var
 → ‹missing› əlavə edin
 
+QX-VAULT-IN-SERVER-RENDER The vault store \`‹name›\` is read by \`‹reader›\` on the server, on the ‹mode› route \`‹route›\`: the server holds no key, so it renders the store locked
+→ Show it under {if (vault.status === 'unlocked')} … ‹else› a skeleton {/if}: the server renders the skeleton, the browser decrypts
+QX-VAULT-IN-SERVER-RENDER Vault store-u \`‹name›\` server-də, ‹mode› marşrutunda \`‹route›\`, \`‹reader›\` tərəfindən oxunur: server-də açar yoxdur, ona görə store-u kilidli render edir
+→ Onu {if (vault.status === 'unlocked')} … ‹else› skelet {/if} altında göstərin: server skeleti render edir, brauzer deşifrə edir
+
+QX-VAULT-NO-CSP The app keeps a vault store, and ‹problem›: a vault is only as safe as the page that opens it
+→ ‹fix›
+QX-VAULT-NO-CSP Tətbiq vault store saxlayır, amma ‹problem›: vault onu açan səhifə qədər təhlükəsizdir
+→ ‹fix›
+
 QX-VIRTUAL-ROW A {for} over a virtual draws each item as one element, which it places and recycles; this one has ‹found›
 → Wrap the row in one element: \`<div class="row">…</div>\` (an {if} goes inside it)
 QX-VIRTUAL-ROW Virtual üzərində {for} hər elementi bir element kimi çəkir, onu yerləşdirir və təkrar istifadə edir; burada ‹found› var

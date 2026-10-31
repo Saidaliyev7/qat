@@ -1,0 +1,44 @@
+{
+  "name": "@qat/vault",
+  "version": "0.9.0-rc.2",
+  "description": "Device-encrypted, server-blind stores for Qat: store({ persist: 'vault' }) kept as AES-256-GCM ciphertext, its key from a passkey (WebAuthn PRF), a 12-word recovery code or a passphrase. WebCrypto only.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./words": {
+      "types": "./dist/words.d.ts",
+      "default": "./dist/words.js"
+    },
+    "./escrow": {
+      "types": "./dist/escrow.d.ts",
+      "default": "./dist/escrow.js"
+    },
+    "./sync": {
+      "types": "./dist/sync.d.ts",
+      "default": "./dist/sync.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build.js vault && tsc -p tsconfig.json --emitDeclarationOnly"
+  },
+  "peerDependencies": {
+    "@qat/store": "workspace:*",
+    "qat": "workspace:*"
+  },
+  "devDependencies": {
+    "@qat/store": "workspace:*",
+    "qat": "workspace:*"
+  }
+}

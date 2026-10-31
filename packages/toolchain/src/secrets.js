@@ -35,3 +35,13 @@ export async function secretErrors(/** @type {string} */ root) {
     .filter((d) => d.severity === 'error')
     .map((d) => `${d.file}:${d.line}:${d.col} ${d.code} ${d.message}`)
 }
+
+/**
+ * QX-VAULT-NO-CSP (13.2, D319): the page a vault opens in, when the app keeps a vault store —
+ * index.html's policy, inline handlers, `javascript:` URLs, foreign scripts without integrity
+ */
+export async function checkVaultPage(/** @type {string} */ root) {
+  const { usesVault, vaultPage } = await import('@qat/compiler')
+  const html = join(root, 'index.html')
+  return usesVault(appSources(root)) && existsSync(html) ? vaultPage(readFileSync(html, 'utf8')) : []
+}

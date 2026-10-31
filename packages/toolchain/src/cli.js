@@ -680,6 +680,8 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, 
   // a federation shell: what its remotes expect from it
   const { checkFederationEnv } = await import('./federation.js')
   diagnostics = [...diagnostics, ...(await checkFederationEnv(dir))]
+  // a vault store's page: a strict policy, no inline handlers, SRI (QX-VAULT-NO-CSP, 13.2)
+  diagnostics = [...diagnostics, .../** @type {any[]} */ (await (await import('./secrets.js')).checkVaultPage(dir))]
   // package.json#qat.vitals: the endpoint is the app's own (QX-VITALS-FOREIGN-ENDPOINT, D207)
   const { checkVitals } = await import('./budget.js')
   diagnostics = [...diagnostics, .../** @type {any[]} */ (checkVitals(dir))]

@@ -171,6 +171,8 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
     if (fwd) return forward(req, res, fwd[1])
     // the app's live hub, server/live.js (12 B2, D313)
     if (path === '/__qat/live' && (await (await import('./live-server.js')).serveLive(root, req, res, `${scheme}://${req.headers.host ?? req.headers[':authority']}`))) return
+    // the vault's server copy, server/vault.js — or the developer's own (13.2, D319)
+    if (path.startsWith('/__qat/vault/') && (await (await import('./vault-server.js')).serveVault(root, req, res, `${scheme}://${req.headers.host ?? req.headers[':authority']}`, { dev: true }))) return
     try {
       // a remote's dev manifest: per-file exposes, its socket, and its own (non-shared) packages
       if (path === '/qat.json' && (fed = await readFederation(root, env))) {

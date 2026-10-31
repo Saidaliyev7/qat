@@ -38,8 +38,10 @@ export interface SharedOptions {
   migrate?: Record<number, (doc: any) => void>
   /** the relay (default: this origin's `/__qat/sync`, which `qat dev` serves) */
   url?: string
-  /** keep the document and the writes not yet sent in localStorage: a reload offline keeps them */
-  persist?: 'local'
+  /** keep the document and the writes not yet sent in localStorage (or a Storage-shaped adapter): a reload offline keeps them */
+  persist?: 'local' | { getItem(key: string): string | null; setItem(key: string, value: string): void }
+  /** the connection to the relay (default: a WebSocket to `url`) — `@qat/vault/sync` seals each operation in it */
+  socket?: (url: URL) => WebSocket
 }
 
 /** where a room stands, and who else is in it (`room(doc)`) */
@@ -145,9 +147,10 @@ export function shared<T extends object>(initial: T, o: SharedOptions): T {
   let mine: unknown = null
   let ws: WebSocket | undefined
   const send = (m: unknown[]) => ws?.readyState == 1 && ws.send(JSON.stringify(m))
+  const keep = o.persist == 'local' ? G.localStorage : o.persist
   const save = () => {
     pending.set(out.length)
-    if (o.persist) localStorage.setItem(key, JSON.stringify([d.log, from, out]))
+    keep?.setItem(key, JSON.stringify([d.log, from, out]))
   }
   const local = (k: Op[1], nid: string, a?: unknown, b?: unknown): string => {
     // (a removal has no value: JSON would make `undefined` a null)
@@ -232,8 +235,8 @@ export function shared<T extends object>(initial: T, o: SharedOptions): T {
   G.__qat_sync || (G.__qat_sync_wait ??= []).push([o.room, mirror])
   const kept = seed ?? (G.document?.getElementById('qat-sync') && JSON.parse(G.document.getElementById('qat-sync').textContent)[o.room])
   if (kept) d.recv(kept[0]), (from = kept[1])
-  else if (o.persist && G.localStorage?.[key]) {
-    const [log, at, queued] = JSON.parse(localStorage[key])
+  else if (keep?.getItem(key)) {
+    const [log, at, queued] = JSON.parse(keep.getItem(key))
     d.recv(log)
     from = at
     out = queued
@@ -245,7 +248,7 @@ export function shared<T extends object>(initial: T, o: SharedOptions): T {
       const url = new URL(o.url ?? '/__qat/sync', location.href)
       url.protocol = url.protocol.replace('http', 'ws')
       url.searchParams.set('room', o.room)
-      ws = new WebSocket(url)
+      ws = o.socket ? o.socket(url) : new WebSocket(url)
       ws.onopen = () => ((delay = 500), send(['j', version, from, out, me]), mine != null && send(['p', mine]))
       ws.onmessage = (m) => {
         const [t, x, y] = JSON.parse(m.data)

@@ -113,6 +113,11 @@ const FLOWS: Case[] = [
   ['a vault field to a scenario', `import { store } from '@qat/store'\nimport { scenario } from 'qat/scenario'\nconst notes = store({ state: { list: [] }, persist: 'vault' })\nconst s = scenario({ name: 'x' })\ns.of(notes.list)`, [SCEN]],
   ['a vault field to shared()', `import { store } from '@qat/store'\nimport { shared } from 'qat/sync'\nconst notes = store({ state: { list: [] }, persist: 'vault' })\nshared(notes.list, { room: 'r' })`, [SYNC]],
   ['a vault field in a URL', `import { store } from '@qat/store'\nconst notes = store({ state: { id: '' }, persist: 'vault' })\nexport default function A() { return <a href={'/n/' + notes.id}>n</a> }`, [URL_]],
+  ['a vault field in a seed', `import { store } from '@qat/store'\nconst notes = store({ state: { text: '' }, persist: 'vault' })\nexport default function A() { let r = load(async () => notes.text); return <p>{r.data}</p> }`, [SEED]],
+  ['a vault field cached for everyone', `import { store } from '@qat/store'\nconst notes = store({ state: { text: '' }, persist: 'vault' })\nexport default function A() { let r = load(async () => ({ t: notes.text }), { cache: 'static' }); return <p>{r.data}</p> }`, [CACHE]],
+  ['a vault field to localStorage', `import { store } from '@qat/store'\nconst notes = store({ state: { text: '' }, persist: 'vault' })\nlocalStorage.setItem('n', notes.text)`, [STORE]],
+  ['a vault field to a store persisted elsewhere', `import { store } from '@qat/store'\nconst notes = store({ state: { text: '' }, persist: 'vault' })\nconst ui = store({ state: { last: '' }, persist: 'local' })\nui.last = notes.text`, [STORE]],
+  ['a vault field to report()', `import { store } from '@qat/store'\nimport { report } from '@qat/devtools'\nconst notes = store({ state: { text: '' }, persist: 'vault' })\nreport({ n: notes.text })`, [SEED]],
 ]
 
 const CLEAN: Case[] = [

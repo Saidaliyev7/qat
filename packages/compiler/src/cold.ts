@@ -16,9 +16,27 @@ export const coldStores = (code: string, filename: string): string | null => rou
  */
 export const versionStores = (code: string, filename: string): string | null => routeStores(code, filename, 'version', `versionStore as {local} } from '@qat/store/version'`)
 
+/**
+ * Phase 13.2, D319: `store({ … persist: 'vault' })` — the module's `store` import routed to
+ * `@qat/vault`'s `vaultStore` (its state sealed in IndexedDB, opened by the user's vault), or, when a
+ * vault literal of it also says `sync`, to `@qat/vault/sync`'s `syncStore`. Either is `store` for a
+ * literal that is not a vault's. Run before `coldStores` and `versionStores` (a vault store is never
+ * cold; its versions are its blob's).
+ */
+export function vaultStores(code: string, filename: string): string | null {
+  if (!code.includes('vault')) return null
+  const sync = routeStores(code, filename, (p) => has(p, 'persist', 'vault') && has(p, 'sync'), `syncStore as {local} } from '@qat/vault/sync'`)
+  return sync ?? routeStores(code, filename, (p) => has(p, 'persist', 'vault'), `vaultStore as {local} } from '@qat/vault'`)
+}
+
+/** a store literal's properties have `key` (not `false`; `value`: that string) */
+const has = (props: Node[], key: string, value?: string) =>
+  props.some((p) => p.type === 'Property' && !p.computed && (p.key.name ?? p.key.value) === key && (value === undefined ? !(p.value.type === 'Literal' && p.value.value === false) : p.value.type === 'Literal' && p.value.value === value))
+
 /** the module with its `store` import routed by `to` when a store literal of it has the key `key` (not `false`) */
-function routeStores(code: string, filename: string, key: string, to: string): string | null {
-  if (!code.includes(key) || !code.includes('@qat/store')) return null
+function routeStores(code: string, filename: string, key: string | ((props: Node[]) => boolean), to: string): string | null {
+  const test = typeof key === 'string' ? (props: Node[]) => has(props, key) : key
+  if ((typeof key === 'string' && !code.includes(key)) || !code.includes('@qat/store')) return null
   const program = oxcParse(filename, code, { lang: /\.tsx?$/.test(filename) ? 'ts' : 'js', experimentalRawTransfer: RAW } as OxcOptions).program as unknown as Node
   let spec: Node | null = null
   let decl: Node | null = null
@@ -36,7 +54,7 @@ function routeStores(code: string, filename: string, key: string, to: string): s
     const direct = (c.type === 'Identifier' && c.name === local) || (c.type === 'MemberExpression' && !c.computed && c.object.type === 'Identifier' && c.object.name === local && c.property.name === 'scoped')
     const args = n.arguments as Node[]
     const def = direct ? args[0] : args.some((a) => a.type === 'Identifier' && a.name === local) ? args[args.length - 1] : null
-    if (def?.type === 'ObjectExpression' && (def.properties as Node[]).some((p) => p.type === 'Property' && !p.computed && (p.key.name ?? p.key.value) === key && !(p.value.type === 'Literal' && p.value.value === false))) found = true
+    if (def?.type === 'ObjectExpression' && test(def.properties as Node[])) found = true
   })
   if (!found) return null
   const others = (decl.specifiers as Node[]).filter((s) => s !== spec)

@@ -60,6 +60,12 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
     const hub = await (await import('./live-server.js')).liveHub(root)
     let app = relay ? relay.sync.withSync(handler, relay.r) : handler
     if (hub) app = (await import('@qat/server/live')).withLive(app, hub)
+    // (the vault's server copy beside the app, 13.2)
+    const vaultHandler = await (await import('./vault-server.js')).vaultEndpoint(root)
+    if (vaultHandler) {
+      const inner = app
+      app = async (/** @type {Request} */ r) => (await vaultHandler.handle(r)) ?? inner(r)
+    }
     const s = await listen(app, port)
     if (relay || hub) (relay ?? (await syncRelay(root))).sync.attach(s.server, relay?.r ?? null, { live: hub })
     log?.(`qat preview ${out}/ (server-rendered routes) on ${s.url}`)
@@ -85,6 +91,8 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
     let path = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)
     // the app's live hub, server/live.js (12 B2, D313)
     if (path === '/__qat/live' && (await live.serveLive(root, req, res, `http://${req.headers.host}`))) return
+    // the vault's server copy, server/vault.js (13.2, D319)
+    if (path.startsWith('/__qat/vault/') && (await (await import('./vault-server.js')).serveVault(root, req, res, `http://${req.headers.host}`))) return
     if (base !== '/') {
       if (path === '/') return res.writeHead(302, { location: base }).end()
       if (!path.startsWith(base) && path + '/' !== base) return res.writeHead(404, { 'content-type': 'text/plain' }).end(`not found: this build is served under ${base}`)
