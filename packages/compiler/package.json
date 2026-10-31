@@ -1,6 +1,6 @@
 {
   "name": "@qat/compiler",
-  "version": "0.9.0-rc.1",
+  "version": "0.9.0-rc.2",
   "description": "The .qx compiler: extended JSX, blocks, macros and scoped styles to readable ESM.",
   "type": "module",
   "license": "MIT",

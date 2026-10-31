@@ -24,6 +24,11 @@ const moduleAt = (from: string, spec: string) => MODULE.map((x) => resolve(dirna
  * the `@import`s inside them, relative or from a package (`@qat/ui/theme/tokens.css`).
  */
 export function globalStylesheets(root: string): Map<string, string> {
+  return collect(root).sheets
+}
+
+/** the stylesheets from `index.html` (or, given `from`, from that module alone), and the modules reached */
+function collect(root: string, from?: string): { sheets: Map<string, string>; seen: Set<string> } {
   const sheets = new Map<string, string>()
   const seen = new Set<string>()
   const req = createRequire(resolve(root, 'package.json'))
@@ -67,6 +72,7 @@ export function globalStylesheets(root: string): Map<string, string> {
       if (next) visit(next)
     }
   }
+  if (from) return visit(from), { sheets, seen }
   const html = read(join(root, 'index.html')) ?? ''
   const at = (href: string) => (href.startsWith('/') ? join(root, href) : resolve(root, href))
   for (const m of html.matchAll(/<link\b[^>]*rel=["']?stylesheet[^>]*>/gi)) {
@@ -74,7 +80,7 @@ export function globalStylesheets(root: string): Map<string, string> {
     if (href && !/^\w+:/.test(href)) add(at(href))
   }
   for (const m of html.matchAll(/<script\b[^>]*type=["']module["'][^>]*src=["']([^"']+)["']/gi)) visit(at(m[1]))
-  return sheets
+  return { sheets, seen }
 }
 
 /**
@@ -89,7 +95,7 @@ export function externalStylesheets(root: string): string[] {
 
 /** the classes and custom properties of the global stylesheets, plus Tailwind's utilities */
 export async function projectStyles(root: string, sources: Record<string, string> = {}): Promise<ProjectStyles> {
-  const sheets = globalStylesheets(root)
+  const { sheets, seen } = collect(root)
   const classes = new Set<string>()
   const vars = new Set<string>()
   for (const css of sheets.values()) {
@@ -97,7 +103,16 @@ export async function projectStyles(root: string, sources: Record<string, string
     ix.classes.forEach((c) => classes.add(c))
     ix.vars.forEach((v) => vars.add(v))
   }
-  const styles: ProjectStyles = { classes, vars }
+  // (a module no entry reaches: what its own imports bring — a qat/ui copy nothing imports yet is
+  // checked as it would be once imported, not against a page that does not load it)
+  const owned = new Map<string, Set<string> | undefined>()
+  const own = (file: string) => {
+    const abs = resolve(root, file)
+    if (seen.has(abs) || !existsSync(abs)) return undefined
+    if (!owned.has(abs)) owned.set(abs, new Set([...collect(root, abs).sheets.values()].flatMap((css) => [...indexCSS(css).classes])))
+    return owned.get(abs)
+  }
+  const styles: ProjectStyles = { classes, vars, own }
   const pkg = JSON.parse(read(join(root, 'package.json')) ?? '{}')
   const usesTailwind = !!(pkg.dependencies?.tailwindcss || pkg.devDependencies?.tailwindcss) || [...sheets.values()].some((c) => /@import\s+["']tailwindcss["']/.test(c))
   if (!usesTailwind) return styles

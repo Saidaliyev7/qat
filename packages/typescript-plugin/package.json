@@ -1,6 +1,6 @@
 {
   "name": "@qat/typescript-plugin",
-  "version": "0.9.0-rc.1",
+  "version": "0.9.0-rc.2",
   "description": "TypeScript server plugin: .ts/.tsx files see .qx imports through their shadow TSX (editors' built-in TypeScript).",
   "license": "MIT",
   "engines": {

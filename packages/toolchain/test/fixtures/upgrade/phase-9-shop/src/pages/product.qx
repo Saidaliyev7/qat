@@ -1,0 +1,30 @@
+// One product: its details from the route's load, a quantity, and Add to cart.
+import { Head } from '@qat/head'
+import { t } from 'qat/i18n'
+import { to } from '../routes.js'
+import { money, type Product } from '../data.js'
+import { cart } from '../stores/cart.js'
+import Button from '../ui/button/button.qx'
+import { NumberField } from '../ui/input/input.qx'
+import { toast } from '../ui/toast/toast.qx'
+
+export default function ProductPage({ data }: { data: Product }) {
+  let qty = state(1)
+  const add = () => (cart.add(data, qty), toast({ title: t('cart.added', '{name} is in your cart', { name: data.name }), kind: 'success' }))
+  return (
+    <Head>
+      <title>{t('title.product', '{name} · Phase 9 Shop', { name: data.name })}</title>
+      <meta name="description" content={data.blurb} />
+    </Head>
+    <article class="product">
+      <p><a href={to.products()}>{t('product.back', 'All products')}</a></p>
+      <h1>{data.name}</h1>
+      <p class="lead">{data.blurb}</p>
+      <p class="price big">{money(data.price)}</p>
+      <div class="buy">
+        <NumberField label={t('product.quantity', 'Quantity')} value={qty} min={1} max={20} on:update:value={(v) => (qty = v ?? 1)} />
+        <Button variant="primary" on:click={add}>{t('product.add', 'Add to cart')}</Button>
+      </div>
+    </article>
+  )
+}

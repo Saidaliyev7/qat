@@ -1,0 +1,11 @@
+// <Badge> (qat/ui, 9b B2 wave 2; design: "Badge, avatar, progress, skeleton, timeline, key"). A
+// status as a soft fill in its tone, 20 px high, 13/500 — or, with `dot`, an 8 px dot before the
+// text. The text says the status: the colour only repeats it.
+//
+//   <Badge tone="success">Delivered</Badge>  <Badge tone="success" dot>Online</Badge>
+import type { QatNode } from 'qat'
+import './badge.css'
+
+export default function Badge(props: { tone?: 'success' | 'warning' | 'danger' | 'info' | 'neutral'; dot?: boolean; children?: QatNode }) {
+  return <span class={`ui-badge ui-tone-${props.tone ?? 'neutral'}`} class:ui-badge-dot={props.dot}>{props.children}</span>
+}

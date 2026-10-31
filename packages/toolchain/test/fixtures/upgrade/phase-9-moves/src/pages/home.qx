@@ -1,0 +1,17 @@
+// What the upgrade fixture's page uses: Calendar and Combobox from where phase-9 had them.
+import { Calendar } from '../ui/date/date.qx'
+import { Combobox, Select } from '../ui/select/select.qx'
+import Badge from '../ui/badge/badge.qx'
+
+export default function Home() {
+  let day = state('2026-10-30')
+  return (
+    <main>
+      <h1>When</h1>
+      <Badge tone="info">{day}</Badge>
+      <Calendar value={day} on:update:value={(v) => (day = v)} />
+      <Select label="Size" options={[{ value: 's', label: 'Small' }]} />
+      <Combobox label="City" options={[{ value: 'baku', label: 'Bakı' }]} />
+    </main>
+  )
+}

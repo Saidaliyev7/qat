@@ -1,6 +1,6 @@
 {
   "name": "@qat/prettier-plugin",
-  "version": "0.9.0-rc.1",
+  "version": "0.9.0-rc.2",
   "description": "Prettier plugin for .qx files: blocks, directives and <style>, formatted like the rest of your code.",
   "type": "module",
   "license": "MIT",

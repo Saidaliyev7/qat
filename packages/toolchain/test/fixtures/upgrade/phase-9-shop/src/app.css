@@ -1,0 +1,138 @@
+@import './ui/theme/fonts.css';
+@import './ui/theme/tokens.css';
+/* Phase 9 Shop: qat/ui's theme (copied by `qat add` into src/ui/theme; colours and type are its
+   tokens) and the shop's own layout. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 15px/1.5 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+a {
+  color: var(--accent);
+}
+h1 {
+  font-size: var(--type-title-24);
+  font-weight: var(--type-title-24-weight);
+  letter-spacing: var(--type-title-24-tracking);
+  margin: 0 0 16px;
+}
+h2 {
+  font-size: var(--type-title-20);
+  font-weight: var(--type-title-20-weight);
+  margin: 32px 0 16px;
+}
+.ui-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cart-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 12px;
+  color: var(--text);
+  text-decoration: none;
+}
+.lang {
+  font: inherit;
+  font-size: 13px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+}
+.progress {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 2px;
+  z-index: 4;
+  background: var(--accent);
+}
+main {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+}
+.hero {
+  padding: 24px 0 8px;
+}
+.hero h1 {
+  font-size: var(--type-display-32);
+  font-weight: var(--type-display-32-weight);
+  letter-spacing: var(--type-display-32-tracking);
+}
+.hero p {
+  color: var(--text-2);
+  margin: 0 0 20px;
+}
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+}
+.grid > li {
+  display: flex;
+}
+.grid .ui-card {
+  flex: 1;
+}
+.price {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.price.big {
+  font-size: 20px;
+}
+.search {
+  max-width: 360px;
+  margin-bottom: 20px;
+}
+.product .lead {
+  color: var(--text-2);
+}
+.buy {
+  display: flex;
+  align-items: end;
+  gap: 12px;
+  max-width: 360px;
+}
+.lines {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.lines li {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.lines .what {
+  flex: 1;
+}
+.total {
+  font-weight: 500;
+}
+.ui-form {
+  max-width: 400px;
+}

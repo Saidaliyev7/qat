@@ -15,6 +15,9 @@ const files: Record<string, string> = {
   'src/app.qx': "import Card from './ui/card.qx'\nexport default function App() { return <main class=\"page\"><Card /></main> }\n",
   'src/ui/card.qx': "import './card.css'\nexport default function Card() { return <article class=\"card card-title missing\">x</article> }\n",
   'src/ui/card.css': '.card { color: var(--accent); border-color: var(--line, #ccc); background: var(--nowhere); --local: 1px; padding: var(--local); }\n.card-title { }\n.page { }\n',
+  // (a copy nothing imports: its own stylesheet is not the page's, but it is the copy's)
+  'src/ui/toggle.qx': "import './toggle.css'\nexport default function Toggle() { return <span class=\"toggle gone card\">x</span> }\n",
+  'src/ui/toggle.css': '.toggle { }\n',
 }
 rmSync(dir, { recursive: true, force: true })
 for (const [f, text] of Object.entries(files)) {
@@ -28,6 +31,13 @@ describe('styles through the import graph; tokens in stylesheets', () => {
   })
   it('qat check: the component’s classes are known (one is not); an undeclared token without a fallback is QX-TOKEN-UNKNOWN', async () => {
     const d = (await checkAll(dir)).filter((x) => x.code.startsWith('QX-'))
-    expect(d.map((x) => `${x.file} ${x.code} ${x.message}`)).toEqual(['src/ui/card.css QX-TOKEN-UNKNOWN `--nowhere` is declared neither in this file nor in the project’s stylesheets', 'src/ui/card.qx QX-CLASS-UNKNOWN The class `missing` is defined by no rule here, in the global stylesheets or in Tailwind'])
+    expect(d.map((x) => `${x.file} ${x.code} ${x.message}`)).toEqual([
+      'src/ui/card.css QX-TOKEN-UNKNOWN `--nowhere` is declared neither in this file nor in the project’s stylesheets',
+      'src/ui/card.qx QX-CLASS-UNKNOWN The class `missing` is defined by no rule here, in the global stylesheets or in Tailwind',
+      'src/ui/toggle.qx QX-CLASS-UNKNOWN The class `gone` is defined by no rule here, in the global stylesheets or in Tailwind',
+    ])
+  })
+  it('a module no page imports is checked against what it imports itself, and the global ones; its stylesheet stays out of the page’s (11b, D299)', () => {
+    expect([...globalStylesheets(dir).keys()].map((f) => f.slice(dir.length + 1))).not.toContain('src/ui/toggle.css')
   })
 })

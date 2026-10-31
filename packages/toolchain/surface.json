@@ -1,0 +1,1228 @@
+{
+ "$comment": "Written by scripts/upgrade/surface.mjs --update: every public entry point and qat/ui file, and the names it exports. A name that goes needs an upgrade-ledger.json entry listing it (exports).",
+ "surface": {
+  "@qat/bridge-angular": [
+   "define",
+   "tagOf"
+  ],
+  "@qat/bridge-angular/island": [
+   "angular"
+  ],
+  "@qat/bridge-angular/mount": [
+   "Mounted",
+   "adapter"
+  ],
+  "@qat/bridge-angular/remote": [
+   "Mounted",
+   "adapter"
+  ],
+  "@qat/bridge-angular/server": [
+   "angular"
+  ],
+  "@qat/bridge-react": [
+   "define",
+   "tagOf"
+  ],
+  "@qat/bridge-react/island": [
+   "island"
+  ],
+  "@qat/bridge-react/remote": [
+   "Mounted",
+   "RemoteModule",
+   "adapter"
+  ],
+  "@qat/bridge-vue": [
+   "define",
+   "tagOf",
+   "vue"
+  ],
+  "@qat/bridge-vue/remote": [
+   "Mounted",
+   "adapter"
+  ],
+  "@qat/bridge-vue/server": [
+   "vue"
+  ],
+  "@qat/compiler": [
+   "AudienceInput",
+   "AudiencePage",
+   "AudienceTable",
+   "BROWSER_GLOBALS",
+   "BlockTag",
+   "BoundaryFacts",
+   "BundleFacts",
+   "CallFact",
+   "CheckOptions",
+   "CodeMapping",
+   "CompileOptions",
+   "CompileResult",
+   "ComponentGraph",
+   "ComponentMeta",
+   "Constant",
+   "CssIndex",
+   "DIAGNOSTICS",
+   "DIAGNOSTICS_AZ",
+   "Diagnostic",
+   "DomUse",
+   "Domain",
+   "ENTRY",
+   "EdgeKind",
+   "Endpoint",
+   "EnvNames",
+   "FileEdge",
+   "FileGraph",
+   "FileNode",
+   "GlobalState",
+   "I18nKeys",
+   "Interactive",
+   "LinkFact",
+   "LoadPolicy",
+   "MODULE_EXTENSIONS",
+   "MessageFact",
+   "Modifier",
+   "ModuleEdge",
+   "NodeKind",
+   "ProjectStyles",
+   "QX_ENV",
+   "QxLayout",
+   "RENDER_MODES",
+   "RESERVED",
+   "Reactive",
+   "Reader",
+   "ReaderKind",
+   "Ref",
+   "RouteInfo",
+   "RouteSite",
+   "RouteTable",
+   "RoutesResult",
+   "SERVER_MODES",
+   "ServerPlace",
+   "Shadow",
+   "SourceMap",
+   "Span",
+   "StyleBlock",
+   "TSX_TARGETS",
+   "appSpec",
+   "audienceDiagnostics",
+   "audienceLinkDiagnostic",
+   "audienceTable",
+   "audienceTables",
+   "audienceValueDiagnostics",
+   "brokenLink",
+   "bundleFacts",
+   "check",
+   "checkEnv",
+   "checkPolicy",
+   "coldStores",
+   "compile",
+   "compileRoutes",
+   "declaredTokens",
+   "envUses",
+   "focusRingRemoved",
+   "graphSummary",
+   "hash",
+   "inAudience",
+   "indexCSS",
+   "isTsx",
+   "layout",
+   "linkTargets",
+   "moduleBundleFacts",
+   "moduleCandidates",
+   "moduleEdges",
+   "moduleFacts",
+   "moduleGraph",
+   "nearest",
+   "parseSize",
+   "policyUses",
+   "qx2tsx",
+   "renderDiagnostic",
+   "renderModeDiagnostics",
+   "routeMode",
+   "routeTables",
+   "routesGraph",
+   "stripAudience",
+   "tUses",
+   "toJSON",
+   "tokensUnknown"
+  ],
+  "@qat/compiler/qx-env.d.ts": [
+   "Load",
+   "LoadOptions"
+  ],
+  "@qat/devtools": [
+   "Act",
+   "Entry",
+   "ErrorEntry",
+   "HeadState",
+   "InstanceRef",
+   "InstanceState",
+   "LoadState",
+   "Patch",
+   "RouteLoadState",
+   "SEQUENCE_SCHEMA",
+   "SNAPSHOT_SCHEMA",
+   "Sequence",
+   "Snapshot",
+   "SnapshotOptions",
+   "Step",
+   "actions",
+   "active",
+   "applyPatch",
+   "configure",
+   "current",
+   "dom",
+   "errorCount",
+   "handler",
+   "idsOf",
+   "lastWriter",
+   "loadFn",
+   "nodes",
+   "onAction",
+   "onErrorEntry",
+   "patch",
+   "register",
+   "report",
+   "restore",
+   "resume",
+   "routeLoad",
+   "routerOf",
+   "selector",
+   "sequence",
+   "snapshot",
+   "summary",
+   "useRouter"
+  ],
+  "@qat/devtools-panel": [
+   "STYLE",
+   "TABS",
+   "mountPanel",
+   "setBudgetSource"
+  ],
+  "@qat/devtools-panel/agent": [],
+  "@qat/devtools-panel/bridge": [
+   "extensionBridge",
+   "pageBridge"
+  ],
+  "@qat/devtools-panel/model": [
+   "INDEX_FILE",
+   "budgetTable",
+   "chunkSet",
+   "chunkTable",
+   "failingConstraint",
+   "federationMap",
+   "joinExplain",
+   "joinSignals",
+   "loadGraph",
+   "reportSizes",
+   "routeTable",
+   "samplePath",
+   "signalGraph",
+   "spanOf"
+  ],
+  "@qat/devtools/hot": [
+   "hot"
+  ],
+  "@qat/devtools/replay": [
+   "ReplayOptions",
+   "ReplayResult",
+   "replay",
+   "replayInPage",
+   "resume"
+  ],
+  "@qat/eslint-plugin": [
+   "QatPlugin",
+   "configs",
+   "default",
+   "diagnose",
+   "isQatFile",
+   "lintLevels",
+   "parser",
+   "processor",
+   "rules"
+  ],
+  "@qat/federate": [
+   "Expose",
+   "FederateOptions",
+   "ImportMap",
+   "Manifest",
+   "QatFederationError",
+   "Remote",
+   "RemoteOptions",
+   "Shared",
+   "ShellEnv",
+   "ShellEnvValues",
+   "expose",
+   "federate",
+   "plan",
+   "remote"
+  ],
+  "@qat/federate/boot": [
+   "DevManifest",
+   "Expose",
+   "FederateOptions",
+   "ImportMap",
+   "Manifest",
+   "QatFederationError",
+   "Remote",
+   "Shared",
+   "checkUnits",
+   "federate",
+   "plan"
+  ],
+  "@qat/form": [
+   "FieldRule",
+   "Form",
+   "Schema",
+   "Values",
+   "form",
+   "serverForms"
+  ],
+  "@qat/form/contract": [
+   "Contract",
+   "ContractField",
+   "ContractForm",
+   "ContractOptions",
+   "OutputOf",
+   "Paths",
+   "StandardSchema",
+   "formFor",
+   "problems"
+  ],
+  "@qat/form/offline": [
+   "OfflineForm",
+   "OfflineOptions",
+   "QueueAdapter",
+   "Queued",
+   "SubmitError",
+   "form",
+   "idbQueue"
+  ],
+  "@qat/graph": [
+   "Graph",
+   "diff",
+   "merge",
+   "readGraph"
+  ],
+  "@qat/graph/budget": [
+   "DAY",
+   "METRICS",
+   "TARGETS",
+   "budgetCells",
+   "budgetTable",
+   "budgetText",
+   "p75",
+   "parseRows"
+  ],
+  "@qat/head": [
+   "Head",
+   "head"
+  ],
+  "@qat/language": [
+   "DEFAULT_OPTIONS",
+   "Project",
+   "QxVirtualCode",
+   "catalogOf",
+   "catalogs",
+   "checkAll",
+   "createQatLanguagePlugin",
+   "createQxVirtualCode",
+   "emitDeclarations",
+   "generateRoutes",
+   "globalStylesheets",
+   "loadProject",
+   "projectStyles",
+   "tCalls",
+   "typeDiagnostics"
+  ],
+  "@qat/language/server": [],
+  "@qat/load": [
+   "Load",
+   "LoadCache",
+   "LoadContext",
+   "LoadOptions",
+   "Seed",
+   "createCache",
+   "createLoad",
+   "invalidate",
+   "keyOf",
+   "pending",
+   "prefetch",
+   "resumeLoads"
+  ],
+  "@qat/load/optimistic": [
+   "optimistic"
+  ],
+  "@qat/load/pages": [
+   "Page",
+   "pages"
+  ],
+  "@qat/load/retry": [
+   "RetryOptions",
+   "retry"
+  ],
+  "@qat/policy": [
+   "Permission",
+   "Permissions",
+   "Resolver",
+   "can",
+   "providePolicy"
+  ],
+  "@qat/prettier-plugin": [
+   "FormatOptions",
+   "default",
+   "formatQx",
+   "languages",
+   "parsers",
+   "printers"
+  ],
+  "@qat/report-otel": [
+   "OtelOptions",
+   "Tracer",
+   "attributes",
+   "capture",
+   "logs",
+   "otel"
+  ],
+  "@qat/report-sentry": [
+   "SentryEvent",
+   "SentryFrame",
+   "SentryOptions",
+   "capture",
+   "endpoint",
+   "envelope",
+   "event",
+   "exception",
+   "sentry"
+  ],
+  "@qat/resume": [
+   "route",
+   "routeLoad"
+  ],
+  "@qat/resume/delta": [
+   "app",
+   "route",
+   "routeLoad"
+  ],
+  "@qat/resume/element": [],
+  "@qat/resume/later": [
+   "component"
+  ],
+  "@qat/router": [
+   "Def",
+   "LoadArgs",
+   "PageOptions",
+   "PathParams",
+   "Route",
+   "Router",
+   "Table",
+   "guard",
+   "layout",
+   "navigate",
+   "notFound",
+   "page",
+   "params",
+   "query",
+   "redirect",
+   "router"
+  ],
+  "@qat/router/server": [
+   "Def",
+   "Entry",
+   "Level",
+   "LoadArgs",
+   "PageOptions",
+   "PathParams",
+   "Resolution",
+   "Route",
+   "Router",
+   "Table",
+   "entries",
+   "guard",
+   "layout",
+   "levelOf",
+   "modeOf",
+   "navigate",
+   "navigateHook",
+   "notFound",
+   "page",
+   "pageOf",
+   "params",
+   "peek",
+   "query",
+   "redirect",
+   "resolve",
+   "router",
+   "serve"
+  ],
+  "@qat/router/speculate": [
+   "speculate"
+  ],
+  "@qat/schemas": [
+   "BASE",
+   "CURRENT",
+   "QatSchemaError",
+   "RESERVED",
+   "SCHEMAS",
+   "identify",
+   "readManifest",
+   "schemaOf",
+   "schemaURL",
+   "stamp",
+   "validate",
+   "validateSchema"
+  ],
+  "@qat/server": [
+   "BOOT",
+   "Context",
+   "Handler",
+   "HandlerOptions",
+   "Instance",
+   "LoadRecord",
+   "Mode",
+   "SNode",
+   "container",
+   "context",
+   "createHandler",
+   "dataChunk",
+   "dumpCache",
+   "headWinners",
+   "lifetime",
+   "markRanges",
+   "matches",
+   "pageHTML",
+   "parse",
+   "pass",
+   "renderApp",
+   "renderPage",
+   "request",
+   "restoreCache",
+   "serialize",
+   "serverCache",
+   "stateOf",
+   "string"
+  ],
+  "@qat/server/delta": [
+   "DELTA_WAIT",
+   "HTML_MAX",
+   "deltaResponse",
+   "hashOf",
+   "levelNodes",
+   "withDelta"
+  ],
+  "@qat/server/element": [
+   "DefineOptions",
+   "define"
+  ],
+  "@qat/server/federate": [
+   "FederationConfig",
+   "FragmentOptions",
+   "RemoteOptions",
+   "ShellEnv",
+   "ShellEnvValues",
+   "configure",
+   "expose",
+   "fragmentHandler",
+   "importRemote",
+   "remote",
+   "share"
+  ],
+  "@qat/server/form": [
+   "Constraints",
+   "FLAGS",
+   "Flag",
+   "constraints",
+   "defaultMessage",
+   "sanitize",
+   "validity"
+  ],
+  "@qat/server/head": [
+   "Head",
+   "head",
+   "headHTML",
+   "headKey",
+   "winners"
+  ],
+  "@qat/server/node": [
+   "listen",
+   "serveStatic"
+  ],
+  "@qat/server/resume": [
+   "app",
+   "component",
+   "route",
+   "routeLoad"
+  ],
+  "@qat/server/seeds": [
+   "LIMIT",
+   "SEED_MAX",
+   "SeedWarning",
+   "seedWarning",
+   "withSeedCheck"
+  ],
+  "@qat/server/stubs": [
+   "Portal",
+   "css"
+  ],
+  "@qat/server/styles": [
+   "NONCE",
+   "collect",
+   "withStyles"
+  ],
+  "@qat/stack": [
+   "Frame",
+   "Resolved",
+   "context",
+   "decode",
+   "frames",
+   "resolve",
+   "text"
+  ],
+  "@qat/store": [
+   "Adapter",
+   "Store",
+   "StoreDef",
+   "StoreView",
+   "store"
+  ],
+  "@qat/tanstack-query": [
+   "QueryOptions",
+   "invalidate",
+   "query",
+   "queryClient",
+   "toKey"
+  ],
+  "@qat/test": [
+   "golden",
+   "messages",
+   "normalize",
+   "render",
+   "resolveTarget",
+   "selectorOf"
+  ],
+  "@qat/test/counter": [
+   "effect",
+   "graph",
+   "graphs",
+   "h",
+   "runs",
+   "watch"
+  ],
+  "@qat/test/explore": [
+   "explore",
+   "label",
+   "replay",
+   "short",
+   "toSequence",
+   "untrack"
+  ],
+  "@qat/test/transform": [
+   "compileForTest",
+   "countable"
+  ],
+  "@qat/test/vitest": [
+   "qat"
+  ],
+  "@qat/ui:_core/core.ts": [
+   "float",
+   "keepFocus",
+   "pageLang",
+   "say",
+   "step",
+   "trapTab",
+   "typeahead",
+   "uid"
+  ],
+  "@qat/ui:avatar/avatar.qx": [
+   "Avatar",
+   "AvatarGroup",
+   "initials"
+  ],
+  "@qat/ui:avatar/avatar.tsx": [
+   "Avatar",
+   "AvatarGroup",
+   "initials"
+  ],
+  "@qat/ui:badge/badge.qx": [
+   "default"
+  ],
+  "@qat/ui:badge/badge.tsx": [
+   "default"
+  ],
+  "@qat/ui:banner/banner.qx": [
+   "Banner",
+   "Callout"
+  ],
+  "@qat/ui:banner/banner.tsx": [
+   "Banner",
+   "Callout"
+  ],
+  "@qat/ui:breadcrumb/breadcrumb.qx": [
+   "Crumb",
+   "default"
+  ],
+  "@qat/ui:breadcrumb/breadcrumb.tsx": [
+   "Crumb",
+   "default"
+  ],
+  "@qat/ui:button/button.qx": [
+   "default"
+  ],
+  "@qat/ui:button/button.tsx": [
+   "default"
+  ],
+  "@qat/ui:calendar/calendar.qx": [
+   "Calendar",
+   "firstDay",
+   "weeks"
+  ],
+  "@qat/ui:calendar/calendar.tsx": [
+   "Calendar",
+   "firstDay",
+   "weeks"
+  ],
+  "@qat/ui:card/card.qx": [
+   "default"
+  ],
+  "@qat/ui:card/card.tsx": [
+   "default"
+  ],
+  "@qat/ui:checkbox/checkbox.qx": [
+   "Checkbox",
+   "RadioGroup",
+   "RadioOption"
+  ],
+  "@qat/ui:checkbox/checkbox.tsx": [
+   "Checkbox",
+   "RadioGroup",
+   "RadioOption"
+  ],
+  "@qat/ui:chips/chips.qx": [
+   "default"
+  ],
+  "@qat/ui:chips/chips.tsx": [
+   "default"
+  ],
+  "@qat/ui:color/color.qx": [
+   "default",
+   "hex"
+  ],
+  "@qat/ui:color/color.tsx": [
+   "default",
+   "hex"
+  ],
+  "@qat/ui:combobox/combobox.qx": [
+   "Combobox"
+  ],
+  "@qat/ui:combobox/combobox.tsx": [
+   "Combobox"
+  ],
+  "@qat/ui:command/command.qx": [
+   "Command",
+   "default",
+   "matching"
+  ],
+  "@qat/ui:command/command.tsx": [
+   "Command",
+   "default",
+   "matching"
+  ],
+  "@qat/ui:date/date.qx": [
+   "DatePicker",
+   "DateRangePicker",
+   "PRESETS",
+   "RangePreset",
+   "RelativeTime",
+   "TimePicker",
+   "add",
+   "ago",
+   "day",
+   "extra",
+   "format",
+   "iso",
+   "parse"
+  ],
+  "@qat/ui:date/date.tsx": [
+   "DatePicker",
+   "DateRangePicker",
+   "PRESETS",
+   "RangePreset",
+   "RelativeTime",
+   "TimePicker",
+   "add",
+   "ago",
+   "day",
+   "extra",
+   "format",
+   "iso",
+   "parse"
+  ],
+  "@qat/ui:date/days.ts": [
+   "Kind",
+   "OPTS",
+   "add",
+   "cap",
+   "day",
+   "extra",
+   "format",
+   "iso",
+   "pad",
+   "today"
+  ],
+  "@qat/ui:dialog/dialog.qx": [
+   "Confirm",
+   "Dialog"
+  ],
+  "@qat/ui:dialog/dialog.tsx": [
+   "Confirm",
+   "Dialog"
+  ],
+  "@qat/ui:disclosure/disclosure.qx": [
+   "Accordion",
+   "Disclosure",
+   "Tree",
+   "TreeNode",
+   "shownRows"
+  ],
+  "@qat/ui:disclosure/disclosure.tsx": [
+   "Accordion",
+   "Disclosure",
+   "Tree",
+   "TreeNode",
+   "shownRows"
+  ],
+  "@qat/ui:empty/empty.qx": [
+   "default"
+  ],
+  "@qat/ui:empty/empty.tsx": [
+   "default"
+  ],
+  "@qat/ui:form/form.qx": [
+   "BoundForm",
+   "Field",
+   "Form"
+  ],
+  "@qat/ui:form/form.tsx": [
+   "BoundForm",
+   "Field",
+   "Form"
+  ],
+  "@qat/ui:framework/framework.qx": [
+   "ErrorFallback",
+   "Inspector",
+   "InspectorNode",
+   "IslandMarker",
+   "LoadState",
+   "Loadable"
+  ],
+  "@qat/ui:framework/framework.tsx": [
+   "ErrorFallback",
+   "Inspector",
+   "InspectorNode",
+   "IslandMarker",
+   "LoadState",
+   "Loadable"
+  ],
+  "@qat/ui:grid/csv.ts": [
+   "csv",
+   "toCSV"
+  ],
+  "@qat/ui:grid/density.ts": [
+   "density"
+  ],
+  "@qat/ui:grid/dom.ts": [
+   "el"
+  ],
+  "@qat/ui:grid/facets.ts": [
+   "facets"
+  ],
+  "@qat/ui:grid/format.ts": [
+   "currency",
+   "date",
+   "number",
+   "percent"
+  ],
+  "@qat/ui:grid/grid.qx": [
+   "GridApi",
+   "GridColumn",
+   "GridOption",
+   "GridSort",
+   "default"
+  ],
+  "@qat/ui:grid/grid.tsx": [
+   "GridApi",
+   "GridColumn",
+   "GridOption",
+   "GridSort",
+   "default"
+  ],
+  "@qat/ui:grid/group.ts": [
+   "GroupRow",
+   "group"
+  ],
+  "@qat/ui:grid/pin.ts": [
+   "pin"
+  ],
+  "@qat/ui:grid/reorder.ts": [
+   "reorder"
+  ],
+  "@qat/ui:grid/sort.ts": [
+   "multiSort"
+  ],
+  "@qat/ui:grid/types.ts": [
+   "GridApi",
+   "GridColumn",
+   "GridOption",
+   "GridSort"
+  ],
+  "@qat/ui:grid/visibility.ts": [
+   "visibility"
+  ],
+  "@qat/ui:input/input.qx": [
+   "Field",
+   "NumberField",
+   "PasswordField",
+   "SearchField",
+   "TextArea",
+   "TextField"
+  ],
+  "@qat/ui:input/input.tsx": [
+   "Field",
+   "NumberField",
+   "PasswordField",
+   "SearchField",
+   "TextArea",
+   "TextField"
+  ],
+  "@qat/ui:kbd/kbd.qx": [
+   "default"
+  ],
+  "@qat/ui:kbd/kbd.tsx": [
+   "default"
+  ],
+  "@qat/ui:kpi/kpi.qx": [
+   "default",
+   "points"
+  ],
+  "@qat/ui:kpi/kpi.tsx": [
+   "default",
+   "points"
+  ],
+  "@qat/ui:link/link.qx": [
+   "default"
+  ],
+  "@qat/ui:link/link.tsx": [
+   "default"
+  ],
+  "@qat/ui:list/list.qx": [
+   "DescriptionList",
+   "List",
+   "ListItem",
+   "moved"
+  ],
+  "@qat/ui:list/list.tsx": [
+   "DescriptionList",
+   "List",
+   "ListItem",
+   "moved"
+  ],
+  "@qat/ui:listbox/listbox.qx": [
+   "SelectOption",
+   "default"
+  ],
+  "@qat/ui:listbox/listbox.tsx": [
+   "SelectOption",
+   "default"
+  ],
+  "@qat/ui:menu/menu.qx": [
+   "ContextMenu",
+   "Menu",
+   "MenuEntry"
+  ],
+  "@qat/ui:menu/menu.tsx": [
+   "ContextMenu",
+   "Menu",
+   "MenuEntry"
+  ],
+  "@qat/ui:otp/otp.qx": [
+   "default"
+  ],
+  "@qat/ui:otp/otp.tsx": [
+   "default"
+  ],
+  "@qat/ui:pagination/pagination.qx": [
+   "default",
+   "pageWindow"
+  ],
+  "@qat/ui:pagination/pagination.tsx": [
+   "default",
+   "pageWindow"
+  ],
+  "@qat/ui:popover/popover.qx": [
+   "default"
+  ],
+  "@qat/ui:popover/popover.tsx": [
+   "default"
+  ],
+  "@qat/ui:progress/progress.qx": [
+   "Progress",
+   "ProgressCircle"
+  ],
+  "@qat/ui:progress/progress.tsx": [
+   "Progress",
+   "ProgressCircle"
+  ],
+  "@qat/ui:segmented/segmented.qx": [
+   "SegmentedOption",
+   "default"
+  ],
+  "@qat/ui:segmented/segmented.tsx": [
+   "SegmentedOption",
+   "default"
+  ],
+  "@qat/ui:select/select.qx": [
+   "Select",
+   "SelectOption"
+  ],
+  "@qat/ui:select/select.tsx": [
+   "Select",
+   "SelectOption"
+  ],
+  "@qat/ui:shell/shell.qx": [
+   "NavItem",
+   "Sidebar",
+   "TopBar"
+  ],
+  "@qat/ui:shell/shell.tsx": [
+   "NavItem",
+   "Sidebar",
+   "TopBar"
+  ],
+  "@qat/ui:skeleton/skeleton.qx": [
+   "default"
+  ],
+  "@qat/ui:skeleton/skeleton.tsx": [
+   "default"
+  ],
+  "@qat/ui:slider/slider.qx": [
+   "RangeSlider",
+   "Rating",
+   "Slider",
+   "snap"
+  ],
+  "@qat/ui:slider/slider.tsx": [
+   "RangeSlider",
+   "Rating",
+   "Slider",
+   "snap"
+  ],
+  "@qat/ui:stepper/stepper.qx": [
+   "default"
+  ],
+  "@qat/ui:stepper/stepper.tsx": [
+   "default"
+  ],
+  "@qat/ui:table/table.qx": [
+   "Column",
+   "Sort",
+   "default"
+  ],
+  "@qat/ui:table/table.tsx": [
+   "Column",
+   "Sort",
+   "default"
+  ],
+  "@qat/ui:tabs/tabs.qx": [
+   "TabItem",
+   "default"
+  ],
+  "@qat/ui:tabs/tabs.tsx": [
+   "TabItem",
+   "default"
+  ],
+  "@qat/ui:timeline/timeline.qx": [
+   "TimelineItem",
+   "default"
+  ],
+  "@qat/ui:timeline/timeline.tsx": [
+   "TimelineItem",
+   "default"
+  ],
+  "@qat/ui:toast/toast.qx": [
+   "ToastOptions",
+   "Toaster",
+   "toast"
+  ],
+  "@qat/ui:toast/toast.tsx": [
+   "ToastOptions",
+   "Toaster",
+   "toast"
+  ],
+  "@qat/ui:toggle/toggle.qx": [
+   "default"
+  ],
+  "@qat/ui:toggle/toggle.tsx": [
+   "default"
+  ],
+  "@qat/ui:tooltip/tooltip.qx": [
+   "default"
+  ],
+  "@qat/ui:tooltip/tooltip.tsx": [
+   "default"
+  ],
+  "@qat/ui:upload/upload.qx": [
+   "UploadItem",
+   "accepts",
+   "bytes",
+   "default"
+  ],
+  "@qat/ui:upload/upload.tsx": [
+   "UploadItem",
+   "accepts",
+   "bytes",
+   "default"
+  ],
+  "@qat/ui:virtual/virtual.ts": [
+   "Virtual",
+   "VirtualOptions",
+   "virtual"
+  ],
+  "@qat/ui:week/week.qx": [
+   "WeekEvent",
+   "at",
+   "default",
+   "minutes"
+  ],
+  "@qat/ui:week/week.tsx": [
+   "WeekEvent",
+   "at",
+   "default",
+   "minutes"
+  ],
+  "@qat/vitals": [
+   "Metric",
+   "VitalsOptions",
+   "VitalsPayload",
+   "vitals"
+  ],
+  "qat": [
+   "Accessor",
+   "Computed",
+   "Content",
+   "Dispose",
+   "Owner",
+   "Renderer",
+   "SIG",
+   "Signal",
+   "attr",
+   "batch",
+   "branch",
+   "component",
+   "computed",
+   "dom",
+   "dynamic",
+   "effect",
+   "getOwner",
+   "inject",
+   "insert",
+   "list",
+   "on",
+   "onCleanup",
+   "onError",
+   "onMount",
+   "prop",
+   "provide",
+   "render",
+   "report",
+   "root",
+   "runWithOwner",
+   "selector",
+   "setRenderer",
+   "signal",
+   "style",
+   "template",
+   "toggleClass",
+   "u",
+   "untrack",
+   "watch"
+  ],
+  "qat/boundary": [
+   "tryCatch"
+  ],
+  "qat/cold": [
+   "coldStore",
+   "pending"
+  ],
+  "qat/collections": [
+   "avg",
+   "cmp",
+   "count",
+   "groupBy",
+   "sortBy",
+   "sum"
+  ],
+  "qat/collections/delta": [
+   "End",
+   "Stage",
+   "incremental"
+  ],
+  "qat/deep": [
+   "deep",
+   "raw"
+  ],
+  "qat/deep/collections": [],
+  "qat/dynamic": [
+   "Dynamic"
+  ],
+  "qat/element": [
+   "DefineOptions",
+   "define"
+  ],
+  "qat/events": [
+   "debounce",
+   "drag",
+   "listen",
+   "long",
+   "outside",
+   "pointer"
+  ],
+  "qat/i18n": [
+   "Messages",
+   "locale",
+   "ready",
+   "setLocale",
+   "t"
+  ],
+  "qat/invariant": [
+   "invariant"
+  ],
+  "qat/jsx-dev-runtime": [],
+  "qat/jsx-runtime": [],
+  "qat/keep": [
+   "keepBranch"
+  ],
+  "qat/portal": [
+   "Portal"
+  ],
+  "qat/props": [
+   "mergeProps",
+   "splitProps"
+  ],
+  "qat/schedule": [
+   "chunked",
+   "defer",
+   "hold",
+   "transition",
+   "watch"
+  ],
+  "qat/style": [
+   "css"
+  ],
+  "qat/transition": [
+   "TransitionConfig",
+   "TransitionFn",
+   "fade",
+   "slide",
+   "transition"
+  ]
+ }
+}

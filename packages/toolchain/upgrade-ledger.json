@@ -5,9 +5,11 @@
     {
       "id": "check-json-envelope",
       "from": "0.9.0-rc.1",
-      "to": "0.9.0",
+      "to": "0.9.0-rc.2",
       "kind": "breaking",
-      "packages": ["@qat/toolchain"],
+      "packages": [
+        "@qat/toolchain"
+      ],
       "surface": "qat check --json",
       "changed": "`qat check --json` prints an object, { \"$schema\": \"https://qat.dev/schema/check/v1.json\", \"version\": 1, \"diagnostics\": [...] }, instead of the bare diagnostics array. Each diagnostic keeps its shape: { file, line, col, code, severity, message, fix? }.",
       "adapt": "Read the diagnostics from the `diagnostics` key: `JSON.parse(out).diagnostics` instead of `JSON.parse(out)`. To read output of either version, use readManifest(json, 'check').diagnostics from @qat/schemas, which upgrades the v0 array. Until then, `qat check --json=0` prints the old array.",
@@ -17,10 +19,196 @@
       },
       "codemod": {
         "id": "0.9/check-json-envelope",
-        "status": "reserved",
-        "note": "Reserved for the qat upgrade runner (Phase 11): rewrites `qat check --json=0` in package.json scripts and CI files to `--json`, and flags scripts that parse `qat check --json` as an array."
+        "status": "shipped",
+        "note": "Rewrites `qat check --json=0` in package.json scripts and .github/workflows to `--json`; each rewritten site is left for review, since what reads it must take `.diagnostics`."
       },
       "decision": "D176"
+    },
+    {
+      "id": "ui-copies",
+      "from": "0.9.0-rc.1",
+      "to": "0.9.0-rc.2",
+      "kind": "breaking",
+      "packages": [
+        "@qat/ui"
+      ],
+      "surface": "qat/ui components copied by qat add (src/ui/<name>/)",
+      "changed": "qat/ui files change between versions; a copy is the project's, so nothing updates it by itself.",
+      "adapt": "qat add <name> --update shows how a copy differs from the current qat/ui; --force replaces it.",
+      "codemod": {
+        "id": "0.9/ui-copies",
+        "status": "shipped",
+        "note": "A copy byte for byte one qat/ui shipped (upgrade-ui.json) is replaced by the current file; a folder the current one builds on is added; a copy you changed, or one nothing imports, is left for review."
+      },
+      "decision": "D299"
+    },
+    {
+      "id": "ui-calendar-combobox-moved",
+      "from": "0.9.0-rc.1",
+      "to": "0.9.0-rc.2",
+      "kind": "breaking",
+      "packages": [
+        "@qat/ui"
+      ],
+      "surface": "qat/ui: Calendar (with firstDay, weeks) and Combobox",
+      "changed": "Calendar, firstDay and weeks moved from date/date.qx to calendar/calendar.qx; Combobox from select/select.qx to combobox/combobox.qx (each in .tsx too). A page with a DatePicker or a Select no longer loads them.",
+      "adapt": "Import them from src/ui/calendar/calendar.qx and src/ui/combobox/combobox.qx (qat add calendar combobox copies the folders).",
+      "codemod": {
+        "id": "0.9/ui-calendar-combobox-moved",
+        "status": "shipped",
+        "note": "Rewrites an import of a moved name to the copy that exports it now, when exactly one does."
+      },
+      "exports": [
+        "@qat/ui:date/date.qx#Calendar",
+        "@qat/ui:date/date.qx#firstDay",
+        "@qat/ui:date/date.qx#weeks",
+        "@qat/ui:date/date.tsx#Calendar",
+        "@qat/ui:date/date.tsx#firstDay",
+        "@qat/ui:date/date.tsx#weeks",
+        "@qat/ui:select/select.qx#Combobox",
+        "@qat/ui:select/select.tsx#Combobox"
+      ],
+      "decision": "D285"
+    },
+    {
+      "id": "mode-auto",
+      "from": "0.9.0-rc.1",
+      "to": "0.9.0-rc.2",
+      "kind": "addition",
+      "packages": [
+        "@qat/toolchain"
+      ],
+      "surface": "a route's mode: 'auto'",
+      "changed": "mode: 'auto' picks server or client per route from the checks (D290).",
+      "adapt": "Nothing to adapt.",
+      "codemod": {
+        "id": "0.9/mode-auto",
+        "status": "report"
+      },
+      "decision": "D290"
+    },
+    {
+      "id": "static-calls",
+      "from": "0.9.0-rc.1",
+      "to": "0.9.0-rc.2",
+      "kind": "addition",
+      "packages": [
+        "@qat/compiler"
+      ],
+      "surface": "static(fn)",
+      "changed": "static() runs at build time and writes its result into the module; QX-STATIC-* diagnostics (D287).",
+      "adapt": "Nothing to adapt.",
+      "codemod": {
+        "id": "0.9/static-calls",
+        "status": "report"
+      },
+      "decision": "D287"
+    },
+    {
+      "id": "incremental-collections",
+      "from": "0.9.0-rc.1",
+      "to": "0.9.0-rc.2",
+      "kind": "addition",
+      "packages": [
+        "qat",
+        "@qat/compiler"
+      ],
+      "surface": "derived(…, { incremental: true }), qat/collections",
+      "changed": "a derived chain over a deep store in delta mode; QX-INCREMENTAL-UNPROVED and QX-INCREMENTAL-MISMATCH (D291).",
+      "adapt": "Nothing to adapt.",
+      "codemod": {
+        "id": "0.9/incremental-collections",
+        "status": "report"
+      },
+      "decision": "D291"
+    },
+    {
+      "id": "cold-stores",
+      "from": "0.9.0-rc.1",
+      "to": "0.9.0-rc.2",
+      "kind": "addition",
+      "packages": [
+        "@qat/store",
+        "@qat/compiler"
+      ],
+      "surface": "store({ cold: true })",
+      "changed": "a store whose unread fields go to IndexedDB (qat/cold, D288).",
+      "adapt": "Nothing to adapt.",
+      "codemod": {
+        "id": "0.9/cold-stores",
+        "status": "report"
+      },
+      "decision": "D288"
+    },
+    {
+      "id": "virtual",
+      "from": "0.9.0-rc.1",
+      "to": "0.9.0-rc.2",
+      "kind": "addition",
+      "packages": [
+        "@qat/ui",
+        "@qat/compiler"
+      ],
+      "surface": "@qat/ui/virtual",
+      "changed": "virtual(items, { size }): a window over a large list; {for} over it is the compiler's recycler; QX-VIRTUAL-ROW (D293, D298).",
+      "adapt": "Nothing to adapt.",
+      "codemod": {
+        "id": "0.9/virtual",
+        "status": "report"
+      },
+      "decision": "D293"
+    },
+    {
+      "id": "datagrid-options",
+      "from": "0.9.0-rc.1",
+      "to": "0.9.0-rc.2",
+      "kind": "addition",
+      "packages": [
+        "@qat/ui"
+      ],
+      "surface": "<DataGrid use={[…]}>",
+      "changed": "DataGrid's options, each its own module: reorder, pin, visibility, group, facets, multiSort, density, format, csv (D294).",
+      "adapt": "Nothing to adapt.",
+      "codemod": {
+        "id": "0.9/datagrid-options",
+        "status": "report"
+      },
+      "decision": "D294"
+    },
+    {
+      "id": "load-entries",
+      "from": "0.9.0-rc.1",
+      "to": "0.9.0-rc.2",
+      "kind": "addition",
+      "packages": [
+        "@qat/load",
+        "@qat/toolchain"
+      ],
+      "surface": "@qat/load/pages, /optimistic, /retry",
+      "changed": "paged lists, optimistic store writes, retries; qat api operations carry .idempotent (re-run qat api to get it) (D295).",
+      "adapt": "Nothing to adapt.",
+      "codemod": {
+        "id": "0.9/load-entries",
+        "status": "report"
+      },
+      "decision": "D295"
+    },
+    {
+      "id": "tanstack-query",
+      "from": "0.9.0-rc.1",
+      "to": "0.9.0-rc.2",
+      "kind": "addition",
+      "packages": [
+        "@qat/tanstack-query"
+      ],
+      "surface": "@qat/tanstack-query",
+      "changed": "query(): a load over a TanStack QueryClient; in .qx its fields read as a load's (D295, D298).",
+      "adapt": "Nothing to adapt.",
+      "codemod": {
+        "id": "0.9/tanstack-query",
+        "status": "report"
+      },
+      "decision": "D295"
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "name": "@qat/language",
-  "version": "0.9.0-rc.1",
+  "version": "0.9.0-rc.2",
   "description": "Type checking and editor support for .qx: shadow TSX on Volar, `qat check` and `qat lsp`.",
   "type": "module",
   "license": "MIT",

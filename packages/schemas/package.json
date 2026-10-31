@@ -1,6 +1,6 @@
 {
   "name": "@qat/schemas",
-  "version": "0.9.0-rc.1",
+  "version": "0.9.0-rc.2",
   "description": "The JSON Schemas of every machine-readable file Qat writes (qat.json, env.json, csp.json, audit.json, core.json, report.json, proof.json, the server build's files, qat check --json, the vitals beacon, the bundle files: shake.json, audience.json, i18n.json and its message files, a library's qat.shake.json, --static's static.json, a federation remote's fragment, the qat upgrade ledger, and the program graph), and readManifest(): any version in, the current shape out.",
   "type": "module",
   "license": "MIT",

@@ -6211,3 +6211,65 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - the toggle writes the list, the second column (hidden) and the button: no row, and not
       Kettle's cell or product.
     Each case gets a fresh load cache and a reset URL. A case's `?q=` used to leak into the next.
+- **D299 (2026-10-31) — 11b B1: `qat upgrade`, the ledger's runner; the public-surface check.**
+  - **The rule:** no breaking change ships without its ledger entry
+    (`packages/toolchain/upgrade-ledger.json`) and its codemod. A name removed from a published
+    entry point or a qat/ui file needs an entry listing it in `exports`. CI fails otherwise:
+    `test/surface.test.ts` against `surface.json`. That file holds 189 entries; any change asks
+    for `node scripts/upgrade/surface.mjs --update`, so the next removal is seen.
+    - The surface is the exported names: an entry's source parsed with oxc-parser, `export *`
+      followed inside the package; qat/ui files read as `qat add` copies them.
+    - A changed signature behind an unchanged name is not seen: that needs the types' diff, a
+      later item.
+  - **Versions:** every package was 0.9.0-rc.1 from Phase 6c to 11a, so the version could not tell
+    a phase-9 project from HEAD. HEAD is now 0.9.0-rc.2, set by hand as rc.1 was; nothing is
+    published.
+    - The entries since then have `to: 0.9.0-rc.2`. The envelope entry's `to` moved from 0.9.0
+      to 0.9.0-rc.2, the first number that carries it.
+    - Versions compare as semver does, prereleases included (`upgrade/semver.js`; the ledger test
+      uses it).
+    - A project's version is the oldest of its qat packages' ranges in package.json, else
+      node_modules, else `--from`. The upgrade moves the ranges, so a second run does nothing.
+    - B3 turns the hand-written pre.json (tag `next`, no initialVersions) into a working
+      Changesets pre mode.
+  - **`qat upgrade [dir] [--from v] [--dry] [--json]`:**
+    - It runs the shipped codemods of the entries between the two versions, in ledger order,
+      through one map of pending writes: `--dry` writes nothing, and a later codemod sees an
+      earlier one's work.
+    - The report is changed / needs review / unchanged, plus the `addition` entries ("nothing to
+      adapt"). `--json` is `upgrade` v1, a new schema in @qat/schemas.
+  - **The codemods, each editing only what it proves:**
+    - `0.9/ui-copies`: a qat/ui copy byte for byte one qat/ui shipped is replaced by the current
+      file. The proof is `upgrade-ui.json`: the sha256 of every version of every copied file at
+      each release tag, written by `scripts/upgrade/ui-history.mjs` (15 tags, 156 files, shipped
+      in the tarball). A file an updated copy now imports is added, with its own imports. A copy
+      the project changed is left for review. A copy nothing in src/ or index.html imports is
+      named, never deleted: examples/admin's stale toggle, D297's first real case.
+    - `0.9/ui-calendar-combobox-moved` (D285): an import of a name its copy no longer exports is
+      pointed at the one copy of the same surface that exports it now. If no copy does, it copies
+      the one current qat/ui file that does. If none, or two, it is left for review.
+    - `0.9/check-json-envelope` (D176, reserved since Phase 8, now shipped): `qat check --json=0`
+      in package.json scripts and .github/workflows becomes `--json`, and is left for review.
+  - **The ledger** gains `ui-copies`, `ui-calendar-combobox-moved`, and 10b's and 11a's
+    additions: `mode-auto`, `static-calls`, `incremental-collections`, `cold-stores`, `virtual`,
+    `datagrid-options`, `load-entries`, `tanstack-query`. The schema stays v1, with three
+    additive changes:
+    - kind `addition`;
+    - codemod status `report`;
+    - an entry's `exports`.
+  - **Found on the way:** `qat check` checked a module no page imports against the page's
+    stylesheets, so every class of an unused qat/ui copy was QX-CLASS-UNKNOWN. That was
+    examples/admin's 4 errors, and an upgraded date folder's, once its importer moved to
+    calendar. Such a module is now checked against what it imports itself
+    (`ProjectStyles.own`). Its stylesheet stays out of the page's. examples/admin checks with 0
+    errors.
+  - **The DoD test** (`test/upgrade.test.ts`) uses projects made by phase-9's own toolchain
+    (`scripts/upgrade/fixture.mjs` from a built phase-9 worktree; fonts recorded by hash and
+    taken from today's @qat/ui after checking the bytes). Each is upgraded, then `qat check` and
+    `qat compress` run on HEAD's packages:
+    - the shop template: its copies are qat/ui's as they are, its ranges move; 0 errors, it
+      builds, and a second run does nothing;
+    - phase-9-moves (old date and select copies, Calendar and Combobox imported from them, a
+      changed badge.css, an unused toggle): 12 changes, 2 reviews, 0 errors, it builds.
+    Also tested: `--dry` with `--json`; the json=0 rewrite; the version read.
+  - **Docs:** docs/dev.md, "Upgrading: `qat upgrade`". Its commands run in docs-commands.

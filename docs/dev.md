@@ -31,6 +31,36 @@ both again in an existing project. (`npm install` first if you are outside this 
 `qat init my-shell --shell` and `qat init payments --remote payments` add `qat.federate.js` for
 [federation](federation.md).
 
+## Upgrading: `qat upgrade`
+
+```sh
+qat upgrade --dry
+qat upgrade
+```
+
+`qat upgrade` moves the project from its version to the toolchain's. It reads the project's version
+from `package.json` (the oldest of its qat packages' ranges), then runs, in order, each codemod the
+upgrade ledger (`@qat/toolchain/upgrade-ledger.json`) has between the two versions. Then it
+moves the ranges; `npm install` follows. A codemod edits only what it can prove:
+
+- **qat/ui copies** (`src/ui/`, from `qat add`): a file byte for byte one qat/ui shipped is
+  replaced by the current one, and a file it now imports is added. A copy you changed is left as
+  it is, for review (`qat add <name> --update` shows the difference). A copy that nothing in `src/`
+  or `index.html` imports is named, never deleted.
+- **a name that moved** (Calendar out of `date`, Combobox out of `select`): your import is
+  pointed at the one copy that exports it now, copied in if you had none.
+- **a renamed flag** (`qat check --json=0`): rewritten in `package.json` scripts and
+  `.github/workflows`, and left for review, since whatever reads the output must change too.
+
+The report says what changed, what needs review and why, what was unchanged, and what the new
+version adds (nothing to adapt for those). `--dry` writes nothing; `--json` prints the report as
+`upgrade` v1 (`@qat/schemas`); `--from <version>` gives the version when `package.json` cannot.
+
+No breaking change ships without its ledger entry and its codemod. CI holds the public surface:
+every name each published entry point and each qat/ui file exports
+(`packages/toolchain/surface.json`). A pull request that removes one fails unless a ledger entry
+lists it.
+
 ## `qat dev`
 
 ```sh

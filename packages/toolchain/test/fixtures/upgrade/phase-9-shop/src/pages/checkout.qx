@@ -1,0 +1,36 @@
+// The checkout: form() puts the fields on the browser's own validation (the rules are the schema's,
+// the messages ours) and keeps the values; qat/ui's <Form> and <Field> give each field its label,
+// its error once it was left or a submit tried, and the required marker.
+import { Head } from '@qat/head'
+import { form } from '@qat/form'
+import { t } from 'qat/i18n'
+import routes, { to } from '../routes.js'
+import { api, money } from '../data.js'
+import { cart } from '../stores/cart.js'
+import Button from '../ui/button/button.qx'
+import { Field, Form } from '../ui/form/form.qx'
+
+export default function Checkout() {
+  let f = form({
+    email: { type: 'email', required: true, message: { valueMissing: t('checkout.emailMissing', 'Enter your email'), typeMismatch: t('checkout.emailWrong', 'That is not an email address') } },
+    name: { required: true, minLength: 2, message: t('checkout.nameMissing', 'Enter your name') },
+  })
+  const place = async (values: { email: string; name: string }) => {
+    const order = await api.order(values, cart.count())
+    sessionStorage.setItem('order', JSON.stringify(order))
+    cart.clear()
+    await routes.navigate(to.done())
+  }
+  return (
+    <Head>
+      <title>{t('title.checkout', 'Checkout · Phase 9 Shop')}</title>
+    </Head>
+    <h1>{t('checkout.heading', 'Checkout')}</h1>
+    <p>{t('checkout.summary', '{count, plural, one {# item} other {# items}}, {total}', { count: cart.count, total: money(cart.total) })}</p>
+    <Form of={f} submit={place} label={t('checkout.heading', 'Checkout')}>
+      <Field name="email" label={t('checkout.email', 'Email')} autocomplete="email" />
+      <Field name="name" label={t('checkout.name', 'Name')} autocomplete="name" />
+      <Button variant="primary" type="submit" loading={f.submitting} disabled={cart.count === 0}>{t('checkout.place', 'Place the order')}</Button>
+    </Form>
+  )
+}

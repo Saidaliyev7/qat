@@ -1,0 +1,6 @@
+/* <EmptyState>'s theme (qat/ui, from the design). Yours to edit. */
+.ui-empty { padding: 48px 24px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+.ui-empty-icon { width: 24px; height: 24px; color: var(--text-3); display: inline-flex; }
+.ui-empty-title { margin: 0; font-size: var(--type-body-17); font-weight: 500; color: var(--text); }
+.ui-empty-body { margin: 0; color: var(--text-2); max-width: 40ch; text-wrap: pretty; }
+.ui-empty-action { margin-top: 4px; }

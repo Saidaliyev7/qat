@@ -1,6 +1,6 @@
 {
   "name": "@qat/report-sentry",
-  "version": "0.9.0-rc.1",
+  "version": "0.9.0-rc.2",
   "description": "Errors to Sentry with stacks at the .qx line (@qat/stack): onError(sentry({ dsn })); its envelope endpoint, no SDK; report() attached when @qat/devtools is present.",
   "type": "module",
   "license": "MIT",

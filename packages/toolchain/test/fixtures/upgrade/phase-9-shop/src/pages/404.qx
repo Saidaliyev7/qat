@@ -1,0 +1,14 @@
+import { Head } from '@qat/head'
+import { t } from 'qat/i18n'
+import { to } from '../routes.js'
+
+export default function NotFound() {
+  return (
+    <Head>
+      <title>{t('missing.title', 'Not found · Phase 9 Shop')}</title>
+      <meta name="robots" content="noindex" />
+    </Head>
+    <h1>{t('missing.heading', 'Page not found')}</h1>
+    <p><a href={to.home()}>{t('missing.back', 'Back to the front page')}</a></p>
+  )
+}

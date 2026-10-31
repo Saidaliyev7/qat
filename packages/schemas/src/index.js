@@ -40,6 +40,7 @@ import snapshot1 from '../schemas/snapshot/v1.json' with { type: 'json' }
 import static1 from '../schemas/static/v1.json' with { type: 'json' }
 import unused1 from '../schemas/unused/v1.json' with { type: 'json' }
 import upgradeLedger1 from '../schemas/upgrade-ledger/v1.json' with { type: 'json' }
+import upgrade1 from '../schemas/upgrade/v1.json' with { type: 'json' }
 import variables1 from '../schemas/variables/v1.json' with { type: 'json' }
 import vitals1 from '../schemas/vitals/v1.json' with { type: 'json' }
 import profile1 from '../schemas/profile/v1.json' with { type: 'json' }
@@ -55,7 +56,7 @@ export const BASE = 'https://qat.dev/schema/'
  * whose name says nothing has a name of its own (dist/shake.json → `shake-report`, beside the
  * library's qat.shake.json → `shake`; assets/i18n/*.json → `messages`; a federation remote's
  * `/__qat/fragment` answer → `fragment`; @qat/toolchain's upgrade-ledger.json, what `qat upgrade`
- * reads → `upgrade-ledger`; the program graph, dist/graph.json, .qat/graph.json and the route slices → `graph`; `qat budget --json` → `budget`; `qat check --policy --json` → `policy`).
+ * reads → `upgrade-ledger`; `qat upgrade --json` → `upgrade`; the program graph, dist/graph.json, .qat/graph.json and the route slices → `graph`; `qat budget --json` → `budget`; `qat check --policy --json` → `policy`).
  * @type {Readonly<Record<string, Readonly<Record<number, any>>>>}
  */
 export const SCHEMAS = Object.freeze({
@@ -84,6 +85,7 @@ export const SCHEMAS = Object.freeze({
   static: { 1: static1 },
   fragment: { 1: fragment1 },
   'upgrade-ledger': { 1: upgradeLedger1 },
+  upgrade: { 1: upgrade1 },
   graph: { 1: graph1, 2: graph2 },
   budget: { 1: budget1 },
   policy: { 1: policy1 },
@@ -114,7 +116,7 @@ const WRAPPED = /** @type {Record<string, string>} */ ({ check: 'diagnostics', e
  * guessing. (`shake` is not among them: a library's author writes qat.shake.json by hand, and one
  * without `$schema` is its v0.)
  */
-const BORN_VERSIONED = new Set(['shake-report', 'audience', 'i18n', 'messages', 'static', 'fragment', 'upgrade-ledger', 'graph', 'budget', 'snapshot', 'sequence', 'policy'])
+const BORN_VERSIONED = new Set(['shake-report', 'audience', 'i18n', 'messages', 'static', 'fragment', 'upgrade-ledger', 'upgrade', 'graph', 'budget', 'snapshot', 'sequence', 'policy'])
 
 /**
  * Hand-written formats: one without `$schema` is v0 even when it says `"version": 1` (compress

@@ -105,6 +105,15 @@ const BODIES: Record<string, unknown> = {
     expect: { 'src/stores/cart.js#cart.items': [{ id: '1', qty: 1 }] },
   },
   fragment: { html: '<p>Gold</p><!---->', n: 1, l: { 0: [['Gold']] }, d: { 'account:1': [{ id: '7' }] }, m: [['account:1', 'assets/detail-1.js']], css: ['assets/detail-1.css'] },
+  upgrade: {
+    from: '0.9.0-rc.1',
+    to: '0.9.0-rc.2',
+    codemods: ['0.9/ui-copies', '0.9/ui-moved-exports'],
+    changed: [{ file: 'src/ui/date/date.qx', codemod: '0.9/ui-copies', what: 'updated: it was qat/ui phase-9’s' }],
+    review: [{ file: 'src/ui/toggle', codemod: '0.9/ui-copies', what: 'nothing imports it' }],
+    unchanged: ['src/ui/button/button.qx'],
+    additions: [{ id: 'load-entries', changed: '@qat/load/pages, /optimistic, /retry', decision: 'D295' }],
+  },
   'upgrade-ledger': {
     entries: [
       {
@@ -219,6 +228,9 @@ describe('the validator agrees with Ajv', () => {
   samples.push(['upgrade-ledger', { ...ledger, entries: [{ ...entry, compat: { how: 'x' } }] }])
   samples.push(['upgrade-ledger', { ...ledger, entries: [{ ...entry, decision: '176' }] }])
   samples.push(['upgrade-ledger', { ...ledger, entries: [{ ...entry, typo: 1 }] }])
+  const up = stamp('upgrade', BODIES.upgrade) as any
+  samples.push(['upgrade', { ...up, changed: [{ file: 'x' }] }])
+  samples.push(['upgrade', { ...up, additions: undefined }])
   const bare = { ...entry }
   delete bare.compat
   delete bare.decision

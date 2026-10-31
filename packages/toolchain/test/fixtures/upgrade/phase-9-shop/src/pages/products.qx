@@ -1,0 +1,36 @@
+// Every product, with a search bound to the URL's ?q= (query(): a shared link shows the same list).
+import { Head } from '@qat/head'
+import { query } from '@qat/router'
+import { t } from 'qat/i18n'
+import { to } from '../routes.js'
+import { money, type Product } from '../data.js'
+import { cart } from '../stores/cart.js'
+import Button from '../ui/button/button.qx'
+import Card from '../ui/card/card.qx'
+import { SearchField } from '../ui/input/input.qx'
+import EmptyState from '../ui/empty/empty.qx'
+import { toast } from '../ui/toast/toast.qx'
+
+export default function Products({ data }: { data: Product[] }) {
+  const q = query('q', '')
+  let shown = derived(data.filter((p) => p.name.toLowerCase().includes(q().trim().toLowerCase())))
+  const add = (p: Product) => (cart.add(p), toast({ title: t('cart.added', '{name} is in your cart', { name: p.name }), kind: 'success' }))
+  return (
+    <Head>
+      <title>{t('title.products', 'Products · Phase 9 Shop')}</title>
+    </Head>
+    <h1>{t('products.heading', 'Products')}</h1>
+    <div class="search"><SearchField label={t('products.search', 'Search products')} value={q} on:update:value={(v) => q.set(v)} /></div>
+    {if (shown.length)}
+      <ul class="grid">
+        {for (const p of shown)}
+          <li key={p.id}>
+            <Card title={p.name} description={p.blurb} href={to.product({ id: p.id })} footer={(<span class="price">{money(p.price)}</span> <Button size="sm" on:click={() => add(p)}>{t('products.add', 'Add to cart')}</Button>)} />
+          </li>
+        {/for}
+      </ul>
+    {else}
+      <EmptyState title={t('products.none', 'Nothing matches')} action={<Button on:click={() => q.set('')}>{t('products.clear', 'Clear the search')}</Button>} />
+    {/if}
+  )
+}

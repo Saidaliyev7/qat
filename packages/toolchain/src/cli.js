@@ -135,6 +135,10 @@ const USAGE = `usage: qat <command>
   mcp     an MCP server on stdio for agents: check, compile, explain, migrate --audit, docs search
   env [dir] [--mode development] [--build] [--show] [--json]
           every variable, its value (secrets masked unless --show) and the file it came from
+  upgrade [dir] [--from <version>] [--dry] [--json]
+          the project moved to this toolchain's version: the ledger's codemods in order, editing
+          only what they can prove (a qat/ui copy qat/ui shipped, a moved import, a renamed flag);
+          the rest is left for review. Reports changed / needs review / unchanged
   add <component…> [--qx | --tsx] [--to src/ui] [--update | --force] | add --list
           qat/ui by copy: the component (.qx, or its .tsx twin), its theme CSS and what it builds
           on, into src/ui/; the theme once. A file you changed is kept; --update shows how it
@@ -194,6 +198,7 @@ const COMMANDS = {
   preview: { values: ['--out', '--port', '--target'], flags: [] },
   init: { values: ['--remote', '--template'], flags: ['--shell', '--agents'] },
   add: { values: ['--to'], flags: ['--qx', '--tsx', '--update', '--force', '--list'] },
+  upgrade: { values: ['--from'], flags: ['--dry', '--json'] },
   migrate: { values: ['--to', '--config'], flags: ['--audit', '--json', '--dry', '--write-package', '--keep-unconverted', '--ai', '--yes', '--map', '--apply-map'] },
   env: { values: ['--mode'], flags: ['--show', '--json', '--build'] },
   explain: { values: [], flags: ['--json'] },
@@ -383,6 +388,17 @@ export async function main(args) {
   if (cmd === 'env') {
     const { printEnv } = await import('./env.js')
     printEnv(dir, { mode: opt('--mode') ?? (a.flag('--build') ? 'production' : 'development'), build: a.flag('--build'), show: a.flag('--show'), json: a.flag('--json') })
+    return 0
+  }
+  if (cmd === 'upgrade') {
+    const { formatUpgrade, upgrade } = await import('./upgrade/index.js')
+    try {
+      const r = upgrade(dir, { from: opt('--from'), dry: a.flag('--dry') })
+      console.log(a.flag('--json') ? JSON.stringify(r, null, 2) : formatUpgrade(r))
+    } catch (e) {
+      console.error(/** @type {Error} */ (e).message)
+      return 1
+    }
     return 0
   }
   if (cmd === 'add') {

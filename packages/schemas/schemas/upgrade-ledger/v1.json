@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://qat.dev/schema/upgrade-ledger/v1.json",
   "title": "the qat upgrade ledger (@qat/toolchain's upgrade-ledger.json)",
-  "description": "Every change between two versions that a user has to adapt to, oldest first: what changed, how to adapt by hand, a way to keep the old behaviour for a while, and the codemod `qat upgrade` runs for it (its id is reserved before the runner ships in Phase 11). Entries are appended, never removed. Written with `$schema` from its first release.",
+  "description": "Every change between two versions that a user has to adapt to (and, as `addition`, what a version adds that `qat upgrade` names in its report), oldest first: what changed, how to adapt by hand, a way to keep the old behaviour for a while, and the codemod `qat upgrade` runs for it (its id is reserved before the runner ships in Phase 11). Entries are appended, never removed. Written with `$schema` from its first release.",
   "type": "object",
   "required": ["$schema", "version", "entries"],
   "additionalProperties": false,
@@ -21,7 +21,7 @@
         "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "stable and unique in the ledger" },
         "from": { "$ref": "#/$defs/semver", "description": "the last version with the old behaviour" },
         "to": { "$ref": "#/$defs/semver", "description": "the first version with the new behaviour (its prereleases included)" },
-        "kind": { "enum": ["breaking", "deprecation"] },
+        "kind": { "enum": ["breaking", "deprecation", "addition"], "description": "addition: nothing to adapt; the report names it (a new option, entry point or diagnostic)" },
         "packages": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } },
         "surface": { "type": "string", "minLength": 1, "description": "the command, API or file that changed" },
         "changed": { "type": "string", "minLength": 1 },
@@ -42,10 +42,11 @@
           "additionalProperties": false,
           "properties": {
             "id": { "type": "string", "pattern": "^\\d+\\.\\d+/[a-z0-9]+(-[a-z0-9]+)*$", "description": "<to's major.minor>/<entry id>, as `qat upgrade` names it" },
-            "status": { "enum": ["reserved", "shipped"], "description": "reserved: the id is held until the runner (Phase 11) ships the codemod" },
+            "status": { "enum": ["reserved", "shipped", "report"], "description": "reserved: the id is held until the runner (Phase 11) ships the codemod; report: nothing is edited, the report says it" },
             "note": { "type": "string" }
           }
         },
+        "exports": { "type": "array", "items": { "type": "string", "pattern": "^[^#\\s]+#[\\w$*]+$" }, "description": "the public names it removes or moves, `<package or qat/ui file>#<name>`: the surface check (scripts/upgrade/surface.mjs) requires an entry for each name that goes" },
         "decision": { "type": "string", "pattern": "^D\\d+$" }
       }
     }

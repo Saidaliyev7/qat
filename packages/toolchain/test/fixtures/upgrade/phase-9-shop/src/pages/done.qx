@@ -1,0 +1,16 @@
+// After the order: its number, from sessionStorage (the browser's page).
+import { Head } from '@qat/head'
+import { t } from 'qat/i18n'
+import { to } from '../routes.js'
+
+export default function Done() {
+  const order = JSON.parse(sessionStorage.getItem('order') ?? 'null')
+  return (
+    <Head>
+      <title>{t('title.done', 'Thank you · Phase 9 Shop')}</title>
+    </Head>
+    <h1>{t('done.heading', 'Thank you')}</h1>
+    {if (order)}<p>{t('done.order', 'Order {id} is on its way; we wrote to {email}.', { id: order.id, email: order.email })}</p>{/if}
+    <p><a href={to.products()}>{t('done.more', 'Keep shopping')}</a></p>
+  )
+}

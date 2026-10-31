@@ -5,16 +5,14 @@ import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { readManifest, schemaURL, stamp, validate } from '@qat/schemas'
+import { compare } from '../src/upgrade/semver.js'
 
 const file = join(import.meta.dirname, '../upgrade-ledger.json')
 const text = readFileSync(file, 'utf8')
 const ledger = JSON.parse(text)
 const semver = (v: string) => v.split('-')[0].split('.').map(Number)
-const before = (a: string, b: string) => {
-  const [x, y] = [semver(a), semver(b)]
-  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i]
-  return a.includes('-') && !b.includes('-')
-}
+// (prereleases ordered: 0.9.0-rc.1 < 0.9.0-rc.2 < 0.9.0, as qat upgrade orders them)
+const before = (a: string, b: string) => compare(a, b) < 0
 
 describe('upgrade-ledger.json', () => {
   it('is stamped by @qat/schemas (upgrade-ledger v1) and valid', () => {
@@ -38,18 +36,32 @@ describe('upgrade-ledger.json', () => {
     }
   })
 
-  it('the first entry is the check --json envelope (D176), its codemod reserved for Phase 11', () => {
+  it('the first entry is the check --json envelope (D176), its codemod shipped in 11b (D299)', () => {
     expect(ledger.entries[0]).toMatchObject({
       id: 'check-json-envelope',
       kind: 'breaking',
       surface: 'qat check --json',
       compat: { until: '0.10.0' },
-      codemod: { id: '0.9/check-json-envelope', status: 'reserved' },
+      codemod: { id: '0.9/check-json-envelope', status: 'shipped' },
       decision: 'D176',
     })
   })
 
-  it('ships in the @qat/toolchain tarball', () => {
-    expect(JSON.parse(readFileSync(join(import.meta.dirname, '../package.json'), 'utf8')).files).toContain('upgrade-ledger.json')
+  it('ships in the @qat/toolchain tarball, with qat/ui’s released files', () => {
+    const files = JSON.parse(readFileSync(join(import.meta.dirname, '../package.json'), 'utf8')).files
+    expect(files).toContain('upgrade-ledger.json')
+    expect(files).toContain('upgrade-ui.json')
+  })
+
+  it('every codemod the ledger says is shipped is one `qat upgrade` has; additions only report', async () => {
+    const { CODEMODS } = await import('../src/upgrade/index.js')
+    for (const e of ledger.entries) {
+      if (e.kind === 'addition') expect([e.id, e.codemod.status]).toEqual([e.id, 'report'])
+      else if (e.codemod.status === 'shipped') expect([e.id, typeof CODEMODS[e.id]]).toEqual([e.id, 'function'])
+    }
+  })
+
+  it('compare: semver order, prereleases included', () => {
+    expect(['0.10.0', '0.9.0', '0.9.0-rc.10', '0.9.0-rc.2', '0.9.0-next.0', '0.9.0-rc.1'].sort(compare)).toEqual(['0.9.0-next.0', '0.9.0-rc.1', '0.9.0-rc.2', '0.9.0-rc.10', '0.9.0', '0.10.0'])
   })
 })

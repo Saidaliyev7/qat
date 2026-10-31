@@ -1,0 +1,45 @@
+/* <Button>'s theme (qat/ui, from the design): reads the tokens of qat/ui/theme/tokens.css. Yours to edit. */
+.ui-button {
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1;
+  height: var(--control-height);
+  padding: 0 14px;
+  border-radius: var(--radius-control);
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease);
+}
+.ui-button svg { width: 16px; height: 16px; flex: none; }
+.ui-button.ui-size-md { font-size: 15px; height: var(--control-height); }
+.ui-button.ui-size-sm { font-size: 13px; height: var(--control-height-sm); padding: 0 12px; }
+.ui-button.ui-size-lg { font-size: 17px; height: var(--control-height-lg); padding: 0 18px; }
+.ui-button.ui-icon-only { width: var(--control-height); padding: 0; }
+.ui-button.ui-icon-only.ui-size-sm { width: var(--control-height-sm); }
+.ui-button.ui-icon-only.ui-size-lg { width: var(--control-height-lg); }
+.ui-button:focus-visible { outline: none; box-shadow: var(--ring); }
+
+.ui-button-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.ui-button-primary:hover, .ui-button-primary:active { background: var(--accent-hover); border-color: var(--accent-hover); }
+.ui-button-secondary:hover { background: var(--surface-2); }
+.ui-button-secondary:active { background: var(--surface-3); }
+.ui-button-tertiary { border-color: transparent; }
+.ui-button-tertiary:hover { background: var(--surface-2); }
+.ui-button-tertiary:active { background: var(--surface-3); }
+/* (on-accent, not the design's #fff: white on dark mode's light danger is 2.3:1; on-accent is white in light, near-black in dark) */
+.ui-button-danger { background: var(--danger); border-color: var(--danger); color: var(--on-accent); }
+.ui-button-danger:hover { opacity: 0.92; }
+.ui-button-danger:active { opacity: 0.85; }
+.ui-button-danger-tertiary { border-color: transparent; color: var(--danger); }
+.ui-button-danger-tertiary:hover, .ui-button-danger-tertiary:active { background: var(--danger-soft); }
+
+.ui-button:disabled { opacity: 0.4; cursor: not-allowed; }
+.ui-button[aria-busy='true'] { cursor: progress; }

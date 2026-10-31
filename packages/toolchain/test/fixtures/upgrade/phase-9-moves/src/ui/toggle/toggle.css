@@ -1,0 +1,20 @@
+/* <Toggle>'s theme (qat/ui, from the design). Yours to edit. */
+.ui-toggle { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: var(--control-height-lg); font-size: 15px; cursor: pointer; }
+.ui-toggle.ui-disabled { opacity: 0.4; cursor: not-allowed; }
+.ui-toggle-track {
+  width: 36px;
+  height: 20px;
+  border-radius: var(--radius-pill);
+  border: 0;
+  padding: 2px;
+  background: var(--line-strong);
+  display: flex;
+  justify-content: flex-start;
+  flex: none;
+  cursor: inherit;
+  transition: background var(--motion-base) var(--motion-ease);
+}
+.ui-toggle-track[aria-checked='true'] { background: var(--accent); justify-content: flex-end; }
+.ui-toggle-track:focus-visible { outline: none; box-shadow: var(--ring); }
+.ui-toggle-thumb { width: 16px; height: 16px; border-radius: 50%; background: #fff; display: block; }
+.ui-toggle-label { flex: 1; min-width: 0; }

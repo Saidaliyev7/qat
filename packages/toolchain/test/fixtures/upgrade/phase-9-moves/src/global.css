@@ -1,0 +1,4 @@
+@import './ui/theme/fonts.css';
+@import './ui/theme/tokens.css';
+:root { font-family: system-ui, sans-serif; }
+body { margin: 0; }

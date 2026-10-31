@@ -22,6 +22,11 @@ export interface ProjectStyles {
   vars: Set<string>
   /** Tailwind (when detected): is this a utility class? */
   tailwind?: (name: string) => boolean
+  /**
+   * a module no page loads (an entry's imports do not reach it — a copy nothing imports yet): the
+   * classes of the stylesheets it imports itself, which it brings once something imports it (11b)
+   */
+  own?: (file: string) => Set<string> | undefined
 }
 
 export interface CssRule {
@@ -148,7 +153,8 @@ function literalUnion(t: Node | null | undefined): { names: string[]; bool: bool
 
 /** `at(offset, length)`: where in the source a CSS offset is reported (the <style> content, or the .tsx import) */
 export function checkStyles(ctx: Ctx, local: CssIndex | null, at: (offset: number, length: number) => { start: number; end: number }, project: ProjectStyles | undefined) {
-  const known = (c: string) => local?.classes.has(c) || project?.classes.has(c) || project?.tailwind?.(c) || false
+  const mine = project?.own?.(ctx.file)
+  const known = (c: string) => local?.classes.has(c) || project?.classes.has(c) || project?.tailwind?.(c) || mine?.has(c) || false
   const statics: [string, number][] = [] // class tokens with their source offset
   const directives: [string, Node | null, Node][] = [] // class:name, its expression, the attribute
   const tags = new Set<string>()

@@ -35,7 +35,7 @@ export const available = (/** @type {string} */ ui) => readdirSync(join(ui, 'com
  * @param {string} root
  * @returns {'qx' | 'tsx'}
  */
-function surfaceOf(root) {
+export function surfaceOf(root) {
   let qx = 0
   let tsx = 0
   const walk = (/** @type {string} */ d, /** @type {number} */ depth) => {
@@ -61,7 +61,7 @@ const filesOf = (/** @type {string} */ ui, /** @type {string} */ folder, /** @ty
  * @param {string[]} names
  * @param {string} surface
  */
-function closure(ui, names, surface) {
+export function closure(ui, names, surface) {
   const base = join(ui, 'components')
   /** @type {Set<string>} */
   const seen = new Set()

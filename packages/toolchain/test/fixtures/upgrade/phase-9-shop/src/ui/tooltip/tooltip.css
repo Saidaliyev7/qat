@@ -1,0 +1,18 @@
+/* <Tooltip>'s theme (qat/ui, from the design). Yours to edit. */
+.ui-tooltip-anchor { position: relative; display: inline-flex; }
+.ui-tooltip {
+  margin: 0;
+  border: 0;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 13px;
+  line-height: 1.4;
+  padding: 4px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: ui-fade var(--motion-fast) var(--motion-ease) both;
+}
+/* (without the Popover API: hidden until open) */
+.ui-tooltip:not([data-open]) { display: none; }
+@keyframes ui-fade { from { opacity: 0; } to { opacity: 1; } }

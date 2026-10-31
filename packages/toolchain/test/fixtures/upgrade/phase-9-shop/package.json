@@ -1,0 +1,23 @@
+{
+  "name": "phase-9-shop",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "qat dev",
+    "build": "qat compress",
+    "preview": "qat preview",
+    "check": "qat check",
+    "i18n": "qat i18n extract"
+  },
+  "dependencies": {
+    "qat": "^0.9.0-rc.1",
+    "@qat/router": "^0.9.0-rc.1",
+    "@qat/head": "^0.9.0-rc.1",
+    "@qat/store": "^0.9.0-rc.1",
+    "@qat/form": "^0.9.0-rc.1",
+    "@qat/ui": "^0.9.0-rc.1"
+  },
+  "devDependencies": {
+    "@qat/toolchain": "^0.9.0-rc.1"
+  }
+}
