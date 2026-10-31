@@ -14,7 +14,6 @@ import { baseOfBuild } from './base.js'
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2', '.map': 'application/json', '.ico': 'image/x-icon', '.wasm': 'application/wasm', '.txt': 'text/plain', '.xml': 'application/xml', '.webmanifest': 'application/manifest+json' }
 const COMPRESSIBLE = /\.(html|js|css|json|svg|map|wasm|txt|xml|webmanifest)$/
 
-/** @param {import('./types').PreviewOptions} [options] */
 /** qat/sync's relay for a preview (12 B1, D312): rooms in node_modules/.qat/sync, as in qat dev */
 async function syncRelay(/** @type {string} */ root) {
   const sync = await import('@qat/sync-server')
@@ -23,6 +22,7 @@ async function syncRelay(/** @type {string} */ root) {
 /** does the server build use qat/sync (its server-side `shared()`)? */
 const usesSync = (/** @type {string} */ dir) => readdirSync(dir, { recursive: true }).some((f) => /\.m?js$/.test(String(f)) && readFileSync(join(dir, String(f)), 'utf8').includes('__qat_sync'))
 
+/** @param {import('./types').PreviewOptions} [options] */
 export async function preview({ root = process.cwd(), out = 'dist', port = 4173, log = console.log, target, host } = {}) {
   const dir = resolve(root, out)
   // (11b B2: does the build keep the earlier ones' chunks? QX-DEPLOY-NO-RETENTION)

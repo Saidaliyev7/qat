@@ -29,14 +29,14 @@ function plainModules(/** @type {string} */ dir, /** @type {string[]} */ out = [
 }
 
 function lintConfig(/** @type {string} */ dir, strict = process.argv.includes('--strict')) {
-  /** @type {Record<string, string> | undefined} */ let lint
+  /** @type {Record<string, 'off' | 'warn' | 'error'> | undefined} */ let lint
   try {
     lint = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).qat?.lint
   } catch {
     lint = undefined
   }
   // (--strict, 12 B3: what is a warning so that work can go on is an error — QX-SCENARIO-UNTRACKED)
-  return strict ? { ...lint, 'scenario-untracked': 'error' } : lint
+  return strict ? { ...lint, 'scenario-untracked': /** @type {'error'} */ ('error') } : lint
 }
 
 const USAGE = `usage: qat <command>

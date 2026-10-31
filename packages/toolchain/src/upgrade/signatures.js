@@ -47,7 +47,7 @@ function describe(/** @type {ts.TypeChecker} */ c, /** @type {ts.Symbol} */ s0) 
   if (s.flags & ts.SymbolFlags.Interface) out.push(`interface${params(s.declarations?.find(ts.isInterfaceDeclaration))} { ${shape(c, c.getDeclaredTypeOfSymbol(s)).join('; ')} }`)
   if (s.flags & ts.SymbolFlags.Class) {
     const statics = shape(c, c.getTypeOfSymbol(s), (p) => p.name !== 'prototype')
-    out.push(`class${params(d)} { ${[...statics.map((x) => (x.startsWith('new ') ? x : 'static ' + x)), ...shape(c, c.getDeclaredTypeOfSymbol(s), (p) => !(ts.getDeclarationModifierFlagsFromSymbol(p) & (ts.ModifierFlags.Private | ts.ModifierFlags.Protected)) && !p.name.startsWith('#'))].join('; ')} }`)
+    out.push(`class${params(d)} { ${[...statics.map((x) => (x.startsWith('new ') ? x : 'static ' + x)), ...shape(c, c.getDeclaredTypeOfSymbol(s), (p) => !p.declarations?.some((d) => ts.getCombinedModifierFlags(d) & (ts.ModifierFlags.Private | ts.ModifierFlags.Protected)) && !p.name.startsWith('#'))].join('; ')} }`)
   } else if (s.flags & ts.SymbolFlags.Enum) out.push(`enum { ${c.getExportsOfModule(s).map((m) => m.name).join(', ')} }`)
   else if (s.flags & (ts.SymbolFlags.Function | ts.SymbolFlags.Variable)) {
     const t = c.getTypeOfSymbol(s)
