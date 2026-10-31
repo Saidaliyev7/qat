@@ -105,6 +105,10 @@ const BODIES: Record<string, unknown> = {
     expect: { 'src/stores/cart.js#cart.items': [{ id: '1', qty: 1 }] },
   },
   fragment: { html: '<p>Gold</p><!---->', n: 1, l: { 0: [['Gold']] }, d: { 'account:1': [{ id: '7' }] }, m: [['account:1', 'assets/detail-1.js']], css: ['assets/detail-1.css'] },
+  versions: {
+    current: { id: '0123456789ab', chunks: ['assets/main-AAAAAAAA.js'], modules: { 'src/main.js': 'assets/main-AAAAAAAA.js' }, routes: ['/', '/products/:id'], components: { 'src/pages/home.qx#Home': 'aaaaaaaaaaaa' }, stores: { 'src/stores/cart.js#cart': { version: 1, fields: { items: { shape: 'array', start: [] } }, migrate: [] } }, api: null, added: { ba9876543210: '(?:^/products/[^/]+/?$)' } },
+    previous: [],
+  },
   upgrade: {
     from: '0.9.0-rc.1',
     to: '0.9.0-rc.2',
@@ -228,6 +232,9 @@ describe('the validator agrees with Ajv', () => {
   samples.push(['upgrade-ledger', { ...ledger, entries: [{ ...entry, compat: { how: 'x' } }] }])
   samples.push(['upgrade-ledger', { ...ledger, entries: [{ ...entry, decision: '176' }] }])
   samples.push(['upgrade-ledger', { ...ledger, entries: [{ ...entry, typo: 1 }] }])
+  const vs = stamp('versions', BODIES.versions) as any
+  samples.push(['versions', { ...vs, current: { ...vs.current, id: 'short' } }])
+  samples.push(['versions', { ...vs, previous: undefined }])
   const up = stamp('upgrade', BODIES.upgrade) as any
   samples.push(['upgrade', { ...up, changed: [{ file: 'x' }] }])
   samples.push(['upgrade', { ...up, additions: undefined }])

@@ -552,6 +552,34 @@ and CORS headers (a federation remote's files load from other origins).
 `qat federate` is `qat compress` for an app with `qat.federate.js`: exposes as entries, the shared
 packages built once, and `qat.json` — see [federation](federation.md).
 
+## Deploying: keep the earlier builds
+
+A deploy never breaks a session that is open. `qat compress` writes `dist/versions.json`: this
+build, then the earlier builds, newest first, up to `package.json#qat.retain` (3). Their chunks
+stay in `dist/assets/`, so a page opened on an earlier build still loads its own lazy chunks.
+Deploy `dist/` as it is: what it lists, it holds.
+
+Retention needs the last deploy's `dist/` to build into. A CI job that builds from an empty
+directory keeps nothing, so restore the deployed `assets/` and `versions.json` first (from the
+host, an artifact or a cache). `qat preview` says when no earlier build is kept, or when one it
+lists lost chunks: `QX-DEPLOY-NO-RETENTION`.
+
+The page can tell its user. With `qat/version` imported, the build names itself in the page
+(`<meta name="qat-version">`). At each navigation, and when the tab comes back, the page reads
+`versions.json`; a newer build sets `outdated`:
+
+```jsx
+// update-bar.qx
+import { outdated } from 'qat/version'
+
+export default function UpdateBar() {
+  return <div>{if (outdated())}<p role="status">A new version is available. <a href="">Reload</a></p>{/if}</div>
+}
+```
+
+Nothing reloads by itself. A navigation to a path only the newer build has a route for loads that
+build, as a full navigation. Every other navigation stays in the running build.
+
 ## Settings in `package.json#qat`
 
 There is no config file. Behaviour lives in code (`router`, `page`, `load`, `federate`), one-off
@@ -564,6 +592,7 @@ choices are flags, and the few project settings are keys of `package.json#qat`:
 | `plugins` | Vite and Rollup plugins: a package or `./path`, with its options ([dev.md](dev.md)) | `dev`, `compress` |
 | `lint` | rule levels (`{ "a11y-name": "off" }`) | `check`, `dev`, the editor |
 | `site` | the site's URL (`"https://shop.example/"`): `sitemap.xml`, and the app's own origin; `--site` wins | `compress --static`, `budget`, `check` |
+| `retain` | how many earlier builds a deploy keeps, their chunks and their entries in `versions.json` (3; `0` keeps none) | `compress` |
 | `vitals` | `{ endpoint, window }`: where the field vitals rows are ([vitals.md](vitals.md#where-qat-budget-and-the-devtools-read-it-packagejsonqatvitals)); the app's own server only (`QX-VITALS-FOREIGN-ENDPOINT`); `--endpoint`/`--window` win | `budget`, `dev --devtools`, `check` |
 
 ## Machine-readable files

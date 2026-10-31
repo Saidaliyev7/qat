@@ -383,6 +383,10 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   // (dist/ is updated in place, --no-cache too: a file already there with the same bytes stays,
   // what this build does not produce goes)
   const files = outputs(outDir)
+  // (11b B2: the earlier builds versions.json lists — their chunks stay, their entries follow this one)
+  const { entryOf, idOf, readVersions, retainOf, retained, versionsOf } = await import('./versions.js')
+  const earlier = readVersions(outDir)
+  const keepBuilds = retainOf(root)
   const { rolldown } = await import('rolldown')
   // build-time values inlined; runtime ones (and the whole object) read from the page (#qat-env)
   /** @type {Record<string, string>} */
@@ -530,8 +534,14 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
 
   // (an entry chunk's CSS is inlined into index.html, not written)
   for (const { name, css } of [...chunkCSS.values()].filter((c) => !c.entry)) files.write(join(outDir, name), await finishCSS(css))
-  // (what an earlier build left in assets/ goes before the integrity map lists the files)
+  // (what an earlier build left in assets/ goes before the integrity map lists the files — but the
+  // chunks of the builds versions.json keeps: a session opened on one of them still loads its own)
+  const ownChunks = [...files.kept].filter((p) => p.startsWith('assets/') && /\.(js|css)$/.test(p))
+  for (const p of retained(earlier, keepBuilds)) if (!files.kept.has(p) && existsSync(join(outDir, p))) files.keepPath(p)
   files.prune(join(outDir, 'assets'))
+  // (the app reads which build it runs from the page when it uses qat/version)
+  const versionId = idOf(ownChunks)
+  const usesVersion = ownChunks.some((p) => p.endsWith('.js') && readFileSync(join(outDir, p), 'utf8').includes('meta[name=qat-version]'))
 
   // the server's own transform: the same compile, CSS and assets left to the client build
   // (with the client's static props, 10a (f): what a static prop writes, the server writes as the
@@ -645,6 +655,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
     // inline scripts and styles, and the CSP that allows exactly those (D132)
     if (pwa) page = (await import('./pwa.js')).pwaPage(page, base) // (--pwa: the manifest link and the worker's registration)
     page = publicURLs(page, base, join(root, 'public'))
+    if (usesVersion) page = page.replace(/<head>/i, `$&<meta name="qat-version" content="${versionId}">`)
     const final = addIntegrity(addNonce(await user.html(page, '/')), outDir, { importMap: !boot, base, imports: importMap, known: inc.cache.gzip })
     writeFileSync(join(outDir, 'index.html'), final)
     writeFileSync(join(outDir, 'csp.json'), JSON.stringify(cspOf(final, { remotes: boot ? Object.values(fed.remotes).map(String) : [], workers: builtWorkers.length > 0 }), null, 2) + '\n')
@@ -737,6 +748,10 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   // (QAT_GRAPH_TIMES=1: the graph's stages, for benchmarks/scale/graph.mjs: the main thread's part, its wait for the worker, the worker's stages)
   if (process.env.QAT_GRAPH_TIMES) process.stderr.write(`qat compress: graph times ${JSON.stringify({ main: graph.ms, wait: performance.now() - waited, worker: graphDone.ms, written: graphDone.written, ...(/** @type {any} */ (graphDone).stages ?? {}) })}\n`)
   files.own('graph')
+  // dist/versions.json: this build, and the earlier ones it keeps (11b B2, D300)
+  const graphFile = join(outDir, 'graph.json')
+  const graphNodes = existsSync(graphFile) ? JSON.parse(readFileSync(graphFile, 'utf8')) : { nodes: [] }
+  writeFileSync(join(outDir, 'versions.json'), JSON.stringify(versionsOf(entryOf({ root, manifest, graph: graphNodes, chunks: ownChunks }), earlier, keepBuilds), null, 2) + '\n')
   files.prune()
   const proof = writeProof(outDir, { root, sign, known: inc.cache.gzip, digests, owned: { dir: 'graph', files: graphDone.files } })
   inc.cache.save()

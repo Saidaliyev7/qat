@@ -6273,3 +6273,68 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
       changed badge.css, an unused toggle): 12 changes, 2 reviews, 0 errors, it builds.
     Also tested: `--dry` with `--json`; the json=0 rewrite; the version read.
   - **Docs:** docs/dev.md, "Upgrading: `qat upgrade`". Its commands run in docs-commands.
+- **D300 (2026-10-31) — 11b B2: the live version transition, its design; level 0 built.**
+  - **Where it lives** (the core, the qat package's frozen entries, the router, @qat/store and
+    @qat/server are frozen, so nothing of it is in them):
+    - `qat/version`, level 0: a new entry in the qat package, built apart, ≤ 400 B (399);
+    - `qat/version/live`, level 1: the live switch;
+    - `@qat/store/version`, level 2: `store({ version, migrate })`. The compiler routes a store
+      literal with `version:` there, as `cold:` routes to qat/cold. The qat package cannot import
+      @qat/store, a higher layer.
+    - The spec's "≤ 400 B in the router or a new qat/version entry" is met by level 0's entry.
+      Levels 1 and 2 are opt-in entries with their own size-limit lines. This is my reading,
+      flagged for the owner.
+  - **Level 0, built:**
+    - `qat compress` writes `dist/versions.json` (schema `versions` v1). It lists this build (id:
+      the hash of its chunk names; its chunks; module → chunk from the manifest; route paths; each
+      component's state signature from the graph; each store's fields with shape and default, its
+      version and migrate keys; the `qat api` operations by hash), then the earlier builds, newest
+      first.
+    - Up to `package.json#qat.retain` (3) earlier builds are kept, and their chunks are kept in
+      dist/assets through the prune. Past that they go. A build that changes nothing keeps its id
+      and adds no entry.
+    - `current.added[<earlier id>]` is one pattern of the paths only this build routes.
+    - When the app imports qat/version, compress writes the build's id into the page,
+      `<meta name="qat-version">`. It is in the page, not in a chunk, because the id is made from
+      the chunks.
+    - The client: `outdated` is null until a newer build is seen, then that versions.json.
+      `check()` reads the file (its URL made new each time, past caches). It runs at each
+      `pushState` and `popstate`, and on `visibilitychange`. A pushed path that matches the newer
+      build's `added` pattern for the running build is a full navigation, which loads the newer
+      build. Nothing else reloads.
+    - Found by its test: `false?.current` is not short-circuited, so `outdated` starts at null.
+  - **`qat preview`: `QX-DEPLOY-NO-RETENTION`.** It is a warning when a kept build lost chunks.
+    It is info when no earlier build is kept, as with a CI build from an empty dist/: the deploy
+    guide (docs/compress.md, "Deploying") says to restore the deployed assets/ and versions.json
+    before building.
+  - **Level 2, the design:**
+    - At compress, each store's fields are compared with the same store in each kept earlier
+      build:
+      - an added field whose start is defaultable (null, 0, '', false, [], {}): automatic;
+      - a removed field: automatic, dropped;
+      - a shape change, a removed field alongside an added one (a rename or a split), or an added
+        field with another start: `QX-STORE-MIGRATION-NEEDED`, a build error naming the fields,
+        unless the store's `version` went up and `migrate[version]` is written. Nothing is
+        guessed.
+    - At run time, `@qat/store/version` runs the written migrations in order, then normalizes:
+      unknown fields are dropped, missing ones take their initial value. It does this on a
+      persisted snapshot at load (the stored version is kept beside it) and on a live switch's
+      snapshot.
+  - **Level 1, the design:**
+    - When the app uses `version:` or imports qat/version/live, compress builds with the
+      recording build's instrumentation (`hot.c` with the signature, `hot.s` with name and tag),
+      its `hot` from qat/version/live.
+    - On `outdated`: the changed modules are those whose chunk name changed. The affected
+      components are the running build's components in them.
+    - It switches only if:
+      - every affected component's signature is the same;
+      - every changed store has its migrations;
+      - every running `qat api` operation is in the new build with the same hash (additions
+        allowed);
+      - the chunk with the runtime is the same: two cores would be two reactive graphs.
+    - It waits for a quiet moment: no request in flight (fetch counted: loads, mutates and form
+      submits all use it), no focused input, no running animation, the browser idle.
+    - It then imports the new chunks of the changed component modules and re-creates their
+      instances with their states by name and tag, as dev HMR does. Changed stores are handed to
+      their new module, migrated.
+    - Any failure keeps the running build; the reason is in `__qat.explain('version')`.

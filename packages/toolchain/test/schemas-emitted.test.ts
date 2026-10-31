@@ -36,6 +36,8 @@ const QAT: [RegExp, string][] = [
   [/^i18n\.json$/, 'i18n'],
   [/^assets\/i18n\/[\w-]+\.[\w-]+-[\w-]{8}\.json$/, 'messages'],
   [/^static\.json$/, 'static'],
+  // (11b B2: this build and the earlier ones a deploy keeps)
+  [/^versions\.json$/, 'versions'],
   // the program graph (additions §6.3): the full graph, the slices' index and the slices (routes and chunk parts)
   [/^graph\.json$/, 'graph'],
   [/^graph\/(index\.json|(routes|chunks)\/.+\.json)$/, 'graph'],
@@ -158,7 +160,7 @@ describe('every JSON file in the outputs', () => {
       }
     expect(unknown).toEqual([])
     // every Qat format these builds write (report and proof arrive with the bundler's 7b items)
-    for (const s of ['qat', 'env', 'csp', 'audit', 'core', 'manifest', 'routes', 'cache', 'shake-report', 'i18n', 'messages', 'audience', 'static']) expect([s, seen[s] > 0]).toEqual([s, true])
+    for (const s of ['qat', 'env', 'csp', 'audit', 'core', 'manifest', 'routes', 'cache', 'shake-report', 'i18n', 'messages', 'audience', 'static', 'versions']) expect([s, seen[s] > 0]).toEqual([s, true])
     // (static.json: the docs site, and the node --static and static adapter builds)
     expect(seen.static).toBe(3)
     // (each audience build has its audience.json; the fixture's ten message files per full build, five chunks × two locales; the shop's 26 in each of

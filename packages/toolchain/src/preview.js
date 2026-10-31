@@ -17,6 +17,9 @@ const COMPRESSIBLE = /\.(html|js|css|json|svg|map|wasm|txt|xml|webmanifest)$/
 /** @param {import('./types').PreviewOptions} [options] */
 export async function preview({ root = process.cwd(), out = 'dist', port = 4173, log = console.log, target, host } = {}) {
   const dir = resolve(root, out)
+  // (11b B2: does the build keep the earlier ones' chunks? QX-DEPLOY-NO-RETENTION)
+  const retention = (await import('./versions.js')).retentionNotes(dir)
+  for (const note of retention) log?.(`[qat] ${note.code} (${note.severity}) ${note.message}`)
   // --target edge: the edge adapter's generic build (dist/server/fetch.mjs, `edge` or
   // `edge-cloudflare`), with dist/ as its ASSETS, and a note for each cause of routes that build
   // leaves to the browser (QX-EDGE-NO-ALS, QX-EDGE-NO-EVAL)
@@ -90,5 +93,5 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
   await new Promise((r) => (host ? server.listen(port, host, () => r(undefined)) : server.listen(port, () => r(undefined))))
   const url = `http://${host ?? 'localhost'}:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}`
   log?.(`qat preview ${out}/ on ${url}${base === '/' ? '' : base}`)
-  return { url, server, close: () => new Promise((r) => server.close(r)) }
+  return { url, server, notes: retention, close: () => new Promise((r) => server.close(r)) }
 }

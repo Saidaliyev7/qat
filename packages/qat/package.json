@@ -83,6 +83,10 @@
       "types": "./dist/cold.d.ts",
       "default": "./dist/cold.js"
     },
+    "./version": {
+      "types": "./dist/version.d.ts",
+      "default": "./dist/version.js"
+    },
     "./invariant": {
       "types": "./dist/invariant.d.ts",
       "default": "./dist/invariant.js"

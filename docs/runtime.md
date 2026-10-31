@@ -562,6 +562,20 @@ tag.set('h3')
 check(document.body.innerHTML.replace(/<!---->/g, ''), '<h3>Title</h3>')
 ```
 
+## Versions — `qat/version`
+
+### `outdated` · `check()`
+
+A newer deploy, seen from an open page (399 B). `outdated()` is `null` until `dist/versions.json`
+names a newer build than the page's, then that file. `check()` reads it; it is also read at each
+navigation and when the tab comes back. See [Deploying](compress.md#deploying-keep-the-earlier-builds).
+
+```js
+import { check, outdated } from 'qat/version'
+await check()
+console.log(outdated() ? `build ${outdated().current.id} is out` : 'up to date')
+```
+
 ## Styles — `qat/style`
 
 ### `css(id, text)`

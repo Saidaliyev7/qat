@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://qat.dev/schema/versions/v1.json",
+  "title": "dist/versions.json (qat compress: this build and the earlier ones a deploy keeps)",
+  "description": "Written by `qat compress` (11b B2): `current` is this build, `previous` the earlier ones, newest first, up to package.json#qat.retain (3). Their chunks stay in dist/assets, so a session opened on one keeps loading its own (level 0). qat/version reads the file at navigation and when the tab comes back; a live switch compares the entries (chunks, signatures, stores, api).",
+  "type": "object",
+  "required": [
+    "$schema",
+    "version",
+    "current",
+    "previous"
+  ],
+  "properties": {
+    "$schema": {
+      "const": "https://qat.dev/schema/versions/v1.json"
+    },
+    "version": {
+      "const": 1
+    },
+    "current": {
+      "$ref": "#/$defs/entry"
+    },
+    "previous": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    }
+  },
+  "$defs": {
+    "entry": {
+      "type": "object",
+      "required": [
+        "id",
+        "chunks",
+        "modules",
+        "routes",
+        "components",
+        "stores",
+        "api"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{12}$"
+        },
+        "chunks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "this build's files in assets/ (each name carries its content's hash)"
+        },
+        "modules": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "each module → the chunk it is in (the manifest)"
+        },
+        "routes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "its routes' paths, the `*` 404 left out"
+        },
+        "components": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "each component's state signature (graph id → hash of its state, derived, load, form and prop names, kinds and domains): a live switch re-creates a changed component with its state only when this is the same"
+        },
+        "stores": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "version",
+              "fields",
+              "migrate"
+            ],
+            "properties": {
+              "version": {
+                "type": "integer"
+              },
+              "fields": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "object",
+                  "required": [
+                    "shape"
+                  ],
+                  "properties": {
+                    "shape": {
+                      "type": "string"
+                    },
+                    "start": {}
+                  }
+                }
+              },
+              "migrate": {
+                "type": "array",
+                "items": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "api": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "the `qat api` operations: id → hash of its method, path and spec; null without qat api"
+        },
+        "added": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "(current) for each earlier build's id, one pattern of the paths only this build routes"
+        }
+      }
+    }
+  }
+}

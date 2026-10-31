@@ -138,6 +138,14 @@
       "gzip": true
     },
     {
+      "name": "qat/version (a new deploy never breaks an open session: outdated, versions.json at navigation; over the core, 11b B2)",
+      "path": "packages/qat/dist/min/version.js",
+      "import": "*",
+      "ignore": ["qat"],
+      "limit": "400 B",
+      "gzip": true
+    },
+    {
       "name": "qat/cold (a store whose unread fields go to IndexedDB: what store({ cold: true }) compiles to; over the core, 10b B3)",
       "path": "packages/qat/dist/min/cold.js",
       "import": "*",

@@ -44,6 +44,10 @@ function copy(name: string) {
       for (const p of readdirSync(join(shop, 'node_modules', e))) link(join(shop, 'node_modules', e, p), join(to, 'node_modules', e, p))
     }
   }
+  // (these builds are about a build's own output: no earlier build kept — retention, D300, would keep
+  // the chunks of the build before an edit; its own test is versions.test.ts)
+  const pkg = JSON.parse(readFileSync(join(to, 'package.json'), 'utf8'))
+  writeFileSync(join(to, 'package.json'), JSON.stringify({ ...pkg, qat: { ...pkg.qat, retain: 0 } }, null, 2) + '\n')
   return to
 }
 let edited = 0

@@ -1223,6 +1223,10 @@
    "fade",
    "slide",
    "transition"
+  ],
+  "qat/version": [
+   "check",
+   "outdated"
   ]
  }
 }
