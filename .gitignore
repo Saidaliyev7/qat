@@ -70,6 +70,8 @@ examples/devtools-cases/test-results
 examples/devtools-cases/src/routes.d.ts
 examples/workerd/.out
 examples/workerd/test-results
+examples/vercel-edge/.out
+examples/vercel-edge/test-results
 examples/workerd/shell/src/routes.d.ts
 # scripts/ci/deterministic.mjs on Windows: its two builds, inside the app
 examples/*/.qat-det-*

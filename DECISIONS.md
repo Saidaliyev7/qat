@@ -6516,3 +6516,31 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
       only canonical addresses, so the `/v/<current>/…` copies stay out of it (79 URLs). A
       `<link>` inside an `{if}` within `<Head>` was not rendered on the server: a carry-over for
       @qat/head.
+- **D304 (2026-10-31) — 11b B4: Vercel Edge verified; delta navigation on the edge targets; the platforms page.**
+  - **Vercel Edge, in a CI job** (D192 had left it unverified, since its runtime cannot be run
+    locally). `examples/vercel-edge` uses `edge-runtime` 4.0.1 (with @edge-runtime/vm 5.0.0 and
+    its primitives, all from December 2024, past the two-weeks rule; installed without scripts),
+    the runtime `vercel dev` runs Edge Functions in: their globals, no `process`, `require` or
+    Node built-ins.
+    - serve.mjs builds examples/ssr with the generic `edge` adapter, bundles
+      `dist/server/fetch.mjs` into one script, and runs it there as the function. A Node front
+      serves dist/'s files, as Vercel's CDN does, and streams the function's answers.
+    - examples/ssr's render-mode and delta suites run against it, unchanged: 9/9.
+    - The CI job `vercel-edge` runs when the edge path changes, as the workerd job does (D214).
+    - Deploying to Vercel itself stays the host's part; nothing was deployed.
+  - **Found by it:** the edge targets had no delta navigation. Their handler was `createHandler`
+    with `withStyles` only; node's adds `withDelta`. @qat/server/delta needs no Node API, so both
+    edge builds (`fetch.mjs`, `_worker.js`) now wrap it, as node does. workerd's suite (10/10) and
+    the adapter tests (18) pass.
+  - **Also found:** the first run's streaming test failed on the test's own front, which buffered
+    the function's answer; Vercel streams. The front streams now.
+  - **The platforms page** (docs/server.md#edge): one table, by platform, of what works. The
+    columns are Node, Cloudflare Workers on edge-cloudflare, Cloudflare Workers and Vercel Edge
+    on edge, and a static host. The rows: routes and streaming, delta navigation, forms without
+    JavaScript, federation fragment and import, the live version transition's three levels, and
+    Node APIs. Then where each column is tested.
+    - Retention on hosts that make each deploy a fresh copy (Vercel, Cloudflare Pages): build in
+      the restored last dist/.
+    - Deno and Bun are named as expected, not tested.
+  - **Cloudflare `nodejs_compat`:** already done (`edge-cloudflare`, D207). Nothing more was
+    needed here.

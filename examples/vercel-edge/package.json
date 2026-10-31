@@ -1,0 +1,23 @@
+{
+  "name": "vercel-edge",
+  "private": true,
+  "type": "module",
+  "description": "The edge build in Vercel's Edge Runtime (edge-runtime, the runtime `vercel dev` runs Edge Functions in; 11b B4, D304): examples/ssr built with the generic edge adapter, its dist/server/fetch.mjs run as an Edge Function, dist/ served in front of it as Vercel's CDN does, and examples/ssr's render-mode suite run against it.",
+  "scripts": {
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "qat": "workspace:*",
+    "@qat/router": "workspace:*",
+    "@qat/load": "workspace:*",
+    "@qat/head": "workspace:*",
+    "@qat/form": "workspace:*",
+    "@qat/resume": "workspace:*"
+  },
+  "devDependencies": {
+    "@qat/toolchain": "workspace:*",
+    "@playwright/test": "1.64.1",
+    "edge-runtime": "4.0.1",
+    "esbuild": "^0.28.2"
+  }
+}

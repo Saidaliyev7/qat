@@ -155,18 +155,36 @@ too), with its resume state. A route with params is rendered per entry of
 There are two edge targets, built the same way. They differ in one import: `edge-cloudflare` adds
 progressive forms, whose per-request context is `AsyncLocalStorage` (`node:async_hooks`).
 
-| on the server | `node` | `edge` | `edge-cloudflare` |
-|---|---|---|---|
-| server, static and island routes, streaming, resume | yes | yes | yes |
-| progressive forms: a POST without JavaScript (422 / 303 / 403) | yes | no: the browser's form (`QX-EDGE-NO-ALS`) | yes |
-| federation `remote(…, { ssr: 'fragment' })` | yes | yes | yes |
-| federation `remote(…, { ssr: 'import' })` | yes | no: the browser's (`QX-EDGE-NO-EVAL`) | no: the browser's (`QX-EDGE-NO-EVAL`) |
-| Node APIs in the build | all | none | `node:async_hooks` only |
+| what works, by platform | Node (`node`) | Cloudflare Workers (`edge-cloudflare`) | Cloudflare Workers, Vercel Edge (`edge`) | a static host (`static`) |
+|---|---|---|---|---|
+| server, static and island routes, streaming, resume | yes | yes | yes | prerendered pages only |
+| delta navigation between server routes | yes | yes | yes | no: no server |
+| forms without JavaScript (422 / 303 / 403) | yes | yes | no: the browser's form (`QX-EDGE-NO-ALS`) | no |
+| federation `remote(…, { ssr: 'fragment' })` | yes | yes | yes | no |
+| federation `remote(…, { ssr: 'import' })` | yes | no: the browser's (`QX-EDGE-NO-EVAL`) | no: the browser's (`QX-EDGE-NO-EVAL`) | no |
+| a new deploy never breaks an open session (`versions.json`, its kept chunks) | yes | yes | yes | yes |
+| store migrations (`store({ version, migrate })`) | yes | yes | yes | yes |
+| a newer deploy switched in place (`qat/version/live`) | client-rendered routes | client-rendered routes | client-rendered routes | yes: every route is the browser's |
+| Node APIs in the build | all | `node:async_hooks` only | none | — |
 
-All of this is tested in workerd, Cloudflare's runtime (`examples/workerd`): the form suite runs
-on the `edge-cloudflare` build, and a shell built for each target renders a remote by fragment.
-Other edge runtimes are not verified. **Vercel Edge** in particular is unverified: its runtime cannot
-be run locally, so nothing here is claimed for it until a CI job runs the same suite there (Phase 11).
+Each column is tested:
+
+- **Node:** the shop and examples/ssr in every render mode.
+- **Cloudflare Workers:** in workerd, Cloudflare's runtime (`examples/workerd`). The form suite runs
+  on the `edge-cloudflare` build, and a shell built for each target renders a remote by fragment.
+- **Vercel Edge:** in edge-runtime, the runtime `vercel dev` runs Edge Functions in
+  (`examples/vercel-edge`, a CI job). The `edge` build's `dist/server/fetch.mjs` runs there as the
+  function behind `dist/`'s files, and examples/ssr's render-mode and delta suites pass on it.
+  Deploying it to Vercel is the host's part: Qat writes no platform config. Another runtime with
+  `fetch`, `Request` and `Response` (Deno, Bun's own server) should run the same file, but is not
+  tested here.
+- **A static host:** the shop's static mode, and the docs site.
+
+A deploy keeps an open session working only if it serves the files of the builds `versions.json`
+keeps (see [Deploying](compress.md#deploying-keep-the-earlier-builds)). A host that makes each
+deploy a fresh copy, as Vercel and Cloudflare Pages do, keeps them only if the build ran in the
+last deploy's `dist/`: restore it before `qat compress`. Server-rendered routes are not switched in
+place (`QX-VERSION-LIVE-SERVER`).
 
 - **`edge`** imports no Node API, so it runs on any runtime with `fetch`. On it a form is rendered
   as the browser renders it, with no `method`/`action`/`name` from the server. It works once the
