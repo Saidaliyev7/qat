@@ -39,9 +39,9 @@ const sourceOf = (/** @type {string} */ dir, /** @type {string} */ path) => {
   return ['.ts', '.js', '.tsx'].map((e) => base + e).find((f) => existsSync(f)) ?? null
 }
 
-/** the surface of the repository at `root`: entry → sorted names */
-export function surface(/** @type {string} */ root) {
-  /** @type {Record<string, string[]>} */ const out = {}
+/** every published package's entry points at `root`: entry → its source file */
+export function entryFiles(/** @type {string} */ root) {
+  /** @type {Record<string, string>} */ const out = {}
   const packages = join(root, 'packages')
   for (const name of readdirSync(packages).sort()) {
     const file = join(packages, name, 'package.json')
@@ -53,10 +53,17 @@ export function surface(/** @type {string} */ root) {
       const path = typeof v === 'string' ? v : (v.default ?? v.import)
       if (typeof path !== 'string' || !/\.(m?js|tsx?|qx)$/.test(path) || key.includes('*')) continue
       const src = sourceOf(join(packages, name), path)
-      if (!src) continue
-      out[key === '.' ? pkg.name : pkg.name + key.slice(1)] = [...namesOf(src)].sort()
+      if (src) out[key === '.' ? pkg.name : pkg.name + key.slice(1)] = src
     }
   }
+  return out
+}
+
+/** the surface of the repository at `root`: entry → sorted names */
+export function surface(/** @type {string} */ root) {
+  /** @type {Record<string, string[]>} */ const out = {}
+  for (const [entry, src] of Object.entries(entryFiles(root))) out[entry] = [...namesOf(src)].sort()
+  const packages = join(root, 'packages')
   // qat/ui's copied files: each one's own exports (an app imports them by path)
   const components = join(packages, 'ui/components')
   for (const folder of readdirSync(components, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort())

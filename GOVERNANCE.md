@@ -30,8 +30,9 @@ recorded in [DECISIONS.md](DECISIONS.md) or in an accepted [RFC](rfcs/README.md)
   process is in [rfcs/README.md](rfcs/README.md).
 - **The upgrade ledger (`packages/toolchain/upgrade-ledger.json`):** every change a user has to
   adapt to. **No breaking change ships without its ledger entry and its codemod**, and CI holds the
-  public surface (`packages/toolchain/surface.json`): a pull request that removes an exported name
-  fails unless the ledger lists it (D299).
+  public surface (`packages/toolchain/surface.json`, and each name's type in `surface-types.json`):
+  a pull request that removes an exported name, or changes its signature, fails unless the ledger
+  lists it (D299, D309).
 
 ## Rules a decision cannot skip
 

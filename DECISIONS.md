@@ -6648,3 +6648,27 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - the server's carry test (the server's `<head>`, then resume);
     - the docs site: doc.qx's canonical link back in `{if}`, plus an e2e check that each page has
       one canonical link (/docs, /state, /v/0.9/state).
+- **D309 (2026-10-31) — Phase 12 A6: the public surface by signature.**
+  - **What is kept:** `packages/toolchain/surface-types.json` holds each published entry point's
+    names (94 entry points, 612 names) with their types, as TypeScript's checker writes them:
+    - functions by their signatures (overloads too) and their own properties;
+    - classes by constructor, statics and public members;
+    - interfaces by their members, type aliases by their body, with type parameters as written.
+    Paths are repository-relative. A run of string literals in a union is sorted: the checker's
+    order follows type creation, which an unrelated edit can change. qat/ui's `.qx` files keep
+    names only (surface.json).
+  - **The check:** `scripts/upgrade/surface.mjs` (CI: test/surface.test.ts) prints a changed
+    signature as a `.d.ts` diff of its entry point. A name whose signature changed needs a ledger
+    entry listing it in `exports`, as a removed name does. The kind is `addition` when old code
+    still compiles, `breaking` with its codemod when it does not. The author classifies; the check
+    sees that a change happened.
+  - **Why the author classifies:** a cross-version assignability check would need both versions'
+    types in one program. Their names collide and the old text refers to types that may be gone.
+    One rule (every change is listed) is simpler, and the diff is in front of the reviewer.
+  - **Since 0.9.0-rc.1:** 32 signatures changed: options, overloads and fields added. They are listed
+    in one ledger entry (`signatures-rc2`, addition). Two of them hold more for tools that read them:
+    `Expose.file` is optional, and DIAGNOSTICS entries carry a docs page. A test rebuilds rc.1's
+    signatures from `git archive` and requires each change to be in the ledger.
+  - **Where it lives:** `src/upgrade/signatures.js` imports `typescript`, the toolchain's optional
+    peer. Only the repository's script and test load it; the CLI does not. It takes 1.5 s over the
+    whole surface.

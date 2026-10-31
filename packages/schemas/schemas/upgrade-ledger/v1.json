@@ -46,7 +46,7 @@
             "note": { "type": "string" }
           }
         },
-        "exports": { "type": "array", "items": { "type": "string", "pattern": "^[^#\\s]+#[\\w$*]+$" }, "description": "the public names it removes or moves, `<package or qat/ui file>#<name>`: the surface check (scripts/upgrade/surface.mjs) requires an entry for each name that goes" },
+        "exports": { "type": "array", "items": { "type": "string", "pattern": "^[^#\\s]+#[\\w$*]+$" }, "description": "the public names it removes, moves or changes the signature of, `<package or qat/ui file>#<name>`: the surface check (scripts/upgrade/surface.mjs) requires an entry for each name that goes and each signature that changes" },
         "decision": { "type": "string", "pattern": "^D\\d+$" }
       }
     }

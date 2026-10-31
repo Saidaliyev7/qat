@@ -209,6 +209,64 @@
         "status": "report"
       },
       "decision": "D295"
+    },
+    {
+      "id": "signatures-rc2",
+      "from": "0.9.0-rc.1",
+      "to": "0.9.0-rc.2",
+      "kind": "addition",
+      "packages": [
+        "@qat/compiler",
+        "@qat/federate",
+        "@qat/form",
+        "@qat/language",
+        "@qat/load",
+        "@qat/router",
+        "@qat/store",
+        "qat"
+      ],
+      "surface": "the public types: 32 signatures since 0.9.0-rc.1, the first diff by signature (D309)",
+      "changed": "Options, overloads and fields added: load's cache/then/stream, the router's page options, store's cold/version/migrate/redact, form() over an API operation or a Standard Schema, federation manifests' signature/uses/server/fragment/modules, the compiler's options and results; list()'s key also receives the index.",
+      "adapt": "Nothing at run time. Two types read by tools now hold more: a federation manifest's Expose.file is optional (a server or fragment expose has none), and a DIAGNOSTICS entry has a third string, its docs page.",
+      "codemod": {
+        "id": "0.9/signatures-rc2",
+        "status": "report"
+      },
+      "exports": [
+        "@qat/compiler#CheckOptions",
+        "@qat/compiler#CompileOptions",
+        "@qat/compiler#CompileResult",
+        "@qat/compiler#ComponentMeta",
+        "@qat/compiler#DIAGNOSTICS",
+        "@qat/compiler#Diagnostic",
+        "@qat/compiler#ENTRY",
+        "@qat/compiler#ProjectStyles",
+        "@qat/compiler#QxLayout",
+        "@qat/compiler#RESERVED",
+        "@qat/compiler#ReaderKind",
+        "@qat/compiler#RouteInfo",
+        "@qat/compiler#RoutesResult",
+        "@qat/compiler#compileRoutes",
+        "@qat/compiler#toJSON",
+        "@qat/compiler/qx-env.d.ts#LoadOptions",
+        "@qat/federate#Expose",
+        "@qat/federate#Manifest",
+        "@qat/federate#Remote",
+        "@qat/federate#Shared",
+        "@qat/federate#remote",
+        "@qat/federate/boot#DevManifest",
+        "@qat/federate/boot#Expose",
+        "@qat/federate/boot#Manifest",
+        "@qat/federate/boot#Remote",
+        "@qat/federate/boot#Shared",
+        "@qat/form#form",
+        "@qat/language#checkAll",
+        "@qat/load#LoadOptions",
+        "@qat/router#PageOptions",
+        "@qat/store#StoreDef",
+        "qat#list"
+      ],
+      "decision": "D309"
     }
   ]
 }

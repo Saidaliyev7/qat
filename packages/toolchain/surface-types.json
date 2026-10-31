@@ -1,0 +1,798 @@
+{
+ "$comment": "Written by scripts/upgrade/surface.mjs --update: each public entry point's names and their types, as TypeScript's checker writes them. A name whose type changes needs an upgrade-ledger.json entry listing it (exports): kind addition when old code still compiles.",
+ "signatures": {
+  "@qat/bridge-angular": {
+   "define": "{ (remote: Remote, load?: (spec: string) => Promise<{ default: RemoteModule; }>) => void }",
+   "tagOf": "{ (remote: string, path: string) => string }"
+  },
+  "@qat/bridge-angular/island": {
+   "angular": "{ (Component: Type<unknown>, providers?: (Provider | EnvironmentProviders)[] | undefined) => (props?: Props) => HTMLElement }"
+  },
+  "@qat/bridge-angular/mount": {
+   "Mounted": "interface { update: (props: Record<string, unknown>) => void; unmount: () => void }",
+   "adapter": "{ (Component: Type<unknown>) => { mount(host: Element, props: Record<string, unknown>, emit: (type: string, detail: unknown) => void): Mounted; } }"
+  },
+  "@qat/bridge-angular/remote": {
+   "Mounted": "interface { update: (props: Record<string, unknown>) => void; unmount: () => void }",
+   "adapter": "{ (element: CustomElementConstructor, tag: string) => { mount(host: Element, props: Record<string, unknown>, emit: (type: string, detail: unknown) => void, events: string[]): Mounted; } }"
+  },
+  "@qat/bridge-angular/server": {
+   "angular": "{ (Component: Type<unknown>) => (props?: Record<string, any>) => any }"
+  },
+  "@qat/bridge-react": {
+   "define": "{ (remote: Remote, load?: (spec: string) => Promise<{ default: RemoteModule; }>) => void }",
+   "tagOf": "{ (remote: string, path: string) => string }"
+  },
+  "@qat/bridge-react/island": {
+   "island": "{ (Component: unknown, react: ReactDOMLike) => (props?: Record<string, unknown>) => HTMLElement }"
+  },
+  "@qat/bridge-react/remote": {
+   "Mounted": "interface { update: (props: Record<string, unknown>) => void; unmount: () => void }",
+   "RemoteModule": "interface { mount: (el: Element, props: Record<string, unknown>, emit: (type: string, detail: unknown) => void, events: string[]) => Mounted }",
+   "adapter": "{ (Component: unknown, react: ReactLike) => RemoteModule }"
+  },
+  "@qat/bridge-vue": {
+   "define": "{ (remote: Remote, load?: (spec: string) => Promise<{ default: RemoteModule; }>) => void }",
+   "tagOf": "{ (remote: string, path: string) => string }",
+   "vue": "{ (Component: unknown) => (props?: Props) => HTMLElement }"
+  },
+  "@qat/bridge-vue/remote": {
+   "Mounted": "interface { update: (props: Record<string, unknown>) => void; unmount: () => void }",
+   "adapter": "{ (Component: unknown) => { mount(host: Element, props: Record<string, unknown>, emit: (type: string, detail: unknown) => void, events: string[]): Mounted; } }"
+  },
+  "@qat/bridge-vue/server": {
+   "vue": "{ (Component: unknown) => (props?: Record<string, any>) => Node }"
+  },
+  "@qat/compiler": {
+   "AudienceInput": "interface { sources: Record<string, string>; modules: Map<string, { imports: string[]; facts: BundleFacts | null; }>; entries: string[]; lint?: Record<string, string> | undefined }",
+   "AudiencePage": "interface { path: string; file: string | null; layouts: string[]; audience: string[] | null; name: string[] | null; prop: { start: number; end: number; }; above: { start: number; end: number; }[]; option: { start: number; end: number; } | null }",
+   "AudienceTable": "interface { file: string; pages: AudiencePage[]; audiences: string[]; invalid: { start: number; end: number; why: Phrase; }[] }",
+   "BROWSER_GLOBALS": "Set<string>",
+   "BlockTag": "interface { kind: BlockKind; start: number; end: number; headStart: number; headEnd: number }",
+   "BoundaryFacts": "interface { edges: ModuleEdge[]; dom: DomUse[]; interactive: Interactive[]; pure?: string[] | undefined; globals: GlobalState[]; loads: LoadPolicy[]; afterMount?: AfterMount[] | undefined; reads: string[]; functions: Record<string, number> }",
+   "BundleFacts": "interface { calls: CallFact[]; messages: MessageFact[]; links: LinkFact[]; dynamic: string[] }",
+   "CallFact": "interface { spec: string; name: string; args: (Constant | null)[] | null; start: number; end: number }",
+   "CheckOptions": "interface { lint?: Record<string, \"error\" | \"off\" | \"warn\"> | undefined; styles?: ProjectStyles | undefined; readFile?: ((path: string) => string | undefined) | undefined; modules?: Record<string, string> | undefined; env?: EnvNames | undefined; i18n?: I18nKeys | undefined; policy?: readonly string[] | undefined; entries?: string[] | undefined; mode?: string | null | undefined; perRoute?: boolean | undefined }",
+   "CodeMapping": "interface { sourceOffsets: number[]; generatedOffsets: number[]; lengths: number[]; data: { verification: boolean; completion: boolean; semantic: boolean; navigation: boolean; structure: boolean; format: boolean; } }",
+   "CompileOptions": "interface { filename?: string | undefined; scopeKey?: string | undefined; graph?: boolean | undefined; program?: boolean | undefined; bridges?: Record<string, \"angular\" | \"react\" | \"vue\"> | undefined; optimize?: Partial<Record<Optimization, boolean>> | undefined; staticProps?: Record<string, { dynamic: string[]; }> | undefined; deferred?: string[] | undefined; domData?: string[] | undefined; statics?: Record<string, { code: string; value?: unknown; }> | undefined; unused?: boolean | undefined; dev?: boolean | undefined; invariant?: boolean | undefined; lint?: Record<string, \"error\" | \"off\" | \"warn\"> | undefined; env?: EnvNames | undefined; i18n?: I18nKeys | undefined; policy?: readonly string[] | undefined; extractCss?: boolean | undefined; hmr?: boolean | undefined; record?: string | undefined; hotFrom?: string | undefined; styles?: ProjectStyles | undefined; readFile?: ((path: string) => string | undefined) | undefined; resume?: boolean | \"later\" | undefined; boundary?: boolean | undefined }",
+   "CompileResult": "interface { code: string; map: SourceMap | null; diagnostics: Diagnostic[]; css: string | null; meta: { components: ComponentMeta[]; imports: { source: string; specifiers: { local: string; imported: string; }[]; start: number; end: number; }[]; usages: { name: string; start: number; end: number; events: string[]; binds: string[]; ref: boolean; attrs: { key: string; start: number; end: number; }[]; }[]; graph?: ComponentGraph[] | undefined; boundary?: BoundaryFacts | undefined; facts?: BundleFacts | undefined; invariants?: Invariant[] | undefined; incremental?: { name: string; line: number; col: number; applied: boolean; reason: string; }[] | undefined; optimized?: string[] | undefined; deferred?: string[] | undefined; statics?: { id: string; code: string; imports: { local: string; imported: string; source: string; }[]; line: number; }[] | undefined; program?: FileGraph | undefined; } }",
+   "ComponentGraph": "interface { name: string; line: number; reactive: Reactive[] }",
+   "ComponentMeta": "interface { name: string; exported: string | null; props: string[]; emits: Map<string, boolean> | null; hasEmits: boolean; hasExpose: boolean; forwards?: boolean | undefined }",
+   "Constant": "type = { value: string | number | boolean | null | undefined; }",
+   "CssIndex": "interface { classes: Set<string>; vars: Set<string>; uses: [string, number][]; rules: CssRule[] }",
+   "DIAGNOSTICS": "{ [key: string]: [Severity, string, string] }",
+   "DIAGNOSTICS_AZ": "{ [key: string]: [string, string] }",
+   "Diagnostic": "interface { file: string; line: number; col: number; endLine: number; endCol: number; code: string; severity: Severity; message: string; fix?: Fix | undefined; fixes?: Fix[] | undefined; args?: Record<string, string> | undefined; phrases?: Record<string, [string, Record<string, string>]> | undefined; related?: { file: string; line: number; col: number; message: string; }[] | undefined; start: number; end: number }",
+   "DomUse": "interface { name: string; start: number; end: number; place: ServerPlace; component: string | null; user?: true | undefined; run?: number | undefined; fix?: { start: number; end: number; text: string; } | undefined }",
+   "Domain": "type = string[] | \"opaque\"",
+   "ENTRY": "{ core: \"qat\"; deep: \"qat/deep\"; collections: \"qat/deep/collections\"; boundary: \"qat/boundary\"; transition: \"qat/transition\"; element: \"qat/element\"; props: \"qat/props\"; portal: \"qat/portal\"; dynamic: \"qat/dynamic\"; style: \"qat/style\"; schedule: \"qat/schedule\"; load: \"@qat/load\"; events: \"qat/events\"; delta: \"qat/collections/delta\" }",
+   "EdgeKind": "type = \"calls\" | \"catches\" | \"chunk\" | \"emits\" | \"imports\" | \"provides\" | \"reads\" | \"renders\" | \"writes\"",
+   "Endpoint": "type = string | Ref",
+   "EnvNames": "interface { public: string[]; private: string[] }",
+   "FileEdge": "type = [Endpoint, EdgeKind, Endpoint]",
+   "FileGraph": "interface { nodes: FileNode[]; edges: FileEdge[]; exports: Record<string, string>; reexports: { spec: string; name: string; imported: string; }[]; imports: { spec: string; dynamic?: true | undefined; }[]; sites?: PropSite[] | undefined; values?: Endpoint[] | undefined; dataOmit?: string[] | undefined }",
+   "FileNode": "interface { id: string; kind: NodeKind; span: Span; in?: string | undefined; name?: string | undefined; domain?: Domain | undefined; writes?: Endpoint[] | undefined; calls?: Endpoint[] | undefined; token?: Endpoint | { symbol: string; } | undefined; value?: Endpoint | undefined; exported?: string | undefined; tag?: string | undefined; binds?: string[] | undefined; path?: string | undefined; scoped?: true | undefined; remote?: string | undefined; mode?: string | undefined; fields?: string[] | undefined; permissions?: string[] | undefined; contract?: Record<string, { type: string; required: boolean; enum?: unknown[] | undefined; }> | undefined; budget?: number | undefined }",
+   "GlobalState": "interface { name: string; kind: \"signal\" | \"state\" | \"store\"; exported: string[]; read: boolean; start: number; end: number }",
+   "I18nKeys": "interface { keys: Record<string, readonly string[]>; source?: { locale: string; messages: Record<string, unknown>; } | undefined }",
+   "Interactive": "interface { component: string; what: string; start: number; end: number }",
+   "LinkFact": "interface { url: string | null; to?: string[] | undefined; start: number; end: number }",
+   "LoadPolicy": "interface { component: string; name: string; cache: string | null; then: string | null; cacheAt: { start: number; end: number; } | null; stream: string | null; streamFix: { at: number; text: string; } | null; start: number; end: number }",
+   "MODULE_EXTENSIONS": "string[]",
+   "MessageFact": "interface { key: string | null; prefix?: string | undefined; fallback?: string | undefined; start: number; end: number }",
+   "Modifier": "interface { nameStart: number; name: string; mods: string[]; modsStart: number }",
+   "ModuleEdge": "interface { spec: string; names: { local: string; imported: string; }[]; dynamic: boolean; type: boolean }",
+   "NodeKind": "type = \"action\" | \"block\" | \"chunk\" | \"component\" | \"derived\" | \"dom\" | \"effect\" | \"event\" | \"expose\" | \"form\" | \"handler\" | \"idle\" | \"inject\" | \"load\" | \"module\" | \"mount\" | \"operation\" | \"prop\" | \"provide\" | \"remote\" | \"route\" | \"state\" | \"store\" | \"unmount\" | \"watch\"",
+   "ProjectStyles": "interface { classes: Set<string>; vars: Set<string>; tailwind?: ((name: string) => boolean) | undefined; own?: ((file: string) => Set<string> | undefined) | undefined }",
+   "QX_ENV": "string",
+   "QxLayout": "interface { code: string; blocks: BlockTag[]; modifiers: Modifier[]; events: { start: number; end: number; js: boolean; }[]; styles: StyleBlock[]; roots: { start: number; end: number; gaps: { start: number; end: number; }[]; }[]; literals: { start: number; end: number; }[]; diagnostics: Diagnostic[] }",
+   "RENDER_MODES": "readonly [\"client\", \"server\", \"static\", \"island\", \"auto\"]",
+   "RESERVED": "readonly [\"state\", \"derived\", \"load\", \"effect\", \"watch\", \"mount\", \"unmount\", \"idle\", \"visible\", \"resize\", \"lazy\", \"emits\", \"emit\", \"expose\", \"provide\", \"inject\", \"raw\", \"shallow\", \"ref\", \"untrack\", \"batch\", \"defer\", \"transition\", \"invariant\", \"static\"]",
+   "Reactive": "interface { name: string; kind: \"derived\" | \"load\" | \"prop\" | \"state\"; line: number; col: number; readers: Reader[] }",
+   "Reader": "interface { kind: ReaderKind; target: string; name?: string | undefined; line: number; col: number }",
+   "ReaderKind": "type = \"attribute\" | \"block\" | \"derived\" | \"effect\" | \"handler\" | \"load\" | \"prop\" | \"setup\" | \"text\" | \"watch\"",
+   "Ref": "interface { spec: string; name: string; path?: string[] | undefined }",
+   "RouteInfo": "interface { path: string; file: string; name: string[]; params: string[]; layouts: string[]; budget?: number | undefined; mode?: string | undefined; resume?: boolean | undefined; speculate?: boolean | undefined }",
+   "RouteSite": "interface { path: string; file: string; layouts: string[]; catches: string[]; mode: string | null; modeAt: { start: number; end: number; } | null; guarded?: true | undefined; runs: ({ start: number; end: number; } | { name: string; })[]; at?: { start: number; end: number; } | undefined; budget?: number | undefined }",
+   "RouteTable": "interface { file: string; sites: RouteSite[] }",
+   "RoutesResult": "interface { code: string; dts: string; routes: RouteInfo[]; sites: RouteSite[]; lazy: string[]; loaders?: string[] | undefined; remotes: RemoteMount[]; program?: FileGraph | undefined }",
+   "SERVER_MODES": "Set<string>",
+   "ServerPlace": "type = \"load\" | \"module\" | \"render\" | \"route\" | \"setup\" | \"static\"",
+   "Shadow": "interface { code: string; mappings: CodeMapping[]; diagnostics: Diagnostic[] }",
+   "SourceMap": "interface { version: 3; file: string; sources: string[]; sourcesContent: string[]; names: string[]; mappings: string }",
+   "Span": "type = [number, number, number, number]",
+   "StyleBlock": "interface { start: number; end: number; contentStart: number; contentEnd: number; attrs: Record<string, string> }",
+   "TSX_TARGETS": "Set<string>",
+   "appSpec": "{ (s: string) => boolean }",
+   "audienceDiagnostics": "{ (input: AudienceInput) => Diagnostic[] }",
+   "audienceLinkDiagnostic": "{ (file: string, src: string, link: LinkFact, targets: AudiencePage[], builds: string[], lint?: Record<string, string> | undefined) => Diagnostic | null }",
+   "audienceTable": "{ (source: string, file: string) => AudienceTable | null }",
+   "audienceTables": "{ (modules: Record<string, string>) => AudienceTable[] }",
+   "audienceValueDiagnostics": "{ (t: AudienceTable, src: string) => Diagnostic[] }",
+   "brokenLink": "{ (link: LinkFact, tables: AudienceTable[], audience: string) => AudiencePage[] | null }",
+   "bundleFacts": "{ (program: Node) => BundleFacts }",
+   "check": "{ (files: Record<string, string>, options?: CheckOptions) => Diagnostic[] }",
+   "checkEnv": "{ (source: string, file: string, env: EnvNames) => Diagnostic[] }",
+   "checkPolicy": "{ (source: string, file: string, names: readonly string[]) => Diagnostic[] }",
+   "coldStores": "{ (code: string, filename: string) => string | null }",
+   "compile": "{ (source: string, options?: CompileOptions) => CompileResult }",
+   "compileRoutes": "{ (source: string, options?: { filename?: string | undefined; resume?: boolean | undefined; speculate?: boolean | undefined; base?: string | { code: string; } | undefined; prefix?: string | undefined; mode?: string | undefined; program?: boolean | undefined; dev?: boolean | undefined; seedOmit?: ((spec: string) => string[] | undefined) | undefined; autoModes?: Record<string, string> | undefined; record?: string | undefined; }) => RoutesResult }",
+   "declaredTokens": "{ (css: string) => Set<string> }",
+   "envUses": "{ (program: Node) => { name: string; node: Node; }[] }",
+   "focusRingRemoved": "{ (css: string, file: string) => Diagnostic[] }",
+   "graphSummary": "{ (r: Reactive) => { nodes: number; derived: number; components: number; effects: number; } }",
+   "hash": "{ (s: string) => string }",
+   "inAudience": "{ (p: AudiencePage, audience: string) => boolean }",
+   "indexCSS": "{ (css: string) => CssIndex }",
+   "isTsx": "{ (file: string) => boolean }",
+   "layout": "{ (source: string, filename?: string) => QxLayout }",
+   "linkTargets": "{ (link: LinkFact, tables: AudienceTable[]) => AudiencePage[] }",
+   "moduleBundleFacts": "{ (file: string, source: string) => BundleFacts | null }",
+   "moduleCandidates": "{ (base: string, sep?: string) => string[] }",
+   "moduleEdges": "{ (file: string, source: string) => ModuleEdge[] }",
+   "moduleFacts": "{ (file: string, source: string, runs?: ({ start: number; end: number; } | { name: string; })[] | undefined) => BoundaryFacts | null }",
+   "moduleGraph": "{ (file: string, source: string) => FileGraph | null }",
+   "nearest": "{ (name: string, names: readonly string[]) => string | null }",
+   "parseSize": "{ (v: unknown) => number | null }",
+   "policyUses": "{ (program: Node) => { name: string; node: Node; }[] }",
+   "qx2tsx": "{ (source: string, options?: { filename?: string | undefined; env?: string | undefined; }) => Shadow }",
+   "renderDiagnostic": "{ (d: Diagnostic, locale?: string) => string }",
+   "renderModeDiagnostics": "{ (input: ModesInput) => Diagnostic[] }",
+   "routeMode": "{ (literal: string | null | undefined, fallback?: string | null | undefined) => string }",
+   "routeTables": "{ (modules: Record<string, string>, mode?: string | null | undefined) => RouteTable[] }",
+   "routesGraph": "{ (source: string, r: Pick<RoutesResult, \"lazy\" | \"remotes\" | \"sites\">, program: Node) => FileGraph }",
+   "stripAudience": "{ (source: string, file: string, audience: string) => { code: string; included: string[]; excluded: string[]; } }",
+   "tUses": "{ (program: Node) => { key: string; node: Node; fallback?: Node | undefined; }[] }",
+   "toJSON": "{ (d: Diagnostic) => { fix?: Fix | undefined; action?: string | undefined; file: string; line: number; col: number; code: string; severity: Severity; message: string; } }",
+   "tokensUnknown": "{ (css: string, file: string, declared: Set<string>) => Diagnostic[] }",
+   "versionStores": "{ (code: string, filename: string) => string | null }"
+  },
+  "@qat/compiler/qx-env.d.ts": {
+   "AnyEvents": "type = WindowEventMap & DocumentEventMap & HTMLElementEventMap",
+   "EventSignal": "type<E> = <T>(target: EventTarget, map: (event: E) => T, into?: T | undefined) => T | undefined",
+   "Load": "interface<T> { readonly loading: boolean; readonly data: T | undefined; readonly error: unknown; reload: () => void; mutate: (fn: (data: T | undefined) => T, commit?: Promise<unknown> | (() => Promise<unknown>) | undefined) => Promise<unknown> | undefined }",
+   "LoadOptions": "interface { key?: unknown; stale?: number | undefined; retry?: number | { count: number; delay?: number | undefined; } | undefined; dedupe?: boolean | undefined; refetch?: number | undefined; refetchOnFocus?: boolean | undefined; cache?: \"static\" | \"user\" | `${number}s` | `${number}ms` | `${number}m` | `${number}h` | `${number}d` | undefined; then?: \"user\" | undefined; stream?: \"critical\" | \"deferred\" | undefined }",
+   "Unwrap": "type<T> = T extends { readonly [SIG]: unknown; } & (() => infer V) ? V : T"
+  },
+  "@qat/devtools": {
+   "Act": "interface { c: Ctx; h: string | null }",
+   "Entry": "interface { t: number; signal: string; handler: string | null; from: string; target: string; value?: unknown; seq: number; input?: unknown; key?: string | undefined; cause?: string | undefined; redacted?: true | undefined; async?: true | undefined; after?: number | undefined }",
+   "ErrorEntry": "interface { t: number; message: string; stack?: string | undefined; seq?: number | undefined }",
+   "HeadState": "interface { title: string; meta: { name?: string | undefined; property?: string | undefined; content: string; }[]; link: { rel: string; href: string; }[] }",
+   "InstanceRef": "interface { ref: object; id: string; at: string }",
+   "InstanceState": "interface { component: string; at: string; n: number; signals?: Record<string, unknown> | undefined; forms?: Record<string, Record<string, unknown>> | undefined; loads?: Record<string, { data?: unknown; error?: unknown; time: number; }> | undefined }",
+   "LoadState": "interface { key: string; data?: unknown; error?: unknown; time: number; ids?: string[] | undefined }",
+   "Patch": "interface { $schema: string; version: 1; patch: true; signals?: Record<string, unknown> | undefined; instances?: { component: string; n: number; signals?: Record<string, unknown> | undefined; forms?: Record<string, Record<string, unknown>> | undefined; }[] | undefined; loads?: { key: string; data: unknown; }[] | undefined }",
+   "RouteLoadState": "interface { id: string; params: Record<string, string>; query: string; data?: unknown; error?: unknown; time: number }",
+   "SEQUENCE_SCHEMA": "\"https://qat.dev/schema/sequence/v1.json\"",
+   "SNAPSHOT_SCHEMA": "\"https://qat.dev/schema/snapshot/v1.json\"",
+   "Sequence": "interface { $schema: string; version: 1; start: Snapshot | null; url: string; steps: Step[]; expect: Record<string, unknown>; truncated?: true | undefined }",
+   "Snapshot": "interface { $schema: string; version: 1; t: number; url: string; signals: Record<string, unknown>; instances: InstanceState[]; loads: LoadState[]; routeLoads?: RouteLoadState[] | undefined; router: { url: string; path: string | null; params: Record<string, string>; keep: string[]; } | null; head: HeadState | null; redacted: string[]; opaque?: string[] | undefined; userAgent?: string | undefined; errors?: ErrorEntry[] | undefined; sequence?: Sequence | undefined }",
+   "SnapshotOptions": "interface { redact?: Redact | undefined }",
+   "Step": "interface { at: number; kind: \"event\" | \"navigate\" | \"response\" | \"unmount\" | \"wait\"; event?: string | undefined; target?: string | undefined; handler?: string | undefined; value?: unknown; key?: string | undefined; url?: string | undefined; via?: \"code\" | \"history\" | \"link\" | undefined; load?: string | undefined; outcome?: \"abort\" | \"error\" | \"ok\" | undefined; writes?: { signal: string; value?: unknown; handler?: string | undefined; async?: true | undefined; }[] | undefined; error?: string | undefined }",
+   "actions": "{ () => Entry[] }",
+   "active": "{ () => Act | null }",
+   "applyPatch": "{ (p: Patch) => Promise<void> }",
+   "configure": "{ (o: { entries?: number | undefined; bytes?: number | undefined; async?: number | undefined; }) => void }",
+   "current": "{ (ids: string[]) => Record<string, unknown> }",
+   "dom": "{ (id: string, el: Element) => void }",
+   "errorCount": "{ () => number }",
+   "handler": "{ (id: string, fn: any) => any }",
+   "idsOf": "{ (el: Element) => string[] }",
+   "lastWriter": "{ (id: string) => Entry | undefined }",
+   "loadFn": "{ <F extends (c: any) => any>(fn: F) => { fn: F; own: (load: object) => void; } }",
+   "nodes": "{ (id: string) => Element[] }",
+   "onAction": "{ (fn: (e: Entry) => void) => () => void }",
+   "onErrorEntry": "{ (fn: (e: ErrorEntry) => void) => () => void }",
+   "patch": "{ (id: string, value: unknown, o?: { instance?: number | undefined; }) => Patch }",
+   "register": "{ (kind: Kind, id: string, value: any, ref?: InstanceRef | null, extra?: any) => void }",
+   "report": "{ (o?: SnapshotOptions) => Snapshot }",
+   "restore": "{ (s: string | Patch | Snapshot) => Promise<void> }",
+   "resume": "{ <T>(a: Act | null | undefined, v?: T | undefined) => T | undefined }",
+   "routeLoad": "{ <F>(id: string, fn: F) => F }",
+   "routerOf": "{ () => any }",
+   "selector": "{ (el: EventTarget | null, own?: boolean | undefined) => string }",
+   "sequence": "{ (o?: SnapshotOptions) => Sequence }",
+   "snapshot": "{ (o?: SnapshotOptions) => Snapshot }",
+   "summary": "{ (v: unknown, depth?: number) => unknown }",
+   "useRouter": "{ (file: string, r: any) => any }"
+  },
+  "@qat/devtools-panel": {
+   "Bridge": "type = { kind: \"extension\" | \"page\"; call: (method: string, ...args: any[]) => Promise<any>; explain: (target?: any) => Promise<any>; get: (path: string) => Promise<any>; pick?: (() => Promise<Element | null>) | undefined; }",
+   "STYLE": "\"\\n.qd { all: initial; }\\n.qd {\\n  --bg: #15161c; --surface: #1c1e26; --raise: #232632; --line: #2a2d3a; --fg: #d8dbe3; --muted: #8a90a2; --dim: #5d6273;\\n  --accent: #7aa2f7; --ok: #9ece6a; --warn: #e0af68; --bad: #f7768e; --link: #7dcfff; --mark: #33406b;\\n  --ui: system-ui, -apple-system, \\\"Segoe UI\\\", sans-serif; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;\\n  display: flex; flex-direction: column; height: 100%; font: 12px/1.5 var(--mono); color: var(--fg); background: var(--bg); color-scheme: dark;\\n}\\n.qd nav { display: flex; gap: 2px; padding: 0 8px; flex: none; align-items: stretch; background: var(--surface); border-bottom: 1px solid var(--line); font-family: var(--ui); overflow-x: auto; }\\n.qd nav button { all: unset; cursor: pointer; padding: 8px 11px; color: var(--muted); border-bottom: 2px solid transparent; font: 500 12px var(--ui); white-space: nowrap; }\\n.qd nav button:hover { color: var(--fg); }\\n.qd nav button[aria-selected=true] { color: var(--fg); border-color: var(--accent); }\\n.qd nav button:focus-visible { outline: 1px solid var(--accent); outline-offset: -3px; }\\n.qd nav .info { margin-left: auto; align-self: center; color: var(--dim); font: 11px var(--ui); white-space: nowrap; padding-left: 12px; }\\n.qd main { overflow: auto; padding: 10px 14px 16px; flex: 1; }\\n.qd table { border-collapse: collapse; width: 100%; margin: 4px 0 12px; }\\n.qd th { position: sticky; top: -10px; z-index: 1; background: var(--bg); text-align: left; color: var(--dim); font: 500 10.5px var(--ui); letter-spacing: .04em; text-transform: uppercase; border-bottom: 1px solid var(--line); padding: 4px 8px; }\\n.qd td { border-bottom: 1px solid var(--line); padding: 3px 8px; vertical-align: top; word-break: break-word; }\\n.qd tbody tr:hover td { background: var(--surface); }\\n.qd h3 { font: 600 12px var(--ui); color: var(--fg); margin: 12px 0 6px; }\\n.qd h3:first-child { margin-top: 2px; }\\n.qd .note { color: var(--muted); margin: 4px 0; font-family: var(--ui); }\\n.qd .muted { color: var(--dim); }\\n.qd .pad { padding: 0 10px 6px; }\\n.qd .warn { color: var(--warn); }\\n.qd .bad { color: var(--bad); }\\n.qd .ok { color: var(--ok); }\\n.qd .changed { background: var(--mark); color: #fff; padding: 0 3px; border-radius: 2px; }\\n.qd .tag { display: inline-block; padding: 0 5px; border-radius: 8px; background: var(--raise); color: var(--muted); margin-left: 6px; font: 10.5px/16px var(--ui); }\\n.qd .tag.cold { color: #8fb8de; background: #1f3044; } .qd .tag.large { color: #e0b48a; background: #3d2b1c; }\\n.qd .tag.loading { color: var(--warn); background: #3a3020; } .qd .tag.error { color: var(--bad); background: #3d2028; } .qd .tag.data { color: var(--ok); background: #25331e; }\\n.qd .span { color: var(--link); }\\n.qd button.act, .qd input, .qd textarea { font: inherit; background: var(--raise); color: var(--fg); border: 1px solid var(--line); border-radius: 4px; padding: 3px 7px; }\\n.qd button.act { cursor: pointer; font-family: var(--ui); } .qd button.act:hover { border-color: var(--accent); }\\n.qd input:focus, .qd textarea:focus { outline: none; border-color: var(--accent); }\\n.qd .tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 8px; font-family: var(--ui); color: var(--muted); }\\n.qd .tools label { display: inline-flex; gap: 5px; align-items: center; cursor: pointer; }\\n.qd details.group { border: 1px solid var(--line); border-radius: 6px; margin: 0 0 8px; background: var(--surface); }\\n.qd details.group > summary { cursor: pointer; list-style: none; padding: 6px 10px; display: flex; gap: 8px; align-items: baseline; font: 600 12px var(--ui); }\\n.qd details.group > summary::-webkit-details-marker { display: none; }\\n.qd details.group > summary::before { content: '▸'; color: var(--dim); width: 10px; }\\n.qd details.group[open] > summary::before { content: '▾'; }\\n.qd details.group > summary .count { color: var(--dim); font-weight: 400; }\\n.qd details.group > summary .span { font: 11px var(--mono); margin-left: auto; }\\n.qd details.group > table { margin: 0; } .qd details.group th { top: -10px; background: var(--surface); }\\n/* (the action log: a time of day fits its column) */\\n.qd table[data-table=actions] { table-layout: fixed; }\\n.qd table[data-table=actions] th:nth-child(1) { width: 92px; } .qd table[data-table=actions] th:nth-child(2) { width: 19%; }\\n.qd table[data-table=actions] th:nth-child(3) { width: 27%; } .qd table[data-table=actions] th:nth-child(4) { width: 72px; }\\n.qd table[data-table=actions] th:nth-child(5) { width: 14%; } .qd table[data-table=actions] td:first-child { white-space: nowrap; color: var(--muted); }\\n/* (the signal tables of every group share their columns) */\\n.qd table[data-table=signals] { table-layout: fixed; }\\n.qd .stored { color: #6b7088; font-style: italic; }\\n.qd table[data-table=signals] th:nth-child(1) { width: 17%; } .qd table[data-table=signals] th:nth-child(2) { width: 9%; }\\n.qd table[data-table=signals] th:nth-child(3) { width: 24%; } .qd table[data-table=signals] th:nth-child(4) { width: 9%; }\\n.qd table[data-table=signals] th:nth-child(5) { width: 23%; } .qd table[data-table=signals] th:nth-child(6) { width: 18%; }\\n.qd ul.tree { list-style: none; padding-left: 14px; margin: 2px 0; border-left: 1px solid var(--line); }\\n.qd ul.tree > li { margin: 2px 0; }\\n.qd .why { padding: 6px 8px; background: #2a2330; border-left: 3px solid var(--bad); margin: 6px 0; }\\n.qd .graph { padding: 4px 10px 10px; }\\n.qd .legend { display: flex; flex-wrap: wrap; gap: 14px; font: 11px var(--ui); color: var(--muted); margin: 2px 0 6px; }\\n.qd .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }\\n.qd svg.sg { width: 100%; height: auto; display: block; }\\n.qd svg.sg text { fill: var(--fg); font: 11.5px var(--mono); }\\n.qd svg.sg text.head { fill: var(--dim); font: 600 10.5px var(--ui); letter-spacing: .06em; }\\n.qd svg.sg .node rect { fill: var(--raise); stroke: var(--line); }\\n.qd svg.sg .node rect.bar { fill: var(--k); stroke: none; }\\n.qd svg.sg .node .kind { fill: var(--k); }\\n.qd svg.sg .node .badge { fill: var(--dim); font-size: 10.5px; }\\n.qd svg.sg .node.cold text { fill: var(--muted); } .qd svg.sg .node.cold .badge { fill: #8fb8de; }\\n.qd svg.sg .node { cursor: default; transition: opacity .12s; }\\n.qd svg.sg .node:hover rect:not(.bar) { stroke: var(--k); }\\n.qd svg.sg .edge { fill: none; stroke: #3a3f52; stroke-width: 1.3; transition: opacity .12s; }\\n.qd svg.sg.hot .node:not(.on), .qd svg.sg.hot .edge:not(.on) { opacity: .18; }\\n.qd svg.sg.hot .edge.on { stroke: var(--accent); stroke-width: 1.8; }\\n.qd svg.sg.hot .node.on rect:not(.bar) { stroke: var(--k); }\\n\"",
+   "TABS": "readonly [\"signals\", \"explain\", \"resources\", \"stores\", \"loads\", \"federation\", \"routes\"]",
+   "mountPanel": "{ (host: HTMLElement | ShadowRoot, bridge: Bridge, { tab, interval }?: { tab?: string | undefined; interval?: number | undefined; } | undefined) => { root: HTMLElement; show: (t: string) => void; refresh: () => Promise<void>; explain(target: any): void; destroy(): void; } }",
+   "setBudgetSource": "{ (fn: (() => Promise<any[] | null>) | null) => void }"
+  },
+  "@qat/devtools-panel/agent": {},
+  "@qat/devtools-panel/bridge": {
+   "Bridge": "type = { kind: \"extension\" | \"page\"; call: (method: string, ...args: any[]) => Promise<any>; explain: (target?: any) => Promise<any>; get: (path: string) => Promise<any>; pick?: (() => Promise<Element | null>) | undefined; }",
+   "extensionBridge": "{ (chrome: any) => Bridge }",
+   "pageBridge": "{ (agent: any, { pick, base }?: { pick?: (() => Promise<Element | null>) | undefined; base?: string | undefined; } | undefined) => Bridge }"
+  },
+  "@qat/devtools-panel/model": {
+   "Graph": "type = Graph",
+   "GraphNode": "type = GraphNode",
+   "INDEX_FILE": "\"graph/index.json\"",
+   "budgetTable": "{ ({ rows, report, views }: { rows?: any[] | null | undefined; report?: any; views?: Record<string, any> | undefined; }) => { source: string; rows: any[]; } }",
+   "chunkSet": "{ (g: Graph, route: string) => { own: string[]; set: string[]; } }",
+   "chunkTable": "{ (g: Graph, sizes?: Record<string, number>) => { name: string; modules: string[]; imports: string[]; gzip: number; routes: string[]; }[] }",
+   "failingConstraint": "{ (tree: any) => any }",
+   "federationMap": "{ (g: Graph | null, fed: { remotes: any[]; imports: Record<string, string>; scopes: Record<string, Record<string, string>>; }) => { remotes: any[]; unknown: string[]; } }",
+   "joinExplain": "{ (g: Graph | null, tree: any) => any }",
+   "joinSignals": "{ (g: Graph | null, list: any[]) => any[] }",
+   "loadGraph": "{ (get: (path: string) => Promise<any>, { dev, route }: { dev: boolean; route?: string | null | undefined; }) => Promise<{ graph: Graph; from: string; } | { graph: null; from: null; }> }",
+   "reportSizes": "{ (report: any) => { [k: string]: any; } }",
+   "routeTable": "{ (g: Graph, sizes?: Record<string, number> | undefined) => { id: string; path: string; mode: string | null; renders: string[]; own: string[]; set: string[]; gzip: number | null; span: string | null; }[] }",
+   "samplePath": "{ (p: string) => string }",
+   "signalGraph": "{ (signals: any[]) => { nodes: any[]; edges: [string, string][]; } }",
+   "spanOf": "{ (g: Graph | null, id: string | null | undefined) => string | null }"
+  },
+  "@qat/devtools/hot": {
+   "hot": "{ c: <P, R>(file: string, name: string, impl: (props: P) => R) => (props: P) => R; s: <T>(name: string, _tag: string, make: () => T) => T; m: <T>(file: string, name: string, _tag: string, make: () => T) => T; signal: (file: string, name: string, fn: (...a: any[]) => any, ...args: unknown[]) => any; store: (file: string, name: string, fn: (def: any) => any, def: any) => any; scoped: (file: string, name: string, fn: (def: any) => any, def: any) => any; l: (name: string, create: (fn: any, o?: any) => any, fn: any, options?: any) => any; rl: <F>(file: string, id: string, fn: F) => F; k: () => Act | null; w: <T>(a: Act | null, v: T) => T; n: <T>(name: string, kind: \"form\", v: T) => T; h: (file: string, id: string, fn: any) => any; d: (file: string, id: string, el: Element) => void; r: <R>(file: string, router: R) => R }"
+  },
+  "@qat/devtools/replay": {
+   "ReplayOptions": "interface { timing?: \"fast\" | \"recorded\" | undefined; maxWait?: number | undefined; onStep?: ((step: Step, index: number) => void) | undefined; continueOnError?: boolean | undefined; noRestore?: boolean | undefined }",
+   "ReplayResult": "interface { done: number; paused?: { step: number; error: string; } | undefined; missing?: { step: number; target: string; } | undefined }",
+   "replay": "{ (seq: Sequence, o?: ReplayOptions) => Promise<ReplayResult> }",
+   "replayInPage": "{ (seq: Sequence) => Promise<ReplayResult> }",
+   "resume": "{ () => void | undefined }"
+  },
+  "@qat/eslint-plugin": {
+   "QatPlugin": "interface { meta: { name: string; version: string; }; rules: { check: RuleModule; }; processors: { qat: Processor<string | ProcessorFile>; }; configs: { recommended: Config<RulesConfig>[]; }; environments?: Record<string, EnvironmentConfig> | undefined; languages?: Record<string, Language<{ LangOptions: LanguageOptions; Code: SourceCode<{ LangOptions: LanguageOptions; RootNode: unknown; SyntaxElementWithLoc: unknown; ConfigNode: unknown; }>; RootNode: unknown; Node: unknown; }>> | undefined; name?: string | undefined; version?: string | undefined }",
+   "configs": "{ recommended: Config<RulesConfig>[] }",
+   "default": "QatPlugin",
+   "diagnose": "{ (filename: string, text: string, { cwd, lint }?: { cwd?: string | undefined; lint?: LintLevels | undefined; }) => Diagnostic[] }",
+   "isQatFile": "{ (filename: string, text: string) => boolean }",
+   "lintLevels": "{ (dir: string) => LintLevels | undefined }",
+   "parser": "Parser",
+   "processor": "Processor<string | ProcessorFile>",
+   "rules": "{ check: RuleModule }"
+  },
+  "@qat/federate": {
+   "Expose": "interface { file?: string | undefined; client?: string | undefined; server?: string | undefined; fragment?: string | undefined; modules?: Record<string, { file: string; imports?: string[] | undefined; css?: string[] | undefined; }> | undefined; props?: string[] | undefined; events?: string[] | undefined }",
+   "FederateOptions": "interface { remotes: Record<string, string>; shared?: string[] | Record<string, Shared> | undefined; name?: string | undefined; overrides?: { token?: string | undefined; } | undefined; env?: Record<string, unknown> | undefined }",
+   "ImportMap": "interface { imports: Record<string, string>; scopes: Record<string, Record<string, string>> }",
+   "Manifest": "interface { $schema?: string | undefined; version?: number | undefined; signature?: { alg: \"ed25519\"; key: string; value: string; } | undefined; name: string; framework?: \"angular\" | \"qat\" | \"react\" | \"vue\" | undefined; exposes: Record<string, string | Expose>; shared?: Record<string, Shared> | undefined; env?: string[] | undefined; uses?: string[] | undefined }",
+   "QatFederationError": "class { new (message: string, conflicts?: Record<string, [string, string][]>) => QatFederationError; static captureStackTrace: (targetObject: object, constructorOpt?: Function | undefined) => void; static prepareStackTrace: (err: Error, stackTraces: CallSite[]) => any; static stackTraceLimit: number; conflicts: Record<string, [string, string][]>; name: string; message: string; stack?: string | undefined; cause?: unknown }",
+   "Remote": "interface { dev?: boolean | undefined; hmr?: string | undefined; imports?: Record<string, string> | undefined; source?: \"env\" | \"override\" | undefined; url: string; error?: unknown; $schema?: string | undefined; version?: number | undefined; signature?: { alg: \"ed25519\"; key: string; value: string; } | undefined; name: string; framework?: \"angular\" | \"qat\" | \"react\" | \"vue\" | undefined; exposes: Record<string, string | Expose>; shared?: Record<string, Shared> | undefined; env?: string[] | undefined; uses?: string[] | undefined }",
+   "RemoteOptions": "interface { ssr?: \"fragment\" | \"import\" | undefined; timeout?: number | undefined }",
+   "Shared": "interface { version: string; imports: Record<string, string>; singleton?: boolean | undefined; trimmed?: string[] | undefined; events?: string[] | undefined }",
+   "ShellEnv": "typeof ShellEnv",
+   "ShellEnvValues": "type = { readonly [x: string]: string | boolean | undefined; }",
+   "expose": "{ <T = any>(name: string, path: string) => Promise<T> }",
+   "federate": "{ (options: FederateOptions) => Promise<{ remotes: Record<string, Remote>; importMap: ImportMap; }> }",
+   "plan": "{ (shell: { name: string; shared: Record<string, Shared>; url?: string | undefined; }, remotes: Record<string, Remote>) => ImportMap }",
+   "remote": "{ (name: string, path?: string, _options?: RemoteOptions | undefined, wrap?: (_n: number, f: () => Promise<any>) => () => Promise<any>) => Def }"
+  },
+  "@qat/federate/boot": {
+   "DevManifest": "interface { dev: true; hmr: string; imports?: Record<string, string> | undefined; $schema?: string | undefined; version?: number | undefined; signature?: { alg: \"ed25519\"; key: string; value: string; } | undefined; name: string; framework?: \"angular\" | \"qat\" | \"react\" | \"vue\" | undefined; exposes: Record<string, string | Expose>; shared?: Record<string, Shared> | undefined; env?: string[] | undefined; uses?: string[] | undefined }",
+   "Expose": "interface { file?: string | undefined; client?: string | undefined; server?: string | undefined; fragment?: string | undefined; modules?: Record<string, { file: string; imports?: string[] | undefined; css?: string[] | undefined; }> | undefined; props?: string[] | undefined; events?: string[] | undefined }",
+   "FederateOptions": "interface { remotes: Record<string, string>; shared?: string[] | Record<string, Shared> | undefined; name?: string | undefined; overrides?: { token?: string | undefined; } | undefined; env?: Record<string, unknown> | undefined }",
+   "ImportMap": "interface { imports: Record<string, string>; scopes: Record<string, Record<string, string>> }",
+   "Manifest": "interface { $schema?: string | undefined; version?: number | undefined; signature?: { alg: \"ed25519\"; key: string; value: string; } | undefined; name: string; framework?: \"angular\" | \"qat\" | \"react\" | \"vue\" | undefined; exposes: Record<string, string | Expose>; shared?: Record<string, Shared> | undefined; env?: string[] | undefined; uses?: string[] | undefined }",
+   "QatFederationError": "class { new (message: string, conflicts?: Record<string, [string, string][]>) => QatFederationError; static captureStackTrace: (targetObject: object, constructorOpt?: Function | undefined) => void; static prepareStackTrace: (err: Error, stackTraces: CallSite[]) => any; static stackTraceLimit: number; conflicts: Record<string, [string, string][]>; name: string; message: string; stack?: string | undefined; cause?: unknown }",
+   "Remote": "interface { dev?: boolean | undefined; hmr?: string | undefined; imports?: Record<string, string> | undefined; source?: \"env\" | \"override\" | undefined; url: string; error?: unknown; $schema?: string | undefined; version?: number | undefined; signature?: { alg: \"ed25519\"; key: string; value: string; } | undefined; name: string; framework?: \"angular\" | \"qat\" | \"react\" | \"vue\" | undefined; exposes: Record<string, string | Expose>; shared?: Record<string, Shared> | undefined; env?: string[] | undefined; uses?: string[] | undefined }",
+   "Shared": "interface { version: string; imports: Record<string, string>; singleton?: boolean | undefined; trimmed?: string[] | undefined; events?: string[] | undefined }",
+   "checkUnits": "{ (shell: string[] | Record<string, Shared> | undefined, { remotes, importMap }: { remotes: Record<string, Remote>; importMap: ImportMap; }) => void }",
+   "federate": "{ (options: FederateOptions) => Promise<{ remotes: Record<string, Remote>; importMap: ImportMap; }> }",
+   "plan": "{ (shell: { name: string; shared: Record<string, Shared>; url?: string | undefined; }, remotes: Record<string, Remote>) => ImportMap }"
+  },
+  "@qat/form": {
+   "FieldRule": "interface<T = unknown> { type?: \"checkbox\" | \"date\" | \"email\" | \"number\" | \"password\" | \"search\" | \"tel\" | \"text\" | \"url\" | undefined; value?: T | undefined; required?: boolean | undefined; min?: string | number | undefined; max?: string | number | undefined; step?: string | number | undefined; minLength?: number | undefined; maxLength?: number | undefined; pattern?: string | RegExp | undefined; message?: Messages | undefined; validate?: ((value: T, values: Record<string, unknown>) => string | boolean | void | null | undefined) | undefined }",
+   "Form": "interface<S extends Schema> { readonly values: Values<S>; readonly errors: { [K in keyof S]: string; }; readonly touched: { [K in keyof S]: boolean; }; readonly valid: boolean; readonly submitting: boolean; field: (name: keyof S & string) => (el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) => void; submit: (handler: (values: Values<S>) => unknown) => (event?: Event | undefined) => Promise<void>; setError: (name: keyof S & string, message: string) => void; reset: () => void }",
+   "Schema": "type = { [x: string]: FieldRule<any>; }",
+   "Values": "type<S extends Schema> = { [K in keyof S]: Value<S[K]>; }",
+   "form": "{ <P>(op: (params: P, init?: any) => Promise<unknown>, options?: ContractOptions | undefined) => ContractForm<P extends { body?: infer B | undefined; } ? NonNullable<B> : Record<string, unknown>>; <S extends StandardSchema>(options: ContractOptions & { schema: S; }) => ContractForm<OutputOf<S>>; <S extends Schema>(schema: S, options?: { initial?: Partial<Values<S>> | undefined; } | undefined) => Form<S> }",
+   "serverForms": "{ (fn: ((...a: any[]) => void) | undefined) => undefined }"
+  },
+  "@qat/form/contract": {
+   "Contract": "interface { readonly op: string; readonly body: string; readonly fields: Readonly<Record<string, ContractField>>; readonly skipped: readonly string[] }",
+   "ContractField": "interface { type?: \"checkbox\" | \"date\" | \"email\" | \"number\" | \"password\" | \"search\" | \"tel\" | \"text\" | \"url\" | undefined; required?: boolean | undefined; minLength?: number | undefined; maxLength?: number | undefined; min?: number | undefined; max?: number | undefined; step?: number | undefined; pattern?: string | undefined; enum?: readonly (string | number | boolean)[] | undefined }",
+   "ContractForm": "interface<B> { readonly errors: Record<Paths<B> & string, string>; readonly touched: Record<Paths<B> & string, boolean>; field: (name: Paths<B> & string) => (el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) => void; setError: (name: Paths<B> & string, message: string) => void; submit: (handler?: ((body: B) => unknown) | undefined) => (event?: Event | undefined) => Promise<void>; readonly values: Values<Rules>; readonly valid: boolean; readonly submitting: boolean; reset: () => void }",
+   "ContractOptions": "interface { schema?: StandardSchema<unknown> | undefined; messages?: Record<string, Messages | undefined> | undefined; initial?: Record<string, unknown> | undefined; params?: (() => Record<string, unknown>) | undefined }",
+   "OutputOf": "type<S> = S extends { readonly '~standard': { readonly types?: { readonly output: infer O; } | undefined; }; } ? unknown extends O ? Record<string, unknown> : O : Record<string, unknown>",
+   "Paths": "type<T> = T extends readonly unknown[] ? never : string extends keyof T ? string : T extends object ? { [K in keyof T & string]: NonNullable<T[K]> extends readonly unknown[] ? K : NonNullable<T[K]> extends Blob ? never : NonNullable<T[K]> extends object ? `${K}.${Paths<NonNullable<T[K]>>}` : K; }[keyof T & string] : never",
+   "StandardSchema": "interface<Output = unknown> { readonly ~standard: { readonly version: 1; readonly vendor: string; validate(value: unknown): Promise<unknown> | { value?: unknown; issues?: readonly { message: string; path?: readonly (PropertyKey | { key: PropertyKey; })[] | undefined; }[] | undefined; }; readonly types?: { readonly input: unknown; readonly output: Output; } | undefined; } }",
+   "formFor": "{ (op: Op, contract: Contract | null, options?: ContractOptions) => ContractForm<any> }",
+   "problems": "{ (body: any) => [string, string][] }"
+  },
+  "@qat/form/offline": {
+   "OfflineForm": "interface<S extends Schema> { readonly queued: number; readonly error: string; submit: (handler?: ((values: Values<S>) => unknown) | undefined) => (event?: Event | undefined) => Promise<void>; readonly values: Values<S>; readonly errors: { [K in keyof S]: string; }; readonly touched: { [K in keyof S]: boolean; }; readonly valid: boolean; readonly submitting: boolean; field: (name: keyof S & string) => (el: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement) => void; setError: (name: keyof S & string, message: string) => void; reset: () => void }",
+   "OfflineOptions": "interface<S extends Schema> { initial?: Partial<Values<S>> | undefined; action: string; method?: string | undefined; headers?: Record<string, string> | undefined; offline?: boolean | undefined; name?: string | undefined; onSubmitted?: ((result: any, values: Values<S>) => void) | undefined; onFailed?: ((error: SubmitError, values: Values<S>) => void) | undefined; queue?: QueueAdapter | undefined }",
+   "QueueAdapter": "interface { add: (item: Queued) => Promise<unknown>; all: () => Promise<Queued[]>; delete: (id: number) => Promise<unknown> }",
+   "Queued": "interface { id?: number | undefined; form: string; url: string; method: string; headers: Record<string, string>; body: string }",
+   "SubmitError": "interface { status: number; message: string }",
+   "form": "{ <S extends Schema>(schema: S, options: OfflineOptions<S>) => OfflineForm<S> }",
+   "idbQueue": "QueueAdapter"
+  },
+  "@qat/graph": {
+   "EdgeKind": "type = \"calls\" | \"catches\" | \"chunk\" | \"emits\" | \"imports\" | \"provides\" | \"reads\" | \"renders\" | \"writes\"",
+   "Graph": "class { new (data: { name?: string | undefined; slice?: string | undefined; counts?: { nodes: number; edges: number; } | undefined; modules?: string[] | undefined; nodes: GraphNode[]; edges: GraphEdge[]; }) => Graph; name: string | undefined; slice: string | undefined; counts: { nodes: number; edges: number; } | undefined; modules: string[] | undefined; nodes: GraphNode[]; edges: GraphEdge[]; byId: Map<string, GraphNode>; outs: Map<string, GraphEdge[]>; ins: Map<string, GraphEdge[]>; kids: Map<string, GraphNode[]>; node: (id: string) => GraphNode | undefined; find: (q: string, kind?: string | undefined) => GraphNode[]; children: (id: string) => GraphNode[]; within: (id: string) => string[]; out: (id: string, kind?: EdgeKind | undefined) => GraphEdge[]; in: (id: string, kind?: EdgeKind | undefined) => GraphEdge[]; readers: (id: string) => string[]; writers: (id: string) => string[]; reach: (id: string, { kinds, direction, depth }?: { kinds?: EdgeKind[] | undefined; direction?: \"in\" | \"out\" | undefined; depth?: number | undefined; } | undefined) => Set<string>; toJSON: () => { modules?: string[] | undefined; nodes: GraphNode[]; edges: GraphEdge[]; counts?: { nodes: number; edges: number; } | undefined; slice?: string | undefined; name?: string | undefined; $schema: string; version: number; } }",
+   "GraphEdge": "type = [string, EdgeKind, string]",
+   "GraphNode": "type = { [k: string]: any; id: string; kind: string; in?: string | undefined; span?: number[] | undefined; }",
+   "diff": "{ (a: Graph, b: Graph) => { nodes: { added: string[]; removed: string[]; changed: { id: string; fields: string[]; }[]; }; edges: { added: GraphEdge[]; removed: GraphEdge[]; }; } }",
+   "merge": "{ (...graphs: Graph[]) => Graph }",
+   "readGraph": "{ (json: string | object, { validate }?: { validate?: boolean | undefined; } | undefined) => Graph }"
+  },
+  "@qat/graph/budget": {
+   "BudgetRow": "type = { route: string; path: string; build: { gzip: number | null; limit: number | null; chunks: number; }; field: { samples: number; LCP: number | null; INP: number | null; CLS: number | null; }; status: { build: \"ok\" | \"over\" | null; field: \"ok\" | \"over\" | null; over: string[]; }; }",
+   "BudgetTable": "type = { $schema: string; version: 1; window: { from: number; to: number; }; source: string | null; field: \"missing\" | \"ok\"; targets: { LCP: number; INP: number; CLS: number; }; routes: BudgetRow[]; unmatched: { route: string; samples: number; }[]; skipped: number; failed: (\"build\" | \"field\")[]; }",
+   "DAY": "86400000",
+   "METRICS": "readonly [\"LCP\", \"INP\", \"CLS\"]",
+   "Metric": "type = \"CLS\" | \"INP\" | \"LCP\"",
+   "TARGETS": "{ LCP: 2500; INP: 200; CLS: 0.1 }",
+   "VitalsRow": "type = { t?: number | undefined; route: string; LCP?: number | undefined; INP?: number | undefined; CLS?: number | undefined; TTFB?: number | undefined; }",
+   "budgetCells": "{ (t: BudgetTable) => { head: string[]; rows: string[][]; } }",
+   "budgetTable": "{ (o: { graph: object | Graph; report?: { chunks?: { name: string; gzip: number; }[] | undefined; } | null | undefined; rows?: VitalsRow[] | null | undefined; now?: number | undefined; window?: number | undefined; targets?: Partial<Record<Metric, number>> | undefined; source?: string | null | undefined; failOn?: \"both\" | \"build\" | \"field\" | null | undefined; }) => BudgetTable }",
+   "budgetText": "{ (t: BudgetTable) => string }",
+   "p75": "{ (values: number[]) => number | null }",
+   "parseRows": "{ (text: string) => VitalsRow[] }"
+  },
+  "@qat/head": {
+   "Head": "{ (props: { children?: (() => unknown) | undefined; }) => Node }",
+   "head": "[Node, Element[]][]"
+  },
+  "@qat/language": {
+   "DEFAULT_OPTIONS": "CompilerOptions",
+   "Project": "interface { rootNames: string[]; options: CompilerOptions }",
+   "QxVirtualCode": "interface { readonly qatDiagnostics: Diagnostic[]; readonly qatGraph: ComponentGraph[]; id: string; languageId: string; snapshot: IScriptSnapshot; mappings: CodeMapping[]; associatedScriptMappings?: Map<unknown, CodeMapping[]> | undefined; embeddedCodes?: VirtualCode[] | undefined; linkedCodeMappings?: Mapping<unknown>[] | undefined }",
+   "catalogOf": "{ (text: string, file: string) => Catalog }",
+   "catalogs": "{ (root: string) => Catalogs | null }",
+   "checkAll": "{ (root: string, options?: { lint?: Record<string, \"error\" | \"off\" | \"warn\"> | undefined; files?: string[] | undefined; env?: EnvNames | undefined; mode?: string | null | undefined; policy?: readonly string[] | undefined; i18n?: { keys: Record<string, readonly string[]>; } | undefined; }) => Promise<Diagnostic[]> }",
+   "createQatLanguagePlugin": "{ <T>(asFileName: (id: T) => string, options?: { env?: string | undefined; }) => LanguagePlugin<T, QxVirtualCode> }",
+   "createQxVirtualCode": "{ (fileName: string, snap: IScriptSnapshot, env?: string | undefined) => QxVirtualCode }",
+   "emitDeclarations": "{ (root: string, outDir?: string | undefined) => string[] }",
+   "generateRoutes": "{ (root: string) => string[] }",
+   "globalStylesheets": "{ (root: string) => Map<string, string> }",
+   "loadProject": "{ (dir: string, files?: string[] | undefined) => Project }",
+   "projectStyles": "{ (root: string, sources?: Record<string, string>) => Promise<ProjectStyles> }",
+   "tCalls": "{ (text: string) => { key: string; start: number; end: number; }[] }",
+   "typeDiagnostics": "{ (project: Project, root: string, shard?: { only?: string[] | undefined; global?: boolean | undefined; }) => Diagnostic[] }"
+  },
+  "@qat/language/server": {},
+  "@qat/load": {
+   "Load": "interface<T> { loading: () => boolean; data: () => T | undefined; error: () => unknown; reload: (options?: { clear?: boolean | undefined; } | undefined) => void; mutate: (fn: (data: T | undefined) => T, commit?: Promise<unknown> | (() => Promise<unknown>) | undefined) => Promise<unknown> | undefined }",
+   "LoadCache": "type = Map<string, Entry>\ntypeof LoadCache",
+   "LoadContext": "interface { signal: AbortSignal }",
+   "LoadOptions": "interface { key?: unknown; stale?: number | undefined; retry?: number | { count: number; delay?: number | undefined; } | undefined; refetch?: number | undefined; refetchOnFocus?: boolean | undefined; dedupe?: boolean | undefined; cache?: \"static\" | \"user\" | `${number}s` | `${number}ms` | `${number}m` | `${number}h` | `${number}d` | undefined; then?: \"user\" | undefined; stream?: \"critical\" | \"deferred\" | undefined }",
+   "Seed": "type = [0, unknown, unknown] | [1, (ctx: LoadContext) => unknown] | [2] | [3, unknown]",
+   "createCache": "{ () => LoadCache }",
+   "createLoad": "{ <T>(fn: (ctx: LoadContext) => T | Promise<T>, options?: LoadOptions) => Load<Awaited<T>> }",
+   "invalidate": "{ (key?: unknown, cache?: LoadCache) => void }",
+   "keyOf": "{ (key: unknown) => string }",
+   "pending": "{ () => Signal<boolean> }",
+   "prefetch": "{ <T>(key: unknown, fn: (ctx: LoadContext) => T | Promise<T>, options?: { stale?: number | undefined; cache?: LoadCache | undefined; }) => Promise<T> }",
+   "resumeLoads": "{ (source: ((fn: (ctx: LoadContext) => unknown, options: LoadOptions) => Seed | undefined) | undefined) => ((fn: (ctx: LoadContext) => unknown, options: LoadOptions) => Seed | undefined) | undefined }"
+  },
+  "@qat/load/optimistic": {
+   "optimistic": "{ <T extends object, R>(target: T, draft: (d: T) => void, commit: () => Promise<R>) => Promise<R> }"
+  },
+  "@qat/load/pages": {
+   "Page": "interface<T, C> { items: T[]; next?: C | null | undefined; prev?: C | null | undefined }",
+   "pages": "{ <T, C = unknown>(key: unknown, fetch: (cursor: C | undefined, ctx: { signal?: AbortSignal | undefined; }) => Promise<Page<T, C>>, from?: C | undefined) => { items: T[]; loading: () => boolean; hasNext: () => boolean; next: () => Promise<void>; prev: () => Promise<void>; data(): Page<T, C> | undefined; error(): unknown; reload(options?: { clear?: boolean | undefined; } | undefined): void; mutate(fn: (data: Page<T, C> | undefined) => Page<T, C>, commit?: Promise<unknown> | (() => Promise<unknown>) | undefined): Promise<unknown> | undefined; } }"
+  },
+  "@qat/load/retry": {
+   "RetryOptions": "interface { count?: number | undefined; backoff?: number | \"exponential\" | undefined; delay?: number | undefined; when?: ((err: unknown, attempt: number) => boolean) | undefined; idempotent?: boolean | undefined; write?: boolean | undefined }",
+   "retry": "{ <A extends { signal?: AbortSignal; } | undefined, T>(fn: ((ctx: A) => T | Promise<T>) & { idempotent?: boolean | undefined; }, o?: RetryOptions) => (ctx: A) => Promise<T> }"
+  },
+  "@qat/policy": {
+   "Permission": "type = string",
+   "Permissions": "interface {  }",
+   "Resolver": "type = (permission: string) => boolean",
+   "can": "{ (permission: string) => boolean }",
+   "providePolicy": "{ (resolver: Resolver) => Resolver }"
+  },
+  "@qat/prettier-plugin": {
+   "FormatOptions": "type = Options",
+   "default": "Plugin<QxRoot>",
+   "formatQx": "{ (source: string, options?: Options) => Promise<string> }",
+   "languages": "SupportLanguage[]",
+   "parsers": "{ [key: string]: Parser<QxRoot> }",
+   "printers": "{ [key: string]: Printer<QxRoot> }"
+  },
+  "@qat/report-otel": {
+   "OtelOptions": "interface { endpoint?: string | undefined; tracer?: Tracer | undefined; service?: string | undefined; headers?: Record<string, string> | undefined; report?: boolean | undefined }",
+   "Tracer": "interface { startSpan: (name: string, options?: { attributes?: Record<string, string> | undefined; } | undefined) => { addEvent(name: string, attributes?: Record<string, string> | undefined): unknown; setStatus(status: { code: number; message?: string | undefined; }): unknown; end(): void; } }",
+   "attributes": "{ (r: Resolved, report: Record<string, unknown> | null) => Record<string, string> }",
+   "capture": "{ (error: unknown, o: OtelOptions) => Promise<void> }",
+   "logs": "{ (attrs: Record<string, string>, service?: string) => object }",
+   "otel": "{ (o: OtelOptions) => (error: unknown) => void }"
+  },
+  "@qat/report-sentry": {
+   "SentryEvent": "interface { event_id: string; timestamp: number; platform: \"javascript\"; level: \"error\"; release?: string | undefined; environment?: string | undefined; sdk: { name: string; version: string; }; request?: { url: string; headers: Record<string, string>; } | undefined; exception: { values: { type: string; value: string; stacktrace: { frames: SentryFrame[]; }; mechanism: { type: string; handled: boolean; }; }[]; }; tags?: Record<string, string> | undefined }",
+   "SentryFrame": "interface { filename: string; function: string; lineno: number; colno: number; in_app: boolean }",
+   "SentryOptions": "interface { dsn: string; release?: string | undefined; environment?: string | undefined; report?: boolean | undefined; beforeSend?: ((event: SentryEvent) => SentryEvent | null) | undefined }",
+   "capture": "{ (error: unknown, o: SentryOptions) => Promise<string | null> }",
+   "endpoint": "{ (dsn: string) => string }",
+   "envelope": "{ (e: SentryEvent, dsn: string, report: Record<string, unknown> | null) => string }",
+   "event": "{ (error: unknown, o?: Omit<SentryOptions, \"beforeSend\" | \"dsn\">) => Promise<SentryEvent> }",
+   "exception": "{ (r: Resolved) => { values: { type: string; value: string; stacktrace: { frames: SentryFrame[]; }; mechanism: { type: string; handled: boolean; }; }[]; } }",
+   "sentry": "{ (o: SentryOptions) => (error: unknown) => void }"
+  },
+  "@qat/resume": {
+   "route": "{ <T extends () => unknown>(_n: number, loader: T) => T }",
+   "routeLoad": "{ <A, T>(n: number, load: (args: A) => T) => (args: A) => unknown }"
+  },
+  "@qat/resume/delta": {
+   "app": "{ <T>(r: T) => T }",
+   "route": "{ <T extends () => unknown>(_n: number, loader: T) => T }",
+   "routeLoad": "{ <A, T>(n: number, load?: ((args: A) => T) | undefined, to?: string | 0 | undefined) => (a: any) => unknown }"
+  },
+  "@qat/resume/element": {},
+  "@qat/resume/later": {
+   "component": "{ <P, R>(Comp: (props: P) => R, props: P) => R }"
+  },
+  "@qat/router": {
+   "Def": "interface { _c: Loader; _o: PageOptions; _k?: Table | (() => Promise<{ default: Table; }>) | undefined; _g?: [() => unknown, string] | undefined }",
+   "LoadArgs": "interface { params: Record<string, string>; query: URLSearchParams; signal: AbortSignal; parent: () => Promise<unknown> }",
+   "PageOptions": "interface { load?: ((args: LoadArgs) => unknown) | undefined; catch?: Loader | undefined; keep?: boolean | { max?: number | undefined; key?: ((params: Record<string, string>) => string) | undefined; } | undefined; prefetch?: boolean | undefined; defer?: boolean | undefined; budget?: string | number | undefined; mode?: \"auto\" | \"client\" | \"island\" | \"server\" | \"static\" | undefined; resume?: string[] | undefined; audience?: string[] | undefined; speculate?: boolean | undefined; paths?: PathParams[] | (() => PathParams[] | Promise<PathParams[]>) | undefined }",
+   "PathParams": "type = { [x: string]: string | number; }",
+   "Route": "interface { path: string; params: Record<string, string>; url: URL }",
+   "Router": "interface { () => Node; navigate: (to: string, options?: { replace?: boolean | undefined; } | undefined) => Promise<void>; pending: (() => boolean) & { set(value: boolean): void; update(fn: (value: boolean) => boolean): void; readonly [SIG]: unknown; } & { to: Signal<Route | null>; }; route: Signal<Route>; onNavigate: (fn: (from: Route, to: Route) => false | void) => () => void; prefetch: (href: string) => void }",
+   "Table": "type = { [x: string]: Def; }",
+   "guard": "{ (check: () => unknown, target: Def, o?: { redirect?: string | undefined; }) => Def }",
+   "layout": "{ (c: Loader, children: Table | (() => Promise<{ default: Table; }>), o?: PageOptions) => Def }",
+   "navigate": "{ (to: string, options?: { replace?: boolean | undefined; } | undefined) => Promise<void> }",
+   "notFound": "{ () => {} }",
+   "page": "{ (c: Loader, o?: PageOptions) => Def }",
+   "params": "{ () => Record<string, string> }",
+   "query": "{ (name: string, fallback: string) => Signal<string>; (name: string, fallback: number) => Signal<number> }",
+   "redirect": "{ (to: string) => { [TO]: string; } }",
+   "router": "{ (table: Table, options?: { catch?: Loader | undefined; }) => Router }"
+  },
+  "@qat/router/server": {
+   "Def": "interface { _c: Loader; _o: PageOptions; _k?: Table | (() => Promise<{ default: Table; }>) | undefined; _g?: [() => unknown, string] | undefined }",
+   "Entry": "interface { pattern: string; mode?: \"auto\" | \"client\" | \"island\" | \"server\" | \"static\" | undefined; guarded: boolean; paths: string[] }",
+   "Level": "interface { def: Def; comp: Comp; data: unknown; err?: { error: unknown; retry: () => void; } | undefined; n?: string | number | undefined }",
+   "LoadArgs": "interface { params: Record<string, string>; query: URLSearchParams; signal: AbortSignal; parent: () => Promise<unknown> }",
+   "PageOptions": "interface { load?: ((args: LoadArgs) => unknown) | undefined; catch?: Loader | undefined; keep?: boolean | { max?: number | undefined; key?: ((params: Record<string, string>) => string) | undefined; } | undefined; prefetch?: boolean | undefined; defer?: boolean | undefined; budget?: string | number | undefined; mode?: \"auto\" | \"client\" | \"island\" | \"server\" | \"static\" | undefined; resume?: string[] | undefined; audience?: string[] | undefined; speculate?: boolean | undefined; paths?: PathParams[] | (() => PathParams[] | Promise<PathParams[]>) | undefined }",
+   "PathParams": "type = { [x: string]: string | number; }",
+   "Resolution": "interface { status: number; location?: string | undefined; route: Route; levels: Level[]; chain: Def[]; info: { n?: string | number | undefined; load: boolean; defer: boolean; }[]; data: (Promise<unknown> | undefined)[]; settled: ([unknown] | [unknown, unknown] | undefined)[]; on?: ((i: number) => void) | undefined }",
+   "Route": "interface { path: string; params: Record<string, string>; url: URL }",
+   "Router": "interface { () => Node; navigate: (to: string, options?: { replace?: boolean | undefined; } | undefined) => Promise<void>; pending: (() => boolean) & { set(value: boolean): void; update(fn: (value: boolean) => boolean): void; readonly [SIG]: unknown; } & { to: Signal<Route | null>; }; route: Signal<Route>; onNavigate: (fn: (from: Route, to: Route) => false | void) => () => void; prefetch: (href: string) => void }",
+   "Table": "type = { [x: string]: Def; }",
+   "entries": "{ (routes: Router) => Promise<Entry[]> }",
+   "guard": "{ (check: () => unknown, target: Def, o?: { redirect?: string | undefined; }) => Def }",
+   "layout": "{ (c: Loader, children: Table | (() => Promise<{ default: Table; }>), o?: PageOptions) => Def }",
+   "levelOf": "{ (routes: Router, from: URL, res: Resolution) => { k: number; same: boolean; } | null }",
+   "modeOf": "{ (res: Resolution) => \"auto\" | \"client\" | \"island\" | \"server\" | \"static\" | undefined }",
+   "navigate": "{ (to?: string | undefined) => Promise<void> }",
+   "navigateHook": "{ (fn: ((to: string) => void) | undefined) => undefined }",
+   "notFound": "{ () => { [x: symbol]: boolean; } }",
+   "page": "{ (c: Loader, o?: PageOptions) => Def }",
+   "pageOf": "{ (res: Resolution) => PageOptions | undefined }",
+   "params": "{ () => Record<string, string> }",
+   "peek": "{ (routes: Router, url: URL) => PageOptions | undefined }",
+   "query": "{ (name: string, fallback: string) => Signal<string>; (name: string, fallback: number) => Signal<number> }",
+   "redirect": "{ (to: string) => { [TO]: string; } }",
+   "resolve": "{ (routes: Router, url: URL, signal?: AbortSignal, missing?: boolean) => Promise<Resolution> }",
+   "router": "{ (table: Table, options?: { catch?: Loader | undefined; }) => Router }",
+   "serve": "{ <T>(res: Resolution, fn: () => T) => T }"
+  },
+  "@qat/router/speculate": {
+   "speculate": "{ (router: (table: Table, options?: any) => Router, table: Table, options?: any) => Router }"
+  },
+  "@qat/schemas": {
+   "BASE": "\"https://qat.dev/schema/\"",
+   "CURRENT": "{ [key: string]: number }",
+   "Name": "type = string",
+   "QatSchemaError": "class { new (message: string, errors?: SchemaError[] | undefined) => QatSchemaError; static captureStackTrace: (targetObject: object, constructorOpt?: Function | undefined) => void; static prepareStackTrace: (err: Error, stackTraces: CallSite[]) => any; static stackTraceLimit: number; name: string; errors: SchemaError[]; message: string; stack?: string | undefined; cause?: unknown }",
+   "RESERVED": "readonly string[]",
+   "SCHEMAS": "{ [key: string]: Readonly<Record<number, any>> }",
+   "identify": "{ (json: unknown, name?: string | undefined) => { name: string; version: number; } }",
+   "readManifest": "{ (json: unknown, name?: string | undefined) => any }",
+   "schemaOf": "{ (name: string, version?: number | undefined) => any }",
+   "schemaURL": "{ (name: string, version?: number | undefined) => string }",
+   "stamp": "{ <T>(name: string, body: T) => any }",
+   "validate": "{ (json: unknown, name?: string | undefined) => SchemaError[] }",
+   "validateSchema": "{ (schema: any, value: unknown) => SchemaError[] }"
+  },
+  "@qat/server": {
+   "BOOT": "\"(()=>{const q=[];self.__qatq=q;const h=e=>{const r=self.__qatr;if(!r||r(e.target)){q.push(e);e.stopImmediatePropagation();(e.type==\\\"click\\\"||e.type==\\\"submit\\\")&&e.preventDefault()}};for(const t of[\\\"click\\\",\\\"input\\\",\\\"change\\\",\\\"keydown\\\",\\\"submit\\\"])addEventListener(t,h,true)})()\"",
+   "Context": "interface { url: URL; request?: Request | undefined; route: Resolution | null; mode?: string | undefined; n: number; loads: LoadRecord[]; head: SNode[][]; instances: Instance[]; stack: Instance[]; css: Map<string, string>; errors: unknown[]; settled?: ((id: number) => void) | undefined; dispose?: (() => void) | undefined; forms?: any[] | undefined; remotes?: { at: number; node: SNode; job?: Promise<unknown> | undefined; }[] | undefined; ids?: ((id: number) => number | null) | undefined; sub?: { id: number; data: FormData; errors: Record<string, string>; messages?: Record<string, string> | undefined; values?: Record<string, unknown> | undefined; } | undefined }",
+   "Handler": "type = (request: Request) => Promise<Response>",
+   "HandlerOptions": "interface { app: Router | ((props: any) => unknown); template: string; root?: string | undefined; mode?: Mode | undefined; modules?: Record<number, { file: string; imports?: string[] | undefined; css?: string[] | undefined; }> | undefined; assets?: ((request: Request) => Promise<Response | null>) | undefined; cache?: Record<string, { data: unknown; time: number; }> | undefined; pages?: Record<string, string> | undefined; prerender?: boolean | undefined; timeout?: number | undefined; preload?: boolean | undefined }",
+   "Instance": "interface { comp: any; props: any; n0: number; n1: number; first?: SNode | undefined; last?: SNode | undefined; kids: Instance[] }",
+   "LoadRecord": "interface { options: LoadOptions; p?: Promise<unknown> | undefined; done?: [unknown, unknown?] | undefined; user?: boolean | undefined; late?: boolean | undefined }",
+   "Mode": "type = \"client\" | \"island\" | \"server\" | \"static\"",
+   "SNode": "class { new (type: number, name?: string) => SNode; nodeType: number; parentNode: SNode | null; firstChild: SNode | null; lastChild: SNode | null; nextSibling: SNode | null; previousSibling: SNode | null; localName: string; data: string; _k?: string | undefined; _rt?: boolean | undefined; _a?: Map<string, string> | undefined; _svg?: boolean | undefined; tagName: string; nodeName: string; childNodes: SNode[]; children: SNode[]; isConnected: boolean; style: Style; classList: ClassList; className: string; id: string; textContent: string; innerHTML: string; outerHTML: string; getAttribute: (k: string) => string | null; hasAttribute: (k: string) => boolean; setAttribute: (k: string, v: string) => void; removeAttribute: (k: string) => void; getAttributeNames: () => string[]; insertBefore: (n: SNode, ref: SNode | null) => SNode; appendChild: (n: SNode) => SNode; append: (...ns: (string | SNode)[]) => void; removeChild: (n: SNode) => SNode; remove: () => void; replaceChildren: (...ns: SNode[]) => void; cloneNode: (deep?: boolean | undefined) => SNode; interactive: boolean; addEventListener: (name: string) => void; removeEventListener: () => void; dispatchEvent: () => boolean; focus: () => void; blur: () => void; closest: (sel: string) => SNode | null; matches: (sel: string) => boolean; querySelectorAll: (sel: string) => SNode[]; querySelector: (sel: string) => SNode | null; [key: string]: any }",
+   "container": "{ (tag?: string) => SNode }",
+   "context": "{ (url: URL, request?: Request | undefined) => Context }",
+   "createHandler": "{ (o: HandlerOptions) => Handler }",
+   "dataChunk": "{ (id: string | number, json: string) => string }",
+   "dumpCache": "{ () => { [k: string]: { data: unknown; time: number; }; } }",
+   "headWinners": "{ (entries: SNode[][]) => SNode[] }",
+   "lifetime": "{ (policy: unknown) => number | null }",
+   "markRanges": "{ (ctx: Context, root: SNode, o: { resume?: string[] | undefined; island?: boolean | undefined; }) => void }",
+   "matches": "{ (el: SNode, sel: string) => boolean }",
+   "pageHTML": "{ (template: string, p: PageParts) => [string, string] }",
+   "parse": "{ (html: string, svg?: boolean) => SNode }",
+   "pass": "{ (ctx: Context, app: () => Content) => SNode }",
+   "renderApp": "{ (ctx: Context, app: () => Content) => Promise<SNode> }",
+   "renderPage": "{ (o: HandlerOptions, request: Request | undefined, url: URL, res: Resolution | null, mode: Mode, root?: string, sub?: { id: number; data: FormData; errors: Record<string, string>; messages?: Record<string, string> | undefined; values?: Record<string, unknown> | undefined; } | undefined) => Promise<{ stream: ReadableStream<Uint8Array<ArrayBufferLike>>; status: number; ctx: Context; }> }",
+   "request": "{ () => Request | undefined }",
+   "restoreCache": "{ (o: Record<string, { data: unknown; time: number; }>) => void }",
+   "serialize": "{ (node: SNode, raw?: boolean) => string }",
+   "serverCache": "Map<string, CacheEntry>",
+   "stateOf": "{ (ctx: Context, modules: [string | number, string][], res: Resolution | null) => { l: Record<number, unknown>; p: number[]; d: Record<string | number, unknown>; dp: (string | number)[]; m: [string | number, string][]; } }",
+   "string": "Renderer"
+  },
+  "@qat/server/delta": {
+   "DELTA_WAIT": "2000",
+   "HTML_MAX": "24000",
+   "deltaResponse": "{ (o: Options, request: Request, url: URL) => Promise<Response> }",
+   "hashOf": "{ (json: string) => string }",
+   "levelNodes": "{ (root: SNode, k: number) => SNode[] | null }",
+   "withDelta": "{ (handler: (request: Request) => Promise<Response>, o: Options) => (request: Request) => Promise<Response> }"
+  },
+  "@qat/server/element": {
+   "DefineOptions": "interface { shadow?: boolean | undefined; props?: string[] | undefined }",
+   "define": "{ (tag: string, Comp: ((props: any) => unknown) & { props?: string[] | undefined; }, opts?: DefineOptions) => typeof (Anonymous class) }"
+  },
+  "@qat/server/federate": {
+   "FederationConfig": "interface { remotes: Record<string, string>; env?: Record<string, unknown> | undefined; ttl?: number | undefined }",
+   "FragmentOptions": "interface { routes: Record<string, Table>; modules?: Record<string, { file: string; imports?: string[] | undefined; css?: string[] | undefined; }> | undefined }",
+   "RemoteOptions": "interface { ssr?: \"fragment\" | \"import\" | undefined; timeout?: number | undefined }",
+   "ShellEnv": "typeof ShellEnv",
+   "ShellEnvValues": "type = { readonly [x: string]: string | boolean | undefined; }",
+   "configure": "{ (c: FederationConfig) => void }",
+   "expose": "{ <T = any>(name: string, path: string) => Promise<T> }",
+   "fragmentHandler": "{ (o: FragmentOptions) => (request: Request) => Promise<Response | null> }",
+   "importRemote": "{ (code: string) => Promise<any> }",
+   "remote": "{ (name: string, path?: string, o?: RemoteOptions) => Def }",
+   "share": "{ (spec: string, ns: object) => undefined }"
+  },
+  "@qat/server/form": {
+   "Constraints": "interface { type: string; required?: boolean | undefined; min?: string | null | undefined; max?: string | null | undefined; step?: string | null | undefined; minlength?: string | null | undefined; maxlength?: string | null | undefined; pattern?: string | null | undefined }",
+   "FLAGS": "readonly [\"valueMissing\", \"typeMismatch\", \"patternMismatch\", \"tooLong\", \"tooShort\", \"rangeUnderflow\", \"rangeOverflow\", \"stepMismatch\", \"badInput\", \"customError\"]",
+   "Flag": "type = \"badInput\" | \"customError\" | \"patternMismatch\" | \"rangeOverflow\" | \"rangeUnderflow\" | \"stepMismatch\" | \"tooLong\" | \"tooShort\" | \"typeMismatch\" | \"valueMissing\"",
+   "constraints": "{ (el: { localName: string; getAttribute(k: string): string | null; hasAttribute(k: string): boolean; }) => Constraints }",
+   "defaultMessage": "{ (c: Constraints, flag: \"badInput\" | \"customError\" | \"patternMismatch\" | \"rangeOverflow\" | \"rangeUnderflow\" | \"stepMismatch\" | \"tooLong\" | \"tooShort\" | \"typeMismatch\" | \"valueMissing\", text: string) => string }",
+   "sanitize": "{ (type: string, raw: string | boolean) => { text: string; value: unknown; } }",
+   "validity": "{ (c: Constraints, raw: string | boolean) => Set<\"badInput\" | \"customError\" | \"patternMismatch\" | \"rangeOverflow\" | \"rangeUnderflow\" | \"stepMismatch\" | \"tooLong\" | \"tooShort\" | \"typeMismatch\" | \"valueMissing\"> }"
+  },
+  "@qat/server/head": {
+   "Head": "{ (props: { children?: (() => unknown) | undefined; }) => null }",
+   "head": "unknown[]",
+   "headHTML": "{ (els: SNode[]) => string }",
+   "headKey": "{ (e: { localName: string; getAttribute(k: string): string | null; }) => string | null | undefined }",
+   "winners": "{ (entries: SNode[][]) => SNode[] }"
+  },
+  "@qat/server/node": {
+   "listen": "{ (handler: Handler, port?: number) => Promise<{ server: Server<typeof IncomingMessage, typeof ServerResponse>; url: string; close: () => Promise<void>; }> }",
+   "serveStatic": "{ (dir: string, exclude?: (path: string) => boolean) => (request: Request) => Promise<Response | null> }"
+  },
+  "@qat/server/resume": {
+   "app": "{ <T>(r: T) => T }",
+   "component": "{ <P, R>(Comp: (props: P) => R, props: P) => R }",
+   "route": "{ <T extends () => unknown>(n: number, loader: T) => T }",
+   "routeLoad": "{ <T>(_n: number, load: T) => T }"
+  },
+  "@qat/server/seeds": {
+   "LIMIT": "\". A load that is already resolved at render time is seeded, not streamed, even with `stream: 'deferred'`: only data still pending when the page is written streams (a database or network call, not a value in memory)\"",
+   "SEED_MAX": "50000",
+   "SeedWarning": "interface { $schema: string; version: 1; code: \"QX-RESUME-LARGE-SEED\"; severity: \"warning\"; route: string; size: number; max: number; top: { what: string; size: number; }[]; message: string }",
+   "seedWarning": "{ (route: string, state: string, max?: number) => SeedWarning | null }",
+   "withSeedCheck": "{ (handler: (request: Request) => Promise<Response>, o?: { max?: number | undefined; onWarn?: ((w: SeedWarning) => void) | undefined; }) => (request: Request) => Promise<Response> }"
+  },
+  "@qat/server/stubs": {
+   "Portal": "{ () => null }",
+   "css": "{ (id: string, text: string) => void }"
+  },
+  "@qat/server/styles": {
+   "NONCE": "\"__QAT_CSP_NONCE__\"",
+   "collect": "{ (ctx: Context) => string }",
+   "withStyles": "{ (handler: (request: Request) => Promise<Response>, o?: { base?: string | undefined; }) => (request: Request) => Promise<Response> }"
+  },
+  "@qat/stack": {
+   "Frame": "interface { fn: string; file: string; line: number; col: number; mapped: boolean; app: boolean }",
+   "Resolved": "interface { type: string; message: string; frames: Frame[]; cause?: Resolved | undefined }",
+   "context": "{ () => Record<string, unknown> | null }",
+   "decode": "{ (mappings: string) => number[][][] }",
+   "frames": "{ (stack?: string) => Frame[] }",
+   "resolve": "{ (e: unknown, depth?: number) => Promise<Resolved> }",
+   "text": "{ (r: Resolved) => string }"
+  },
+  "@qat/store": {
+   "Adapter": "interface { getItem: (key: string) => string | null; setItem: (key: string, value: string) => void }",
+   "Store": "type<S, D = object, A = object> = (() => StoreView<S, D, A>) & { set(value: StoreView<S, D, A>): void; update(fn: (value: StoreView<S, D, A>) => StoreView<S, D, A>): void; readonly [SIG]: unknown; } & { [K in keyof S]: Signal<S[K]>; } & { [K in keyof D]: Computed<Values<D>[K]>; } & Actions<A>",
+   "StoreDef": "interface<S, D, A> { name?: string | undefined; state: S; derived?: (D & { [K in keyof D]: (state: S) => unknown; }) | undefined; actions?: (A & { [K in keyof A]: (state: S & Values<D>, ...args: any[]) => unknown; }) | undefined; persist?: Adapter | \"local\" | \"session\" | undefined; devtools?: boolean | undefined; cold?: boolean | { after?: number | undefined; } | undefined; version?: number | undefined; migrate?: Record<number, (state: any) => any> | undefined; redact?: (keyof S & string)[] | undefined }",
+   "StoreView": "type<S, D, A> = S & Values<D> & Actions<A>",
+   "store": "{ <S extends object, D = object, A = object>(def: StoreDef<S, D, A>) => Store<S, D, A>; scoped: <S extends object, D = object, A = object>(def: StoreDef<S, D, A>) => Store<S, D, A> }"
+  },
+  "@qat/store/version": {
+   "migrate": "{ (def: StoreDef<any, any, any>, s: any, from: number) => any }",
+   "versionStore": "{ <S extends object, D = object, A = object>(def: StoreDef<S, D, A>) => any; scoped: typeof versionStore }"
+  },
+  "@qat/tanstack-query": {
+   "QueryOptions": "interface { client?: QueryClient | undefined; key?: unknown; stale?: number | undefined; retry?: number | { count: number; delay?: number | undefined; } | undefined; refetch?: number | undefined; refetchOnFocus?: boolean | undefined }",
+   "invalidate": "{ (key: unknown, client?: QueryClient | undefined) => Promise<void> }",
+   "query": "{ <T>(fn: (ctx: LoadContext) => T | Promise<T>, options?: QueryOptions) => Load<Awaited<T>> }",
+   "queryClient": "{ (client: QueryClient) => QueryClient }",
+   "toKey": "{ (key: unknown) => readonly unknown[] }"
+  },
+  "@qat/test": {
+   "Update": "type = { updated: Element[]; effects: number; step: any; describe(): string; }",
+   "golden": "{ (Comp: any, o?: { props?: Record<string, unknown> | undefined; states?: \"auto\" | Record<string, unknown>[] | undefined; extra?: Record<string, unknown>[] | undefined; limit?: number | undefined; mock?: Record<string, object> | undefined; answers?: Record<string, unknown> | undefined; name?: string | undefined; } | undefined) => Promise<{ states: Record<string, unknown>[]; count: number; dimensions: string[]; }> }",
+   "messages": "{ (catalogs: Record<string, Record<string, unknown>>) => void }",
+   "normalize": "{ (html: string) => string }",
+   "render": "{ (Comp: any, props?: Record<string, unknown> | undefined, options?: { mock?: Record<string, object> | undefined; } | undefined) => { host: HTMLDivElement; mounted: { effects: number; }; q: (s: string) => HTMLElement; all: (s: string) => HTMLElement[]; click: (t: string | Element) => Update; input: (t: string | Element, value: string) => Update; change: (t: string | Element, value: string | boolean) => Update; keydown: (t: string | Element, key: string, init?: KeyboardEventInit) => Update; focus: (t: string | Element) => Update; submit: (t: string | Element) => Update; act: (fn: () => void) => Update; settle: () => Promise<Update>; pending: () => string[]; resolve: (name: string, value: unknown) => Promise<Update>; reject: (name: string, error: unknown) => Promise<Update>; navigate: (path: string) => Promise<Update>; unmount: () => Update; sequence: () => { $schema: string; version: number; start: null; url: string; steps: any[]; expect: {}; }; } }",
+   "resolveTarget": "{ (t: string | Element) => Element[] }",
+   "selectorOf": "{ (el: Element) => string }"
+  },
+  "@qat/test/counter": {
+   "effect": "{ (fn: () => any) => Dispose }",
+   "graph": "{ (file: string, nodes: { id: string; kind: string; domain?: unknown; }[]) => void }",
+   "graphs": "Map<any, any>",
+   "h": "{ (hot: any, file: string, id: string, fn: any) => any }",
+   "runs": "{ n: number }",
+   "watch": "{ (src: () => any, fn: (now: any, before: any) => any) => () => void }"
+  },
+  "@qat/test/explore": {
+   "Call": "type = { n: number; name: string; args: unknown[]; status: \"aborted\" | \"done\" | \"pending\"; resolve: (v: unknown) => void; reject: (e: unknown) => void; origin?: Element | null | undefined; }",
+   "Finding": "type = { rule: string; message: string; where: string; sequence: Step[]; step: number; threw: string | null; reason: string; fix: { pattern: string; message: string; } | null; found: \"search\" | \"walk\"; depth: number; }",
+   "Step": "type = { kind: string; event?: string | undefined; target?: string | undefined; value?: unknown; key?: string | undefined; load?: string | undefined; outcome?: string | undefined; nth?: number | undefined; ms?: number | undefined; handler?: string | undefined; }",
+   "explore": "{ (target: any, o?: { model?: boolean | undefined; walks?: number | undefined; budget?: number | undefined; reset?: boolean | undefined; props?: Record<string, unknown> | (() => Record<string, unknown> | Promise<Record<string, unknown>>) | undefined; mock?: Record<string, any> | (() => Record<string, any> | Promise<Record<string, any>>) | undefined; answers?: Record<string, unknown> | undefined; inputs?: Record<string, unknown[]> | undefined; keys?: string[] | undefined; depth?: number | undefined; walk?: number | undefined; seed?: number | undefined; keep?: boolean | undefined; maxStates?: number | undefined; name?: string | undefined; } | undefined) => Promise<{ model?: { states: string[]; edges: any[]; } | undefined; component: any; findings: Finding[]; rules: { where: string; message: string; }[]; stats: { sequences: number; states: number; walks: number; complete: boolean; capped: \"states\" | \"time\" | null; depth: number; seed: number; ms: number; unhandled: number; leaks: number; hashErrors: string[]; }; }> }",
+   "label": "{ (s: Step) => string }",
+   "replay": "{ (target: any, sequence: { steps: Step[]; }, o?: any) => Promise<{ broken: string[]; skipped: string[]; }> }",
+   "short": "{ (el: Element) => string }",
+   "toSequence": "{ (f: Finding, url?: string) => { $schema: string; version: number; start: null; url: string; steps: { kind: string; event?: string | undefined; target?: string | undefined; value?: unknown; key?: string | undefined; load?: string | undefined; outcome?: string | undefined; nth?: number | undefined; ms?: number | undefined; handler?: string | undefined; at: number; }[]; expect: { invariant: { message: string; where: string; }; }; } }",
+   "untrack": "{ <T>(fn: () => T) => T }"
+  },
+  "@qat/test/transform": {
+   "compileForTest": "{ (source: string, filename: string, record: string, counter?: string, options?: Record<string, unknown>) => { code: string; map: SourceMap | null; } }",
+   "countable": "{ (code: string, counter?: string | undefined) => string }"
+  },
+  "@qat/test/vitest": {
+   "qat": "{ () => any }"
+  },
+  "@qat/ui/intl-az": {
+   "default": "IntlNames"
+  },
+  "@qat/ui/intl-en": {
+   "default": "",
+   "words": "{ [key: string]: string }"
+  },
+  "@qat/ui/intl-load-az": {},
+  "@qat/ui/virtual": {
+   "Virtual": "interface<T> { readonly total: number; readonly first: number; readonly last: number; attach: (el: HTMLElement) => () => void; offset: (i: number) => number; scrollTo: (i: number) => void; list: (map: (item: () => T, index: () => number) => Node) => Node; __@iterator@81: () => Iterator<T, any, any> }",
+   "VirtualOptions": "interface { size: number | (() => number); overscan?: number | undefined; axis?: \"x\" | \"y\" | undefined; measure?: boolean | undefined; view?: number | undefined }",
+   "virtual": "{ <T>(items: T[] | (() => T[]), o: VirtualOptions) => Virtual<T> }"
+  },
+  "@qat/vitals": {
+   "Metric": "type = \"CLS\" | \"INP\" | \"LCP\" | \"TTFB\"",
+   "VitalsOptions": "interface { endpoint: string; router?: { route: () => { path: string; }; } | undefined }",
+   "VitalsPayload": "type = { $schema: \"https://qat.dev/schema/vitals/v1.json\"; version: 1; route: string; } & Partial<Record<Metric, number>>",
+   "vitals": "{ ({ endpoint, router }: VitalsOptions) => void }"
+  },
+  "qat": {
+   "Accessor": "type<T> = () => T",
+   "Computed": "type<T> = (() => T) & { readonly [SIG]: unknown; }",
+   "Content": "type = string | number | boolean | Node | Content[] | (() => Content) | null | undefined",
+   "Dispose": "type = () => void",
+   "Owner": "class { new (owner?: Owner | null, attach?: boolean) => Owner; _owner: Owner | null; _owned?: Owner[] | null | undefined; _cleanups?: (() => void)[] | null | undefined; _ctx?: Map<unknown, unknown> | null | undefined; _state: number }",
+   "Renderer": "interface { template: (html: string, svg?: boolean | undefined) => () => Node; text: (value: string | number) => Node; comment: () => Node; fragment: () => Node; insert: (parent: Node, node: Node, before: Node | null) => void; remove: (node: Node) => void; setText: (node: Node, value: string) => void; setAttribute: (el: Element, name: string, value: string | null) => void; setProperty: (el: Element, name: string, value: unknown) => void; setClass: (el: Element, name: string, on: boolean) => void; setStyle: (el: Element, name: string, value: string | null) => void; listen: (el: Element, name: string, fn: (e: Event) => void, options?: AddEventListenerOptions | undefined) => void; delegate: (name: string) => void }",
+   "SIG": "typeof SIG",
+   "Signal": "type<T> = (() => T) & { set(value: T): void; update(fn: (value: T) => T): void; readonly [SIG]: unknown; }",
+   "attr": "{ (el: Element, name: string, fn: unknown) => void }",
+   "batch": "{ (fn: () => void) => void }",
+   "branch": "{ (select: () => number, branches: (() => Content)[]) => Node }",
+   "component": "{ <P, R>(Comp: (props: P) => R, props: P) => R }",
+   "computed": "{ <T>(fn: (prev: T | undefined) => T) => Computed<T> }",
+   "dom": "Renderer",
+   "dynamic": "{ (fn: () => Content) => Node }",
+   "effect": "{ (fn: () => unknown) => Dispose }",
+   "getOwner": "{ () => Owner | null }",
+   "inject": "{ <T>(token: unknown, fallback?: T | undefined) => T }",
+   "insert": "{ (parent: Node, value: Content, marker?: Node | null | undefined) => void }",
+   "list": "{ <T>(each: () => readonly T[] | null | undefined, map: (item: any, index: () => number) => Content, key?: ((item: T, index: number) => unknown) | undefined) => Node }",
+   "on": "{ (el: Element, name: string, fn: (e: any) => void, options?: AddEventListenerOptions | undefined) => void }",
+   "onCleanup": "{ (fn: () => void) => void }",
+   "onError": "{ (fn: (e: unknown) => void) => void }",
+   "onMount": "{ (fn: () => unknown) => void }",
+   "prop": "{ (el: Element, name: string, fn: unknown) => void }",
+   "provide": "{ <T>(token: unknown, value: T) => T }",
+   "render": "{ (fn: () => Content, container: Node, options?: { onError?: ((e: unknown) => void) | undefined; } | undefined) => Dispose }",
+   "report": "{ (e: unknown, owner?: Owner | null | undefined) => void }",
+   "root": "{ <T>(fn: (dispose: Dispose) => T) => T }",
+   "runWithOwner": "{ <T>(owner: Owner | null, fn: () => T) => T }",
+   "selector": "{ <K>(src: () => K) => (key: K) => boolean }",
+   "setRenderer": "{ (r: Renderer) => void }",
+   "signal": "{ <T>(initial: T) => Signal<T> }",
+   "style": "{ (el: Element, name: string, fn: unknown) => void }",
+   "template": "{ (html: string, svg?: boolean | undefined) => () => Node }",
+   "toggleClass": "{ (el: Element, name: string, fn: unknown) => void }",
+   "u": "{ <T>(x: T | (() => T)) => T }",
+   "untrack": "{ <T>(fn: () => T) => T }",
+   "watch": "{ <T>(src: () => T, fn: (now: T, before: T) => void) => Dispose }"
+  },
+  "qat/boundary": {
+   "tryCatch": "{ (tryFn: () => Content, catchFn: (err: () => any, retry: () => void) => Content) => Node }"
+  },
+  "qat/cold": {
+   "coldStore": "{ (def: any) => any; scoped: (def: any) => any }",
+   "pending": "{ (s: any) => boolean }"
+  },
+  "qat/collections": {
+   "avg": "{ (a: number, x: number, _i: number, xs: readonly unknown[]) => number }",
+   "cmp": "{ (a: any, b: any) => 1 | 0 | -1 }",
+   "count": "{ (a: number) => number }",
+   "groupBy": "{ <T>(xs: readonly T[], key: (x: T) => PropertyKey) => Record<PropertyKey, T[]> }",
+   "sortBy": "{ <T>(xs: readonly T[], key: (x: T) => unknown) => T[] }",
+   "sum": "{ (a: number, b: number) => number }"
+  },
+  "qat/collections/delta": {
+   "End": "type = [number, (((...a: any[]) => any) | undefined)?, unknown?, (number | undefined)?]",
+   "Stage": "type = [0 | 1 | 2, (x: any) => any]",
+   "incremental": "{ <T>(src: () => any, stages: Stage[], end: End | null, where?: string | undefined) => Computed<T> }"
+  },
+  "qat/deep": {
+   "deep": "{ <T>(value: T) => T }",
+   "raw": "{ <T>(value: T) => T }"
+  },
+  "qat/deep/collections": {},
+  "qat/dynamic": {
+   "Dynamic": "{ (props: { component?: string | ((p: any) => Content) | null | undefined; tag?: string | undefined; children?: (() => Content) | undefined; }) => Node }"
+  },
+  "qat/element": {
+   "DefineOptions": "interface { shadow?: boolean | undefined; props?: string[] | undefined }",
+   "define": "{ (tag: string, Comp: ((props: any) => unknown) & { props?: string[] | undefined; }, opts?: DefineOptions) => typeof QatElement }"
+  },
+  "qat/events": {
+   "debounce": "{ (f: F, ms: number, lead?: 1 | undefined) => F }",
+   "drag": "{ (el: Element, f: F) => void }",
+   "listen": "{ <T>(target: EventTarget, name: string, map: (e: any) => T, into?: Signal<T | undefined>, wrap?: ((h: F) => F) | undefined) => Signal<T | undefined> }",
+   "long": "{ (el: Element, f: F, ms: number) => void }",
+   "outside": "{ (el: Element, f: F) => void }",
+   "pointer": "{ (el: Element, g: (phase: number, e: PointerEvent, dx: number, dy: number) => unknown) => void }"
+  },
+  "qat/i18n": {
+   "Messages": "interface {  }",
+   "locale": "Signal<string>",
+   "ready": "Promise<unknown>",
+   "setLocale": "{ (l: string) => Promise<void> }",
+   "t": "{ <K extends Key>(key: K, ...args: Args<K>) => string; <K extends Key>(key: K, fallback: string, ...args: Args<K>) => string }"
+  },
+  "qat/invariant": {
+   "invariant": "{ (rule: unknown, message: string, where?: string | undefined) => void }"
+  },
+  "qat/jsx-dev-runtime": {},
+  "qat/jsx-runtime": {},
+  "qat/keep": {
+   "keepBranch": "{ (select: () => number, branches: (() => Content)[]) => Node }"
+  },
+  "qat/portal": {
+   "Portal": "{ (props: { to?: string | Node | undefined; children?: (() => Content) | undefined; }) => null }"
+  },
+  "qat/props": {
+   "mergeProps": "{ (...sources: (Props | null | undefined)[]) => Props }",
+   "splitProps": "{ (props: Props, picked: PropertyKey[]) => [Props, Props] }"
+  },
+  "qat/schedule": {
+   "chunked": "{ <T>(list: readonly T[], size: number) => readonly T[] }",
+   "defer": "{ (fn: () => void) => Promise<void> }",
+   "hold": "{ <T>(fn: () => T) => [T, () => void] }",
+   "transition": "((fn: () => void) => Promise<void>) & { pending: Signal<boolean>; }",
+   "watch": "{ <T>(src: () => T, fn: (now: T, before: T) => void, o: { debounce?: number | undefined; throttle?: number | undefined; }) => Dispose }"
+  },
+  "qat/style": {
+   "css": "{ (id: string, text: string) => void }"
+  },
+  "qat/transition": {
+   "TransitionConfig": "interface { keyframes: Keyframe[]; duration?: number | undefined; easing?: string | undefined; delay?: number | undefined }",
+   "TransitionFn": "type<P = any> = (el: Element, params: P) => TransitionConfig",
+   "fade": "{ (el: Element, params: { duration?: number | undefined; delay?: number | undefined; easing?: string | undefined; }) => TransitionConfig }",
+   "slide": "{ (el: Element, params: { duration?: number | undefined; delay?: number | undefined; easing?: string | undefined; }) => TransitionConfig }",
+   "transition": "{ <P>(el: Element, fn: TransitionFn<P>, params?: P | undefined) => void }"
+  },
+  "qat/version": {
+   "check": "{ () => Promise<any> }",
+   "outdated": "Signal<any>"
+  },
+  "qat/version/live": {
+   "hot": "{ c: (file: string, name: string, impl: (p: any) => any) => any; s: <T>(name: string, tag: string, make: () => T) => T; m: <T>(file: string, name: string, tag: string, make: () => T) => T; signal: (file: string, name: string, fn: (...a: any[]) => any, ...args: unknown[]) => any; store: (file: string, name: string, fn: (def: any) => any, def: any) => any; scoped: (_f: string, _n: string, fn: (def: any) => any, def: any) => any; l: (_n: string, create: (fn: any, o?: any) => any, fn: any, o?: any) => any; n: <T>(_n: string, _k: string, v: T) => T; h: (_f: string, _i: string, fn: any) => any; d: () => void; r: <R>(_f: string, router: R) => R; rl: <F>(_f: string, _i: string, fn: F) => F; k: () => null; w: <T>(_a: unknown, v: T) => T }",
+   "refusal": "{ (v: any) => string | null }",
+   "status": "{ running: string | undefined; newest: string | null; state: \"kept\" | \"running\" | \"switched\" | \"waiting\"; reason: string | null }"
+  }
+ }
+}

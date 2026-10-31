@@ -2,10 +2,12 @@
 // commit that says so), and a name removed from it needs a ledger entry listing it. Since phase-9,
 // qat/ui's moves are the case: each name that left its file is in the ledger.
 import { execFileSync } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { exportsOf } from '../src/upgrade/index.js'
+import { dtsDiff, signatureChanges, signatures } from '../src/upgrade/signatures.js'
 import { changes, surface, unledgered } from '../src/upgrade/surface.js'
 
 const repo = join(import.meta.dirname, '../../..')
@@ -48,4 +50,69 @@ describe('the public surface', () => {
     expect(removed.length).toBeGreaterThan(0)
     expect(unledgered(removed, ledger)).toEqual([])
   }, 60_000)
+})
+
+describe('the public surface by signature (Phase 12 A6, D309)', () => {
+  it('surface-types.json is current: no signature changed without `node scripts/upgrade/surface.mjs --update`', () => {
+    const before = JSON.parse(readFileSync(join(import.meta.dirname, '../surface-types.json'), 'utf8')).signatures
+    expect(signatureChanges(before, signatures(repo)).map((x) => x.id)).toEqual([])
+  }, 60_000)
+
+  it('each name with its type: functions by their signatures, interfaces and aliases by their members', () => {
+    const s = JSON.parse(readFileSync(join(import.meta.dirname, '../surface-types.json'), 'utf8')).signatures
+    expect(s.qat.signal).toBe('{ <T>(initial: T) => Signal<T> }')
+    expect(s.qat.Signal).toBe('type<T> = (() => T) & { set(value: T): void; update(fn: (value: T) => T): void; readonly [SIG]: unknown; }')
+    expect(s['@qat/router'].query).toBe('{ (name: string, fallback: string) => Signal<string>; (name: string, fallback: number) => Signal<number> }')
+    expect(s['@qat/store'].Adapter).toBe('interface { getItem: (key: string) => string | null; setItem: (key: string, value: string) => void }')
+    expect(JSON.stringify(s)).not.toContain(repo)
+  })
+
+  it('a changed parameter is a .d.ts diff of its entry point, and needs a ledger entry', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'qat-sig-'))
+    try {
+      const write = (src: string) => {
+        mkdirSync(join(dir, 'packages/x/src'), { recursive: true })
+        writeFileSync(join(dir, 'packages/x/package.json'), JSON.stringify({ name: '@qat/x', exports: { '.': './dist/index.js' } }))
+        writeFileSync(join(dir, 'packages/x/src/index.ts'), src)
+        mkdirSync(join(dir, 'packages/ui/components'), { recursive: true })
+        return signatures(dir)
+      }
+      const before = write(`export function go(to: string): void {}\nexport interface O { a?: number }\nexport type Mode = 'b' | 'a'`)
+      const now = write(`export function go(to: string, o: { replace: boolean }): void {}\nexport interface O { a?: number; b: 'z' | 'y' }\nexport type Mode = 'a' | 'b'`)
+      expect(before['@qat/x'].Mode).toBe('type = "a" | "b"')
+      const changed = signatureChanges(before, now)
+      expect(changed.map((x) => x.id)).toEqual(['@qat/x#O', '@qat/x#go'])
+      expect(dtsDiff(changed)).toBe(
+        [
+          '--- @qat/x.d.ts',
+          '+++ @qat/x.d.ts',
+          '- export O: interface { a?: number | undefined }',
+          '+ export O: interface { a?: number | undefined; b: "y" | "z" }',
+          '- export go: { (to: string) => void }',
+          '+ export go: { (to: string, o: { replace: boolean; }) => void }',
+        ].join('\n'),
+      )
+      expect(unledgered(changed.map((x) => x.id), ledger)).toEqual(['@qat/x#O', '@qat/x#go'])
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  }, 60_000)
+
+  it.runIf(hasTag('v0.9.0-rc.1'))('since 0.9.0-rc.1: every signature that changed is in the ledger', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'qat-rc1-'))
+    try {
+      execFileSync('sh', ['-c', `git archive v0.9.0-rc.1 packages | tar -x -C "${dir}"`], { cwd: repo })
+      // (the release's sources, resolved through this checkout's installed dependencies)
+      symlinkSync(join(repo, 'node_modules'), join(dir, 'node_modules'))
+      for (const p of readdirSync(join(dir, 'packages')))
+        try {
+          symlinkSync(join(repo, 'packages', p, 'node_modules'), join(dir, 'packages', p, 'node_modules'))
+        } catch {}
+      const changed = signatureChanges(signatures(dir), signatures(repo))
+      expect(changed.length).toBeGreaterThan(0)
+      expect(unledgered(changed.map((x) => x.id), ledger)).toEqual([])
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  }, 120_000)
 })

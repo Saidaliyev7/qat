@@ -58,8 +58,19 @@ version adds (nothing to adapt for those). `--dry` writes nothing; `--json` prin
 
 No breaking change ships without its ledger entry and its codemod. CI holds the public surface:
 every name each published entry point and each qat/ui file exports
-(`packages/toolchain/surface.json`). A pull request that removes one fails unless a ledger entry
-lists it.
+(`packages/toolchain/surface.json`), and each name's type (`surface-types.json`, written by
+TypeScript's checker). A pull request that removes a name, or changes its signature, fails unless a
+ledger entry lists it. The check prints a signature change as a `.d.ts` diff of its entry point:
+
+```diff
+--- @qat/router.d.ts
++++ @qat/router.d.ts
+- export navigate: { (to: string) => Promise<void> }
++ export navigate: { (to: string, options?: { replace?: boolean | undefined; } | undefined) => Promise<void> }
+```
+
+The ledger entry's kind is `addition` when old code still compiles, `breaking` (with its codemod)
+when it does not.
 
 ## `qat dev`
 
