@@ -603,8 +603,15 @@ stores take the running state, migrated; a changed stylesheet's link moves to th
 
 When a check fails, the page keeps its build, and its next navigation is a full one: that loads the
 newer build, so a checkout open during a contract change places its order on the build it started
-with. `__qat.explain('version')` says where the switch stands and why. Server-rendered routes are
-not switched yet (`QX-VERSION-LIVE-SERVER`): versions, retention and migrations still apply to them.
+with. `__qat.explain('version')` says where the switch stands and why.
+
+A page rendered on the server switches the same way. Its components claimed the server's HTML, and
+a switch re-creates a changed one in place, like any other component. A re-created component's
+`load` starts with the data the running one had: its function runs with an aborted signal, for what
+it reads, and makes no request when it passes that signal on. One more check applies: each changed
+module's markup (its templates) must be the same. A component still waiting to claim the server's
+HTML, and the newer server's next pages, need the markup the page was rendered with. A changed
+template keeps the running build, and the next navigation loads the newer one.
 
 ## Settings in `package.json#qat`
 

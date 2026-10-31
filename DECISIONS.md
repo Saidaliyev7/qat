@@ -6672,3 +6672,42 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **Where it lives:** `src/upgrade/signatures.js` imports `typescript`, the toolchain's optional
     peer. Only the repository's script and test load it; the CLI does not. It takes 1.5 s over the
     whole surface.
+- **D310 (2026-10-31) — Phase 12 A1: server-rendered routes in the live switch.**
+  - **What was in the way:** D302 kept apps with server-rendered routes out of live builds; the
+    wrappers' markers were not in the server's HTML. Measured, the wrappers claim the server's nodes
+    as any resumed component does. Only the two markers, fresh nodes, were put elsewhere by the
+    claim (after the instance).
+  - **The fix in qat/version/live:**
+    - At mount, a wrapper whose start marker is not right before its first node puts both markers
+      around its nodes. In a client-rendered page they are already there; nothing moves.
+    - The server's build has no wrappers and needs none.
+  - **Re-created from the seed and the current state:** a re-created component keeps its states by
+    name and kind, as before. Its `load` now starts with the running one's data. The newer load's
+    first call to its function passes an aborted signal: it tracks what the function reads, and a
+    function that hands the signal to `fetch` makes no request. This is how `@qat/resume` seeds a
+    load. It holds in client-rendered builds too.
+  - **The markup check (Level 0 otherwise):**
+    - A resumable live build writes `markup` into versions.json: each component module and a hash
+      of its templates.
+    - A switch needs every changed module's markup to be the same. A component still waiting to
+      claim the server's HTML (`later`), and the newer server's next pages (delta navigation),
+      need the markup the page was rendered with.
+    - A changed template keeps the running build, with the reason
+      (`src/layouts/shell.qx: its markup changed`); the next navigation loads the newer build.
+    - It is per module, not per component: a changed template in a module refuses even for a
+      component that is not running. That is conservative, and correct.
+  - **QX-VERSION-LIVE-SERVER** is no longer emitted (it was an info note in compress, not a
+    registered code).
+  - **Size, raised as measured:** qat/version/live is 2.31 kB, up 150 B from 2,159 B. The limit
+    goes from 2.2 kB to 2.4 kB. The bytes: the markers' placement, the load seed and the markup
+    check. No frozen package changed.
+  - **Tests:**
+    - unit: the markup refusal;
+    - server (happy-dom): a live build claims the server's nodes with each instance between its
+      markers; a real switch on a resumed page imports the newer card's variant where `live()`
+      imports it, re-creates it in place with its state and its load's data, makes no request, and
+      leaves the page's other nodes as they were;
+    - the shop in Chrome, QAT_MODE=server, with the server restarted as a deploy restarts it:
+      (f) scenario (a) on a resumed page switched in place, the claimed shell's node the same;
+      (g) the resumed shell's markup changed, so the build was kept and the next navigation loaded
+      the newer one. All seven version scenarios pass.

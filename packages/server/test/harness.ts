@@ -28,12 +28,12 @@ export const SERVER_ALIASES: Record<string, string> = {
 
 let n = 0
 
-function write(files: Record<string, string>, side: 'server' | 'client', id: string) {
+function write(files: Record<string, string>, side: 'server' | 'client', id: string, more?: (file: string) => Record<string, unknown>) {
   const name = (f: string) => `${id}-${side}-${f.replace(/[^\w]/g, '_')}.mjs`
   for (const [f, src] of Object.entries(files)) {
     let code: string
     if (/\.(qx|tsx)$/.test(f)) {
-      const r = compile(src, { filename: f, resume: 'later' })
+      const r = compile(src, { filename: f, resume: 'later', ...more?.(f) })
       const errors = r.diagnostics.filter((d) => d.severity === 'error')
       if (errors.length) throw new Error(f + ': ' + errors.map((d) => `${d.code} ${d.message}`).join('\n'))
       code = r.code
@@ -50,10 +50,10 @@ function write(files: Record<string, string>, side: 'server' | 'client', id: str
   return out + name(Object.keys(files)[0])
 }
 
-/** compile `files` (the first is the entry) for both sides */
-export function build(files: Record<string, string>) {
+/** compile `files` (the first is the entry) for both sides; `client`: the browser side's further options, by file */
+export function build(files: Record<string, string>, client?: (file: string) => Record<string, unknown>) {
   const id = `${process.pid}-${Date.now().toString(36)}-${++n}`
-  return { server: write(files, 'server', id), client: write(files, 'client', id) }
+  return { server: write(files, 'server', id), client: write(files, 'client', id, client) }
 }
 
 export const TEMPLATE = '<!doctype html><html><head><title>Test</title></head><body><div id="app"></div><script type="module" src="/main.js"></script></body></html>'

@@ -44,6 +44,13 @@ describe('qat/version/live: when a newer build is switched in', () => {
     expect(refusal(v(entry('bbbbbbbbbbbb', { top: { live: {} } })))).toMatch(/nothing to switch/)
     expect(refusal({ current: entry('bbbbbbbbbbbb'), previous: [entry('cccccccccccc')] })).toMatch(/not among the ones versions.json keeps/)
   })
+  it('a server-rendered build (12 A1, D310): a changed module whose markup changed is refused; one whose markup is the same is not', () => {
+    const page = (m: string) => ({ top: { markup: { 'src/page.qx': m } } })
+    const resumed = { current: entry('bbbbbbbbbbbb', page('m1')), previous: [entry('aaaaaaaaaaaa', page('m1'))] }
+    expect(refusal(resumed)).toBe(null)
+    resumed.current.markup['src/page.qx'] = 'm2'
+    expect(refusal(resumed)).toBe('src/page.qx: its markup changed')
+  })
   it('a component behind its wrapper: a state kept by name while its kind is the same', () => {
     let n = 0
     const Page = hot.c('src/x.qx', 'X', () => {

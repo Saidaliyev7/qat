@@ -132,11 +132,11 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   }
   const resumable = !!serverBuild && (remoteSSR || (await serverBuild.needsServer(root, { routesOf: (file, src) => inc.compile('route-table', file, src, {}, () => compileRoutes(src, { filename: file, autoModes: autoFor(file, src)?.modes })).routes })))
   // (11b B2, D302: a live build — the app imports qat/version/live, or a store says `version:` —
-  // is compiled as a recording build is, its `hot` from qat/version/live; client-rendered routes
-  // only: a server-rendered page's HTML has no markers for its wrappers to claim)
-  const liveWanted = !recording && (await import('./versions.js')).liveWanted(root, versionStores)
-  if (liveWanted && resumable) log?.('  info QX-VERSION-LIVE-SERVER: this app has server-rendered routes: a newer deploy is not switched in place (qat/version/live is for client-rendered apps); versions.json, retention and store migrations still apply')
-  const live = liveWanted && !resumable
+  // is compiled as a recording build is, its `hot` from qat/version/live; server-rendered routes too
+  // since 12 A1, D310: their wrappers are claimed with the server's nodes, and each module's markup
+  // is in versions.json — a switch needs it unchanged)
+  const live = !recording && (await import('./versions.js')).liveWanted(root, versionStores)
+  /** @type {Map<string, string>} a resumable live build's modules: their templates' hash */ const markup = new Map()
   /** a recording build's options: --report's, or a live build's */
   const recorded = (/** @type {string} */ file) => (recording ? { record: relativeURL(root, file) } : live ? { record: relativeURL(root, file), hotFrom: 'qat/version/live' } : {})
   const prefix = remoteSSR ? fed.name : undefined
@@ -247,6 +247,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
         const bad = r.diagnostics.filter((d) => d.severity === 'error')
         if (bad.length) return fail(file, bad), 'export {}'
         if (r.css) moduleCSS.set(file, r.css)
+        if (live && resumable) markup.set(relativeURL(root, file), createHash('sha256').update((r.code.match(/^const _tpl\$\d+ = .*$/gm) ?? []).join('\n')).digest('hex').slice(0, 12))
         codeKeys.set(id, inc.keyOf(r))
         const frag = programOf(r)
         if (frag) programs.set(file, { key: inc.keyOf(r), text: frag, fresh: !!(/** @type {any} */ (r).programText) })
@@ -771,7 +772,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   // (only of what this build holds: an audience build names no route or component it left out)
   const builtModules = new Set(chunks.flatMap((/** @type {any} */ c) => c.moduleIds ?? []).map((/** @type {string} */ id) => relativeURL(root, id.split('?')[0])))
   const builtRoutes = new Set(routeSizes.map((/** @type {any} */ r) => r.path))
-  writeFileSync(join(outDir, 'versions.json'), JSON.stringify(versionsOf({ ...entryOf({ root, manifest, graph: graphNodes, chunks: ownChunks, holds: { modules: builtModules, routes: builtRoutes } }), ...(live && { live: variants }) }, earlier, keepBuilds), null, 2) + '\n')
+  writeFileSync(join(outDir, 'versions.json'), JSON.stringify(versionsOf({ ...entryOf({ root, manifest, graph: graphNodes, chunks: ownChunks, holds: { modules: builtModules, routes: builtRoutes } }), ...(live && { live: variants }), ...(markup.size && { markup: Object.fromEntries([...markup].sort()) }) }, earlier, keepBuilds), null, 2) + '\n')
   files.prune()
   const proof = writeProof(outDir, { root, sign, known: inc.cache.gzip, digests, owned: { dir: 'graph', files: graphDone.files } })
   inc.cache.save()

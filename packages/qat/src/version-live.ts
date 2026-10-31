@@ -18,7 +18,7 @@
 // build until the session moves on: its next navigation loads the newer build. The reason is in
 // `__qat.explain('version')`.
 // (built apart: it shares no code with the core's split and must not move its bytes)
-import { component, dynamic, effect, getOwner, onCleanup, root, runWithOwner } from 'qat'
+import { component, dynamic, effect, getOwner, onCleanup, onMount, root, runWithOwner } from 'qat'
 import { outdated } from 'qat/version'
 
 type Rec = { impl: (p: any) => any; next?: (p: any) => any; inst: Set<Inst> }
@@ -80,7 +80,12 @@ export const hot = {
       }
       rec.inst.add(inst)
       onCleanup(() => (rec.inst.delete(inst), inst.dispose?.()))
-      return [inst.start, ...inst.render(), inst.end]
+      const nodes = inst.render()
+      // (resumed, 12 A1: the server's nodes stay where they are, and fresh markers go elsewhere — at
+      // mount they are put around the instance's nodes)
+      const a = nodes[0] as ChildNode | undefined
+      onMount(() => a?.parentNode && inst.start.nextSibling != a && (a.before(inst.start), (nodes[nodes.length - 1] as ChildNode).after(inst.end)))
+      return [inst.start, ...nodes, inst.end]
     }
     Object.assign(w, impl)
     ;(rec as any).w = w
@@ -128,7 +133,17 @@ export const hot = {
     return s
   },
   scoped: (_f: string, _n: string, fn: (def: any) => any, def: any) => fn(def),
-  l: (_n: string, create: (fn: any, o?: any) => any, fn: any, o?: any) => create(fn, o),
+  /**
+   * a component's load: re-created by a switch, its first answer is the running one's data, its
+   * function called with an aborted signal for what it reads (12 A1: as resume seeds a load)
+   */
+  l(name: string, create: (fn: any, o?: any) => any, fn: any, o?: any): any {
+    const d = (cur?.prev?.get(name)?.v as any)?.data?.()
+    let first = d !== undefined
+    const l = create((c: any) => (first ? ((first = false), fn({ signal: AbortSignal.abort() })?.catch?.(() => {}), d) : fn(c)), o)
+    cur?.states.set(name, { tag: 'l', v: l })
+    return l
+  },
   n: <T>(_n: string, _k: string, v: T) => v,
   h: (_f: string, _i: string, fn: any) => fn,
   d() {},
@@ -166,6 +181,9 @@ export function refusal(v: any): string | null {
   for (const op in old.api ?? {}) if (now.api?.[op] != old.api[op]) return `the api operation ${op} changed`
   const { changed, chunks } = plan(old, now)
   for (const c in old.components) if (changed.includes(c.split('#')[0]) && now.components[c] != old.components[c]) return `${c}: its state changed`
+  // (a server-rendered build, 12 A1: a component still to claim the server's HTML, and the server's
+  // next pages, need the markup it was rendered with)
+  for (const m of changed) if (old.markup?.[m] != now.markup?.[m]) return `${m}: its markup changed`
   // (a changed module no switched chunk holds: what imports it would keep its running version)
   for (const m of changed) if (!chunks.has(now.modules[m]) && !/\.css$/.test(now.modules[m])) return `${m} changed, and no component or store a switch re-creates holds it`
   return null

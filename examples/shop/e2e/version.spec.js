@@ -9,6 +9,9 @@
 //   (d) the same with `version: 2` and its `migrate` → switched, intact
 //   (e) the API contract changed → kept: the open session places its order, the next navigation
 //       loads the newer build
+// And server-rendered (12 A1, D310: QAT_MODE=server, the page resumed from the server's HTML):
+//   (f) (a) again: switched in place, the resumed shell untouched, intact, the newer rule in force
+//   (g) the resumed shell's markup changed → kept: the next navigation loads the newer build
 import { expect, test } from '@playwright/test'
 import { spawn, spawnSync } from 'node:child_process'
 import { cpSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
@@ -43,7 +46,9 @@ function copy(name) {
   writeFileSync(store, readFileSync(store, 'utf8').replace("  persist: 'session',", "  version: 1,\n  persist: 'session',"))
   return to
 }
-const run = (dir, ...args) => spawnSync(process.execPath, [qat, ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, QAT_NO_OPEN: '1' } })
+/** the copies' routes' default mode: client, or server (f, g) */
+let mode = {}
+const run = (dir, ...args) => spawnSync(process.execPath, [qat, ...args], { cwd: dir, encoding: 'utf8', env: { ...process.env, QAT_NO_OPEN: '1', ...mode } })
 const build = (dir) => {
   const r = run(dir, 'compress', '.')
   expect(r.status, r.stderr).toBe(0)
@@ -55,19 +60,26 @@ const edit = (dir, file, from, to) => {
   writeFileSync(join(dir, file), text.replace(from, to))
 }
 /** `qat preview` of the copy's dist/: its URL, and how to stop it */
-const serve = (dir) =>
+const serve = (dir, port = 0) =>
   new Promise((resolve, reject) => {
-    const p = spawn(process.execPath, [qat, 'preview', '.', '--port', '0'], { cwd: dir, env: { ...process.env, QAT_NO_OPEN: '1' } })
+    const p = spawn(process.execPath, [qat, 'preview', '.', '--port', String(port)], { cwd: dir, env: { ...process.env, QAT_NO_OPEN: '1' } })
     let out = ''
     p.stdout.on('data', (d) => {
       out += d
       const m = /on (http:\/\/\S+)/.exec(out)
-      if (m) resolve({ url: m[1].replace(/\/$/, ''), stop: () => p.kill() })
+      if (m) resolve({ url: m[1].replace(/\/$/, ''), stop: () => p.kill(), exited: new Promise((r) => p.on('exit', r)) })
     })
     p.on('exit', (code) => reject(new Error(`qat preview exited (${code}): ${out}`)))
   })
 let server
 test.afterEach(() => server?.stop())
+/** a deploy of a server-rendered build: its server restarted on the same address, with the newer build */
+async function redeploy(dir) {
+  const port = Number(new URL(server.url).port)
+  server.stop()
+  await server.exited
+  server = await serve(dir, port)
+}
 test.afterAll(() => rmSync(root, { recursive: true, force: true }))
 
 /** the checkout, open, with what the customer typed; a mark on the page (gone if it reloads) */
@@ -176,4 +188,51 @@ test('(e) the API contract changed: kept — the order is placed, the next navig
   await expect(page).toHaveURL(/\/done$/)
   await expect(page.locator('.order')).toContainText('ann@example.com')
   expect([await page.evaluate(() => globalThis.__mark), await page.locator('meta[name=qat-version]').getAttribute('content')]).toEqual([undefined, second])
+})
+
+test.describe('server-rendered', () => {
+  test.beforeAll(() => (mode = { QAT_MODE: 'server' }))
+  test.afterAll(() => (mode = {}))
+
+  test('(f) a validation changed on a resumed page: switched in place; the resumed shell untouched; intact; the newer rule holds', async ({ page }) => {
+    const dir = copy('f')
+    const first = build(dir)
+    expect(JSON.parse(readFileSync(join(dir, 'dist/versions.json'), 'utf8')).current.markup['src/layouts/shell.qx']).toMatch(/^[0-9a-f]{12}$/)
+    server = await serve(dir)
+    expect(await (await page.request.get(server.url + '/products/5')).text()).toContain('id="qat-state"')
+    await checkout(page, server.url)
+    // (the shell, claimed from the server's HTML: the same node after the switch)
+    await page.evaluate(() => (globalThis.__brand = document.querySelector('.brand')))
+    edit(dir, 'src/pages/checkout.qx', "'A ZIP code is 5 digits'", "'A ZIP code: five digits'")
+    const second = build(dir)
+    await redeploy(dir)
+    await back(page)
+    await expect.poll(async () => JSON.stringify(await status(page)), { timeout: 15_000 }).toContain('switched')
+    expect(await status(page)).toMatchObject({ running: second, reason: null })
+    expect(first).not.toBe(second)
+    expect([await page.evaluate(() => globalThis.__mark), await page.evaluate(() => globalThis.__brand === document.querySelector('.brand')), await typed(page)]).toEqual([1, true, ['ann@example.com', 'Ann', '12345']])
+    await page.locator('input[name=zip]').fill('123')
+    await page.getByText('Place order').click()
+    await expect(page.locator('.ui-field:has(input[name=zip]) .ui-field-error')).toHaveText('A ZIP code: five digits')
+    await expect(page).toHaveURL(/\/checkout$/)
+    // (the resumed shell still runs: the cart link follows the store)
+    await expect(page.locator('.cart-link')).toContainText('1')
+  })
+
+  test('(g) the resumed shell’s markup changed: kept, with the reason; the next navigation loads the newer build', async ({ page }) => {
+    const dir = copy('g')
+    const first = build(dir)
+    server = await serve(dir)
+    await checkout(page, server.url)
+    edit(dir, 'src/layouts/shell.qx', '<a class="brand" href={to.home()} i18n-ignore>Qat Shop</a>', '<a class="brand" href={to.home()} i18n-ignore>Qat Shop ·</a>')
+    const second = build(dir)
+    await redeploy(dir)
+    await back(page)
+    await expect.poll(async () => (await status(page))?.state, { timeout: 15_000 }).toBe('kept')
+    expect((await status(page)).reason).toBe('src/layouts/shell.qx: its markup changed')
+    expect([await page.evaluate(() => globalThis.__mark), await typed(page), await page.locator('meta[name=qat-version]').getAttribute('content')]).toEqual([1, ['ann@example.com', 'Ann', '12345'], first])
+    await page.locator('.brand').click()
+    await expect(page.locator('.brand')).toHaveText('Qat Shop ·')
+    expect([await page.evaluate(() => globalThis.__mark), await page.locator('meta[name=qat-version]').getAttribute('content')]).toEqual([undefined, second])
+  })
 })

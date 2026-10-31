@@ -183,8 +183,10 @@ Each column is tested:
 A deploy keeps an open session working only if it serves the files of the builds `versions.json`
 keeps (see [Deploying](compress.md#deploying-keep-the-earlier-builds)). A host that makes each
 deploy a fresh copy, as Vercel and Cloudflare Pages do, keeps them only if the build ran in the
-last deploy's `dist/`: restore it before `qat compress`. Server-rendered routes are not switched in
-place (`QX-VERSION-LIVE-SERVER`).
+last deploy's `dist/`: restore it before `qat compress`. A server-rendered page also switches in
+place when its markup is unchanged
+([the live switch](compress.md#switching-in-place-qatversionlive)). The server restarts with the
+newer build, as any deploy does.
 
 - **`edge`** imports no Node API, so it runs on any runtime with `fetch`. On it a form is rendered
   as the browser renders it, with no `method`/`action`/`name` from the server. It works once the

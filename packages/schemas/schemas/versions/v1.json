@@ -139,6 +139,13 @@
             }
           },
           "description": "(a live build) for each earlier build's id, this build's chunks that differ from it, written again under assets/live/<id>/ with their imports pointing at the files themselves: what qat/version/live imports to switch a page running that build"
+        },
+        "markup": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "(a live build with server-rendered routes, 12 A1) each component module → a hash of its templates: a switch needs a changed module's markup unchanged, as its components still to claim the server's HTML and the newer server's pages need it"
         }
       }
     }
