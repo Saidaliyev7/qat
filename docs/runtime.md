@@ -576,18 +576,40 @@ await read() // (a page with no build named in it: nothing to compare)
 check(outdated(), null)
 ```
 
-### `qat/version/live`: `status` · `refusal(versions)`
+### `qat/version/live`: `status` · `refusal(versions)` · `into(versions, base, running)`
 
-A newer deploy switched into the open page when it is provably safe (opt-in, 2.1 kB; see
+A newer deploy switched into the open page when it is provably safe (opt-in, 2.4 kB; see
 [Switching in place](compress.md#switching-in-place-qatversionlive)). `status` is where the switch
 stands (`running`, `newest`, `state`: `running`, `waiting`, `switched` or `kept`, and `reason`), as
 `__qat.explain('version')` shows it. `refusal(v)` gives the reason a `versions.json` cannot be switched
-into this page, or `null`. `hot` is what a live build's compiled code calls (each component's
-wrapper, each state by name); an app does not call it.
+into this page, or `null`; `refusal(v, running)` asks it for another running build. `into(v, base,
+running)` switches a build in at a quiet moment, with its files under `base`, and resolves with the
+refusal or `null`. The page's own switch uses it, and so does
+[`@qat/federate/live`](federation.md#a-remotes-newer-deploy-in-an-open-page) for each remote.
+`hot` is what a live build's compiled code calls (each component's wrapper, each state by name); an
+app does not call it.
 
 ```js
 import { status } from 'qat/version/live'
 check(status.state, 'running') // (until a newer build is seen)
+```
+
+## Shared documents — `qat/sync`
+
+### `shared(initial, { room })` · `room(doc)`
+
+A deep store that everyone in `room` shares, through the app's relay, and that merges after time
+offline (opt-in, 2.2 kB with its CRDT). `room(doc)` gives its `status`, its `pending` writes, and
+presence (`present`, `others`, `me`). `replica(initial)` is the CRDT on its own: a document's
+replica, applying operations in any order (for tests and tools). The guide:
+[Collaboration](collaboration.md).
+
+```jsx
+import { room, shared } from 'qat/sync'
+
+const todos = shared([], { room: 'todos' })
+todos.push({ text: 'Milk', done: false })
+room(todos).status() // 'connecting', then 'open'
 ```
 
 ## Styles — `qat/style`

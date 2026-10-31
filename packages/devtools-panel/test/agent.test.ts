@@ -191,4 +191,11 @@ describe('the agent', () => {
     expect(list.find((s: any) => s.id === 'src/shown.qx#Shown.shown')).toMatchObject({ subscribers: 1, cold: false, readers: [{ kind: 'dom', name: '<p> attr:title' }] })
     expect(list.find((s: any) => s.id === 'src/shown.qx#Shown.unused')).toMatchObject({ subscribers: 0, cold: true })
   })
+
+  it('sync: each shared room — its status, version, operations, pending writes and who else is in it (12 B1)', () => {
+    const r = { status: () => 'offline', pending: () => 2, others: () => ({ b1: { name: 'Bob' } }), me: 'a1' }
+    G.__qat_rooms = { todos: [r, [['1.a1'], ['2.a1'], ['3.b1']], 1] }
+    expect(agent.call('sync')).toEqual([{ room: 'todos', status: 'offline', version: 1, ops: 3, pending: 2, others: 1, me: 'a1' }])
+    delete G.__qat_rooms
+  })
 })

@@ -870,6 +870,19 @@ importers:
         specifier: workspace:*
         version: link:../../packages/toolchain
 
+  examples/sync:
+    dependencies:
+      qat:
+        specifier: workspace:*
+        version: link:../../packages/qat
+    devDependencies:
+      '@playwright/test':
+        specifier: 1.64.1
+        version: 1.64.1
+      '@qat/toolchain':
+        specifier: workspace:*
+        version: link:../../packages/toolchain
+
   examples/ui-gallery:
     dependencies:
       '@qat/form':
@@ -1336,6 +1349,16 @@ importers:
         specifier: workspace:*
         version: link:../qat
 
+  packages/sync-server:
+    dependencies:
+      ws:
+        specifier: 8.22.0
+        version: 8.22.0
+    devDependencies:
+      '@types/ws':
+        specifier: 8.18.1
+        version: 8.18.1
+
   packages/tanstack-query:
     devDependencies:
       '@qat/load':
@@ -1411,6 +1434,9 @@ importers:
       '@qat/server':
         specifier: workspace:*
         version: link:../server
+      '@qat/sync-server':
+        specifier: workspace:*
+        version: link:../sync-server
       '@qat/ui':
         specifier: workspace:*
         version: link:../ui

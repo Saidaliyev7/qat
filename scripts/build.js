@@ -30,7 +30,8 @@ const common = {
   platform: 'neutral',
   mangleProps: /^_[a-z]/,
   // (an entry importing the package's own name keeps it external: `@qat/form/contract` adds no byte to `@qat/form`)
-  external: [...Object.keys(pkg.peerDependencies || {}).flatMap((d) => [d, d + '/*']), pkg.name, 'node:*'],
+  // (and its dependencies: a server package's — `ws` for @qat/sync-server — are installed with it)
+  external: [...Object.keys({ ...pkg.peerDependencies, ...pkg.dependencies }).flatMap((d) => [d, d + '/*']), pkg.name, 'node:*'],
   logLevel: 'warning',
 }
 // core trimming (packages/qat/units.json): dist/ and dist/min/ are the full core (every unit flag

@@ -1,0 +1,17 @@
+{
+  "name": "sync-example",
+  "private": true,
+  "type": "module",
+  "description": "qat/sync (Phase 12 B1): a shared todo list — two people, one list, offline edits merged on reconnect, who else is here. qat dev is its relay. Playwright tests with two browser contexts in e2e/.",
+  "scripts": {
+    "dev": "qat dev",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "qat": "workspace:*"
+  },
+  "devDependencies": {
+    "@qat/toolchain": "workspace:*",
+    "@playwright/test": "1.64.1"
+  }
+}

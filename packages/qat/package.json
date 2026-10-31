@@ -91,6 +91,10 @@
       "types": "./dist/version-live.d.ts",
       "default": "./dist/version-live.js"
     },
+    "./sync": {
+      "types": "./dist/sync.d.ts",
+      "default": "./dist/sync.js"
+    },
     "./invariant": {
       "types": "./dist/invariant.d.ts",
       "default": "./dist/invariant.js"

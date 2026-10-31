@@ -65,3 +65,31 @@ describe('10b sends nothing anywhere', () => {
     expect(made).toEqual([])
   })
 })
+
+// Phase 12: opt-in, and nothing sent anywhere but the app's own server — its relay (qat/sync, by
+// default this origin's /__qat/sync), its remotes' manifests it configured (@qat/federate/live),
+// its own build's versions.json (qat/version, 11b). The relay itself only listens.
+const FILES_12: [string, RegExp[]][] = [
+  ['packages/qat/src/sync.ts', [/new WebSocket\(url\)/]],
+  ['packages/qat/src/version-live.ts', []],
+  ['packages/federate/src/live.ts', [/fetch\(u, \{ cache: 'no-store' \}\)/]],
+  ['packages/sync-server/src/index.ts', [/from 'node:http'/]],
+  ['packages/toolchain/src/upgrade/signatures.js', []],
+]
+describe('Phase 12 sends nothing but to the app’s own server', () => {
+  it('its sources: the relay socket, the configured remotes’ manifests; the relay listens only', () => {
+    for (const [file, allowed] of FILES_12) {
+      const src = readFileSync(join(repo, file), 'utf8').replace(/^\s*(\/\/|\*).*$/gm, '')
+      const calls = [...src.matchAll(NETWORK)].map((m) => src.slice(m.index, m.index + 40))
+      expect(
+        calls.filter((c) => !allowed.some((a) => a.test(c))),
+        file,
+      ).toEqual([])
+      for (const a of allowed) expect(src, `${file}: ${a}`).toMatch(a)
+    }
+    // (qat/sync's socket: `o.url` or this origin's relay, resolved against the page)
+    expect(readFileSync(join(repo, 'packages/qat/src/sync.ts'), 'utf8')).toContain("new URL(o.url ?? '/__qat/sync', location.href)")
+    // (the relay's only import of node:http is its types: it attaches to the app's own server)
+    expect(readFileSync(join(repo, 'packages/sync-server/src/index.ts'), 'utf8')).toMatch(/import type \{ IncomingMessage, Server \} from 'node:http'/)
+  })
+})

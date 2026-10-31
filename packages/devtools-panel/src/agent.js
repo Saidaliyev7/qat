@@ -10,6 +10,7 @@
 //   `__qat_dev_form`        set here: @qat/form hands each form in (dev only)
 //   `__qat_dev_router`      the router (dev only)
 //   `__qat_federation`      the remotes the federation boot loaded
+//   `__qat_rooms`           qat/sync's shared rooms (12 B1)
 //
 // Nothing here adds a byte to the runtime: the reactive graph's fields are mangled in the build, so
 // the agent finds their names once at attach by building a tiny graph with the public API and
@@ -720,6 +721,11 @@
     /** edit one value: a snapshot patch, restored */
     patch: (/** @type {string} */ id, /** @type {any} */ value) => (tools().restore(tools().patch(id, value)), true),
     lastWriter: (/** @type {string} */ id) => tools().lastWriter?.(id) ?? null,
+
+    /** Sync (qat/sync, 12 B1): each shared room — where it stands, its version, its log, who else is in it */
+    sync() {
+      return Object.entries(G.__qat_rooms ?? {}).map(([room, [r, log, version]]) => ({ room, status: r.status(), version, ops: log.length, pending: r.pending(), others: Object.keys(r.others()).length, me: r.me }))
+    },
 
     /** Federation: the remotes, their versions, the import maps' scopes */
     federation() {

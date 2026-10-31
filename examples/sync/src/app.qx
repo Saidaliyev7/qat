@@ -1,0 +1,41 @@
+// The list, who else is here, and where the room stands.
+import { room } from 'qat/sync'
+import { todos } from './todos.js'
+
+export default function App() {
+  const r = room(todos)
+  let text = state('')
+  let name = state(new URLSearchParams(location.search).get('name') ?? 'Someone')
+  // (presence: my name, sent to the others)
+  mount(() => r.present({ name }))
+  const add = () => {
+    if (!text.trim()) return
+    todos.push({ text: text.trim(), done: false })
+    text = ''
+  }
+  return (
+    <main>
+      <h1>Shared todos</h1>
+      <p class="status" data-status={r.status()}>{r.status()}{r.pending() ? ` · ${r.pending()} to send` : ''}</p>
+      <p class="others">{Object.values(r.others() as Record<string, { name: string }>).map((o) => o.name).sort().join(', ') || 'Only you'}</p>
+      <form on:submit|prevent={add}>
+        <input name="text" aria-label="New todo" bind:value={text} />
+        <button>Add</button>
+      </form>
+      <ul>
+        {for (const t of todos)}
+          <li key={t}>
+            <label class:done={t.done}><input type="checkbox" checked={t.done} on:change={(e) => (t.done = e.currentTarget.checked)} /> {t.text}</label>
+            <button class="remove" aria-label={'Remove ' + t.text} on:click={() => todos.splice(todos.indexOf(t), 1)}>×</button>
+          </li>
+        {/for}
+      </ul>
+    </main>
+  )
+}
+
+<style>
+.done { text-decoration: line-through; }
+.status, .others { color: #555; font-size: 0.9em; }
+.remove { margin-left: 0.5em; }
+</style>

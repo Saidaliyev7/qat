@@ -87,6 +87,13 @@ const RULES: Record<string, Rule> = {
       { 'stores/cart.js': `import { store } from '@qat/store'\nexport const Cart = Symbol('cart')\nexport const makeCart = store.scoped({ state: { items: [] } })\n` },
     ],
   },
+  '6. a shared document on a static route (qat/sync, 12 B1)': {
+    code: 'QX-SYNC-STATIC',
+    errorIn: ['static'],
+    forbidden: () => [{ 'pages/home.qx': `import { todos } from '../todos.js'\nexport default function Home() { return <p>{todos.length}</p> }` }, { 'todos.js': `import { shared } from 'qat/sync'\nexport const todos = shared([], { room: 'todos' })\n` }],
+    // (a static page's data from a load: built once, as the page is)
+    allowed: () => [{ 'pages/home.qx': `export default function Home() {\n  let r = load(() => fetch('/api/todos').then((x) => x.json()), { cache: 'static' })\n  return <p>{r.data?.length}</p>\n}` }],
+  },
   '5. user data in a static fragment': {
     code: 'QX-CACHE-LEAK',
     errorIn: ['server', 'static', 'island'],

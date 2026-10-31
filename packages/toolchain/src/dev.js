@@ -351,7 +351,13 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
 
   // the page's channel (with --no-hmr it only carries reloads and errors)
   const { WebSocketServer } = await import('ws')
-  const wss = new WebSocketServer({ server, path: '/__qat/hmr' })
+  const wss = new WebSocketServer({ noServer: true })
+  server.on('upgrade', (/** @type {any} */ req, /** @type {any} */ socket, /** @type {any} */ head) => {
+    if (new URL(req.url, 'http://x').pathname === '/__qat/hmr') wss.handleUpgrade(req, socket, head, (c) => wss.emit('connection', c, req))
+  })
+  // qat/sync's relay (12 B1, D312): rooms at /__qat/sync, kept in node_modules/.qat/sync across restarts
+  const sync = await import('@qat/sync-server')
+  sync.attach(server, sync.relay({ store: sync.file(join(root, 'node_modules/.qat/sync')) }))
   wss.on('connection', (c, req) => {
     req.socket.setNoDelay(true)
     clients.add(c)

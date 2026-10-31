@@ -11,6 +11,8 @@
  *   when it reaches pure ones (no state, handlers, effects, loads, context or children), `'island'`
  *   would not run them — reported at the route's mode, with `'island'` as the fix-it. A route whose
  *   components are all interactive gets nothing;
+ * - QX-SYNC-STATIC: qat/sync imported by code a static route reaches (12 B1: a shared document
+ *   changes after the build; a server route is seeded from the relay instead);
  * - QX-SERVER-GLOBAL: a module-scope `store()`/`signal`/`state` read by code a server-rendered
  *   route runs on the server (a read in a handler or `mount` happens in one user's browser);
  * - QX-CACHE-LEAK: a `cache: 'user'` load whose data flows (reactive graph: derived values, loads,
@@ -169,6 +171,11 @@ export function renderModeDiagnostics(input: ModesInput): Diagnostic[] {
       const levels = new Set([site.file, ...site.layouts, ...site.catches].map((s) => resolve(table, s)))
       const own = levels.has(file) ? new Set(compiled.get(file)?.components.filter((c) => c.exported === 'default').map((c) => componentName(file, c.name))) : null
       if (mode !== 'island') for (const c of f.pure ?? []) own?.has(c) || pure.add(`<${c}>`)
+      // ---- 3. a shared document on a static route (qat/sync, 12 B1, D312)
+      if (mode === 'static' && f.edges.some((e) => !e.type && e.spec === 'qat/sync') && once(`sync ${file}`)) {
+        const at = Math.max(0, sources[file].search(/['"]qat\/sync['"]/))
+        report('QX-SYNC-STATIC', file, at, at + 10, { file, route: site.path })
+      }
       // ---- 4. module-scope state a server-rendered route reads
       for (const g of f.globals) {
         let reader: string | null = g.read ? file : null

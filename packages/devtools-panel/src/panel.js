@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// The devtools panel (Phase 8 B5): seven tabs over the program graph and the page's agent. The same
+// The devtools panel (Phase 8 B5): eight tabs over the program graph and the page's agent (Sync: 12 B1). The same
 // code renders in the drawer (`qat dev --devtools`, in the page) and in the browser extension's
 // DevTools panel; only the bridge differs (bridge.js). Plain DOM, no framework: the panel must not
 // show up in the app it inspects (its listeners and timers have no owner, so the agent does not
@@ -19,8 +19,8 @@ import { budgetTable, chunkTable, failingConstraint, federationMap, joinExplain,
  *   JSON from the page's origin, and (in the page) an element picker
  */
 
-export const TABS = /** @type {const} */ (['signals', 'explain', 'resources', 'stores', 'loads', 'federation', 'routes'])
-const TITLES = { signals: 'Signals', explain: 'Explain', resources: 'Resources', stores: 'Stores', loads: 'Loads', federation: 'Federation', routes: 'Routes' }
+export const TABS = /** @type {const} */ (['signals', 'explain', 'resources', 'stores', 'loads', 'sync', 'federation', 'routes'])
+const TITLES = { signals: 'Signals', explain: 'Explain', resources: 'Resources', stores: 'Stores', loads: 'Loads', sync: 'Sync', federation: 'Federation', routes: 'Routes' }
 
 /** @type {(() => Promise<any[] | null>) | null} */ let budgetSource = null
 /**
@@ -443,6 +443,23 @@ export function mountPanel(host, bridge, { tab = 'explain', interval = 1000 } = 
           list.map((/** @type {any} */ e) => [e.key, h('span', { class: e.error ? 'bad' : e.pending ? 'warn' : e.isStale ? 'warn' : 'ok' }, e.error ? 'error: ' + e.error : e.pending ? (e.loading ? 'pending (loading)' : 'pending (revalidating)') : e.isStale ? 'stale' : 'fresh'), ms(e.age), ms(e.stale), e.subscribers ?? '—', json(e.data)]),
           'loads',
         ),
+      )
+    },
+
+    // ---------------------------------------------------------------- Sync
+    async sync() {
+      const rooms = await bridge.call('sync')
+      if (!rooms?.length) return note('This page opened no shared room (qat/sync).')
+      return h(
+        'div',
+        null,
+        h('h3', null, `Rooms (${rooms.length})`),
+        table(
+          ['room', 'status', 'version', 'operations', 'pending', 'others here', 'this client'],
+          rooms.map((/** @type {any} */ r) => [r.room, h('span', { class: r.status === 'open' ? 'ok' : r.status === 'offline' || r.status === 'connecting' ? 'warn' : 'bad' }, r.status), r.version, r.ops, r.pending, r.others, r.me]),
+          'rooms',
+        ),
+        note('The relay passes operations; it never reads them. A room that is offline keeps its writes pending and merges them on reconnect.'),
       )
     },
 

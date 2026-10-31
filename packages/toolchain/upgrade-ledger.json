@@ -290,6 +290,29 @@
         "qat/version/live#refusal"
       ],
       "decision": "D311"
+    },
+    {
+      "id": "sync",
+      "from": "0.9.0-rc.1",
+      "to": "0.9.0-rc.2",
+      "kind": "addition",
+      "packages": [
+        "qat",
+        "@qat/sync-server",
+        "@qat/toolchain",
+        "@qat/devtools-panel"
+      ],
+      "surface": "qat/sync (shared, room); @qat/sync-server; QX-SYNC-STATIC; the devtools' Sync tab",
+      "changed": "Shared documents that merge after time offline: shared(initial, { room }) and room(doc); qat dev and qat preview serve a relay at /__qat/sync; @qat/sync-server is the reference relay (D312).",
+      "adapt": "Nothing to adapt.",
+      "codemod": {
+        "id": "0.9/sync",
+        "status": "report"
+      },
+      "decision": "D312",
+      "exports": [
+        "@qat/devtools-panel#TABS"
+      ]
     }
   ]
 }

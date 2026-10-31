@@ -28,6 +28,7 @@
     "@qat/compiler": "workspace:*",
     "@qat/devtools-panel": "workspace:*",
     "@qat/graph": "workspace:*",
+    "@qat/sync-server": "workspace:*",
     "@qat/language": "workspace:*",
     "@qat/resume": "workspace:*",
     "@qat/schemas": "workspace:*",

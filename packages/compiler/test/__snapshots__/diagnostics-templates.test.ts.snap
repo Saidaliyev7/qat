@@ -456,6 +456,11 @@ QX-STYLE-UNCLOSED <style> is never closed, so the rest of the file is read as CS
 QX-STYLE-UNCLOSED <style> bağlanmır, faylın qalanı CSS kimi oxunur
 → </style> əlavə edin
 
+QX-SYNC-STATIC \`‹file›\` imports qat/sync on the static route \`‹route›\`: a static page is built once, and a shared document changes after it
+→ Render the route with mode: 'server' (its pages are seeded from the relay) or 'client'
+QX-SYNC-STATIC \`‹file›\` statik marşrutda \`‹route›\` qat/sync-i import edir: statik səhifə bir dəfə qurulur, paylaşılan sənəd isə ondan sonra dəyişir
+→ Marşrutu mode: 'server' (səhifələri relay-dən toxumlanır) və ya 'client' ilə render edin
+
 QX-TOKEN-UNKNOWN \`‹name›\` is declared neither in this file nor in the project’s stylesheets
 → Declare it, give var() a fallback, or correct the name
 QX-TOKEN-UNKNOWN \`‹name›\` nə bu faylda, nə də layihənin stil fayllarında elan olunub

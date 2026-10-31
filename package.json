@@ -301,6 +301,22 @@
       ]
     },
     {
+      "name": "qat/sync (shared state with offline merge, its CRDT included; opt-in, qat and qat/deep not counted; 12 B1)",
+      "path": "packages/qat/dist/min/sync.js",
+      "import": "*",
+      "ignore": ["qat", "qat/deep"],
+      "limit": "3 kB",
+      "gzip": true
+    },
+    {
+      "name": "qat/sync's CRDT alone (LWW maps, RGA lists: its share of the above, 12 B1)",
+      "path": "packages/qat/dist/min/sync.js",
+      "import": "{ replica }",
+      "ignore": ["qat", "qat/deep"],
+      "limit": "1 kB",
+      "gzip": true
+    },
+    {
       "name": "@qat/federate/live (each remote's newer deploy switched into the open page alone; opt-in, qat/version/live not counted; 12 A2)",
       "path": "packages/federate/dist/min/live.js",
       "import": "*",

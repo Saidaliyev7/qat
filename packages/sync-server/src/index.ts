@@ -1,0 +1,260 @@
+// SPDX-License-Identifier: MIT
+/**
+ * `@qat/sync-server` (Phase 12 B1, D312): the reference relay for `qat/sync`. A room is an
+ * append-only log of operations; the relay passes each new one to everyone in the room, keeps the
+ * log (memory, a directory, Postgres), and sends a joining client what it has not seen. It never
+ * reads an operation's content: an operation is kept or not by its id alone, and the size cap
+ * counts bytes. `qat dev` runs one at `/__qat/sync`.
+ *
+ *   import { createServer } from 'node:http'
+ *   import { attach, file, relay } from '@qat/sync-server'
+ *   const r = relay({ store: file('./rooms'), onJoin: (req, room) => req.headers.cookie?.includes('session=') ?? false })
+ *   attach(createServer(app), r).listen(3000)
+ *
+ * The protocol (JSON arrays over a WebSocket, `?room=` in the URL): the client sends `['j', version,
+ * from, pending, me]` (its version, how many of the room's operations it has, its writes not yet
+ * confirmed, its id), then `['o', ops]` and `['p', presence]`; the relay sends `['o', ops, length]`
+ * (to everyone, the writer included: that confirms it), `['w', version]` (joined: the room's
+ * version before), and `['p', client, presence]`. It closes with 4003 (onJoin refused), 4009 (a
+ * newer version holds the room) or 4013 (the room is full).
+ */
+import { AsyncLocalStorage } from 'node:async_hooks'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import type { IncomingMessage, Server } from 'node:http'
+import { join } from 'node:path'
+import { WebSocketServer } from 'ws'
+
+/** an operation, as qat/sync writes it; the relay reads its id only */
+export type Op = [string, ...unknown[]]
+/** a room as a store keeps it */
+export interface Saved {
+  version: number
+  ops: Op[]
+}
+/** where rooms are kept */
+export interface Store {
+  load(room: string): Promise<Saved | null>
+  /** `added`: the operations appended since the last save (a log store appends only those) */
+  save(room: string, saved: Saved, added: Op[]): Promise<void>
+}
+/** a connection, as `ws` gives it (and a test's stand-in) */
+export interface Socket {
+  send(data: string): void
+  close(code?: number, reason?: string): void
+}
+export interface RelayOptions {
+  store?: Store
+  /** may this request join this room? (the request's own auth: its cookies, its headers) */
+  onJoin?: (req: IncomingMessage, room: string) => boolean | Promise<boolean>
+  /** a room's size cap, in bytes of operations (default 5 MB): a write past it closes with 4013 */
+  cap?: number
+}
+
+type Peer = { s: Socket; v: number; me: string; p?: unknown }
+type Room = Saved & { ids: Set<string>; bytes: number; peers: Set<Peer>; mirrors: Set<(ops: Op[], at: number) => void>; ready: Promise<void>; added: Op[]; timer?: ReturnType<typeof setTimeout> }
+
+/** rooms in memory only (a restart empties them) */
+export const memory = (): Store => {
+  const m = new Map<string, Saved>()
+  return { load: async (r) => m.get(r) ?? null, save: async (r, s) => void m.set(r, { version: s.version, ops: [...s.ops] }) }
+}
+
+/** rooms as JSON files in `dir`, one per room */
+export const file = (dir: string): Store => {
+  mkdirSync(dir, { recursive: true })
+  const at = (r: string) => join(dir, encodeURIComponent(r) + '.json')
+  return {
+    load: async (r) => {
+      try {
+        return JSON.parse(readFileSync(at(r), 'utf8'))
+      } catch {
+        return null
+      }
+    },
+    save: async (r, s) => writeFileSync(at(r), JSON.stringify({ version: s.version, ops: s.ops })),
+  }
+}
+
+/** a Postgres client, as `pg`'s `Client` or `Pool` is: no driver is bundled */
+export interface PgClient {
+  query(text: string, values?: unknown[]): Promise<{ rows: any[] }>
+}
+/** rooms in Postgres: `qat_sync_rooms` (a room's version) and `qat_sync_ops` (its log, appended) */
+export const postgres = (pg: PgClient): Store => {
+  const ready = pg.query(
+    'create table if not exists qat_sync_rooms (room text primary key, version int not null); create table if not exists qat_sync_ops (room text not null, seq int not null, op jsonb not null, primary key (room, seq))',
+  )
+  return {
+    async load(r) {
+      await ready
+      const v = await pg.query('select version from qat_sync_rooms where room = $1', [r])
+      if (!v.rows.length) return null
+      const ops = await pg.query('select op from qat_sync_ops where room = $1 order by seq', [r])
+      return { version: v.rows[0].version, ops: ops.rows.map((x) => x.op) }
+    },
+    async save(r, s, added) {
+      await ready
+      await pg.query('insert into qat_sync_rooms (room, version) values ($1, $2) on conflict (room) do update set version = $2', [r, s.version])
+      const from = s.ops.length - added.length
+      for (const [i, op] of added.entries()) await pg.query('insert into qat_sync_ops (room, seq, op) values ($1, $2, $3) on conflict do nothing', [r, from + i, JSON.stringify(op)])
+    },
+  }
+}
+
+/** a relay: rooms, their logs and their peers */
+export function relay(o: RelayOptions = {}) {
+  const store = o.store ?? memory()
+  const cap = o.cap ?? 5e6
+  const rooms = new Map<string, Room>()
+  const room = (name: string): Room => {
+    let r = rooms.get(name)
+    if (!r) {
+      const made: Room = { version: 0, ops: [], ids: new Set(), bytes: 0, peers: new Set(), mirrors: new Set(), added: [], ready: Promise.resolve() }
+      made.ready = store.load(name).then((s) => {
+        if (s) Object.assign(made, { version: s.version, ops: s.ops, ids: new Set(s.ops.map((x) => x[0])), bytes: JSON.stringify(s.ops).length })
+        for (const m of made.mirrors) m(made.ops, made.ops.length)
+      })
+      rooms.set(name, (r = made))
+    }
+    return r
+  }
+  // (saved at most every 50 ms per room: a burst of writes is one save)
+  const persist = (name: string, r: Room) =>
+    (r.timer ??= setTimeout(() => {
+      r.timer = undefined
+      const added = r.added
+      r.added = []
+      store.save(name, r, added).catch((e) => console.error(`qat sync: room ${name} was not saved:`, e))
+    }, 50))
+  const say = (p: Peer, m: unknown[]) => p.s.send(JSON.stringify(m))
+  const accept = (name: string, r: Room, ops: Op[], from: Peer) => {
+    const fresh = ops.filter((x) => Array.isArray(x) && typeof x[0] == 'string' && !r.ids.has(x[0]))
+    if (!fresh.length) return
+    const size = JSON.stringify(fresh).length
+    if (r.bytes + size > cap) return from.s.close(4013, 'the room is full')
+    r.bytes += size
+    for (const x of fresh) r.ids.add(x[0]), r.ops.push(x), r.added.push(x)
+    persist(name, r)
+    for (const p of r.peers) say(p, ['o', fresh, r.ops.length])
+    for (const m of r.mirrors) m(fresh, r.ops.length)
+  }
+  return {
+    /**
+     * A connection to `name` (onJoin already passed): returns what to call with each message, and
+     * on close.
+     */
+    join(name: string, s: Socket) {
+      const r = room(name)
+      const peer: Peer = { s, v: 0, me: '' }
+      let joined: Promise<void> | null = null
+      return {
+        message: async (data: string) => {
+          let m: any[]
+          try {
+            m = JSON.parse(data)
+          } catch {
+            return
+          }
+          await r.ready
+          if (m[0] == 'j' && !joined) {
+            joined = (async () => {
+              const [, version, from, pending, me] = m
+              if (r.version > version) return s.close(4009, 'a newer version holds the room')
+              const before = r.version
+              if (version > r.version) {
+                r.version = version
+                for (const p of r.peers) if (p.v < version) p.s.close(4009, 'a newer version holds the room')
+                persist(name, r)
+              }
+              Object.assign(peer, { v: version, me: String(me) })
+              r.peers.add(peer)
+              say(peer, ['o', r.ops.slice(Number(from) || 0), r.ops.length])
+              say(peer, ['w', before])
+              for (const p of r.peers) if (p != peer && p.p != null) say(peer, ['p', p.me, p.p])
+              accept(name, r, Array.isArray(pending) ? pending : [], peer)
+            })()
+            return
+          }
+          await joined
+          if (!r.peers.has(peer)) return
+          if (m[0] == 'o' && Array.isArray(m[1])) accept(name, r, m[1], peer)
+          else if (m[0] == 'p') {
+            peer.p = m[1]
+            for (const p of r.peers) if (p != peer) say(p, ['p', peer.me, m[1]])
+          }
+        },
+        close: () => {
+          if (!r.peers.delete(peer) || peer.p == null) return
+          for (const p of r.peers) say(p, ['p', peer.me, null])
+        },
+      }
+    },
+    /** a server-side copy of `name` (server rendering): `cb` gets the log now and each write after */
+    mirror(name: string, cb: (ops: Op[], at: number) => void): [Op[], number] {
+      const r = room(name)
+      r.mirrors.add(cb)
+      return [r.ops, r.ops.length]
+    },
+    /** what a page is seeded with: the room's log and its length */
+    snapshot: (name: string): [Op[], number] => [room(name).ops, room(name).ops.length],
+    /** the inspector's view of a room: its size and who is in it, never its content */
+    async inspect(name: string) {
+      const r = room(name)
+      await r.ready
+      return { room: name, version: r.version, ops: r.ops.length, bytes: r.bytes, clients: r.peers.size, present: [...r.peers].filter((p) => p.p != null).length }
+    },
+    /** write what is pending now (a shutdown) */
+    flush: () => Promise.all([...rooms].map(([n, r]) => (clearTimeout(r.timer), (r.timer = undefined), store.save(n, r, r.added.splice(0))))),
+  }
+}
+export type Relay = ReturnType<typeof relay>
+
+/**
+ * Serve `r` on `server`'s WebSocket upgrades at `path` (default `/__qat/sync`); other upgrades are
+ * left to other listeners.
+ */
+export function attach<S extends Server>(server: S, r: Relay, o: { path?: string; onJoin?: RelayOptions['onJoin'] } = {}): S {
+  const wss = new WebSocketServer({ noServer: true })
+  server.on('upgrade', async (req, socket, head) => {
+    const url = new URL(req.url ?? '/', 'http://x')
+    if (url.pathname != (o.path ?? '/__qat/sync')) return
+    const name = url.searchParams.get('room') ?? ''
+    const ok = !!name && (await (o.onJoin ?? (() => true))(req, name))
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      if (!ok) return ws.close(4003, 'not allowed')
+      const c = r.join(name, ws)
+      ws.on('message', (d) => c.message(String(d)))
+      ws.on('close', c.close)
+    })
+  })
+  return server
+}
+
+/**
+ * Server rendering with shared documents: `shared()` on the server mirrors the relay's rooms, and a
+ * page that read one carries its log (`<script id="qat-sync">`) so the browser starts where the
+ * server rendered, and is sent `Cache-Control: private, no-store`: never in a shared cache. The
+ * page's HTML is buffered to add it.
+ * @example export default withSync(createHandler({ app, template }), r)
+ */
+export function withSync(handler: (req: Request, ...a: any[]) => Response | Promise<Response>, r: Relay) {
+  const als = new AsyncLocalStorage<Set<string>>()
+  const G: any = globalThis
+  G.__qat_sync = (name: string, cb: (ops: Op[], at: number) => void) => r.mirror(name, cb)
+  G.__qat_sync_read = (name: string) => als.getStore()?.add(name)
+  // (the documents made before this, as the app's modules were imported)
+  for (const [name, cb] of G.__qat_sync_wait?.splice(0) ?? []) cb(...r.mirror(name, cb))
+  return async (req: Request, ...a: any[]) => {
+    const used = new Set<string>()
+    const res = await als.run(used, () => handler(req, ...a))
+    if (!res.headers.get('content-type')?.includes('text/html')) return res
+    const html = await res.text()
+    if (!used.size) return new Response(html, res)
+    const seed = JSON.stringify(Object.fromEntries([...used].map((n) => [n, r.snapshot(n)]))).replace(/</g, '\\u003c')
+    const headers = new Headers(res.headers)
+    headers.set('cache-control', 'private, no-store')
+    headers.delete('content-length')
+    const tag = `<script type="application/json" id="qat-sync">${seed}</script>`
+    return new Response(html.includes('</body>') ? html.replace('</body>', tag + '</body>') : html + tag, { status: res.status, headers })
+  }
+}

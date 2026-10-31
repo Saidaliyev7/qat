@@ -3,7 +3,7 @@
 // for any other path that is not a file (the router takes it from there), and gzip for text and
 // .wasm when the browser accepts it, as a static host does. A build made with --base is served
 // under it (read from its index.html): /shop/… are its files, / redirects there, the rest is a 404.
-import { existsSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { extname, join, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
@@ -15,6 +15,14 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 const COMPRESSIBLE = /\.(html|js|css|json|svg|map|wasm|txt|xml|webmanifest)$/
 
 /** @param {import('./types').PreviewOptions} [options] */
+/** qat/sync's relay for a preview (12 B1, D312): rooms in node_modules/.qat/sync, as in qat dev */
+async function syncRelay(/** @type {string} */ root) {
+  const sync = await import('@qat/sync-server')
+  return { sync, r: sync.relay({ store: sync.file(join(root, 'node_modules/.qat/sync')) }) }
+}
+/** does the server build use qat/sync (its server-side `shared()`)? */
+const usesSync = (/** @type {string} */ dir) => readdirSync(dir, { recursive: true }).some((f) => /\.m?js$/.test(String(f)) && readFileSync(join(dir, String(f)), 'utf8').includes('__qat_sync'))
+
 export async function preview({ root = process.cwd(), out = 'dist', port = 4173, log = console.log, target, host } = {}) {
   const dir = resolve(root, out)
   // (11b B2: does the build keep the earlier ones' chunks? QX-DEPLOY-NO-RETENTION)
@@ -45,7 +53,11 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
     const { pathToFileURL } = await import('node:url')
     const { handler } = await import(pathToFileURL(join(dir, 'server', 'entry.mjs')).href)
     const { listen } = await import('@qat/server/node')
-    const s = await listen(handler, port)
+    // (an app with shared documents, qat/sync: its relay beside it, and its pages seeded from it —
+    // 12 B1, D312)
+    const relay = usesSync(join(dir, 'server')) ? await syncRelay(root) : null
+    const s = await listen(relay ? relay.sync.withSync(handler, relay.r) : handler, port)
+    if (relay) relay.sync.attach(s.server, relay.r)
     log?.(`qat preview ${out}/ (server-rendered routes) on ${s.url}`)
     return s
   }
@@ -90,6 +102,8 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
   })
   // (`host`: one address to bind and to name — tests use 127.0.0.1, since on Windows `localhost`
   // resolves to ::1 first; without it, every interface, named localhost)
+  const relay = await syncRelay(root)
+  relay.sync.attach(server, relay.r)
   await new Promise((r) => (host ? server.listen(port, host, () => r(undefined)) : server.listen(port, () => r(undefined))))
   const url = `http://${host ?? 'localhost'}:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}`
   log?.(`qat preview ${out}/ on ${url}${base === '/' ? '' : base}`)

@@ -1,0 +1,181 @@
+// @qat/sync-server (Phase 12 B1, D312) over real WebSockets: a room's operations reach everyone in
+// it (the writer too: that confirms them); a joining client gets what it has not seen; onJoin
+// refuses with 4003; a room past its cap closes with 4013; a newer version closes the older clients
+// with 4009; presence; the log survives a restart in a directory and in Postgres (a stand-in client);
+// the inspector gives a room's size, never its content; withSync seeds a page and keeps it out of
+// shared caches; the CLI's --room.
+import { execFileSync } from 'node:child_process'
+import { createServer } from 'node:http'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, describe, expect, it } from 'vitest'
+import WebSocket from 'ws'
+import { attach, file, memory, postgres, relay, withSync, type PgClient } from '../src/index'
+
+const servers: ReturnType<typeof createServer>[] = []
+afterEach(() => servers.splice(0).forEach((s) => s.close()))
+const serve = async (r: ReturnType<typeof relay>, onJoin?: NonNullable<Parameters<typeof attach>[2]>['onJoin']) => {
+  const s = attach(createServer(), r, { onJoin })
+  servers.push(s)
+  await new Promise<void>((ok) => s.listen(0, ok))
+  return `ws://localhost:${(s.address() as any).port}/__qat/sync`
+}
+/** a client: what it received, and how it closed */
+const client = (url: string, room: string, headers: Record<string, string> = {}) => {
+  const ws = new WebSocket(`${url}?room=${room}`, { headers })
+  const got: any[] = []
+  const closed = new Promise<number>((ok) => ws.on('close', (code) => ok(code)))
+  ws.on('message', (d) => got.push(JSON.parse(String(d))))
+  const open = new Promise((ok) => ws.on('open', ok))
+  return { ws, got, closed, open, send: async (m: unknown[]) => (await open, ws.send(JSON.stringify(m))) }
+}
+const until = async (fn: () => boolean) => {
+  for (let i = 0; i < 200 && !fn(); i++) await new Promise((r) => setTimeout(r, 5))
+  expect(fn()).toBe(true)
+}
+
+describe('@qat/sync-server', () => {
+  it('passes each operation to everyone in the room; a joining client gets what it has not seen', async () => {
+    const url = await serve(relay())
+    const a = client(url, 'todos')
+    const b = client(url, 'todos')
+    await a.send(['j', 1, 0, [], 'a'])
+    await b.send(['j', 1, 0, [], 'b'])
+    await until(() => a.got.some((m) => m[0] == 'w') && b.got.some((m) => m[0] == 'w'))
+    await a.send(['o', [['1.a', 1, '0.', '', 'Milk']]])
+    await until(() => b.got.some((m) => m[0] == 'o' && m[1].length))
+    expect(b.got.find((m) => m[0] == 'o' && m[1].length)).toEqual(['o', [['1.a', 1, '0.', '', 'Milk']], 1])
+    // (the writer's own: its confirmation)
+    expect(a.got.filter((m) => m[0] == 'o' && m[1].length)).toEqual([['o', [['1.a', 1, '0.', '', 'Milk']], 1]])
+    // (sent again — a reconnect — it is kept once)
+    await a.send(['o', [['1.a', 1, '0.', '', 'Milk']]])
+    const c = client(url, 'todos')
+    await c.send(['j', 1, 0, [['2.c', 1, '0.', '1.a', 'Bread']], 'c'])
+    await until(() => c.got.filter((m) => m[0] == 'o').length >= 2)
+    expect(c.got[0]).toEqual(['o', [['1.a', 1, '0.', '', 'Milk']], 1])
+    expect(c.got[1]).toEqual(['w', 1])
+    // (its pending write, accepted and passed on)
+    await until(() => b.got.some((m) => m[0] == 'o' && m[1][0]?.[0] == '2.c'))
+    for (const x of [a, b, c]) x.ws.close()
+  })
+
+  it('onJoin refuses with 4003, by the request (its cookie)', async () => {
+    const url = await serve(relay(), (req) => !!req.headers.cookie?.includes('session=ok'))
+    expect(await client(url, 'secret').closed).toBe(4003)
+    const ok = client(url, 'secret', { cookie: 'session=ok' })
+    await ok.send(['j', 1, 0, [], 'x'])
+    await until(() => ok.got.some((m) => m[0] == 'w'))
+    ok.ws.close()
+  })
+
+  it('a room past its cap closes the writer with 4013; a newer version closes the older clients with 4009', async () => {
+    const url = await serve(relay({ cap: 200 }))
+    const a = client(url, 'big')
+    await a.send(['j', 1, 0, [], 'a'])
+    await a.send(['o', [['1.a', 1, '0.', '', 'x'.repeat(300)]]])
+    expect(await a.closed).toBe(4013)
+    const old = client(url, 'v')
+    await old.send(['j', 1, 0, [], 'old'])
+    await until(() => old.got.some((m) => m[0] == 'w'))
+    const neu = client(url, 'v')
+    await neu.send(['j', 2, 0, [], 'new'])
+    expect(await old.closed).toBe(4009)
+    await until(() => neu.got.some((m) => m[0] == 'w'))
+    expect(neu.got.find((m) => m[0] == 'w')).toEqual(['w', 1])
+    const late = client(url, 'v')
+    await late.send(['j', 1, 0, [], 'late'])
+    expect(await late.closed).toBe(4009)
+    neu.ws.close()
+  })
+
+  it('presence: passed to the others, and null when its client leaves', async () => {
+    const url = await serve(relay())
+    const a = client(url, 'p')
+    const b = client(url, 'p')
+    await a.send(['j', 1, 0, [], 'ann'])
+    await b.send(['j', 1, 0, [], 'bob'])
+    await until(() => b.got.some((m) => m[0] == 'w'))
+    await a.send(['p', { cursor: 3 }])
+    await until(() => b.got.some((m) => m[0] == 'p'))
+    expect(b.got.find((m) => m[0] == 'p')).toEqual(['p', 'ann', { cursor: 3 }])
+    a.ws.close()
+    await until(() => b.got.some((m) => m[0] == 'p' && m[2] === null))
+    b.ws.close()
+  })
+
+  it('persistence: a directory, and Postgres; the log is back after a restart', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'qat-rooms-'))
+    // (a Postgres stand-in: the statements the store sends, on two tables)
+    const tables = { rooms: new Map<string, number>(), ops: [] as { room: string; seq: number; op: string }[] }
+    const pg: PgClient = {
+      async query(text, v = []) {
+        if (text.startsWith('create')) return { rows: [] }
+        if (text.startsWith('select version')) return { rows: tables.rooms.has(v[0] as string) ? [{ version: tables.rooms.get(v[0] as string) }] : [] }
+        if (text.startsWith('select op')) return { rows: tables.ops.filter((o) => o.room == v[0]).sort((a, b) => a.seq - b.seq).map((o) => ({ op: JSON.parse(o.op) })) }
+        if (text.startsWith('insert into qat_sync_rooms')) return tables.rooms.set(v[0] as string, v[1] as number), { rows: [] }
+        if (text.startsWith('insert into qat_sync_ops')) return tables.ops.some((o) => o.room == v[0] && o.seq == v[1]) || tables.ops.push({ room: v[0] as string, seq: v[1] as number, op: v[2] as string }), { rows: [] }
+        throw new Error(text)
+      },
+    }
+    try {
+      for (const store of [() => file(dir), () => postgres(pg)]) {
+        const r1 = relay({ store: store() })
+        const url = await serve(r1)
+        const a = client(url, 'kept')
+        await a.send(['j', 1, 0, [], 'a'])
+        await a.send(['o', [['1.a', 1, '0.', '', 'one'], ['2.a', 1, '0.', '1.a', 'two']]])
+        await until(() => a.got.some((m) => m[0] == 'o' && m[1].length == 2))
+        a.ws.close()
+        await r1.flush()
+        const r2 = relay({ store: store() })
+        expect(await r2.inspect('kept')).toEqual({ room: 'kept', version: 1, ops: 2, bytes: expect.any(Number), clients: 0, present: 0 })
+        expect(r2.snapshot('kept')[0].map((o) => o[0])).toEqual(['1.a', '2.a'])
+      }
+      expect(tables.ops.map((o) => o.seq)).toEqual([0, 1])
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('the inspector (--room) prints a room’s size and version, never its content', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'qat-rooms-'))
+    try {
+      const r = relay({ store: file(dir) })
+      const url = await serve(r)
+      const a = client(url, 'board')
+      await a.send(['j', 3, 0, [], 'a'])
+      await a.send(['o', [['1.a', 0, '0.', 'title', 'a private plan']]])
+      await until(() => a.got.some((m) => m[0] == 'o' && m[1].length))
+      a.ws.close()
+      await r.flush()
+      const out = execFileSync(process.execPath, [join(import.meta.dirname, '../bin/qat-sync-server.js'), '--room', 'board', '--store', 'file:' + dir], { encoding: 'utf8' })
+      expect(JSON.parse(out)).toMatchObject({ room: 'board', version: 3, ops: 1, clients: 0 })
+      expect(out).not.toContain('private plan')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('withSync: a page that read a room carries its log, and is private; one that did not is unchanged', async () => {
+    const r = relay({ store: memory() })
+    r.join('todos', { send() {}, close() {} }).message(JSON.stringify(['j', 1, 0, [['1.a', 1, '0.', '', 'Milk']], 'a']))
+    await new Promise((ok) => setTimeout(ok, 10))
+    const G: any = globalThis
+    const handler = withSync(async (req: Request) => {
+      if (new URL(req.url).pathname == '/todos') G.__qat_sync_read('todos')
+      return new Response('<html><body><main>…</main></body></html>', { headers: { 'content-type': 'text/html', 'cache-control': 'public, max-age=60' } })
+    }, r)
+    const res = await handler(new Request('http://x/todos'))
+    expect(res.headers.get('cache-control')).toBe('private, no-store')
+    expect(await res.text()).toBe('<html><body><main>…</main><script type="application/json" id="qat-sync">{"todos":[[["1.a",1,"0.","","Milk"]],1]}</script></body></html>')
+    const other = await handler(new Request('http://x/about'))
+    expect(other.headers.get('cache-control')).toBe('public, max-age=60')
+    expect(await other.text()).not.toContain('qat-sync')
+    // (the server's shared() mirrors the relay)
+    const seen: unknown[] = []
+    expect(G.__qat_sync('todos', (ops: unknown[]) => seen.push(...ops))[1]).toBe(1)
+    delete G.__qat_sync
+    delete G.__qat_sync_read
+  })
+})

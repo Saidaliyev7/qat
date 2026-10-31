@@ -6763,3 +6763,64 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - The federation e2e needs Node ≥ 22.22.3 for the Angular CLI. It ran on 24.22.
   - **Ledger:** `live-remotes` (addition) lists the three signatures that changed: FederateOptions
     (pin) and `refusal`.
+- **D312 (2026-10-31) — Phase 12 B1: `qat/sync`, shared state that merges after time offline.**
+  - **The CRDT, chosen by size and merge semantics (measured in a scratch install, nothing added):**
+    - Yjs 13.6.33 (Doc, Array and Map, minified): 28,980 B gzip;
+    - Loro 1.17.1: 1,202,156 B gzip of WASM (and under two weeks old);
+    - Automerge 3.5.0: 1,142,170 B gzip of WASM.
+    None fits the 3 kB gate, so the CRDT is Qat's own, op-based. Objects are LWW maps (Lamport
+    clock, then client id). Arrays are RGA: an insert goes after its element and past newer inserts
+    there. Removals are tombstones, and `a[i] = v` is an LWW register on the element (a removal
+    wins). A written value is copied in, its nodes' ids derived from the op's, so every replica
+    builds the same tree. Ops are idempotent; one whose node or element has not arrived waits. A
+    map's key order follows arrival and may differ between clients: order belongs to arrays.
+  - **Sizes:** `qat/sync` 2.17 kB gzip with the CRDT (limit 3 kB). The CRDT alone is 665 B (limit
+    1 kB). `qat` and `qat/deep` are not counted. It is built apart: frozen packages unchanged.
+  - **The API:** `shared(initial, { room, version?, migrate?, persist?: 'local', url? })` is read
+    and written as a deep `state`. `room(doc)` gives `status` (connecting, open, offline, outdated,
+    denied), `pending`, `present(state)`, `others` and `me`. `Secret<T>` is reserved as a type.
+    The initial value's nodes have fixed ids, so clients agree on a fresh room without an op.
+  - **Transport:** a WebSocket to this origin's `/__qat/sync` (or `url`), with backoff from 0.5 s
+    to 10 s plus jitter. Writes are pending until the relay echoes them; a reconnect resends them,
+    and the relay dedups by id. `persist: 'local'` keeps the log and pending writes across a reload.
+  - **Versions:** the first client of a newer version raises the room's and runs its `migrate`
+    steps as writes, after the log is applied. Older clients, connected or joining later, are closed
+    with 4009 (`outdated`) and do not merge. Two clients migrating at once can both insert: a
+    documented v1 limit.
+  - **The relay, `@qat/sync-server`** (258 LOC with its stores; `ws` 8.22.0, the toolchain's):
+    - `relay({ store, cap })`, `attach(server, r, { onJoin, path })`. onJoin refuses with 4003,
+      the cap (default 5 MB) closes with 4013, and both read as `denied`.
+    - Stores: `memory()`, `file(dir)`, and `postgres(client)` for any `query(text, values)`
+      client. No driver is bundled.
+    - Saves are batched (50 ms), and `flush()` writes the rest.
+    - It never reads content: ops are kept by id and counted in bytes. The inspector
+      (`qat-sync-server --room`) prints version, size and clients only.
+    - scripts/build.js now leaves a package's `dependencies` external, as it does its peers. Only
+      this package has any.
+  - **qat dev and qat preview** serve the relay at `/__qat/sync`, with rooms in
+    `node_modules/.qat/sync`. qat dev's HMR socket now routes its own upgrade (`noServer`), so
+    the two share the server. qat preview wraps a server build that uses qat/sync with `withSync`.
+  - **Server rendering:** `withSync(handler, r)` mirrors the relay's rooms into the server's
+    `shared()` documents. Documents made before it (the app's modules load first) wait for it.
+    A page that read a room gets its log in `<script id="qat-sync">` and
+    `Cache-Control: private, no-store`. The HTML is buffered to add them.
+  - **QX-SYNC-STATIC:** qat/sync reached by a static route is an error (in `modes.ts`, with the
+    route checks).
+  - **Devtools:** a Sync tab (rooms, status, version, operations, pending, others) through the
+    agent's `sync()`; qat/sync registers its rooms on `__qat_rooms`.
+  - **Gates:**
+    - 1,000 concurrent operations: merging 500 into 500 takes a median of 11.97 ms (max 12.93,
+      20 runs) on this machine, against ≤ 50 ms; the CI test asserts < 50 ms;
+    - three replicas, each op delivered alone in a shuffled order: one document;
+    - zero bytes in frozen packages.
+  - **Tests:**
+    - qat/sync with the relay in process: merge, deep reactivity, offline and reconnect,
+      presence, deny, versions, server mirror and page seed, persistence;
+    - the relay over real sockets: broadcast and confirmation, onJoin, cap, versions, presence,
+      file and Postgres persistence, the inspector, withSync;
+    - the SSR path: rendered, seeded, private, resumed with no node made again;
+    - examples/sync in Chrome, two contexts: add, done and remove; presence; offline merge in one
+      order; a concurrent edit, the same on both.
+  - **The no-network test** now covers the new code: the relay socket, the configured remotes'
+    manifests (@qat/federate/live), and a relay that only listens.
+  - **Ledger:** `sync` (addition; the devtools' TABS).

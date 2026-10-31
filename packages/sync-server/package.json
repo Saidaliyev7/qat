@@ -1,0 +1,34 @@
+{
+  "name": "@qat/sync-server",
+  "version": "0.9.0-rc.2",
+  "description": "The reference relay for qat/sync: rooms of operations passed between clients, onJoin auth, a per-room size cap, persistence (memory, file, Postgres), an inspector, and the seed for server rendering. It never reads what it passes.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "bin": {
+    "qat-sync-server": "./bin/qat-sync-server.js"
+  },
+  "files": [
+    "bin",
+    "dist",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node ../../scripts/build.js sync-server && tsc -p tsconfig.json --emitDeclarationOnly"
+  },
+  "dependencies": {
+    "ws": "8.22.0"
+  },
+  "devDependencies": {
+    "@types/ws": "8.18.1"
+  }
+}

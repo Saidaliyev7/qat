@@ -593,6 +593,21 @@
    "migrate",
    "versionStore"
   ],
+  "@qat/sync-server": [
+   "Op",
+   "PgClient",
+   "Relay",
+   "RelayOptions",
+   "Saved",
+   "Socket",
+   "Store",
+   "attach",
+   "file",
+   "memory",
+   "postgres",
+   "relay",
+   "withSync"
+  ],
   "@qat/tanstack-query": [
    "QueryOptions",
    "invalidate",
@@ -1238,6 +1253,15 @@
   ],
   "qat/style": [
    "css"
+  ],
+  "qat/sync": [
+   "Op",
+   "Room",
+   "Secret",
+   "SharedOptions",
+   "replica",
+   "room",
+   "shared"
   ],
   "qat/transition": [
    "TransitionConfig",
