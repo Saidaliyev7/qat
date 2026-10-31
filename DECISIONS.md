@@ -6573,3 +6573,47 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     refusals.
   - **The study itself** is written when the owner names an app: a Phase 14 deliverable if none
     comes earlier.
+- **D306 (2026-10-31) — Phase 11b closed: governance and operations.**
+  - **Built:**
+    - the 11b opening (D298): `query()`/`pages()` read as a load in .qx; QX-VIRTUAL-ROW; the
+      shop's grid on two axes;
+    - B1 (D299): `qat upgrade`, the ledger's codemods, the public-surface check, 0.9.0-rc.2;
+    - B2: the live version transition. Level 0 (D300): versions.json, retention, qat/version at
+      392 B, QX-DEPLOY-NO-RETENTION. Level 2 (D301): @qat/store/version at 442 B,
+      QX-STORE-MIGRATION-NEEDED. Level 1 (D302): qat/version/live at 2,159 B, build-written
+      variants;
+    - B3 (D303): GOVERNANCE.md, rfcs/, SECURITY.md, the next/stable channels, versioned docs,
+      discussion templates, @qat/ui publishable;
+    - B4 (D304): Vercel Edge verified in its runtime, delta navigation on the edge targets, the
+      platforms table;
+    - B5 (D305): the case study's kit.
+    - Frozen packages: none grew (core 4,131 B; store 591 B; router 2,876 B).
+  - **DoD:**
+    - `qat upgrade` from phase-9 to HEAD with zero manual edits: met. The shop template, and a
+      project with moved copies, check with 0 errors and build.
+    - The live version transition's five scenarios: green (5/5 in Chrome).
+    - Governance files in place, nothing published: met. Two repository settings are the owner's:
+      Discussions, and private vulnerability reporting.
+    - Edge platforms documented and verified: met (workerd; Vercel's Edge Runtime, 9/9).
+    - The measurement kit: met; the study waits for an app.
+  - **Gates measured on a loaded machine:** load averages of 8–10 during the e2e runs, and 25 in
+    the last full run. That run failed 8 tests in 10 files; rerun when the load had fallen, those
+    10 files passed (1,289 tests), as did workerd (10/10). Full shop
+    and docs runs failed tests that passed when rerun alone, twice (the shop's server mode,
+    the docs' phone sheet and first-load). They are listed as load flakes, not regressions. The
+    timed gates still wait for Phase 14's measurement day (D292, D297).
+  - **Carry-overs:**
+    - **12:**
+      - a live switch for server-rendered routes (markers in the server's HTML);
+      - per federation remote, with an explicit pin;
+      - @qat/store's `name` field (a store is a function: a check, or a fix in its bytes);
+      - .qx passing an imported store field's signal inside an object-literal argument;
+      - `{if}` inside `<Head>` not rendered on the server;
+      - the public surface by signature, not names only (a types diff).
+    - **14:**
+      - the official 100k virtual table (D297), and 10b's windows;
+      - the case study, when there is an app;
+      - the first `changeset version` and publish (the owner's);
+      - the security email's domain;
+      - Deno and Bun runs of the edge build.
+    - **Owner, any time:** enable Discussions and private vulnerability reporting.
