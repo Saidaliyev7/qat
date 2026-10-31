@@ -48,6 +48,17 @@ Each write is an operation. Your app's relay passes it to everyone in the room. 
 queue up (`r.pending()`); on reconnect they are sent, and what others wrote meanwhile comes in.
 Every client ends with the same document.
 
+It covers lists and maps. For rich text, which several people edit at once, use the Yjs adapter,
+`@qat/sync-yjs`: it carries a Yjs document through the same relay, its texts and maps as signals.
+
+```js
+// src/notes.js
+import { yjs } from '@qat/sync-yjs'
+
+export const notes = yjs('notes-7')
+export const body = notes.text('body') // body.y.insert(0, 'Hi'); body.value() is the text
+```
+
 How concurrent writes merge:
 
 - **An object** is a map of last-writer-wins registers. If two people write one key at once, the

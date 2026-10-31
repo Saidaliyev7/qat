@@ -331,6 +331,14 @@
       "gzip": true
     },
     {
+      "name": "@qat/sync-yjs (rich text through qat/sync's relay; optional, qat and yjs not counted; 12 B4)",
+      "path": "packages/sync-yjs/dist/min/index.js",
+      "import": "*",
+      "ignore": ["qat", "yjs"],
+      "limit": "1.1 kB",
+      "gzip": true
+    },
+    {
       "name": "qat/sync (shared state with offline merge, its CRDT included; opt-in, qat and qat/deep not counted; 12 B1)",
       "path": "packages/qat/dist/min/sync.js",
       "import": "*",

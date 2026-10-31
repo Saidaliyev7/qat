@@ -620,6 +620,10 @@
    "relay",
    "withSync"
   ],
+  "@qat/sync-yjs": [
+   "YjsRoom",
+   "yjs"
+  ],
   "@qat/tanstack-query": [
    "QueryOptions",
    "invalidate",

@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: MIT
+/**
+ * `@qat/sync-yjs` (Phase 12 B4, D316): rich text for qat/sync. qat/sync's own CRDT covers lists
+ * and maps; for text that several people edit at once, use Yjs. This adapter carries a Yjs
+ * document through the same relay — `qat dev`, `qat preview`, `@qat/sync-server` — as operations
+ * of a room of its own: each Yjs update is one, its id fresh, its content base64 (the relay never
+ * reads it). Updates merge in any order, so a reconnect sends what is pending and takes what it
+ * missed, as qat/sync does. Texts and maps read as signals.
+ * @example const notes = yjs('notes-7'); const body = notes.text('body'); effect(() => console.log(body.value())); body.y.insert(0, 'Hi')
+ */
+import { type Signal, signal } from 'qat'
+import * as Y from 'yjs'
+
+export interface YjsRoom {
+  doc: Y.Doc
+  /** 'connecting', 'open', 'offline' (updates queue), 'denied' */
+  status: Signal<'connecting' | 'open' | 'offline' | 'denied'>
+  /** a shared text: `y` to edit it (insert, delete, format), `value` its text as a signal */
+  text(name: string): { y: Y.Text; value: Signal<string> }
+  /** a shared map: `y` to edit it, `value` its JSON as a signal */
+  map(name: string): { y: Y.Map<unknown>; value: Signal<Record<string, unknown>> }
+  close(): void
+}
+
+const b64 = (u: Uint8Array) => btoa(String.fromCharCode(...u))
+const bytes = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
+const REMOTE = Symbol('relay')
+
+/** a Yjs document shared by everyone in `room`, through the app's relay */
+export function yjs(room: string, o: { url?: string; doc?: Y.Doc } = {}): YjsRoom {
+  const doc = o.doc ?? new Y.Doc()
+  const me = Math.random().toString(36).slice(2, 8)
+  const status = signal<'connecting' | 'open' | 'offline' | 'denied'>('connecting')
+  let n = 0
+  let from = 0
+  let out: [string, string][] = []
+  let ws: WebSocket | undefined
+  let closed = false
+  const send = (m: unknown[]) => ws?.readyState == 1 && ws.send(JSON.stringify(m))
+  doc.on('update', (u: Uint8Array, origin: unknown) => {
+    if (origin === REMOTE) return
+    const op: [string, string] = [`${++n}.${me}`, b64(u)]
+    out.push(op)
+    send(['o', [op]])
+  })
+  const open = () => {
+    const url = new URL(o.url ?? '/__qat/sync', location.href)
+    url.protocol = url.protocol.replace('http', 'ws')
+    url.searchParams.set('room', room)
+    ws = new WebSocket(url)
+    let delay = 500
+    ws.onopen = () => ((delay = 500), send(['j', 1, from, out, me]))
+    ws.onmessage = (m) => {
+      const [t, ops, at] = JSON.parse(m.data)
+      if (t == 'w') status.set('open')
+      if (t != 'o') return
+      Y.transact(doc, () => ops.forEach((op: [string, string]) => Y.applyUpdate(doc, bytes(op[1]), REMOTE)), REMOTE)
+      from = at
+      const got = new Set(ops.map((op: [string, string]) => op[0]))
+      out = out.filter((op) => !got.has(op[0]))
+    }
+    ws.onclose = (e) => {
+      if (closed) return
+      if (e.code > 4e3) return status.set('denied')
+      status.set('offline')
+      setTimeout(open, (delay = Math.min(delay * 2, 1e4)) * (0.5 + Math.random() / 2))
+    }
+  }
+  if (globalThis.WebSocket && globalThis.location) open()
+  const watch = <T>(y: Y.AbstractType<any>, read: () => T) => {
+    const value = signal(read())
+    y.observeDeep(() => value.set(read()))
+    return value
+  }
+  return {
+    doc,
+    status,
+    text: (name) => {
+      const y = doc.getText(name)
+      return { y, value: watch(y, () => y.toString()) }
+    },
+    map: (name) => {
+      const y = doc.getMap(name)
+      return { y, value: watch(y, () => y.toJSON()) }
+    },
+    close: () => ((closed = true), ws?.close()),
+  }
+}

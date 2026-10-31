@@ -635,6 +635,10 @@
    "relay": "{ (o?: RelayOptions) => { join(name: string, s: Socket): { message: (data: string) => Promise<void>; close: () => void; }; mirror(name: string, cb: (ops: Op[], at: number) => void): [Op[], number]; snapshot: (name: string) => [Op[], number]; inspect(name: string): Promise<{ room: string; version: number; ops: number; bytes: number; clients: number; present: number; }>; flush: () => Promise<void[]>; } }",
    "withSync": "{ (handler: (req: Request, ...a: any[]) => Response | Promise<Response>, r: { join(name: string, s: Socket): { message: (data: string) => Promise<void>; close: () => void; }; mirror(name: string, cb: (ops: Op[], at: number) => void): [Op[], number]; snapshot: (name: string) => [Op[], number]; inspect(name: string): Promise<{ room: string; version: number; ops: number; bytes: number; clients: number; present: number; }>; flush: () => Promise<void[]>; }) => (req: Request, ...a: any[]) => Promise<Response> }"
   },
+  "@qat/sync-yjs": {
+   "YjsRoom": "interface { doc: Doc; status: Signal<\"connecting\" | \"denied\" | \"offline\" | \"open\">; text: (name: string) => { y: YText; value: Signal<string>; }; map: (name: string) => { y: YMap<unknown>; value: Signal<Record<string, unknown>>; }; close: () => void }",
+   "yjs": "{ (room: string, o?: { url?: string | undefined; doc?: Doc | undefined; }) => YjsRoom }"
+  },
   "@qat/tanstack-query": {
    "QueryOptions": "interface { client?: QueryClient | undefined; key?: unknown; stale?: number | undefined; retry?: number | { count: number; delay?: number | undefined; } | undefined; refetch?: number | undefined; refetchOnFocus?: boolean | undefined }",
    "invalidate": "{ (key: unknown, client?: QueryClient | undefined) => Promise<void> }",

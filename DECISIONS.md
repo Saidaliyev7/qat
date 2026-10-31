@@ -6954,3 +6954,15 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **`dist-pwa/` in `qat check`:** the stylesheet scan left out `dist/` only, so the `--pwa`
     build's CSS was read as source (QX-UI-FOCUS-REMOVED on built qat/ui). It now leaves out
     `dist-*/` too, and the focus test holds it. The shop checks with 0 errors.
+- **D316 (2026-10-31) — Phase 12 B4: the Yjs adapter, `@qat/sync-yjs` (the owner's note on B1).**
+  - qat/sync's own CRDT covers lists and maps. For rich text, the docs point to this optional
+    package: 88 lines (cap 150), 1.01 kB gzip without qat and yjs. Its limit is 1.1 kB, mine; the
+    prompt set only the line cap.
+  - It carries a Yjs document through the same relay, in a room of its own. Each Yjs update is an
+    op `[id, base64]`, which the relay keeps by id and never reads. Updates merge in any order, so
+    a reconnect sends what is pending and takes what it missed. `text(name)` and `map(name)` give
+    the Yjs type and its value as a signal.
+  - yjs 13.6.33 (37 days old) and lib0 0.2.119 (32 days) are a peer dependency, pinned as dev
+    dependencies, installed with `--ignore-scripts`.
+  - Tests: two editors through the relay in process. Concurrent inserts make one text, and offline
+    edits merge on reconnect.

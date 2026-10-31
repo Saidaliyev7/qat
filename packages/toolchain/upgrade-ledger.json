@@ -356,6 +356,23 @@
         "status": "report"
       },
       "decision": "D314"
+    },
+    {
+      "id": "sync-yjs",
+      "from": "0.9.0-rc.1",
+      "to": "0.9.0-rc.2",
+      "kind": "addition",
+      "packages": [
+        "@qat/sync-yjs"
+      ],
+      "surface": "@qat/sync-yjs (yjs(room))",
+      "changed": "Rich text for qat/sync: a Yjs document carried by the same relay, its texts and maps as signals (optional; D316).",
+      "adapt": "Nothing to adapt.",
+      "codemod": {
+        "id": "0.9/sync-yjs",
+        "status": "report"
+      },
+      "decision": "D316"
     }
   ]
 }
