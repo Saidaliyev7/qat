@@ -8,7 +8,10 @@
     "./dist/min/deep-collections.js",
     "./dist/units/deep-collections.js",
     "./dist/**/chunk-*.js",
-    "./src/deep-collections.ts"
+    "./src/deep-collections.ts",
+    "./dist/live-ws.js",
+    "./dist/min/live-ws.js",
+    "./src/live-ws.ts"
   ],
   "license": "MIT",
   "engines": {
@@ -94,6 +97,14 @@
     "./sync": {
       "types": "./dist/sync.d.ts",
       "default": "./dist/sync.js"
+    },
+    "./live": {
+      "types": "./dist/live.d.ts",
+      "default": "./dist/live.js"
+    },
+    "./live/ws": {
+      "types": "./dist/live-ws.d.ts",
+      "default": "./dist/live-ws.js"
     },
     "./invariant": {
       "types": "./dist/invariant.d.ts",

@@ -45,7 +45,8 @@
     "loadingReviews": "Rəylər yüklənir…",
     "reviewFailed": "Rəyiniz saxlanmadı.",
     "post": "Göndər",
-    "showing": "Göstərilir: {tab}"
+    "showing": "Göstərilir: {tab}",
+    "stock": "{count, plural, one {Anbarda #} other {Anbarda #}}"
   },
   "cart": {
     "heading": "Səbət",

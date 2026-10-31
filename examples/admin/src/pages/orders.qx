@@ -34,6 +34,11 @@ const placed = (iso: string) => `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso
 
 export default function Orders({ data }: { data: Order[] }) {
   let orders = state(data)
+  // (12 B2: the backend's statuses, live — another session's change is pushed, and shown in place)
+  let backend = load(({ signal }) => fetch('/__qat/live?k=' + encodeURIComponent('["status"]'), { signal }).then((r) => (r.ok ? r.json() : null)) as Promise<Record<string, Status> | null>, { live: true, key: ['status'] })
+  watch(backend.data, (now) => {
+    for (const o of orders) if (now?.[o.id] && now[o.id] !== o.status) o.status = now[o.id]
+  })
   const q = query('q', '')
   const status = query('status', '')
   let picked = state<string[]>([])

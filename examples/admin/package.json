@@ -15,7 +15,8 @@
     "@qat/head": "workspace:*",
     "@qat/ui": "workspace:*",
     "@qat/form": "workspace:*",
-    "@qat/load": "workspace:*"
+    "@qat/load": "workspace:*",
+    "@qat/server": "workspace:*"
   },
   "devDependencies": {
     "@qat/toolchain": "workspace:*",

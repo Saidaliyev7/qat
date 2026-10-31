@@ -18,6 +18,7 @@
     "@qat/form": "workspace:*",
     "@qat/head": "workspace:*",
     "@qat/policy": "workspace:*",
+    "@qat/server": "workspace:*",
     "@qat/ui": "workspace:*"
   },
   "devDependencies": {

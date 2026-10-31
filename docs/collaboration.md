@@ -142,6 +142,78 @@ server.listen(3000)
 The devtools' **Sync** tab lists the page's rooms: status, version, operations, pending writes,
 and who else is here.
 
+## Live loads: the server keeps them current
+
+`load(fn, { live: true, key })` is a load the server keeps current. It loads like any other. While
+it is in use, the page's one session with your server subscribes to its `key`, and the key names
+what the server pushes. When that changes on the server, the new value becomes the load's data, as
+`mutate` would set it, so only the nodes bound to it change.
+
+```jsx
+// src/pages/product.qx
+export default function Product({ id }) {
+  let stock = load(({ signal }) => fetch('/__qat/live?k=' + encodeURIComponent(JSON.stringify(['stock', id])), { signal }).then((r) => r.json()), { live: true, key: ['stock', id] })
+  return <p class="stock">{stock.data} in stock</p>
+}
+
+<style>
+.stock { color: #2a6; }
+</style>
+```
+
+A live load needs a key (`QX-LIVE-KEY`), unless an api operation keys it, as
+`load(() => api.stock.get({ id }), { live: true })` does.
+
+On the server, a hub from `@qat/server/live` resolves each key with the session's own request, so
+the auth is the request's. Put it in `server/live.js`: `qat dev` and `qat preview` serve it at
+`/__qat/live`.
+
+```js
+// server/live.js
+import { DatabaseSync } from 'node:sqlite'
+import { live, sqlite } from '@qat/server/live'
+
+const db = new DatabaseSync('stock.db')
+const count = db.prepare('select n from stock where id = ?')
+const hub = live({ resolve: { stock: ([id]) => count.get(String(id))?.n ?? 0 } })
+sqlite(hub, db)
+export default hub
+```
+
+- **A change:** `hub.changed('stock', '5')` resolves again every subscribed key that starts with
+  those parts (`hub.changed()`: every key), in each session, and pushes the ones whose value
+  differs.
+- **Coalescing:** changes within 50 ms (`every`) go out as one push per session.
+- **Cap:** a session holds at most 50 keys (`cap`); the rest are left out.
+- **One read:** `GET /__qat/live?k=<key>` returns a key's value once. A live load can read its
+  first value there, and so can the server render, in process, through `withLive(handler, hub)`.
+- **Disconnects:** with no session, `stale` (from `qat/live`) is true and the loads keep what they
+  had. When the session comes back, every live load fetches again, as any load does.
+- **Transport:** Server-Sent Events by default. `import 'qat/live/ws'` uses a WebSocket to the same
+  path instead; `@qat/sync-server`'s `attach(server, relay, { live: hub })` serves it beside the
+  relay.
+
+Adapters turn your database's changes into `changed()`:
+
+| Adapter | |
+|---|---|
+| `postgres(hub, client, { channel })` | `LISTEN qat_live`; `NOTIFY qat_live, '["stock","5"]'` is `hub.changed('stock', '5')` |
+| `poll(hub, { every })` | poll and diff: every key resolved again every `every` ms (1000), pushed when it changed |
+| `sqlite(hub, db, { every })` | a write by another connection or process moves `PRAGMA data_version`; checked every 200 ms. After a write through the same connection, call `hub.changed()` yourself |
+
+Where it runs:
+
+- **Node:** in process (`withLive`), as `qat preview` runs it.
+- **workerd (Cloudflare):** one request cannot write to a stream that another request opened. Keep
+  the hub in a Durable Object, which all its requests share, and pass `/__qat/live` to it.
+  `examples/workerd/test/live.test.ts` runs it this way.
+- **Vercel Edge:** not run here. Its isolates share no memory and hold a stream for a limited time.
+  Run the hub on a Node server, or feed it from a shared bus (Postgres `NOTIFY`). When a stream
+  closes, the page's EventSource reconnects and its live loads fetch again.
+
+`examples/shop` shows a product's stock count, live. `examples/admin` shows each order's status
+pushed from the backend, so a change made in another session appears in the open list.
+
 ## Try it
 
 `examples/sync` is a shared todo list: run `qat dev` and open it in two windows. Its Playwright

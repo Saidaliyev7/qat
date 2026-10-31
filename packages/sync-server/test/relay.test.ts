@@ -178,4 +178,27 @@ describe('@qat/sync-server', () => {
     delete G.__qat_sync
     delete G.__qat_sync_read
   })
+
+  it('a live hub over a WebSocket at /__qat/live (qat/live/ws): the session, its keys, the pushes (12 B2)', async () => {
+    const { live } = await import('../../server/src/live')
+    let n = 1
+    const hub = live({ resolve: { n: (_, req) => n + (req.headers.get('cookie') ? 100 : 0) } })
+    const s = attach(createServer(), null, { live: hub })
+    servers.push(s)
+    await new Promise<void>((ok) => s.listen(0, ok))
+    const ws = new WebSocket(`ws://localhost:${(s.address() as any).port}/__qat/live`, { headers: { cookie: 'session=1' } })
+    const got: any[] = []
+    ws.on('message', (d) => got.push(JSON.parse(String(d))))
+    await until(() => got.length > 0)
+    expect(got[0]).toEqual({ s: expect.any(String) })
+    ws.send(JSON.stringify(['["n"]']))
+    await until(() => got.length > 1)
+    expect(got[1]).toEqual([['["n"]', 101]])
+    n = 2
+    hub.changed('n')
+    await until(() => got.length > 2)
+    expect(got[2]).toEqual([['["n"]', 102]])
+    ws.close()
+    await until(() => hub.sessions === 0)
+  })
 })

@@ -16,6 +16,8 @@ export interface Load<T> {
 }
 export interface LoadOptions {
   key?: unknown
+  /** the server keeps it current (qat/live): subscribed to its `key` */
+  live?: boolean
   stale?: number
   retry?: number | { count: number; delay?: number }
   dedupe?: boolean

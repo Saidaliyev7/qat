@@ -45,7 +45,8 @@
     "loadingReviews": "Loading reviews…",
     "reviewFailed": "Your review was not saved.",
     "post": "Post",
-    "showing": "Showing {tab}"
+    "showing": "Showing {tab}",
+    "stock": "{count, plural, one {# in stock} other {# in stock}}"
   },
   "cart": {
     "heading": "Cart",

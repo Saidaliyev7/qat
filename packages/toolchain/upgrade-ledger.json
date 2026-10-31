@@ -313,6 +313,30 @@
       "exports": [
         "@qat/devtools-panel#TABS"
       ]
+    },
+    {
+      "id": "live",
+      "from": "0.9.0-rc.1",
+      "to": "0.9.0-rc.2",
+      "kind": "addition",
+      "packages": [
+        "qat",
+        "@qat/server",
+        "@qat/sync-server",
+        "@qat/compiler",
+        "@qat/toolchain"
+      ],
+      "surface": "load(fn, { live: true, key }); qat/live, qat/live/ws; @qat/server/live; attach(…, { live }); QX-LIVE-KEY; server/live.js",
+      "changed": "Live loads: the server keeps a load current through the page's session (/__qat/live, Server-Sent Events or a WebSocket); @qat/server/live is the hub with its adapters (Postgres, poll, SQLite); qat dev and qat preview serve an app's server/live.js (D313).",
+      "adapt": "Nothing to adapt.",
+      "codemod": {
+        "id": "0.9/live",
+        "status": "report"
+      },
+      "exports": [
+        "@qat/sync-server#attach"
+      ],
+      "decision": "D313"
     }
   ]
 }

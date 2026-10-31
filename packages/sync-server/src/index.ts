@@ -209,15 +209,35 @@ export function relay(o: RelayOptions = {}) {
 }
 export type Relay = ReturnType<typeof relay>
 
+/** a live hub (`@qat/server/live`), as `attach` serves it over a WebSocket */
+export interface LiveHub {
+  connect(req: Request, push: (data: string) => void): { keys(list: unknown): void; close(): void }
+}
+
 /**
- * Serve `r` on `server`'s WebSocket upgrades at `path` (default `/__qat/sync`); other upgrades are
- * left to other listeners.
+ * Serve `r` on `server`'s WebSocket upgrades at `path` (default `/__qat/sync`), and a live hub at
+ * `/__qat/live` (`qat/live/ws`: each socket one page's session); other upgrades are left to other
+ * listeners.
  */
-export function attach<S extends Server>(server: S, r: Relay, o: { path?: string; onJoin?: RelayOptions['onJoin'] } = {}): S {
+export function attach<S extends Server>(server: S, r: Relay | null, o: { path?: string; onJoin?: RelayOptions['onJoin']; live?: LiveHub | null | (() => LiveHub | null | Promise<LiveHub | null>) } = {}): S {
   const wss = new WebSocketServer({ noServer: true })
   server.on('upgrade', async (req, socket, head) => {
     const url = new URL(req.url ?? '/', 'http://x')
-    if (url.pathname != (o.path ?? '/__qat/sync')) return
+    if (url.pathname == '/__qat/live' && o.live) {
+      const hub = typeof o.live == 'function' ? await o.live() : o.live
+      if (!hub) return
+      const headers = Object.entries(req.headers).filter(([k, v]) => v != null && !k.startsWith(':')).map(([k, v]) => [k, String(v)] as [string, string])
+      return wss.handleUpgrade(req, socket, head, (ws) => {
+        const s = hub.connect(new Request(`http://${req.headers.host}${req.url}`, { headers }), (d) => ws.send(d))
+        ws.on('message', (d) => {
+          try {
+            s.keys(JSON.parse(String(d)))
+          } catch {}
+        })
+        ws.on('close', () => s.close())
+      })
+    }
+    if (url.pathname != (o.path ?? '/__qat/sync') || !r) return
     const name = url.searchParams.get('room') ?? ''
     const ok = !!name && (await (o.onJoin ?? (() => true))(req, name))
     wss.handleUpgrade(req, socket, head, (ws) => {

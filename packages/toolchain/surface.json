@@ -547,6 +547,17 @@
    "headKey",
    "winners"
   ],
+  "@qat/server/live": [
+   "Hub",
+   "LiveOptions",
+   "PgListener",
+   "SqliteDb",
+   "live",
+   "poll",
+   "postgres",
+   "sqlite",
+   "withLive"
+  ],
   "@qat/server/node": [
    "listen",
    "serveStatic"
@@ -594,6 +605,7 @@
    "versionStore"
   ],
   "@qat/sync-server": [
+   "LiveHub",
    "Op",
    "PgClient",
    "Relay",
@@ -1237,6 +1249,11 @@
   "qat/keep": [
    "keepBranch"
   ],
+  "qat/live": [
+   "live",
+   "stale"
+  ],
+  "qat/live/ws": [],
   "qat/portal": [
    "Portal"
   ],

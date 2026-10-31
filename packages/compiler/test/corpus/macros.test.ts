@@ -991,3 +991,42 @@ export default function A() { const page = query(); return <p on:click={() => { 
     expect(code).toContain('() => u(count)')
   })
 })
+
+describe('a live load: `load(fn, { live: true, key })` (Phase 12 B2, D313)', () => {
+  it('compiles to live(createLoad, fn, options), its key a getter', () => {
+    const { code, diagnostics } = qx(`export default function S({ id }) {\n  let stock = load(() => fetch('/s/' + id).then((r) => r.json()), { live: true, key: ['stock', id] })\n  return <p>{stock.data}</p>\n}`)
+    expect(diagnostics.filter((d) => d.severity === 'error')).toEqual([])
+    expect(code).toContain("import { live } from 'qat/live'")
+    expect(code).toMatch(/live\(createLoad, \(\) => fetch\('\/s\/' \+ props\.id\)\.then\(\(r\) => r\.json\(\)\), \{ live: true, key: \(\) => \['stock', props\.id\] \}\)/)
+  })
+  it('QX-LIVE-KEY: a live load with no key, unless an api operation keys it', () => {
+    expect(codes(`export default function S() {\n  let s = load(() => fetch('/s').then((r) => r.json()), { live: true })\n  return <p>{s.data}</p>\n}`)).toContain('QX-LIVE-KEY')
+    expect(codes(`import { api } from './contract/index.ts'\nexport default function S({ id }) {\n  let s = load(() => api.stock.get({ id }), { live: true })\n  return <p>{s.data}</p>\n}`)).not.toContain('QX-LIVE-KEY')
+  })
+  it('in a page: subscribed to its key; a push is its data, and only its node changes', async () => {
+    const G = globalThis as any
+    const sent: string[] = []
+    let source: any
+    G.EventSource = class {
+      onmessage: any
+      constructor(public url: string) {
+        source = this
+      }
+    }
+    G.fetch = async (u: string, init?: any) => (init?.method === 'POST' ? (sent.push(init.body), new Response(null)) : new Response('3'))
+    const { host: root } = await app(`export default function S() {\n  let stock = load(() => fetch('/s/5').then((r) => r.json()), { live: true, key: ['stock', '5'] })\n  return <p><b>{stock.data}</b> in stock, <i>always</i></p>\n}`)
+    await new Promise((r) => setTimeout(r, 5))
+    expect(source.url).toBe('/__qat/live')
+    expect(root.querySelector('b')!.textContent).toBe('3')
+    const b = root.querySelector('b')!.firstChild
+    const i = root.querySelector('i')
+    source.onmessage({ data: JSON.stringify({ s: 'sess-1' }) })
+    await new Promise((r) => setTimeout(r, 5))
+    expect(sent).toEqual(['["[\\"stock\\",\\"5\\"]"]'])
+    source.onmessage({ data: JSON.stringify([['["stock","5"]', 2]]) })
+    expect(root.querySelector('b')!.textContent).toBe('2')
+    // (the same text node, written; the rest untouched)
+    expect([root.querySelector('b')!.firstChild === b, root.querySelector('i') === i]).toEqual([true, true])
+    delete G.EventSource
+  })
+})

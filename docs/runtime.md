@@ -612,6 +612,20 @@ todos.push({ text: 'Milk', done: false })
 room(todos).status() // 'connecting', then 'open'
 ```
 
+## Live loads — `qat/live`
+
+### `live(createLoad, fn, options)` · `stale` · `qat/live/ws`
+
+What `load(fn, { live: true, key })` compiles to (opt-in, 499 B): the load, subscribed through the
+page's one session with the server (`/__qat/live`, `@qat/server/live`) to `options.key`. A push
+becomes its data. `stale` is true while the page has no session. `import 'qat/live/ws'` (160 B)
+uses a WebSocket instead of Server-Sent Events. The guide: [Collaboration](collaboration.md).
+
+```js
+import { stale } from 'qat/live'
+check(stale(), false) // (no session lost yet)
+```
+
 ## Styles — `qat/style`
 
 ### `css(id, text)`

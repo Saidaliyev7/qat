@@ -150,7 +150,7 @@
    "AnyEvents": "type = WindowEventMap & DocumentEventMap & HTMLElementEventMap",
    "EventSignal": "type<E> = <T>(target: EventTarget, map: (event: E) => T, into?: T | undefined) => T | undefined",
    "Load": "interface<T> { readonly loading: boolean; readonly data: T | undefined; readonly error: unknown; reload: () => void; mutate: (fn: (data: T | undefined) => T, commit?: Promise<unknown> | (() => Promise<unknown>) | undefined) => Promise<unknown> | undefined }",
-   "LoadOptions": "interface { key?: unknown; stale?: number | undefined; retry?: number | { count: number; delay?: number | undefined; } | undefined; dedupe?: boolean | undefined; refetch?: number | undefined; refetchOnFocus?: boolean | undefined; cache?: \"static\" | \"user\" | `${number}s` | `${number}ms` | `${number}m` | `${number}h` | `${number}d` | undefined; then?: \"user\" | undefined; stream?: \"critical\" | \"deferred\" | undefined }",
+   "LoadOptions": "interface { key?: unknown; live?: boolean | undefined; stale?: number | undefined; retry?: number | { count: number; delay?: number | undefined; } | undefined; dedupe?: boolean | undefined; refetch?: number | undefined; refetchOnFocus?: boolean | undefined; cache?: \"static\" | \"user\" | `${number}s` | `${number}ms` | `${number}m` | `${number}h` | `${number}d` | undefined; then?: \"user\" | undefined; stream?: \"critical\" | \"deferred\" | undefined }",
    "Unwrap": "type<T> = T extends { readonly [SIG]: unknown; } & (() => infer V) ? V : T"
   },
   "@qat/devtools": {
@@ -562,6 +562,17 @@
    "headKey": "{ (e: { localName: string; getAttribute(k: string): string | null; }) => string | null | undefined }",
    "winners": "{ (entries: SNode[][]) => SNode[] }"
   },
+  "@qat/server/live": {
+   "Hub": "type = { changed(...parts: unknown[]): void; readonly sessions: number; connect: (req: Request, push: (data: string) => void) => { id: `${string}-${string}-${string}-${string}-${string}`; keys(list: unknown): void; close(): void; }; handle(req: Request): Promise<Response | null>; }",
+   "LiveOptions": "interface { resolve: Record<string, Resolver>; cap?: number | undefined; every?: number | undefined }",
+   "PgListener": "interface { query: (text: string) => Promise<unknown>; on: (event: \"notification\", fn: (m: { channel: string; payload?: string | undefined; }) => void) => unknown }",
+   "SqliteDb": "interface { prepare: (sql: string) => { get(): unknown; } }",
+   "live": "{ (o: LiveOptions) => { changed(...parts: unknown[]): void; readonly sessions: number; connect: (req: Request, push: (data: string) => void) => { id: `${string}-${string}-${string}-${string}-${string}`; keys(list: unknown): void; close(): void; }; handle(req: Request): Promise<Response | null>; } }",
+   "poll": "{ (hub: { changed(...parts: unknown[]): void; readonly sessions: number; connect: (req: Request, push: (data: string) => void) => { id: `${string}-${string}-${string}-${string}-${string}`; keys(list: unknown): void; close(): void; }; handle(req: Request): Promise<Response | null>; }, { every }?: { every?: number | undefined; }) => () => void }",
+   "postgres": "{ (hub: { changed(...parts: unknown[]): void; readonly sessions: number; connect: (req: Request, push: (data: string) => void) => { id: `${string}-${string}-${string}-${string}-${string}`; keys(list: unknown): void; close(): void; }; handle(req: Request): Promise<Response | null>; }, client: PgListener, { channel }?: { channel?: string | undefined; }) => Promise<void> }",
+   "sqlite": "{ (hub: { changed(...parts: unknown[]): void; readonly sessions: number; connect: (req: Request, push: (data: string) => void) => { id: `${string}-${string}-${string}-${string}-${string}`; keys(list: unknown): void; close(): void; }; handle(req: Request): Promise<Response | null>; }, db: SqliteDb, { every }?: { every?: number | undefined; }) => () => void }",
+   "withLive": "{ <H extends (req: Request, ...a: any[]) => Response | Promise<Response>>(handler: H, hub: { changed(...parts: unknown[]): void; readonly sessions: number; connect: (req: Request, push: (data: string) => void) => { id: `${string}-${string}-${string}-${string}-${string}`; keys(list: unknown): void; close(): void; }; handle(req: Request): Promise<Response | null>; }) => (req: Request, ...a: any[]) => Promise<Response> }"
+  },
   "@qat/server/node": {
    "listen": "{ (handler: Handler, port?: number) => Promise<{ server: Server<typeof IncomingMessage, typeof ServerResponse>; url: string; close: () => Promise<void>; }> }",
    "serveStatic": "{ (dir: string, exclude?: (path: string) => boolean) => (request: Request) => Promise<Response | null> }"
@@ -609,6 +620,7 @@
    "versionStore": "{ <S extends object, D = object, A = object>(def: StoreDef<S, D, A>) => any; scoped: typeof versionStore }"
   },
   "@qat/sync-server": {
+   "LiveHub": "interface { connect: (req: Request, push: (data: string) => void) => { keys(list: unknown): void; close(): void; } }",
    "Op": "type = [string, ...unknown[]]",
    "PgClient": "interface { query: (text: string, values?: unknown[] | undefined) => Promise<{ rows: any[]; }> }",
    "Relay": "type = { join(name: string, s: Socket): { message: (data: string) => Promise<void>; close: () => void; }; mirror(name: string, cb: (ops: Op[], at: number) => void): [Op[], number]; snapshot: (name: string) => [Op[], number]; inspect(name: string): Promise<{ room: string; version: number; ops: number; bytes: number; clients: number; present: number; }>; flush: () => Promise<void[]>; }",
@@ -616,7 +628,7 @@
    "Saved": "interface { version: number; ops: Op[] }",
    "Socket": "interface { send: (data: string) => void; close: (code?: number | undefined, reason?: string | undefined) => void }",
    "Store": "interface { load: (room: string) => Promise<Saved | null>; save: (room: string, saved: Saved, added: Op[]) => Promise<void> }",
-   "attach": "{ <S extends Server>(server: S, r: { join(name: string, s: Socket): { message: (data: string) => Promise<void>; close: () => void; }; mirror(name: string, cb: (ops: Op[], at: number) => void): [Op[], number]; snapshot: (name: string) => [Op[], number]; inspect(name: string): Promise<{ room: string; version: number; ops: number; bytes: number; clients: number; present: number; }>; flush: () => Promise<void[]>; }, o?: { path?: string | undefined; onJoin?: ((req: IncomingMessage, room: string) => boolean | Promise<boolean>) | undefined; }) => S }",
+   "attach": "{ <S extends Server>(server: S, r: { join(name: string, s: Socket): { message: (data: string) => Promise<void>; close: () => void; }; mirror(name: string, cb: (ops: Op[], at: number) => void): [Op[], number]; snapshot: (name: string) => [Op[], number]; inspect(name: string): Promise<{ room: string; version: number; ops: number; bytes: number; clients: number; present: number; }>; flush: () => Promise<void[]>; } | null, o?: { path?: string | undefined; onJoin?: ((req: IncomingMessage, room: string) => boolean | Promise<boolean>) | undefined; live?: LiveHub | (() => LiveHub | Promise<LiveHub | null> | null) | null | undefined; }) => S }",
    "file": "{ (dir: string) => Store }",
    "memory": "{ () => Store }",
    "postgres": "{ (pg: PgClient) => Store }",
@@ -780,6 +792,11 @@
   "qat/keep": {
    "keepBranch": "{ (select: () => number, branches: (() => Content)[]) => Node }"
   },
+  "qat/live": {
+   "live": "{ <L extends Live>(create: (fn: any, o: any) => L, fn: unknown, o: { key?: unknown; }) => L }",
+   "stale": "Signal<boolean>"
+  },
+  "qat/live/ws": {},
   "qat/portal": {
    "Portal": "{ (props: { to?: string | Node | undefined; children?: (() => Content) | undefined; }) => null }"
   },

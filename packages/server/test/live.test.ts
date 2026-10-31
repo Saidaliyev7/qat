@@ -1,0 +1,168 @@
+// @qat/server/live (Phase 12 B2, D313): a page's session (Server-Sent Events), the keys it
+// subscribes to, each pushed its value now, then again only when a change makes it differ; changes
+// within 50 ms pushed together; a cap per session; sessions isolated, each resolved with its own
+// request's auth; a key read once; withLive answering the server render's fetch in process; a
+// session gone when its page is; and the adapters — poll-and-diff, Postgres NOTIFY, SQLite.
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { DatabaseSync } from 'node:sqlite'
+import { describe, expect, it } from 'vitest'
+import { live, poll, postgres, sqlite, withLive } from '../src/live'
+
+const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms))
+/** a page's session: its events as they arrive, and how to set its keys */
+async function page(hub: ReturnType<typeof live>, cookie = '') {
+  const ctrl = new AbortController()
+  const res = (await hub.handle(new Request('http://x/__qat/live', { headers: { accept: 'text/event-stream', cookie }, signal: ctrl.signal })))!
+  expect(res.headers.get('content-type')).toBe('text/event-stream')
+  const events: any[] = []
+  const reader = res.body!.getReader()
+  const dec = new TextDecoder()
+  ;(async () => {
+    for (;;) {
+      const { done, value } = await reader.read().catch(() => ({ done: true, value: undefined }))
+      if (done) break
+      for (const m of dec.decode(value).matchAll(/^data: (.*)$/gm)) events.push(JSON.parse(m[1]))
+    }
+  })()
+  await tick()
+  const id = events[0].s as string
+  const keys = async (...ks: unknown[][]) => {
+    const r = (await hub.handle(new Request(`http://x/__qat/live?s=${id}`, { method: 'POST', body: JSON.stringify(ks.map((k) => JSON.stringify(k))) })))!
+    expect(r.status).toBe(204)
+  }
+  return { events, keys, close: () => ctrl.abort(), pushes: () => events.slice(1) }
+}
+
+describe('@qat/server/live', () => {
+  it('a session: its keys pushed their value now; a change pushes only the key that differs', async () => {
+    const stock: Record<string, number> = { '5': 3, '7': 9 }
+    const hub = live({ resolve: { stock: ([id]) => stock[id as string] } })
+    const p = await page(hub)
+    await p.keys(['stock', '5'], ['stock', '7'])
+    await tick(80)
+    expect(p.pushes()).toEqual([[['["stock","5"]', 3], ['["stock","7"]', 9]]])
+    stock['5'] = 2
+    hub.changed('stock', '5')
+    hub.changed('stock', '7') // (resolved again, the same: nothing pushed for it)
+    await tick(80)
+    expect(p.pushes().at(-1)).toEqual([['["stock","5"]', 2]])
+    // (no change at all: nothing)
+    hub.changed()
+    await tick(80)
+    expect(p.pushes()).toHaveLength(2)
+    p.close()
+  })
+
+  it('changes within 50 ms are one push; a session holds at most `cap` keys', async () => {
+    let n = 0
+    const hub = live({ resolve: { count: () => n }, cap: 2 })
+    const p = await page(hub)
+    await p.keys(['count', 'a'], ['count', 'b'], ['count', 'c'])
+    await tick(80)
+    expect(p.pushes()).toEqual([[['["count","a"]', 0], ['["count","b"]', 0]]])
+    for (let i = 0; i < 10; i++) (n = i + 1), hub.changed('count')
+    await tick(80)
+    expect(p.pushes()).toHaveLength(2)
+    expect(p.pushes()[1]).toEqual([['["count","a"]', 10], ['["count","b"]', 10]])
+    p.close()
+  })
+
+  it('sessions are isolated: each key resolved with its own request (the auth is the request’s)', async () => {
+    const orders: Record<string, string[]> = { ann: ['A1'], bob: ['B1', 'B2'] }
+    const hub = live({ resolve: { mine: (_, req) => orders[/user=(\w+)/.exec(req.headers.get('cookie') ?? '')?.[1] ?? ''] ?? null } })
+    const ann = await page(hub, 'user=ann')
+    const bob = await page(hub, 'user=bob')
+    await ann.keys(['mine'])
+    await bob.keys(['mine'])
+    await tick(80)
+    expect([ann.pushes(), bob.pushes()]).toEqual([[[['["mine"]', ['A1']]]], [[['["mine"]', ['B1', 'B2']]]]])
+    orders.bob.push('B3')
+    hub.changed('mine')
+    await tick(80)
+    expect([ann.pushes().length, bob.pushes().at(-1)]).toEqual([1, [['["mine"]', ['B1', 'B2', 'B3']]]])
+    expect(hub.sessions).toBe(2)
+    // (a page gone: its session with it)
+    ann.close()
+    await tick(10)
+    expect(hub.sessions).toBe(1)
+    bob.close()
+  })
+
+  it('a page gone while a push is pending: nothing written to its closed stream, nothing thrown (the shop’s version e2e found it)', async () => {
+    let n = 0
+    const hub = live({ resolve: { n: () => n } })
+    const p = await page(hub)
+    await p.keys(['n'])
+    n = 1
+    hub.changed('n')
+    p.close()
+    await tick(120)
+    expect(hub.sessions).toBe(0)
+  })
+
+  it('a key read once (GET ?k=), private; unknown keys and sessions are 404', async () => {
+    const hub = live({ resolve: { stock: ([id]) => (id === '5' ? 3 : 0) } })
+    const r = (await hub.handle(new Request('http://x/__qat/live?k=' + encodeURIComponent('["stock","5"]'))))!
+    expect([r.status, await r.json(), r.headers.get('cache-control')]).toEqual([200, 3, 'private, no-store'])
+    expect((await hub.handle(new Request('http://x/__qat/live?k=' + encodeURIComponent('["nope"]'))))!.status).toBe(404)
+    expect((await hub.handle(new Request('http://x/__qat/live?s=gone', { method: 'POST', body: '[]' })))!.status).toBe(404)
+    expect(await hub.handle(new Request('http://x/other'))).toBeNull()
+  })
+
+  it('withLive: the endpoint beside the app; the server render’s fetch of a key answered in process, with the page’s cookie', async () => {
+    const hub = live({ resolve: { who: (_, req) => req.headers.get('cookie') } })
+    const handler = withLive(async () => {
+      const v = await (await fetch('/__qat/live?k=' + encodeURIComponent('["who"]'))).json()
+      return new Response(`<p>${v}</p>`, { headers: { 'content-type': 'text/html' } })
+    }, hub)
+    expect(await (await handler(new Request('http://x/page', { headers: { cookie: 'user=ann' } }))).text()).toBe('<p>user=ann</p>')
+    expect((await handler(new Request('http://x/__qat/live?k=' + encodeURIComponent('["who"]'), { headers: { cookie: 'c' } }))).status).toBe(200)
+  })
+
+  it('adapters: poll and diff; Postgres NOTIFY; SQLite’s data_version, moved by another connection', async () => {
+    let v = 1
+    const hub = live({ resolve: { v: () => v } })
+    const p = await page(hub)
+    await p.keys(['v'])
+    await tick(80)
+    const stop = poll(hub, { every: 20 })
+    v = 2
+    await tick(120)
+    stop()
+    expect(p.pushes().at(-1)).toEqual([['["v"]', 2]])
+    // (Postgres: a stand-in client)
+    let notify: (m: { channel: string; payload?: string }) => void = () => {}
+    const queries: string[] = []
+    await postgres(hub, { query: async (t) => void queries.push(t), on: (_e, fn) => (notify = fn) })
+    expect(queries).toEqual(['LISTEN qat_live'])
+    v = 3
+    notify({ channel: 'qat_live', payload: '["v"]' })
+    await tick(80)
+    expect(p.pushes().at(-1)).toEqual([['["v"]', 3]])
+    // (SQLite: this server's connection watches; another writes)
+    const dir = mkdtempSync(join(tmpdir(), 'qat-live-'))
+    try {
+      const file = join(dir, 'stock.db')
+      const mine = new DatabaseSync(file)
+      mine.exec('create table stock (id text primary key, n int); insert into stock values (\'5\', 3)')
+      const db = live({ resolve: { stock: ([id]) => (mine.prepare('select n from stock where id = ?').get(id as string) as any).n } })
+      const q = await page(db)
+      await q.keys(['stock', '5'])
+      await tick(80)
+      const off = sqlite(db, mine, { every: 20 })
+      const other = new DatabaseSync(file)
+      other.prepare('update stock set n = 1 where id = ?').run('5')
+      await tick(150)
+      off()
+      expect(q.pushes().at(-1)).toEqual([['["stock","5"]', 1]])
+      other.close()
+      mine.close()
+      q.close()
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+    p.close()
+  })
+})

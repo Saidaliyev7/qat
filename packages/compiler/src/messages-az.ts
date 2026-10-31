@@ -97,6 +97,7 @@ export const AZ: Record<string, [string, string]> = {
   'QX-ROUTE-MODE': ['\'{mode}\' Qat-ın tanıdığı render rejimi deyil', '\'client\', \'server\', \'static\' və ya \'island\' işlədin'],
   'QX-SERVER-DOM': ['`{name}` brauzer API-sidir, {where} isə {mode} marşrutunda `{route}` server-də işləyir', 'Onu mount(), effect() və ya hadisə handler-inə keçirin'],
   'QX-SERVER-INTERACTIVE': ['{mode} marşrutu `{route}` brauzerdə orada heç nə etməyən {count} resume edir ({components})', 'Marşrutu mode: \'island\' ilə render edin, o bunları işlətmir'],
+  'QX-LIVE-KEY': ['Canlı load-a `key` lazımdır: o, serverin nə göndərdiyini adlandırır', "Birini əlavə edin — `key: ['stock', id]` — ya da onu açarlayan api əməliyyatı ilə yükləyin"],
   'QX-SYNC-STATIC': ['`{file}` statik marşrutda `{route}` qat/sync-i import edir: statik səhifə bir dəfə qurulur, paylaşılan sənəd isə ondan sonra dəyişir', "Marşrutu mode: 'server' (səhifələri relay-dən toxumlanır) və ya 'client' ilə render edin"],
   'QX-SERVER-GLOBAL': ['`{name}` modul səviyyəli {kind}-dir və {mode} marşrutunda `{route}` oxunur ({reader}), bir istifadəçinin state-i başqalarına keçər', 'Onu hər sorğu üçün yaradın: {remedy}'],
   'QX-CACHE-LEAK': ['`{target}` \'{policy}\' kimi keşlənir (hamı üçün bir nüsxə) və `{user}`-dən (cache: \'user\' load) gələn `{source}`-u oxuyur, {mode} marşrutunda `{route}` bir istifadəçinin məlumatı hamıya veriləcək', '`{target}`-i istifadəçi üzrə keşləyin, ya da `{source}`-u oxumayın'],

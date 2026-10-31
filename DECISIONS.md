@@ -6824,3 +6824,61 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **The no-network test** now covers the new code: the relay socket, the configured remotes'
     manifests (@qat/federate/live), and a relay that only listens.
   - **Ledger:** `sync` (addition; the devtools' TABS).
+- **D313 (2026-10-31) — Phase 12 B2: live server signals.**
+  - **The client, `qat/live` (499 B, limit 500 B):** `load(fn, { live: true, key })` in `.qx`
+    compiles to `live(createLoad, fn, options)`. It is built apart; frozen packages unchanged.
+    - The page holds one session with its own server, at this origin's `/__qat/live`.
+    - The keys go out once per burst (a timer). A push `[[key, value], …]` is each matching load's
+      data, written as `mutate` writes it, so only the bound nodes change.
+    - With the connection lost, `stale` is true. When a new session starts, every live load fetches
+      again ("stale on disconnect → normal refetch").
+    - `qat/live/ws` (160 B, limit 200 B) swaps Server-Sent Events for a WebSocket. It sits apart so
+      the core stays under 500 B.
+    - The key is JSON as the page wrote it, and the server answers with the same text, so no
+      canonical form is needed.
+    - `QX-LIVE-KEY`: a live load needs a key, unless an api operation keys it.
+    - The `live` option is typed in the compiler's `qx-env.d.ts` only. Adding it to @qat/load's
+      LoadOptions moved that frozen package by +1 B: esbuild names identifiers by the source's
+      character frequency, so the field's name alone shifts them.
+  - **The hub, `@qat/server/live` (1.62 kB, server only, reported):**
+    - `live({ resolve, cap = 50, every = 50 })` resolves a key `['stock', '5']` by
+      `resolve.stock(['5'], request)`, with the session's own request, so the auth is the
+      request's.
+    - `hub.changed(...parts)` re-resolves the matching keys per session and pushes only those whose
+      JSON differs, once per `every` window.
+    - A new key is pushed its value at once, so a load that read an older one is corrected.
+    - Endpoints: SSE `GET`, `POST ?s=` with the keys, `GET ?k=` for a single read (private).
+    - `withLive(handler, hub)` puts the endpoint beside the app, and answers the server render's
+      `fetch('/__qat/live?k=…')` in process with the page request's headers.
+    - Adapters: `postgres` (LISTEN/NOTIFY, the payload a key's parts), `poll` (poll and diff), and
+      `sqlite` (`PRAGMA data_version`, moved by writes from other connections).
+  - **Found by the shop's version e2e:** a page that left while a push was pending made the hub
+    write to a closed stream. The write threw in a timer and killed `qat preview`. Writes to an
+    ended session are now dropped (regression test).
+  - **Transports and where they run:**
+    - WebSocket: `@qat/sync-server`'s `attach(server, relay | null, { live })` serves
+      `/__qat/live` (the relay now 280 LOC).
+    - Node: in process.
+    - workerd: a request cannot write to a stream another request opened. The hub lives in a
+      Durable Object (miniflare test, `examples/workerd/test/live.test.ts`).
+    - Vercel Edge: documented, not run. Run the hub on Node or feed it from a shared bus.
+  - **The convention:** `server/live.js` (its default export a hub). `qat dev` and `qat preview`
+    serve it, SSE and WS, and a server build's handler is wrapped with `withLive`.
+  - **Consumers:**
+    - the shop's stock count on the product page (SQLite);
+    - the admin's order statuses (SQLite), merged into the page's orders by `watch`, so another
+      session's write shows in its row.
+    In both examples, "another session" is another process writing the database. That is the
+    change B3's conflict check will meet.
+  - **Tests:**
+    - hub: the first push and pushes that differ, coalescing, cap, isolated sessions by cookie, a
+      single read, withLive, a disconnect, a page gone mid-push, the three adapters;
+    - qat/live: shared keys, stale and refetch, keys that move, dispose;
+    - compiler: the output, QX-LIVE-KEY, and a push writing the same text node;
+    - WebSocket through attach; workerd;
+    - Chrome: shop on preview, dev and QAT_MODE=server (the count streamed in the page's data
+      chunk, then live; only that node changes); admin (the row updated in place). The admin suite
+      (6/6) and the shop's version scenarios (7/7) pass.
+  - **The no-network test** now covers qat/live, qat/live/ws, the hub and the toolchain's
+    live-server: requests go only to `/__qat/live` on this origin.
+  - **Ledger:** `live` (addition; attach's signature).

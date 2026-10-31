@@ -75,6 +75,11 @@ const FILES_12: [string, RegExp[]][] = [
   ['packages/federate/src/live.ts', [/fetch\(u, \{ cache: 'no-store' \}\)/]],
   ['packages/sync-server/src/index.ts', [/from 'node:http'/]],
   ['packages/toolchain/src/upgrade/signatures.js', []],
+  // (B2: the page's session with its own server — this origin's /__qat/live)
+  ['packages/qat/src/live.ts', [/fetch\('\/__qat\/live\?s=' \+ id/, /new EventSource\('\/__qat\/live'\)/]],
+  ['packages/qat/src/live-ws.ts', [/new WebSocket\(new URL\('\/__qat\/live'/]],
+  ['packages/server/src/live.ts', []],
+  ['packages/toolchain/src/live-server.js', []],
 ]
 describe('Phase 12 sends nothing but to the app’s own server', () => {
   it('its sources: the relay socket, the configured remotes’ manifests; the relay listens only', () => {

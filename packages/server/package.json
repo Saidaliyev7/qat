@@ -45,6 +45,10 @@
       "types": "./dist/delta.d.ts",
       "default": "./dist/delta.js"
     },
+    "./live": {
+      "types": "./dist/live.d.ts",
+      "default": "./dist/live.js"
+    },
     "./resume": {
       "types": "./dist/resume.d.ts",
       "default": "./dist/resume.js"

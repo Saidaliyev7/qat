@@ -56,8 +56,12 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
     // (an app with shared documents, qat/sync: its relay beside it, and its pages seeded from it —
     // 12 B1, D312)
     const relay = usesSync(join(dir, 'server')) ? await syncRelay(root) : null
-    const s = await listen(relay ? relay.sync.withSync(handler, relay.r) : handler, port)
-    if (relay) relay.sync.attach(s.server, relay.r)
+    // (the app's live hub, server/live.js: its endpoint beside the app, and the server render's reads in process — 12 B2)
+    const hub = await (await import('./live-server.js')).liveHub(root)
+    let app = relay ? relay.sync.withSync(handler, relay.r) : handler
+    if (hub) app = (await import('@qat/server/live')).withLive(app, hub)
+    const s = await listen(app, port)
+    if (relay || hub) (relay ?? (await syncRelay(root))).sync.attach(s.server, relay?.r ?? null, { live: hub })
     log?.(`qat preview ${out}/ (server-rendered routes) on ${s.url}`)
     return s
   }
@@ -75,8 +79,11 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
     // (not a --static build)
   }
   const fallback = built?.shell ?? (built && existsSync(join(dir, '404.html')) ? '404.html' : 'index.html')
-  const server = createServer((req, res) => {
+  const live = await import('./live-server.js')
+  const server = createServer(async (req, res) => {
     let path = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)
+    // the app's live hub, server/live.js (12 B2, D313)
+    if (path === '/__qat/live' && (await live.serveLive(root, req, res, `http://${req.headers.host}`))) return
     if (base !== '/') {
       if (path === '/') return res.writeHead(302, { location: base }).end()
       if (!path.startsWith(base) && path + '/' !== base) return res.writeHead(404, { 'content-type': 'text/plain' }).end(`not found: this build is served under ${base}`)
@@ -103,7 +110,7 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
   // (`host`: one address to bind and to name — tests use 127.0.0.1, since on Windows `localhost`
   // resolves to ::1 first; without it, every interface, named localhost)
   const relay = await syncRelay(root)
-  relay.sync.attach(server, relay.r)
+  relay.sync.attach(server, relay.r, { live: () => live.liveHub(root) })
   await new Promise((r) => (host ? server.listen(port, host, () => r(undefined)) : server.listen(port, () => r(undefined))))
   const url = `http://${host ?? 'localhost'}:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}`
   log?.(`qat preview ${out}/ on ${url}${base === '/' ? '' : base}`)

@@ -241,6 +241,9 @@ importers:
       '@qat/router':
         specifier: workspace:*
         version: link:../../packages/router
+      '@qat/server':
+        specifier: workspace:*
+        version: link:../../packages/server
       '@qat/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -795,6 +798,9 @@ importers:
       '@qat/router':
         specifier: workspace:*
         version: link:../../packages/router
+      '@qat/server':
+        specifier: workspace:*
+        version: link:../../packages/server
       '@qat/store':
         specifier: workspace:*
         version: link:../../packages/store

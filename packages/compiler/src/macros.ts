@@ -550,11 +550,22 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
       }
     } else if (name === 'load') {
       b.role = { type: 'load' }
-      const createLoad = ctx.use(ENTRY.load, 'createLoad')
+      let createLoad = ctx.use(ENTRY.load, 'createLoad')
+      // (12 B2, D313: `{ live: true }` — the server keeps it current: `live(createLoad, fn, options)`,
+      // subscribed to its key, which names what the server pushes)
+      const isLive = liveOption(args[1])
+      if (isLive) {
+        if (!loadKey(call) && !operationPath(args[0])) ctx.error('QX-LIVE-KEY', isLive)
+        createLoad = `${ctx.use('qat/live', 'live')}.bind(null, ${createLoad})`
+      }
       // dev and recording builds (§6.3): the load is named, `hot.l("reviews", createLoad, fn, options)`
       if (ctx.instrumented && where === 'component' && args.length)
         p.replace(call, (pr) => [gen(`${ctx.hot()}.l(${JSON.stringify(d.id.name)}, ${createLoad}, `, call.start), ...args.flatMap((a, i) => [...(i ? [gen(', ', a.start)] : []), ...pr.print(a)]), gen(')', call.end)])
-      else p.replace(call.callee, createLoad)
+      else if (isLive) {
+        const create = ctx.use(ENTRY.load, 'createLoad')
+        p.replace(call.callee, ctx.use('qat/live', 'live'))
+        p.replace(args[0], (pr) => [gen(create + ', ', args[0].start), ...pr.slice(args[0].start, args[0].end, args[0])])
+      } else p.replace(call.callee, createLoad)
       if (!tsx) reactiveKey(loadKey(call))
       if (!loadKey(call)) operationKey(call)
     } else if (name === 'emits') {
@@ -575,18 +586,27 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
    * ['users.get', { id }]`, so loads of one operation and params share a cache entry. Compile-time
    * only; a written `key` wins.
    */
-  function operationKey(call: Node) {
-    const args = call.arguments as Node[]
-    const fn = args[0] && unparenNode(args[0])
-    if (!fn || !FN.has(fn.type) || fn.params.length > 1 || fn.async) return
+  /** a load function that is one `api.<tag>.<operation>(params)` call: the operation's path and params */
+  function operationOf(arg: Node | undefined): { path: string[]; param: Node | undefined } | null {
+    const fn = arg && unparenNode(arg)
+    if (!fn || !FN.has(fn.type) || fn.params.length > 1 || fn.async) return null
     const body = fn.body as Node
     const expr = body.type === 'BlockStatement' ? (body.body.length === 1 && body.body[0].type === 'ReturnStatement' ? body.body[0].argument : null) : body
     const c = expr && unparenNode(expr)
-    if (c?.type !== 'CallExpression' || c.arguments.length > 2) return
+    if (c?.type !== 'CallExpression' || c.arguments.length > 2) return null
     const path = apiOperation(c.callee)?.path
-    if (!path) return
     const param = c.arguments[0] as Node | undefined
-    if (param?.type === 'SpreadElement') return
+    return path && param?.type !== 'SpreadElement' ? { path, param } : null
+  }
+  function operationPath(arg: Node | undefined) {
+    return operationOf(arg)?.path ?? null
+  }
+
+  function operationKey(call: Node) {
+    const args = call.arguments as Node[]
+    const op = operationOf(args[0])
+    if (!op) return
+    const { path, param } = op
     const key = (pr: Printer): Code => [gen(`key: () => [${JSON.stringify(path.join('.'))}`, call.start), ...(param ? [gen(', ', param.start), ...pr.print(param)] : []), gen(']', call.end)]
     if (!args[1]) p.replace(args[0], (pr) => [...pr.slice(args[0].start, args[0].end, args[0]), gen(', { ', args[0].end), ...key(pr), gen(' }', args[0].end)])
     else if (args[1].type === 'ObjectExpression') {
@@ -1381,6 +1401,10 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
 }
 
 /** the `key` property of a `load(fn, { key })` call written as an object literal */
+/** a load's `live: true` property (12 B2), or null */
+const liveOption = (o: Node | undefined): Node | null =>
+  o?.type === 'ObjectExpression' ? (o.properties.find((x: Node) => x.type === 'Property' && !x.computed && keyName(x) === 'live' && x.value.type === 'Literal' && x.value.value === true) ?? null) : null
+
 const loadKey = (call: Node): Node | null => {
   const o = call.arguments[1] as Node | undefined
   return o?.type === 'ObjectExpression' ? (o.properties.find((x: Node) => x.type === 'Property' && !x.computed && keyName(x) === 'key') ?? null) : null

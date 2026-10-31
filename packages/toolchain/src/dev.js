@@ -167,6 +167,8 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
     const path = decodeURIComponent(url.pathname)
     const fwd = routes.find(([prefix]) => path.startsWith(prefix))
     if (fwd) return forward(req, res, fwd[1])
+    // the app's live hub, server/live.js (12 B2, D313)
+    if (path === '/__qat/live' && (await (await import('./live-server.js')).serveLive(root, req, res, `${scheme}://${req.headers.host ?? req.headers[':authority']}`))) return
     try {
       // a remote's dev manifest: per-file exposes, its socket, and its own (non-shared) packages
       if (path === '/qat.json' && (fed = await readFederation(root, env))) {
@@ -357,7 +359,8 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   })
   // qat/sync's relay (12 B1, D312): rooms at /__qat/sync, kept in node_modules/.qat/sync across restarts
   const sync = await import('@qat/sync-server')
-  sync.attach(server, sync.relay({ store: sync.file(join(root, 'node_modules/.qat/sync')) }))
+  // (and the live hub's WebSocket, beside it: qat/live/ws, 12 B2)
+  sync.attach(server, sync.relay({ store: sync.file(join(root, 'node_modules/.qat/sync')) }), { live: async () => (await import('./live-server.js')).liveHub(root) })
   wss.on('connection', (c, req) => {
     req.socket.setNoDelay(true)
     clients.add(c)

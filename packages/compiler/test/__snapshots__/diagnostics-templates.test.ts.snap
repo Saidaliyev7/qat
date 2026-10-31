@@ -276,6 +276,11 @@ QX-KEY-OUTSIDE-FOR \`key\` stands outside the direct child of {for}, where it ha
 QX-KEY-OUTSIDE-FOR \`key\` {for}-un birbaşa uşağından kənardadır, orada təsiri yoxdur
 → Onu silin, ya da {for}-un sətrinə keçirin
 
+QX-LIVE-KEY A live load needs a \`key\`: it names what the server pushes
+→ Add one — \`key: ['stock', id]\` — or load through an api operation, which keys it
+QX-LIVE-KEY Canlı load-a \`key\` lazımdır: o, serverin nə göndərdiyini adlandırır
+→ Birini əlavə edin — \`key: ['stock', id]\` — ya da onu açarlayan api əməliyyatı ilə yükləyin
+
 QX-MACRO-ARGS \`‹name›\` gets the wrong arguments: it expects ‹expected›
 → Pass ‹expected›
 QX-MACRO-ARGS \`‹name›\` yanlış arqumentlər alır: gözlənilən — ‹expected›

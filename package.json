@@ -301,6 +301,28 @@
       ]
     },
     {
+      "name": "qat/live (live loads: the page's session with the server over SSE; opt-in, qat not counted; 12 B2)",
+      "path": "packages/qat/dist/min/live.js",
+      "import": "*",
+      "ignore": ["qat"],
+      "limit": "500 B",
+      "gzip": true
+    },
+    {
+      "name": "@qat/server/live (the live hub: sessions, coalescing, adapters; server-only, reported; 12 B2)",
+      "path": "packages/server/dist/min/live.js",
+      "import": "*",
+      "ignore": ["node:async_hooks"],
+      "limit": "2 kB",
+      "gzip": true
+    },
+    {
+      "name": "qat/live/ws (qat/live over a WebSocket; opt-in, 12 B2)",
+      "path": "packages/qat/dist/min/live-ws.js",
+      "limit": "200 B",
+      "gzip": true
+    },
+    {
       "name": "qat/sync (shared state with offline merge, its CRDT included; opt-in, qat and qat/deep not counted; 12 B1)",
       "path": "packages/qat/dist/min/sync.js",
       "import": "*",
