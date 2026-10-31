@@ -790,7 +790,7 @@
    "outdated": "Signal<any>"
   },
   "qat/version/live": {
-   "hot": "{ c: (file: string, name: string, impl: (p: any) => any) => any; s: <T>(name: string, tag: string, make: () => T) => T; m: <T>(file: string, name: string, tag: string, make: () => T) => T; signal: (file: string, name: string, fn: (...a: any[]) => any, ...args: unknown[]) => any; store: (file: string, name: string, fn: (def: any) => any, def: any) => any; scoped: (_f: string, _n: string, fn: (def: any) => any, def: any) => any; l: (_n: string, create: (fn: any, o?: any) => any, fn: any, o?: any) => any; n: <T>(_n: string, _k: string, v: T) => T; h: (_f: string, _i: string, fn: any) => any; d: () => void; r: <R>(_f: string, router: R) => R; rl: <F>(_f: string, _i: string, fn: F) => F; k: () => null; w: <T>(_a: unknown, v: T) => T }",
+   "hot": "{ c: (file: string, name: string, impl: (p: any) => any) => any; s: <T>(name: string, tag: string, make: () => T) => T; m: <T>(file: string, name: string, tag: string, make: () => T) => T; signal: (file: string, name: string, fn: (...a: any[]) => any, ...args: unknown[]) => any; store: (file: string, name: string, fn: (def: any) => any, def: any) => any; scoped: (_f: string, _n: string, fn: (def: any) => any, def: any) => any; l: (name: string, create: (fn: any, o?: any) => any, fn: any, o?: any) => any; n: <T>(_n: string, _k: string, v: T) => T; h: (_f: string, _i: string, fn: any) => any; d: () => void; r: <R>(_f: string, router: R) => R; rl: <F>(_f: string, _i: string, fn: F) => F; k: () => null; w: <T>(_a: unknown, v: T) => T }",
    "refusal": "{ (v: any) => string | null }",
    "status": "{ running: string | undefined; newest: string | null; state: \"kept\" | \"running\" | \"switched\" | \"waiting\"; reason: string | null }"
   }

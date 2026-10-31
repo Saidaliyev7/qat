@@ -93,6 +93,8 @@ describe('the public surface by signature (Phase 12 A6, D309)', () => {
         ].join('\n'),
       )
       expect(unledgered(changed.map((x) => x.id), ledger)).toEqual(['@qat/x#O', '@qat/x#go'])
+      // (a parameter renamed is not a change)
+      expect(signatureChanges(now, write(`export function go(where: string, opts: { replace: boolean }): void {}\nexport interface O { a?: number; b: 'z' | 'y' }\nexport type Mode = 'a' | 'b'`))).toEqual([])
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

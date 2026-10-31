@@ -100,9 +100,12 @@ export function signatures(root) {
   return out
 }
 
+/** a signature without its parameters' names: a renamed parameter is not a change to adapt to */
+const unnamed = (/** @type {string} */ text) => text.replace(/([(,] *)(\.\.\.)?[\w$]+(\??):/g, '$1$2$3:')
+
 /**
  * the names whose signature changed between `before` and `now` (names that came or went are
- * surface.json's), each `entry#name` with both texts
+ * surface.json's; a parameter renamed is not a change), each `entry#name` with both texts
  * @param {Record<string, Record<string, string>>} before @param {Record<string, Record<string, string>>} now
  */
 export function signatureChanges(before, now) {
@@ -110,7 +113,7 @@ export function signatureChanges(before, now) {
   for (const [entry, names] of Object.entries(now))
     for (const [name, text] of Object.entries(names)) {
       const was = before[entry]?.[name]
-      if (was !== undefined && was !== text) out.push({ id: `${entry}#${name}`, entry, name, before: was, now: text })
+      if (was !== undefined && unnamed(was) !== unnamed(text)) out.push({ id: `${entry}#${name}`, entry, name, before: was, now: text })
     }
   return out
 }

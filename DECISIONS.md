@@ -6711,3 +6711,6 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
       (f) scenario (a) on a resumed page switched in place, the claimed shell's node the same;
       (g) the resumed shell's markup changed, so the build was kept and the next navigation loaded
       the newer one. All seven version scenarios pass.
+  - **And D309's check, found by this change:** renaming a parameter (`hot.l`'s `_n` to `name`)
+    counted as a changed signature. A parameter's name is not something a caller adapts to, so the
+    comparison now leaves names out. The stored text keeps them, for the `.d.ts` diff.
