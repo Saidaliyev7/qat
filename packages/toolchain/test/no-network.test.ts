@@ -80,6 +80,10 @@ const FILES_12: [string, RegExp[]][] = [
   ['packages/qat/src/live-ws.ts', [/new WebSocket\(new URL\('\/__qat\/live'/]],
   ['packages/server/src/live.ts', []],
   ['packages/toolchain/src/live-server.js', []],
+  // (B3: a scenario holds requests back — a mutate's commit is the app's own, run at commit)
+  ['packages/qat/src/scenario.ts', []],
+  // (it names such calls in its messages: `fetch(…)`, `new WebSocket(…)`, text in a comment)
+  ['packages/compiler/src/scenario.ts', [/fetch\(…\)/, /new WebSocket\(…\)/]],
 ]
 describe('Phase 12 sends nothing but to the app’s own server', () => {
   it('its sources: the relay socket, the configured remotes’ manifests; the relay listens only', () => {

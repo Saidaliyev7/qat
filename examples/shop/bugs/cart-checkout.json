@@ -36,6 +36,14 @@
           "text": "Fast and quiet."
         }
       ]
+    },
+    {
+      "key": "[\"stock\",\"1\"]",
+      "time": 1792670935920,
+      "ids": [
+        "src/pages/products/detail.qx#Detail.stock"
+      ],
+      "data": 12
     }
   ],
   "routeLoads": [
@@ -249,6 +257,14 @@
               "text": "Fast and quiet."
             }
           ]
+        },
+        {
+          "key": "[\"stock\",\"1\"]",
+          "time": 1792670935920,
+          "ids": [
+            "src/pages/products/detail.qx#Detail.stock"
+          ],
+          "data": 12
         }
       ],
       "routeLoads": [

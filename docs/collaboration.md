@@ -1,6 +1,7 @@
 # Collaboration
 
-State that several people share, and that merges after time offline. Everything here is opt-in,
+State that several people share and that merges after time offline; loads the server keeps
+current; and changes you try before you make them. Everything here is opt-in,
 and nothing in it sends data anywhere but your own server.
 
 ## Shared documents: `qat/sync`
@@ -213,6 +214,76 @@ Where it runs:
 
 `examples/shop` shows a product's stock count, live. `examples/admin` shows each order's status
 pushed from the backend, so a change made in another session appears in the open list.
+
+## Scenarios: try a change before making it
+
+A scenario is a branch of the page's state. You make the change in the branch, look at the page as
+the change would leave it, and then commit it or discard it.
+
+```jsx
+// src/pages/orders.qx
+import { Compare, scenario, scoped } from 'qat/scenario'
+import { setStatus } from '../api.js'
+
+export default function Orders({ data }) {
+  let orders = state(data)
+  let trial = state(null)
+  let seen = derived(trial ? trial.of(orders, 'orders') : orders)
+  const tryMove = (ids) => {
+    const s = scenario({ name: 'Move to courier' })
+    for (const o of orders) if (ids.includes(o.id)) s.mutate(o, (d) => (d.status = 'On the way'), () => setStatus(o.id, 'On the way'))
+    trial = s
+  }
+  const onTheWay = (list) => list.filter((o) => o.status === 'On the way').length
+  return (
+    <main>
+      <button on:click={() => tryMove(['10479'])}>Try</button>
+      {if (trial)}
+        <Compare scope={trial}>{(side) => <p class="kpi">{side}: {onTheWay(scoped(orders))} on the way</p>}</Compare>
+        <button on:click={() => trial.commit()}>Commit</button>
+      {/if}
+      <ul>
+        {for (const o of seen)}<li key={o.id}>{o.id}: {o.status}</li>{/for}
+      </ul>
+    </main>
+  )
+}
+
+<style>
+.kpi { font-weight: 600; }
+</style>
+```
+
+- **`s.of(x, name)`** is `x` as the branch sees it. A read falls through to the real value until the
+  branch writes one; an object is copied by key, an array whole. Something derived over the branch
+  runs on the branch. `name` is what the diff calls the value.
+- **`s.mutate(target, apply, commit)`** is a change the backend must accept. `apply` runs on the
+  branch now; `commit`, the request, waits for `s.commit()`.
+- **`<App scope={s} />`** renders a component under the scenario. There, `scoped(x)` is the branch's
+  view of `x`, and loads use a cache of the scenario's own, so nothing reaches the page's cache.
+  **`<Compare scope={s}>`** renders its children twice: the page as it is, and as the scenario
+  would make it.
+- **`s.diff()`** lists each changed field: `orders[10479].status`, before and after. An element is
+  named by its `id`, else by its index.
+- **`s.commit()`** is ordered, not atomic:
+  - first it checks for conflicts. If a field the branch wrote has changed meanwhile, say through a
+    live push from another session, it returns `QX-SCENARIO-CONFLICT` with those fields and commits
+    nothing. A field of a shared document (`qat/sync`) is merged instead;
+  - then it runs each step in order, a mutate through its own request, which the server checks
+    again;
+  - the first step that fails stops the commit. That step is put back, the report says which one
+    it was, and the branch stays open with the steps left.
+  - `commit({ transaction })` is reserved.
+- **`s.discard()`** drops the branch.
+- **QX-SCENARIO-UNTRACKED** (a warning; an error with `qat check --strict`): `s.run(fn)` or a
+  mutate's `apply` calls something that acts on the world (a request, storage, a socket), followed
+  through the file's own functions. That call runs at once, for real. Put it in the mutate's
+  `commit`.
+- **QX-SCENARIO-STATIC:** a static route cannot use a scenario.
+
+`examples/admin` has "Try: move to courier": pick orders, see the table, the side sheet and the
+count on the way under the scenario, then commit or discard. If another session moves one of those
+orders meanwhile, the commit stops with the conflict.
 
 ## Try it
 

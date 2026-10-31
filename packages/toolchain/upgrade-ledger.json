@@ -337,6 +337,25 @@
         "@qat/sync-server#attach"
       ],
       "decision": "D313"
+    },
+    {
+      "id": "scenario",
+      "from": "0.9.0-rc.1",
+      "to": "0.9.0-rc.2",
+      "kind": "addition",
+      "packages": [
+        "qat",
+        "@qat/compiler",
+        "@qat/toolchain"
+      ],
+      "surface": "qat/scenario (scenario, scoped, within, Compare); <App scope={s} />; QX-SCENARIO-UNTRACKED, QX-SCENARIO-STATIC; qat check --strict",
+      "changed": "Scenarios: a copy-on-write branch of the page's state, its diff, an ordered commit with conflict detection, <Compare>; a `scope` prop in a file that uses qat/scenario renders the component under the scenario (D314).",
+      "adapt": "Nothing to adapt. (A component prop named `scope` in a file importing qat/scenario is read as the scenario.)",
+      "codemod": {
+        "id": "0.9/scenario",
+        "status": "report"
+      },
+      "decision": "D314"
     }
   ]
 }

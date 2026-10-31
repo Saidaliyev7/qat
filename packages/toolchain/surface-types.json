@@ -804,6 +804,15 @@
    "mergeProps": "{ (...sources: (Props | null | undefined)[]) => Props }",
    "splitProps": "{ (props: Props, picked: PropertyKey[]) => [Props, Props] }"
   },
+  "qat/scenario": {
+   "Change": "interface { path: string; before: unknown; after: unknown }",
+   "CommitReport": "interface { ok: boolean; done: number; code?: \"QX-SCENARIO-CONFLICT\" | undefined; fields?: string[] | undefined; failed?: { step: number; error: unknown; } | undefined; left?: number | undefined }",
+   "Compare": "{ (p: { scope?: Scenario | null | undefined; children: (side: \"main\" | \"scenario\") => unknown; }) => Node[] }",
+   "Scenario": "interface { readonly id: string; readonly name: string; readonly state: Signal<string>; of: <T>(x: T, name?: string | undefined) => T; run: <T>(fn: () => T) => T; mutate: <T extends object>(target: T, apply: (draft: T) => void, commit: () => unknown) => void; diff: () => Change[]; commit: (o?: { transaction?: boolean | undefined; } | undefined) => Promise<CommitReport>; discard: () => void }",
+   "scenario": "{ (o: { name: string; }) => Scenario }",
+   "scoped": "{ <T>(x: T) => T }",
+   "within": "{ <T>(s: Scenario | null | undefined, render: () => T, cache?: symbol | undefined) => T }"
+  },
   "qat/schedule": {
    "chunked": "{ <T>(list: readonly T[], size: number) => readonly T[] }",
    "defer": "{ (fn: () => void) => Promise<void> }",

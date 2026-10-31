@@ -26,6 +26,7 @@ const ENTRIES: Record<string, string> = {
   'qat/version/live': src('version-live.ts'),
   'qat/sync': src('sync.ts'),
   'qat/live': src('live.ts'),
+  'qat/scenario': src('scenario.ts'),
 }
 
 ;(globalThis as any).check = (actual: unknown, expected: unknown) => {

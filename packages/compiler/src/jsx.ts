@@ -1213,10 +1213,17 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       if (current.length) groups.push(joinProps(current, el.start))
       current = []
     }
+    // (12 B3, D314: `<App scope={s} />` in a file that uses qat/scenario — the component under the
+    // scenario `s`, its loads in the scenario's own cache)
+    let scope: Node | null = null
     for (const a of el.openingElement.attributes as Node[]) {
       if (a.type === 'JSXSpreadAttribute') {
         flush()
         groups.push(p.print(a.argument))
+        continue
+      }
+      if (a.name?.type === 'JSXIdentifier' && a.name.name === 'scope' && a.value?.type === 'JSXExpressionContainer' && usesScenario() && !fromScenario(name)) {
+        scope = a.value.expression
         continue
       }
       const prop = componentProp(a)
@@ -1255,7 +1262,21 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       // (made untracked: its props are getters, read by the component — not by this content)
       return [gen(`() => { const ${m} = ${loader}(); return ${m} && ${ctx.core('untrack')}(() => ${cc}(${m}[${quote(imported)}], `, el.start), ...props, gen(')) }', el.end)]
     }
-    return [gen(cc + '(', el.start), ...callee, gen(', ', el.start), ...props, gen(')', el.end)]
+    const call: Code = [gen(cc + '(', el.start), ...callee, gen(', ', el.start), ...props, gen(')', el.end)]
+    if (!scope) return call
+    const cache = ctx.imports.has(ENTRY.load) || ctx.program.body.some((x: Node) => x.type === 'ImportDeclaration' && x.source.value === ENTRY.load) ? `, ${ctx.use(ENTRY.load, 'LoadCache')}` : ''
+    return [gen(`${ctx.use('qat/scenario', 'within')}(`, el.start), ...p.print(scope), gen(', () => ', el.start), ...call, gen(`${cache})`, el.end)]
+  }
+
+  /** a component of qat/scenario itself (`<Compare scope={s}>` takes its scope as a prop) */
+  function fromScenario(name: Node) {
+    const b = name.type === 'JSXIdentifier' ? ctx.binding(name) : null
+    return b?.kind === 'import' && b.decl.source?.value === 'qat/scenario'
+  }
+
+  /** does this file import qat/scenario (a `scope` prop is the scenario's then) */
+  function usesScenario() {
+    return (ctx.program.body as Node[]).some((x) => x.type === 'ImportDeclaration' && x.source.value === 'qat/scenario')
   }
 
   function joinProps(entries: Code[], at: number): Code {

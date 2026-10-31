@@ -24,6 +24,7 @@ import { policyDiagnostics } from './policy'
 import { i18nDiagnostics, stripI18nIgnore } from './i18n'
 import { bridgeImports } from './bridge'
 import { checkA11y, checkForKeyFocus } from './a11y'
+import { checkScenarios } from './scenario'
 import { type BoundaryFacts, boundaryFacts, knownImport } from './boundary'
 import { defaultName } from './modes'
 import { type BundleFacts, bundleFacts } from './facts'
@@ -178,6 +179,7 @@ function compileFile(source: string, options: CompileOptions): CompileResult {
   bridgeImports(ctx)
   checkA11y(ctx)
   checkForKeyFocus(ctx)
+  checkScenarios(ctx)
   checkStyles(ctx, local && indexCSS(local.text), local?.at ?? (() => ({ start: 0, end: 0 })), options.styles)
   if (options.env) ctx.diagnostics.push(...envDiagnostics(program, source, file, options.env))
   if (options.policy) ctx.diagnostics.push(...policyDiagnostics(program, source, file, options.policy))

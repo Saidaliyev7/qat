@@ -24,6 +24,7 @@ import { Toaster, toast } from '../ui/toast/toast.qx'
 import EmptyState from '../ui/empty/empty.qx'
 import type { Order, Status } from '../data.js'
 import { setStatus } from '../api.js'
+import { Compare, type Scenario, scenario, scoped } from 'qat/scenario'
 
 const STATUSES: Status[] = ['New', 'On the way', 'Delivered', 'Failed']
 const TONES = { New: 'info', 'On the way': 'warning', Delivered: 'success', Failed: 'danger', Cancelled: undefined } as const
@@ -48,8 +49,12 @@ export default function Orders({ data }: { data: Order[] }) {
   let menu = state(false)
   let dark = state(false)
 
-  let shown = derived(orders.filter((o) => (!status() || o.status === status()) && (!q().trim() || `${o.id} ${o.name} ${o.phone}`.toLowerCase().includes(q().trim().toLowerCase()))))
-  let current = derived(orders.find((o) => o.id === open))
+  // (12 B3: "Try this change" — the page as a scenario would make it, until it is committed or discarded)
+  let trial = state<Scenario | null>(null)
+  let problem = state('')
+  let seen = derived(trial ? trial.of(orders, 'orders') : orders)
+  let shown = derived(seen.filter((o) => (!status() || o.status === status()) && (!q().trim() || `${o.id} ${o.name} ${o.phone}`.toLowerCase().includes(q().trim().toLowerCase()))))
+  let current = derived(seen.find((o) => o.id === open))
   let doomed = derived(orders.find((o) => o.id === asking))
   let filtered = derived(!!q().trim() || !!status())
   // the rules `qat check --explore` holds the page to (9c B6)
@@ -58,6 +63,27 @@ export default function Orders({ data }: { data: Order[] }) {
   invariant(!doomed || (doomed.status !== 'Cancelled' && doomed.status !== 'Delivered'), 'only an open order can be cancelled')
 
   const clear = () => (q.set(''), status.set(''))
+  const onTheWay = (list: Order[]) => list.filter((o) => o.status === 'On the way').length
+  /** the selection moved to the courier, in a scenario: each move a request, queued until commit */
+  const tryMove = () => {
+    const s = scenario({ name: 'Move to courier' })
+    s.of(orders, 'orders')
+    for (const id of picked) {
+      const o = orders.find((x) => x.id === id)
+      if (o && o.status !== 'Cancelled' && o.status !== 'Delivered') s.mutate(o, (d) => (d.status = 'On the way'), () => setStatus(o.id, 'On the way'))
+    }
+    problem = ''
+    trial = s
+  }
+  const commitTrial = async () => {
+    const r = await trial!.commit()
+    if (r.ok) {
+      toast({ title: `${r.done} orders moved to the courier.`, kind: 'success' })
+      trial = null
+      picked = []
+    } else problem = r.code ? `Changed meanwhile: ${r.fields!.join(', ')}` : `Stopped at step ${r.failed!.step + 1} of ${r.done + r.left!}: ${String(r.failed!.error)}`
+  }
+  const discardTrial = () => (trial!.discard(), (trial = null))
   /** the order's status shown changed at once, the backend asked; refused: put back, and said */
   const change = (o: Order, to: Status) => optimistic(o, (d) => (d.status = to), () => setStatus(o.id, to))
   const cancel = (id: string) => {
@@ -130,9 +156,25 @@ export default function Orders({ data }: { data: Order[] }) {
         {if (picked.length)}
           <div class="selection" role="region" aria-label="Selection">
             <strong>{`${picked.length} selected`}</strong>
+            <Button size="sm" on:click={tryMove}>Try: move to courier</Button>
             <Button size="sm">Print labels</Button>
             <Button size="sm">Assign courier</Button>
             <span class="push"><Button size="sm" variant="tertiary" on:click={() => (picked = [])}>Deselect</Button></span>
+          </div>
+        {/if}
+
+        {if (trial)}
+          <div class="trial" role="region" aria-label="Scenario">
+            <strong>{`Trying: ${trial.name}`}</strong>
+            <Compare scope={trial}>{(side) => <span class="kpi">{`${side === 'main' ? 'Now' : 'With it'}: ${onTheWay(scoped(orders))} on the way`}</span>}</Compare>
+            <ul class="changes">
+              {for (const c of trial.diff())}<li key={c.path}>{`${c.path}: ${c.before} → ${c.after}`}</li>{/for}
+            </ul>
+            {if (problem)}<p class="problem" role="alert">{problem}</p>{/if}
+            <div class="trial-actions">
+              <Button size="sm" variant="primary" on:click={commitTrial}>Commit</Button>
+              <Button size="sm" variant="tertiary" on:click={discardTrial}>Discard</Button>
+            </div>
           </div>
         {/if}
 

@@ -172,10 +172,11 @@ export function renderModeDiagnostics(input: ModesInput): Diagnostic[] {
       const own = levels.has(file) ? new Set(compiled.get(file)?.components.filter((c) => c.exported === 'default').map((c) => componentName(file, c.name))) : null
       if (mode !== 'island') for (const c of f.pure ?? []) own?.has(c) || pure.add(`<${c}>`)
       // ---- 3. a shared document on a static route (qat/sync, 12 B1, D312)
-      if (mode === 'static' && f.edges.some((e) => !e.type && e.spec === 'qat/sync') && once(`sync ${file}`)) {
-        const at = Math.max(0, sources[file].search(/['"]qat\/sync['"]/))
-        report('QX-SYNC-STATIC', file, at, at + 10, { file, route: site.path })
-      }
+      for (const [spec, code] of [['qat/sync', 'QX-SYNC-STATIC'], ['qat/scenario', 'QX-SCENARIO-STATIC']])
+        if (mode === 'static' && f.edges.some((e) => !e.type && e.spec === spec) && once(`${spec} ${file}`)) {
+          const at = Math.max(0, sources[file].indexOf(spec) - 1)
+          report(code, file, at, at + spec.length + 2, { file, route: site.path })
+        }
       // ---- 4. module-scope state a server-rendered route reads
       for (const g of f.globals) {
         let reader: string | null = g.read ? file : null

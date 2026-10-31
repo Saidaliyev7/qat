@@ -157,6 +157,8 @@ export const DIAGNOSTICS: Record<string, [Severity, string, string]> = {
   'QX-ROUTE-MODE': ['error', 'The render mode \'{mode}\' is not one Qat knows', 'Use \'client\', \'server\', \'static\' or \'island\''],
   'QX-SERVER-DOM': ['error', '`{name}` is a browser API, and {where} runs on the server on the {mode} route `{route}`', 'Move it into mount(), effect() or an event handler'],
   'QX-SERVER-INTERACTIVE': ['warning', 'The {mode} route `{route}` resumes {count} in the browser that do nothing there ({components})', 'Render the route with mode: \'island\', which does not run them'],
+  'QX-SCENARIO-UNTRACKED': ['warning', '`{call}` runs for real, at once, when the scenario `{scenario}` runs it: a scenario records its branch’s writes, not this', 'Move it into a mutate’s commit — `{scenario}.mutate(target, apply, () => …)` — which runs when the scenario is committed'],
+  'QX-SCENARIO-STATIC': ['error', '`{file}` imports qat/scenario on the static route `{route}`: a static page is built once, and a scenario is a person’s branch of the page', 'Render the route with mode: \'server\' or \'client\''],
   'QX-LIVE-KEY': ['error', 'A live load needs a `key`: it names what the server pushes', "Add one — `key: ['stock', id]` — or load through an api operation, which keys it"],
   'QX-SYNC-STATIC': ['error', '`{file}` imports qat/sync on the static route `{route}`: a static page is built once, and a shared document changes after it', 'Render the route with mode: \'server\' (its pages are seeded from the relay) or \'client\''],
   'QX-SERVER-GLOBAL': ['error', '`{name}` is a module-scope {kind} read on the {mode} route `{route}` (in {reader}), so one user’s state would leak to the others', 'Create it per request: {remedy}'],

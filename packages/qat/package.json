@@ -102,6 +102,10 @@
       "types": "./dist/live.d.ts",
       "default": "./dist/live.js"
     },
+    "./scenario": {
+      "types": "./dist/scenario.d.ts",
+      "default": "./dist/scenario.js"
+    },
     "./live/ws": {
       "types": "./dist/live-ws.d.ts",
       "default": "./dist/live-ws.js"

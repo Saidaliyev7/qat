@@ -323,6 +323,14 @@
       "gzip": true
     },
     {
+      "name": "qat/scenario (try a change before making it: a copy-on-write branch, an ordered commit; opt-in, qat and qat/deep not counted; 12 B3)",
+      "path": "packages/qat/dist/min/scenario.js",
+      "import": "*",
+      "ignore": ["qat", "qat/deep"],
+      "limit": "2 kB",
+      "gzip": true
+    },
+    {
       "name": "qat/sync (shared state with offline merge, its CRDT included; opt-in, qat and qat/deep not counted; 12 B1)",
       "path": "packages/qat/dist/min/sync.js",
       "import": "*",

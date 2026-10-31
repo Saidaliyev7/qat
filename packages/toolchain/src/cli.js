@@ -28,12 +28,15 @@ function plainModules(/** @type {string} */ dir, /** @type {string[]} */ out = [
   return out
 }
 
-function lintConfig(/** @type {string} */ dir) {
+function lintConfig(/** @type {string} */ dir, strict = process.argv.includes('--strict')) {
+  /** @type {Record<string, string> | undefined} */ let lint
   try {
-    return JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).qat?.lint
+    lint = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).qat?.lint
   } catch {
-    return undefined
+    lint = undefined
   }
+  // (--strict, 12 B3: what is a warning so that work can go on is an error — QX-SCENARIO-UNTRACKED)
+  return strict ? { ...lint, 'scenario-untracked': 'error' } : lint
 }
 
 const USAGE = `usage: qat <command>
@@ -52,6 +55,7 @@ const USAGE = `usage: qat <command>
           diagnostics for every .qx file: syntax, macros, lints, component protocol, and TypeScript
           (on the tsconfig.json under dir, if any)
           --json       print { $schema, version, diagnostics: [{ file, line, col, code, severity, message, fix? }] }
+          --strict     QX-SCENARIO-UNTRACKED is an error (a call a scenario cannot hold back)
           --json=0     the bare diagnostics array of 0.9.0-rc.1 and before (deprecated: accepted
                        through 0.9.x, removed in 0.10.0; see packages/toolchain/upgrade-ledger.json)
           --no-types   skip TypeScript (no typescript install needed)
@@ -183,7 +187,7 @@ const USAGE = `usage: qat <command>
  * (`check --json=0`: the v0 array, for one minor version).
  */
 const COMMANDS = {
-  check: { values: ['--header', '--impact', '--head', '--depth', '--walk', '--walks', '--seed', '--only', '--profile'], flags: ['--json', '--no-types', '--unused', '--suggest', '--api-drift', '--policy', '--markdown', '--explore', '--no-write'], inline: { '--json': ['0', '1'] } },
+  check: { values: ['--header', '--impact', '--head', '--depth', '--walk', '--walks', '--seed', '--only', '--profile'], flags: ['--json', '--no-types', '--unused', '--suggest', '--api-drift', '--policy', '--markdown', '--explore', '--no-write', '--strict'], inline: { '--json': ['0', '1'] } },
   api: { values: ['--out', '--header'], flags: ['--validate'] },
   i18n: { values: [], flags: ['--json', '--defaults'] },
   dts: { values: ['--out'], flags: [] },

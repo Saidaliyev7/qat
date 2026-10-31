@@ -431,6 +431,7 @@ browser, and so does code under `typeof window !== 'undefined'`.
 | `QX-SERVER-INTERACTIVE` (warning) | server, static | the route resumes pure components (no state, handlers, effects, loads, context or children) that `'island'` would not run in the browser; names them, at the route's mode, fix-it `'island'` (from `QAT_MODE`: at the `page()` call, no fix-it) |
 | `QX-SERVER-GLOBAL` | server, static, island | a module-scope `store()`, `signal()` or `state()` that code the route runs on the server reads; use `store.scoped(…)` with `provide`/`inject` |
 | `QX-SYNC-STATIC` | static | code the route reaches imports `qat/sync`: a static page is built once, a shared document changes after it; render it `'server'` (seeded from the relay) or `'client'` |
+| `QX-SCENARIO-STATIC` | static | code the route reaches imports `qat/scenario`: a static page is built once, and a scenario is one person's branch of the page |
 | `QX-CACHE-LEAK` | server, static, island | a `cache: 'user'` load whose data reaches a load cached for everyone (`'static'`, `'5m'`), through derived values, keys and props; fix-it `'user'` |
 | `QX-ROUTE-MODE` | — | a mode that is not `client`, `server`, `static` or `island` |
 

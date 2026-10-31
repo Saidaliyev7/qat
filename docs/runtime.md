@@ -626,6 +626,28 @@ import { stale } from 'qat/live'
 check(stale(), false) // (no session lost yet)
 ```
 
+## Scenarios — `qat/scenario`
+
+### `scenario({ name })` · `scoped(x)` · `within(s, render)` · `Compare`
+
+A branch of the page's state, to try a change before making it (opt-in, 1.7 kB). `s.of(x, name)`
+is `x` as the branch sees it, copy on write. `s.mutate(target, apply, commit)` applies now and
+queues its request. `s.diff()` lists the changes; `s.commit()` commits them in order and reports a
+conflict or the step that failed; `s.discard()` drops the branch. `scoped(x)` is the current
+scenario's view of `x`. `<App scope={s} />` compiles to `within(s, …)`, and `Compare`
+(`<Compare scope={s}>`) renders both sides. The guide: [Collaboration](collaboration.md#scenarios-try-a-change-before-making-it).
+
+```js
+import { deep } from 'qat/deep'
+import { scenario } from 'qat/scenario'
+
+const orders = deep([{ id: '7', status: 'New' }])
+const s = scenario({ name: 'Try' })
+s.of(orders, 'orders')[0].status = 'On the way'
+check(orders[0].status, 'New')
+check(s.diff()[0].path, 'orders[7].status')
+```
+
 ## Styles — `qat/style`
 
 ### `css(id, text)`

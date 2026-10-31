@@ -94,6 +94,12 @@ const RULES: Record<string, Rule> = {
     // (a static page's data from a load: built once, as the page is)
     allowed: () => [{ 'pages/home.qx': `export default function Home() {\n  let r = load(() => fetch('/api/todos').then((x) => x.json()), { cache: 'static' })\n  return <p>{r.data?.length}</p>\n}` }],
   },
+  '7. a scenario on a static route (qat/scenario, 12 B3)': {
+    code: 'QX-SCENARIO-STATIC',
+    errorIn: ['static'],
+    forbidden: () => [{ 'pages/home.qx': `import { scenario } from 'qat/scenario'\nexport default function Home() {\n  const s = scenario({ name: 'Try' })\n  return <p>{s.name}</p>\n}` }],
+    allowed: () => [{ 'pages/home.qx': `export default function Home() { return <p>Prices</p> }` }],
+  },
   '5. user data in a static fragment': {
     code: 'QX-CACHE-LEAK',
     errorIn: ['server', 'static', 'island'],

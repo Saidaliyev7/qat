@@ -156,6 +156,8 @@ export function live(o: LiveOptions) {
           open.set(ses.id, ses)
           // (a comment now and then: proxies keep the stream open)
           ping = setInterval(() => write(': ping\n\n'), 25e3)
+          // (a timer that keeps no process alive: a server that is closing closes)
+          ;(ping as any).unref?.()
           req.signal?.addEventListener('abort', () => {
             end()
             try {
@@ -174,7 +176,8 @@ export type Hub = ReturnType<typeof live>
 
 /** poll and diff: every `every` ms (1000), every key is resolved again and pushed if it changed */
 export const poll = (hub: Hub, { every = 1000 } = {}) => {
-  const t = setInterval(() => hub.changed(), every)
+  const t: any = setInterval(() => hub.changed(), every)
+  t.unref?.()
   return () => clearInterval(t)
 }
 
@@ -214,10 +217,11 @@ export interface SqliteDb {
 export const sqlite = (hub: Hub, db: SqliteDb, { every = 200 } = {}) => {
   const version = () => (db.prepare('PRAGMA data_version').get() as { data_version: number }).data_version
   let seen = version()
-  const t = setInterval(() => {
+  const t: any = setInterval(() => {
     const now = version()
     if (now !== seen) (seen = now), hub.changed()
   }, every)
+  t.unref?.()
   return () => clearInterval(t)
 }
 

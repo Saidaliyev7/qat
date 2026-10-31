@@ -141,7 +141,12 @@ describe('snapshot → restore on examples/shop', () => {
 
   it('the replay of a bug on /products/:id restores the page data without a request (route loads and loads by graph id)', async () => {
     delete G.__api
+    // (the stock count's first read, as the shop's live hub answers it: 12 B2)
+    const real = G.fetch
+    G.fetch = (u: unknown, ...a: unknown[]) => (String(u).startsWith('/__qat/live?k=') ? Promise.resolve(new Response('12')) : real(u, ...a))
     let dt = await boot('/products/1')
+    await wait(() => text('.stock') === '12 in stock')
+    G.fetch = real
     await wait(() => text('.detail h1') === 'Kettle' && text('.category') === 'Kitchen')
     await wait(() => document.querySelector('.reviews li'))
     expect(G.__api.calls).toEqual(expect.arrayContaining(['product 1', 'categories']))

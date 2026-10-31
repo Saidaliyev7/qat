@@ -6882,3 +6882,66 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
   - **The no-network test** now covers qat/live, qat/live/ws, the hub and the toolchain's
     live-server: requests go only to `/__qat/live` on this origin.
   - **Ledger:** `live` (addition; attach's signature).
+- **D314 (2026-10-31) — Phase 12 B3: scenarios, `qat/scenario`.**
+  - **The runtime (1.67 kB, limit 2 kB):** built apart; frozen packages unchanged.
+    - `scenario({ name })` → `s`. `s.of(x, name)` is a copy-on-write view of deep state: an object
+      by key, an array copied whole on its first structural write. Reads fall through to the real
+      value until the branch writes one. A per-target version signal reruns whatever read the target
+      when the branch first writes to it.
+    - `s.mutate(target, apply, commit)` applies `apply` to the branch at once and queues the step.
+      `s.run(fn)` makes the scenario current for `scoped(x)`.
+    - `s.diff()` names each field `root[id].key`: the root's name, an element by its `id`, else its
+      index.
+    - `s.discard()` drops the branch.
+    - `commit({ transaction })` throws: reserved.
+  - **The commit, ordered and not atomic:**
+    - First the conflicts: every field the branch wrote whose real value is no longer the value it
+      had at the branch's first write. That is `{ ok: false, code: 'QX-SCENARIO-CONFLICT', fields }`,
+      and nothing is committed. A qat/sync document's views are marked (`__qat_shared`) and merge
+      instead; that cost qat/sync a few bytes, now 2.17 kB of 3.
+    - Then each step in order. A write is made to the real state. A mutate is applied and then its
+      request awaited; if the request is refused, the mutate's top-level fields are put back.
+    - The first failure stops the commit with `{ done, failed: { step, error }, left }`. The branch
+      stays open with the steps left.
+  - **Scopes:**
+    - `within(s, render, cache?)` renders under the scenario. It runs as a component of its own: on
+      the caller's owner, the scenario was seen by the caller's other children. The admin e2e
+      found this, since `<Compare>`'s main side began reading the branch after a live push, and a
+      unit test now holds it.
+    - In a file that imports qat/scenario, `<App scope={s} />` compiles to
+      `within(s, () => component(App, …), LoadCache)`. The cache token is passed when the file uses
+      @qat/load, so the scenario's loads have their own cache. Components of qat/scenario keep their
+      `scope` prop (`<Compare scope={s}>`).
+    - `<Compare scope={s}>` renders its render prop twice (`data-side` main and scenario).
+  - **Diagnostics:**
+    - `QX-SCENARIO-UNTRACKED` (warning): calls that act on the world (fetch, sendBeacon, storage
+      writes, indexedDB.open, XMLHttpRequest, WebSocket, EventSource, `document.cookie`) inside
+      `s.run(fn)` or a mutate's `apply`. The check follows the file's own functions that these
+      call; a mutate's `commit` is where such calls belong. `qat check --strict` makes it an error
+      (lint level `scenario-untracked`).
+    - `QX-SCENARIO-STATIC`: qat/scenario reached by a static route.
+  - **The admin demo, "Try: move to courier":**
+    - the picked open orders go into a scenario of `setStatus` mutates;
+    - the table, the side sheet and the page's derived values read `seen`, the branch's view;
+    - `<Compare>` shows the count on the way now and with the change; the diff is listed;
+    - Commit and Discard work. With a second, live session (B2's hub: another process writes the
+      status), Commit stops with the conflict naming `orders[10479].status`.
+    - Chrome: 3 scenario tests; the admin suite passes 9/9.
+  - **Not done in v1, carried to Phase 13 and listed in the report:**
+    - SSR with a scenario id: a scenario lives in the page; a server render shows the page's state;
+    - router `keep` per scope, and a test that navigation keeps the scope. `within` wraps whatever
+      it renders, the router too, but this is untested;
+    - warming cold fields before branching: a cold field released to IndexedDB is read through as
+      the store restores it, but the branch does not wait for the restore;
+    - names from graph ids in the diff: the diff uses the names the app gives;
+    - "a customer page in the scenario": the admin has no customer page;
+    - `secret()`/vault stores cannot be branched: Qat has no such store yet, so the rule waits for
+      it.
+  - **Found by the full suite (B2's live loads in older suites):**
+    - The full run hung. The live hub's timers (the SQLite poll, the SSE pings) kept processes
+      alive, and a server with an open SSE stream never finished `close()`. The timers are now
+      unref'd, and `qat dev` and `qat preview` drop open connections when they close.
+    - devtools' restore promises no API call (D211). The product page's live stock load was not
+      in the recorded bug. The stock load is added to `bugs/cart-checkout.json`; a fresh recording
+      changed unrelated step selectors, so only that entry was taken from it. The recorder now
+      waits for the count. The in-test recording answers the hub's read, as the server would.

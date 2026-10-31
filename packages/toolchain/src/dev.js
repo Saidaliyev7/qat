@@ -408,7 +408,8 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
     send,
     /** the program graph dev keeps (.qat/graph.json) */
     graph,
-    close: () => (watcher.close(), hot.close(), pool?.close(), graph.flush(), [...clients].forEach((c) => c.terminate()), wss.close(), new Promise((r) => server.close(r))),
+    // (and the open streams, a live hub's or a relay socket: a close waits for none of them)
+    close: () => (watcher.close(), hot.close(), pool?.close(), graph.flush(), [...clients].forEach((c) => c.terminate()), wss.close(), new Promise((r) => (server.close(r), server.closeAllConnections?.()))),
   }
 }
 

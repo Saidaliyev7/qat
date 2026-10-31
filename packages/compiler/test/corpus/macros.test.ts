@@ -1030,3 +1030,27 @@ describe('a live load: `load(fn, { live: true, key })` (Phase 12 B2, D313)', () 
     delete G.EventSource
   })
 })
+
+describe('qat/scenario in a file (Phase 12 B3, D314)', () => {
+  const SRC = (body: string) => `import { scenario } from 'qat/scenario'\nimport { setStatus } from './api.js'\n${body}`
+  it('`<App scope={s} />` is the component within the scenario; with loads in the file, their cache the scenario’s', () => {
+    const { code } = qx(SRC(`import Page from './page.qx'\nexport default function App() {\n  let r = load(() => fetch('/x'))\n  const s = scenario({ name: 'Try' })\n  return <main><Page scope={s} title="t" /></main>\n}`))
+    expect(code).toContain("import { scenario, within } from 'qat/scenario'")
+    expect(code).toMatch(/within\((u\()?s\)?, \(\) => component\(Page, \{ title: 't' \}\), LoadCache\)/)
+    // (qat/scenario's own <Compare scope={s}> takes it as a prop)
+    expect(qx(SRC(`import { Compare } from 'qat/scenario'\nexport default function A() { const s = scenario({ name: 'x' }); return <Compare scope={s}>{() => 1}</Compare> }`)).code).toMatch(/component\(Compare, \{ get scope\(\) \{ return u\(s\) \}/)
+    // (without qat/scenario, `scope` is a prop as any other)
+    expect(qx(`import Page from './page.qx'\nexport default function App() { return <Page scope={1} /> }`).code).toContain('scope: 1')
+  })
+  it('QX-SCENARIO-UNTRACKED: a request, storage, a socket in run() or a mutate’s apply — through this file’s functions too; a commit may', () => {
+    const ds = qx(SRC(`function save(o) { localStorage.setItem('o', JSON.stringify(o)) }\nexport default function A({ o }) {\n  const s = scenario({ name: 'Try' })\n  s.run(() => { fetch('/api/x'); save(o) })\n  s.mutate(o, (d) => { d.status = 'x'; new WebSocket('/w') }, () => setStatus(o.id, 'x'))\n  return <p />\n}`)).diagnostics
+    const untracked = ds.filter((d) => d.code === 'QX-SCENARIO-UNTRACKED')
+    expect(untracked.map((d) => [d.severity, d.message.slice(0, d.message.indexOf('`', 2) + 1)])).toEqual([
+      ['warning', '`fetch(…)`'],
+      ['warning', '`localStorage.setItem(…)`'],
+      ['warning', '`new WebSocket(…)`'],
+    ])
+    // (--strict: an error)
+    expect(qx(SRC(`export default function A() { const s = scenario({ name: 'x' }); s.run(() => fetch('/a')); return <p /> }`), { lint: { 'scenario-untracked': 'error' } }).diagnostics.find((d) => d.code === 'QX-SCENARIO-UNTRACKED')!.severity).toBe('error')
+  })
+})

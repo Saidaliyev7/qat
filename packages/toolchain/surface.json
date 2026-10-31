@@ -1261,6 +1261,15 @@
    "mergeProps",
    "splitProps"
   ],
+  "qat/scenario": [
+   "Change",
+   "CommitReport",
+   "Compare",
+   "Scenario",
+   "scenario",
+   "scoped",
+   "within"
+  ],
   "qat/schedule": [
    "chunked",
    "defer",

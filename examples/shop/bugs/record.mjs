@@ -23,6 +23,8 @@ try {
   await page.locator('.detail h1', { hasText: 'Kettle' }).waitFor()
   await page.locator('.category', { hasText: 'Kitchen' }).waitFor()
   await page.locator('.reviews li').first().waitFor({ state: 'attached' })
+  // (and the stock count, live from server/live.js: 12 B2)
+  await page.locator('.stock').waitFor()
   await page.waitForFunction(() => globalThis.__qat_devtools)
   await page.locator('input.qty').fill('2')
   await page.getByRole('button', { name: 'Add to cart' }).click()

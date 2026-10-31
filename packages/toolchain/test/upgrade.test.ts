@@ -61,7 +61,7 @@ describe('qat upgrade: phase-9 → HEAD with no edit by hand', () => {
     expect(r.changed).toEqual([{ file: 'package.json', codemod: 'versions', what: `qat, @qat/router, @qat/head, @qat/store, @qat/form, @qat/ui, @qat/toolchain → ^${HEAD} (then install)` }])
     expect(r.review).toEqual([])
     expect(r.unchanged.length).toBeGreaterThan(25)
-    expect(r.additions.map((a: any) => a.id)).toEqual(['mode-auto', 'static-calls', 'incremental-collections', 'cold-stores', 'virtual', 'datagrid-options', 'load-entries', 'tanstack-query', 'signatures-rc2', 'live-remotes', 'sync', 'live'])
+    expect(r.additions.map((a: any) => a.id)).toEqual(['mode-auto', 'static-calls', 'incremental-collections', 'cold-stores', 'virtual', 'datagrid-options', 'load-entries', 'tanstack-query', 'signatures-rc2', 'live-remotes', 'sync', 'live', 'scenario'])
     const check = qat(['check', '.', '--json'], dir)
     expect(JSON.parse(check.stdout).diagnostics.filter((d: any) => d.severity === 'error')).toEqual([])
     const built = qat(['compress', '.'], dir)

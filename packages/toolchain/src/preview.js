@@ -63,7 +63,8 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
     const s = await listen(app, port)
     if (relay || hub) (relay ?? (await syncRelay(root))).sync.attach(s.server, relay?.r ?? null, { live: hub })
     log?.(`qat preview ${out}/ (server-rendered routes) on ${s.url}`)
-    return s
+    // (a close waits for no open stream: a live hub's, a relay socket)
+    return { ...s, close: () => (s.server.closeAllConnections(), s.close()) }
   }
   if (!existsSync(join(dir, 'index.html')) && !existsSync(join(dir, 'qat.json'))) throw new Error(`qat preview: no ${out}/index.html — run qat compress first`)
   /** gzip once per file version */
@@ -114,5 +115,5 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
   await new Promise((r) => (host ? server.listen(port, host, () => r(undefined)) : server.listen(port, () => r(undefined))))
   const url = `http://${host ?? 'localhost'}:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}`
   log?.(`qat preview ${out}/ on ${url}${base === '/' ? '' : base}`)
-  return { url, server, notes: retention, close: () => new Promise((r) => server.close(r)) }
+  return { url, server, notes: retention, close: () => new Promise((r) => (server.close(r), server.closeAllConnections())) }
 }

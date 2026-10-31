@@ -210,6 +210,8 @@ export function shared<T extends object>(initial: T, o: SharedOptions): T {
           ownKeys: (r) => Reflect.ownKeys(deep(r)),
         })),
       )
+    // (qat/scenario: a shared document's fields merge, they do not conflict)
+    ;(G.__qat_shared ??= new WeakSet()).add(x)
     return x
   }
   const doc = view(d.root)

@@ -175,3 +175,34 @@ h1 {
     flex: 1 1 100%;
   }
 }
+
+/* a scenario: what "Try this change" would do, before it is committed (12 B3) */
+.trial {
+  display: grid;
+  gap: var(--space-2, 8px);
+  margin-block: var(--space-3, 12px);
+  padding: var(--space-3, 12px);
+  border: 1px dashed currentColor;
+  border-radius: 8px;
+}
+.trial .qat-compare {
+  display: inline-block;
+  margin-inline-end: var(--space-3, 12px);
+}
+.trial .changes {
+  margin: 0;
+  padding-inline-start: 1.2em;
+  font-family: ui-monospace, monospace;
+  font-size: 0.85em;
+}
+.trial .problem {
+  color: #b42318;
+  margin: 0;
+}
+.trial-actions {
+  display: flex;
+  gap: var(--space-2, 8px);
+}
+.trial .kpi {
+  font-weight: 600;
+}
