@@ -105,6 +105,10 @@
                 "items": {
                   "type": "integer"
                 }
+              },
+              "persist": {
+                "type": "boolean",
+                "description": "its state is saved by `persist`: it outlives a build"
               }
             }
           }
@@ -125,6 +129,16 @@
             "type": "string"
           },
           "description": "(current) for each earlier build's id, one pattern of the paths only this build routes"
+        },
+        "live": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "description": "(a live build) for each earlier build's id, this build's chunks that differ from it, written again under assets/live/<id>/ with their imports pointing at the files themselves: what qat/version/live imports to switch a page running that build"
         }
       }
     }

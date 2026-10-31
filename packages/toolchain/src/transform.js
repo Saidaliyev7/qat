@@ -74,7 +74,7 @@ export const envPrelude = (/** @type {string} */ code, /** @type {any} */ client
  * id (§6.3). `record` (a recording build): the file's graph path, and @qat/devtools/hot instead of
  * the dev client.
  */
-export function instrument(/** @type {string} */ code, /** @type {string} */ record = '') {
+export function instrument(/** @type {string} */ code, /** @type {string} */ record = '', /** @type {string} */ hotFrom = '@qat/devtools/hot') {
   const ref = record ? JSON.stringify(record) : 'import.meta.url'
   const carried = awaits(code)
   let n = carried.n
@@ -85,7 +85,7 @@ export function instrument(/** @type {string} */ code, /** @type {string} */ rec
     return name ? (n++, `__qat_hot.scoped(${ref}, ${JSON.stringify(name)}, store.scoped, `) : m
   })
   // on the first line, so line numbers do not move
-  return n ? `import { hot as __qat_hot } from '${record ? '@qat/devtools/hot' : '/@qat/hmr.js'}';${carried.loops ? PAIR : ''}` + out : code
+  return n ? `import { hot as __qat_hot } from '${record ? hotFrom : '/@qat/hmr.js'}';${carried.loops ? PAIR : ''}` + out : code
 }
 
 /** (a `for await` loop's source, each value with the event the loop started under) */

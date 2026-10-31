@@ -26,7 +26,7 @@ const layerRules = LAYERS.flatMap((layer, level) =>
     }))
     // (qat/i18n is over the runtime, built apart: it may import `qat` itself, and nothing else;
     // qat/cold, built apart too, also `qat/deep` — its own package's entries, external in its build)
-    if (pkg === 'qat') patterns.push({ regex: '^(?!\\.|qat$|qat/deep$)', message: 'the qat runtime has no dependencies' })
+    if (pkg === 'qat') patterns.push({ regex: '^(?!\\.|qat$|qat/deep$|qat/version$)', message: 'the qat runtime has no dependencies' })
     else if (RUNTIME.has(pkg))
       patterns.push({ regex: '^(?!\\.|qat(/|$)|@qat/)', message: 'runtime packages take no third-party dependencies' })
     return {

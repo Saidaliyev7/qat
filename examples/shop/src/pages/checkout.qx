@@ -1,23 +1,29 @@
 // Checkout: a form from the backend's contract (`form(api.orders.create)`, Phase 9a B2): the
 // fields, required, length and pattern come from openapi.json's OrderRequest; the shop's own
 // messages; a 422 from the backend lands on its field. qat/ui's <Field> (copied into src/ui by
-// `qat add form`) gives each field its label, its error and the required marker.
+// `qat add form`) gives each field its label, its error and the required marker. What is typed is
+// the session's draft (stores/checkout.js): it outlives a deploy (11b B2).
 import { t } from 'qat/i18n'
 import { Head } from '@qat/head'
 import { form } from '@qat/form'
 import routes, { to } from '../routes.js'
 import { api } from '../contract/index.ts'
 import { cart } from '../stores/cart.js'
+import { draft } from '../stores/checkout.js'
 import { Field } from '../ui/form/form.qx'
 
 export default function Checkout() {
   let f = form(api.orders.create, {
+    // (from the draft: what was typed before, in this build or the one before it)
+    initial: { email: draft().email, name: draft().fullName, zip: draft().zip },
     messages: {
       email: { valueMissing: 'Enter your email', typeMismatch: 'That is not an email address' },
       name: 'Enter your name',
       zip: { valueMissing: 'Enter a ZIP code', patternMismatch: 'A ZIP code is 5 digits' },
     },
   })
+  // (and back to it, as it is typed)
+  effect(() => ((draft.email = f.values.email), (draft.fullName = f.values.name), (draft.zip = f.values.zip)))
   let placing = state(0)
   let placed = state(false)
   const place = async (body) => {
@@ -26,6 +32,7 @@ export default function Checkout() {
       const order = await api.orders.create({ body: { ...body, items: cart.items().map((x) => ({ id: x.id, qty: x.qty })) } })
       sessionStorage.setItem('order', JSON.stringify(order))
       cart.clear()
+      draft.clear()
       placed = true
       await routes.navigate(to.done())
     } finally {

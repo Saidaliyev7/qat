@@ -131,6 +131,14 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
     return autoOf.get(file)
   }
   const resumable = !!serverBuild && (remoteSSR || (await serverBuild.needsServer(root, { routesOf: (file, src) => inc.compile('route-table', file, src, {}, () => compileRoutes(src, { filename: file, autoModes: autoFor(file, src)?.modes })).routes })))
+  // (11b B2, D302: a live build — the app imports qat/version/live, or a store says `version:` —
+  // is compiled as a recording build is, its `hot` from qat/version/live; client-rendered routes
+  // only: a server-rendered page's HTML has no markers for its wrappers to claim)
+  const liveWanted = !recording && (await import('./versions.js')).liveWanted(root, versionStores)
+  if (liveWanted && resumable) log?.('  info QX-VERSION-LIVE-SERVER: this app has server-rendered routes: a newer deploy is not switched in place (qat/version/live is for client-rendered apps); versions.json, retention and store migrations still apply')
+  const live = liveWanted && !resumable
+  /** a recording build's options: --report's, or a live build's */
+  const recorded = (/** @type {string} */ file) => (recording ? { record: relativeURL(root, file) } : live ? { record: relativeURL(root, file), hotFrom: 'qat/version/live' } : {})
   const prefix = remoteSSR ? fed.name : undefined
   if (resumable && base === RELATIVE) throw new Error('qat compress: a relative base (./) cannot serve server-rendered routes: the server needs the path (--base /shop/)')
 
@@ -171,15 +179,15 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
         statics = results
       }
     }
-    const options = { env: env.names, policy, i18n, resume: resumable, program: true, ...(recording ? { record: relativeURL(root, file) } : {}), ...(staticProps ? { staticProps } : {}), ...(deferred ? { deferred } : {}), ...(domData ? { domData } : {}), ...(statics ? { statics } : {}) }
+    const options = { env: env.names, policy, i18n, resume: resumable, program: true, ...recorded(file), ...(staticProps ? { staticProps } : {}), ...(deferred ? { deferred } : {}), ...(domData ? { domData } : {}), ...(statics ? { statics } : {}) }
     /** @type {import('@qat/compiler').CompileResult | undefined} */
     let r = src.text === null ? inc.bySource('qx', file, src.digest, options) : undefined
     // (--sourcemap: the incremental cache keeps no maps, so a cached result is compiled again for its map)
-    if (r && sourcemap && !r.map) r = compile(await preprocessStyle(text(), file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, record: options.record, staticProps, deferred, domData, statics, bridges: bridgesOf(file, text()) })
+    if (r && sourcemap && !r.map) r = compile(await preprocessStyle(text(), file), { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, record: options.record, hotFrom: /** @type {any} */ (options).hotFrom, staticProps, deferred, domData, statics, bridges: bridgesOf(file, text()) })
     if (!r) {
       const source = text()
       const pre = await preprocessStyle(source, file)
-      r = /** @type {import('@qat/compiler').CompileResult} */ (inc.compile('qx', file, pre, options, () => compile(pre, { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, record: options.record, staticProps, deferred, domData, statics, bridges: bridgesOf(file, pre) })))
+      r = /** @type {import('@qat/compiler').CompileResult} */ (inc.compile('qx', file, pre, options, () => compile(pre, { filename: file, scopeKey: relativeURL(root, file), env: env.names, policy, i18n, extractCss: true, resume: resumable, program: true, record: options.record, hotFrom: /** @type {any} */ (options).hotFrom, staticProps, deferred, domData, statics, bridges: bridgesOf(file, pre) })))
       // (a style with nothing to preprocess: the result depends on the source alone, and a later
       // build finds it by the source's digest)
       const key = inc.keyOf(r)
@@ -292,10 +300,10 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
       const moduleType = file.endsWith('.ts') ? 'ts' : 'js'
       // (--report: its stores and signals are told to @qat/devtools by graph id, and its awaits carry
       // their events — the app's own modules only: a package's code resolves no @qat/devtools)
-      const rec = recording && file.startsWith(root) && !file.includes('node_modules') ? relativeURL(root, file) : ''
-      codeKeys.set(id, inc.cache.key('js', moduleType, src.digest, first + (rec && '\0report') + intl.join()))
+      const rec = (recording || live) && file.startsWith(root) && !file.includes('node_modules') ? relativeURL(root, file) : ''
+      codeKeys.set(id, inc.cache.key('js', moduleType, src.digest, first + (rec && (live ? '\0live' : '\0report')) + intl.join()))
       // (qat/ui's language modules, as for a component: a plain module of the app may read the registry too, D248)
-      return { code: first + intlImports(rec ? instrument(code, rec) : code, intl), moduleType }
+      return { code: first + intlImports(rec ? instrument(code, rec, live ? 'qat/version/live' : undefined) : code, intl), moduleType }
     },
     // (@qat/resume comes with the toolchain: an app need not depend on it; filtered in Rolldown,
     // so other imports do not reach the hook)
@@ -386,11 +394,11 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   // what this build does not produce goes)
   const files = outputs(outDir)
   // (11b B2: the earlier builds versions.json lists — their chunks stay, their entries follow this one)
-  const { entryOf, idOf, migrationsNeeded, readVersions, retainOf, retained, storeShapes, versionsOf } = await import('./versions.js')
+  const { entryOf, idOf, liveVariants, migrationsNeeded, readVersions, retainOf, retained, storeShapes, versionsOf } = await import('./versions.js')
   const earlier = readVersions(outDir)
   const keepBuilds = retainOf(root)
   // (a store the kept builds' sessions hold that this build cannot migrate by itself: stopped here)
-  const needed = migrationsNeeded(storeShapes(root), earlier ? [earlier.current, ...(earlier.previous ?? [])].slice(0, keepBuilds) : [])
+  const needed = migrationsNeeded(storeShapes(root), earlier ? [earlier.current, ...(earlier.previous ?? [])].slice(0, keepBuilds) : [], live)
   if (needed.length) throw new Error(`qat compress: QX-STORE-MIGRATION-NEEDED\n${needed.map((n) => '  ' + n.message).join('\n')}`)
   const { rolldown } = await import('rolldown')
   // build-time values inlined; runtime ones (and the whole object) read from the page (#qat-env)
@@ -541,8 +549,12 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   for (const { name, css } of [...chunkCSS.values()].filter((c) => !c.entry)) files.write(join(outDir, name), await finishCSS(css))
   // (what an earlier build left in assets/ goes before the integrity map lists the files — but the
   // chunks of the builds versions.json keeps: a session opened on one of them still loads its own)
-  const ownChunks = [...files.kept].filter((p) => p.startsWith('assets/') && /\.(js|css)$/.test(p))
-  for (const p of retained(earlier, keepBuilds)) if (!files.kept.has(p) && existsSync(join(outDir, p))) files.keepPath(p)
+  const ownChunks = [...files.kept].filter((p) => p.startsWith('assets/') && !p.startsWith('assets/live/') && /\.(js|css)$/.test(p))
+  // (with its source map, when the build that wrote it made one)
+  for (const p of retained(earlier, keepBuilds)) for (const f of [p, p + '.map']) if (!files.kept.has(f) && existsSync(join(outDir, f))) files.keepPath(f)
+  // (a live build: its chunks written again for each kept build, to switch into a page running it — D302)
+  const keptBuilds = earlier ? [earlier.current, ...(earlier.previous ?? [])].filter((e) => e.id !== idOf(ownChunks)).slice(0, keepBuilds) : []
+  const variants = live ? liveVariants({ outDir, own: ownChunks, earlier: keptBuilds, write: (p, d) => files.write(join(outDir, p), d) }) : {}
   files.prune(join(outDir, 'assets'))
   // (the app reads which build it runs from the page when it uses qat/version)
   const versionId = idOf(ownChunks)
@@ -756,7 +768,10 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   // dist/versions.json: this build, and the earlier ones it keeps (11b B2, D300)
   const graphFile = join(outDir, 'graph.json')
   const graphNodes = existsSync(graphFile) ? JSON.parse(readFileSync(graphFile, 'utf8')) : { nodes: [] }
-  writeFileSync(join(outDir, 'versions.json'), JSON.stringify(versionsOf(entryOf({ root, manifest, graph: graphNodes, chunks: ownChunks }), earlier, keepBuilds), null, 2) + '\n')
+  // (only of what this build holds: an audience build names no route or component it left out)
+  const builtModules = new Set(chunks.flatMap((/** @type {any} */ c) => c.moduleIds ?? []).map((/** @type {string} */ id) => relativeURL(root, id.split('?')[0])))
+  const builtRoutes = new Set(routeSizes.map((/** @type {any} */ r) => r.path))
+  writeFileSync(join(outDir, 'versions.json'), JSON.stringify(versionsOf({ ...entryOf({ root, manifest, graph: graphNodes, chunks: ownChunks, holds: { modules: builtModules, routes: builtRoutes } }), ...(live && { live: variants }) }, earlier, keepBuilds), null, 2) + '\n')
   files.prune()
   const proof = writeProof(outDir, { root, sign, known: inc.cache.gzip, digests, owned: { dir: 'graph', files: graphDone.files } })
   inc.cache.save()

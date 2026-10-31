@@ -87,6 +87,10 @@
       "types": "./dist/version.d.ts",
       "default": "./dist/version.js"
     },
+    "./version/live": {
+      "types": "./dist/version-live.d.ts",
+      "default": "./dist/version-live.js"
+    },
     "./invariant": {
       "types": "./dist/invariant.d.ts",
       "default": "./dist/invariant.js"

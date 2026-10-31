@@ -571,9 +571,23 @@ names a newer build than the page's, then that file. `check()` reads it; it is a
 navigation and when the tab comes back. See [Deploying](compress.md#deploying-keep-the-earlier-builds).
 
 ```js
-import { check, outdated } from 'qat/version'
-await check()
-console.log(outdated() ? `build ${outdated().current.id} is out` : 'up to date')
+import { check as read, outdated } from 'qat/version'
+await read() // (a page with no build named in it: nothing to compare)
+check(outdated(), null)
+```
+
+### `qat/version/live`: `status` · `refusal(versions)`
+
+A newer deploy switched into the open page when it is provably safe (opt-in, 2.1 kB; see
+[Switching in place](compress.md#switching-in-place-qatversionlive)). `status` is where the switch
+stands (`running`, `newest`, `state`: `running`, `waiting`, `switched` or `kept`, and `reason`), as
+`__qat.explain('version')` shows it. `refusal(v)` gives the reason a `versions.json` cannot be switched
+into this page, or `null`. `hot` is what a live build's compiled code calls (each component's
+wrapper, each state by name); an app does not call it.
+
+```js
+import { status } from 'qat/version/live'
+check(status.state, 'running') // (until a newer build is seen)
 ```
 
 ## Styles — `qat/style`

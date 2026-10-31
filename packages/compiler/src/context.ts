@@ -145,6 +145,11 @@ export interface CompileOptions {
    * nodes by graph id, through `@qat/devtools/hot` — the same calls `hmr` makes into the dev client.
    */
   record?: string
+  /**
+   * 11b B2, D302: where a recording build's `hot` comes from: `qat/version/live` for a live build
+   * (one that can switch a newer deploy in place); `@qat/devtools/hot` by default
+   */
+  hotFrom?: string
   /** the project's global styles and Tailwind (from `check`): enables QX-CLASS-UNKNOWN and QX-TOKEN-UNKNOWN */
   styles?: import('./styles').ProjectStyles
   /** reads a file imported by the module (`.css` with `{ scope: 'component' }`); default: node:fs */
@@ -321,7 +326,7 @@ export class Ctx {
   }
   /** the `hot` object's import (the dev client, or @qat/devtools/hot in a recording build) */
   hot(): string {
-    return this.use(this.options.record ? '@qat/devtools/hot' : '/@qat/hmr.js', 'hot')
+    return this.use(this.options.record ? (this.options.hotFrom ?? '@qat/devtools/hot') : '/@qat/hmr.js', 'hot')
   }
   /** what names the file in `hot.*` calls: its URL in dev, its graph path in a recording build */
   get fileRef(): string {

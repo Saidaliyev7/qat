@@ -1232,6 +1232,11 @@
   "qat/version": [
    "check",
    "outdated"
+  ],
+  "qat/version/live": [
+   "hot",
+   "refusal",
+   "status"
   ]
  }
 }

@@ -6363,3 +6363,84 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     (@qat/store); the rules and a compress that stops, leaves versions.json as it was, then
     builds once `version: 2` and `migrate[2]` are written, its JS carrying versionStore
     (toolchain). Docs: docs/state.md.
+- **D302 (2026-10-31) — 11b B2 level 1: the live switch, `qat/version/live`; the shop's five scenarios.**
+  - **A live build:** the app imports `qat/version/live`, or a store literal has `version:`.
+    Compress then compiles it as a recording build: components behind `hot.c` with the graph
+    path, states `hot.s(name, kind)`, plain modules' stores and signals through `instrument()`.
+    `hot` comes from qat/version/live (a new compiler option, `hotFrom`); there is no
+    @qat/devtools in it.
+    - Apps with server-rendered routes are not live builds: their HTML has no markers for the
+      wrappers. Compress says so (`QX-VERSION-LIVE-SERVER`, info); levels 0 and 2 still apply.
+  - **The import map, found by the shop:** chunks import each other by stable names through the
+    page's import map, which cannot change. A newer chunk imported into an older page would get
+    the older files.
+    - So for each kept build, compress writes the newer build's changed chunks again under
+      `assets/live/<id>/` (`versions.json` `live`). Each import points at the file itself: the
+      running build's own hashed file where it is the same, the variant beside it where it
+      changed. `import.meta.url` is read from the chunk's real place (its messages and assets).
+    - Rewriting in the browser was not chosen: a blob URL is blocked by the app's own CSP,
+      `script-src 'self'`.
+  - **The runtime** (2,159 B; limit 2.2 kB, mine: the spec's 400 B is level 0's entry, D300).
+    - `hot`: `c` and `s` as dev HMR has them, slimmed. A newer chunk's registration is taken only
+      during a switch, so an older chunk the router loads later still renders the newer one.
+      Store handoff: the running state, migrated through @qat/store/version, or copied
+      field-wise for a store without a version.
+    - `refusal(v)`, any of which keeps the running build:
+      - the running build is not kept, or nothing was written for it;
+      - the runtime chunk changed;
+      - the route table changed;
+      - a running `qat api` operation changed; its hash is now taken from the OpenAPI document,
+        each schema it references written out, so a body schema change counts;
+      - a running component in a changed module has another state signature;
+      - a changed module is not one of a component or a store (what imports it would not re-run).
+    - A quiet moment: no fetch in flight (counted by wrapping fetch), no focused input, no running
+      animation; `requestIdleCallback` with a 2 s timeout, as headless Chrome was never idle.
+      `status.reason` says what it waits for.
+    - The switch: import the variants of the changed component and store chunks, re-create the
+      mounted instances with their states, point changed stylesheets' links at the newer files,
+      and move the meta's id. A switch that throws keeps the running build, with its reason.
+    - Kept: the session's next navigation is a full one, which loads the newer build. That is the
+      spec's (e).
+    - `__qat.explain('version')` gives `status`.
+  - **The shop:** checkout's typed values are a draft store (`stores/checkout.js`, persisted for
+    the session). The form starts from it and writes back. The shop itself is not a live build:
+    live switching is opt-in, and a live build changes the whole output, its recording calls among
+    it. The scenarios' copies opt in, as a deploy would: `import 'qat/version/live'` and
+    `version: 1` on the draft. Found on the way:
+    - @qat/store cannot have a state field named `name`: a store is a function, and its `name` is
+      read-only. The draft says `fullName`. Carry-over: a check, or a fix inside the frozen store's
+      bytes.
+    - In `.qx`, an imported store's field inside an object literal passed to a function passes
+      the signal, not its value, and the type check lets it through (`initial: { email:
+      draft().email }` is the way). Carry-over to the compiler.
+  - **The five scenarios** (examples/shop/e2e/version.spec.js, Chrome; each builds a copy with
+    `qat compress`, serves it with `qat preview`, types into the checkout, changes the copy,
+    builds into the same dist/, and lets the page see it), 5/5:
+    - (a) a validation changed: switched; the page not reloaded, values intact, the newer message
+      at a submit;
+    - (b) `address: null` added to the draft: migrated by itself, switched, intact;
+    - (c) `zip` renamed to `postcode` without migrate: the build stops with
+      QX-STORE-MIGRATION-NEEDED; versions.json is unchanged, the page runs on;
+    - (d) the same with `version: 2` and `migrate[2]`: switched; intact, and sessionStorage holds
+      the migrated draft;
+    - (e) OrderRequest gains `note` (`qat api` regenerated): kept, "the api operation
+      orders.create changed"; the order is placed on the running build; /done is a full
+      navigation into the newer one.
+  - **Refined by the full suite:**
+    - QX-STORE-MIGRATION-NEEDED applies only to a state that outlives a build: a persisted store,
+      or every store in a live build. A store in memory in an ordinary build starts anew with each
+      page; the program-graph test adds such a field.
+    - A kept chunk keeps its source map.
+    - An audience build's entry lists only the components, stores and routes it holds: the
+      officer build named /admin through the program's whole graph.
+    - A first build without a versioned store, then one with it, moved a package chunk
+      (`@qat/ui/intl/az.js`); the switch refuses that, rightly. Version the store before it needs
+      a migration.
+  - **Federation:** a remote built by compress has versions.json and retention. A shell's session
+    is pinned to the remote build it booted with by construction: its import map is made once,
+    from the qat.json it read. Tested on the payments remote: after a redeploy, every file the
+    earlier qat.json named is still served.
+    - A live switch per remote and an explicit `pin` option are carry-overs (a shell can only
+      re-boot to change a remote's build).
+  - **Tests:** the refusal rules and state by name (happy-dom), the variants' rewrite, the remote's
+    retention, the five scenarios. Docs: docs/compress.md, docs/runtime.md.

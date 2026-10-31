@@ -580,6 +580,32 @@ export default function UpdateBar() {
 Nothing reloads by itself. A navigation to a path only the newer build has a route for loads that
 build, as a full navigation. Every other navigation stays in the running build.
 
+### Switching in place: `qat/version/live`
+
+With `import 'qat/version/live'`, or a store with `version:` (see
+[state.md](state.md#a-state-that-changes-between-deploys-version-and-migrate)), the build is a
+live build, and a newer deploy is switched into the open page in place when that is provably safe.
+Each component sits behind a wrapper and each state is kept by name, as in `qat dev`'s HMR. The
+build also writes, for each build it keeps, its changed chunks again under `assets/live/<id>/`, with
+their imports pointing at the files themselves: the page's import map cannot change.
+
+When `outdated` turns, the switch is decided from `versions.json`. It goes ahead only if:
+
+- every running component in a changed module keeps its state: the same `state`, `derived`,
+  `load`, `form` and prop names, kinds and types;
+- the runtime and the route table are the same;
+- every `qat api` operation the page calls is in the newer build unchanged (an added one is fine);
+- every changed module is a component's or a store's.
+
+It waits for a quiet moment (no request in flight, no focused input, no running animation), then
+imports the changed chunks and re-creates their mounted components, which keep their state. Changed
+stores take the running state, migrated; a changed stylesheet's link moves to the newer file.
+
+When a check fails, the page keeps its build, and its next navigation is a full one: that loads the
+newer build, so a checkout open during a contract change places its order on the build it started
+with. `__qat.explain('version')` says where the switch stands and why. Server-rendered routes are
+not switched yet (`QX-VERSION-LIVE-SERVER`): versions, retention and migrations still apply to them.
+
 ## Settings in `package.json#qat`
 
 There is no config file. Behaviour lives in code (`router`, `page`, `load`, `federate`), one-off

@@ -146,6 +146,14 @@
       "gzip": true
     },
     {
+      "name": "qat/version/live (a newer deploy switched in place when provably safe; opt-in, with qat/version not counted; 11b B2)",
+      "path": "packages/qat/dist/min/version-live.js",
+      "import": "*",
+      "ignore": ["qat", "qat/version"],
+      "limit": "2.2 kB",
+      "gzip": true
+    },
+    {
       "name": "qat/version (a new deploy never breaks an open session: outdated, versions.json at navigation; over the core, 11b B2)",
       "path": "packages/qat/dist/min/version.js",
       "import": "*",
