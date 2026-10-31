@@ -36,6 +36,14 @@ export interface StoreDef<S, D, A> {
    */
   cold?: boolean | { after?: number }
   /**
+   * 11b B2: the state's version (1 by default). Raised with a written `migrate[version]` when the
+   * build cannot migrate an older state by itself (QX-STORE-MIGRATION-NEEDED); the compiler routes
+   * such a store to `@qat/store/version` (this package's bytes do not change)
+   */
+  version?: number
+  /** a function per version: the state of the version before it, as this version has it */
+  migrate?: Record<number, (state: any) => any>
+  /**
    * state fields whose values never leave the page: @qat/devtools' `snapshot()`, `report()` and its
    * action log list their ids in `redacted` instead (read by the devtools only: 0 B here)
    */

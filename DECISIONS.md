@@ -6338,3 +6338,28 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
       instances with their states by name and tag, as dev HMR does. Changed stores are handed to
       their new module, migrated.
     - Any failure keeps the running build; the reason is in `__qat.explain('version')`.
+- **D301 (2026-10-31) — 11b B2 level 2: `store({ version, migrate })`, built.**
+  - **`@qat/store/version`** (442 B over the store, limit 500; @qat/store stays at 591). The
+    compiler's `versionStores` routes a module whose store literal has `version:` there, as
+    `coldStores` does for `cold:`. Both now share one router (`routeStores`); compress and
+    `qat dev` apply both.
+    - `migrate(def, state, from)`: the written steps from `from + 1` to `def.version`, in order,
+      then the fields as `def.state` has them: unknown ones dropped, missing ones at their initial
+      value (a copy).
+    - `versionStore(def)`: a persisted state saved by another version is migrated before
+      `store()` reads it, and the version is kept at `qat:<name>:v`.
+    - A live switch's handoff, `globalThis.__qat_handoff['qat:<name>']` (the running build's state
+      and version), is migrated into the new store, and the store is registered in
+      `__qat_stores` for the switch to read.
+    - StoreDef gains `version` and `migrate`, as types only.
+  - **The build:** store shapes are read from src/, not from the graph, so the check runs before
+    Rolldown. `qat compress` compares them with the stores of the builds it keeps and stops with
+    `QX-STORE-MIGRATION-NEEDED` (each store, the build it differs from, and what to write) before
+    writing anything. A store passes when:
+    - every added field has a defaultable start, and none is removed alongside an added one;
+    - or its version went up with a written `migrate` key in the new range.
+    The JSDoc cast `/** @type {…} */ ([])` and `as` casts are read through.
+  - **Tests:** the routing (compiler); `migrate`, a persisted v1 state read as v2, the handoff
+    (@qat/store); the rules and a compress that stops, leaves versions.json as it was, then
+    builds once `version: 2` and `migrate[2]` are written, its JS carrying versionStore
+    (toolchain). Docs: docs/state.md.

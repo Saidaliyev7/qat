@@ -143,7 +143,8 @@
    "stripAudience",
    "tUses",
    "toJSON",
-   "tokensUnknown"
+   "tokensUnknown",
+   "versionStores"
   ],
   "@qat/compiler/qx-env.d.ts": [
    "Load",
@@ -583,6 +584,10 @@
    "StoreDef",
    "StoreView",
    "store"
+  ],
+  "@qat/store/version": [
+   "migrate",
+   "versionStore"
   ],
   "@qat/tanstack-query": [
    "QueryOptions",

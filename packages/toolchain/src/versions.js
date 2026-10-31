@@ -5,8 +5,8 @@
 // opened on an older build keeps loading its own (level 0). The client (`qat/version`) reads the
 // file at navigation and on `visibilitychange`; the rest of it is what a live switch compares.
 import { createHash } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { join, relative } from 'node:path'
 import { parseSync } from 'oxc-parser'
 import { stamp } from '@qat/schemas'
 
@@ -57,42 +57,91 @@ const shapeOf = (/** @type {any} */ v) => {
 /** a value a missing field can start as (a migration fills it in): null, [], 0, '', false, {} */
 const defaultable = (/** @type {any} */ v) => ((v = bare(v)), v?.type === 'Literal' && (v.value === null || v.value === 0 || v.value === '' || v.value === false)) || (v?.type === 'ArrayExpression' && !v.elements.length) || (v?.type === 'ObjectExpression' && !v.properties.length)
 
-/**
- * Each store of the program graph: its `state` fields (shape, and the initializer when a missing one
- * can start as it), its `version` and the versions its `migrate` handles. Read from its module.
- * @param {string} root @param {{ nodes: any[] }} graph
- */
-export function storeShapes(root, graph) {
-  /** @type {Record<string, { version: number, fields: Record<string, { shape: string, start?: unknown }>, migrate: number[] }>} */ const out = {}
-  for (const n of graph.nodes.filter((x) => x.kind === 'store')) {
-    const [file, name] = n.id.split('#')
-    const path = join(root, file)
-    if (!existsSync(path)) continue
-    const code = readFileSync(path, 'utf8')
-    const { program } = parseSync(path, code)
-    /** @type {any} */ let def = null
-    const visit = (/** @type {any} */ x) => {
-      if (!x || typeof x !== 'object' || def) return
-      if (x.type === 'VariableDeclarator' && x.id?.name === name && x.init?.type === 'CallExpression' && x.init.arguments[0]?.type === 'ObjectExpression') def = x.init.arguments[0]
-      for (const k in x) if (k !== 'parent') Array.isArray(x[k]) ? x[k].forEach(visit) : x[k] && typeof x[k] === 'object' && visit(x[k])
+/** the source modules under src/ (where stores are written) */
+const sourcesUnder = (/** @type {string} */ dir) => {
+  /** @type {string[]} */ const out = []
+  const walk = (/** @type {string} */ d) => {
+    if (!existsSync(d)) return
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      if (e.name === 'node_modules' || e.name.startsWith('.')) continue
+      const p = join(d, e.name)
+      if (e.isDirectory()) walk(p)
+      else if (/\.(m?js|ts)$/.test(e.name) && !e.name.endsWith('.d.ts')) out.push(p)
     }
-    visit(program)
-    if (!def) continue
-    const prop = (/** @type {string} */ k) => def.properties.find((/** @type {any} */ p) => p.type === 'Property' && !p.computed && (p.key.name ?? p.key.value) === k)?.value
-    const state = prop('state')
-    /** @type {Record<string, { shape: string, start?: unknown }>} */ const fields = {}
-    if (state?.type === 'ObjectExpression')
-      for (const p of state.properties) {
-        if (p.type !== 'Property' || p.computed) continue
-        const v = bare(p.value)
-        fields[p.key.name ?? p.key.value] = { shape: shapeOf(v), ...(defaultable(v) && { start: v.type === 'Literal' ? v.value : v.type === 'ArrayExpression' ? [] : {} }) }
+  }
+  walk(dir)
+  return out.sort()
+}
+
+/**
+ * Each store the app exports (`export const x = store({ … })`, in src/): its `state` fields (shape,
+ * and the start a missing one can take), its `version` and the versions its `migrate` handles. Read
+ * from the sources, before the build: QX-STORE-MIGRATION-NEEDED stops it before anything is written.
+ * @param {string} root
+ */
+export function storeShapes(root) {
+  /** @type {Record<string, { version: number, fields: Record<string, { shape: string, start?: unknown }>, migrate: number[] }>} */ const out = {}
+  for (const path of sourcesUnder(join(root, 'src'))) {
+    const code = readFileSync(path, 'utf8')
+    if (!code.includes('@qat/store')) continue
+    const file = relative(root, path).replaceAll('\\', '/')
+    const { program } = parseSync(path, code)
+    for (const st of program.body) {
+      const decl = /** @type {any} */ (st.type === 'ExportNamedDeclaration' ? st.declaration : st)
+      if (decl?.type !== 'VariableDeclaration') continue
+      for (const d of decl.declarations) {
+        const init = d.init
+        if (d.id.type !== 'Identifier' || init?.type !== 'CallExpression' || init.callee.type !== 'Identifier' || init.callee.name !== 'store' || init.arguments[0]?.type !== 'ObjectExpression') continue
+        const def = /** @type {any} */ (init.arguments[0])
+        const prop = (/** @type {string} */ k) => def.properties.find((/** @type {any} */ p) => p.type === 'Property' && !p.computed && (p.key.name ?? p.key.value) === k)?.value
+        const state = bare(prop('state'))
+        /** @type {Record<string, { shape: string, start?: unknown }>} */ const fields = {}
+        if (state?.type === 'ObjectExpression')
+          for (const p of state.properties) {
+            if (p.type !== 'Property' || p.computed) continue
+            const v = bare(p.value)
+            fields[p.key.name ?? p.key.value] = { shape: shapeOf(v), ...(defaultable(v) && { start: v.type === 'Literal' ? v.value : v.type === 'ArrayExpression' ? [] : {} }) }
+          }
+        const version = prop('version')
+        const migrate = bare(prop('migrate'))
+        out[`${file}#${d.id.name}`] = {
+          version: version?.type === 'Literal' && typeof version.value === 'number' ? version.value : 1,
+          fields,
+          migrate: migrate?.type === 'ObjectExpression' ? migrate.properties.map((/** @type {any} */ p) => Number(p.key.value ?? p.key.name)).filter(Number.isInteger) : [],
+        }
       }
-    const version = prop('version')
-    const migrate = prop('migrate')
-    out[n.id] = {
-      version: version?.type === 'Literal' && typeof version.value === 'number' ? version.value : 1,
-      fields,
-      migrate: migrate?.type === 'ObjectExpression' ? migrate.properties.map((/** @type {any} */ p) => Number(p.key.value ?? p.key.name)).filter(Number.isInteger) : [],
+    }
+  }
+  return out
+}
+
+/**
+ * QX-STORE-MIGRATION-NEEDED: a store whose state the earlier builds kept cannot become this one's
+ * by itself. An added field with a defaultable start, or a removed one, migrates by itself; a shape
+ * change, a removed field alongside an added one (a rename, a split), or an added field with another
+ * start needs `version` raised and a written `migrate` for it. Nothing is guessed.
+ * @param {ReturnType<typeof storeShapes>} now @param {any[]} earlier the kept builds' entries
+ */
+export function migrationsNeeded(now, earlier) {
+  /** @type {{ store: string, message: string }[]} */ const out = []
+  for (const [id, s] of Object.entries(now)) {
+    /** @type {Set<string>} */ const seen = new Set()
+    for (const e of earlier) {
+      const b = e.stores?.[id]
+      if (!b) continue
+      const added = Object.keys(s.fields).filter((k) => !(k in b.fields))
+      const removed = Object.keys(b.fields).filter((k) => !(k in s.fields))
+      const changed = Object.keys(s.fields).filter((k) => k in b.fields && b.fields[k].shape !== s.fields[k].shape)
+      const why = [
+        ...changed.map((k) => `\`${k}\` ${b.fields[k].shape} → ${s.fields[k].shape}`),
+        ...(removed.length && added.length ? [`${removed.map((k) => `\`${k}\``).join(', ')} removed and ${added.map((k) => `\`${k}\``).join(', ')} added (a rename or a split?)`] : []),
+        ...added.filter((k) => !('start' in s.fields[k])).map((k) => `\`${k}\` added with a start a state without it cannot take (null, 0, '', false, [] or {} can)`),
+      ]
+      const written = s.version > b.version && s.migrate.some((v) => v > b.version && v <= s.version)
+      if (why.length && !written && !seen.has(why.join())) {
+        seen.add(why.join())
+        out.push({ store: id, message: `${id} (version ${b.version} in build ${e.id}): ${why.join('; ')} — raise its version to ${b.version + 1} and write migrate[${b.version + 1}]: (state) => … the state as version ${b.version + 1} has it` })
+      }
     }
   }
   return out
@@ -121,7 +170,7 @@ export function entryOf({ root, manifest, graph, chunks }) {
   /** @type {Record<string, string>} */ const modules = {}
   for (const [k, v] of Object.entries(manifest)) if (v && typeof v === 'object' && typeof v.file === 'string' && !k.startsWith('$')) modules[k] = v.file
   const routes = [...new Set(graph.nodes.filter((n) => n.kind === 'route' && n.path && n.path !== '*').map((n) => n.path))].sort()
-  return { chunks: [...chunks].sort(), modules, routes, components: signatures(graph), stores: storeShapes(root, graph), api: apiOperations(root) }
+  return { chunks: [...chunks].sort(), modules, routes, components: signatures(graph), stores: storeShapes(root), api: apiOperations(root) }
 }
 
 /** a build's id: its chunks' names (each carries its content's hash) — a build that changed nothing keeps its id */

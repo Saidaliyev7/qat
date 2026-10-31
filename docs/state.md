@@ -127,6 +127,39 @@ What it saves on a store of 50 pages of data is measured in DECISIONS (D292).
   back.
 - `keep` pages do not go cold yet (that needs the router's keep, which is frozen; after Phase 14).
 
+## A state that changes between deploys: `version` and `migrate`
+
+```js
+// stores/draft.js
+import { store } from '@qat/store'
+
+export const draft = store({
+  name: 'draft',
+  state: { fullName: '', email: '', address: null },
+  version: 2,
+  migrate: { 2: (s) => ({ ...s, fullName: s.name }) },
+  persist: 'session',
+})
+```
+
+A persisted store's saved state outlives the build that wrote it. So does an open session's, which
+a live switch hands to the new build. With `version`, a state saved by an older version is migrated
+before the store reads it. The written migrations run in order (`migrate[2]` turns version 1 into
+version 2), then the fields are taken as this version has them: one it no longer has is dropped,
+a new one starts at its initial value. The version is saved beside the state.
+
+The build says when a migration must be written. `qat compress` compares each store with the same
+store in the builds it keeps (`dist/versions.json`):
+
+- a field added with a start a missing value can take (`null`, `0`, `''`, `false`, `[]`, `{}`), or
+  a field removed: nothing to write;
+- a field whose shape changed, a field removed alongside one added (a rename or a split), or a
+  field added with another start: `QX-STORE-MIGRATION-NEEDED`, and the build stops. Raise
+  `version` and write its `migrate`. Nothing is guessed.
+
+A store with `version` compiles to `@qat/store/version` (442 B over the store), as `cold` does to
+`qat/cold`.
+
 ## One store per tree: `store.scoped`
 
 A module-scope store is one global instance — right in the browser. When each subtree needs its

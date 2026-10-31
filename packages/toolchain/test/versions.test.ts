@@ -2,12 +2,12 @@
 // ones (package.json#qat.retain, 3) follow it and their chunks stay in dist/assets, so a session
 // opened on one keeps loading its own; past that they go. A page using qat/version names its build
 // in <meta name="qat-version">; a path only the newer build routes is listed for the older ones.
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { validate } from '@qat/schemas'
 import { compress } from '../src/compress.js'
-import { retentionNotes } from '../src/versions.js'
+import { migrationsNeeded, retentionNotes, storeShapes } from '../src/versions.js'
 
 const root = join(import.meta.dirname, '.out/versions-app')
 const write = (f: string, t: string) => (mkdirSync(join(root, f, '..'), { recursive: true }), writeFileSync(join(root, f), t))
@@ -87,4 +87,54 @@ describe('versions.json and retention', () => {
     expect(retentionNotes(join(root, 'dist'))).toEqual([])
     for (const e of v.previous) expect(e.chunks.filter((c: string) => !versions().current.chunks.includes(c) && existsSync(join(root, 'dist', c)))).toEqual([])
   }, 240_000)
+})
+
+describe('stores between builds: what migrates by itself, and QX-STORE-MIGRATION-NEEDED (level 2)', () => {
+  const at = (version: number, fields: Record<string, any>, migrate: number[] = []) => ({ version, fields, migrate })
+  const build = (id: string, stores: any) => ({ id, stores })
+  const s = (shape: string, start?: unknown) => ({ shape, ...(start !== undefined && { start }) })
+  const id = 'src/stores/draft.js#draft'
+  const kept = [build('aaaaaaaaaaaa', { [id]: at(1, { name: s('string', ''), email: s('string', ''), qty: s('number', 0) }) })]
+  it('an added field with a defaultable start, or a removed field: nothing to write', () => {
+    expect(migrationsNeeded({ [id]: at(1, { name: s('string', ''), email: s('string', ''), qty: s('number', 0), address: s('null', null), tags: s('array', []) }) }, kept)).toEqual([])
+    expect(migrationsNeeded({ [id]: at(1, { name: s('string', ''), qty: s('number', 0) }) }, kept)).toEqual([])
+  })
+  it('a rename, a type change, a start a state cannot take: needed — unless the version went up with its migration', () => {
+    const renamed = { [id]: at(1, { fullName: s('string', ''), email: s('string', ''), qty: s('number', 0) }) }
+    const [r] = migrationsNeeded(renamed, kept)
+    expect(r.message).toBe("src/stores/draft.js#draft (version 1 in build aaaaaaaaaaaa): `name` removed and `fullName` added (a rename or a split?) — raise its version to 2 and write migrate[2]: (state) => … the state as version 2 has it")
+    expect(migrationsNeeded({ [id]: at(1, { name: s('string', ''), email: s('string', ''), qty: s('string', '') }) }, kept)[0].message).toContain('`qty` number → string')
+    expect(migrationsNeeded({ [id]: at(1, { name: s('string', ''), email: s('string', ''), qty: s('number', 0), city: s('string') }) }, kept)[0].message).toContain('`city` added with a start a state without it cannot take')
+    // (raised, written: fine; raised, not written: still needed)
+    expect(migrationsNeeded({ [id]: { ...renamed[id], version: 2, migrate: [2] } }, kept)).toEqual([])
+    expect(migrationsNeeded({ [id]: { ...renamed[id], version: 2 } }, kept)).toHaveLength(1)
+  })
+  it('qat compress stops on it, before writing anything; the store read from its source', async () => {
+    const dir = join(import.meta.dirname, '.out/versions-store-app')
+    const put = (f: string, t: string) => (mkdirSync(join(dir, f, '..'), { recursive: true }), writeFileSync(join(dir, f), t))
+    rmSync(dir, { recursive: true, force: true })
+    put('package.json', JSON.stringify({ name: 'versions-store-app', private: true, type: 'module', dependencies: { qat: '*', '@qat/store': '*' } }))
+    put('index.html', '<!doctype html><html><head><title>s</title></head><body><script type="module" src="/src/main.js"></script></body></html>')
+    put('src/main.js', "import { draft } from './stores/draft.js'\ndocument.body.textContent = draft.name()\n")
+    const store = (state: string, more = '') => `import { store } from '@qat/store'\nexport const draft = store({ name: 'draft', state: { ${state} }${more}, persist: 'session' })\n`
+    put('src/stores/draft.js', store("name: '', email: /** @type {string} */ ('')"))
+    // (the workspace's packages, as an installed app has them)
+    const repo = join(import.meta.dirname, '../../..')
+    mkdirSync(join(dir, 'node_modules/@qat'), { recursive: true })
+    symlinkSync(join(repo, 'packages/qat'), join(dir, 'node_modules/qat'), 'junction')
+    symlinkSync(join(repo, 'packages/store'), join(dir, 'node_modules/@qat/store'), 'junction')
+    await compress({ root: dir, log: null })
+    expect(storeShapes(dir)).toEqual({ [id]: { version: 1, fields: { name: { shape: 'string', start: '' }, email: { shape: 'string', start: '' } }, migrate: [] } })
+    put('src/stores/draft.js', store("fullName: '', email: ''"))
+    const before = readFileSync(join(dir, 'dist/versions.json'), 'utf8')
+    await expect(compress({ root: dir, log: null })).rejects.toThrow(/QX-STORE-MIGRATION-NEEDED\n  src\/stores\/draft\.js#draft .*`name` removed and `fullName` added/)
+    expect(readFileSync(join(dir, 'dist/versions.json'), 'utf8')).toBe(before)
+    put('src/stores/draft.js', store("fullName: '', email: ''", ', version: 2, migrate: { 2: (s) => ({ ...s, fullName: s.name }) }'))
+    await compress({ root: dir, log: null })
+    expect(JSON.parse(readFileSync(join(dir, 'dist/versions.json'), 'utf8')).current.stores[id]).toMatchObject({ version: 2, migrate: [2] })
+    // (and the build routes the store to @qat/store/version: its handoff read is in the app's code)
+    const js = JSON.parse(readFileSync(join(dir, 'dist/versions.json'), 'utf8')).current.chunks.filter((c: string) => c.endsWith('.js')).map((c: string) => readFileSync(join(dir, 'dist', c), 'utf8')).join('\n')
+    expect(js).toContain('__qat_handoff')
+    rmSync(dir, { recursive: true, force: true })
+  }, 120_000)
 })

@@ -1,7 +1,7 @@
 // 10b B3, D288 (option B): a module with a `store({ … cold: true })` uses qat/cold's store — its
 // `store` import routed there, aliased, on the import's own line; every other module unchanged.
 import { describe, expect, it } from 'vitest'
-import { coldStores } from '../src/index'
+import { coldStores, versionStores } from '../src/index'
 
 const STORE = "import { store, type Store } from '@qat/store'\n"
 describe('coldStores', () => {
@@ -26,5 +26,17 @@ describe('coldStores', () => {
       "import { other } from 'x'\nexport const s = other({ cold: true })\n",
     ])
       expect(coldStores(src, 'a.ts'), src).toBe(null)
+  })
+})
+
+// 11b B2, D300: `store({ … version: 2, migrate })` the same way, to @qat/store/version's versionStore
+describe('versionStores', () => {
+  it('routes the import when a store literal says version; not otherwise', () => {
+    const src = STORE + "export const draft = store({\n  name: 'draft',\n  state: { name: '', address: null },\n  version: 2,\n  migrate: { 2: (s) => s },\n  persist: 'session',\n})\n"
+    const out = versionStores(src, 'src/stores/draft.ts')!
+    expect(out).toContain("import { type Store } from '@qat/store'; import { versionStore as store } from '@qat/store/version'")
+    expect(out.split('\n').length).toBe(src.split('\n').length)
+    expect(versionStores("import { store } from '@qat/store'\nexport const s = store({ state: { version: 1 } })\n", 'a.js')).toBe(null)
+    expect(versionStores("import { store } from '@qat/store'\nexport const s = store({ state: {}, version: 3 })\n", 'a.js')).toContain("import { versionStore as store } from '@qat/store/version'")
   })
 })

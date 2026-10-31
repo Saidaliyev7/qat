@@ -92,6 +92,14 @@
       "gzip": true
     },
     {
+      "name": "@qat/store/version (store({ version, migrate }): a saved or handed-over state migrated first; over @qat/store, 11b B2)",
+      "path": "packages/store/dist/min/version.js",
+      "import": "*",
+      "ignore": ["qat", "qat/deep", "@qat/store"],
+      "limit": "500 B",
+      "gzip": true
+    },
+    {
       "name": "@qat/store",
       "path": "packages/store/dist/min/index.js",
       "import": "*",

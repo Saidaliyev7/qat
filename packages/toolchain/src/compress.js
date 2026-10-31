@@ -85,7 +85,9 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   const intl = intlLocales(root)
   // (QX-I18N-MISSING-KEY and QX-I18N-BARE-TEXT: the catalogs' keys, qat/i18n)
   const i18n = (await import('./i18n.js')).i18nKeys(root)
-  const { compile, compileRoutes, checkEnv, moduleGraph, coldStores } = await import('@qat/compiler')
+  const { compile, compileRoutes, checkEnv, moduleGraph, coldStores: cold, versionStores } = await import('@qat/compiler')
+  // (a store literal saying `cold:` → qat/cold, `version:` → @qat/store/version: D288, D300)
+  const coldStores = (/** @type {string} */ code, /** @type {string} */ file) => { const c = cold(code, file) ?? code; return versionStores(c, file) ?? (c === code ? null : c) }
   const { css: processCSS, finish: finish0, preprocessStyle: preprocess, inlineImports, preloadsOf } = await import('./css.js')
   // (`at`: the stylesheet's directory in dist/, for its public/ URLs under a relative base)
   const finished = inc.memoCSS((/** @type {string} */ text) => finish0(text, root))
@@ -384,9 +386,12 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   // what this build does not produce goes)
   const files = outputs(outDir)
   // (11b B2: the earlier builds versions.json lists — their chunks stay, their entries follow this one)
-  const { entryOf, idOf, readVersions, retainOf, retained, versionsOf } = await import('./versions.js')
+  const { entryOf, idOf, migrationsNeeded, readVersions, retainOf, retained, storeShapes, versionsOf } = await import('./versions.js')
   const earlier = readVersions(outDir)
   const keepBuilds = retainOf(root)
+  // (a store the kept builds' sessions hold that this build cannot migrate by itself: stopped here)
+  const needed = migrationsNeeded(storeShapes(root), earlier ? [earlier.current, ...(earlier.previous ?? [])].slice(0, keepBuilds) : [])
+  if (needed.length) throw new Error(`qat compress: QX-STORE-MIGRATION-NEEDED\n${needed.map((n) => '  ' + n.message).join('\n')}`)
   const { rolldown } = await import('rolldown')
   // build-time values inlined; runtime ones (and the whole object) read from the page (#qat-env)
   /** @type {Record<string, string>} */
@@ -410,7 +415,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
     },
   })
   // 10b B3 (D288): a module with a `store({ … cold: true })` uses qat/cold's store
-  const coldPlugin = { name: 'qat-cold', transform: { handler: (/** @type {string} */ code, /** @type {string} */ id) => (id.includes('node_modules') || !code.includes('cold') ? null : coldStores(code, id.split('?')[0].replace(/\.(qx|vue)$/, '.js'))) } }
+  const coldPlugin = { name: 'qat-cold', transform: { handler: (/** @type {string} */ code, /** @type {string} */ id) => (id.includes('node_modules') || !/\b(cold|version)\b/.test(code) ? null : coldStores(code, id.split('?')[0].replace(/\.(qx|vue)$/, '.js'))) } }
   const after = [noting(globPlugin({ root })), noting(workers.plugin), noting(coldPlugin)]
   const options = (/** @type {any[]} */ plugins, /** @type {Record<string, string>} */ more = {}) => ({
     input,
