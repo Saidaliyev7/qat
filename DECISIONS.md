@@ -6544,3 +6544,32 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - Deno and Bun are named as expected, not tested.
   - **Cloudflare `nodejs_compat`:** already done (`edge-cloudflare`, D207). Nothing more was
     needed here.
+- **D305 (2026-10-31) — 11b B5: the case study's measurement kit, prepared; nothing measured.**
+  - **`benchmarks/case-study/`**, its dependencies already in the lockfile (lighthouse 13.5.0,
+    @playwright/test).
+    - `measure.mjs --app <dir> --site <url>` gathers:
+      - each route's first-load bundle (gzip, chunks) and the field p75 (LCP, INP, CLS, with the
+        sample count) over `--window`, through `qat budget --json` on the app's build and its
+        own `@qat/vitals` endpoint (`--endpoint`);
+      - the device split from the app's own counter (`--devices`);
+      - Lighthouse on each route of the deployed site (`--lighthouse`: the mobile profile, the
+        four categories, LCP, TBT, CLS).
+      It writes `results/<site>-<date>.json` and `.md`.
+    - TEMPLATE.md is the study's outline: the app; what each route loads; Lighthouse; devices;
+      what changed and what it cost, said as plainly as what worked; how to reproduce.
+    - PRIVACY.md says what is read (the build, the app's aggregate endpoints, the public pages)
+      and what is not (nothing per user or per visit; no cookie, session or log; nothing sent
+      anywhere). A study is published only with the app owner's consent, the app named only if
+      they agree.
+  - **Identifier-free by construction:**
+    - an endpoint off the site's origin is refused, as `qat budget`'s are (D207);
+    - the device counter must be an object of counts per device class (mobile, tablet, desktop,
+      other), and any other key is refused, so a counter holding rows or identifiers cannot be
+      read;
+    - the vitals beacon carries no device field, and none was added: the split is the app's own
+      aggregate.
+  - **Tests:** scripts/test/case-study.test.ts runs the kit on the shop's build with a vitals file
+    and a device counter (bundles, p75 from 4 samples, shares, the filled report), and checks the
+    refusals.
+  - **The study itself** is written when the owner names an app: a Phase 14 deliverable if none
+    comes earlier.

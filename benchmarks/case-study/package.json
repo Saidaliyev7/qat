@@ -1,0 +1,14 @@
+{
+  "name": "case-study",
+  "private": true,
+  "type": "module",
+  "description": "The flagship case study's measurement kit (11b B5, D305): traffic-free numbers from a deployed Qat app — each route's first-load bundle from its build, Lighthouse per route, field vitals p75 and the device split from the app's own endpoints — written as JSON and as a report from TEMPLATE.md. Identifier-free and aggregate (PRIVACY.md). The study itself is written when there is an app.",
+  "scripts": {
+    "measure": "node measure.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.1",
+    "@qat/toolchain": "workspace:*",
+    "lighthouse": "13.5.0"
+  }
+}
