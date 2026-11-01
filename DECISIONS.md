@@ -7221,3 +7221,44 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     scope, framework remotes' live switch, per-component markup, concurrent migrations).
     - 12's carry-over "a secret or vault field in a scenario" was built in 13.1
       (QX-SECRET-IN-SCENARIO).
+- **D321 (2026-11-01) — Phase 14 Part A, prepared: the measurement day, the run-memory share, the graph gate's method.**
+  - **The measurement day is scripted, not yet run** (it waits for the owner's idle machine):
+    - `scripts/14/measure.sh` runs `measure.mjs`: every gate a phase left open, each step 5 runs
+      (median), the load before and after each step kept in its record, collected into
+      `benchmarks/14/results.json` (schema 1);
+    - `--smoke` ran every step once: all 14 run (their numbers are not results).
+    - The rows only CI gives are `.github/workflows/measure-14.yml`'s (by hand):
+      - `qat dev`'s cold start on each OS (Windows ≤ 100 ms, a `--cpu-prof` profile when over);
+      - the CRDT merge and `--explore` per component on the runner;
+      - the explorer's twenty races under load on three OS.
+    - Node 22.12's calibrated gates stay `calibrate.yml`'s (`all`).
+    - bench.js gains `--mem-runs`: the prompt's 45 samples of every row, the memory rows included.
+  - **run-memory: 1.107× Solid on Chrome 156, above the standing 1.10 gate.**
+    - Phase 10a measured 1.072 on an older Chrome. Both frameworks fell; Solid fell more:
+      3.137 → 2.815 MB against 2.920 → 2.544 MB.
+    - `heap-split.mjs` splits a row's bytes: owner (a list Row and one Computation per binding),
+      signals, residue (closures, arrays, contexts). Proxy has no share: the rows are `shallow`
+      with explicit signals, so the prompt's first candidate (object-field signals on first read)
+      does not apply.
+    - **The owner's choice: compiler-only, record the rest.**
+      - A `{for}` row's cheap-read bindings are one render effect (Solid's rows are the same),
+        each value written through its own binder only when it changed.
+      - Whole elements only, so each element's attributes are first written in source order (the
+        golden snapshots caught the first version, which moved `class`). A class toggle hosts the
+        effect only as its element's last binding.
+      - A row's element IIFE becomes its arrow's block.
+      - Zero runtime bytes. 2.815 → 2.747 MB: **1.080×** (measured on this machine, not on the
+        idle day).
+    - The 1.03 target needs the core to allocate less: the signal's three closures, the
+      selector's per-key signal. That is not zero net core bytes: **raised, as measured** on the
+      day, a known limitation in the release notes.
+  - **The graph store gate's method.** Phase 8 compared against a checkout from before the graph;
+    thirteen phases later that would measure everything since. The gate is now the graph's
+    critical-path share of a build, with the same toolchain: compress's own `QAT_GRAPH_TIMES`
+    (the main thread's part, the wait for the worker) against the build's time.
+  - **CI had been red since 2026-10-23.** Every push and tag run stopped at
+    `pnpm install --frozen-lockfile`: `ERR_PNPM_IGNORED_BUILDS`, for vue-demi under the Vue
+    bridge's date picker. Local installs use `--ignore-scripts` and never saw it.
+    - vue-demi's script only picks its Vue 2 or 3 build; the default it ships is Vue 3's.
+    - It is denied in `allowBuilds`, and CI is green again (branch smoke).
+    - The reports since then that said CI was green relied on the local gates; this one does not.
