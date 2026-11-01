@@ -80,3 +80,13 @@ describe('the phrases diagnostics pass as arguments (9c B1): each in Azerbaijani
     expect(render(d, 'az')).toContain('(sorğu göndərir)')
   })
 })
+
+describe('a project’s lint level (14 D)', () => {
+  it('`warn` lowers a code that is an error by default; `error` raises one; `off` drops it', async () => {
+    const { compile } = await import('../src/index')
+    // (QX-A11Y-ALT is an error by default; QX-A11Y-NAME a warning)
+    const src = `export default function A() { return <div><img src="a.png" /><button></button></div> }`
+    const sev = (code: string, lint?: Record<string, string>) => compile(src, { filename: 'a.qx', lint: lint as any }).diagnostics.filter((d) => d.code === code).map((d) => d.severity)
+    expect([sev('QX-A11Y-ALT'), sev('QX-A11Y-ALT', { 'a11y-alt': 'warn' }), sev('QX-A11Y-ALT', { 'a11y-alt': 'off' }), sev('QX-A11Y-NAME', { 'a11y-name': 'error' })]).toEqual([['error'], ['warning'], [], ['error']])
+  })
+})

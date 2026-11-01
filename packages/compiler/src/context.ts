@@ -287,7 +287,10 @@ export class Ctx {
     const level = this.lintLevel(code)
     if (level === 'off') return
     const d = diag(code, this.src, this.file, n.start, n.end, args, fixes)
+    // (the project's level, either way: `warn` lowers a code that is an error by default — the docs
+    // name off, warn and error; only error was applied, 14 D M3)
     if (level === 'error') d.severity = 'error'
+    else if (level === 'warn' && d.severity === 'error') d.severity = 'warning'
     this.diagnostics.push(d)
   }
 

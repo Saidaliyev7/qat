@@ -4,7 +4,7 @@
 // Every React construct it meets is counted, so the report gives the automatic coverage.
 // `--audit` classifies the dependencies instead.
 import { existsSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { basename, dirname, extname, join, resolve } from 'node:path'
+import { basename, dirname, extname, join, relative, resolve } from 'node:path'
 import { compile, qx2tsx } from '@qat/compiler'
 import { parseSync } from 'oxc-parser'
 import { relativeURL, specifier } from './paths.js'
@@ -387,6 +387,12 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
       const on = (/** @type {any} */ k) => (get(k) ? `(${emit(get(k))})` : null)
       const ok = on('onSuccess')
       const fail = on('onError')
+      // (as many arguments as the callback declares: `onSuccess: () => …` called with two is TS2554
+      // in .tsx — React Query's own call ignored them, 14 D M3)
+      const argsOf = (/** @type {any} */ k, /** @type {string[]} */ all) => {
+        const f = get(k)
+        return (/^(Arrow)?FunctionExpression$/.test(f?.type ?? '') ? all.slice(0, f.params.length) : all).join(', ')
+      }
       const set = (/** @type {any} */ v) => (T ? `${name}Pending.set(${v})` : `${name}Pending = ${v}`)
       // (useMutation → an object with mutate() and a pending state)
       return [
@@ -396,9 +402,9 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
         `    ${set('true')}`,
         `    try {`,
         `      const result = await (${emit(fn)})(vars);`,
-        ok ? `      ${ok}(result, vars);` : null,
+        ok ? `      ${ok}(${argsOf('onSuccess', ['result', 'vars'])});` : null,
         `      return result`,
-        fail ? `    } catch (error) {\n      ;${fail}(error, vars)\n      throw error` : null,
+        fail ? `    } catch (error) {\n      ;${fail}(${argsOf('onError', ['error', 'vars'])})\n      throw error` : null,
         `    } finally {`,
         `      ${set('false')}`,
         `    }`,
@@ -1194,6 +1200,9 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
   // (a file with a converted component needs the component surface even when no JSX is left: `return () => children(x)`)
   const jsxLeft = madeComponent || (isJSX && (T ? hasJSX(code, 'tsx') : hasJSX(qx2tsxSync(code), 'tsx')))
   const ext = jsxLeft ? (T ? '.tsx' : '.qx') : extname(file).replace('x', '')
+  // (a .tsx made from JavaScript: TypeScript's strict checks meet code that never had types —
+  // useState([]) is never[] there — so the file says so, and is checked once it has them; 14 D M3)
+  if (ext === '.tsx' && /\.jsx?$/.test(file)) code = `// @ts-nocheck — migrated from JavaScript (${basename(file)}): add its types, then remove this line\n` + code
   return { code, css: T ? css : null, ext, constructs, todos }
 }
 
@@ -1412,7 +1421,11 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
     // (--keep-unconverted: a guard whose value is still to write lets everyone in, and says so once, so the app runs)
     const openGuards = keepUnconverted && project.routes.entries.some((/** @type {any} */ [, e]) => e.guard?.locals.length)
     const warnOnce = openGuards ? `let warned = false\nconst warnOnce = (/** @type {string} */ m) => warned || ((warned = true), console.warn(m))\n` : ''
-    const code = `// Written by qat migrate from the routes in ${relativeURL(root, project.routes.layout)}: that component is the layout\n// (its <qat-outlet /> shows the page); each page is a split point.\nimport { ${usesGuard ? 'guard, ' : ''}layout, page, ${usesRedirect ? 'redirect, ' : ''}router } from '@qat/router'\n${[...guardImports.values()].join('')}${warnOnce}\nexport default router({\n  '/': layout(${project.routes.layoutName === 'default' ? JSON.stringify(at(layout)) : `() => import(${JSON.stringify(at(layout))}).then((m) => m.${project.routes.layoutName})`}, {\n${project.routes.entries.map((/** @type {any} */ [p, e]) => `${e.guard?.locals.length ? `    // TODO:qat: ${e.guard.locals.join(', ')} ${e.guard.locals.length > 1 ? 'are' : 'is'} ${e.guard.of}'s: read the same value here (a store, a module signal) — a guard runs before any component\n` : ''}    ${JSON.stringify(p)}: ${def(e)},`).join('\n')}\n  }),\n})\n`
+    // (React rendered the layout at a URL no route matched — its <Routes> empty: the same here, a page
+    // that renders nothing, so `/` shows the nav as it did, not a blank page; 14 D M5)
+    const has = (/** @type {string} */ p) => project.routes.entries.some((/** @type {any} */ [q]) => q === p)
+    const blank = [...(has('/') ? [] : ['/']), ...(has('*') ? [] : ['*'])].map((p) => `\n    ${JSON.stringify(p)}: page(() => () => null), // (the layout alone, as React showed it)`).join('')
+    const code = `// Written by qat migrate from the routes in ${relativeURL(root, project.routes.layout)}: that component is the layout\n// (its <qat-outlet /> shows the page); each page is a split point.\nimport { ${usesGuard ? 'guard, ' : ''}layout, page, ${usesRedirect ? 'redirect, ' : ''}router } from '@qat/router'\n${[...guardImports.values()].join('')}${warnOnce}\nexport default router({\n  '/': layout(${project.routes.layoutName === 'default' ? JSON.stringify(at(layout)) : `() => import(${JSON.stringify(at(layout))}).then((m) => m.${project.routes.layoutName})`}, {\n${project.routes.entries.map((/** @type {any} */ [p, e]) => `${e.guard?.locals.length ? `    // TODO:qat: ${e.guard.locals.join(', ')} ${e.guard.locals.length > 1 ? 'are' : 'is'} ${e.guard.of}'s: read the same value here (a store, a module signal) — a guard runs before any component\n` : ''}    ${JSON.stringify(p)}: ${def(e)},`).join('\n')}${blank}\n  }),\n})\n`
     routesFile = join(root, 'routes.js')
     results.push({ file: routesFile, out: routesFile, code, constructs: [], todos: [], generated: true })
     for (const r of results) if (r.code && /render\(routes, /.test(r.code) && !/import routes from/.test(r.code)) r.code = r.code.replace(/^(import .*\n)*/, (/** @type {any} */ m) => m + `import routes from ${JSON.stringify(at(routesFile).replace(/^\.\/(.*)$/, (x, y) => './' + relativeURL(dirname(r.out), join(root, y))))}\n`)
@@ -1717,7 +1730,7 @@ export function writePackage(/** @type {string} */ dir, { version = RANGE, write
   const file = join(dir, 'package.json')
   const pkg = JSON.parse(readFileSync(file, 'utf8'))
   const rows = audit(dir)
-  /** @type {{ removed: string[], added: string[], kept: string[], raised: string[], scripts: Record<string, string> }} */
+  /** @type {{ removed: string[], added: string[], kept: string[], raised: string[], scripts: Record<string, string>, lint?: Record<string, string> }} */
   const changes = { removed: [], added: [], kept: [], raised: [], scripts: {} }
   const deps = { ...pkg.dependencies }
   const dev = { ...pkg.devDependencies }
@@ -1752,6 +1765,9 @@ export function writePackage(/** @type {string} */ dir, { version = RANGE, write
   add('@qat/toolchain', dev)
   // (Qat's language tools need TypeScript 5.4 or later)
   for (const t of [deps, dev]) if (t.typescript && /^[\^~]?[1-4]\./.test(t.typescript)) changes.raised.push(`typescript ${t.typescript} → ^6.0.3`), (t.typescript = '^6.0.3')
+  // (the classes the React app used with no rule anywhere: React never checked them; here they are
+  // warnings until defined — the project's choice, written once, 14 D M3)
+  if (pkg.qat?.lint?.['class-unknown'] === undefined) (pkg.qat ??= {}), (pkg.qat.lint = { ...pkg.qat.lint, 'class-unknown': 'warn' }), (changes.lint = { 'class-unknown': 'warn' })
   const scripts = { ...pkg.scripts }
   for (const [k, v] of Object.entries(scripts)) {
     const next = v
@@ -1790,12 +1806,18 @@ export async function migrate(dir, { to = 'tsx', audit: onlyAudit = false, json 
   // --ai on a project migrate already converted goes straight to what is left (its islands'
   // wrappers import React on purpose: converting again would undo them)
   // (tests are left as they are: they may import React's testing tools)
-  const converted = ai && !sources(existsSync(join(resolve(dir), 'src')) ? join(resolve(dir), 'src') : resolve(dir)).filter((/** @type {string} */ f) => !isTest(f)).some((/** @type {string} */ f) => {
+  const own = sources(existsSync(join(resolve(dir), 'src')) ? join(resolve(dir), 'src') : resolve(dir)).filter((/** @type {string} */ f) => !isTest(f))
+  const converted = ai && !own.some((/** @type {string} */ f) => {
     const t = readFileSync(f, 'utf8')
     return /\bfrom\s+['"](react|react-dom|react-router-dom)(\/[^'"]*)?['"]/.test(t) && !t.includes('@qat/bridge-react/island')
   })
-  const report = converted ? { to, bridged: [], bridgedConstructs: 0, islandPackages: [], tests: [], unresolved: [], files: [], constructs: 0, auto: 0, coverage: 1 } : migrateProject(dir, { to, write: !dry, keepUnconverted })
+  // (a project whose sources import qat is migrate's own output: run again, it converted 14 more
+  // "constructs" and deleted the CSS imports it had written — nothing is converted twice; 14 D M2)
+  const qatAlready = !converted && own.filter((/** @type {string} */ f) => /\bfrom\s*['"](qat|@qat\/[\w-]+)(\/[^'"]*)?['"]/.test(readFileSync(f, 'utf8')))
+  const skip = converted || (qatAlready && qatAlready.length > 0)
+  const report = skip ? { to, bridged: [], bridgedConstructs: 0, islandPackages: [], tests: [], unresolved: [], files: [], constructs: 0, auto: 0, coverage: 1 } : migrateProject(dir, { to, write: !dry, keepUnconverted })
   if (converted) log('already migrated: the TODO:qat left go to the agent')
+  else if (skip && qatAlready) log(`already migrated: ${qatAlready.length} source file${qatAlready.length === 1 ? '' : 's'} import qat (${relative(resolve(dir), qatAlready[0])}${qatAlready.length > 1 ? ', …' : ''}) — nothing converted again; run it on the React sources${pkgToo ? '' : ', or with --write-package for package.json alone'}`)
   else if (json) log(JSON.stringify({ ...report, files: report.files.map(({ code, ...f }) => (void code, f)) }, null, 2))
   else {
     for (const f of report.files) if (f.constructs || f.error) log(`${f.file} → ${f.out ?? f.file}: ${f.error ? 'error: ' + f.error : `${f.auto}/${f.constructs} automatic${f.todos.length ? `, ${f.todos.length} TODO:qat` : ''}`}`)
@@ -1805,10 +1827,16 @@ export async function migrate(dir, { to = 'tsx', audit: onlyAudit = false, json 
     if (report.bridged.length) log(`kept as React islands (--keep-unconverted): ${report.bridged.map((b) => `${b.file} → ${b.react}`).join(', ')} — ${report.bridgedConstructs} construct${report.bridgedConstructs === 1 ? '' : 's'} running as React`)
     if (report.unresolved.length) log('left by hand, by kind:\n' + report.unresolved.slice(0, 10).map(([k, n]) => `  ${String(n).padStart(4)}  ${k}`).join('\n'))
   }
+  // (without --write-package, package.json still lists React and no qat: `qat dev` would serve an
+  // empty import map — said, with the command, 14 D M4)
+  if (!pkgToo && !json && !dry && report.files.length) {
+    const pkg = existsSync(join(resolve(dir), 'package.json')) ? JSON.parse(readFileSync(join(resolve(dir), 'package.json'), 'utf8')) : {}
+    if (!{ ...pkg.dependencies, ...pkg.devDependencies }.qat) log('package.json is as it was: it lists no qat, so the app does not run yet — run `qat migrate <dir> --write-package` (React and its libraries out, qat and the @qat packages the code imports in)')
+  }
   if (pkgToo) {
     const { changes } = writePackage(dir, { write: !dry, keepReact: report.bridged.length > 0, keep: report.islandPackages })
     if (json) log(JSON.stringify({ package: changes }, null, 2))
-    else log(`package.json${dry ? ' (dry run)' : ''}: removed ${changes.removed.join(', ') || 'nothing'}; added ${changes.added.join(', ') || 'nothing'}${changes.raised.length ? `; raised ${changes.raised.join(', ')}` : ''}${Object.keys(changes.scripts).length ? `; scripts ${Object.entries(changes.scripts).map(([k, v]) => `${k}: ${v}`).join(', ')}` : ''}`)
+    else log(`package.json${dry ? ' (dry run)' : ''}: removed ${changes.removed.join(', ') || 'nothing'}; added ${changes.added.join(', ') || 'nothing'}${changes.raised.length ? `; raised ${changes.raised.join(', ')}` : ''}${Object.keys(changes.scripts).length ? `; scripts ${Object.entries(changes.scripts).map(([k, v]) => `${k}: ${v}`).join(', ')}` : ''}${changes.lint ? '; qat.lint class-unknown: warn (the classes React used with no rule: warnings until defined)' : ''}`)
   }
   // --ai: what is left goes to the agent connected to `qat mcp` (mcp.js), one TODO at a time
   if (ai && !dry) {

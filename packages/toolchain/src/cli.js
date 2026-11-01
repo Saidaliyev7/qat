@@ -7,12 +7,12 @@ import { stamp } from '@qat/schemas'
 
 const IGNORE = new Set(['node_modules', 'dist', '.git'])
 
-function files(/** @type {string} */ dir, /** @type {any} */ out = []) {
+function files(/** @type {string} */ dir, /** @type {any} */ out = [], components = false) {
   for (const name of readdirSync(dir)) {
     if (IGNORE.has(name) || name.startsWith('.')) continue
     const p = join(dir, name)
-    if (statSync(p).isDirectory()) files(p, out)
-    else if (/\.qx(\.(ts|js))?$/.test(name)) out.push(p)
+    if (statSync(p).isDirectory()) files(p, out, components)
+    else if (/\.qx(\.(ts|js))?$/.test(name) || (components && /\.(tsx|jsx)$/.test(name))) out.push(p)
   }
   return out
 }
@@ -675,7 +675,8 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, 
   } else {
     const { checkAll } = await import('@qat/language')
     diagnostics = await checkAll(dir, { lint: lintConfig(dir), env: env?.names, mode, policy: policy?.names, i18n, strictSecrets: rest.includes('--strict-secrets') })
-    count = files(dir).length
+    // (the .tsx and .jsx it type-checks too: a migrated app said "0 files, 27 errors", 14 D M3)
+    count = files(dir, [], true).length
   }
   // a federation shell: what its remotes expect from it
   const { checkFederationEnv } = await import('./federation.js')

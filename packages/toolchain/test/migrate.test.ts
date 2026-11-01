@@ -330,3 +330,44 @@ describe('qat migrate --keep-unconverted (D122): what still holds React runs as 
     }
   })
 })
+
+describe('the outside review’s findings on migrate (14 D: M2, M3, M4, M5)', () => {
+  const dir = join(process.cwd(), 'packages/toolchain/test/.out/migrate-14d')
+  const fresh = () => {
+    rmSync(dir, { recursive: true, force: true })
+    cpSync(sample, dir, { recursive: true, filter: (p) => !p.includes('node_modules') })
+  }
+  const snapshot = () => Object.fromEntries(execFileSync('find', [join(dir, 'src'), '-type', 'f'], { encoding: 'utf8' }).trim().split('\n').sort().map((f) => [f, readFileSync(f, 'utf8')]))
+  it('M2: run on its own output, it converts nothing and changes no file; --write-package still writes package.json', async () => {
+    fresh()
+    const { migrate } = await import('../src/migrate.js')
+    const said: string[] = []
+    await migrate(dir, { log: (s: string) => said.push(s) })
+    const once = snapshot()
+    await migrate(dir, { writePackage: true, log: (s: string) => said.push(s) })
+    expect(snapshot()).toEqual(once)
+    expect(said.join('\n')).toMatch(/already migrated: \d+ source files import qat/)
+    expect(JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).dependencies.qat).toBeTruthy()
+  })
+  it('M4: without --write-package it says package.json does not run yet, and the command', async () => {
+    fresh()
+    const { migrate } = await import('../src/migrate.js')
+    const said: string[] = []
+    await migrate(dir, { log: (s: string) => said.push(s) })
+    expect(said.join('\n')).toContain('run `qat migrate <dir> --write-package`')
+  })
+  it('M3: a .tsx made from JavaScript says so; a callback gets the arguments it declares; the classes React used are warnings', async () => {
+    fresh()
+    const { migrate } = await import('../src/migrate.js')
+    await migrate(dir, { writePackage: true, log: () => {} })
+    expect(readFileSync(join(dir, 'src/App.tsx'), 'utf8').split('\n')[0]).toBe('// @ts-nocheck — migrated from JavaScript (App.jsx): add its types, then remove this line')
+    const checkout = readFileSync(join(dir, 'src/pages/Checkout.tsx'), 'utf8')
+    expect(checkout).not.toContain('(result, vars)')
+    expect(JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).qat.lint).toEqual({ 'class-unknown': 'warn' })
+  })
+  it('M5: the layout alone at a URL no route matches, as React showed it: "/" and "*" render the layout', () => {
+    const routes = read('tsx', 'src/routes.js')
+    expect(routes).toContain('"/": page(() => () => null)')
+    expect(routes).toContain('"*": page(() => () => null)')
+  })
+})

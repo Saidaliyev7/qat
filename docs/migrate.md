@@ -250,7 +250,24 @@ src/theme.js → src/theme.js: 2/2 automatic
 118 of 122 React constructs converted automatically (97%), target tsx
 ```
 
-(`--to qx`: 118 of 122, 97%.) Every converted file compiles with no diagnostics. What it does:
+(`--to qx`: 118 of 122, 97%.) Every converted file compiles with no diagnostics, and after
+`--write-package`, `qat check` on the sample gives 0 errors (17 warnings). What else to know:
+
+- **Run it with `--write-package`** to run the result: without it, package.json still lists React
+  and no `qat`, and `qat dev` has nothing to serve (migrate says so). `--write-package` takes React
+  and its libraries out, puts in `qat` and the `@qat/*` packages the code imports, and sets
+  `qat.lint` `class-unknown` to `warn`: the classes the React app used with no CSS rule, which React
+  never checked, are warnings until you define them.
+- **Run it once.** On a project whose sources already import `qat`, it converts nothing and says
+  so; `--write-package` then writes package.json alone.
+- **A `.tsx` made from a `.jsx`** starts with `// @ts-nocheck` and a note: its code never had
+  types, so TypeScript's strict checks would fail on it first. Add the types, then remove the
+  line.
+- **A layout's other URLs:** where React's `<Routes>` matched nothing, React still showed the
+  layout (the nav). The route table gets `'/'` and `'*'` pages that render nothing inside the
+  layout, so it does the same.
+
+What it does:
 
 | React | becomes |
 |---|---|
