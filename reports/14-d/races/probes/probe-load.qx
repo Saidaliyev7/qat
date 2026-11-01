@@ -1,0 +1,18 @@
+// Probe: the stale-search race written with load (does the explorer answer load calls out of order / failed?).
+import { extra } from '../api.js'
+
+export default function ProbeLoad() {
+  let query = state('')
+  let results = load(() => extra.search(query))
+  invariant(!results.error, 'a failed search is never shown as an error')
+  return (
+    <section>
+      <input class="q" aria-label="Search" bind:value={query} />
+      <p>{results.data?.length ?? 0}</p>
+    </section>
+  )
+}
+
+<style>
+.q { width: 10rem; }
+</style>

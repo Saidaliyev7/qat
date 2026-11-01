@@ -1,0 +1,88 @@
+{
+  "$schema": "https://qat.dev/schema/i18n/v1.json",
+  "version": 1,
+  "locales": [
+    "az",
+    "en"
+  ],
+  "chunks": {
+    "assets/about-8V-B5axf.js": {
+      "keys": 2,
+      "files": {
+        "az": "assets/i18n/about.az-3hXDeEVD.json",
+        "en": "assets/i18n/about.en-j0ereroR.json"
+      }
+    },
+    "assets/admin-Zy0OguOW.js": {
+      "keys": 3,
+      "files": {
+        "az": "assets/i18n/admin.az-PmjMINrX.json",
+        "en": "assets/i18n/admin.en-AnypDTk2.json"
+      }
+    },
+    "assets/home-_vgrMhqi.js": {
+      "keys": 2,
+      "files": {
+        "az": "assets/i18n/home.az-0nTBTioA.json",
+        "en": "assets/i18n/home.en-N7tyJ6HP.json"
+      }
+    },
+    "assets/reports-RJE57xrT.js": {
+      "keys": 1,
+      "files": {
+        "az": "assets/i18n/reports.az-diMvH7ub.json",
+        "en": "assets/i18n/reports.en-MhBVMLqx.json"
+      }
+    },
+    "assets/shell-BWnLrM1g.js": {
+      "keys": 4,
+      "files": {
+        "az": "assets/i18n/shell.az-TWtuchBn.json",
+        "en": "assets/i18n/shell.en-EAasX3xd.json"
+      }
+    }
+  },
+  "routes": {
+    "/": {
+      "az": [
+        "assets/i18n/shell.az-TWtuchBn.json",
+        "assets/i18n/home.az-0nTBTioA.json"
+      ],
+      "en": [
+        "assets/i18n/shell.en-EAasX3xd.json",
+        "assets/i18n/home.en-N7tyJ6HP.json"
+      ]
+    },
+    "/about": {
+      "az": [
+        "assets/i18n/shell.az-TWtuchBn.json",
+        "assets/i18n/about.az-3hXDeEVD.json"
+      ],
+      "en": [
+        "assets/i18n/shell.en-EAasX3xd.json",
+        "assets/i18n/about.en-j0ereroR.json"
+      ]
+    },
+    "/reports": {
+      "az": [
+        "assets/i18n/shell.az-TWtuchBn.json",
+        "assets/i18n/reports.az-diMvH7ub.json"
+      ],
+      "en": [
+        "assets/i18n/shell.en-EAasX3xd.json",
+        "assets/i18n/reports.en-MhBVMLqx.json"
+      ]
+    },
+    "/admin": {
+      "az": [
+        "assets/i18n/shell.az-TWtuchBn.json",
+        "assets/i18n/admin.az-PmjMINrX.json"
+      ],
+      "en": [
+        "assets/i18n/shell.en-EAasX3xd.json",
+        "assets/i18n/admin.en-AnypDTk2.json"
+      ]
+    }
+  },
+  "missing": {}
+}

@@ -1,0 +1,1 @@
+export default function K() { let o = state(false); return <input aria-label='k' on:keydown|key:Space={() => (o = true)} on:enter={() => (o = false)} /> }

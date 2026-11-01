@@ -1,0 +1,77 @@
+{
+  "$schema": "https://qat.dev/schema/shake-report/v1.json",
+  "version": 1,
+  "libraries": [
+    {
+      "name": "tiny-date",
+      "calls": [
+        {
+          "export": "format",
+          "args": [
+            null,
+            {
+              "value": "d MMMM yyyy"
+            },
+            {
+              "value": "az"
+            }
+          ],
+          "at": {
+            "file": "src/pages/about.qx",
+            "line": 9,
+            "col": 33
+          }
+        },
+        {
+          "export": "format",
+          "args": [
+            null,
+            {
+              "value": "yyyy-MM-dd"
+            }
+          ],
+          "at": {
+            "file": "src/pages/home.qx",
+            "line": 8,
+            "col": 55
+          }
+        }
+      ],
+      "flags": {
+        "__TINY_DATE_NAMES__": {
+          "kept": true,
+          "gates": "month and day names (the MMMM, MMM, EEEE and EEE tokens)",
+          "why": [
+            {
+              "at": {
+                "file": "src/pages/about.qx",
+                "line": 9,
+                "col": 33
+              },
+              "syntax": "`format` with \"d MMMM yyyy\""
+            }
+          ]
+        },
+        "__TINY_DATE_AZ__": {
+          "kept": true,
+          "gates": "the az names",
+          "why": [
+            {
+              "at": {
+                "file": "src/pages/about.qx",
+                "line": 9,
+                "col": 33
+              },
+              "syntax": "`format` with \"az\""
+            }
+          ]
+        },
+        "__TINY_DATE_DE__": {
+          "kept": false,
+          "gates": "the de names",
+          "why": []
+        }
+      }
+    }
+  ]
+}

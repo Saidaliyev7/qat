@@ -1,0 +1,28 @@
+// Race: the "items left" counter is kept by hand and decremented on every click, even a second click while the first toggle is out.
+import { api } from '../api.js'
+
+export default function LeftCounter() {
+  let todos = state([{ id: 1, done: false }, { id: 2, done: false }])
+  let left = state(2)
+  async function complete(id) {
+    left--
+    await api.toggle(id)
+    todos = todos.map((t) => (t.id === id ? { ...t, done: true } : t))
+  }
+  invariant(left >= todos.filter((t) => !t.done).length - 1 && left >= 0, 'the counter never goes below what is left')
+  return (
+    <ul class="list">
+      {for (const t of todos)}
+        <li key={t.id}>
+          <button class="done" on:click={() => complete(t.id)} disabled={t.done}>Done</button>
+        </li>
+      {/for}
+      <p>{left}</p>
+    </ul>
+  )
+}
+
+<style>
+.list { padding: 0; }
+.done { margin: 0.25rem; }
+</style>

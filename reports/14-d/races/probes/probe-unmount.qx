@@ -1,0 +1,13 @@
+// Probe: is a rule evaluated after the unmount event? (it should break at once)
+export default function ProbeUnmount() {
+  let alive = state(true)
+  unmount(() => {
+    alive = false
+  })
+  invariant(alive, 'never unmounted')
+  return <button class="b" on:click={() => {}}>b</button>
+}
+
+<style>
+.b { padding: 0; }
+</style>

@@ -1,0 +1,10 @@
+export default function Search() {
+  let q = state('')
+  let open = state(false)
+  return (
+    <form on:submit|prevent={() => (open = false)}>
+      <input aria-label="Search" on:input|debounce:300={(e) => (q = e.currentTarget.value)} on:keydown|key:Ctrl+K|prevent={() => (open = true)} />
+      <ul on:scroll|throttle:100|passive={(e) => (q = String(e.currentTarget.scrollTop))} />
+    </form>
+  )
+}

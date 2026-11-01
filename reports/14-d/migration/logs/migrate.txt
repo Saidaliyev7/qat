@@ -1,0 +1,17 @@
+src/App.jsx → src/App.tsx: 13/15 automatic, 2 TODO:qat
+src/components/Countdown.jsx → src/components/Countdown.tsx: 5/5 automatic
+src/components/Input.jsx → src/components/Input.tsx: 3/4 automatic, 1 TODO:qat
+src/components/OrderList.jsx → src/components/OrderList.tsx: 5/5 automatic
+src/components/Summary.jsx → src/components/Summary.tsx: 10/10 automatic
+src/hooks/useDebounce.js → src/hooks/useDebounce.js: 5/5 automatic
+src/main.jsx → src/main.js: 3/3 automatic
+src/pages/Cart.jsx → src/pages/Cart.tsx: 10/10 automatic
+src/pages/Checkout.jsx → src/pages/Checkout.tsx: 47/48 automatic, 1 TODO:qat
+src/pages/Orders.jsx → src/pages/Orders.tsx: 8/8 automatic
+src/store/cart.js → src/store/cart.js: 7/7 automatic
+src/theme.js → src/theme.js: 2/2 automatic
+118 of 122 React constructs converted automatically (97%), target tsx
+left by hand, by kind:
+     2  NavLink
+     1  forwardRef
+     1  styled interpolation

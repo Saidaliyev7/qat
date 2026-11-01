@@ -1,0 +1,25 @@
+// Race: switching to "de" then quickly to "en"; the "de" save answers last and the saved preference is not the one chosen.
+import { extra } from '../api.js'
+
+export default function LocalePrefs() {
+  let chosen = state('en')
+  let saved = state('en')
+  let out = state(0)
+  async function pick(lang) {
+    chosen = lang
+    out++
+    saved = await extra.savePrefs(lang)
+    out--
+  }
+  invariant(out > 0 || saved === chosen, 'the saved locale is the chosen one once nothing is out')
+  return (
+    <section>
+      <button class="de" on:click={() => pick('de')}>Deutsch</button>
+      <button class="en" on:click={() => pick('en')}>English</button>
+    </section>
+  )
+}
+
+<style>
+.de, .en { margin: 0.25rem; }
+</style>

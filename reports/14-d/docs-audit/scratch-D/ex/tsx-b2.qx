@@ -1,0 +1,13 @@
+export default function UserCard({ user }) {
+  let likes = state(0)
+  let label = derived(`${likes} likes`)
+  mount(() => console.log('mounted'))
+  return (
+    <article class="card">
+      <h2>{user.name}</h2>
+      {if (!user.hidden)}<p>{user.bio}</p>{/if}
+      <ul>{for (const t of user.tags)}<li key={t}>{t}</li>{/for}</ul>
+      <button on:click={() => likes++}>{label}</button>
+    </article>
+  )
+}

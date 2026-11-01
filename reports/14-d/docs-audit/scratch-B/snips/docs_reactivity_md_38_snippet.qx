@@ -1,0 +1,10 @@
+export default function C() {
+let count = state(0)
+
+const log = () => console.log(count) // reads count LIVE, at call time
+setTimeout(log, 1000)                // logs the value one second from now
+
+track(count)                         // passes the current VALUE (a number)
+track(ref(count))                    // passes the signal itself, so track() can read it later
+return <div />
+}

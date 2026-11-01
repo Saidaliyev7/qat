@@ -1,0 +1,64 @@
+{
+  "$schema": "https://qat.dev/schema/audit/v1.json",
+  "version": 1,
+  "packages": [
+    {
+      "name": "@qat/form",
+      "version": "0.9.0-rc.2",
+      "license": "MIT",
+      "chunks": [
+        "qat-chunk-DCAOSPS6-s-V-mXPf.js"
+      ],
+      "modules": 1
+    },
+    {
+      "name": "@qat/head",
+      "version": "0.9.0-rc.2",
+      "license": "MIT",
+      "chunks": [
+        "qat-maTmoWeV.js"
+      ],
+      "modules": 1
+    },
+    {
+      "name": "@qat/load",
+      "version": "0.9.0-rc.2",
+      "license": "MIT",
+      "chunks": [
+        "qat-index-pgNPkOje.js"
+      ],
+      "modules": 1
+    },
+    {
+      "name": "@qat/resume",
+      "version": "0.9.0-rc.2",
+      "license": "MIT",
+      "chunks": [
+        "elements-j2hPuZZu.js",
+        "qat-index-pgNPkOje.js",
+        "qat-maTmoWeV.js"
+      ],
+      "modules": 5
+    },
+    {
+      "name": "@qat/router",
+      "version": "0.9.0-rc.2",
+      "license": "MIT",
+      "chunks": [
+        "qat-index-pgNPkOje.js"
+      ],
+      "modules": 1
+    },
+    {
+      "name": "qat",
+      "version": "0.9.0-rc.2",
+      "license": "MIT",
+      "chunks": [
+        "elements-j2hPuZZu.js",
+        "qat-chunk-DCAOSPS6-s-V-mXPf.js",
+        "qat-index-pgNPkOje.js"
+      ],
+      "modules": 8
+    }
+  ]
+}

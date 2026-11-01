@@ -1,0 +1,1 @@
+import{m as e,r as t}from"./chunk-TXIT4ZJZ-Du-r2eEM.js";if(t){let t=customElements.define.bind(customElements);customElements.define=(n,r,i)=>{let a=r.prototype.connectedCallback;return a&&(r.prototype.connectedCallback=function(){let t=this.shadowRoot;if(!t?.firstChild||t.q)return a.call(this);t.q=1,e([...t.childNodes],1e9,()=>a.call(this))}),t(n,r,i)}}

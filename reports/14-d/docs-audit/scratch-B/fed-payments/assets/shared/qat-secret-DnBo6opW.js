@@ -1,0 +1,1 @@
+var e=/* @__PURE__ */ Symbol(),t={toString:1,toJSON:1,valueOf:1,[Symbol.toPrimitive]:1},n=n=>new Proxy(t,{get:(t,r)=>r==e?n:r in t?()=>`[secret]`:n?.[r]}),r=t=>t?.[e]??t;export{r as reveal,n as secret};

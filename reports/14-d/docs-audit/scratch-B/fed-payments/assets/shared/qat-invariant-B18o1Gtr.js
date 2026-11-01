@@ -1,0 +1,1 @@
+var e=(e,t,n)=>globalThis.__qat_invariant?.(e,t,n);export{e as invariant};

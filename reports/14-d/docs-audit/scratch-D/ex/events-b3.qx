@@ -1,0 +1,11 @@
+export default function Card() {
+  let open = state(false)
+  let x = state(0)
+  return (
+    <div class="card" on:outside={() => (open = false)} on:escape={() => (open = false)}>
+      <img alt="" src="/a.png" on:doubletap={() => (open = !open)} on:swipe:left={() => x--} on:swipe:right={() => x++} />
+      <p on:long={() => (open = true)}>Hold for the menu</p>
+      <div class="handle" on:drag={(d) => d.phase === 'move' && (x = d.dx)} />
+    </div>
+  )
+}

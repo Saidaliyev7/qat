@@ -1,0 +1,46 @@
+{
+  "$schema": "https://qat.dev/schema/versions/v1.json",
+  "version": 1,
+  "current": {
+    "id": "1119eb0fe155",
+    "chunks": [
+      "assets/404-n1yOyLpb.js",
+      "assets/about-8V-B5axf.js",
+      "assets/home-_vgrMhqi.js",
+      "assets/i18n-Lz1_LsRd.js",
+      "assets/index-dRsvSSCR.js",
+      "assets/main-CidXYaAc.js",
+      "assets/qat-mR3vp_aa.js",
+      "assets/reports-RJE57xrT.js",
+      "assets/shell-4NqKfuJo.css",
+      "assets/shell-7wMEBBuk.js"
+    ],
+    "modules": {
+      "src/main.js": "assets/main-CidXYaAc.js",
+      "src/pages/404.qx": "assets/404-n1yOyLpb.js",
+      "src/pages/about.qx": "assets/about-8V-B5axf.js",
+      "src/pages/home.qx": "assets/home-_vgrMhqi.js",
+      "i18n-Lz1_LsRd.js": "assets/i18n-Lz1_LsRd.js",
+      "index-dRsvSSCR.js": "assets/index-dRsvSSCR.js",
+      "qat-mR3vp_aa.js": "assets/qat-mR3vp_aa.js",
+      "src/pages/reports.qx": "assets/reports-RJE57xrT.js",
+      "src/layouts/shell.qx": "assets/shell-7wMEBBuk.js"
+    },
+    "routes": [
+      "/",
+      "/about",
+      "/reports"
+    ],
+    "components": {
+      "src/layouts/shell.qx#Shell": "e3b0c44298fc",
+      "src/pages/404.qx#NotFound": "e3b0c44298fc",
+      "src/pages/about.qx#About": "e3b0c44298fc",
+      "src/pages/home.qx#Home": "e3b0c44298fc",
+      "src/pages/reports.qx#Reports": "e3b0c44298fc"
+    },
+    "stores": {},
+    "api": null,
+    "added": {}
+  },
+  "previous": []
+}

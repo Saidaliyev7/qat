@@ -1,0 +1,118 @@
+{
+  "$schema": "https://qat.dev/schema/routes/v1.json",
+  "version": 1,
+  "modules": {
+    "0": {
+      "file": "/assets/feed-uXNh3p6j.js",
+      "imports": [
+        "/assets/qat-index-pgNPkOje.js",
+        "/assets/qat-maTmoWeV.js"
+      ],
+      "css": []
+    },
+    "1": {
+      "file": "/assets/feed-uXNh3p6j.js",
+      "imports": [
+        "/assets/qat-index-pgNPkOje.js",
+        "/assets/qat-maTmoWeV.js"
+      ],
+      "css": []
+    },
+    "2": {
+      "file": "/assets/elements-j2hPuZZu.js",
+      "imports": [
+        "/assets/qat-index-pgNPkOje.js"
+      ],
+      "css": []
+    },
+    "3": {
+      "file": "/assets/stream-JA8bjxgU.js",
+      "imports": [
+        "/assets/qat-index-pgNPkOje.js"
+      ],
+      "css": []
+    },
+    "4": {
+      "file": "/assets/worker-I-QeTosm.js",
+      "imports": [
+        "/assets/qat-index-pgNPkOje.js"
+      ],
+      "css": []
+    },
+    "5": {
+      "file": "/assets/apply-4rZJhv4_.js",
+      "imports": [
+        "/assets/qat-index-pgNPkOje.js",
+        "/assets/routes-sQYxgYq3.js",
+        "/assets/qat-maTmoWeV.js",
+        "/assets/qat-chunk-DCAOSPS6-s-V-mXPf.js"
+      ],
+      "css": [
+        "/assets/apply-8lzVyF7j.css"
+      ]
+    },
+    "6": {
+      "file": "/assets/applied-gZQfjzam.js",
+      "imports": [
+        "/assets/qat-index-pgNPkOje.js",
+        "/assets/qat-maTmoWeV.js"
+      ],
+      "css": [
+        "/assets/applied-dOzbicsr.css"
+      ]
+    },
+    "7": {
+      "file": "/assets/users-yCvMmRtS.js",
+      "imports": [
+        "/assets/qat-index-pgNPkOje.js"
+      ],
+      "css": []
+    },
+    "8": {
+      "file": "/assets/user-tUwAJj6L.js",
+      "imports": [
+        "/assets/qat-index-pgNPkOje.js",
+        "/assets/routes-sQYxgYq3.js"
+      ],
+      "css": []
+    },
+    "9": {
+      "file": "/assets/oops-rru5YIav.js",
+      "imports": [
+        "/assets/qat-index-pgNPkOje.js"
+      ],
+      "css": []
+    },
+    "10": {
+      "file": "/assets/user-tUwAJj6L.js",
+      "imports": [
+        "/assets/qat-index-pgNPkOje.js",
+        "/assets/routes-sQYxgYq3.js"
+      ],
+      "css": []
+    },
+    "11": {
+      "file": "/assets/teams-gdJ7D4vT.js",
+      "imports": [
+        "/assets/qat-index-pgNPkOje.js"
+      ],
+      "css": []
+    },
+    "12": {
+      "file": "/assets/team-rASiC6bu.js",
+      "imports": [
+        "/assets/qat-index-pgNPkOje.js"
+      ],
+      "css": []
+    },
+    "13": {
+      "file": "/assets/404-Y1R8UXoO.js",
+      "imports": [
+        "/assets/qat-index-pgNPkOje.js"
+      ],
+      "css": []
+    }
+  },
+  "mode": "client",
+  "pages": []
+}

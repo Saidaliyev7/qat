@@ -1,0 +1,8 @@
+// search.qx
+export default function Search() {
+  let query = state('')
+  let results = state<string[]>([])
+  // runs 300 ms after the typing stops; `throttle: 300` would run at most every 300 ms instead
+  watch(query, async (q) => (results = await api.search(q)), { debounce: 300 })
+  return <input bind:value={query} />
+}

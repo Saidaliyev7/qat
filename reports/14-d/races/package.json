@@ -1,0 +1,7 @@
+{
+  "name": "todo-races",
+  "private": true,
+  "type": "module",
+  "dependencies": { "qat": "^0.9.0-rc.2" },
+  "devDependencies": { "@qat/toolchain": "^0.9.0-rc.2", "@qat/test": "^0.9.0-rc.2", "vitest": "*", "happy-dom": "*" }
+}

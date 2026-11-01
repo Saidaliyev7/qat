@@ -1,0 +1,1 @@
+import{D as e,g as t}from"./qat.js";import"./backend.js";import{t as n}from"./routes.js";await t,e(n,document.getElementById(`app`));

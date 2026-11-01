@@ -1,0 +1,1 @@
+{"$schema":"https://qat.dev/schema/graph/v2.json","version":2,"slice":"chunk:reports","nodes":[{"id":"chunk:reports","kind":"chunk"},{"id":"src/pages/reports.qx","kind":"module"},{"id":"src/pages/reports.qx#Reports","kind":"component"}],"edges":[],"modules":["src/pages/reports.qx"]}

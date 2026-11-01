@@ -1,0 +1,31 @@
+// Race: "Remove" while that todo's toggle is out; the toggle's answer puts the removed todo back.
+import { api } from '../api.js'
+
+export default function RemoveWhileToggle() {
+  let items = state([{ id: 1, title: 'A', done: false }])
+  let removed = state<number[]>([])
+  async function toggle(id) {
+    const t = await api.toggle(id)
+    items = [...items.filter((x) => x.id !== id), t]
+  }
+  function remove(id) {
+    removed.push(id)
+    items = items.filter((x) => x.id !== id)
+  }
+  invariant(!items.some((x) => removed.includes(x.id)), 'a removed todo never comes back')
+  return (
+    <ul class="list">
+      {for (const item of items)}
+        <li key={item.id}>
+          <button class="toggle" on:click={() => toggle(item.id)}>{item.title}</button>
+          <button class="remove" on:click={() => remove(item.id)}>x</button>
+        </li>
+      {/for}
+    </ul>
+  )
+}
+
+<style>
+.list { padding: 0; }
+.toggle, .remove { margin: 0.25rem; }
+</style>

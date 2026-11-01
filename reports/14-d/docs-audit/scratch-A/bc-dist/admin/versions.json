@@ -1,0 +1,64 @@
+{
+  "$schema": "https://qat.dev/schema/versions/v1.json",
+  "version": 1,
+  "current": {
+    "id": "c22618ce2eca",
+    "chunks": [
+      "assets/404-e6V474ml.js",
+      "assets/about-8V-B5axf.js",
+      "assets/admin-Zy0OguOW.js",
+      "assets/admin-kS5cvrgS.css",
+      "assets/home-_vgrMhqi.js",
+      "assets/i18n-7hgpcSVc.js",
+      "assets/index-dRsvSSCR.js",
+      "assets/main-CidXYaAc.js",
+      "assets/qat-NKEFyrLa.js",
+      "assets/qat-chunk-YEC4UWAL-Tta2p9bB.js",
+      "assets/reports-RJE57xrT.js",
+      "assets/shell-4NqKfuJo.css",
+      "assets/shell-BWnLrM1g.js"
+    ],
+    "modules": {
+      "src/main.js": "assets/main-CidXYaAc.js",
+      "src/pages/404.qx": "assets/404-e6V474ml.js",
+      "src/pages/about.qx": "assets/about-8V-B5axf.js",
+      "src/pages/admin.qx": "assets/admin-Zy0OguOW.js",
+      "src/pages/home.qx": "assets/home-_vgrMhqi.js",
+      "i18n-7hgpcSVc.js": "assets/i18n-7hgpcSVc.js",
+      "index-dRsvSSCR.js": "assets/index-dRsvSSCR.js",
+      "qat-chunk-YEC4UWAL-Tta2p9bB.js": "assets/qat-chunk-YEC4UWAL-Tta2p9bB.js",
+      "qat-NKEFyrLa.js": "assets/qat-NKEFyrLa.js",
+      "src/pages/reports.qx": "assets/reports-RJE57xrT.js",
+      "src/layouts/shell.qx": "assets/shell-BWnLrM1g.js"
+    },
+    "routes": [
+      "/",
+      "/about",
+      "/admin",
+      "/reports"
+    ],
+    "components": {
+      "src/components/user-table.qx#UserTable": "eceb5b953701",
+      "src/layouts/shell.qx#Shell": "e3b0c44298fc",
+      "src/pages/404.qx#NotFound": "e3b0c44298fc",
+      "src/pages/about.qx#About": "e3b0c44298fc",
+      "src/pages/admin.qx#Admin": "e3b0c44298fc",
+      "src/pages/home.qx#Home": "e3b0c44298fc",
+      "src/pages/reports.qx#Reports": "e3b0c44298fc"
+    },
+    "stores": {
+      "src/stores/admin-users.js#users": {
+        "version": 1,
+        "fields": {
+          "list": {
+            "shape": "array"
+          }
+        },
+        "migrate": []
+      }
+    },
+    "api": null,
+    "added": {}
+  },
+  "previous": []
+}

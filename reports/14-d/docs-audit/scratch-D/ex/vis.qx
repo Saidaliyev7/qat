@@ -1,0 +1,3 @@
+import { prefs } from './prefs.js'
+import { visibility } from './ui/grid/visibility.ts'
+export default function O() { const v = visibility({ hidden: prefs.hidden }); return <p>{v.hidden}</p> }

@@ -1,0 +1,13 @@
+import Countdown from "../components/Countdown.qx"
+import OrderList from "../components/OrderList.qx"
+
+export default function Orders() {
+  let orders = state([])
+  return (
+    <main>
+      <Countdown from={30}>{(left) => <p class="countdown">Offer ends in {left}s</p>}</Countdown>
+      <OrderList orders={orders} empty="No orders yet" renderOrder={(o) => <span class="order">#{o.id}: ${o.total}</span>} />
+      <button onClick={() => (orders = [...orders, { id: orders.length + 1, total: 10 }])}>Add order</button>
+    </main>
+  )
+}

@@ -1,0 +1,59 @@
+{
+  "$schema": "https://qat.dev/schema/csp/v1.json",
+  "version": 1,
+  "policy": "default-src 'self'; script-src 'self' 'sha256-KFXT7vfBZn1CTT22hwYrwJGC+b7tbtcpmdE8YhC7PhI=' 'sha256-TiJGVPnlqLi1V5EyPRpRpfUIXNWjkiBXmBFyfeECjHw='; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  "directives": {
+    "default-src": [
+      "'self'"
+    ],
+    "script-src": [
+      "'self'",
+      "'sha256-KFXT7vfBZn1CTT22hwYrwJGC+b7tbtcpmdE8YhC7PhI='",
+      "'sha256-TiJGVPnlqLi1V5EyPRpRpfUIXNWjkiBXmBFyfeECjHw='"
+    ],
+    "style-src": [
+      "'self'"
+    ],
+    "img-src": [
+      "'self'",
+      "data:"
+    ],
+    "font-src": [
+      "'self'"
+    ],
+    "connect-src": [
+      "'self'"
+    ],
+    "worker-src": [
+      "'self'"
+    ],
+    "object-src": [
+      "'none'"
+    ],
+    "base-uri": [
+      "'self'"
+    ],
+    "form-action": [
+      "'self'"
+    ],
+    "frame-ancestors": [
+      "'none'"
+    ]
+  },
+  "inline": [
+    {
+      "type": "import map",
+      "sha256": "sha256-KFXT7vfBZn1CTT22hwYrwJGC+b7tbtcpmdE8YhC7PhI="
+    },
+    {
+      "type": "script",
+      "sha256": "sha256-TiJGVPnlqLi1V5EyPRpRpfUIXNWjkiBXmBFyfeECjHw="
+    }
+  ],
+  "nonce": {
+    "placeholder": "__QAT_CSP_NONCE__",
+    "policy": "default-src 'self'; script-src 'self' 'nonce-__QAT_CSP_NONCE__'; style-src 'self' 'nonce-__QAT_CSP_NONCE__'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+    "how": "replace __QAT_CSP_NONCE__ in index.html and in this policy with a fresh random value for each response"
+  },
+  "note": "Add the origins of your API to connect-src, and of images and fonts you load from elsewhere to img-src / font-src."
+}

@@ -1,0 +1,28 @@
+// Race: typing "a" then "ab", the answer for "a" arrives last and overwrites the results for "ab".
+import { extra } from '../api.js'
+
+export default function StaleSearch() {
+  let query = state('')
+  let shownFor = state('')
+  let waiting = state(0)
+  let results = state([])
+  async function search(q) {
+    query = q
+    waiting++
+    const found = await extra.search(q)
+    waiting--
+    results = found
+    shownFor = q
+  }
+  invariant(waiting > 0 || shownFor === query, 'the results shown are for the current query')
+  return (
+    <section>
+      <input class="q" aria-label="Search" on:input={(e) => search(e.currentTarget.value)} />
+      <p>{results.length}</p>
+    </section>
+  )
+}
+
+<style>
+.q { width: 10rem; }
+</style>

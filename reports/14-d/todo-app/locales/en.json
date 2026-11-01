@@ -1,0 +1,16 @@
+{
+  "nav": { "todos": "Todos", "about": "About" },
+  "todos": {
+    "heading": "My todos",
+    "add": "Add",
+    "placeholder": "What needs doing?",
+    "loading": "Loading…",
+    "failed": "Could not load the todos",
+    "left": "{count, plural, =0 {Nothing left} one {# item left} other {# items left}}",
+    "remove": "Remove",
+    "required": "Enter a title",
+    "short": "At least 3 characters"
+  },
+  "about": { "heading": "About", "stats": "{done} of {total} done" },
+  "notFound": { "heading": "Not found", "home": "Home" }
+}

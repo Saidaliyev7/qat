@@ -1,0 +1,62 @@
+import { form } from '@qat/form'
+import { t } from 'qat/i18n'
+import { api } from '../api.js'
+
+export default function Home() {
+  let todos = load(({ signal }) => api.list(signal))
+  let left = derived((todos.data ?? []).filter((x) => !x.done).length)
+  let f = form({
+    title: {
+      required: true,
+      minLength: 3,
+      message: { valueMissing: t('todos.required', 'Enter a title'), tooShort: t('todos.short', 'At least 3 characters') },
+    },
+  })
+  const add = async (values) => {
+    const todo = await api.add(values.title)
+    todos.mutate((list) => [...(list ?? []), todo])
+    f.reset()
+  }
+  const toggle = async (id) => {
+    await api.toggle(id)
+    todos.reload()
+  }
+  const remove = async (id) => {
+    await api.remove(id)
+    todos.reload()
+  }
+  return (
+    <main class="home">
+      <h1>{t('todos.heading', 'My todos')}</h1>
+      <form class="add" novalidate on:submit={f.submit(add)}>
+        <input aria-label="Title" ref={f.field('title')} placeholder={t('todos.placeholder', 'What needs doing?')} />
+        <button disabled={f.submitting}>{t('todos.add', 'Add')}</button>
+        {if (f.errors.title)}<p class="error">{f.errors.title}</p>{/if}
+      </form>
+      {if (todos.loading && !todos.data)}<p>{t('todos.loading', 'Loading…')}</p>
+      {else if (todos.error)}<p class="error">{t('todos.failed', 'Could not load the todos')}</p>
+      {else}
+        <ul class="todos">
+          {for (const todo of todos.data)}
+            <li key={todo.id} class:done={todo.done}>
+              <input type="checkbox" aria-label="Done" checked={todo.done} on:change={() => toggle(todo.id)} />
+              <span class="title">{todo.title}</span>
+              <button class="remove" on:click={() => remove(todo.id)}>{t('todos.remove', 'Remove')}</button>
+            </li>
+          {/for}
+        </ul>
+        <p class="left">{t('todos.left', { count: left })}</p>
+      {/if}
+    </main>
+  )
+}
+
+<style>
+.home { max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+.done .title { text-decoration: line-through; }
+.error { color: crimson; }
+.add { display: flex; gap: .5rem; }
+.todos { padding: 0; list-style: none; }
+.remove { margin-left: auto; }
+.left { color: gray; }
+</style>

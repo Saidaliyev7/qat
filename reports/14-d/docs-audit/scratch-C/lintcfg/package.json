@@ -1,0 +1,1 @@
+{ "name":"x","qat": { "lint": { "a11y-name": "off", "a11y-tabindex": "error" } } }

@@ -1,0 +1,10 @@
+// badge.qx
+export default function Badge({ text, tone }) {
+  return <span class="badge" class:tone={tone}>{text}</span>
+}
+
+<style>
+.badge { padding: 0 4px; border-radius: 4px; }
+.tone-info { background: var(--info); }
+.tone-warn { background: var(--warn); }
+</style>

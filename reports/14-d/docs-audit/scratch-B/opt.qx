@@ -1,0 +1,10 @@
+export default function O({ rows }) {
+  let sel = state(0)
+  let k = state(5)
+  let d = derived(sel * 2)
+  const t = 'hi'
+  return <div>
+    <b>{t}</b><i>{d}</i><u>{k}</u>
+    {for (const r of rows)}<p key={r.id} class:sel={sel === r.id} on:click={() => (sel = r.id)}>{r.name}</p>{/for}
+  </div>
+}

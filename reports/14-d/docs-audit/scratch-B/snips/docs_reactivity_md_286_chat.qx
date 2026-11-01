@@ -1,0 +1,10 @@
+// chat.qx
+export default function Chat() {
+  let messages = state<string[]>([])
+  mount(() => {
+    const ws = new WebSocket('wss://chat.example/room')
+    ws.onmessage = (e) => messages.push(e.data)
+    return () => ws.close()
+  })
+  return <ul>{for (const m of messages)}<li>{m}</li>{/for}</ul>
+}

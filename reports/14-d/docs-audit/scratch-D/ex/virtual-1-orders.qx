@@ -1,0 +1,20 @@
+// orders.qx
+import { virtual } from '@qat/ui/virtual'
+
+export default function Orders({ orders }) {
+  let picked = state(-1)
+  const v = virtual(orders, { size: 32, overscan: 4 })
+  let scroller
+  mount(() => v.attach(scroller))
+  return (
+    <div ref={scroller} class="list" role="grid" aria-rowcount={orders.length}>
+      <div style:height={v.total + 'px'} style:position="relative">
+        {for (const [i, order] of entries(v))}
+          <div class="row" role="row" aria-rowindex={i + 1} class:on={picked === order.id} on:click={() => (picked = order.id)}>
+            {order.name} · {order.total}
+          </div>
+        {/for}
+      </div>
+    </div>
+  )
+}

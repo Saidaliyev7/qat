@@ -1,0 +1,8 @@
+// panel.qx
+import { store } from '@qat/store'
+import { Filters } from './tokens.js'
+
+export default function Panel({ children }) {
+  provide(Filters, store.scoped({ state: { query: '' }, actions: { clear: (s) => (s.query = '') } }))
+  return <section>{children}</section>
+}

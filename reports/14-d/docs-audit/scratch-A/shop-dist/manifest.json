@@ -1,0 +1,236 @@
+{
+  "$schema": "https://qat.dev/schema/manifest/v1.json",
+  "version": 1,
+  "src/main.js": {
+    "file": "assets/main-cV-5lEU4.js",
+    "imports": [
+      "assets/qat-usLiJf9x.js",
+      "assets/backend-yKSDtTGH.js",
+      "assets/routes-msiky8Cn.js"
+    ],
+    "dynamicImports": []
+  },
+  "src/pages/404.qx": {
+    "file": "assets/404-wIKEplZf.js",
+    "imports": [
+      "assets/qat-usLiJf9x.js",
+      "assets/routes-msiky8Cn.js",
+      "assets/head-DZbbxayx.js"
+    ],
+    "dynamicImports": []
+  },
+  "@qat/ui/intl/az.js": {
+    "file": "assets/az-s7iaVqq0.js",
+    "imports": [
+      "assets/core-j1p-9kFj.js"
+    ],
+    "dynamicImports": []
+  },
+  "backend-yKSDtTGH.js": {
+    "file": "assets/backend-yKSDtTGH.js",
+    "imports": [
+      "assets/qat-usLiJf9x.js"
+    ],
+    "dynamicImports": []
+  },
+  "src/pages/cart.tsx": {
+    "file": "assets/cart-wviIIO1g.js",
+    "imports": [
+      "assets/qat-usLiJf9x.js",
+      "assets/routes-msiky8Cn.js",
+      "assets/head-DZbbxayx.js"
+    ],
+    "dynamicImports": []
+  },
+  "src/layouts/catalog.qx": {
+    "file": "assets/catalog-a1Fzek5m.js",
+    "imports": [
+      "assets/qat-usLiJf9x.js",
+      "assets/view-7ckZeN_K.js"
+    ],
+    "dynamicImports": [],
+    "css": "assets/catalog-Zj_10Qz6.css"
+  },
+  "src/pages/checkout.qx": {
+    "file": "assets/checkout-fGVngXnj.js",
+    "imports": [
+      "assets/qat-usLiJf9x.js",
+      "assets/backend-yKSDtTGH.js",
+      "assets/routes-msiky8Cn.js",
+      "assets/head-DZbbxayx.js",
+      "assets/core-j1p-9kFj.js",
+      "assets/input-INLCosWe.js"
+    ],
+    "dynamicImports": [],
+    "css": "assets/checkout-wVn1AkA5.css"
+  },
+  "src/pages/contact.qx": {
+    "file": "assets/contact-i0Kvr4ua.js",
+    "imports": [
+      "assets/qat-usLiJf9x.js",
+      "assets/head-DZbbxayx.js",
+      "assets/form-zZHG8zPH.js",
+      "assets/load-QqduPM1e.js"
+    ],
+    "dynamicImports": [],
+    "css": "assets/contact--DjTUyfJ.css"
+  },
+  "core-j1p-9kFj.js": {
+    "file": "assets/core-j1p-9kFj.js",
+    "imports": [
+      "assets/qat-usLiJf9x.js",
+      "assets/form-zZHG8zPH.js"
+    ],
+    "dynamicImports": [
+      "assets/az-s7iaVqq0.js"
+    ]
+  },
+  "src/pages/products/detail.qx": {
+    "file": "assets/detail-WJxlTfdn.js",
+    "imports": [
+      "assets/qat-usLiJf9x.js",
+      "assets/backend-yKSDtTGH.js",
+      "assets/routes-msiky8Cn.js",
+      "assets/head-DZbbxayx.js",
+      "assets/load-QqduPM1e.js",
+      "assets/tabs-EOehtj7j.js"
+    ],
+    "dynamicImports": [],
+    "css": "assets/detail-NLAEksW5.css"
+  },
+  "src/pages/done.qx": {
+    "file": "assets/done-dkBmK-Q3.js",
+    "imports": [
+      "assets/qat-usLiJf9x.js",
+      "assets/head-DZbbxayx.js"
+    ],
+    "dynamicImports": []
+  },
+  "src/pages/error.qx": {
+    "file": "assets/error-kduHa8ct.js",
+    "imports": [
+      "assets/qat-usLiJf9x.js"
+    ],
+    "dynamicImports": []
+  },
+  "form-zZHG8zPH.js": {
+    "file": "assets/form-zZHG8zPH.js",
+    "imports": [
+      "assets/qat-usLiJf9x.js"
+    ],
+    "dynamicImports": []
+  },
+  "head-DZbbxayx.js": {
+    "file": "assets/head-DZbbxayx.js",
+    "imports": [
+      "assets/qat-usLiJf9x.js"
+    ],
+    "dynamicImports": []
+  },
+  "src/pages/home.qx": {
+    "file": "assets/home-1G8kP1LP.js",
+    "imports": [
+      "assets/qat-usLiJf9x.js",
+      "assets/routes-msiky8Cn.js",
+      "assets/head-DZbbxayx.js",
+      "assets/tabs-EOehtj7j.js"
+    ],
+    "dynamicImports": [],
+    "css": "assets/home-ea64rCSm.css"
+  },
+  "input-INLCosWe.js": {
+    "file": "assets/input-INLCosWe.js",
+    "imports": [
+      "assets/qat-usLiJf9x.js",
+      "assets/core-j1p-9kFj.js"
+    ],
+    "dynamicImports": [],
+    "css": "assets/input-xekwMYF6.css"
+  },
+  "src/pages/products/list.qx": {
+    "file": "assets/list-Ux-eAYTf.js",
+    "imports": [
+      "assets/qat-usLiJf9x.js",
+      "assets/backend-yKSDtTGH.js",
+      "assets/routes-msiky8Cn.js",
+      "assets/view-7ckZeN_K.js",
+      "assets/head-DZbbxayx.js",
+      "assets/load-QqduPM1e.js"
+    ],
+    "dynamicImports": [],
+    "css": "assets/list-k7lFjPK3.css"
+  },
+  "load-QqduPM1e.js": {
+    "file": "assets/load-QqduPM1e.js",
+    "imports": [
+      "assets/qat-usLiJf9x.js"
+    ],
+    "dynamicImports": []
+  },
+  "src/pages/product-error.qx": {
+    "file": "assets/product-error-KCKirltx.js",
+    "imports": [
+      "assets/qat-usLiJf9x.js"
+    ],
+    "dynamicImports": []
+  },
+  "qat-usLiJf9x.js": {
+    "file": "assets/qat-usLiJf9x.js",
+    "imports": [],
+    "dynamicImports": []
+  },
+  "src/pages/reports.qx": {
+    "file": "assets/reports-fKAyQ_1P.js",
+    "imports": [
+      "assets/qat-usLiJf9x.js",
+      "assets/head-DZbbxayx.js"
+    ],
+    "dynamicImports": []
+  },
+  "routes-msiky8Cn.js": {
+    "file": "assets/routes-msiky8Cn.js",
+    "imports": [
+      "assets/qat-usLiJf9x.js",
+      "assets/backend-yKSDtTGH.js"
+    ],
+    "dynamicImports": [
+      "assets/shell-1Op-vtaN.js",
+      "assets/home-1G8kP1LP.js",
+      "assets/catalog-a1Fzek5m.js",
+      "assets/list-Ux-eAYTf.js",
+      "assets/detail-WJxlTfdn.js",
+      "assets/product-error-KCKirltx.js",
+      "assets/cart-wviIIO1g.js",
+      "assets/checkout-fGVngXnj.js",
+      "assets/reports-fKAyQ_1P.js",
+      "assets/done-dkBmK-Q3.js",
+      "assets/contact-i0Kvr4ua.js",
+      "assets/error-kduHa8ct.js",
+      "assets/404-wIKEplZf.js"
+    ]
+  },
+  "src/layouts/shell.qx": {
+    "file": "assets/shell-1Op-vtaN.js",
+    "imports": [
+      "assets/qat-usLiJf9x.js",
+      "assets/routes-msiky8Cn.js",
+      "assets/head-DZbbxayx.js"
+    ],
+    "dynamicImports": []
+  },
+  "tabs-EOehtj7j.js": {
+    "file": "assets/tabs-EOehtj7j.js",
+    "imports": [
+      "assets/qat-usLiJf9x.js"
+    ],
+    "dynamicImports": [],
+    "css": "assets/tabs-aQsV3pJz.css"
+  },
+  "view-7ckZeN_K.js": {
+    "file": "assets/view-7ckZeN_K.js",
+    "imports": [
+      "assets/qat-usLiJf9x.js"
+    ],
+    "dynamicImports": []
+  }
+}

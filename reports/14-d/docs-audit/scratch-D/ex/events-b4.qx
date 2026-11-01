@@ -1,0 +1,6 @@
+export default function Header() {
+  let scrolled = on:scroll|throttle:100(window, () => scrollY > 100)
+  let online = on:online(window, () => true, on:offline(window, () => false))
+  let pos = on:pointermove(window, (e) => [e.x, e.y])
+  return <header class:compact={scrolled}>{online === false ? 'offline' : ''} {pos?.[0]}</header>
+}

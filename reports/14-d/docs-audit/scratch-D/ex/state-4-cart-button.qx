@@ -1,0 +1,6 @@
+// cart-button.qx
+import { cart } from './cart.js'
+
+export default function CartButton({ product }) {
+  return <button on:click={() => cart.add(product)}>Add ({cart.count} in cart)</button>
+}

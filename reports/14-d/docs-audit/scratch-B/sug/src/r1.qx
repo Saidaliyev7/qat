@@ -1,0 +1,10 @@
+export default function R() {
+  let a = state(1)
+  let b = state(2)
+  let rows = state([])
+  let y = derived(() => a + b)
+  watch(() => a, (now, before) => {})
+  let late = derived(rows.filter((r) => r.at < Date.now()).length, { incremental: true })
+  effect(() => { console.log(a) }, { debounce: 3 })
+  return <p>{y}{late}</p>
+}

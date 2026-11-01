@@ -1,0 +1,5 @@
+export default function EnvTest() {
+  const a = import.meta.env.DATABASE_URL
+  const b = import.meta.env.PUBLIC_NOPE
+  return <p>{a}{b}{import.meta.env.PUBLIC_TITLE}</p>
+}

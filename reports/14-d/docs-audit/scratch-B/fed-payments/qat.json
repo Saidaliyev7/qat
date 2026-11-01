@@ -1,0 +1,89 @@
+{
+  "$schema": "https://qat.dev/schema/qat/v1.json",
+  "version": 1,
+  "name": "payments",
+  "framework": "qat",
+  "exposes": {
+    "./routes": {
+      "client": "assets/routes-BOoejGk6.js",
+      "server": "server/routes-VP2OoWQo.mjs",
+      "fragment": "__qat/fragment",
+      "modules": {
+        "payments:0": {
+          "file": "assets/checkout-v3JY0TPB.js",
+          "imports": [
+            "assets/federate-dZSQ9s2G.js"
+          ],
+          "css": [
+            "assets/checkout-ZR2Fmt7W.css"
+          ]
+        },
+        "payments:1": {
+          "file": "assets/receipt-CBpXvYFN.js",
+          "imports": [],
+          "css": []
+        }
+      }
+    }
+  },
+  "shared": {
+    "qat": {
+      "version": "0.9.0-rc.2",
+      "imports": {
+        "qat": "assets/shared/qat-D1Js1UMJ.js",
+        "qat/boundary": "assets/shared/qat-boundary-UC7hAoDq.js",
+        "qat/cold": "assets/shared/qat-cold-BgmnXhj3.js",
+        "qat/collections": "assets/shared/qat-collections-PBlCvx1x.js",
+        "qat/collections/delta": "assets/shared/qat-collections-delta-JL0RtMzt.js",
+        "qat/deep/collections": "assets/shared/qat-deep-collections-PyF4hvnk.js",
+        "qat/deep": "assets/shared/qat-deep-noyMMqOQ.js",
+        "qat/dynamic": "assets/shared/qat-dynamic-X4I5R0WQ.js",
+        "qat/element": "assets/shared/qat-element-CT-Lktb6.js",
+        "qat/events": "assets/shared/qat-events-C888SHIs.js",
+        "qat/i18n": "assets/shared/qat-i18n-bY4B39gu.js",
+        "qat/invariant": "assets/shared/qat-invariant-B18o1Gtr.js",
+        "qat/jsx-dev-runtime": "assets/shared/qat-jsx-dev-runtime-BvRk9kiK.js",
+        "qat/jsx-runtime": "assets/shared/qat-jsx-runtime-BvRk9kiK.js",
+        "qat/keep": "assets/shared/qat-keep-CERhzudY.js",
+        "qat/live": "assets/shared/qat-live-4cruh0iM.js",
+        "qat/live/ws": "assets/shared/qat-live-ws-C_VeO2UN.js",
+        "qat/portal": "assets/shared/qat-portal-C6ZecnHL.js",
+        "qat/props": "assets/shared/qat-props-oUndFleV.js",
+        "qat/scenario": "assets/shared/qat-scenario-B1i60Tcl.js",
+        "qat/schedule": "assets/shared/qat-schedule-D_eqw3E9.js",
+        "qat/secret": "assets/shared/qat-secret-DnBo6opW.js",
+        "qat/style": "assets/shared/qat-style-BF0WDxcm.js",
+        "qat/sync": "assets/shared/qat-sync-D1fU45aP.js",
+        "qat/transition": "assets/shared/qat-transition-CEG-3LEy.js",
+        "qat/version": "assets/shared/qat-version-BaPYIjP6.js",
+        "qat/version/live": "assets/shared/qat-version-live-CmFV9iy2.js"
+      }
+    },
+    "@qat/resume": {
+      "version": "0.9.0-rc.2",
+      "imports": {
+        "@qat/resume": "assets/shared/qat-resume-DxtblilP.js",
+        "@qat/resume/delta": "assets/shared/qat-resume-delta-Cf8_NxCT.js",
+        "@qat/resume/element": "assets/shared/qat-resume-element-Cip1o5vW.js",
+        "@qat/resume/later": "assets/shared/qat-resume-later-gj-gx2rg.js"
+      }
+    },
+    "@qat/router": {
+      "version": "0.9.0-rc.2",
+      "imports": {
+        "@qat/router": "assets/shared/qat-router-DuC_Wy0H.js",
+        "@qat/router/server": "assets/shared/qat-router-server-CHHaTmVj.js",
+        "@qat/router/speculate": "assets/shared/qat-router-speculate-NEk0eO3g.js"
+      }
+    }
+  },
+  "uses": [
+    "context",
+    "events.delegated:click",
+    "schedule"
+  ],
+  "env": [
+    "PUBLIC_API_URL"
+  ],
+  "build": "81336cddf2b4"
+}

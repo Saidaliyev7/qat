@@ -1,0 +1,5 @@
+import { cart } from './cart.js'
+
+export default function CartButton({ product }) {
+  return <button on:click={() => { cart.add(product); cart.coupon = 'X' }}>Add ({cart.count} in cart)</button>
+}

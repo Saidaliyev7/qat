@@ -1,0 +1,24 @@
+// Race: a second click on "Add" while the first api.add is out adds the todo twice.
+import { api } from '../todo-app/src/api.js'
+
+export default function DoubleAdd() {
+  let adding = state(0)
+  let items = state<{ id: number; title: string; done: boolean }[]>([])
+  async function add() {
+    adding++
+    const todo = await api.add('Buy milk')
+    items.push(todo)
+    adding--
+  }
+  invariant(adding <= 1, 'one add at a time')
+  return (
+    <section>
+      <button class="add" on:click={add}>Add</button>
+      <p>{items.length}</p>
+    </section>
+  )
+}
+
+<style>
+.add { padding: 0.5rem; }
+</style>

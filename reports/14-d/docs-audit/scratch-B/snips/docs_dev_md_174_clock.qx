@@ -1,0 +1,8 @@
+export default function Clock() {
+  let now = state(Date.now())
+  mount(() => {
+    const id = setInterval(() => (now = Date.now()), 1000)
+    return () => clearInterval(id)
+  })
+  return <p>{now}</p>
+}

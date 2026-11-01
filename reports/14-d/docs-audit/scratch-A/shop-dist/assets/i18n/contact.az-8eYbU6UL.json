@@ -1,0 +1,1 @@
+{"$schema":"https://qat.dev/schema/messages/v1.json","version":1,"locale":"az","messages":{"contact.email":"E-poçt","contact.heading":"Bizimlə əlaqə","contact.message":"Mesaj","contact.open":["İş vaxtı: ",["hours"]],"contact.queued":[["count"]," növbədə: internet qayıdanda göndəriləcək"],"contact.send":"Göndər","title.contact":"Əlaqə · Qat Shop"}}

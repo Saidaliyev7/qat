@@ -16,5 +16,5 @@ export default defineConfig({
   define: Object.fromEntries(Object.entries(flags).map(([k, v]) => [k, JSON.stringify(v)])),
   // (the explorer's determinism test keeps every core busy for its 20 runs: alone, after the suite —
   // `pnpm test` runs it as its second step — never beside timing-sensitive tests, Phase 10 A1)
-  test: { exclude: [...configDefaults.exclude, '**/e2e/**', '.claude/**', 'benchmarks/agent-benchmark/**', '**/test/.out/**', ...(process.env.QAT_DETERMINISM ? [] : ['packages/test/test/explore-determinism.test.ts'])] }, // (.claude: agent worktrees; the agent benchmark's specs are Playwright's; test/.out: what tests write, a generated repro among it)
+  test: { exclude: [...configDefaults.exclude, '**/e2e/**', '.claude/**', 'benchmarks/agent-benchmark/**', '**/test/.out/**', 'reports/**', ...(process.env.QAT_DETERMINISM ? [] : ['packages/test/test/explore-determinism.test.ts'])] }, // (.claude: agent worktrees; the agent benchmark's specs are Playwright's; test/.out: what tests write, a generated repro among it; reports: Part D's repros, which pass while the finding stands)
 })

@@ -1,0 +1,334 @@
+{
+  "$schema": "https://qat.dev/schema/core/v1.json",
+  "version": 1,
+  "units": [
+    "core",
+    "deep",
+    "context",
+    "schedule",
+    "list",
+    "list.key",
+    "list.index",
+    "style",
+    "events.delegated",
+    "attr",
+    "class",
+    "branch",
+    "prop",
+    "events.direct",
+    "watch",
+    "props"
+  ],
+  "removed": [
+    "svg",
+    "selector",
+    "transition",
+    "boundary",
+    "deep.collections",
+    "portal",
+    "dynamic",
+    "element",
+    "css",
+    "keep"
+  ],
+  "events": [
+    "click",
+    "input",
+    "keydown"
+  ],
+  "uses": [
+    "attr",
+    "branch",
+    "class",
+    "context",
+    "deep",
+    "events.delegated:click",
+    "events.delegated:input",
+    "events.delegated:keydown",
+    "events.direct",
+    "list",
+    "list.index",
+    "list.key",
+    "prop",
+    "props",
+    "schedule",
+    "style",
+    "watch"
+  ],
+  "gzip": 3752,
+  "full": 4056,
+  "note": null,
+  "why": {
+    "core": [],
+    "deep": [
+      {
+        "file": "@qat/form/dist/chunk-DCAOSPS6.js",
+        "line": 11,
+        "col": 18,
+        "syntax": "deep `state({…})` / `state([…])`"
+      },
+      {
+        "file": "@qat/form/dist/chunk-DCAOSPS6.js",
+        "line": 12,
+        "col": 20,
+        "syntax": "deep `state({…})` / `state([…])`"
+      },
+      {
+        "file": "@qat/form/dist/chunk-DCAOSPS6.js",
+        "line": 13,
+        "col": 18,
+        "syntax": "deep `state({…})` / `state([…])`"
+      }
+    ],
+    "context": [
+      {
+        "file": "@qat/load/dist/index.js",
+        "line": 40,
+        "col": 17,
+        "syntax": "`provide()` / `inject()`"
+      },
+      {
+        "file": "@qat/load/dist/index.js",
+        "line": 98,
+        "col": 3,
+        "syntax": "`provide()` / `inject()`"
+      },
+      {
+        "file": "@qat/load/dist/index.js",
+        "line": 127,
+        "col": 3,
+        "syntax": "`provide()` / `inject()`"
+      }
+    ],
+    "schedule": [
+      {
+        "file": "@qat/router/dist/index.js",
+        "line": 138,
+        "col": 25,
+        "syntax": "`defer()` / `transition()` / `chunked()` / `watch(…, { debounce })`"
+      }
+    ],
+    "list": [
+      {
+        "file": "@qat/ui/components/virtual/virtual.ts",
+        "line": 60,
+        "col": 3,
+        "syntax": "`list` used as a value"
+      },
+      {
+        "file": "@qat/ui/components/virtual/virtual.ts",
+        "line": 60,
+        "col": 3,
+        "syntax": "`list` used as a value"
+      },
+      {
+        "file": "@qat/ui/components/virtual/virtual.ts",
+        "line": 60,
+        "col": 3,
+        "syntax": "`list` used as a value"
+      }
+    ],
+    "list.key": [
+      {
+        "file": "@qat/ui/components/virtual/virtual.ts",
+        "line": 60,
+        "col": 3,
+        "syntax": "`list` used as a value"
+      },
+      {
+        "file": "@qat/ui/components/virtual/virtual.ts",
+        "line": 186,
+        "col": 7,
+        "syntax": "{for} with key={…}"
+      },
+      {
+        "file": "src/pages/cart.tsx",
+        "line": 17,
+        "col": 11,
+        "syntax": "{for} with key={…}"
+      }
+    ],
+    "list.index": [
+      {
+        "file": "@qat/ui/components/virtual/virtual.ts",
+        "line": 60,
+        "col": 3,
+        "syntax": "`list` used as a value"
+      }
+    ],
+    "style": [
+      {
+        "file": "@qat/ui/components/virtual/virtual.ts",
+        "line": 144,
+        "col": 5,
+        "syntax": "style:position"
+      },
+      {
+        "file": "@qat/ui/components/virtual/virtual.ts",
+        "line": 145,
+        "col": 5,
+        "syntax": "style:inset"
+      },
+      {
+        "file": "@qat/ui/components/virtual/virtual.ts",
+        "line": 148,
+        "col": 5,
+        "syntax": "style:display"
+      }
+    ],
+    "events.delegated": [
+      {
+        "file": "src/components/likes.qx",
+        "line": 23,
+        "col": 15,
+        "syntax": "on:click"
+      },
+      {
+        "file": "src/components/tabs.qx",
+        "line": 70,
+        "col": 7,
+        "syntax": "on:click"
+      },
+      {
+        "file": "src/components/tabs.qx",
+        "line": 71,
+        "col": 7,
+        "syntax": "on:keydown"
+      }
+    ],
+    "attr": [
+      {
+        "file": "src/components/tabs.qx",
+        "line": 48,
+        "col": 28,
+        "syntax": "aria-label={…}"
+      },
+      {
+        "file": "src/components/tabs.qx",
+        "line": 64,
+        "col": 7,
+        "syntax": "id={…}"
+      },
+      {
+        "file": "src/components/tabs.qx",
+        "line": 67,
+        "col": 7,
+        "syntax": "aria-selected={…}"
+      }
+    ],
+    "class": [
+      {
+        "file": "src/components/tabs.qx",
+        "line": 66,
+        "col": 7,
+        "syntax": "class:selected"
+      },
+      {
+        "file": "src/ui/input/input.qx",
+        "line": 33,
+        "col": 59,
+        "syntax": "class:ui-invalid"
+      },
+      {
+        "file": "src/ui/input/input.qx",
+        "line": 33,
+        "col": 92,
+        "syntax": "class:ui-disabled"
+      }
+    ],
+    "branch": [
+      {
+        "file": "src/layouts/shell.qx",
+        "line": 14,
+        "col": 7,
+        "syntax": "`{if}` / `{switch}`"
+      },
+      {
+        "file": "src/pages/cart.tsx",
+        "line": 15,
+        "col": 7,
+        "syntax": "`{if}` / `{switch}`"
+      },
+      {
+        "file": "src/pages/contact.qx",
+        "line": 29,
+        "col": 7,
+        "syntax": "`{if}` / `{switch}`"
+      }
+    ],
+    "prop": [
+      {
+        "file": "src/layouts/shell.qx",
+        "line": 22,
+        "col": 62,
+        "syntax": "the value property"
+      },
+      {
+        "file": "src/pages/404.qx",
+        "line": 8,
+        "col": 13,
+        "syntax": "the textContent property"
+      },
+      {
+        "file": "src/pages/cart.tsx",
+        "line": 12,
+        "col": 9,
+        "syntax": "the textContent property"
+      }
+    ],
+    "events.direct": [
+      {
+        "file": "src/layouts/shell.qx",
+        "line": 22,
+        "col": 79,
+        "syntax": "on:change"
+      },
+      {
+        "file": "src/pages/checkout.qx",
+        "line": 49,
+        "col": 39,
+        "syntax": "on:submit"
+      },
+      {
+        "file": "src/pages/contact.qx",
+        "line": 30,
+        "col": 24,
+        "syntax": "on:submit"
+      }
+    ],
+    "watch": [
+      {
+        "file": "src/ui/input/input.qx",
+        "line": 59,
+        "col": 3,
+        "syntax": "`watch()`"
+      },
+      {
+        "file": "src/ui/input/input.qx",
+        "line": 104,
+        "col": 3,
+        "syntax": "`watch()`"
+      }
+    ],
+    "props": [
+      {
+        "file": "src/ui/input/input.qx",
+        "line": 67,
+        "col": 5,
+        "syntax": "`{...spread}` / `...rest` props"
+      },
+      {
+        "file": "src/ui/input/input.qx",
+        "line": 111,
+        "col": 5,
+        "syntax": "`{...spread}` / `...rest` props"
+      },
+      {
+        "file": "src/ui/input/input.qx",
+        "line": 149,
+        "col": 5,
+        "syntax": "`{...spread}` / `...rest` props"
+      }
+    ]
+  }
+}

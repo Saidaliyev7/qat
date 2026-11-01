@@ -1,0 +1,6 @@
+// counter.qx — an imported signal reads (and is tracked) like local state
+import { count, doubled } from './count.js'
+
+export default function Counter() {
+  return <button on:click={() => count.set(count() + 1)}>{count} × 2 = {doubled}</button>
+}

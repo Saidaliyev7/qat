@@ -1,0 +1,147 @@
+{
+  "$schema": "https://qat.dev/schema/versions/v1.json",
+  "version": 1,
+  "current": {
+    "id": "f77d395ee75f",
+    "chunks": [
+      "assets/404-wIKEplZf.js",
+      "assets/az-s7iaVqq0.js",
+      "assets/backend-yKSDtTGH.js",
+      "assets/cart-wviIIO1g.js",
+      "assets/catalog-Zj_10Qz6.css",
+      "assets/catalog-a1Fzek5m.js",
+      "assets/checkout-fGVngXnj.js",
+      "assets/checkout-wVn1AkA5.css",
+      "assets/contact--DjTUyfJ.css",
+      "assets/contact-i0Kvr4ua.js",
+      "assets/core-j1p-9kFj.js",
+      "assets/detail-NLAEksW5.css",
+      "assets/detail-WJxlTfdn.js",
+      "assets/done-dkBmK-Q3.js",
+      "assets/error-kduHa8ct.js",
+      "assets/form-zZHG8zPH.js",
+      "assets/head-DZbbxayx.js",
+      "assets/home-1G8kP1LP.js",
+      "assets/home-ea64rCSm.css",
+      "assets/input-INLCosWe.js",
+      "assets/input-xekwMYF6.css",
+      "assets/list-Ux-eAYTf.js",
+      "assets/list-k7lFjPK3.css",
+      "assets/load-QqduPM1e.js",
+      "assets/main-cV-5lEU4.js",
+      "assets/product-error-KCKirltx.js",
+      "assets/qat-usLiJf9x.js",
+      "assets/reports-fKAyQ_1P.js",
+      "assets/routes-msiky8Cn.js",
+      "assets/shell-1Op-vtaN.js",
+      "assets/tabs-EOehtj7j.js",
+      "assets/tabs-aQsV3pJz.css",
+      "assets/view-7ckZeN_K.js"
+    ],
+    "modules": {
+      "src/main.js": "assets/main-cV-5lEU4.js",
+      "src/pages/404.qx": "assets/404-wIKEplZf.js",
+      "@qat/ui/intl/az.js": "assets/az-s7iaVqq0.js",
+      "backend-yKSDtTGH.js": "assets/backend-yKSDtTGH.js",
+      "src/pages/cart.tsx": "assets/cart-wviIIO1g.js",
+      "src/layouts/catalog.qx": "assets/catalog-a1Fzek5m.js",
+      "src/pages/checkout.qx": "assets/checkout-fGVngXnj.js",
+      "src/pages/contact.qx": "assets/contact-i0Kvr4ua.js",
+      "core-j1p-9kFj.js": "assets/core-j1p-9kFj.js",
+      "src/pages/products/detail.qx": "assets/detail-WJxlTfdn.js",
+      "src/pages/done.qx": "assets/done-dkBmK-Q3.js",
+      "src/pages/error.qx": "assets/error-kduHa8ct.js",
+      "form-zZHG8zPH.js": "assets/form-zZHG8zPH.js",
+      "head-DZbbxayx.js": "assets/head-DZbbxayx.js",
+      "src/pages/home.qx": "assets/home-1G8kP1LP.js",
+      "input-INLCosWe.js": "assets/input-INLCosWe.js",
+      "src/pages/products/list.qx": "assets/list-Ux-eAYTf.js",
+      "load-QqduPM1e.js": "assets/load-QqduPM1e.js",
+      "src/pages/product-error.qx": "assets/product-error-KCKirltx.js",
+      "qat-usLiJf9x.js": "assets/qat-usLiJf9x.js",
+      "src/pages/reports.qx": "assets/reports-fKAyQ_1P.js",
+      "routes-msiky8Cn.js": "assets/routes-msiky8Cn.js",
+      "src/layouts/shell.qx": "assets/shell-1Op-vtaN.js",
+      "tabs-EOehtj7j.js": "assets/tabs-EOehtj7j.js",
+      "view-7ckZeN_K.js": "assets/view-7ckZeN_K.js"
+    },
+    "routes": [
+      "/",
+      "/cart",
+      "/checkout",
+      "/contact",
+      "/done",
+      "/products",
+      "/products/:id",
+      "/reports",
+      "/sale"
+    ],
+    "components": {
+      "src/components/likes.qx#Likes": "8d3673b7ec4c",
+      "src/components/review-count.qx#ReviewCount": "179bde365f27",
+      "src/components/tabs.qx#Tabs": "ffa7fff721f9",
+      "src/components/tabs.qx#List": "096df6911df7",
+      "src/components/tabs.qx#Tab": "8ffc39ebcfc1",
+      "src/components/tabs.qx#Panel": "8ffc39ebcfc1",
+      "src/layouts/catalog.qx#Catalog": "b89782323d6d",
+      "src/layouts/shell.qx#Shell": "e3b0c44298fc",
+      "src/pages/404.qx#NotFound": "e3b0c44298fc",
+      "src/pages/cart.tsx#Cart": "e3b0c44298fc",
+      "src/pages/checkout.qx#Checkout": "c7efc34276d7",
+      "src/pages/contact.qx#Contact": "81a1dcf82d85",
+      "src/pages/done.qx#Done": "e3b0c44298fc",
+      "src/pages/error.qx#ShellError": "07e0734e9509",
+      "src/pages/home.qx#Home": "b89782323d6d",
+      "src/pages/product-error.qx#ProductError": "07e0734e9509",
+      "src/pages/products/detail.qx#Detail": "c274f6d11bf6",
+      "src/pages/products/list.qx#List": "135ce58b402a",
+      "src/pages/reports.qx#Reports": "e3b0c44298fc",
+      "src/ui/form/form.qx#Form": "4945e48e1c81",
+      "src/ui/form/form.qx#Field": "424cf5ef5bff",
+      "src/ui/input/input.qx#Field": "22753f3a0581",
+      "src/ui/input/input.qx#TextField": "cf00fdc5d1de",
+      "src/ui/input/input.qx#TextArea": "1cf89691732e",
+      "src/ui/input/input.qx#NumberField": "0a61aabaf1b4",
+      "src/ui/input/input.qx#PasswordField": "bc1e6299dc1d",
+      "src/ui/input/input.qx#SearchField": "e18a82d6cb7a"
+    },
+    "stores": {
+      "src/stores/cart.js#cart": {
+        "version": 1,
+        "persist": true,
+        "fields": {
+          "items": {
+            "shape": "array",
+            "start": []
+          }
+        },
+        "migrate": []
+      },
+      "src/stores/checkout.js#draft": {
+        "version": 1,
+        "persist": true,
+        "fields": {
+          "email": {
+            "shape": "string",
+            "start": ""
+          },
+          "fullName": {
+            "shape": "string",
+            "start": ""
+          },
+          "zip": {
+            "shape": "string",
+            "start": ""
+          }
+        },
+        "migrate": []
+      }
+    },
+    "api": {
+      "orders.create": "6eb006920ee4",
+      "reviews.list": "abcda29a3291"
+    },
+    "added": {}
+  },
+  "previous": []
+}

@@ -1,0 +1,12 @@
+export default function T() {
+  let n = state(0)
+  return (
+    <div>
+      {try}
+        <b>{JSON.parse('{oops')}</b>
+      {catch (err, retry)}
+        <button on:click={retry}>{err.name}</button>
+      {/try}
+    </div>
+  )
+}

@@ -1,0 +1,21 @@
+// signup.qx
+import { form } from '@qat/form'
+
+export default function Signup() {
+  let f = form({
+    email: { type: 'email', required: true, message: { valueMissing: 'Enter your email', typeMismatch: 'That is not an email' } },
+    password: { type: 'password', minLength: 8 },
+    again: { type: 'password', validate: (v, all) => v === all.password || 'The passwords differ' },
+  })
+  const save = async (values) => console.log('saving', values)
+  return (
+    <form novalidate on:submit={f.submit(save)}>
+      <input ref={f.field('email')} />
+      {if (f.errors.email)}<p class="error">{f.errors.email}</p>{/if}
+      <input ref={f.field('password')} />
+      <input ref={f.field('again')} />
+      {if (f.errors.again)}<p class="error">{f.errors.again}</p>{/if}
+      <button disabled={f.submitting}>Sign up</button>
+    </form>
+  )
+}

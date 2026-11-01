@@ -1,0 +1,150 @@
+{
+  "$schema": "https://qat.dev/schema/manifest/v1.json",
+  "version": 1,
+  "src/main.js": {
+    "file": "assets/main-Gv4apJ5g.js",
+    "imports": [
+      "assets/qat-index-pgNPkOje.js",
+      "assets/routes-sQYxgYq3.js"
+    ],
+    "dynamicImports": []
+  },
+  "src/pages/404.qx": {
+    "file": "assets/404-Y1R8UXoO.js",
+    "imports": [
+      "assets/qat-index-pgNPkOje.js"
+    ],
+    "dynamicImports": []
+  },
+  "src/pages/applied.qx": {
+    "file": "assets/applied-gZQfjzam.js",
+    "imports": [
+      "assets/qat-index-pgNPkOje.js",
+      "assets/qat-maTmoWeV.js"
+    ],
+    "dynamicImports": [],
+    "css": "assets/applied-dOzbicsr.css"
+  },
+  "src/pages/apply.qx": {
+    "file": "assets/apply-4rZJhv4_.js",
+    "imports": [
+      "assets/qat-index-pgNPkOje.js",
+      "assets/routes-sQYxgYq3.js",
+      "assets/qat-maTmoWeV.js",
+      "assets/qat-chunk-DCAOSPS6-s-V-mXPf.js"
+    ],
+    "dynamicImports": [],
+    "css": "assets/apply-8lzVyF7j.css"
+  },
+  "src/pages/elements.qx": {
+    "file": "assets/elements-j2hPuZZu.js",
+    "imports": [
+      "assets/qat-index-pgNPkOje.js"
+    ],
+    "dynamicImports": []
+  },
+  "src/pages/feed.qx": {
+    "file": "assets/feed-uXNh3p6j.js",
+    "imports": [
+      "assets/qat-index-pgNPkOje.js",
+      "assets/qat-maTmoWeV.js"
+    ],
+    "dynamicImports": []
+  },
+  "src/pages/oops.qx": {
+    "file": "assets/oops-rru5YIav.js",
+    "imports": [
+      "assets/qat-index-pgNPkOje.js"
+    ],
+    "dynamicImports": []
+  },
+  "qat-chunk-DCAOSPS6-s-V-mXPf.js": {
+    "file": "assets/qat-chunk-DCAOSPS6-s-V-mXPf.js",
+    "imports": [
+      "assets/qat-index-pgNPkOje.js"
+    ],
+    "dynamicImports": []
+  },
+  "qat-index-pgNPkOje.js": {
+    "file": "assets/qat-index-pgNPkOje.js",
+    "imports": [],
+    "dynamicImports": []
+  },
+  "qat-maTmoWeV.js": {
+    "file": "assets/qat-maTmoWeV.js",
+    "imports": [
+      "assets/qat-index-pgNPkOje.js"
+    ],
+    "dynamicImports": []
+  },
+  "routes-sQYxgYq3.js": {
+    "file": "assets/routes-sQYxgYq3.js",
+    "imports": [
+      "assets/qat-index-pgNPkOje.js"
+    ],
+    "dynamicImports": [
+      "assets/feed-uXNh3p6j.js",
+      "assets/elements-j2hPuZZu.js",
+      "assets/stream-JA8bjxgU.js",
+      "assets/worker-I-QeTosm.js",
+      "assets/apply-4rZJhv4_.js",
+      "assets/applied-gZQfjzam.js",
+      "assets/users-yCvMmRtS.js",
+      "assets/user-tUwAJj6L.js",
+      "assets/oops-rru5YIav.js",
+      "assets/teams-gdJ7D4vT.js",
+      "assets/team-rASiC6bu.js",
+      "assets/404-Y1R8UXoO.js"
+    ]
+  },
+  "src/pages/stream.qx": {
+    "file": "assets/stream-JA8bjxgU.js",
+    "imports": [
+      "assets/qat-index-pgNPkOje.js"
+    ],
+    "dynamicImports": []
+  },
+  "src/pages/team.qx": {
+    "file": "assets/team-rASiC6bu.js",
+    "imports": [
+      "assets/qat-index-pgNPkOje.js"
+    ],
+    "dynamicImports": []
+  },
+  "src/layouts/teams.qx": {
+    "file": "assets/teams-gdJ7D4vT.js",
+    "imports": [
+      "assets/qat-index-pgNPkOje.js"
+    ],
+    "dynamicImports": []
+  },
+  "src/pages/user.qx": {
+    "file": "assets/user-tUwAJj6L.js",
+    "imports": [
+      "assets/qat-index-pgNPkOje.js",
+      "assets/routes-sQYxgYq3.js"
+    ],
+    "dynamicImports": []
+  },
+  "src/layouts/users.qx": {
+    "file": "assets/users-yCvMmRtS.js",
+    "imports": [
+      "assets/qat-index-pgNPkOje.js"
+    ],
+    "dynamicImports": []
+  },
+  "src/pages/worker.qx": {
+    "file": "assets/worker-I-QeTosm.js",
+    "imports": [
+      "assets/qat-index-pgNPkOje.js"
+    ],
+    "dynamicImports": []
+  },
+  "src/workers/sum.ts": {
+    "file": "assets/sum-GwwXGFFU.js",
+    "imports": [],
+    "dynamicImports": [],
+    "worker": "esm",
+    "integrity": "sha384-j+9j4r+6FcMsf+nWibgmFjdQz/yRnoroq5T1mLewGPigoh45qLQ23mW4OnzNTbrv"
+  }
+}

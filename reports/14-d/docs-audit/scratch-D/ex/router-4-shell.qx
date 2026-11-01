@@ -1,0 +1,11 @@
+// shell.qx
+import routes from '../routes.js'
+
+export default function Shell() {
+  return (
+    <div>
+      {if (routes.pending())}<div class="progress" />{/if}
+      <qat-outlet />
+    </div>
+  )
+}

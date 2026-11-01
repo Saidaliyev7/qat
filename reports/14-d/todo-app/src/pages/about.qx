@@ -1,0 +1,14 @@
+import { t } from 'qat/i18n'
+
+export default function About({ data }) {
+  return (
+    <main>
+      <h1>{t('about.heading', 'About')}</h1>
+      <p class="stats">{t('about.stats', { done: data.done, total: data.total })}</p>
+    </main>
+  )
+}
+
+<style>
+.stats { font-size: 1.25rem; }
+</style>

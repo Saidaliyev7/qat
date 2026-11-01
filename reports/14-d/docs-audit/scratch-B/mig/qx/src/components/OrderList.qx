@@ -1,0 +1,15 @@
+// a render prop, and an early return for the empty case
+export default function OrderList({ orders, renderOrder, empty }) {
+  return () => {
+    if (!orders.length) return <p class="empty">{empty}</p>
+    const total = orders.reduce((n, o) => n + o.total, 0)
+    return (
+      <section>
+        <ul>
+          {for (const order of orders)}<li key={order.id}>{renderOrder(order)}</li>{/for}
+        </ul>
+        <p class="total">Total {total}</p>
+      </section>
+    )
+  }
+}

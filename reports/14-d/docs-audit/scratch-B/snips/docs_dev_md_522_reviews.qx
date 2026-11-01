@@ -1,0 +1,26 @@
+export default function Reviews({ reviews, onPost }) {
+  let text = state("");
+  const post = () => onPost(text);
+  return (
+    <section>
+      {if (reviews.loading)}
+        <p>Loading reviews…</p>
+      {else}
+        <ul class="reviews">
+          {for (const r of reviews.data ?? [])}
+            <li>{r.text}</li>
+          {/for}
+        </ul>
+      {/if}
+      <form on:submit|prevent={post}>
+        <input bind:value={text} />
+      </form>
+    </section>
+  );
+}
+
+<style>
+.reviews {
+  padding: 0;
+}
+</style>

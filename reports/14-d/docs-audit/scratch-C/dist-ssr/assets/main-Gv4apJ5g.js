@@ -1,0 +1,1 @@
+import{k as e}from"./qat-index.js";import{t}from"./routes.js";performance.mark(`qat:main`),e(t,document.getElementById(`app`));

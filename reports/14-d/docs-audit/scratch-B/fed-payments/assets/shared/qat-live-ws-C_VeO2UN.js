@@ -1,0 +1,1 @@
+var e=globalThis;e.__qat_live_ws=e=>{let t=new WebSocket(new URL(`/__qat/live`,location.href.replace(`http`,`ws`)));return t.onclose=()=>(t.send=()=>{},t.onerror?.(new Event(`error`)),setTimeout(e,1e3)),t};

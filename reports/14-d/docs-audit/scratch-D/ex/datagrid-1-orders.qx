@@ -1,0 +1,24 @@
+// orders.qx
+import DataGrid from './ui/grid/grid.qx'
+import { reorder } from './ui/grid/reorder.ts'
+import { pin } from './ui/grid/pin.ts'
+import { group } from './ui/grid/group.ts'
+import { csv } from './ui/grid/csv.ts'
+import { currency } from './ui/grid/format.ts'
+
+export default function Orders({ orders }) {
+  return (
+    <DataGrid
+      label="Orders"
+      rows={orders}
+      rowKey={(o) => o.id}
+      columns={[
+        { key: 'id', label: 'Order', width: 110 },
+        { key: 'name', label: 'Customer', sortable: true },
+        { key: 'status', label: 'Status' },
+        { key: 'total', label: 'Total', align: 'end', format: currency('AZN') },
+      ]}
+      use={[reorder(), pin({ left: ['id'] }), group({ by: 'status', aggregate: { total: 'sum' } }), csv()]}
+    />
+  )
+}

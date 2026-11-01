@@ -1,0 +1,10 @@
+import { t } from 'qat/i18n'
+
+export default function NotFound() {
+  return (
+    <main>
+      <h1>{t('notFound.heading', 'Not found')}</h1>
+      <a href="/">{t('notFound.home', 'Home')}</a>
+    </main>
+  )
+}

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://qat.dev/schema/audit/v1.json",
+  "version": 1,
+  "packages": [
+    {
+      "name": "@qat/router",
+      "version": "0.9.0-rc.2",
+      "license": "MIT",
+      "chunks": [
+        "qat-NKEFyrLa.js"
+      ],
+      "modules": 1
+    },
+    {
+      "name": "@qat/store",
+      "version": "0.9.0-rc.2",
+      "license": "MIT",
+      "chunks": [
+        "qat-chunk-YEC4UWAL-Tta2p9bB.js"
+      ],
+      "modules": 1
+    },
+    {
+      "name": "qat",
+      "version": "0.9.0-rc.2",
+      "license": "MIT",
+      "chunks": [
+        "qat-NKEFyrLa.js",
+        "qat-chunk-YEC4UWAL-Tta2p9bB.js"
+      ],
+      "modules": 8
+    },
+    {
+      "name": "tiny-date",
+      "version": "1.0.0",
+      "license": "MIT",
+      "chunks": [
+        "index-dRsvSSCR.js"
+      ],
+      "modules": 3
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+import{A as e,s as t}from"./chunk-QTHBUH2B-CwyAi9ks.js";import{a as n,c as r,t as i}from"./chunk-Y7R52GD7-C2Y2iC4y.js";function a(a){return n(()=>{let n=a.component??a.tag;return e(()=>{if(typeof n!=`string`)return n?t(n,a):null;let e=i.template(`<${n}></${n}>`)();return a.children&&r(e,a.children),e})})}export{a as Dynamic};

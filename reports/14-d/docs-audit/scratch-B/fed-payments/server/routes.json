@@ -1,0 +1,22 @@
+{
+  "$schema": "https://qat.dev/schema/routes/v1.json",
+  "version": 1,
+  "modules": {
+    "payments:0": {
+      "file": "assets/checkout-v3JY0TPB.js",
+      "imports": [
+        "assets/federate-dZSQ9s2G.js"
+      ],
+      "css": [
+        "assets/checkout-ZR2Fmt7W.css"
+      ]
+    },
+    "payments:1": {
+      "file": "assets/receipt-CBpXvYFN.js",
+      "imports": [],
+      "css": []
+    }
+  },
+  "mode": "server",
+  "pages": []
+}

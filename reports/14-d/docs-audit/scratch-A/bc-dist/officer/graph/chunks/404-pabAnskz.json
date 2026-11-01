@@ -1,0 +1,1 @@
+{"$schema":"https://qat.dev/schema/graph/v2.json","version":2,"slice":"chunk:404","nodes":[{"id":"chunk:404","kind":"chunk"},{"id":"src/pages/404.qx","kind":"module"},{"id":"src/pages/404.qx#NotFound","kind":"component"},{"id":"src/pages/404.qx#NotFound.<a>","kind":"dom"}],"edges":[["src/pages/404.qx","imports","src/routes.js"]],"modules":["src/pages/404.qx"]}

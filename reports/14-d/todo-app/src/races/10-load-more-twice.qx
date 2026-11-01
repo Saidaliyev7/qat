@@ -1,0 +1,26 @@
+// Race: "Load more" clicked twice before page 2 answers; both clicks fetch the same page and its rows appear twice.
+import { extra } from '../api.js'
+
+export default function LoadMore() {
+  let pageNo = state(1)
+  let rows = state(0)
+  let requested = state(0)
+  async function more() {
+    requested++
+    const n = pageNo + 1
+    const got = await extra.page(n)
+    pageNo = n
+    rows += 2
+  }
+  invariant(requested - rows / 2 <= 1, 'one page request at a time')
+  return (
+    <section>
+      <p>{rows}</p>
+      <button class="more" on:click={more}>Load more</button>
+    </section>
+  )
+}
+
+<style>
+.more { padding: 0.5rem; }
+</style>

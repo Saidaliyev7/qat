@@ -1,0 +1,13 @@
+export default function A() {
+  let q = state('')
+  let r = load(() => fetch('/s?q=' + q))
+  let s = on:scroll|prevent(window, () => scrollY)
+  return <div>
+  <input aria-label='a' on:input|debounce={(e) => (q = e.currentTarget.value)} />
+  <input aria-label='b' on:input|debounce:300|throttle:100={(e) => (q = e.currentTarget.value)} />
+  <input aria-label='c' on:input={(e) => (q = e.currentTarget.value)} />
+  <ul on:scroll={(e) => (q = String(e.currentTarget.scrollTop))} />
+  <input aria-label='d' on:keydown|key:Foo={() => 1} />
+  <button onClick={() => 1} onDoubleClick={() => 2}>x</button>
+  </div>
+}

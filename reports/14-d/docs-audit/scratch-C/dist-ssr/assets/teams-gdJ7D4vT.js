@@ -1,0 +1,1 @@
+import{A as e,D as t,L as n}from"./qat-index.js";const r=/*#__PURE__*/ t(`<div class="teams"><h2>Teams</h2><a href="/users/4">Back to Donald</a><qat-outlet></qat-outlet></div>`);function i(){return(()=>{let t=r(),i=t.firstChild.nextSibling.nextSibling;return e(i,n(Symbol.for(`qat.outlet`))),t})()}i.qp=1;export{i as default};

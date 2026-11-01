@@ -1,0 +1,1 @@
+import{c as e}from"./qat.js";import{i as t,t as n}from"./i18n.js";await t,e(n,document.getElementById(`app`));

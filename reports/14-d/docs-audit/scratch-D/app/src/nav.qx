@@ -1,0 +1,4 @@
+import { to } from './routes.js'
+export default function Nav({ id }) {
+  return <nav><a href={to.users.detail({ id })}>Profile</a><a href="/userz/7">bad</a><a href="/users/7">ok</a></nav>
+}

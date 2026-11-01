@@ -1,0 +1,10 @@
+export default function Form() {
+  let qty = state(1)
+  let note = state('')
+  return (
+    <form>
+      <input type="number" aria-label="Quantity" on:input={(e, el, v) => (qty = v)} />
+      <textarea aria-label="Note" on:input|debounce:300={(e, el, v) => (note = v)} />
+    </form>
+  )
+}

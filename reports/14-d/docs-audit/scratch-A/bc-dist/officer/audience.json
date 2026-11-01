@@ -1,0 +1,17 @@
+{
+  "$schema": "https://qat.dev/schema/audience/v1.json",
+  "version": 1,
+  "audience": "officer",
+  "tables": [
+    {
+      "table": "src/routes.js",
+      "routes": [
+        "/",
+        "/about",
+        "/reports",
+        "*"
+      ],
+      "removed": 1
+    }
+  ]
+}

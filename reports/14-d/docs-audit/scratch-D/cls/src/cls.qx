@@ -1,0 +1,7 @@
+type Tone = 'info' | 'warn'
+export default function B({ tone }: { tone: Tone }) {
+  return <span class="g" class:tone={tone}>x</span>
+}
+<style>
+.tone-info { color: blue }
+</style>

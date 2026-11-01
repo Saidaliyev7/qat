@@ -1,0 +1,10 @@
+export default function A({ u, html, rest }) {
+  return (
+    <div>
+      <iframe srcdoc={html}></iframe>
+      <p outerHTML={html} />
+      <object data={u}></object>
+      <a href={'javascript:alert(1)'}>literal expr</a>
+    </div>
+  )
+}

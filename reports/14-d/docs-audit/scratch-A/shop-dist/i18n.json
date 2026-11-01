@@ -1,0 +1,198 @@
+{
+  "$schema": "https://qat.dev/schema/i18n/v1.json",
+  "version": 1,
+  "locales": [
+    "az",
+    "en"
+  ],
+  "chunks": {
+    "assets/404-wIKEplZf.js": {
+      "keys": 3,
+      "files": {
+        "az": "assets/i18n/404.az-S26M6zR6.json",
+        "en": "assets/i18n/404.en-YYO5QdMw.json"
+      }
+    },
+    "assets/cart-wviIIO1g.js": {
+      "keys": 6,
+      "files": {
+        "az": "assets/i18n/cart.az-9wKNdP3u.json",
+        "en": "assets/i18n/cart.en-uTxqFQns.json"
+      }
+    },
+    "assets/catalog-a1Fzek5m.js": {
+      "keys": 1,
+      "files": {
+        "az": "assets/i18n/catalog.az-1mUjLYT7.json",
+        "en": "assets/i18n/catalog.en--YiWk52S.json"
+      }
+    },
+    "assets/checkout-fGVngXnj.js": {
+      "keys": 6,
+      "files": {
+        "az": "assets/i18n/checkout.az-4uny0thf.json",
+        "en": "assets/i18n/checkout.en-uEy6ZIj9.json"
+      }
+    },
+    "assets/contact-i0Kvr4ua.js": {
+      "keys": 7,
+      "files": {
+        "az": "assets/i18n/contact.az-8eYbU6UL.json",
+        "en": "assets/i18n/contact.en-32QP-Q_X.json"
+      }
+    },
+    "assets/detail-WJxlTfdn.js": {
+      "keys": 11,
+      "files": {
+        "az": "assets/i18n/detail.az-A0HcYk--.json",
+        "en": "assets/i18n/detail.en-RgH854EV.json"
+      }
+    },
+    "assets/done-dkBmK-Q3.js": {
+      "keys": 3,
+      "files": {
+        "az": "assets/i18n/done.az-MUXaCDgo.json",
+        "en": "assets/i18n/done.en-LOz3fOJu.json"
+      }
+    },
+    "assets/error-kduHa8ct.js": {
+      "keys": 2,
+      "files": {
+        "az": "assets/i18n/error.az-bs73dsTy.json",
+        "en": "assets/i18n/error.en-LhIK2W6U.json"
+      }
+    },
+    "assets/home-1G8kP1LP.js": {
+      "keys": 6,
+      "files": {
+        "az": "assets/i18n/home.az-cIjAzoHx.json",
+        "en": "assets/i18n/home.en-UZsIlZ4o.json"
+      }
+    },
+    "assets/list-Ux-eAYTf.js": {
+      "keys": 6,
+      "files": {
+        "az": "assets/i18n/list.az-5TwJxFoq.json",
+        "en": "assets/i18n/list.en-GhqUQ5gG.json"
+      }
+    },
+    "assets/product-error-KCKirltx.js": {
+      "keys": 2,
+      "files": {
+        "az": "assets/i18n/product-error.az-LdwUwwHd.json",
+        "en": "assets/i18n/product-error.en-8ys2ooqp.json"
+      }
+    },
+    "assets/reports-fKAyQ_1P.js": {
+      "keys": 3,
+      "files": {
+        "az": "assets/i18n/reports.az-2w9iDIcy.json",
+        "en": "assets/i18n/reports.en-pDBZeXUz.json"
+      }
+    },
+    "assets/shell-1Op-vtaN.js": {
+      "keys": 5,
+      "files": {
+        "az": "assets/i18n/shell.az-sK2-UOly.json",
+        "en": "assets/i18n/shell.en-K0GVl8jF.json"
+      }
+    }
+  },
+  "routes": {
+    "/": {
+      "az": [
+        "assets/i18n/shell.az-sK2-UOly.json",
+        "assets/i18n/home.az-cIjAzoHx.json"
+      ],
+      "en": [
+        "assets/i18n/shell.en-K0GVl8jF.json",
+        "assets/i18n/home.en-UZsIlZ4o.json"
+      ]
+    },
+    "/products": {
+      "az": [
+        "assets/i18n/shell.az-sK2-UOly.json",
+        "assets/i18n/catalog.az-1mUjLYT7.json",
+        "assets/i18n/list.az-5TwJxFoq.json"
+      ],
+      "en": [
+        "assets/i18n/shell.en-K0GVl8jF.json",
+        "assets/i18n/catalog.en--YiWk52S.json",
+        "assets/i18n/list.en-GhqUQ5gG.json"
+      ]
+    },
+    "/products/:id": {
+      "az": [
+        "assets/i18n/shell.az-sK2-UOly.json",
+        "assets/i18n/catalog.az-1mUjLYT7.json",
+        "assets/i18n/detail.az-A0HcYk--.json"
+      ],
+      "en": [
+        "assets/i18n/shell.en-K0GVl8jF.json",
+        "assets/i18n/catalog.en--YiWk52S.json",
+        "assets/i18n/detail.en-RgH854EV.json"
+      ]
+    },
+    "/sale": {
+      "az": [
+        "assets/i18n/shell.az-sK2-UOly.json",
+        "assets/i18n/home.az-cIjAzoHx.json"
+      ],
+      "en": [
+        "assets/i18n/shell.en-K0GVl8jF.json",
+        "assets/i18n/home.en-UZsIlZ4o.json"
+      ]
+    },
+    "/cart": {
+      "az": [
+        "assets/i18n/shell.az-sK2-UOly.json",
+        "assets/i18n/cart.az-9wKNdP3u.json"
+      ],
+      "en": [
+        "assets/i18n/shell.en-K0GVl8jF.json",
+        "assets/i18n/cart.en-uTxqFQns.json"
+      ]
+    },
+    "/checkout": {
+      "az": [
+        "assets/i18n/shell.az-sK2-UOly.json",
+        "assets/i18n/checkout.az-4uny0thf.json"
+      ],
+      "en": [
+        "assets/i18n/shell.en-K0GVl8jF.json",
+        "assets/i18n/checkout.en-uEy6ZIj9.json"
+      ]
+    },
+    "/reports": {
+      "az": [
+        "assets/i18n/shell.az-sK2-UOly.json",
+        "assets/i18n/reports.az-2w9iDIcy.json"
+      ],
+      "en": [
+        "assets/i18n/shell.en-K0GVl8jF.json",
+        "assets/i18n/reports.en-pDBZeXUz.json"
+      ]
+    },
+    "/done": {
+      "az": [
+        "assets/i18n/shell.az-sK2-UOly.json",
+        "assets/i18n/done.az-MUXaCDgo.json"
+      ],
+      "en": [
+        "assets/i18n/shell.en-K0GVl8jF.json",
+        "assets/i18n/done.en-LOz3fOJu.json"
+      ]
+    },
+    "/contact": {
+      "az": [
+        "assets/i18n/shell.az-sK2-UOly.json",
+        "assets/i18n/contact.az-8eYbU6UL.json"
+      ],
+      "en": [
+        "assets/i18n/shell.en-K0GVl8jF.json",
+        "assets/i18n/contact.en-32QP-Q_X.json"
+      ]
+    }
+  },
+  "missing": {}
+}

@@ -1,0 +1,11 @@
+.box {
+  padding: 16px;
+  border: 1px solid #ddd;
+  background: var(--box-0);
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  font-weight: var(--row-0);
+}

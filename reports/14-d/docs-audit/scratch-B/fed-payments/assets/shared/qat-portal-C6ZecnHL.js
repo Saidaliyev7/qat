@@ -1,0 +1,1 @@
+import{v as e}from"./chunk-QTHBUH2B-CwyAi9ks.js";import{a as t,t as n,u as r}from"./chunk-Y7R52GD7-C2Y2iC4y.js";function i(i){let a=i.to,o=typeof a==`string`?document.querySelector(a):a||document.body,s=t(i.children||(()=>null)),c=[...s.childNodes];return n.insert(o,s,null),e(()=>r(c)),null}export{i as Portal};

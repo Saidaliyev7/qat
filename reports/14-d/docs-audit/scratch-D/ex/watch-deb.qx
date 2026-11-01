@@ -1,0 +1,5 @@
+export default function A() {
+  let x = state(0)
+  watch(x, (n) => console.log(n), { debounce: 300 })
+  return <p>{x}</p>
+}

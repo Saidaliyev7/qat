@@ -1,0 +1,31 @@
+function Summary({ items, total, highlight }) {
+  return (
+    <aside class="box" style={{ '--box-0': (highlight) ? '#fffbe6' : 'white' }}>
+      {if (items.length === 0)}<p class="empty">Your cart is empty</p>{/if}
+      {for (const item of items)}<p class="row" key={item.id} style={{ '--row-0': (undefined) ? 700 : 400 }}>
+          <span>{item.name} × {item.qty}</span>
+          <span>${item.price * item.qty}</span>
+        </p>{/for}
+      <p class="row" style={{ '--row-0': (true) ? 700 : 400 }}>
+        <span>Total</span>
+        <span>${total}</span>
+      </p>
+    </aside>
+  )
+}
+
+export default Summary
+
+<style>
+.box {
+  padding: 16px;
+  border: 1px solid #ddd;
+  background: var(--box-0);
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  font-weight: var(--row-0);
+}
+</style>

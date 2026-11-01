@@ -1,0 +1,1 @@
+import"@qat/router";import{template as e}from"qat";var t=/* @__PURE__ */ Symbol.for(`qat.shell-env`);e(`<qat-outlet></qat-outlet>`);export{t};
