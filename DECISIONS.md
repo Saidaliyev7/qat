@@ -7354,3 +7354,33 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - `remote` is imported from `@qat/federate`;
     - layouts render through `<qat-outlet>`;
     - `qat check` does not flag a missing export in plain-JS routes.
+- **D323 (2026-11-01) — Before Part D: the owner's two items; Part D started.**
+  - **`--explore` under every role** (6e70b75; the owner: a gap, not a limitation).
+    - A component whose module graph imports @qat/policy is explored once per role of
+      policy.json, with that role's permissions (`#Orders as clerk`).
+    - A finding names its role, and its generated test replays as that role.
+    - examples/everything's Orders reaches 2 states as a viewer and 19 as a clerk or admin. The
+      shop's Checkout reaches 25 as each of its three roles. Each depth-5 search completes; there
+      is no finding.
+  - **The two resume cases, reproduced in Chrome and fixed** (e7a6a76; the owner: reproduce them
+    before they become limitations).
+    - **admin's "Cancel order" buttons:**
+      - the server compile lacked the app's `secrets`, so its static-props plan made the Button's
+        iconEnd static: no range in the HTML;
+      - the browser's reveal() kept it dynamic, and its range took the next branch's marker.
+      - The server compile now takes `secrets` as the client does: the same rule as the live
+        build's optimizations (610c2ff).
+    - **The docs home's code panels:**
+      - highlight.js's `&#x27;` and `&quot;` differ from the browser's serialization, so the
+        claim set the innerHTML again;
+      - the site's code blocks now hold the quotes plain.
+    - The happy-dom harness compiles without the static-props plan, so it could not reproduce
+      the first case: Chrome, on an unminified build, did.
+  - **Resume claims now:** 10 of 27 pages make content, all of them the shop's: the pending bar
+    (the router's first navigation) and the virtual rows. These two remain known limitations
+    unless a later pass finds a cause.
+  - **CI:** the full `ci.yml` was dispatched once (run 41326219255, the owner's go).
+  - **Part D:** a fresh agent in its own worktree, given the repository and docs only (not the
+    prompts, DECISIONS, HANDOFF or the reports), writes four reports and ten races under
+    `reports/14-d/`. Docs bugs it finds are fixed here, after its reports. Part A waits for the
+    owner's "start", and not while Part D runs.
