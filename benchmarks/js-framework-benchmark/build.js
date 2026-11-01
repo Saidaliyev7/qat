@@ -65,6 +65,8 @@ for (const [name, entry] of Object.entries(frameworks)) {
     entryPoints: [entry],
     bundle: true,
     minify: true,
+    // (QAT_BENCH_NAMES=1: identifiers kept, for heap.js's per-type split — never for timed runs)
+    ...(process.env.QAT_BENCH_NAMES ? { minifyIdentifiers: false, keepNames: true } : {}),
     format: 'esm',
     outfile: `build/${name}/main.js`,
     conditions: ['browser', 'production'],

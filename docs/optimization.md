@@ -16,6 +16,7 @@ debugger off; a build has them all):
 | a `const` taken once and shown as text | inserted once: no effect (`QX-SNAPSHOT`'s case) |
 | `class:sel={sel === r.id}` (or `style:`, `{if}`) in a `{for}` row | one `selector` for the list: a selection costs two rows, not all |
 | several bindings of one element on the same signals | one effect for them |
+| a `{for}` row whose bindings are cheap reads (signals, props, getter calls without arguments, comparisons) | one effect for the row, each value written only when it changed: one computation per row, not one per binding |
 | a `state` nothing writes | a constant; a literal folds into the template ([`qat check --unused`](compress.md) lists them) |
 | a prop every call site passes a value that never changes | the component compiled with that prop constant (from every call site in the app) |
 | a `derived` read in exactly one place | its body, inlined there: one node, not two |

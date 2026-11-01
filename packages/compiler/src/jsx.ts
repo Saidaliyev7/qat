@@ -314,9 +314,12 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
   }
 
   /** `ind`: indentation of generated lines (roots take it from their source line; nested elements are re-indented by their parent) */
+  /** the codes element() made: an IIFE each, whole */
+  const iifes = new WeakSet<Code>()
   function element(rootEl: Node, ind = ''): Code {
     const ops: Code[] = []
     const queue: Queue = []
+    if (rowNext) rowQueues.add(queue), (rowNext = false)
     const rootTag = (tagOf(rootEl) as Node).name as string
     const svg = SVG_ONLY.has(rootTag)
     const rootT: TNode = { index: 0, children: [], ref: false, tag: rootTag, el: rootEl }
@@ -362,7 +365,31 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     const out: Code = [gen('(() => {\n' + decls.map((d) => ind + '  ' + d + ';\n').join(''), rootEl.start)]
     for (const op of ops) out.push(gen(ind + '  ', rootEl.start), ...indent(op, ind + '  '), gen(';\n', rootEl.start))
     out.push(gen(`${ind}  return ${rootVar};\n${ind}})()`, rootEl.end))
+    iifes.add(out)
     return out
+  }
+
+  /** a `{for}` row's content: its element's template is a row's (one effect for its bindings) */
+  function rowContent(n: Node): Code {
+    const its = items(ctx, n.children)
+    rowNext = its.length === 1 && its[0].kind === 'element'
+    try {
+      return content(its, n)
+    } finally {
+      rowNext = false
+    }
+  }
+
+  /**
+   * An arrow's body: an element's `(() => { …; return el })()` as the block `{ …; return el }` —
+   * the same statements, one closure fewer each time the arrow runs (Phase 14 A: a `{for}` row and
+   * a branch are such arrows, one per row)
+   */
+  function arrowBody(code: Code): Code {
+    if (!iifes.has(code)) return code
+    const first = code[0]
+    const last = code[code.length - 1]
+    return [{ ...first, text: '{' + first.text.slice('(() => {'.length) }, ...code.slice(1, -1), { ...last, text: last.text.slice(0, -'})()'.length) + '}' }]
   }
 
   function indentAt(at: number): string {
@@ -542,7 +569,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
   }
 
   // ---------------------------------------------------------------- 10a (d): one effect per element
-  type Bound = { kind: string; name: string; expr: Node; a: Node; at: number; deps: string | null; group?: Bound[] }
+  type Bound = { kind: string; name: string; expr: Node; a: Node; at: number; deps: string | null; group?: Bound[]; t: TNode; thunked: boolean; special: boolean }
   /** each element's binder bindings, in order (filled while its attributes are read) */
   const bound = new Map<TNode, Bound[]>()
   /** the signals an expression reads, when they are all it reads (states, deriveds, props, by declaration): its effect's set; null when not known */
@@ -582,15 +609,39 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
    * changed (the `prev` record): written in source order, as before. `class:` is only ever the last
    * (a plain call cannot take its previous class off); the others never hold a function.
    */
-  function binding(t: TNode, queue: Queue, kind: string, name: string, expr: Node, a: Node, arg: (el: string) => Code) {
+  function binding(t: TNode, queue: Queue, kind: string, name: string, expr: Node, a: Node, arg: (el: string) => Code, special = false) {
     const thunked = !ctx.staticExpr(expr) && !isFunction(unparen(expr))
-    const b: Bound = { kind, name, expr, a, at: queue.length, deps: thunked && ctx.optimizing('effects') ? depsOf(expr) : null }
+    const b: Bound = { kind, name, expr, a, at: queue.length, deps: thunked && ctx.optimizing('effects') ? depsOf(expr) : null, t, thunked, special }
     const list = bound.get(t) ?? []
     bound.set(t, list)
     list.push(b)
+    const all = templateBound.get(queue) ?? []
+    templateBound.set(queue, all)
+    all.push(b)
     t.ref = true
     queue.push((names) => {
       const el = names.get(t)!
+      const row = rowGroup(queue)
+      if (row) {
+        if (!row.includes(b)) return [gen(`${ctx.core(kind)}(${el}, ${quote(name)}, `, a.start), ...arg(el), gen(')', a.end)]
+        // (the row's one effect: the class toggle hosts it — a plain toggle cannot take its class
+        // off — else the last binding; the others are computed in its getter and written, through
+        // their own binders, only when they changed)
+        const host = row.find((x) => x.kind === 'toggleClass') ?? row[row.length - 1]
+        if (b !== host) return []
+        ctx.optimized.add('effects')
+        const rest = row.filter((x) => x !== host)
+        // (the previous values: one `let` each in the row's own scope, from one shared sentinel)
+        const prev = rest.map(() => ctx.uid('prev'))
+        const out: Code = [gen(`let ${prev.map((v) => `${v} = ${unset()}`).join(', ')}\n`, a.start), gen(`${ctx.core(kind)}(${el}, ${quote(name)}, () => {\n`, a.start)]
+        rest.forEach((r, i) => {
+          // (a value that may be a function stays a value: a binder takes a function for a getter)
+          const value = notFunction(r.expr) ? `${prev[i]} = v${i}` : `${prev[i]} = v${i}, typeof v${i} == 'function' ? () => v${i} : v${i}`
+          out.push(gen(`  const v${i} = `, r.a.start), ...p.print(r.expr), gen(`\n  if (v${i} !== ${prev[i]}) ${ctx.core(r.kind)}(${names.get(r.t)!}, ${quote(r.name)}, (${value}))\n`, r.a.end))
+        })
+        out.push(gen('  return ', a.start), ...p.print(expr), gen('\n})', a.end))
+        return out
+      }
       if (b === list[0]) {
         // (grouped when the element's first binding is emitted: all of them are known by then)
         let run: Bound[] = []
@@ -618,6 +669,56 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       out.push(gen('  return ', a.start), ...p.print(expr), gen('\n})', a.end))
       return out
     })
+  }
+
+  // ---------------------------------------------------------------- Phase 14 A: one effect per row
+  /** every binder binding of a template, by its queue */
+  const templateBound = new WeakMap<Queue, Bound[]>()
+  /** the templates that are a `{for}` row's */
+  const rowQueues = new WeakSet<Queue>()
+  /** the next element() is a row's template */
+  let rowNext = false
+  const rowGroups = new WeakMap<Queue, Bound[] | null>()
+  let unsetName: string | null = null
+  /** the module's "no value yet" sentinel (hoisted once) */
+  const unset = () => unsetName ?? (ctx.hoist(`const ${(unsetName = ctx.uid('unset'))} = {}`), unsetName)
+  /** a read that costs nothing to repeat: names, plain member chains, getter calls without arguments, operators, literals */
+  const cheapRead = (e: Node): boolean => {
+    let ok = true
+    walk(e, (x: Node) => {
+      if (!ok) return false
+      if (/^(Identifier|ParenthesizedExpression|BinaryExpression|LogicalExpression|ConditionalExpression|TemplateLiteral|TemplateElement|Literal)$/.test(x.type)) return
+      if (x.type === 'UnaryExpression' && x.operator !== 'delete') return
+      if (x.type === 'MemberExpression' && (!x.computed || x.property.type === 'Literal')) return
+      if (x.type === 'CallExpression' && !x.arguments.length && (x.callee.type === 'Identifier' || (x.callee.type === 'MemberExpression' && !x.callee.computed))) return
+      return void (ok = false)
+    })
+    return ok
+  }
+  /**
+   * A `{for}` row's bindings (attr, prop, style, at most one class toggle) are one effect when each
+   * is a cheap read (Phase 14 A, run-memory; Solid's rows are the same): one Computation and one
+   * closure per row instead of one per binding. A row binding re-runs with the others, so only
+   * reads that cost nothing to repeat join; each is written only when its value changed. Not in a
+   * secrets build (its view reveals each value), nor a binding the server's DOM fills.
+   */
+  function rowGroup(queue: Queue): Bound[] | null {
+    if (!rowQueues.has(queue) || ctx.options.secrets || !ctx.optimizing('effects')) return null
+    if (rowGroups.has(queue)) return rowGroups.get(queue)!
+    const ok = (x: Bound) => x.thunked && !x.special && !x.t.tag?.includes('-') && cheapRead(x.expr)
+    const own = (x: Bound) => bound.get(x.t)!
+    // (whole elements only, so each element's attributes are first written in source order, as
+    // before: one that has a binding which cannot join, a spread or a `bind:` stays out)
+    const plain = (t: TNode) => !(t.el?.openingElement?.attributes as Node[] | undefined)?.some((a) => a.type === 'JSXSpreadAttribute' || (a.name?.type === 'JSXNamespacedName' && a.name.namespace.name === 'bind'))
+    let list = (templateBound.get(queue) ?? []).filter((x) => plain(x.t) && own(x).every(ok))
+    // (a class toggle hosts the effect only as the last binding of its element; any other toggle's element stays out)
+    const toggles = list.filter((x) => x.kind === 'toggleClass')
+    const host = toggles.length === 1 && own(toggles[0]).at(-1) === toggles[0] ? toggles[0] : null
+    const out = new Set(toggles.filter((x) => x !== host).map((x) => x.t))
+    list = list.filter((x) => !out.has(x.t))
+    const g = list.length > 1 ? list : null
+    rowGroups.set(queue, g)
+    return g
   }
 
   /** one attribute: returns static HTML, or queues an op and marks the node */
@@ -728,7 +829,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       // (10b B1, D286: route data the seed left out — what the server wrote there is the value)
       const fromDom = (prop: string) => (prop === 'innerHTML' || prop === 'textContent') && domData().has(unparen(expr!))
       const bind = (kind: string, prop: string, known = false) =>
-        binding(t, queue, kind, prop, expr!, a, (el) => (kind === 'prop' && fromDom(prop) ? [gen('() => (', a.start), ...p.print(expr!), gen(`) ?? ${el}.${prop}`, a.end)] : binderArg(expr!, a.start, known)))
+        binding(t, queue, kind, prop, expr!, a, (el) => (kind === 'prop' && fromDom(prop) ? [gen('() => (', a.start), ...p.print(expr!), gen(`) ?? ${el}.${prop}`, a.end)] : binderArg(expr!, a.start, known)), kind === 'prop' && fromDom(prop))
       // textContent with a value that cannot change on an empty element: insert it once (no effect)
       if (name === 'textContent' && ctx.staticExpr(expr) && !items(ctx, (p.parentOf(p.parentOf(a)!) as Node).children).length) {
         op((el) => [gen(`${ctx.core('insert')}(${el}, `, a.start), ...p.print(expr), gen(')', a.end)])
@@ -1454,7 +1555,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     const out: Code = [gen('[', branches[0]?.start ?? 0)]
     branches.forEach((b, i) => {
       if (i) out.push(gen(', ', b.start))
-      out.push(gen('() => ', b.start), ...content(items(ctx, b.children), b))
+      out.push(gen('() => ', b.start), ...arrowBody(content(items(ctx, b.children), b)))
     })
     out.push(gen(']', branches[branches.length - 1]?.end ?? 0))
     return out
@@ -1535,7 +1636,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     const out: Code = [gen(`${list}(() => `, n.start), ...p.print(n.iterable), gen(', (', n.start), ...itemCode, ...indexCode, gen(') => ', n.start)]
     // (10a (c): a row's `sel === item.id` is a selector's — made once for the list, O(1) per change)
     const selectors = ctx.optimizing('selector') ? rowSelectors(n) : []
-    out.push(...content(items(ctx, n.children), n))
+    out.push(...arrowBody(rowContent(n)))
     if (key && (n as any).keyFn === key) out.push(gen(', ', key.start), ...p.print(key))
     else if (key) {
       const keyExpr = key.value?.type === 'JSXExpressionContainer' ? key.value.expression : key.value
@@ -1573,7 +1674,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     const itemCode: Code = param ? [gen(param, n.item.start)] : n.item.type === 'Identifier' ? [gen(n.item.name, n.item.start)] : p.print(n.item)
     const indexCode: Code = n.index ? [gen(', ', n.index.start), ...p.print(n.index)] : []
     const selectors = ctx.optimizing('selector') ? rowSelectors(n) : []
-    const out: Code = [...p.print(n.iterable), gen('.list((', n.start), ...itemCode, ...indexCode, gen(') => ', n.start), ...content(items(ctx, n.children), n), gen(')', n.end)]
+    const out: Code = [...p.print(n.iterable), gen('.list((', n.start), ...itemCode, ...indexCode, gen(') => ', n.start), ...arrowBody(content(items(ctx, n.children), n)), gen(')', n.end)]
     if (!selectors.length) return out
     return [
       gen('(() => {\n', n.start),

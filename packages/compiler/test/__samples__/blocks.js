@@ -9,7 +9,7 @@ export default function List() {
   return (
     [(() => {
       const _ul$1 = _tpl$1();
-      insert(_ul$1, list(() => todos(), (todo) => (() => {
+      insert(_ul$1, list(() => todos(), (todo) => {
         const _li$1 = _tpl$2();
         toggleClass(_li$1, 'done', () => todo().done);
         insert(_li$1, branch(() => {
@@ -20,7 +20,7 @@ export default function List() {
           return -1
         }, [() => () => todo().text, () => '…']));
         return _li$1;
-      })(), (todo) => todo.id));
+      }, (todo) => todo.id));
       return _ul$1;
     })(), (() => {
       const _button$1 = _tpl$3();

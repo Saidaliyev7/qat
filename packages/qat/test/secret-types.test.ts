@@ -23,9 +23,9 @@ describe('Secret<T>, typed', () => {
     expect(errorsOf(I + `const t = secret('x')\nfetch(t)`)).toEqual([expect.stringMatching(/not assignable to parameter of type 'RequestInfo \| URL'/)])
     expect(errorsOf(I + `const t = secret('x')\nlocalStorage.setItem('k', t)`)).toEqual([expect.stringMatching(/not assignable to parameter of type 'string'/)])
     expect(errorsOf(I + `const t = secret('x')\nfetch(reveal(t))\nconst s: Secret<string> = t\nconst v: string = reveal(s)\nvoid v`)).toEqual([])
-  })
+  }, 30_000) // (a TypeScript program per case: seconds under a loaded suite)
   it('a secret object’s fields are secrets too; .tsx alike', () => {
     expect(errorsOf(I + `const u = secret({ email: 'a' })\nconst e: string = u.email`)).toEqual([expect.stringMatching(/not assignable to type 'string'/)])
     expect(errorsOf(I + `const u = secret({ email: 'a' })\nconst e: string = reveal(u.email)\nvoid e`, 'case.tsx')).toEqual([])
-  })
+  }, 30_000)
 })
