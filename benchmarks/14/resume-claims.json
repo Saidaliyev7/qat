@@ -1,0 +1,252 @@
+{
+  "schema": 1,
+  "rows": [
+    {
+      "app": "shop",
+      "mode": "server",
+      "route": "/",
+      "created": 1,
+      "anchors": 2,
+      "chrome": 1,
+      "nodes": [
+        "div.shell > <div class=\"progress\" data-testid=\"pending\"></div>"
+      ]
+    },
+    {
+      "app": "shop",
+      "mode": "server",
+      "route": "/products",
+      "created": 2,
+      "anchors": 1,
+      "chrome": 0,
+      "nodes": [
+        "div.products > <div class=\"row\" role=\"none\" q-qjpzck=\"\" style=\"position: absolute; inset: 0px 0px auto; t",
+        "div.cell > <div class=\"product\" role=\"listitem\" q-qjpzck=\"\" aria-posinset=\"4\" aria-setsize=\"5\"><a q-q"
+      ]
+    },
+    {
+      "app": "shop",
+      "mode": "server",
+      "route": "/products/1",
+      "created": 0,
+      "anchors": 0,
+      "chrome": 0,
+      "nodes": []
+    },
+    {
+      "app": "shop",
+      "mode": "server",
+      "route": "/cart",
+      "created": 1,
+      "anchors": 2,
+      "chrome": 1,
+      "nodes": [
+        "div.shell > <div class=\"progress\" data-testid=\"pending\"></div>"
+      ]
+    },
+    {
+      "app": "shop",
+      "mode": "static",
+      "route": "/",
+      "created": 1,
+      "anchors": 2,
+      "chrome": 1,
+      "nodes": [
+        "div.shell > <div class=\"progress\" data-testid=\"pending\"></div>"
+      ]
+    },
+    {
+      "app": "shop",
+      "mode": "static",
+      "route": "/products",
+      "created": 6,
+      "anchors": 2,
+      "chrome": 1,
+      "nodes": [
+        "div.shell > <div class=\"progress\" data-testid=\"pending\"></div>",
+        "div.products > <div class=\"row\" role=\"none\" q-qjpzck=\"\" style=\"position: absolute; inset: 0px 0px auto; t",
+        "div.products > <div class=\"row\" role=\"none\" q-qjpzck=\"\" style=\"position: absolute; inset: 0px 0px auto; t",
+        "section > <p class=\"loading\" role=\"status\" q-qjpzck=\"\">Loading more…</p>",
+        "div.products > <div class=\"row\" role=\"none\" q-qjpzck=\"\" style=\"position: absolute; inset: 0px 0px auto; t",
+        "div.cell > <div class=\"product\" role=\"listitem\" q-qjpzck=\"\" aria-posinset=\"4\" aria-setsize=\"5\"><a q-q"
+      ]
+    },
+    {
+      "app": "shop",
+      "mode": "static",
+      "route": "/products/1",
+      "created": 1,
+      "anchors": 2,
+      "chrome": 1,
+      "nodes": [
+        "div.shell > <div class=\"progress\" data-testid=\"pending\"></div>"
+      ]
+    },
+    {
+      "app": "shop",
+      "mode": "static",
+      "route": "/cart",
+      "created": 1,
+      "anchors": 2,
+      "chrome": 1,
+      "nodes": [
+        "div.shell > <div class=\"progress\" data-testid=\"pending\"></div>"
+      ]
+    },
+    {
+      "app": "shop",
+      "mode": "island",
+      "route": "/",
+      "created": 1,
+      "anchors": 2,
+      "chrome": 1,
+      "nodes": [
+        "div.shell > <div class=\"progress\" data-testid=\"pending\"></div>"
+      ]
+    },
+    {
+      "app": "shop",
+      "mode": "island",
+      "route": "/products",
+      "created": 2,
+      "anchors": 1,
+      "chrome": 0,
+      "nodes": [
+        "div.products > <div class=\"row\" role=\"none\" q-qjpzck=\"\" style=\"position: absolute; inset: 0px 0px auto; t",
+        "div.cell > <div class=\"product\" role=\"listitem\" q-qjpzck=\"\" aria-posinset=\"4\" aria-setsize=\"5\"><a q-q"
+      ]
+    },
+    {
+      "app": "shop",
+      "mode": "island",
+      "route": "/products/1",
+      "created": 0,
+      "anchors": 0,
+      "chrome": 0,
+      "nodes": []
+    },
+    {
+      "app": "shop",
+      "mode": "island",
+      "route": "/cart",
+      "created": 1,
+      "anchors": 2,
+      "chrome": 1,
+      "nodes": [
+        "div.shell > <div class=\"progress\" data-testid=\"pending\"></div>"
+      ]
+    },
+    {
+      "app": "admin",
+      "mode": "as written",
+      "route": "/orders",
+      "created": 15,
+      "anchors": 82,
+      "chrome": 1,
+      "nodes": [
+        "div.ui-side-group > <a class=\"ui-side-item\" href=\"/orders\" aria-current=\"page\"><!--[--><span class=\"ui-side-ic",
+        "div.ui-side-group > <a class=\"ui-side-item\" href=\"#products\"><!--[--><span class=\"ui-side-icon ui-side-square\"",
+        "div.ui-side-group > <a class=\"ui-side-item\" href=\"#customers\"><!--[--><span class=\"ui-side-icon ui-side-square",
+        "div.ui-side-group > <a class=\"ui-side-item\" href=\"#reports\"><!--[--><span class=\"ui-side-icon ui-side-square\" ",
+        "div.ui-side-group > <a class=\"ui-side-item\" href=\"#products\"><!--[--><span class=\"ui-side-icon ui-side-square\"",
+        "div.ui-side-group > <a class=\"ui-side-item\" href=\"#customers\"><!--[--><span class=\"ui-side-icon ui-side-square",
+        "div.ui-side-group > <a class=\"ui-side-item\" href=\"#reports\"><!--[--><span class=\"ui-side-icon ui-side-square\" ",
+        "div.ui-side-group > <a class=\"ui-side-item\" href=\"#products\"><!--[--><span class=\"ui-side-icon ui-side-square\""
+      ]
+    },
+    {
+      "app": "docs",
+      "mode": "as written",
+      "route": "/",
+      "created": 3,
+      "anchors": 4,
+      "chrome": 1,
+      "nodes": [
+        "div > <div class=\"code\"><div class=\"code-bar\"><span class=\"code-file\"><span class=\"code-dot code",
+        "div > <div class=\"code\"><div class=\"code-bar\"><span class=\"code-file\"><span class=\"code-dot code",
+        "div > <div class=\"code\"><div class=\"code-bar\"><span class=\"code-file\"><span class=\"code-dot code"
+      ]
+    },
+    {
+      "app": "docs",
+      "mode": "as written",
+      "route": "/docs",
+      "created": 0,
+      "anchors": 1,
+      "chrome": 1,
+      "nodes": []
+    },
+    {
+      "app": "docs",
+      "mode": "as written",
+      "route": "/docs/reactivity",
+      "created": 0,
+      "anchors": 1,
+      "chrome": 1,
+      "nodes": []
+    },
+    {
+      "app": "docs",
+      "mode": "as written",
+      "route": "/ui/button",
+      "created": 0,
+      "anchors": 2,
+      "chrome": 1,
+      "nodes": []
+    },
+    {
+      "app": "docs",
+      "mode": "as written",
+      "route": "/ui/date",
+      "created": 0,
+      "anchors": 1,
+      "chrome": 1,
+      "nodes": []
+    },
+    {
+      "app": "ssr",
+      "mode": "as written",
+      "route": "/",
+      "created": 0,
+      "anchors": 2,
+      "chrome": 1,
+      "nodes": []
+    },
+    {
+      "app": "ssr",
+      "mode": "as written",
+      "route": "/plain",
+      "created": 0,
+      "anchors": 2,
+      "chrome": 1,
+      "nodes": []
+    },
+    {
+      "app": "ssr",
+      "mode": "as written",
+      "route": "/elements",
+      "created": 0,
+      "anchors": 0,
+      "chrome": 1,
+      "nodes": []
+    },
+    {
+      "app": "ssr",
+      "mode": "as written",
+      "route": "/users",
+      "created": 0,
+      "anchors": 0,
+      "chrome": 1,
+      "nodes": []
+    },
+    {
+      "app": "ssr",
+      "mode": "as written",
+      "route": "/teams",
+      "created": 0,
+      "anchors": 0,
+      "chrome": 1,
+      "nodes": []
+    }
+  ]
+}
