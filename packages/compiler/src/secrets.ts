@@ -770,12 +770,13 @@ function secretAnalysis(sources: Record<string, string>, o: SecretOptions = {}):
       const ln = nameOf(left) ?? ''
       if (/^(window\.|globalThis\.)?location(\.(href|search|hash|pathname))?$/.test(ln)) return report(m, SINK.url, n, { path: trail(t, ln) })
       if (/^document\.cookie$/.test(ln)) return report(m, SINK.storage, n, { path: trail(t, 'document.cookie') })
+      // (a query() signal written in .qx — `q = t` — writes the URL; Phase 14 B: the mutation test's find)
+      if (left.type === 'Identifier' && real(m.refs.get(left))?.made === 'query') return report(m, SINK.url, n, { path: trail(t, `${left.name} =`) })
       if (left.type === 'MemberExpression') {
         const root = real(rootB(m, left))
         if (root?.made === 'shared') return report(m, SINK.sync, n, { path: trail(t, `${ctxt(m, left)} =`) })
         if (root?.made === 'store' && root.persist && root.persist !== 'vault') return report(m, SINK.storage, n, { path: trail(t, `${ctxt(m, left)} = (persist: '${root.persist}')`) })
         if (root?.made === 'store' && root.cold) return report(m, SINK.storage, n, { path: trail(t, `${ctxt(m, left)} = (cold)`) })
-        if (root?.made === 'query') return report(m, SINK.url, n, { path: trail(t, `${ctxt(m, left)} =`) })
         if (left.computed && unparen(left.property).type !== 'Literal' && !root) return report(m, SINK.unchecked, n, { path: trail(t, `${ctxt(m, left)} =`), boundary: 'a dynamic key on an object this app does not hold' })
       }
       return

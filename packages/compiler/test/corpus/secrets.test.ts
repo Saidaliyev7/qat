@@ -107,6 +107,11 @@ const FLOWS: Case[] = [
   // ---- reveal: the exit, and it says so
   ['reveal, then sent', `const t = secret('x')\nfetch('/me', { headers: { authorization: 'Bearer ' + reveal(t) } })`, [REV]],
   ['reveal, then logged', `const t = secret('x')\nconst v = reveal(t)\nconsole.log(v)`, [REV]],
+  // ---- Phase 14 B: the sinks the mutation test found no case for (scripts/14/secret-mutation.mjs)
+  ['form() given it', `import { form } from '@qat/form'\nconst t = secret('x')\nexport const f = form({ fields: { token: t } })`, [TO]],
+  ['indexedDB.open with it', `const t = secret('x')\nindexedDB.open('db-' + t)`, [STORE]],
+  ['a cold store field written', `import { store } from '@qat/store'\nconst t = secret('x')\nconst s = store({ state: { a: '' }, cold: true })\ns.a = t`, [STORE]],
+  ['a query() signal assigned', `import { query } from '@qat/router'\nconst t = secret('x')\nexport default function A() { let q = query('t', ''); return <button on:click={() => (q = t)}>x</button> }`, [URL_]],
   // ---- vault stores (13.2): every field a secret
   ['a vault field sent', `import { store } from '@qat/store'\nconst notes = store({ state: { text: '' }, persist: 'vault' })\nfetch('/n', { body: notes.text })`, [TO]],
   ['a vault field logged in a view', `import { store } from '@qat/store'\nconst notes = store({ state: { text: '' }, persist: 'vault' })\nexport default function A() { return <button on:click={() => console.log(notes.text)}>x</button> }`, [LOG]],
