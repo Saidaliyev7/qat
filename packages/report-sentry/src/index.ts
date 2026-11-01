@@ -7,8 +7,9 @@
  *   import { sentry } from '@qat/report-sentry'
  *   onError(sentry({ dsn: import.meta.env.PUBLIC_SENTRY_DSN, release: '1.4.0' }))
  *
- * With @qat/devtools in the page (`qat dev`, `qat compress --report`), Phase 8's `report()` —
- * snapshot, action log, the last errors — goes with each event as the attachment `qat-report.json`.
+ * With @qat/devtools in the page (`qat dev`, `qat compress --report`) and `report: true`, Phase 8's
+ * `report()` — snapshot, action log, the last errors — goes with each event as the attachment
+ * `qat-report.json`. It is the page's state: opt in only where your Sentry may hold it.
  */
 import { context, resolve, type Resolved } from '@qat/stack'
 
@@ -17,7 +18,7 @@ export interface SentryOptions {
   dsn: string
   release?: string
   environment?: string
-  /** attach `report()` when @qat/devtools is present (default true) */
+  /** attach `report()` when @qat/devtools is present (default false: the page's state, which a third party then holds — 14 D, H1) */
   report?: boolean
   /** change the event, or drop it (null), before it is sent */
   beforeSend?: (event: SentryEvent) => SentryEvent | null
@@ -102,7 +103,7 @@ export async function capture(error: unknown, o: SentryOptions): Promise<string 
   let e: SentryEvent | null = await event(error, o)
   if (o.beforeSend) e = o.beforeSend(e)
   if (!e) return null
-  const body = envelope(e, o.dsn, o.report === false ? null : context())
+  const body = envelope(e, o.dsn, o.report ? context() : null)
   // (keepalive: an error on the way out of the page still arrives; it caps the body at 64 kB)
   await fetch(endpoint(o.dsn), { method: 'POST', body, keepalive: body.length < 60_000, headers: { 'Content-Type': 'application/x-sentry-envelope' } })
   return e.event_id

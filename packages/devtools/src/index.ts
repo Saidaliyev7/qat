@@ -226,7 +226,13 @@ const routerWaiters: (() => void)[] = []
 /** store fields declared `redact` */
 const redactedIds = new Set<string>()
 
-const loc = () => (typeof location === 'undefined' ? '/' : location.pathname + location.search)
+/**
+ * a value that names a secret, scrubbed: a `token=`, `key=`, `secret=`, `password=`, `auth=`,
+ * `code=`, `session=` or `sig=` pair's value, and a bearer token — in the URL a snapshot keeps and in
+ * the errors a report carries (14 D, H1)
+ */
+export const scrub = (s: string): string => s.replace(/((?:token|key|secret|pass(?:word)?|auth\w*|code|session|sig\w*)[\w-]*=)[^&#\s"']+/gi, '$1[redacted]').replace(/(bearer\s+)[\w.~+/-]+=*/gi, '$1[redacted]')
+const loc = () => (typeof location === 'undefined' ? '/' : scrub(location.pathname + location.search))
 
 /** the ids a reg holds values under: a store's fields, or itself */
 const fieldsOf = (r: Reg): [string, () => unknown][] =>
@@ -469,8 +475,10 @@ export function resume<T>(a: Act | null | undefined, v?: T): T | undefined {
 function log(signal: string, handler: string | null, value: unknown, navigation?: boolean, a: Act | null = active()) {
   if (!a) return
   const c = a.c
-  // (a value typed into a password field is never kept, whatever holds it)
-  const red = redactedIds.has(signal) || !!c.password
+  // (a value typed into a password field is never kept, whatever holds it — nor, from then on, in
+  // the snapshot: a plain state behind `bind:value` is a password from that write on, 14 D, H1)
+  c.password && redactedIds.add(signal)
+  const red = redactedIds.has(signal)
   const now = Date.now()
   // (the target's selector is taken when the log is read: a document query per event grows with
   // the page, D217)
@@ -690,7 +698,7 @@ function begin(e: Event) {
   ctx = { seq: ++seq, from: e.type, t: Date.now(), el: new WeakRef(t), part: pop ? 'history' : selector(t, true) }
   // (a continuation still marked current belongs to an earlier task: this event's handlers are not it)
   cur = undefined
-  if ((e.type === 'input' || e.type === 'change') && t && 'value' in t) (ctx.input = t.type === 'checkbox' || t.type === 'radio' ? t.checked : t.value), (ctx.password = t.type === 'password')
+  if ((e.type === 'input' || e.type === 'change') && t && 'value' in t) (ctx.input = t.type === 'checkbox' || t.type === 'radio' ? t.checked : t.value), (ctx.password = t.type === 'password' || /^(cc-|one-time-code|current-password|new-password)/.test(t.getAttribute('autocomplete')))
   if ((e as KeyboardEvent).key && e.type.startsWith('key')) ctx.key = (e as KeyboardEvent).key
   // (one timer at a time: one already set runs after this task too, never inside it)
   clearing ||= setTimeout(() => ((ctx = null), (clearing = 0)))
@@ -712,8 +720,8 @@ function takeBase() {
 const errors: ErrorEntry[] = []
 const errorListeners = new Set<(e: ErrorEntry) => void>()
 function caught(x: unknown) {
-  const e: ErrorEntry = { t: Date.now(), message: String((x as any)?.message ?? x) }
-  if ((x as any)?.stack) e.stack = String((x as any).stack)
+  const e: ErrorEntry = { t: Date.now(), message: scrub(String((x as any)?.message ?? x)) }
+  if ((x as any)?.stack) e.stack = scrub(String((x as any).stack))
   const a = active()
   if (a) e.seq = a.c.seq
   errors.push(e)

@@ -57,9 +57,17 @@ const s = snapshot() // component state, stores, form values, loads, route loads
 const bug = report() // the snapshot + the last 50 errors + the user agent + the action log (a sequence)
 ```
 
-`report()` is what a bug report should carry. It is redacted: a store's `redact: ['token']` fields,
-`report({ redact })` ids and anything typed into a password field are left out everywhere (the
-snapshot, the log, the start state), and their ids are listed in `redacted`.
+`report()` is what a bug report should carry. It is redacted, and the redacted ids are listed in
+`redacted`. What is left out everywhere (the snapshot, the log, the start state):
+
+- a store's `redact: ['token']` fields and `report({ redact })` ids;
+- what is typed into a password field, or a field whose `autocomplete` is a password, a card
+  (`cc-*`) or a one-time code, and from then on the state it was written to (a `bind:value` state
+  too);
+- in the URL and in error messages, the value of a `token=`, `key=`, `secret=`, `password=`,
+  `auth…=`, `code=`, `session=` or `sig…=` pair, and a bearer token.
+
+Anything else your app keeps in state goes in as it is: add it to `redact`.
 
 The shop has a **Download report()** button at the foot of every page in `qat dev` (you can see it
 above the drawer in the screenshots). It is a few lines of plain DOM in

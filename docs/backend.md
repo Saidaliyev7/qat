@@ -238,8 +238,10 @@ text on the page.
 ## Errors to your tracker
 
 What no `{try}` catches goes to `onError`. The adapters send it with every frame at its `.qx` line —
-`qat dev` has the source maps inline, a build has them with `qat compress --sourcemap` — and, when
-@qat/devtools is in the page, Phase 8's `report()` (snapshot, action log, recent errors) with it.
+`qat dev` has the source maps inline, a build has them with `qat compress --sourcemap`. With
+`report: true` and @qat/devtools in the page, Phase 8's `report()` (snapshot, action log, recent
+errors) goes with it. It is off by default: the report is the page's state, and Sentry is a third
+party.
 
 ```ts
 import { onError } from 'qat'
