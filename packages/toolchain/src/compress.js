@@ -57,6 +57,30 @@ function htmlEntries(/** @type {string} */ html) {
   return { scripts, styles }
 }
 
+/** Node built-ins and the browser packages webpack 4 put in their place (node-libs-browser) */
+const NODE_BROWSER = /** @type {Record<string, string>} */ ({
+  assert: 'assert',
+  buffer: 'buffer',
+  events: 'events',
+  util: 'util',
+  url: 'url',
+  punycode: 'punycode',
+  querystring: 'querystring-es3',
+  string_decoder: 'string_decoder',
+  stream: 'stream-browserify',
+  path: 'path-browserify',
+  os: 'os-browserify',
+  crypto: 'crypto-browserify',
+  http: 'stream-http',
+  https: 'https-browserify',
+  zlib: 'browserify-zlib',
+  timers: 'timers-browserify',
+  tty: 'tty-browserify',
+  vm: 'vm-browserify',
+  constants: 'constants-browserify',
+  process: 'process',
+})
+
 /**
  * @param {import('./types').CompressOptions} [options]
  * @returns {Promise<import('./types').CompressResult>}
@@ -454,16 +478,43 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   // 10b B3 (D288): a module with a `store({ … cold: true })` uses qat/cold's store
   const coldPlugin = { name: 'qat-cold', transform: { handler: (/** @type {string} */ code, /** @type {string} */ id) => (id.includes('node_modules') || !/\b(cold|version|vault)\b/.test(code) ? null : coldStores(code, id.split('?')[0].replace(/\.(qx|vue)$/, '.js'))) } }
   const after = [noting(globPlugin({ root })), noting(workers.plugin), noting(coldPlugin)]
+  /** @type {Map<string, { i: number, more: number }>} */ const unresolvedSeen = new Map()
+  // (a dependency's Node built-in — PouchDB's `stream` — is its browser package when the app has it
+  // installed, as webpack 4 and CRA ≤ 4 did; not installed, the build says which package, 14 D)
+  const builtinAlias = /** @type {Record<string, string>} */ ({})
+  const installed = (/** @type {string} */ pkg) => {
+    try {
+      return !!createRequire(join(root, 'package.json')).resolve(pkg + '/package.json')
+    } catch {
+      return false
+    }
+  }
+  for (const [b, pkg] of Object.entries(NODE_BROWSER)) if (b !== pkg && installed(pkg)) builtinAlias[b] = pkg
+  // (and its globals: `process.nextTick`, `Buffer` — the packages', when installed)
+  const builtinInject = /** @type {Record<string, string | [string, string]>} */ ({ ...(installed('process') ? { process: 'process' } : {}), ...(installed('buffer') ? { Buffer: ['buffer', 'Buffer'] } : {}) })
   const options = (/** @type {any[]} */ plugins, /** @type {Record<string, string>} */ more = {}) => ({
     input,
     cwd: root,
     plugins: [...user.rollup, ...plugins, angularAotPlugin(aot), ...after],
     platform: /** @type {const} */ ('browser'),
     ...(shared.length ? { external: (/** @type {string} */ id) => isShared(shared, id) } : {}),
-    transform: { define: { ...define, ...more } },
+    transform: { define: { ...define, ...more }, ...(Object.keys(builtinInject).length ? { inject: builtinInject } : {}) },
     // ('style': a package's stylesheet is exported under it — Angular Material's themes)
-    resolve: { conditionNames: ['browser', 'import', 'module', 'style', 'default'] },
-    logLevel: /** @type {const} */ ('silent'),
+    resolve: { conditionNames: ['browser', 'import', 'module', 'style', 'default'], ...(Object.keys(builtinAlias).length ? { alias: builtinAlias } : {}) },
+    // (a bare import nothing resolves — `react` once migrate took it out — is an error: Rolldown
+    // leaves it in the output as written and the built app fails in the browser, 14 D HospitalRun)
+    logLevel: /** @type {const} */ ('warn'),
+    onLog: (/** @type {string} */ _level, /** @type {any} */ l) => {
+      if (l.code !== 'UNRESOLVED_IMPORT') return
+      const what = l.exporter ?? /"([^"]+)"/.exec(l.message)?.[1] ?? l.message
+      const at = l.id ? relative(root, l.id).replaceAll('\\', '/') : '?'
+      // (one line a package: its first importer, and how many more)
+      const seen = unresolvedSeen.get(what)
+      if (seen) return void (errors[seen.i] = errors[seen.i].replace(/(?: \(and \d+ more\))?$/, ` (and ${++seen.more} more)`))
+      unresolvedSeen.set(what, { i: errors.length, more: 0 })
+      const bare = what.replace(/^node:/, '')
+      errors.push(`${at} QX-COMPRESS-UNRESOLVED "${what}" is imported but nothing resolves it: ${NODE_BROWSER[bare] ? `a Node built-in, which the browser has none of — install its browser package: npm i ${NODE_BROWSER[bare]} (the build uses it for "${bare}")` : bare in NODE_BROWSER || /^(fs|child_process|net|tls|dgram|worker_threads)$/.test(bare) ? 'a Node built-in with no browser package: the importing package does not run in a browser' : /^(qat|@qat\/[^/]+)/.test(bare) ? `a Qat package the compiled code uses (\`load\` is @qat/load, a form @qat/form): npm i ${/^(qat|@qat\/[^/]+)/.exec(bare)?.[0]}` : 'add it to package.json and install it'}`)
+    },
   })
 
   // a worker: its own entry, one file with what it imports (its own realm: the full core, no shared packages)
@@ -557,6 +608,11 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   /** @type {{ fileName: string, name: string, code: string, imports: string[], dynamicImports: string[], moduleIds: string[], facadeModuleId: string | null, isEntry: boolean }[]} */
   const chunks = result.output.filter((o) => o.type === 'chunk')
   locale?.write(outDir)
+  // (Node's `process` read by a dependency, with no `process` package to stand for it: undefined in the browser)
+  if (!builtinInject.process) {
+    const users = chunks.filter((c) => /(?<![\w$.])process\.(nextTick|browser|stdout|stderr|version|emit|cwd|platform)\b/.test(/** @type {any} */ (c).code ?? ''))
+    if (users.length) log?.(`  warn QX-COMPRESS-NODE-GLOBAL Node's \`process\` is read by ${users.slice(0, 3).map((c) => c.fileName).join(', ')}${users.length > 3 ? ` and ${users.length - 3} more` : ''}, and the browser has none of it — install it, \`npm i process\`: the build then gives them its browser copy`)
+  }
   // the program graph (additions §6.3): dist/graph.json, a slice per route under dist/graph/
   const graph = graphJob({
     root,

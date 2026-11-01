@@ -10,7 +10,7 @@
 //   - slices: each route's ≤ 2 kB gzip, on examples/shop and the scale app.
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import * as nodePath from 'node:path'
 import { join } from 'node:path'
 import { gzipSync } from 'node:zlib'
@@ -70,6 +70,9 @@ const SHELL: Record<string, string> = {
 const write = (dir: string, files: Record<string, string>) => {
   rmSync(dir, { recursive: true, force: true })
   for (const [f, t] of Object.entries(files)) mkdirSync(join(dir, f, '..'), { recursive: true }), writeFileSync(join(dir, f), t)
+  // (the app's @qat/store, installed: compress stops on an import nothing resolves, 14 D)
+  mkdirSync(join(dir, 'node_modules/@qat'), { recursive: true })
+  symlinkSync(join(import.meta.dirname, '../../store'), join(dir, 'node_modules/@qat/store'), 'junction')
   return dir
 }
 
@@ -238,7 +241,9 @@ describe('compress: dist/graph.json and the route slices', () => {
     rmSync(shop, { recursive: true, force: true })
     cpSync(join(repo, 'examples/shop'), shop, { recursive: true, filter: (s) => !/[\\/](dist|test-results|playwright-report|\.out|e2e)$/.test(s) })
     rmSync(join(shop, 'node_modules'), { recursive: true, force: true })
-    cpSync(join(repo, 'examples/shop/node_modules'), join(shop, 'node_modules'), { recursive: true, verbatimSymlinks: true })
+    // (links made absolute: as written, `../../../../packages/x` points nowhere from the copy, and
+    // compress now stops on an import nothing resolves — the build had left them bare, 14 D)
+    cpSync(join(repo, 'examples/shop/node_modules'), join(shop, 'node_modules'), { recursive: true, verbatimSymlinks: false })
   })
   const sizes = (dist: string) => {
     const dir = join(dist, 'graph/routes')

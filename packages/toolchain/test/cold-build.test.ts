@@ -12,7 +12,9 @@ const shop = join(import.meta.dirname, '.out/cold-build/shop')
 describe('a cold store in an app', () => {
   rmSync(shop, { recursive: true, force: true })
   cpSync(join(repo, 'examples/shop'), shop, { recursive: true, filter: (s) => !/[\\/](dist|dist-[^\\/]*|build|node_modules|test-results|playwright-report|\.out|\.qat[^\\/]*|e2e)$/.test(s) })
-  cpSync(join(repo, 'examples/shop/node_modules'), join(shop, 'node_modules'), { recursive: true, verbatimSymlinks: true, filter: (s) => !/[\\/]\.qat$/.test(s) })
+  // (links made absolute: as written, `../../../../packages/x` points nowhere from the copy, and
+  // compress now stops on an import nothing resolves — the build had left them bare, 14 D)
+  cpSync(join(repo, 'examples/shop/node_modules'), join(shop, 'node_modules'), { recursive: true, verbatimSymlinks: false, filter: (s) => !/[\\/]\.qat$/.test(s) })
   const cart = join(shop, 'src/stores/cart.js')
   writeFileSync(cart, readFileSync(cart, 'utf8').replace("  name: 'cart',", "  name: 'cart',\n  cold: true,"))
 

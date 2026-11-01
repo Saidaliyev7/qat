@@ -198,6 +198,7 @@
    "resume",
    "routeLoad",
    "routerOf",
+   "scrub",
    "selector",
    "sequence",
    "snapshot",
@@ -669,6 +670,7 @@
   "@qat/test/explore": [
    "explore",
    "label",
+   "loading",
    "replay",
    "short",
    "toSequence",

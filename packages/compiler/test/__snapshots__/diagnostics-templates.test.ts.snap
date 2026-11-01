@@ -116,6 +116,16 @@ QX-CLASS-UNKNOWN The class \`‹name›\` is defined by no rule here, in the glo
 QX-CLASS-UNKNOWN \`‹name›\` sinfini nə burada, nə qlobal stil fayllarında, nə də Tailwind-də heç bir qayda təyin etmir
 → Onu təyin edin, ya da adı düzəldin
 
+QX-COMPRESS-NODE-GLOBAL Node's \`process\` is read by ‹names›, and the browser has none of it
+→ Install it, \`npm i process\`: the build then gives them its browser copy
+QX-COMPRESS-NODE-GLOBAL Node-un \`process\` obyektini ‹names› oxuyur, brauzerdə isə o yoxdur
+→ Onu quraşdırın, \`npm i process\`: build onlara onun brauzer nüsxəsini verir
+
+QX-COMPRESS-UNRESOLVED "‹name›" is imported but nothing resolves it (‹what›)
+→ Add it to package.json and install it; a Node built-in: install its browser package (\`events\`, \`stream-browserify\`, …), the build uses it
+QX-COMPRESS-UNRESOLVED "‹name›" import olunur, amma heç nə onu tapmır (‹what›)
+→ Onu package.json-a əlavə edib quraşdırın; Node-un daxili modulu üçün onun brauzer paketini quraşdırın (\`events\`, \`stream-browserify\`, …): build onu işlədir
+
 QX-CONTROL-COMPONENT <‹name›> is the .tsx form of a block
 → In .qx, write the block: {if}, {for}, {switch} or {try}
 QX-CONTROL-COMPONENT <‹name›> blokun .tsx formasıdır

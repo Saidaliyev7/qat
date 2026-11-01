@@ -85,6 +85,8 @@ export const DIAGNOSTICS: Record<string, [Severity, string, string]> = {
   'QX-BRIDGE-ONLY': ['info', "This route's only interactive content is {framework} ({names}): the page carries {framework} for it", 'Consider migrating it: `qat migrate`'],
   'QX-INVARIANT': ['error', "The rule '{message}' does not hold ({where})", 'Find the change that broke it: `qat check --explore` searches the event orders that do'],
   'QX-INVARIANT-VIOLATED': ['error', "'{message}' breaks after {steps}: {reason}", '{fix}'],
+  'QX-COMPRESS-UNRESOLVED': ['error', '"{name}" is imported but nothing resolves it ({what})', 'Add it to package.json and install it; a Node built-in: install its browser package (`events`, `stream-browserify`, …), the build uses it'],
+  'QX-COMPRESS-NODE-GLOBAL': ['warning', "Node's `process` is read by {names}, and the browser has none of it", 'Install it, `npm i process`: the build then gives them its browser copy'],
   'QX-EXPLORE-UNMOCKED': ['error', '{name}: the exploration stopped — {what} reached the network outside a run (refused, not sent)', 'Make the request in the component (a `load`, a handler): a request made when a module loads, or after its component is gone, is no run’s'],
   'QX-INCREMENTAL-UNPROVED': ['warning', '`{name}` asks for delta mode, and the chain is left as written: {reason}', 'Write each callback in place, reading only its element, signals and constants (see docs/reactivity.md, "Large collections")'],
   'QX-INCREMENTAL-MISMATCH': ['error', '`{name}`: delta mode gave another result than the chain as written, at {stage}, element {element}', 'Report it: the result shown is the chain as written'],

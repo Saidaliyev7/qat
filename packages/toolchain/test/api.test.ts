@@ -5,7 +5,7 @@
 // clients type-check under `strict`. A URL source's token is used and never written; drift names
 // the changed operations and their callers from the program graph; `--validate` is dev only.
 import { spawn, spawnSync } from 'node:child_process'
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { createRequire } from 'node:module'
@@ -227,6 +227,9 @@ describe('qat api --validate: a response checked against its schema in dev, noth
       'src/user.qx': "import { api } from './api'\nexport default function User() {\n  let u = load((c) => api.users.findOne({ id: '1' }, c))\n  return <p>{u.data?.name}</p>\n}\n",
     })
     cpSync(join(corpus, 'nestjs.json'), join(dir, 'openapi.json'))
+    // (`load` compiles to @qat/load: the app has it, as `qat init` installs it)
+    mkdirSync(join(dir, 'node_modules/@qat'), { recursive: true })
+    symlinkSync(join(repo, 'packages/load'), join(dir, 'node_modules/@qat/load'), 'junction')
     await api({ root: dir, source: 'openapi.json', validate: true })
     expect(existsSync(join(dir, 'src/api/validate.ts'))).toBe(true)
     await compress({ root: dir, log: null })

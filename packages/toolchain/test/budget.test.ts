@@ -38,10 +38,12 @@ beforeAll(async () => {
   rmSync(shop, { recursive: true, force: true })
   // (not what other tests write and remove meanwhile — dist-* and build/ outputs, .qat-* work dirs (the
   // determinism test's), node_modules/.qat's caches —
-  // which a copy trips over half-deleted, ENOENT; node_modules is copied below, its links as they are)
+  // which a copy trips over half-deleted, ENOENT; node_modules is copied below, its links made absolute)
   cpSync(join(repo, 'examples/shop'), shop, { recursive: true, filter: (s) => !/[\\/](dist|dist-[^\\/]*|build|node_modules|test-results|playwright-report|\.out|\.qat[^\\/]*|e2e)$/.test(s) })
   rmSync(join(shop, 'node_modules'), { recursive: true, force: true })
-  cpSync(join(repo, 'examples/shop/node_modules'), join(shop, 'node_modules'), { recursive: true, verbatimSymlinks: true, filter: (s) => !/[\\/]\.qat$/.test(s) })
+  // (links made absolute: as written, `../../../../packages/x` points nowhere from the copy, and
+  // compress now stops on an import nothing resolves — the build had left them bare, 14 D)
+  cpSync(join(repo, 'examples/shop/node_modules'), join(shop, 'node_modules'), { recursive: true, verbatimSymlinks: false, filter: (s) => !/[\\/]\.qat$/.test(s) })
   // (two budgets: /cart's generous, /contact's just under its size until the test lowers it)
   const routes = join(shop, 'src/routes.js')
   writeFileSync(routes, readFileSync(routes, 'utf8').replace("page('./pages/cart.tsx')", "page('./pages/cart.tsx', { budget: '30kb' })").replace("page('./pages/contact.qx', { mode: 'client' })", "page('./pages/contact.qx', { mode: 'client', budget: '30kb' })"))

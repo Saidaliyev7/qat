@@ -69,7 +69,9 @@ describe('a live build with server-rendered routes', () => {
   const make = (live: boolean) => {
     rmSync(app, { recursive: true, force: true })
     cpSync(join(repo, 'examples/ssr'), app, { recursive: true, filter: (s) => !/[\\/](dist|node_modules|test-results|playwright-report|\.out|\.qat[^\\/]*|e2e)$/.test(s) })
-    cpSync(join(repo, 'examples/ssr/node_modules'), join(app, 'node_modules'), { recursive: true, verbatimSymlinks: true, filter: (s) => !/[\\/]\.qat$/.test(s) })
+    // (links made absolute: as written, `../../../../packages/x` points nowhere from the copy, and
+    // compress now stops on an import nothing resolves — the build had left them bare, 14 D)
+    cpSync(join(repo, 'examples/ssr/node_modules'), join(app, 'node_modules'), { recursive: true, verbatimSymlinks: false, filter: (s) => !/[\\/]\.qat$/.test(s) })
     writeFileSync(join(app, 'src/pages/404.qx'), "export default function Missing() {\n  let open = state('10482')\n  return <main><h1>Not found · {open}</h1></main>\n}\n")
     if (live) writeFileSync(join(app, 'src/main.js'), "import 'qat/version/live'\n" + readFileSync(join(app, 'src/main.js'), 'utf8'))
   }
@@ -106,7 +108,9 @@ describe('a live build with server-rendered routes', () => {
     const admin = join(import.meta.dirname, '.out/phase14-c-secrets/admin')
     rmSync(admin, { recursive: true, force: true })
     cpSync(join(repo, 'examples/admin'), admin, { recursive: true, filter: (s) => !/[\\/](dist|node_modules|test-results|playwright-report|\.out|\.qat[^\\/]*|e2e|ui)$/.test(s) })
-    cpSync(join(repo, 'examples/admin/node_modules'), join(admin, 'node_modules'), { recursive: true, verbatimSymlinks: true, filter: (s) => !/[\\/]\.qat$/.test(s) })
+    // (links made absolute: as written, `../../../../packages/x` points nowhere from the copy, and
+    // compress now stops on an import nothing resolves — the build had left them bare, 14 D)
+    cpSync(join(repo, 'examples/admin/node_modules'), join(admin, 'node_modules'), { recursive: true, verbatimSymlinks: false, filter: (s) => !/[\\/]\.qat$/.test(s) })
     const names = JSON.parse(readFileSync(join(admin, 'package.json'), 'utf8')).scripts.ui.split(' ').filter((w: string) => /^[a-z]+$/.test(w) && w !== 'qat' && w !== 'add')
     await add(admin, names, { surface: 'qx', force: true, log: () => {} })
     await compress({ root: admin, cache: false, log: null })

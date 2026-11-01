@@ -33,6 +33,8 @@ export const AZ: Record<string, [string, string]> = {
   'QX-BRIDGE-ONLY': ['Bu route-un yeganə interaktiv məzmunu {framework}-dur ({names}): səhifə bunun üçün {framework} daşıyır', 'Köçürməyi düşünün: `qat migrate`'],
   'QX-INVARIANT': ["'{message}' qaydası pozulub ({where})", 'Onu pozan dəyişikliyi tapın: `qat check --explore` onu pozan hadisə ardıcıllıqlarını axtarır'],
   'QX-INVARIANT-VIOLATED': ["'{message}' bu ardıcıllıqdan sonra pozulur: {steps}: {reason}", '{fix}'],
+  'QX-COMPRESS-UNRESOLVED': ['"{name}" import olunur, amma heç nə onu tapmır ({what})', 'Onu package.json-a əlavə edib quraşdırın; Node-un daxili modulu üçün onun brauzer paketini quraşdırın (`events`, `stream-browserify`, …): build onu işlədir'],
+  'QX-COMPRESS-NODE-GLOBAL': ['Node-un `process` obyektini {names} oxuyur, brauzerdə isə o yoxdur', 'Onu quraşdırın, `npm i process`: build onlara onun brauzer nüsxəsini verir'],
   'QX-EXPLORE-UNMOCKED': ['{name}: yoxlama dayandı — {what} run-dan kənarda şəbəkəyə çatdı (rədd edildi, göndərilmədi)', 'Sorğunu komponentdə edin (`load`, handler): modul yüklənəndə və ya komponent gedəndən sonra edilən sorğu heç bir run-un deyil'],
   'QX-INCREMENTAL-UNPROVED': ['`{name}` delta rejimini istəyir, zəncir isə yazıldığı kimi qalır: {reason}', 'Hər callback-i yerində yazın, yalnız öz elementini, siqnalları və sabitləri oxusun (docs/reactivity.md, "Large collections")'],
   'QX-INCREMENTAL-MISMATCH': ['`{name}`: delta rejimi yazılmış zəncirdən fərqli nəticə verdi, {stage} mərhələsində, {element} elementində', 'Bildirin: göstərilən nəticə yazılmış zəncirindir'],
