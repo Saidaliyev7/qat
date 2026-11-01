@@ -1,0 +1,17 @@
+// Race (14 D): the stale overwrite again, its search a plain fetch — no module of the app to mock.
+// The explorer answers the platform's fetch itself; no request reaches a server.
+export default function Search() {
+  let q = state('')
+  let shownFor = state('')
+  let waiting = state(0)
+  async function find(v) {
+    q = v
+    waiting++
+    const r = await fetch('/api/search?q=' + encodeURIComponent(v))
+    await r.json()
+    waiting--
+    shownFor = v
+  }
+  invariant(waiting > 0 || shownFor === q, 'the results are for the query in the box')
+  return <input class="q" value={q} on:input={(e) => find(e.target.value)} />
+}

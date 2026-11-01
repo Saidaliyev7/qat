@@ -38,6 +38,8 @@ export interface ExploreOptions {
   only?: Record<string, string[]>
   /** what an answered call returns, by name (`'api.search': (args) => …`) */
   answers?: Record<string, unknown>
+  /** a call answered ok without an `answers` entry gets what the app's own function returns, called then (default: null) — `qat check --explore` sets it */
+  through?: boolean
   /** the values typed into a field, by selector (default: '' and a value its type accepts) */
   inputs?: Record<string, unknown[]>
   /** the keys pressed on a field with a keydown handler (default: Enter, Escape) */
@@ -70,7 +72,7 @@ export interface ExploreReport {
   findings: Finding[]
   rules: { where: string; message: string }[]
   /** `complete`: the search reached its depth; `capped`: a bound stopped it ('states', or 'time': then the result depends on the machine) */
-  stats: { sequences: number; states: number; walks: number; complete: boolean; capped: null | 'states' | 'time'; depth: number; seed: number; ms: number; unhandled: number; leaks: number; hashErrors: string[] }
+  stats: { sequences: number; states: number; walks: number; complete: boolean; capped: null | 'states' | 'time' | 'unmocked'; depth: number; seed: number; ms: number; unhandled: number; leaks: number; hashErrors: string[]; unmocked?: string[] }
   /** with `model: true`: the observable states and the transitions between them */
   model?: { states: string[]; edges: [string, string, string][] }
 }
@@ -85,3 +87,5 @@ export function toSequence(f: Finding, url?: string): { $schema: string; version
 export function label(s: Step): string
 /** the shortest selector naming `el` alone */
 export function short(el: Element): string
+/** load the component to explore: a request its modules make as they load is refused, and the exploration stops on it (QX-EXPLORE-UNMOCKED) */
+export declare function loading<T>(fn: () => Promise<T>): Promise<T>

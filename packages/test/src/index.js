@@ -33,6 +33,8 @@ const flush = () => new Promise((r) => setTimeout(r, 0))
  * @param {Record<string, Record<string, unknown>>} catalogs locale → compiled messages
  */
 export function messages(catalogs) {
+  // (explore answers the catalogs itself, from here: its runs never reach a server, 14 D)
+  /** @type {any} */ (globalThis).__qat_test_catalogs = catalogs
   const real = globalThis.fetch
   globalThis.fetch = /** @type {typeof fetch} */ (
     (input, init) => {

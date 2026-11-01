@@ -1,0 +1,7 @@
+import { config } from './fetch-on-load.js'
+export default function Config() {
+  let n = state(0)
+  invariant(n >= 0, 'never negative')
+  void config
+  return <button class="up" on:click={() => n++}>{n}</button>
+}

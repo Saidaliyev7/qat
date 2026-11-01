@@ -17,6 +17,17 @@ const pkg = (name: string) => dirname(req.resolve(`${name}/package.json`))
 const qat = (...args: string[]) => spawnSync(process.execPath, [join(repo, 'packages/toolchain/bin/qat.js'), ...args], { encoding: 'utf8', env: { ...process.env, CI: '1' } })
 const pay = (kind: 'races' | 'clean') => readFileSync(join(corpus, kind, '03-double-submit.qx'), 'utf8').replace("'../api.js'", "'./api.js'")
 
+describe('what a component awaits from the app (its mocks)', () => {
+  // (14 D Q10: a .qx file with a <style> was read as empty, and none of its calls was mocked)
+  it('a .qx file with a <style> at its end: its awaited calls found', () => {
+    const file = join(repo, 'packages/toolchain/test/.out/awaited/src/a.qx')
+    mkdirSync(dirname(file), { recursive: true })
+    writeFileSync(join(dirname(file), 'api.js'), 'export const api = { save: async () => 1 }\n')
+    const code = "import { api } from './api.js'\nexport default function A() {\n  async function go() { await api.save() }\n  return <button on:click={go}>go</button>\n}\n\n<style>\nbutton { color: red; }\n</style>\n"
+    expect(awaitedImports(file, code).map((x) => [x.local, x.paths])).toEqual([['api', ['save']]])
+  })
+})
+
 describe('qat check --explore', () => {
   it('finds the double submit; the generated test fails until the fix, then passes', () => {
     rmSync(app, { recursive: true, force: true })

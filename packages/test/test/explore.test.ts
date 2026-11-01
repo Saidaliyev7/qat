@@ -97,3 +97,35 @@ describe('the runs do not add up', () => {
     expect(most).toBeLessThanOrEqual(1)
   })
 })
+
+describe('the network: every run answers it; nothing reaches a server (14 D, the owner)', () => {
+  const net = join(process.cwd(), 'packages/test/test/explore/network')
+  it('a plain fetch is a call the explorer answers: the stale overwrite found, no module mocked', async () => {
+    const [m] = await loadAll([join(net, 'fetch-stale.qx')], net)
+    const r = await explore(m.default, { walks: 50, walk: 60_000 })
+    expect(r.findings.map((f) => f.sequence.map(label).join(' → '))[0]).toMatch(/response fetch GET \/api\/search/)
+    expect(r.stats.capped).not.toBe('unmocked')
+  })
+  it('a request a module makes as it loads is refused, not sent; the exploration stops: unmocked', async () => {
+    const { loading } = await import('../src/explore.js')
+    const [m] = await loading(() => loadAll([join(net, 'config.qx'), join(net, 'fetch-on-load.js')], net))
+    const r = await explore(m.default, { walks: 50, walk: 60_000 })
+    expect([r.stats.capped, r.stats.complete, r.stats.unmocked]).toEqual(['unmocked', false, [expect.stringMatching(/^fetch .*\/api\/config$/)]])
+  })
+})
+
+describe('the outside reviewer’s races the explorer missed (14 D Q10, Q11)', () => {
+  const dir = join(process.cwd(), 'packages/test/test/explore/outside')
+  it('through: a call answered ok gets what the app’s own function returns — the rename that lands after a cancel', async () => {
+    const [m, a] = await loadAll([join(dir, 'rename.qx'), join(dir, 'api.js')], dir)
+    const plain = await explore(m.default, { mock: { extra: a.extra }, walks: 50, walk: 60_000 })
+    expect(plain.findings).toEqual([]) // (answered null, `r.title` throws: no title is ever set)
+    const r = await explore(m.default, { mock: { extra: a.extra }, through: true, walks: 50, walk: 60_000 })
+    expect(r.findings.map((f) => f.sequence.map(label).join(' → '))).toEqual([expect.stringMatching(/^click button\.rename → click button\.cancel → response extra\.rename ok/)])
+  })
+  it('a rule is checked once more after the unmount: the toast’s timer outlives its component', async () => {
+    const [m] = await loadAll([join(dir, 'toast.qx')], dir)
+    const r = await explore(m.default, { walks: 50, walk: 60_000 })
+    expect(r.findings.map((f) => [f.message, f.sequence.map(label).join(' → ')])).toEqual([['no timer outlives the component', 'click button.save → unmount']])
+  })
+})

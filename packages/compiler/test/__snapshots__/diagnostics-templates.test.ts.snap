@@ -211,6 +211,11 @@ QX-EVENT-UNTHROTTLED This on:‹event› handler ‹what› on every event, and 
 QX-EVENT-UNTHROTTLED Bu on:‹event› handler-i hər hadisədə işləyir (‹what›), freymvork isə özü throttle etmir
 → |throttle:<ms> əlavə edin
 
+QX-EXPLORE-UNMOCKED ‹name›: the exploration stopped — ‹what› reached the network outside a run (refused, not sent)
+→ Make the request in the component (a \`load\`, a handler): a request made when a module loads, or after its component is gone, is no run’s
+QX-EXPLORE-UNMOCKED ‹name›: yoxlama dayandı — ‹what› run-dan kənarda şəbəkəyə çatdı (rədd edildi, göndərilmədi)
+→ Sorğunu komponentdə edin (\`load\`, handler): modul yüklənəndə və ya komponent gedəndən sonra edilən sorğu heç bir run-un deyil
+
 QX-FOR-HEAD {for} has a head it cannot read
 → Write \`const item of list\`, or \`const [i, item] of entries(list)\`
 QX-FOR-HEAD {for}-un başlığı oxunmur

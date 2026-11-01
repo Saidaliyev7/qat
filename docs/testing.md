@@ -216,7 +216,19 @@ the real runtime, in happy-dom:
 - **Rules:** evaluated after every step.
 
 What a component is explored with comes from the app: the calls it awaits are mocked, and a route
-page gets its route's `load` as `data`. A component that asks the policy (`can()`, from its file or
+page gets its route's `load` as `data`.
+
+- **A call answered "ok"** gets what your own function returns, called at that moment. The explorer
+  chooses the order, your module gives the value.
+- **The network is the explorer's, in every run.** `fetch` and `XMLHttpRequest` are calls like any
+  other (`response fetch GET /api/search ok`): ok is a 200 with your function's or `null`'s JSON,
+  and failed is a network error. `WebSocket` and `EventSource` connect to nothing: the page is
+  offline. No request reaches a server. A request made outside a run (when a module loads, or
+  after its component is gone) is refused, and the component's exploration stops with
+  `QX-EXPLORE-UNMOCKED`.
+- **Rules are checked once more after the unmount:**
+  `unmount(() => (alive = false)); invariant(alive || !armed, 'no timer outlives the component')`
+  is how to say that nothing the component started outlives it. A component that asks the policy (`can()`, from its file or
 one it imports) is explored once per role in `policy.json`, with that role's permissions:
 `src/pages/orders.qx#Orders as clerk`. A finding names its role (`as clerk: 'rule' breaks after …`),
 and its generated test (`orders-clerk-1.test.ts`) replays as that role.

@@ -5,7 +5,7 @@
 import { getOwner, onCleanup, untrack } from 'qat'
 
 /**
- * @typedef {{ rule: () => unknown, message: string, where: string, owned: boolean }} Rule
+ * @typedef {{ rule: () => unknown, message: string, where: string, owned: boolean, gone?: boolean }} Rule
  */
 
 /** @type {Set<Rule>} */
@@ -18,7 +18,9 @@ G.__qat_invariant = (/** @type {any} */ rule, /** @type {string} */ message, /**
   if (typeof rule !== 'function') rule = (/** @type {any} */ (v) => () => v)(rule)
   /** @type {Rule} */ const r = { rule, message, where, owned: !!getOwner() }
   rules.add(r)
-  if (r.owned) onCleanup(() => void rules.delete(r))
+  // (while explore() runs, a rule outlives its component by one check: the state after the unmount —
+  // "no timer outlives the component" is a rule of that state; each run drops the rules of the last, 14 D Q11)
+  if (r.owned) onCleanup(() => void (state.exploring ? (r.gone = true) : rules.delete(r)))
 }
 
 /** a rule's identity across runs: where it is written, and what it says */

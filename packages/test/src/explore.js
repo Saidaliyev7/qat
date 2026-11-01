@@ -30,6 +30,49 @@ await import('@qat/devtools').then(
 
 const G = /** @type {any} */ (globalThis)
 // (the explorer's own waiting uses the real timers; the component's are the explorer's clock)
+/**
+ * The platform's network, gated from the moment explore loads — before the app's modules, which may
+ * keep a reference to `fetch` or a socket class: a run answers it (installNetwork); outside a run,
+ * while explore() runs, it is refused and recorded, and the exploration stops: QX-EXPLORE-UNMOCKED,
+ * never a real request (14 D, the owner). Outside explore() it is the platform's.
+ * @type {{ fetch: any, XMLHttpRequest: any, WebSocket: any, EventSource: any } | null}
+ */
+let net = null
+/** what reached the network outside a run while explore() ran */
+const strays = /** @type {string[]} */ ([])
+const platform = { fetch: G.fetch, XMLHttpRequest: G.XMLHttpRequest, WebSocket: G.WebSocket, EventSource: G.EventSource }
+const refuse = (/** @type {string} */ what) => (strays.push(what), new TypeError(`explore: ${what} outside a run, not sent`))
+if (platform.fetch)
+  G.fetch = function (/** @type {any} */ input, /** @type {any} */ init) {
+    // (qat/i18n's dev catalog, `/@qat/i18n/en.json`: the framework's own, answered here from the
+    // catalogs qat test compiled — empty without — never sent, whether a run is on or not)
+    const cat = /\/@qat\/i18n\/([\w-]+)\.json$/.exec(String(input?.url ?? input))
+    if (cat && (net || state.exploring)) return Promise.resolve(new Response(JSON.stringify({ locale: cat[1], messages: G.__qat_test_catalogs?.[cat[1]] ?? {} }), { headers: { 'content-type': 'application/json' } }))
+    if (net) return net.fetch(input, init)
+    if (state.exploring) return Promise.reject(refuse(`fetch ${String(input?.url ?? input)}`))
+    return platform.fetch.apply(this, arguments)
+  }
+for (const k of /** @type {const} */ (['XMLHttpRequest', 'WebSocket', 'EventSource']))
+  if (platform[k])
+    G[k] = function (/** @type {unknown[]} */ ...a) {
+      if (net) return new net[k](...a)
+      if (state.exploring) throw refuse(`${k} ${String(a[0] ?? '')}`)
+      return new platform[k](...a)
+    }
+/**
+ * Load the component to explore (`qat check --explore`'s spec does): a request its modules make as
+ * they load is refused and recorded, and the exploration that follows stops on it — QX-EXPLORE-UNMOCKED.
+ * @template T @param {() => Promise<T>} fn @returns {Promise<T>}
+ */
+export async function loading(fn) {
+  const was = state.exploring
+  state.exploring = true
+  try {
+    return await fn()
+  } finally {
+    state.exploring = was
+  }
+}
 const real = { setTimeout: G.setTimeout, clearTimeout: G.clearTimeout, setInterval: G.setInterval, clearInterval: G.clearInterval, now: Date.now, raf: G.requestAnimationFrame, caf: G.cancelAnimationFrame, ric: G.requestIdleCallback, cic: G.cancelIdleCallback, immediate: G.setImmediate }
 const T0 = 1_767_225_600_000 // (2026-01-01: every run starts at the same time)
 const SELF = new URL(import.meta.url).pathname
@@ -38,7 +81,7 @@ const TOOL = /[\\/](?:@qat[\\/])?devtools[\\/](?:src|dist)[\\/]|[\\/](?:packages
 
 /**
  * @typedef {{ kind: string, event?: string, target?: string, value?: unknown, key?: string, load?: string, outcome?: string, nth?: number, ms?: number, handler?: string }} Step
- * @typedef {{ n: number, name: string, args: unknown[], status: 'pending' | 'aborted' | 'done', resolve: (v: unknown) => void, reject: (e: unknown) => void, origin?: Element | null }} Call
+ * @typedef {{ n: number, name: string, args: unknown[], status: 'pending' | 'aborted' | 'done', resolve: (v: unknown) => void, reject: (e: unknown) => void, origin?: Element | null, real?: (...a: unknown[]) => unknown }} Call
  * @typedef {{ rule: string, message: string, where: string, sequence: Step[], step: number, threw: string | null, reason: string, fix: { pattern: string, message: string } | null, found: 'search' | 'walk', depth: number }} Finding
  */
 
@@ -121,6 +164,7 @@ class Session {
     try {
       this.installClock()
       this.installMocks(mocks)
+      this.installNetwork()
       this.installListen()
       for (const r of [...rules]) if (r.owned) rules.delete(r)
       this.r = render(Comp, o.props ?? {})
@@ -172,7 +216,7 @@ class Session {
       const v = owner[k]
       owner[k] = (/** @type {unknown[]} */ ...args) =>
         new Promise((resolve, reject) => {
-          /** @type {Call} */ const c = { n: this.calls.length, name: id, args, status: 'pending', resolve, reject, origin: this.origin }
+          /** @type {Call} */ const c = { n: this.calls.length, name: id, args, status: 'pending', resolve, reject, origin: this.origin, real: v.bind(owner) }
           this.calls.push(c)
           const sig = /** @type {AbortSignal | undefined} */ (args.find((a) => a instanceof AbortSignal) ?? /** @type {any} */ (args.find((a) => /** @type {any} */ (a)?.signal instanceof AbortSignal))?.signal)
           sig?.addEventListener('abort', () => c.status === 'pending' && (c.status = 'aborted'))
@@ -197,6 +241,82 @@ class Session {
           if (at && typeof at[last] === 'function') mock(at, last, `${name}.${path}`)
         }
     }
+  }
+  /**
+   * The platform's network, in every run (14 D, the owner): a run never reaches a server. `fetch` and
+   * XMLHttpRequest are calls the explorer answers — `fetch GET /api/orders`, ok (a 200 with
+   * `answers[name]` as JSON, else null) or failed (a network error) — whatever module makes them;
+   * WebSocket and EventSource connect to nothing (the page as offline: no message ever comes).
+   */
+  installNetwork() {
+    const call = (/** @type {string} */ name, /** @type {unknown[]} */ args, /** @type {AbortSignal | undefined} */ sig, /** @type {(v: unknown) => void} */ resolve, /** @type {(e: unknown) => void} */ reject) => {
+      /** @type {Call} */ const c = { n: this.calls.length, name, args, status: 'pending', resolve, reject, origin: this.origin }
+      this.calls.push(c)
+      sig?.addEventListener('abort', () => c.status === 'pending' && (c.status = 'aborted'))
+      if (sig?.aborted) c.status = 'aborted'
+    }
+    const path = (/** @type {any} */ u) => new URL(String(u), G.location?.href ?? 'http://localhost/').pathname
+    const fetch = (/** @type {any} */ input, /** @type {any} */ init) =>
+      new Promise((resolve, reject) => {
+        const method = String(init?.method ?? input?.method ?? 'GET').toUpperCase()
+        // (a Response when answered, and the error a failed fetch is: a network error)
+        call(`fetch ${method} ${path(input?.url ?? input)}`, [input, init], init?.signal ?? input?.signal, (v) => resolve(new Response(JSON.stringify(v ?? null), { status: 200, headers: { 'content-type': 'application/json' } })), (e) => reject(e instanceof DOMException ? e : new TypeError('Failed to fetch')))
+      })
+    const XMLHttpRequest = class extends EventTarget {
+      readyState = 0
+      status = 0
+      responseText = ''
+      response = null
+      /** @type {any} */ onload = null
+      /** @type {any} */ onerror = null
+      /** @type {any} */ onreadystatechange = null
+      /** @type {any} */ onabort = null
+      #m = 'GET'
+      #u = ''
+      open(/** @type {string} */ m, /** @type {string} */ u) {
+        this.#m = String(m).toUpperCase()
+        this.#u = u
+        this.readyState = 1
+      }
+      setRequestHeader() {}
+      getResponseHeader() {
+        return this.readyState === 4 ? 'application/json' : null
+      }
+      abort() {}
+      send(/** @type {unknown} */ body) {
+        const fire = (/** @type {string} */ type) => {
+          this.dispatchEvent(new Event(type))
+          ;/** @type {any} */ (this)['on' + type]?.(new Event(type))
+        }
+        call(`xhr ${this.#m} ${path(this.#u)}`, [this.#u, body], undefined, (v) => {
+          Object.assign(this, { readyState: 4, status: 200, responseText: JSON.stringify(v ?? null), response: JSON.stringify(v ?? null) })
+          fire('readystatechange')
+          fire('load')
+        }, () => {
+          this.readyState = 4
+          fire('readystatechange')
+          fire('error')
+        })
+      }
+    }
+    /** a socket to nothing: it never opens, nothing ever comes (the page offline) */
+    const inert = class extends EventTarget {
+      static CONNECTING = 0
+      static OPEN = 1
+      static CLOSING = 2
+      static CLOSED = 3
+      readyState = 0
+      constructor(/** @type {any} */ url) {
+        super()
+        this.url = String(url)
+      }
+      send() {}
+      close() {
+        this.readyState = 3
+      }
+    }
+    net = { fetch, XMLHttpRequest, WebSocket: inert, EventSource: inert }
+    this.undo.push(() => (net = null))
   }
   /** the events attached directly (submit, change, focus…): delegated ones are found on the elements */
   installListen() {
@@ -287,7 +407,10 @@ class Session {
         if (!c || (s.outcome === 'abort' && c.status !== 'aborted')) return false
         c.status = 'done'
         const answers = this.o.answers ?? {}
-        if (s.outcome === 'ok') c.resolve(typeof answers[c.name] === 'function' ? answers[c.name](c.args, c.n) : (answers[c.name] ?? null))
+        // (`through`: an ok is what the app's own function returns, called now — the order is the
+        // explorer's, the value the app's; qat check --explore answers so, 14 D Q10)
+        if (s.outcome === 'ok' && !(c.name in answers) && this.o.through && c.real) Promise.resolve().then(() => c.real?.(...c.args)).then(c.resolve, c.reject)
+        else if (s.outcome === 'ok') c.resolve(typeof answers[c.name] === 'function' ? answers[c.name](c.args, c.n) : (answers[c.name] ?? null))
         else if (s.outcome === 'error') c.reject(Object.assign(new Error(`explore: ${c.name} failed`), { status: 500 }))
         else c.reject(new DOMException('The operation was aborted.', 'AbortError'))
       } else if (s.kind === 'wait') {
@@ -511,14 +634,14 @@ export async function explore(target, o = {}) {
     // 15 s in all; `walk`, 10 s for the walk) only stops a run that would not end: then the report
     // says `capped: 'time'`, and its result is the part it reached.
     const budget = o.budget ?? 15_000
-    /** @type {null | 'states' | 'time'} */ let capped = null
+    /** @type {null | 'states' | 'time' | 'unmocked'} */ let capped = null
     let complete = true
     search: for (let d = 0; d < depth && layer.length; d++) {
       /** @type {{ seq: Step[], events: Step[] }[]} */ const next = []
       for (const node of layer)
         for (const ev of node.events) {
-          if (known.size >= cap || real.now() - t0 > budget) {
-            capped = known.size >= cap ? 'states' : 'time'
+          if (strays.length || known.size >= cap || real.now() - t0 > budget) {
+            capped = strays.length ? 'unmocked' : known.size >= cap ? 'states' : 'time'
             complete = false
             break search
           }
@@ -542,6 +665,10 @@ export async function explore(target, o = {}) {
     const until = Math.min(real.now() + walk, t0 + budget)
     let walks = 0
     while (walks < count) {
+      if (strays.length) {
+        capped = 'unmocked'
+        break
+      }
       if (real.now() > until) {
         capped ??= 'time'
         break
@@ -575,12 +702,13 @@ export async function explore(target, o = {}) {
       component: name,
       findings: [...findings.values()],
       rules: [...seen].map((k) => ({ where: k.split('\u0000')[0], message: k.split('\u0000')[1] })),
-      stats: { sequences, states: known.size, walks, complete, capped, depth, seed, ms: real.now() - t0, unhandled, leaks, hashErrors: [...hashErrors] },
+      stats: { sequences, states: known.size, walks, complete: complete && !strays.length, capped, depth, seed, ms: real.now() - t0, unhandled, leaks, hashErrors: [...hashErrors], ...(strays.length ? { unmocked: [...new Set(strays)] } : {}) },
       // (what the page does, as observed: two builds that behave the same have the same model)
       ...(o.model ? { model: { states: [...known].sort(), edges: edges.map((e) => JSON.stringify(e)).sort().map((e) => JSON.parse(e)) } } : {}),
     }
   } finally {
     state.exploring = false
+    strays.length = 0
     await new Promise((r) => real.setTimeout(r, 0))
     if (proc) {
       proc.off('unhandledRejection', mine)
