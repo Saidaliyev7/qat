@@ -377,6 +377,18 @@ describe('the outside review’s findings on migrate (14 D: M2, M3, M4, M5)', ()
     expect(entry).toContain('import tokens, * as all from "./theme.js"')
     expect(entry).not.toContain('{ *')
   })
+  it('a package the migrated code still imports stays in package.json, and it says so (HospitalRun, 14 D)', async () => {
+    fresh()
+    const pj = join(dir, 'package.json')
+    writeFileSync(pj, readFileSync(pj, 'utf8').replace('"zustand"', '"react-redux": "^9.2.0",\n    "zustand"'))
+    writeFileSync(join(dir, 'src/Held.jsx'), "import { useSelector } from 'react-redux'\nexport function Held() {\n  const n = useSelector((s) => s.n)\n  return <p>{n}</p>\n}\n")
+    const { migrate } = await import('../src/migrate.js')
+    const said: string[] = []
+    await migrate(dir, { writePackage: true, log: (s: string) => said.push(s) })
+    expect(readFileSync(join(dir, existsSync(join(dir, 'src/Held.tsx')) ? 'src/Held.tsx' : 'src/Held.jsx'), 'utf8')).toContain("from 'react-redux'")
+    expect(JSON.parse(readFileSync(pj, 'utf8')).dependencies['react-redux']).toBe('^9.2.0')
+    expect(said.join('\n')).toContain('kept react-redux (the migrated code still imports it')
+  })
   it('M5: the layout alone at a URL no route matches, as React showed it: "/" and "*" render the layout', () => {
     const routes = read('tsx', 'src/routes.js')
     expect(routes).toContain('"/": page(() => () => null)')

@@ -1310,6 +1310,15 @@ export function residual(/** @type {string} */ code, /** @type {any} */ ext, hoo
 }
 const qx2tsxSync = (/** @type {string} */ code) => qx2tsx(code, { filename: 'x.qx' }).code
 
+/** lines put under a file's imports (and under a `// @ts-nocheck` first line) */
+function noteAfterImports(/** @type {string} */ code, /** @type {string[]} */ notes) {
+  const lines = code.split('\n')
+  let cut = /^\/\/ @ts-nocheck/.test(lines[0]) ? 1 : 0
+  for (let i = cut; i < lines.length; i++) if (/^import\b/.test(lines[i])) cut = i + 1
+  else if (lines[i].trim() && !/^\s*(\/\/|\*|\/\*)/.test(lines[i])) break
+  return [...lines.slice(0, cut), ...(cut ? [''] : []), ...notes, ...lines.slice(cut)].join('\n').replace(/\n{3,}/g, '\n\n')
+}
+
 const SOURCE = /\.(jsx|tsx|js|ts)$/
 function sources(/** @type {string} */ dir, /** @type {any} */ out = []) {
   for (const name of readdirSync(dir)) {
@@ -1374,7 +1383,17 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
     renamed.set(f, out)
     const res = r ?? { code: readFileSync(f, 'utf8'), constructs: [], todos: [] }
     // what is still React, counted against coverage
-    res.constructs = [...res.constructs, ...residual(res.code, extname(out), project.hooks)]
+    const left = residual(res.code, extname(out), project.hooks)
+    res.constructs = [...res.constructs, ...left]
+    // (and said in the file: counted in the report only, `useSelector` from react-redux stayed with no
+    // TODO:qat to find it by — HospitalRun's App.tsx had 4 left and no mark, 14 D)
+    if (r && left.length) {
+      const kinds = new Map()
+      for (const c of left) kinds.set(c.kind, (kinds.get(c.kind) ?? 0) + 1)
+      const notes = [...kinds].map(([k, n]) => `${k}${n > 1 ? ` (${n}×)` : ''}: not converted, still React`)
+      res.code = noteAfterImports(res.code, notes.map((t) => `// TODO:qat ${t}`))
+      res.todos = [...res.todos, ...notes]
+    }
     results.push({ file: f, out, ...res })
   }
   // relative imports: the new file names, with extensions (the browser needs them)
@@ -1739,8 +1758,8 @@ export function writePackage(/** @type {string} */ dir, { version = RANGE, write
   const file = join(dir, 'package.json')
   const pkg = JSON.parse(readFileSync(file, 'utf8'))
   const rows = audit(dir)
-  /** @type {{ removed: string[], added: string[], kept: string[], raised: string[], scripts: Record<string, string>, lint?: Record<string, string> }} */
-  const changes = { removed: [], added: [], kept: [], raised: [], scripts: {} }
+  /** @type {{ removed: string[], added: string[], kept: string[], held: string[], raised: string[], scripts: Record<string, string>, lint?: Record<string, string> }} */
+  const changes = { removed: [], added: [], kept: [], held: [], raised: [], scripts: {} }
   const deps = { ...pkg.dependencies }
   const dev = { ...pkg.devDependencies }
   const add = (/** @type {any} */ name, to = deps, range = version) => {
@@ -1759,6 +1778,7 @@ export function writePackage(/** @type {string} */ dir, { version = RANGE, write
       else if (q) add(q)
       if (reactKept(r.name)) {
         changes.kept.push(r.name)
+        if (!r.name.startsWith('@types/')) changes.held.push(r.name)
         continue
       }
       delete deps[r.name]
@@ -1843,9 +1863,13 @@ export async function migrate(dir, { to = 'tsx', audit: onlyAudit = false, json 
     if (!{ ...pkg.dependencies, ...pkg.devDependencies }.qat) log('package.json is as it was: it lists no qat, so the app does not run yet — run `qat migrate <dir> --write-package` (React and its libraries out, qat and the @qat packages the code imports in)')
   }
   if (pkgToo) {
-    const { changes } = writePackage(dir, { write: !dry, keepReact: report.bridged.length > 0, keep: report.islandPackages })
+    // (a package the migrated code still imports — the hand-left `useSelector` from react-redux —
+    // stays until the TODO is done: removed, every such file failed to resolve; HospitalRun, 14 D)
+    const still = new Set(report.islandPackages)
+    for (const f of report.files) if (f.code && !f.error) for (const [, , , spec] of f.code.matchAll(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)(['"])((?![./])[^'"]+)\2/g)) still.add(spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0])
+    const { changes } = writePackage(dir, { write: !dry, keepReact: report.bridged.length > 0, keep: [...still] })
     if (json) log(JSON.stringify({ package: changes }, null, 2))
-    else log(`package.json${dry ? ' (dry run)' : ''}: removed ${changes.removed.join(', ') || 'nothing'}; added ${changes.added.join(', ') || 'nothing'}${changes.raised.length ? `; raised ${changes.raised.join(', ')}` : ''}${Object.keys(changes.scripts).length ? `; scripts ${Object.entries(changes.scripts).map(([k, v]) => `${k}: ${v}`).join(', ')}` : ''}${changes.lint ? '; qat.lint class-unknown: warn (the classes React used with no rule: warnings until defined)' : ''}`)
+    else log(`package.json${dry ? ' (dry run)' : ''}: removed ${changes.removed.join(', ') || 'nothing'}; added ${changes.added.join(', ') || 'nothing'}${changes.raised.length ? `; raised ${changes.raised.join(', ')}` : ''}${Object.keys(changes.scripts).length ? `; scripts ${Object.entries(changes.scripts).map(([k, v]) => `${k}: ${v}`).join(', ')}` : ''}${changes.lint ? '; qat.lint class-unknown: warn (the classes React used with no rule: warnings until defined)' : ''}${changes.held.length ? `; kept ${changes.held.join(', ')} (the migrated code still imports ${changes.held.length === 1 ? 'it' : 'them'}: the hand-left TODOs; remove once they are done)` : ''}`)
   }
   // --ai: what is left goes to the agent connected to `qat mcp` (mcp.js), one TODO at a time
   if (ai && !dry) {
