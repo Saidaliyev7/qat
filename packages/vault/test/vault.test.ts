@@ -184,7 +184,9 @@ describe('@qat/vault', () => {
     await expect(a.v.vault.recover(other)).rejects.toMatchObject({ code: 'wrong-key' })
     const typo = [...other]
     typo[3] = typo[3] === 'zoo' ? 'abandon' : 'zoo'
-    await expect(a.v.vault.recover(typo)).rejects.toThrow(/does not check|12 words/)
+    // (one word changed still passes the 4-bit checksum one time in 16: then it is a code of no vault —
+    // closed either way, which is the claim; 14)
+    await expect(a.v.vault.recover(typo)).rejects.toThrow(/does not check|12 words|does not open/)
     await expect(a.v.vault.unlock({ passphrase: 'guess' })).rejects.toMatchObject({ code: 'wrong-key' })
     expect(a.v.vault.status()).toBe('locked')
     expect(notes.title()).toBe('')
@@ -346,6 +348,21 @@ describe('@qat/vault', () => {
     const b = await device()
     b.v.vaultStore({ ...NOTES })
     await expect((await import('../src/escrow')).release()).rejects.toThrow()
+  })
+
+  // (14 D, H4: a PUT to the escrow answered its conflict with the stored record — the operator's share
+  // and the sealed root — so a locked device with a session could read what release() withholds)
+  it('the escrow gate: with release refused, no answer to any request carries the operator’s share', async () => {
+    const api = server({ owner: () => 'ada', store: memory(), release: () => false })
+    const url = 'http://app.test/__qat/vault/escrow'
+    const put = (body: unknown) => api.handle(new Request(url, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }))
+    const share = 'T1BFUkFUT1ItU0hBUkU='
+    expect((await put({ blob: JSON.stringify({ share, w: 'V1JBUFBFRA==' }), version: 1, base: 0 }))!.status).toBe(200)
+    const answers = [await api.handle(new Request(url)), await put({ blob: 'x', version: 2, base: 1 }), await put({ blob: 'x', version: 1, base: 0 }), await put({ blob: 'x', version: 9, base: 7 })]
+    expect(answers.map((r) => r!.status)).toEqual([403, 409, 409, 409])
+    for (const r of answers) expect(await r!.text()).not.toContain(share)
+    // (and the record stays as deposited)
+    expect(JSON.parse((await api.store.get('ada', 'escrow'))!.blob).share).toBe(share)
   })
 
   it('no escrow without consent', async () => {

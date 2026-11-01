@@ -108,7 +108,10 @@ export function vault(o: VaultOptions) {
       if (typeof b?.blob != 'string' || !Number.isInteger(b.version) || !Number.isInteger(b.base) || (id.startsWith('blob:') && !B64.test(b.blob))) return json({ error: 'a record is { blob, version, base }' }, 400)
       return one(owner + '\0' + id, async () => {
         const now = await store.get(owner, id)
-        if ((now && (now.version != b.base || b.version <= now.version)) || (id == 'escrow' && now)) return json(now, 409)
+        // (the escrow is written once and read only when release() allows: a second write is refused
+        // with nothing of it — the record held the operator's share, 14 D H4)
+        if (id == 'escrow' && now) return json({ error: 'the escrow is set' }, 409)
+        if (now && (now.version != b.base || b.version <= now.version)) return json(now, 409)
         const r: VaultRecord = { id, blob: b.blob, version: b.version, updatedAt: new Date().toISOString() }
         await store.put(owner, r)
         return json(r)
