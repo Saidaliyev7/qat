@@ -151,6 +151,32 @@ describe('@qat/vault/sync', () => {
     expect(plain(a.board)).toEqual({ title: 'A title', cards: [{ text: 'from b', done: false }, { text: 'one', done: true }, { text: 'from a', done: false }] })
   }, 30000)
 
+  it('two devices, rounds of writes with random offline windows (QAT_STRESS=1: 1,000; else 10): one document after each (Phase 14 B)', async () => {
+    const R = process.env.QAT_STRESS ? 1000 : 10
+    let seed = 7
+    const rand = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31)
+    const a = await device('a')
+    await a.v.vault.create()
+    const b = await device('b')
+    await b.v.vault.unlock()
+    for (let r = 0; r < R; r++) {
+      // (who is offline this round: none, one, or both)
+      const off = ['a', 'b'].filter(() => rand() < 0.35)
+      offline = new Set(off)
+      for (const s of [...sockets]) if (off.includes(s.device)) s.drop()
+      for (let k = 0, n = 1 + Math.floor(rand() * 4); k < n; k++) {
+        const d = rand() < 0.5 ? a : b
+        const x = rand()
+        if (x < 0.5 || !d.board.cards().length) d.board().cards.push({ text: `r${r}.${k}`, done: false })
+        else if (x < 0.8) d.board().cards[Math.floor(rand() * d.board.cards().length)].done = rand() < 0.5
+        else d.board.title.set(`t${r}`)
+      }
+      offline = new Set()
+      await until(() => JSON.stringify(plain(a.board)) === JSON.stringify(plain(b.board)) && [...sockets].filter((s: any) => s.readyState === 1).length >= 2, 20_000)
+    }
+    expect(plain(a.board).cards.length).toBeGreaterThan(0)
+  }, 3_600_000)
+
   it('an operation sealed under another vault, or changed on the way, is dropped', async () => {
     const a = await device('a')
     await a.v.vault.create()

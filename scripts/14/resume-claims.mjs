@@ -1,0 +1,87 @@
+// Resume claims (Phase 14 B): every example that renders on the server, in every mode it builds in,
+// opened in Chromium from its `qat compress` build — and every node the page adds to its <body>
+// from the first byte until it is idle counted (a MutationObserver installed before any script). A
+// resumed page claims the server's nodes instead of creating them: the count is 0. What a page adds
+// on purpose after its first paint (a deferred load streaming in, a client-only branch) is listed
+// with its route, so a non-zero row says which.
+//   node scripts/14/resume-claims.mjs [--only shop,admin] [--json benchmarks/14/resume-claims.json]
+import { spawn, spawnSync } from 'node:child_process'
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { chromium } from '../../benchmarks/js-framework-benchmark/node_modules/playwright-core/index.mjs'
+
+const repo = join(import.meta.dirname, '../..')
+const qat = join(repo, 'packages/toolchain/bin/qat.js')
+const arg = (n, d) => (process.argv.includes(n) ? process.argv[process.argv.indexOf(n) + 1] : d)
+const only = arg('--only', null)?.split(',')
+const out = arg('--json', null)
+const APPS = [
+  { app: 'shop', modes: ['server', 'static', 'island'], routes: ['/', '/products', '/products/1', '/cart'] },
+  { app: 'admin', modes: [null], routes: ['/orders'] },
+  { app: 'docs', modes: [null], routes: ['/', '/docs', '/docs/reactivity', '/ui/button', '/ui/date'] },
+  { app: 'ssr', modes: [null], routes: ['/', '/plain', '/elements', '/users', '/teams'] },
+].filter((a) => !only || only.includes(a.app))
+
+/** a `qat preview` of the app, ready: its URL and how to stop it */
+const preview = (dir, env) =>
+  new Promise((resolve, reject) => {
+    const p = spawn(process.execPath, [qat, 'preview', dir, '--port', '0'], { env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] })
+    let text = ''
+    const ready = (d) => {
+      text += d
+      const m = /qat preview .* on (http:\/\/\S+)/.exec(text)
+      if (m) resolve({ url: m[1].replace(/\/$/, ''), stop: () => p.kill() })
+    }
+    p.stdout.on('data', ready)
+    p.stderr.on('data', ready)
+    p.on('exit', (code) => reject(new Error(`qat preview exited (${code}): ${text}`)))
+  })
+
+/** before any script: every node added under <body>, not a script, style or link, counted with its parent's tag */
+const OBSERVE = () => {
+  const added = []
+  new MutationObserver((list) => {
+    for (const m of list)
+      for (const n of m.addedNodes) {
+        const tag = n.nodeName
+        if (/^(SCRIPT|STYLE|LINK|META|TEMPLATE)$/.test(tag) || !document.body?.contains(n)) continue
+        // (the parser's own nodes, as the HTML arrives, are not the page's: only after it has loaded)
+        if (document.readyState === 'loading') continue
+        added.push(`${m.target.nodeName.toLowerCase()}${m.target.id ? '#' + m.target.id : m.target.className ? '.' + String(m.target.className).split(' ')[0] : ''} > ${n.nodeType === 1 ? n.outerHTML.slice(0, 90) : n.nodeType === 3 ? `"${n.textContent.trim().slice(0, 40)}"` : '<!--' + n.textContent + '-->'}`)
+      }
+  }).observe(document, { childList: true, subtree: true })
+  window.__qat_added = added
+}
+
+const browser = await chromium.launch({ channel: 'chrome', headless: true })
+const rows = []
+for (const { app, modes, routes } of APPS) {
+  for (const mode of modes) {
+    const dir = join(repo, 'examples', app)
+    const env = mode ? { QAT_MODE: mode } : {}
+    const built = spawnSync(process.execPath, [qat, 'compress', dir], { env: { ...process.env, ...env }, encoding: 'utf8' })
+    if (built.status) {
+      rows.push({ app, mode, error: built.stderr.split('\n').slice(0, 5).join(' ') })
+      continue
+    }
+    const server = await preview(dir, env)
+    try {
+      for (const route of routes) {
+        const page = await browser.newPage()
+        await page.addInitScript(OBSERVE)
+        await page.goto(server.url + route, { waitUntil: 'networkidle' })
+        await page.waitForTimeout(500)
+        const added = await page.evaluate(() => window.__qat_added)
+        rows.push({ app, mode: mode ?? 'as written', route, created: added.length, nodes: added.slice(0, 8) })
+        console.log(`${app.padEnd(6)} ${String(mode ?? 'as written').padEnd(10)} ${route.padEnd(18)} created ${added.length}${added.length ? `: ${added.slice(0, 3).join(', ')}` : ''}`)
+        await page.close()
+      }
+    } finally {
+      server.stop()
+    }
+  }
+}
+await browser.close()
+const created = rows.filter((r) => r.created).length
+console.log(`\n${rows.length} pages; ${created ? `${created} created nodes after resume` : 'none created a node after resume'}`)
+if (out) mkdirSync(dirname(out), { recursive: true }), writeFileSync(out, JSON.stringify({ schema: 1, rows }, null, 2) + '\n')

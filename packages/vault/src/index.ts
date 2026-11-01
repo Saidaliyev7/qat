@@ -20,13 +20,13 @@
  * made (to show its words) and when its words are typed back.
  * @example export const notes = store({ name: 'notes', state: { items: [] }, persist: 'vault' })
  */
-import { type Signal, batch, effect, signal } from 'qat'
+import { type Signal, batch, effect, report, signal } from 'qat'
 import { type Store, type StoreDef, store } from '@qat/store'
 
 /** where the vault stands: 'opening' (reading IndexedDB), 'new' (no vault yet), 'locked', 'unlocked' */
 export type Status = 'opening' | 'new' | 'locked' | 'unlocked'
-/** a vault error's `code`: 'no-prf' (the browser or the passkey cannot derive a key), 'wrong-key' (the passkey, passphrase or code does not open this vault), 'no-vault' */
-export type Code = 'no-prf' | 'wrong-key' | 'no-vault'
+/** a vault error's `code`: 'no-prf' (the browser or the passkey cannot derive a key), 'wrong-key' (the passkey, passphrase or code does not open this vault), 'no-vault', 'rolled-back' (the server's copy is older than this device's: refused) */
+export type Code = 'no-prf' | 'wrong-key' | 'no-vault' | 'rolled-back'
 /** a server record, as `@qat/server/vault` keeps it: ciphertext and a version, nothing else */
 export interface Blob {
   id?: string
@@ -291,6 +291,9 @@ export function vaultStore<S extends object, D = object, A = object>(def: StoreD
   }
   const state = async (r: Blob | null) => JSON.parse(r ? new TextDecoder().decode(await open(key!, bytes(r.blob), aad(r.version))) : fresh)
   const settle = async (theirs: Blob | null) => {
+    // (older than the version this device last agreed on: the server rolled it back — refused, never
+    // merged, and the server's copy left alone; the app's error handlers are told)
+    if (theirs && theirs.version < (synced?.version ?? 0)) return report(fail('rolled-back', `the server's copy of ${id} is older than this device's: refused`))
     if (theirs && theirs.version != (synced?.version ?? 0)) {
       const t = await state(theirs)
       const b = await state(synced)

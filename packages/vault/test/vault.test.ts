@@ -246,6 +246,52 @@ describe('@qat/vault', () => {
     expect(calls).toBe(3)
   }, 60_000)
 
+  it('fails closed (Phase 14 B): a truncated blob, a blob replayed under a newer version, a version rolled back by the server', async () => {
+    const a = await device()
+    const notes: any = a.v.vaultStore({ ...NOTES })
+    await a.v.vault.create()
+    notes.title.set('v1')
+    await until(async () => (await api.store.get('ada', 'blob:notes'))?.version === 1)
+    const v1 = (await api.store.get('ada', 'blob:notes'))!
+    notes.title.set('v2')
+    await until(async () => (await api.store.get('ada', 'blob:notes'))?.version === 2)
+    const v2 = (await api.store.get('ada', 'blob:notes'))!
+    await a.v.vault.lock()
+    // (truncated: its tag cut) — a new device, nothing of its own to fall back on
+    const b = await device()
+    const nb: any = b.v.vaultStore({ ...NOTES })
+    await api.store.put('ada', { ...v2, version: 3, blob: v2.blob.slice(0, -8) })
+    await expect(b.v.vault.unlock()).rejects.toThrow()
+    expect(nb.title()).toBe('')
+    // (replayed: version 1's ciphertext under a newer version number — its additional data says 1)
+    await api.store.put('ada', { ...v1, version: 4 })
+    await expect(b.v.vault.unlock()).rejects.toThrow()
+    expect(nb.title()).toBe('')
+    // (rolled back: the server serves version 1 again to a device that agreed on version 2 — refused,
+    // reported, never merged; the device keeps what it has)
+    await api.store.put('ada', v1)
+    // (report() — each device has its own copy of qat here — ends in console.error)
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    await a.v.vault.unlock()
+    const reported = errors.mock.calls.map((c) => c[0])
+    errors.mockRestore()
+    expect(notes.title()).toBe('v2')
+    expect(reported).toEqual([expect.objectContaining({ code: 'rolled-back' })])
+  })
+
+  it('nonces: 10^7 under one key (QAT_STRESS=1; else 10^6), none repeated', async () => {
+    const { nonce } = await import('../src/index')
+    const N = process.env.QAT_STRESS ? 1e7 : 1e6
+    const key = await subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt'])
+    // (each nonce's first 64 bits, sorted: two equal neighbours would be a repeat)
+    const first = new BigUint64Array(N)
+    for (let i = 0; i < N; i++) first[i] = new DataView(nonce(key).buffer).getBigUint64(0)
+    first.sort()
+    let repeats = 0
+    for (let i = 1; i < N; i++) if (first[i] === first[i - 1]) repeats++
+    expect(repeats).toBe(0)
+  }, 600_000)
+
   it('the additional data binds a blob to its store and its version: relabeled, it does not open', async () => {
     const { seal, open } = await import('../src/index')
     const key = await subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt'])
