@@ -6,247 +6,333 @@
       "mode": "server",
       "route": "/",
       "created": 1,
+      "moved": 0,
       "anchors": 2,
       "chrome": 1,
       "nodes": [
         "div.shell > <div class=\"progress\" data-testid=\"pending\"></div>"
-      ]
+      ],
+      "movedNodes": []
     },
     {
       "app": "shop",
       "mode": "server",
       "route": "/products",
       "created": 2,
+      "moved": 0,
       "anchors": 1,
       "chrome": 0,
       "nodes": [
-        "div.products > <div class=\"row\" role=\"none\" q-qjpzck=\"\" style=\"position: absolute; inset: 0px 0px auto; t",
-        "div.cell > <div class=\"product\" role=\"listitem\" q-qjpzck=\"\" aria-posinset=\"4\" aria-setsize=\"5\"><a q-q"
-      ]
+        "div.products > <div class=\"row\" role=\"none\" q-qjpzck=\"\" style=\"position: absolute; inset: 0px 0px auto; transform: translateY(144px);\"><!--[--><div class=\"cell\" role=\"none\" q-",
+        "div.cell > <div class=\"product\" role=\"listitem\" q-qjpzck=\"\" aria-posinset=\"4\" aria-setsize=\"5\"><a q-qjpzck=\"\" href=\"/products/4\">Chair</a> <span class=\"price\" q-qjpzck=\"\">"
+      ],
+      "movedNodes": []
     },
     {
       "app": "shop",
       "mode": "server",
       "route": "/products/1",
       "created": 0,
+      "moved": 0,
       "anchors": 0,
       "chrome": 0,
-      "nodes": []
+      "nodes": [],
+      "movedNodes": []
     },
     {
       "app": "shop",
       "mode": "server",
       "route": "/cart",
       "created": 1,
+      "moved": 0,
       "anchors": 2,
       "chrome": 1,
       "nodes": [
         "div.shell > <div class=\"progress\" data-testid=\"pending\"></div>"
-      ]
+      ],
+      "movedNodes": []
     },
     {
       "app": "shop",
       "mode": "static",
       "route": "/",
       "created": 1,
+      "moved": 0,
       "anchors": 2,
       "chrome": 1,
       "nodes": [
         "div.shell > <div class=\"progress\" data-testid=\"pending\"></div>"
-      ]
+      ],
+      "movedNodes": []
     },
     {
       "app": "shop",
       "mode": "static",
       "route": "/products",
       "created": 6,
+      "moved": 0,
       "anchors": 2,
       "chrome": 1,
       "nodes": [
         "div.shell > <div class=\"progress\" data-testid=\"pending\"></div>",
-        "div.products > <div class=\"row\" role=\"none\" q-qjpzck=\"\" style=\"position: absolute; inset: 0px 0px auto; t",
-        "div.products > <div class=\"row\" role=\"none\" q-qjpzck=\"\" style=\"position: absolute; inset: 0px 0px auto; t",
+        "div.products > <div class=\"row\" role=\"none\" q-qjpzck=\"\" style=\"position: absolute; inset: 0px 0px auto; transform: translateY(0px);\"><!--[--><div class=\"cell\" role=\"none\" q-qj",
+        "div.products > <div class=\"row\" role=\"none\" q-qjpzck=\"\" style=\"position: absolute; inset: 0px 0px auto; transform: translateY(72px);\"><!--[--><div class=\"cell\" role=\"none\" q-q",
         "section > <p class=\"loading\" role=\"status\" q-qjpzck=\"\">Loading more…</p>",
-        "div.products > <div class=\"row\" role=\"none\" q-qjpzck=\"\" style=\"position: absolute; inset: 0px 0px auto; t",
-        "div.cell > <div class=\"product\" role=\"listitem\" q-qjpzck=\"\" aria-posinset=\"4\" aria-setsize=\"5\"><a q-q"
-      ]
+        "div.products > <div class=\"row\" role=\"none\" q-qjpzck=\"\" style=\"position: absolute; inset: 0px 0px auto; transform: translateY(144px);\"><!--[--><div class=\"cell\" role=\"none\" q-",
+        "div.cell > <div class=\"product\" role=\"listitem\" q-qjpzck=\"\" aria-posinset=\"4\" aria-setsize=\"5\"><a q-qjpzck=\"\" href=\"/products/4\">Chair</a> <span class=\"price\" q-qjpzck=\"\">"
+      ],
+      "movedNodes": []
     },
     {
       "app": "shop",
       "mode": "static",
       "route": "/products/1",
       "created": 1,
+      "moved": 0,
       "anchors": 2,
       "chrome": 1,
       "nodes": [
         "div.shell > <div class=\"progress\" data-testid=\"pending\"></div>"
-      ]
+      ],
+      "movedNodes": []
     },
     {
       "app": "shop",
       "mode": "static",
       "route": "/cart",
       "created": 1,
+      "moved": 0,
       "anchors": 2,
       "chrome": 1,
       "nodes": [
         "div.shell > <div class=\"progress\" data-testid=\"pending\"></div>"
-      ]
+      ],
+      "movedNodes": []
     },
     {
       "app": "shop",
       "mode": "island",
       "route": "/",
       "created": 1,
+      "moved": 0,
       "anchors": 2,
       "chrome": 1,
       "nodes": [
         "div.shell > <div class=\"progress\" data-testid=\"pending\"></div>"
-      ]
+      ],
+      "movedNodes": []
     },
     {
       "app": "shop",
       "mode": "island",
       "route": "/products",
       "created": 2,
+      "moved": 0,
       "anchors": 1,
       "chrome": 0,
       "nodes": [
-        "div.products > <div class=\"row\" role=\"none\" q-qjpzck=\"\" style=\"position: absolute; inset: 0px 0px auto; t",
-        "div.cell > <div class=\"product\" role=\"listitem\" q-qjpzck=\"\" aria-posinset=\"4\" aria-setsize=\"5\"><a q-q"
-      ]
+        "div.products > <div class=\"row\" role=\"none\" q-qjpzck=\"\" style=\"position: absolute; inset: 0px 0px auto; transform: translateY(144px);\"><!--[--><div class=\"cell\" role=\"none\" q-",
+        "div.cell > <div class=\"product\" role=\"listitem\" q-qjpzck=\"\" aria-posinset=\"4\" aria-setsize=\"5\"><a q-qjpzck=\"\" href=\"/products/4\">Chair</a> <span class=\"price\" q-qjpzck=\"\">"
+      ],
+      "movedNodes": []
     },
     {
       "app": "shop",
       "mode": "island",
       "route": "/products/1",
       "created": 0,
+      "moved": 0,
       "anchors": 0,
       "chrome": 0,
-      "nodes": []
+      "nodes": [],
+      "movedNodes": []
     },
     {
       "app": "shop",
       "mode": "island",
       "route": "/cart",
       "created": 1,
+      "moved": 0,
       "anchors": 2,
       "chrome": 1,
       "nodes": [
         "div.shell > <div class=\"progress\" data-testid=\"pending\"></div>"
-      ]
+      ],
+      "movedNodes": []
     },
     {
       "app": "admin",
       "mode": "as written",
       "route": "/orders",
-      "created": 15,
-      "anchors": 82,
+      "created": 4,
+      "moved": 0,
+      "anchors": 25,
       "chrome": 1,
       "nodes": [
-        "div.ui-side-group > <a class=\"ui-side-item\" href=\"/orders\" aria-current=\"page\"><!--[--><span class=\"ui-side-ic",
-        "div.ui-side-group > <a class=\"ui-side-item\" href=\"#products\"><!--[--><span class=\"ui-side-icon ui-side-square\"",
-        "div.ui-side-group > <a class=\"ui-side-item\" href=\"#customers\"><!--[--><span class=\"ui-side-icon ui-side-square",
-        "div.ui-side-group > <a class=\"ui-side-item\" href=\"#reports\"><!--[--><span class=\"ui-side-icon ui-side-square\" ",
-        "div.ui-side-group > <a class=\"ui-side-item\" href=\"#products\"><!--[--><span class=\"ui-side-icon ui-side-square\"",
-        "div.ui-side-group > <a class=\"ui-side-item\" href=\"#customers\"><!--[--><span class=\"ui-side-icon ui-side-square",
-        "div.ui-side-group > <a class=\"ui-side-item\" href=\"#reports\"><!--[--><span class=\"ui-side-icon ui-side-square\" ",
-        "div.ui-side-group > <a class=\"ui-side-item\" href=\"#products\"><!--[--><span class=\"ui-side-icon ui-side-square\""
-      ]
+        "td.ui-row-actions > <button type=\"button\" class=\"ui-button ui-button-tertiary ui-size-sm ui-icon-only\" aria-label=\"Cancel order 10481\"><!--[--><!--[--><svg viewBox=\"0 0 20 20\" fill",
+        "td.ui-row-actions > <button type=\"button\" class=\"ui-button ui-button-tertiary ui-size-sm ui-icon-only\" aria-label=\"Cancel order 10480\"><!--[--><!--[--><svg viewBox=\"0 0 20 20\" fill",
+        "td.ui-row-actions > <button type=\"button\" class=\"ui-button ui-button-tertiary ui-size-sm ui-icon-only\" aria-label=\"Cancel order 10479\"><!--[--><!--[--><svg viewBox=\"0 0 20 20\" fill",
+        "td.ui-row-actions > <button type=\"button\" class=\"ui-button ui-button-tertiary ui-size-sm ui-icon-only\" aria-label=\"Cancel order 10476\"><!--[--><!--[--><svg viewBox=\"0 0 20 20\" fill"
+      ],
+      "movedNodes": []
     },
     {
       "app": "docs",
       "mode": "as written",
       "route": "/",
       "created": 3,
+      "moved": 0,
       "anchors": 4,
       "chrome": 1,
       "nodes": [
-        "div > <div class=\"code\"><div class=\"code-bar\"><span class=\"code-file\"><span class=\"code-dot code",
-        "div > <div class=\"code\"><div class=\"code-bar\"><span class=\"code-file\"><span class=\"code-dot code",
-        "div > <div class=\"code\"><div class=\"code-bar\"><span class=\"code-file\"><span class=\"code-dot code"
-      ]
+        "div > <div class=\"code\"><div class=\"code-bar\"><span class=\"code-file\"><span class=\"code-dot code-qx\" aria-hidden=\"true\"></span>Bill.qx</span><span class=\"code-status\"",
+        "div > <div class=\"code\"><div class=\"code-bar\"><span class=\"code-file\"><span class=\"code-dot code-ts\" aria-hidden=\"true\"></span>Account.tsx</span><span class=\"code-sta",
+        "div > <div class=\"code\"><div class=\"code-bar\"><span class=\"code-file\"><span class=\"code-dot code-other\" aria-hidden=\"true\"></span>Total.jsx</span><span class=\"code-st"
+      ],
+      "movedNodes": []
     },
     {
       "app": "docs",
       "mode": "as written",
       "route": "/docs",
       "created": 0,
+      "moved": 0,
       "anchors": 1,
       "chrome": 1,
-      "nodes": []
+      "nodes": [],
+      "movedNodes": []
     },
     {
       "app": "docs",
       "mode": "as written",
       "route": "/docs/reactivity",
       "created": 0,
+      "moved": 0,
       "anchors": 1,
       "chrome": 1,
-      "nodes": []
+      "nodes": [],
+      "movedNodes": []
     },
     {
       "app": "docs",
       "mode": "as written",
       "route": "/ui/button",
       "created": 0,
+      "moved": 0,
       "anchors": 2,
       "chrome": 1,
-      "nodes": []
+      "nodes": [],
+      "movedNodes": []
     },
     {
       "app": "docs",
       "mode": "as written",
       "route": "/ui/date",
       "created": 0,
+      "moved": 0,
       "anchors": 1,
       "chrome": 1,
-      "nodes": []
+      "nodes": [],
+      "movedNodes": []
     },
     {
       "app": "ssr",
       "mode": "as written",
       "route": "/",
       "created": 0,
+      "moved": 0,
       "anchors": 2,
       "chrome": 1,
-      "nodes": []
+      "nodes": [],
+      "movedNodes": []
     },
     {
       "app": "ssr",
       "mode": "as written",
       "route": "/plain",
       "created": 0,
+      "moved": 0,
       "anchors": 2,
       "chrome": 1,
-      "nodes": []
+      "nodes": [],
+      "movedNodes": []
     },
     {
       "app": "ssr",
       "mode": "as written",
       "route": "/elements",
       "created": 0,
+      "moved": 0,
       "anchors": 0,
       "chrome": 1,
-      "nodes": []
+      "nodes": [],
+      "movedNodes": []
     },
     {
       "app": "ssr",
       "mode": "as written",
       "route": "/users",
       "created": 0,
+      "moved": 0,
       "anchors": 0,
       "chrome": 1,
-      "nodes": []
+      "nodes": [],
+      "movedNodes": []
     },
     {
       "app": "ssr",
       "mode": "as written",
       "route": "/teams",
       "created": 0,
+      "moved": 0,
       "anchors": 0,
       "chrome": 1,
-      "nodes": []
+      "nodes": [],
+      "movedNodes": []
+    },
+    {
+      "app": "everything",
+      "mode": "server",
+      "route": "/",
+      "created": 0,
+      "moved": 0,
+      "anchors": 16,
+      "chrome": 1,
+      "nodes": [],
+      "movedNodes": []
+    },
+    {
+      "app": "everything",
+      "mode": "server",
+      "route": "/orders",
+      "created": 0,
+      "moved": 0,
+      "anchors": 20,
+      "chrome": 1,
+      "nodes": [],
+      "movedNodes": []
+    },
+    {
+      "app": "everything",
+      "mode": "island",
+      "route": "/",
+      "created": 0,
+      "moved": 0,
+      "anchors": 16,
+      "chrome": 1,
+      "nodes": [],
+      "movedNodes": []
+    },
+    {
+      "app": "everything",
+      "mode": "island",
+      "route": "/orders",
+      "created": 0,
+      "moved": 0,
+      "anchors": 20,
+      "chrome": 1,
+      "nodes": [],
+      "movedNodes": []
     }
   ]
 }

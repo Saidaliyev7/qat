@@ -67,10 +67,17 @@ const OBSERVE = () => {
         if (document.readyState === 'loading') continue
         // (what kind: the router's live region — not a server node at all; an anchor — a marker comment
         // or an empty text node, which HTML cannot carry; content — an element, or text with something in it)
-        const kind = tag === 'P' && n.getAttribute?.('aria-live') && m.target === document.body ? 'chrome' : n.nodeType === 8 || (n.nodeType === 3 && !n.textContent.trim()) ? 'anchor' : 'content'
-        added.push(kind + ' ' +`${m.target.nodeName.toLowerCase()}${m.target.id ? '#' + m.target.id : m.target.className ? '.' + String(m.target.className).split(' ')[0] : ''} > ${n.nodeType === 1 ? n.outerHTML.slice(0, 90) : n.nodeType === 3 ? `"${n.textContent.trim().slice(0, 40)}"` : '<!--' + n.textContent + '-->'}`)
+        // a moved one — a server node put back in place, which no claim made again (14 C)
+        const kind = tag === 'P' && n.getAttribute?.('aria-live') && m.target === document.body ? 'chrome' : n.nodeType === 8 || (n.nodeType === 3 && !n.textContent.trim()) ? 'anchor' : n.__qat_server ? 'moved' : 'content'
+        added.push(kind + ' ' +`${m.target.nodeName.toLowerCase()}${m.target.id ? '#' + m.target.id : m.target.className ? '.' + String(m.target.className).split(' ')[0] : ''} > ${n.nodeType === 1 ? n.outerHTML.slice(0, 160) : n.nodeType === 3 ? `"${n.textContent.trim().slice(0, 40)}"` : '<!--' + n.textContent + '-->'}`)
       }
   }).observe(document, { childList: true, subtree: true })
+  // (every node the server sent, marked once the HTML is parsed, before the page's modules run)
+  document.addEventListener('readystatechange', () => {
+    if (document.readyState !== 'interactive') return
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_ALL)
+    for (let n = w.currentNode; n; n = w.nextNode()) n.__qat_server = 1
+  })
   window.__qat_added = added
 }
 
@@ -95,8 +102,8 @@ for (const { app, modes, routes, serve } of APPS) {
         const added = await page.evaluate(() => window.__qat_added)
         const of = (k) => added.filter((a) => a.startsWith(k + ' ')).map((a) => a.slice(k.length + 1))
         const content = of('content')
-        rows.push({ app, mode: mode ?? 'as written', route, created: content.length, anchors: of('anchor').length, chrome: of('chrome').length, nodes: content.slice(0, 40) })
-        console.log(`${app.padEnd(6)} ${String(mode ?? 'as written').padEnd(10)} ${route.padEnd(18)} content ${String(content.length).padStart(3)}  anchors ${String(of('anchor').length).padStart(3)}${content.length ? `  ${content.slice(0, 2).join(', ').slice(0, 150)}` : ''}`)
+        rows.push({ app, mode: mode ?? 'as written', route, created: content.length, moved: of('moved').length, anchors: of('anchor').length, chrome: of('chrome').length, nodes: content.slice(0, 40), movedNodes: of('moved').slice(0, 20) })
+        console.log(`${app.padEnd(6)} ${String(mode ?? 'as written').padEnd(10)} ${route.padEnd(18)} content ${String(content.length).padStart(3)}  moved ${String(of('moved').length).padStart(3)}  anchors ${String(of('anchor').length).padStart(3)}${content.length ? `  ${content.slice(0, 2).join(', ').slice(0, 150)}` : ''}`)
         await page.close()
       }
     } finally {
