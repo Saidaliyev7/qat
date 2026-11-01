@@ -18,6 +18,8 @@ const FRAMEWORKS = (args.only || 'qat,solid').split(',')
 const ONLY_OPS = args.ops ? args.ops.split(',') : null // e.g. --ops 01,07,22
 // per-row run counts, e.g. --op-runs 03:30 (the partial-update row is noisy: collect more and report the spread)
 const OP_RUNS = Object.fromEntries((args['op-runs'] || '').split(',').filter(Boolean).map((x) => x.split(':')).map(([k, v]) => [k, Number(v)]))
+// the memory rows' samples (default 5; Phase 14's measurement day takes 45 of every row)
+const MEM_RUNS = Number(args['mem-runs'] || 5)
 
 const { server, base } = serve()
 
@@ -121,8 +123,8 @@ const MEM = [
 ]
 for (const m of MEM.filter((o) => !ONLY_OPS || ONLY_OPS.some((p) => o.id.startsWith(p)))) {
   const samples = Object.fromEntries(FRAMEWORKS.map((f) => [f, []]))
-  for (let r = 0; r < 5; r++) for (const fw of FRAMEWORKS) samples[fw].push(await memory(fw, m.ops))
-  results[m.id] = Object.fromEntries(FRAMEWORKS.map((f) => [f, { median: median(samples[f]), unit: 'MB' }]))
+  for (let r = 0; r < MEM_RUNS; r++) for (const fw of FRAMEWORKS) samples[fw].push(await memory(fw, m.ops))
+  results[m.id] = Object.fromEntries(FRAMEWORKS.map((f) => [f, { runs: MEM_RUNS, median: median(samples[f]), unit: 'MB', samples: samples[f] }]))
   console.log(m.id.padEnd(26), FRAMEWORKS.map((f) => `${f} ${results[m.id][f].median.toFixed(3)}MB`).join('   '))
 }
 
