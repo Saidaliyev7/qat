@@ -41,6 +41,7 @@ export const COMPONENTS = [
   { slug: 'color', name: 'Colour field', tag: 'ColorField' },
   { slug: 'slider', name: 'Slider and rating', tag: 'Slider RangeSlider Rating' },
   { slug: 'upload', name: 'File upload', tag: 'FileUpload' },
+  { slug: 'vault', name: 'Vault unlock and recovery code', tag: 'VaultUnlock RecoveryCode' },
   { slug: 'badge', name: 'Badge', tag: 'Badge' },
   { slug: 'avatar', name: 'Avatar', tag: 'Avatar AvatarGroup' },
   { slug: 'progress', name: 'Progress', tag: 'Progress ProgressCircle' },

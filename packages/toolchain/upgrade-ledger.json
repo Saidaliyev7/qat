@@ -373,6 +373,49 @@
         "status": "report"
       },
       "decision": "D316"
+    },
+    {
+      "id": "secrets",
+      "from": "0.9.0-rc.1",
+      "to": "0.9.0-rc.2",
+      "kind": "addition",
+      "packages": [
+        "qat",
+        "@qat/compiler",
+        "@qat/toolchain",
+        "@qat/language"
+      ],
+      "surface": "qat/secret (secret, reveal, Secret<T>); QX-SECRET-TO-SERVER, -IN-SEED, -IN-CACHE, -IN-URL, -LOGGED, -IN-STORAGE, -IN-SYNC, -IN-SCENARIO, -ESCAPES-UNCHECKED, -REVEALED; qat check --strict-secrets",
+      "changed": "Secrets: a value marked secret() is followed through the app at build time, and every place it would leave its own view is an error with its path; qat compress stops on one (D318).",
+      "adapt": "Nothing to adapt. (An app without secret() or a vault store is analysed for nothing.)",
+      "codemod": {
+        "id": "0.9/secrets",
+        "status": "report"
+      },
+      "decision": "D318"
+    },
+    {
+      "id": "vault",
+      "from": "0.9.0-rc.1",
+      "to": "0.9.0-rc.2",
+      "kind": "addition",
+      "packages": [
+        "@qat/vault",
+        "@qat/server",
+        "@qat/store",
+        "@qat/compiler",
+        "@qat/toolchain",
+        "@qat/ui",
+        "qat"
+      ],
+      "surface": "@qat/vault (vault, vaultStore, configure), @qat/vault/sync, @qat/vault/escrow, @qat/vault/words; store({ persist: 'vault', sync }); @qat/server/vault; <VaultUnlock>, <RecoveryCode>; QX-VAULT-IN-SERVER-RENDER, QX-VAULT-NO-CSP",
+      "changed": "Vault stores: device-encrypted, server-blind — sealed with AES-256-GCM, the key from a passkey (WebAuthn PRF), a 12-word recovery code or a passphrase; synced through the relay as ciphertext (D319).",
+      "adapt": "Nothing to adapt.",
+      "codemod": {
+        "id": "0.9/vault",
+        "status": "report"
+      },
+      "decision": "D319"
     }
   ]
 }

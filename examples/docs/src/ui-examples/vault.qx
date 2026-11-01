@@ -1,0 +1,16 @@
+import { RecoveryCode, VaultUnlock, type VaultLike } from '../ui/vault/vault.qx'
+
+// (a stand-in of @qat/vault's vault: this page opens nothing — its "create" shows a sample code)
+const sample = 'legal winner thank year wave sausage worth useful legal winner thank yellow'.split(' ')
+
+export default function Example() {
+  let status = state<ReturnType<VaultLike['status']>>('new')
+  const vault: VaultLike = { status: () => status, weak: () => false, passkeys: async () => true, create: async () => ((status = 'unlocked'), sample), unlock: async () => void (status = 'unlocked'), recover: async () => void (status = 'unlocked') }
+  return (
+    <VaultUnlock vault={vault}>
+      <p i18n-ignore>Unlocked: what the vault keeps shows here.</p>
+      <button type="button" on:click={() => (status = 'locked')}>Lock</button>
+    </VaultUnlock>
+    <RecoveryCode on:submit={() => {}} />
+  )
+}

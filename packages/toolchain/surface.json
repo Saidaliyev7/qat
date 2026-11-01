@@ -96,6 +96,8 @@
    "RouteTable",
    "RoutesResult",
    "SERVER_MODES",
+   "SecretFlow",
+   "SecretOptions",
    "ServerPlace",
    "Shadow",
    "SourceMap",
@@ -140,10 +142,16 @@
    "routeMode",
    "routeTables",
    "routesGraph",
+   "secretDiagnostics",
+   "secretFlows",
    "stripAudience",
    "tUses",
    "toJSON",
    "tokensUnknown",
+   "usesSecrets",
+   "usesVault",
+   "vaultPage",
+   "vaultStores",
    "versionStores"
   ],
   "@qat/compiler/qx-env.d.ts": [
@@ -583,6 +591,14 @@
    "NONCE",
    "collect",
    "withStyles"
+  ],
+  "@qat/server/vault": [
+   "VaultOptions",
+   "VaultRecord",
+   "VaultStore",
+   "file",
+   "memory",
+   "vault"
   ],
   "@qat/stack": [
    "Frame",
@@ -1134,6 +1150,16 @@
    "bytes",
    "default"
   ],
+  "@qat/ui:vault/vault.qx": [
+   "RecoveryCode",
+   "VaultLike",
+   "VaultUnlock"
+  ],
+  "@qat/ui:vault/vault.tsx": [
+   "RecoveryCode",
+   "VaultLike",
+   "VaultUnlock"
+  ],
   "@qat/ui:virtual/virtual.ts": [
    "Virtual",
    "VirtualOptions",
@@ -1150,6 +1176,53 @@
    "at",
    "default",
    "minutes"
+  ],
+  "@qat/vault": [
+   "Blob",
+   "Code",
+   "K",
+   "KEK",
+   "Keys",
+   "ROUNDS",
+   "Status",
+   "ask",
+   "b64",
+   "bytes",
+   "configure",
+   "derive",
+   "enter",
+   "ext",
+   "fail",
+   "hkdf",
+   "join",
+   "kek",
+   "local",
+   "nonce",
+   "open",
+   "passkeys",
+   "pbkdf",
+   "rand",
+   "remote",
+   "seal",
+   "start",
+   "te",
+   "unwrap",
+   "vault",
+   "vaultStore",
+   "wrap"
+  ],
+  "@qat/vault/escrow": [
+   "deposit",
+   "release"
+  ],
+  "@qat/vault/sync": [
+   "sealed",
+   "syncStore"
+  ],
+  "@qat/vault/words": [
+   "fromWords",
+   "isWord",
+   "toWords"
   ],
   "@qat/vitals": [
    "Metric",
@@ -1280,6 +1353,11 @@
    "hold",
    "transition",
    "watch"
+  ],
+  "qat/secret": [
+   "Secret",
+   "reveal",
+   "secret"
   ],
   "qat/style": [
    "css"

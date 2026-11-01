@@ -7089,3 +7089,108 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - `qat mcp` returns code and graphs only, so never a value.
   - **Docs:** docs/secrets.md (the sink table, verified and not verified, the runtime);
     docs/runtime.md.
+- **D319 (2026-11-01) — Phase 13.2: `@qat/vault`, device-encrypted and server-blind stores.**
+  - **The API:**
+    - `store({ persist: 'vault' })` compiles to `vaultStore` from `@qat/vault` (`vaultStores` in
+      compiler/src/cold.ts routes the module's `store` import, as `cold:` and `version:` do; it runs
+      before them). With `sync: true` it compiles to `syncStore` from `@qat/vault/sync`.
+    - @qat/store is frozen: its source gains only the types `'vault'` and `sync?` (its minified
+      bytes are the same size; esbuild swapped two mangled names).
+    - `vault` is one controller per origin: `status`, `weak`, `ready`, `passkeys`, `create`,
+      `unlock`, `recover`, `lock`; plus `configure({ url, session })`.
+  - **The keys — WebCrypto only, no primitive of Qat's own:**
+    - The root is 128 random bits, shown once as 12 BIP-39 words. We use the list and its checksum,
+      not BIP-39's PBKDF2 seed: the prompt asks for HKDF.
+    - Every key is HKDF-SHA-256 from the root (`data:<store>`, `sync:<store>`, a `check` value).
+      All are non-extractable AES-256-GCM keys.
+    - A passkey's PRF output becomes a KEK, and the KEK wraps the root. `unwrapKey` imports the
+      root straight into a non-extractable HKDF key, so the root's bytes never reach JavaScript on
+      unlock. They are in memory only on the recovery path: making the vault (to show the words),
+      typing the words back, joining the escrow shares. They are zeroed after.
+    - The wrapped roots (`keys`) are kept on the server, so the same synced passkey opens the vault
+      on another device.
+    - A passphrase uses PBKDF2-SHA-256 at 600,000 rounds, and `weak` says so.
+      - **My default:** the passphrase-wrapped root stays on its device and is never sent. On the
+        server it could be guessed offline, which would weaken server-blind. So a second device
+        uses a passkey or the recovery code.
+    - The session keeps the root (a non-extractable CryptoKey) in IndexedDB for 12 h by default;
+      `lock()` ends it. **My reading** of "per-device session key … unlocked by passkey": unlocking
+      with the passkey (or another source) starts the session; the session is not a second key.
+    - The nonce is 96 random bits, checked against every nonce this page issued under that key (a
+      repeat is drawn again), with a 2^24-per-key ceiling (NIST's bound for random nonces is 2^32).
+      The test draws 10^6 under one key and forces a repeat.
+    - AAD is the store's id and the blob's version.
+    - Any failure fails closed: a wrong key, a changed byte, a relabeled blob. A store that does not
+      open fails the whole unlock, and every store closes.
+  - **Escrow 2-of-3** (device, recovery code, operator): opt-in, `create({ escrow: { consent: true } })`.
+    - **A deviation, recorded:** this is not GF(256) Shamir. WebCrypto has no field arithmetic, and
+      "no custom primitives" rules out writing it.
+    - The recovery code already holds the whole root (as the prompt specifies), so the only pair it
+      does not cover is device + operator. The root is sealed under the device's share (a
+      non-extractable key in IndexedDB), then under the operator's (32 bytes the server keeps, and
+      reads back only when `release(req)` allows it; default never). That is the same access
+      structure, from two AES-GCM seals.
+    - Put to the external audit.
+  - **The server, `@qat/server/vault`** (built apart; @qat/server frozen):
+    - a record is `{ id, blob, version, updatedAt }` per owner, and `owner(req)` is required, with
+      no default;
+    - a `PUT` carries `base`, the version its writer last saw; if it does not match the stored
+      version, the answer is 409 with the current record (compare-and-set);
+    - `escrow` is written once; blobs must be base64; size capped at 5 MB.
+    - The device merges a 409 field by field: it takes the other device's fields and keeps those it
+      changed since the two last agreed (`sync:<id>`, the last agreed record, kept sealed).
+    - `qat dev` serves `server/vault.js`, or one developer's records (owner `dev`) in
+      node_modules/.qat/vault. `qat preview` serves only `server/vault.js`.
+  - **Sync, `@qat/vault/sync`:**
+    - qat/sync gains a `socket` factory and a Storage-shaped `persist`: +67 B, 2,237 B of its 3 kB.
+    - `sealed(key, room)` seals each operation as `[nonce, ciphertext]`. The relay reads ids only
+      (D312), so it is unchanged. Presence is sealed too, and what does not open is dropped.
+    - The replica's log and queue are kept sealed in IndexedDB.
+    - Locking closes the connection (code 4001, so no reconnect) and every unlock makes a new
+      replica.
+    - What the relay still sees: the room name, op counts, sizes, times (docs/threat-model.md).
+  - **The compiler:**
+    - **QX-VAULT-IN-SERVER-RENDER** (error, modes.ts) is reported instead of QX-SERVER-GLOBAL for a
+      vault store a server, static or island route reads on the server. A test on
+      `vault.status()` from `@qat/vault` (in `{if}`, `?:` or `&&`) is a client-only boundary
+      (boundary.ts), like `typeof window`. The server renders the other branch as the skeleton.
+    - **QX-VAULT-NO-CSP** (error) applies when an app has a vault store, in `qat check` and
+      `qat compress`. It reports: index.html's CSP meta allowing `'unsafe-inline'`, `'unsafe-eval'`,
+      `'unsafe-hashes'`, `*`, or a scheme in `script-src` (or `default-src`); inline `on*=`
+      handlers; `javascript:` URLs; a foreign script without `integrity`.
+      - **My reading of "no CSP":** a policy can be checked only where Qat writes it. So a vault
+        build writes its strict policy into index.html as a `<meta>` (`dist/csp.json`'s hashes and
+        `'self'`, without `frame-ancestors`, a header-only directive). The page then has a policy
+        wherever it is served.
+    - Every vault field is a secret (D318): the corpus has a vault field against every sink family
+      (TO-SERVER, SEED, CACHE, URL, LOGGED, STORAGE ×2, SYNC, SCENARIO; report()).
+    - vaultStore sets `redact` to every field: devtools, `snapshot()`, `report()` and the action
+      log list ids, never values.
+      - **Deviation from the prompt's "`<secret>` placeholders":** a trace omits the value (Phase
+        8's redacted slot) rather than writing a placeholder. A placeholder would be replayed as a
+        value.
+  - **qat/ui, `<VaultUnlock>` and `<RecoveryCode>`** (.qx and .tsx, byte-identical; en and az):
+    - VaultUnlock 1,554 B own, RecoveryCode 659 B (limit 2 kB). All states are in the gallery, and
+      axe passes on them.
+    - The children are made once and hidden while locked: Qat inserts children once, and a locked
+      store holds its initial state.
+    - Button's .tsx props type `on:click` (types only).
+  - **Sizes:**
+    - @qat/vault 2,943 B of 3 kB. The words, setup and escrow load lazily and are not counted; the
+      word list is a 6.8 kB chunk.
+    - @qat/vault/sync 1,146 B of 1.5 kB.
+    - Frozen packages: none grew.
+  - **Tests:**
+    - packages/vault: 20 (round trip, second device, recovery, wrong keys, passphrase, extractable,
+      10^6 nonces, AAD, a moved version, escrow, server blob-only, redaction, SSR; sync: two
+      devices, offline convergence, ciphertext-only relay, foreign ops dropped, lock);
+    - compiler routing and modes; vault-page; ui (both surfaces); docs-as-tests (6);
+    - examples/vault-notes e2e in Chromium: virtual authenticators with PRF; a round trip; a
+      second device with its own authenticator through the recovery code; offline edits that
+      converge.
+  - **Not built: carried to Phase 14 / post-14:** sharing a vault with another user; the client-side
+    encrypted search (`@qat/vault/search`); `version`/`migrate` on a vault store.
+  - **The wording rule:** "end-to-end" and "E2EE" appear only on docs/threat-model.md's "what we
+    do not claim" line, enforced by scripts/test/vault-docs.test.ts. The six test-sense uses
+    ("end-to-end suite") are reworded. The owner's own files (CLAUDE.md, the prompts) are left
+    as they are.

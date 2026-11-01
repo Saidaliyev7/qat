@@ -59,6 +59,7 @@ export default router({
       '/ui/calendar': layout('./layouts/ui.qx', { '/': page('./ui-examples/calendar.qx', { mode: 'static' }) }, { load: () => component('calendar') }),
       '/ui/date': layout('./layouts/ui.qx', { '/': page('./ui-examples/date.qx', { mode: 'static' }) }, { load: () => component('date') }),
       '/ui/week': layout('./layouts/ui.qx', { '/': page('./ui-examples/week.qx', { mode: 'static' }) }, { load: () => component('week') }),
+      '/ui/vault': layout('./layouts/ui.qx', { '/': page('./ui-examples/vault.qx', { mode: 'static' }) }, { load: () => component('vault') }),
       '/ui/otp': layout('./layouts/ui.qx', { '/': page('./ui-examples/otp.qx', { mode: 'static' }) }, { load: () => component('otp') }),
       '/ui/chips': layout('./layouts/ui.qx', { '/': page('./ui-examples/chips.qx', { mode: 'static' }) }, { load: () => component('chips') }),
       '/ui/color': layout('./layouts/ui.qx', { '/': page('./ui-examples/color.qx', { mode: 'static' }) }, { load: () => component('color') }),

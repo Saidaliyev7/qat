@@ -43,7 +43,7 @@ for (const block of md.split(/^(?=### |```js\n)/m)) {
 
 describe('docs/runtime.md examples', () => {
   // (the examples never reach a network: qat/version's check() reads versions.json, which this page
-  // has none of — refused at once, instead of happy-dom trying localhost:3000)
+  // has none of — refused at once, instead of happy-dom trying the default local server)
   const fetch0 = globalThis.fetch
   beforeEach(() => {
     document.body.innerHTML = ''
