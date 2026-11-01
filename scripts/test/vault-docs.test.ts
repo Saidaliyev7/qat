@@ -78,10 +78,11 @@ describe('docs/vault.md', () => {
 
 describe('the wording rule (Phase 13)', () => {
   it('"device-encrypted, server-blind": the other name only on the threat model\'s "what we do not claim" line', () => {
-    // (the owner's own files — the build prompts, CLAUDE.md — are theirs)
+    // (the owner's own files — the build prompts, CLAUDE.md — are theirs; reports/ holds outside
+    // reviewers' words as they wrote them, 14 D)
     const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], { cwd: repo, encoding: 'utf8' })
       .split('\n')
-      .filter((f) => f && !/^qat-.*prompt\.md$|^CLAUDE\.md$/.test(f) && !/\.(png|jpe?g|webp|avif|woff2?|ttf|ico|gz|br|vsix|pdf)$/.test(f) && !f.startsWith('scripts/test/vault-docs.test.ts') && existsSync(join(repo, f)))
+      .filter((f) => f && !/^qat-.*prompt\.md$|^CLAUDE\.md$|^reports\//.test(f) && !/\.(png|jpe?g|webp|avif|woff2?|ttf|ico|gz|br|vsix|pdf)$/.test(f) && !f.startsWith('scripts/test/vault-docs.test.ts') && existsSync(join(repo, f)))
     const hits: string[] = []
     for (const f of files) {
       const text = readFileSync(join(repo, f), 'utf8')

@@ -48,12 +48,12 @@ and the message carries the path the secret took, such as
 
 | Code | The sink |
 |---|---|
-| `QX-SECRET-TO-SERVER` | `fetch`, `navigator.sendBeacon`, a WebSocket or EventSource, a load's request, `mutate`, a `qat api` call, `form()`, a form's `action`, a scenario's commit queue |
+| `QX-SECRET-TO-SERVER` | `fetch` (under another name, or handed on as a callback, too), `navigator.sendBeacon`, a WebSocket or EventSource (one a function of the app returns too), an XMLHttpRequest's `open()` and `send()`, a load's request, `mutate`, a `qat api` call, `form()`, a form's `action`, a field of a form whose `action` is another origin's, a scenario's commit queue |
 | `QX-SECRET-IN-SEED` | a load's data (the resume seed, snapshots), `report()`, `snapshot()`, `repro`, a replay trace |
 | `QX-SECRET-IN-CACHE` | a load cached for everyone (`cache: 'static'` or a duration) |
-| `QX-SECRET-IN-URL` | `href`, `src`, `navigate()`, `history.pushState`, `location`, a typed route (`to.user({ id })`), a `query()` signal |
+| `QX-SECRET-IN-URL` | every attribute the browser fetches or navigates to (`href`, `src`, `srcset`, `action`, `formaction`, `poster`, `ping`, `data`, `background`, `xlink:href`, a meta refresh's `content`), a style (`style:…`, `style={…}`: a `url()` is fetched), the same properties set in code (`img.src =`, `new Image().src =`, `a.href =`), `navigate()`, `history.pushState`, `location` (through `window` or `document` too), a typed route (`to.user({ id })`), a `query()` signal |
 | `QX-SECRET-LOGGED` | `console.*`, `throw` (which reaches the error adapters), `explain` |
-| `QX-SECRET-IN-STORAGE` | `localStorage`, `sessionStorage`, IndexedDB, `document.cookie`, a store persisted anywhere but the vault, a cold store (a secret is never cold) |
+| `QX-SECRET-IN-STORAGE` | `localStorage`, `sessionStorage`, IndexedDB, `document.cookie`, `document.title` and `window.name` (the browser keeps them beyond the page), a store persisted anywhere but the vault, a cold store (a secret is never cold) |
 | `QX-SECRET-IN-SYNC` | `shared()`: its initial value, a write, a push |
 | `QX-SECRET-IN-SCENARIO` | a scenario's `of()`, `mutate()` target or `scoped()`: a secret cannot be branched |
 
@@ -72,7 +72,16 @@ and the message carries the path the secret took, such as
 The analysis does not follow the order in which code runs, and it does not tell one call of a
 function from another. A binding that ever holds a secret counts as one everywhere, and so does a
 parameter that any call fills with one. That can report a flow that never happens (a false
-positive). It does not miss one: a missed flow in the test corpus blocks a release.
+positive). A flow that misses its sink in the test corpus blocks a release. The corpus is not every
+flow there is, though. Phase 14's outside review found sinks it lacked (an element's `src` set in
+code, `XMLHttpRequest`, a cross-origin form, a style's `url()`, `xlink:href`, `document.title`).
+They are in it now, and no claim of zero misses is made beyond it. It does not follow:
+
+- an implicit flow: code that branches on a secret's value and sends what it learns
+  (`if (reveal(t).charCodeAt(0) & 1) fetch('/bit')`);
+- a secret written into the fields of an instance of the app's own class
+  (`QX-SECRET-ESCAPES-UNCHECKED`);
+- a secret written onto a global, `window.x = t` (`QX-SECRET-ESCAPES-UNCHECKED`).
 
 ## At run time
 

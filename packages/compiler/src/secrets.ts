@@ -79,10 +79,19 @@ const QAT = /^(qat|qat\/.+|@qat\/.+)$/
 const KNOWN = /^(state|derived|load|effect|watch|mount|unmount|idle|visible|resize|emits|expose|provide|inject|untrack|batch|computed|signal|ref|entries|lazy|static|invariant|setTimeout|setInterval|queueMicrotask|requestAnimationFrame|requestIdleCallback|addEventListener)$/
 /** what answers a request: its result is the server's, not the secret */
 const REQUEST = /^((globalThis|window)\.)?(fetch|navigator\.sendBeacon)$/
-const URL_ATTRS = /^(href|src|srcset|poster|formaction|to|ping|cite|data)$/
+const URL_ATTRS = /^(href|src|srcset|poster|formaction|to|ping|cite|data|background|manifest|xlink:href)$/
+/** a DOM property the browser fetches or navigates to when it is set (14 D, M1) */
+const URL_PROPS = /^(src|href|srcset|action|formAction|poster|ping)$/
+/** what an app's own binding is made by: a property of it set is no DOM's */
+const HELD = /^(state|shared|scenario|store|query|emit)$/
 const FN = new Set(['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration'])
 
 const dirname = (f: string) => f.slice(0, Math.max(0, f.lastIndexOf('/')))
+/** every node under `n`, `n` first */
+const walkNodes = (n: Node, f: (x: Node) => void): void => {
+  f(n)
+  for (const c of childNodes(n)) walkNodes(c, f)
+}
 function join(from: string, spec: string): string {
   const out: string[] = []
   for (const p of (dirname(from) + '/' + spec.split('?')[0]).split('/')) {
@@ -637,12 +646,27 @@ function secretAnalysis(sources: Record<string, string>, o: SecretOptions = {}):
   /** what a declaration's initializer makes: a shared document, a scenario, a store, a query, a socket, an emitter, an inject */
   function madeBy(m: Mod, b: B | undefined, init: Node) {
     if (!b) return
+    // (the app's own object: a state, or a literal — a `src` set on it is no element's, 14 D)
+    if (/^(ObjectExpression|ArrayExpression)$/.test(unparen(init).type)) b.made ||= 'state'
+    const made = unparen(init).type === 'CallExpression' ? unparen(unparen(init).callee) : null
+    if (made?.type === 'Identifier' && /^(state|shallow)$/.test(made.name)) b.made ||= 'state'
+    // (`const send = fetch`: the platform's fetch under another name — 14 D, M1)
+    if (/^((globalThis|window)\.)?fetch$/.test(nameOf(unparen(init)) ?? '') && !(unparen(init).type === 'Identifier' && m.refs.get(unparen(init)))) b.made ||= 'fetch'
     const call = init.type === 'CallExpression' ? init : init.type === 'NewExpression' ? init : null
     if (!call) return
     const callee = unparen(call.callee)
     const cb = callee.type === 'Identifier' ? m.refs.get(callee) : undefined
     const name = callee.type === 'Identifier' ? callee.name : nameOf(callee)
     if (init.type === 'NewExpression' && /^(WebSocket|EventSource|XMLHttpRequest|BroadcastChannel|Worker)$/.test(String(name))) b.made ||= 'socket'
+    // (a socket a function of the app makes, `const ws = sock()`: one too — 14 D, M1)
+    const fn = init.type === 'CallExpression' ? real(cb)?.fn : undefined
+    if (fn) {
+      let socket = false
+      const back = (e: Node) => void (unparen(e)?.type === 'NewExpression' && /^(WebSocket|EventSource|XMLHttpRequest|BroadcastChannel|Worker)$/.test(String(nameOf(unparen(unparen(e).callee)))) && (socket = true))
+      if (fn.body?.type !== 'BlockStatement') back(fn.body)
+      else walkNodes(fn.body, (x) => x.type === 'ReturnStatement' && x.argument && back(x.argument))
+      if (socket) b.made ||= 'socket'
+    }
     if (fromPkg(cb, /^qat\/sync$/, 'shared')) b.made ||= 'shared'
     if (fromPkg(cb, /^qat\/scenario$/, 'scenario')) b.made ||= 'scenario'
     if (fromPkg(cb, /^@qat\/router$/, 'query')) b.made ||= 'query'
@@ -682,8 +706,16 @@ function secretAnalysis(sources: Record<string, string>, o: SecretOptions = {}):
       }
       const t = argT()
       // ---- to the server
-      if (t && (/^(globalThis\.|window\.)?fetch$/.test(name) || /^navigator\.sendBeacon$/.test(name))) return report(m, SINK.server, n, { path: trail(t, `${name}()`) })
+      if (t && (/^(globalThis\.|window\.)?fetch$/.test(name) || /^navigator\.sendBeacon$/.test(name) || (callee.type === 'Identifier' && real(cb)?.made === 'fetch'))) return report(m, SINK.server, n, { path: trail(t, `${name}()`) })
+      // (fetch handed on as a callback — `urls.forEach(fetch)` — given what the call holds: 14 D, M1)
+      const handed = args.some((x) => /^((globalThis|window)\.)?fetch$/.test(nameOf(unparen(x)) ?? '') && !(unparen(x).type === 'Identifier' && m.refs.get(unparen(x))))
+      if (handed && (t || (callee.type === 'MemberExpression' && taintOf(m, callee.object)))) return report(m, SINK.server, n, { path: trail((t ?? taintOf(m, callee.object))!, `${name}(fetch)`) })
       if (t && /\.(send)$/.test(name) && callee.type === 'MemberExpression') {
+        const root = unparen(callee.object)
+        if (root.type === 'Identifier' && real(m.refs.get(root))?.made === 'socket') return report(m, SINK.server, n, { path: trail(t, `${name}()`) })
+      }
+      // (an XMLHttpRequest's open(): its URL — 14 D, M1)
+      if (t && /\.open$/.test(name) && callee.type === 'MemberExpression') {
         const root = unparen(callee.object)
         if (root.type === 'Identifier' && real(m.refs.get(root))?.made === 'socket') return report(m, SINK.server, n, { path: trail(t, `${name}()`) })
       }
@@ -756,6 +788,9 @@ function secretAnalysis(sources: Record<string, string>, o: SecretOptions = {}):
       const t = n.arguments.reduce((a: Path | null, x: Node) => union(a, taintOf(m, x)), null)
       if (t && /^(WebSocket|EventSource)$/.test(name)) return report(m, SINK.server, n, { path: trail(t, `new ${name}()`) })
       if (t && name === 'Function') return report(m, SINK.unchecked, n, { path: trail(t, 'new Function()'), boundary: 'new Function (code from a string)' })
+      // (an instance of the app's own class: its fields are not followed — 14 D, M1)
+      const cls = unparen(n.callee).type === 'Identifier' ? real(m.refs.get(unparen(n.callee))) : undefined
+      if (t && cls && !cls.from && /^[A-Z]/.test(name)) return report(m, SINK.unchecked, n, { path: trail(t, `new ${name}()`), boundary: `an instance of ${name} (its fields are not followed)` })
       return
     }
     if (n.type === 'ThrowStatement') {
@@ -768,7 +803,11 @@ function secretAnalysis(sources: Record<string, string>, o: SecretOptions = {}):
       if (!t) return
       const left = unparen(n.left)
       const ln = nameOf(left) ?? ''
-      if (/^(window\.|globalThis\.)?location(\.(href|search|hash|pathname))?$/.test(ln)) return report(m, SINK.url, n, { path: trail(t, ln) })
+      if (/^((window|globalThis|self|document)\.)?location(\.(href|search|hash|pathname))?$/.test(ln)) return report(m, SINK.url, n, { path: trail(t, ln) })
+      // (kept by the browser beyond the page: the tab's title and history, a window's name across origins — 14 D, M1)
+      if (/^document\.title$|^(window|globalThis|self)\.name$/.test(ln)) return report(m, SINK.storage, n, { path: trail(t, ln) })
+      // (a DOM property the browser fetches when set: img.src, new Image().src, a.href, form.action — 14 D, M1)
+      if (left.type === 'MemberExpression' && !left.computed && URL_PROPS.test(left.property.name ?? '') && !HELD.test(real(rootB(m, left))?.made ?? '')) return report(m, SINK.url, n, { path: trail(t, `${ctxt(m, left)} =`) })
       if (/^document\.cookie$/.test(ln)) return report(m, SINK.storage, n, { path: trail(t, 'document.cookie') })
       // (a query() signal written in .qx — `q = t` — writes the URL; Phase 14 B: the mutation test's find)
       if (left.type === 'Identifier' && real(m.refs.get(left))?.made === 'query') return report(m, SINK.url, n, { path: trail(t, `${left.name} =`) })
@@ -778,6 +817,9 @@ function secretAnalysis(sources: Record<string, string>, o: SecretOptions = {}):
         if (root?.made === 'store' && root.persist && root.persist !== 'vault') return report(m, SINK.storage, n, { path: trail(t, `${ctxt(m, left)} = (persist: '${root.persist}')`) })
         if (root?.made === 'store' && root.cold) return report(m, SINK.storage, n, { path: trail(t, `${ctxt(m, left)} = (cold)`) })
         if (left.computed && unparen(left.property).type !== 'Literal' && !root) return report(m, SINK.unchecked, n, { path: trail(t, `${ctxt(m, left)} =`), boundary: 'a dynamic key on an object this app does not hold' })
+        // (a global: every script in the page reads it, a package's or a third party's — 14 D, M1)
+        const g = unparen(left.object)
+        if (g.type === 'Identifier' && /^(window|globalThis|self)$/.test(g.name) && !m.refs.get(g)) return report(m, SINK.unchecked, n, { path: trail(t, `${ctxt(m, left)} =`), boundary: 'a global (any script in the page reads it)' })
       }
       return
     }
@@ -790,12 +832,26 @@ function secretAnalysis(sources: Record<string, string>, o: SecretOptions = {}):
       const opening = n.openingElement
       const tag = opening.name?.type === 'JSXIdentifier' ? opening.name.name : ''
       const c = /^[A-Z]/.test(tag) ? real(m.refs.get(opening.name)) : undefined
+      // (a form whose action is another origin's, written in the markup: what its fields hold is posted
+      // there — a hidden input with a secret in it is a request to that origin; 14 D, M1)
+      const action = tag === 'form' && opening.attributes.find((a: Node) => a.type === 'JSXAttribute' && a.name.name === 'action')
+      if (action?.value?.type === 'Literal' && /^(https?:)?\/\//.test(String(action.value.value)))
+        walkNodes(n, (x) => {
+          if (x.type !== 'JSXElement' || !/^(input|textarea|select|button)$/.test(x.openingElement.name?.name ?? '')) return
+          for (const f of x.openingElement.attributes) {
+            const fname = f.name?.type === 'JSXNamespacedName' ? `${f.name.namespace.name}:${f.name.name.name}` : f.name?.name
+            const ft = f.value?.type === 'JSXExpressionContainer' && /^(value|defaultValue|bind:value)$/.test(fname ?? '') ? taintOf(m, f.value.expression) : null
+            if (ft) report(m, SINK.server, f, { path: trail(ft, `<form action="${action.value.value}">`) })
+          }
+        })
       for (const a of opening.attributes) {
         if (a.type !== 'JSXAttribute') continue
-        const name = a.name.type === 'JSXIdentifier' ? a.name.name : ''
+        const name = a.name.type === 'JSXIdentifier' ? a.name.name : a.name.type === 'JSXNamespacedName' ? `${a.name.namespace.name}:${a.name.name.name}` : ''
         const t = a.value?.type === 'JSXExpressionContainer' ? taintOf(m, a.value.expression) : null
         if (!t) continue
         if (!c && (tag === 'form' || tag === 'button' || tag === 'input') && /^(action|formaction)$/.test(name)) report(m, SINK.server, a, { path: trail(t, `<${tag} ${name}>`) })
+        // (a style the browser may fetch from — url() — and a meta refresh's target: 14 D, M1)
+        else if (!c && (name === 'style' || name.startsWith('style:') || (tag === 'meta' && name === 'content'))) report(m, SINK.url, a, { path: trail(t, `<${tag} ${name}>`) })
         else if (!c && URL_ATTRS.test(name)) report(m, SINK.url, a, { path: trail(t, `<${tag} ${name}>`) })
         // (a component the analysis cannot see into: a package's, or another framework's)
         else if (/^[A-Z]/.test(tag) && (!c?.fn) && c?.from && (!c.from.spec.startsWith('.') || /\.(vue|jsx)$/.test(c.from.spec)) && !QAT.test(c.from.spec)) report(m, SINK.unchecked, a, { path: trail(t, `<${tag} ${name}>`), boundary: `<${tag}> from ${c.from.spec}` })
