@@ -186,7 +186,9 @@ A live load needs a key (`QX-LIVE-KEY`), unless an api operation keys it, as
 
 On the server, a hub from `@qat/server/live` resolves each key with the session's own request, so
 the auth is the request's. Put it in `server/live.js`: `qat dev` and `qat preview` serve it at
-`/__qat/live`.
+`/__qat/live`. The example's `node:sqlite` needs Node 22.13 or later (on 22.12, Qat's minimum, it
+is behind `--experimental-sqlite`). `sqlite()` takes any connection with the same `prepare` and
+`exec`, so better-sqlite3's works too.
 
 ```js
 // server/live.js

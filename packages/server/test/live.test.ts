@@ -6,10 +6,12 @@
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DatabaseSync } from 'node:sqlite'
 import { describe, expect, it } from 'vitest'
 import { live, poll, postgres, sqlite, withLive } from '../src/live'
 
+// (node:sqlite: Node 22.13 and later without a flag — on 22.12, the engines' minimum, the SQLite part
+// is skipped, and the docs say an app there brings better-sqlite3: 14)
+const DatabaseSync: any = await import('node:sqlite').then((m) => m.DatabaseSync, () => null)
 const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms))
 /** a page's session: its events as they arrive, and how to set its keys */
 async function page(hub: ReturnType<typeof live>, cookie = '') {
@@ -143,7 +145,7 @@ describe('@qat/server/live', () => {
     expect(p.pushes().at(-1)).toEqual([['["v"]', 3]])
     // (SQLite: this server's connection watches; another writes)
     const dir = mkdtempSync(join(tmpdir(), 'qat-live-'))
-    try {
+    if (DatabaseSync) try {
       const file = join(dir, 'stock.db')
       const mine = new DatabaseSync(file)
       mine.exec('create table stock (id text primary key, n int); insert into stock values (\'5\', 3)')

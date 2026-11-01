@@ -23,7 +23,7 @@ test('the drawer opens with the page, the graph loads when it opens', async ({ p
   await page.goto('/products/1')
   await expect(panel(page)).toBeVisible()
   await graph
-  await expect(panel(page).locator('nav [data-tab]')).toHaveText(['Signals', 'Explain', 'Resources', 'Stores', 'Loads', 'Federation', 'Routes'])
+  await expect(panel(page).locator('nav [data-tab]')).toHaveText(['Signals', 'Explain', 'Resources', 'Stores', 'Loads', 'Sync', 'Federation', 'Routes'])
   // (the shop has @qat/devtools: the action log is its, not the panel's stand-in)
   await expect(panel(page)).toContainText('log: @qat/devtools')
 })

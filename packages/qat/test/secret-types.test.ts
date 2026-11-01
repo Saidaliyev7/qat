@@ -1,9 +1,13 @@
 // Secret<T> is a branded type (13.1, D318): a secret is not its value to TypeScript — passing one
 // where a string goes (`fetch`, `localStorage.setItem`) is a type error, in .ts and .tsx alike (and
 // in .qx, whose shadow TSX imports the same types); `reveal` is the one function from Secret<T> to T.
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
-import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
+
+// (TypeScript's classic API, a program per case: @qat/language's copy, which the TS 7 job leaves on
+// TS 6 — TS 7 has no such API; its checker is the job's typecheck and scripts/ci/ts7.mjs, 14)
+const ts: typeof import('typescript') = createRequire(join(import.meta.dirname, '../../language/package.json'))('typescript')
 
 const src = join(import.meta.dirname, '../src/secret.ts')
 const errorsOf = (code: string, file = 'case.ts') => {

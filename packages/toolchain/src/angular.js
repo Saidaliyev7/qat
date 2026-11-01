@@ -29,8 +29,10 @@ export async function angularJit(code, file, root) {
         let ts
         let tooling
         try {
-          ts = req('typescript')
-          tooling = await import(pathToFileURL(req.resolve('@angular/compiler-cli/private/tooling')).href)
+          const at = req.resolve('@angular/compiler-cli/private/tooling')
+          // (the TypeScript Angular's tooling resolves — its classic API, whatever the app's is: 14)
+          ts = createRequire(at)('typescript')
+          tooling = await import(pathToFileURL(at).href)
         } catch {
           throw new Error(`an Angular component (${file}) needs typescript and @angular/compiler-cli in ${root}: npm i -D typescript @angular/compiler-cli`)
         }

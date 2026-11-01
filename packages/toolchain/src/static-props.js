@@ -82,7 +82,8 @@ export async function staticPropsPlan(root, o = {}) {
       const t = target(file, s.to)
       if (!t || !comps.has(t)) continue
       siteCount++
-      /** @type {any} */ (comps.get(t)).sites.push({ from: s.in ? `${file}#${s.in}` : null, props: s.props, ...(s.open ? { open: true } : {}), ...(s.closed ? { closed: true } : {}) })
+      // (the semicolon: Bun reads `siteCount++` then a parenthesis as a call, 14)
+      ;/** @type {any} */ (comps.get(t)).sites.push({ from: s.in ? `${file}#${s.in}` : null, props: s.props, ...(s.open ? { open: true } : {}), ...(s.closed ? { closed: true } : {}) })
     }
   }
   const eligible = (/** @type {any} */ c) => !!c && !off.has(c.file) && !c.used && c.sites.length > 0 && !c.sites.some((/** @type {any} */ s) => s.open)

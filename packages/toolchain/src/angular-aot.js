@@ -58,7 +58,9 @@ export function angularAot(root) {
   /** every component of the app, in one program */
   const compileAll = async () => {
     const ng = await import(pathToFileURL(cli()).href)
-    const ts = req('typescript')
+    // (the TypeScript Angular's compiler takes — its classic API: an app on TypeScript 7, which has
+    // none, still builds its Angular parts with the one @angular/compiler-cli resolves, 14)
+    const ts = createRequire(cli())('typescript')
     const files = componentFiles(root)
     const options = {
       target: ts.ScriptTarget.ES2022,

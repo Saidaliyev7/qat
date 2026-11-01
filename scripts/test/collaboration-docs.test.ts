@@ -10,6 +10,9 @@ const repo = join(import.meta.dirname, '../..')
 const md = readFileSync(join(repo, 'docs/collaboration.md'), 'utf8')
 const blocks = [...md.matchAll(/```(\w+)\n([\s\S]*?)\n```/g)].map((m) => ({ lang: m[1], code: m[2], file: /^\/\/ (\S+)/.exec(m[2])?.[1] }))
 
+// (node:sqlite: Node 22.13 and later without a flag; on 22.12 the page says to bring better-sqlite3, 14)
+const sqlite = await import('node:sqlite').then(() => true, () => false)
+
 describe('docs/collaboration.md', () => {
   it('names every export of what it documents', async () => {
     const entries: Record<string, string> = {
@@ -33,7 +36,7 @@ describe('docs/collaboration.md', () => {
     for (const p of [...md.matchAll(/`(examples\/[\w/.-]+)`/g)].map((m) => m[1])) expect(existsSync(join(repo, p)), p).toBe(true)
   })
 
-  it('its server/live.js runs as written: a hub that resolves a key from SQLite', async () => {
+  it.skipIf(!sqlite)('its server/live.js runs as written: a hub that resolves a key from SQLite', async () => {
     const live = blocks.find((b) => b.file === 'server/live.js')!
     const dir = mkdtempSync(join(tmpdir(), 'qat-collab-'))
     try {
@@ -47,7 +50,11 @@ describe('docs/collaboration.md', () => {
       const r = await hub.handle(new Request('http://x/__qat/live?k=' + encodeURIComponent('["stock","5"]')))
       expect(await r.json()).toBe(3)
     } finally {
-      rmSync(dir, { recursive: true, force: true })
+      // (the page's hub keeps its database open, and Windows does not remove an open file: the
+      // temporary folder is left to the system there — EBUSY, 14)
+      try {
+        rmSync(dir, { recursive: true, force: true })
+      } catch {}
     }
   })
 

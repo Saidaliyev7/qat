@@ -27,7 +27,7 @@ for (const [f, text] of Object.entries(files)) {
 
 describe('styles through the import graph; tokens in stylesheets', () => {
   it('a component’s own stylesheet is global: found through the modules the page imports', () => {
-    expect([...globalStylesheets(dir).keys()].map((f) => f.slice(dir.length + 1))).toEqual(['src/theme.css', 'src/ui/card.css'])
+    expect([...globalStylesheets(dir).keys()].map((f) => f.slice(dir.length + 1).replaceAll('\\', '/'))).toEqual(['src/theme.css', 'src/ui/card.css'])
   })
   it('qat check: the component’s classes are known (one is not); an undeclared token without a fallback is QX-TOKEN-UNKNOWN', async () => {
     const d = (await checkAll(dir)).filter((x) => x.code.startsWith('QX-'))
@@ -38,6 +38,6 @@ describe('styles through the import graph; tokens in stylesheets', () => {
     ])
   })
   it('a module no page imports is checked against what it imports itself, and the global ones; its stylesheet stays out of the page’s (11b, D299)', () => {
-    expect([...globalStylesheets(dir).keys()].map((f) => f.slice(dir.length + 1))).not.toContain('src/ui/toggle.css')
+    expect([...globalStylesheets(dir).keys()].map((f) => f.slice(dir.length + 1).replaceAll('\\', '/'))).not.toContain('src/ui/toggle.css')
   })
 })

@@ -15,6 +15,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, relative } from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { gzipSync } from 'node:zlib'
 import { parseSync } from 'oxc-parser'
 import { isAngularComponent } from './angular.js'
@@ -47,7 +48,8 @@ const cssModule = (/** @type {string} */ css) => `const s = document.createEleme
  */
 export async function compileSFC(root, code, file) {
   const req = createRequire(join(root, 'package.json'))
-  const sfc = await import(req.resolve('vue/compiler-sfc'))
+  // (a file URL: a bare path is no import specifier on Windows — D:\… — 14, CI)
+  const sfc = await import(pathToFileURL(req.resolve('vue/compiler-sfc')).href)
   const { descriptor, errors } = sfc.parse(code, { filename: file })
   if (errors.length) throw new Error(`${file}: ${errors[0].message}`)
   const id = createHash('sha256').update(file).digest('hex').slice(0, 8)
