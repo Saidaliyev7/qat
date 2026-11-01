@@ -7190,7 +7190,8 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
       converge.
   - **Not built: carried to Phase 14 / post-14:** sharing a vault with another user; the client-side
     encrypted search (`@qat/vault/search`); `version`/`migrate` on a vault store.
-  - **The wording rule:** "end-to-end" and "E2EE" appear only on docs/threat-model.md's "what we
-    do not claim" line, enforced by scripts/test/vault-docs.test.ts. The six test-sense uses
-    ("end-to-end suite") are reworded. The owner's own files (CLAUDE.md, the prompts) are left
-    as they are.
+  - **The wording rule:** "device-encrypted, server-blind". The other name, and its
+    abbreviation, appear only on docs/threat-model.md's "what we do not claim" line, enforced by
+    scripts/test/vault-docs.test.ts. The six uses of the phrase in the sense of a browser test
+    suite are reworded ("browser suite", "e2e"). The owner's own files (CLAUDE.md, the prompts)
+    are left as they are.
