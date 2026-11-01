@@ -57,7 +57,7 @@ claim.template = (h, s) => {
   const t = R.template(h, s)
   return () => {
     const n = made(t())
-    F[F.length - 1]?.o == n && opened(F[F.length - 1], (r: N) => r.e == null)
+    F.at(-1)?.o == n && opened(F.at(-1), (r: N) => r.e == null)
     return n
   }
 }
@@ -66,7 +66,7 @@ claim.comment = () => {
   const c: N = R.comment()
   // the second of two fresh comments right after a fragment: a range; any other, a row start
   if (!c.data) isC(last, '|') && !last.parentNode && prev?.nodeType == 11 ? ((last.data = '['), (c.data = ']')) : (c.data = '|')
-  else F[F.length - 1]?.r[0]?.e == c && opened(F[F.length - 1], () => 1)
+  else F.at(-1)?.r[0]?.e == c && opened(F.at(-1), () => 1)
   return made(c)
 }
 claim.text = (v) => {
@@ -91,7 +91,7 @@ const put = (p: N, n: N, b: N): unknown => {
     shut(n)
     // a claimed range comes back whole: what lies between its markers too
     const a = n.k[0]
-    const z = n.k[n.k.length - 1]
+    const z = n.k.at(-1)
     if (mine.has(a) && mine.has(z)) for (let x = a; x && x != z; x = x.nextSibling) mine.has(x) && doomed.delete(x)
     if (k) return n.k.forEach((x: N) => put(p, x, b))
     // a fresh node goes before the next claimed one, else before `b`
@@ -197,7 +197,7 @@ const keep = (n: number, v: unknown) => (Promise.resolve(v).then((x) => had.set(
 const groups = new WeakMap<AbortSignal, { c: [number, string | 0 | undefined][]; p: Promise<Delta | null> }>()
 
 async function ask(c: [number, string | 0 | undefined][], a: any): Promise<Delta | null> {
-  const to = c[c.length - 1][1]
+  const to = c.at(-1)[1]
   if (!to || !router) return null
   const u = new URL(to.replace(/:(\w+)/g, (_, k) => encodeURIComponent(a.params[k])), location.href)
   u.search = '' + a.query

@@ -61,7 +61,7 @@ const shape = (n: N, k: string, to: N) => {
 /** the next node to claim (exhausted runs and frames are left behind), or null */
 export function peek(): N {
   for (;;) {
-    let f = F[F.length - 1]
+    let f = F.at(-1)
     // nothing open: content created after an await (the router's first commit) claims what its
     // block removed while it was empty — the first run of server nodes still doomed
     if (!f) {
@@ -88,7 +88,7 @@ export function peek(): N {
   }
 }
 export const run = (): Run => {
-  const f = F[F.length - 1]
+  const f = F.at(-1)
   return f.r[f.i]
 }
 export const take = (n: N) => (mine.add(n), (run().n = n.nextSibling), n)
@@ -138,7 +138,7 @@ function match(ref: N, srv: N, runs: Run[]): boolean {
 export const frag = (k: N[] = []): N => {
   const f: N = dom.fragment()
   f.k = k
-  Object.defineProperty(f, 'lastChild', { get: () => k[k.length - 1] ?? null })
+  Object.defineProperty(f, 'lastChild', { get: () => k.at(-1) ?? null })
   return f
 }
 
@@ -148,7 +148,7 @@ let put = (p: N, n: N, b: N): unknown => {
     close(n)
     // a claimed range comes back whole: what lies between its markers too
     const a = n.k[0]
-    const z = n.k[n.k.length - 1]
+    const z = n.k.at(-1)
     if (mine.has(a) && mine.has(z)) for (let x = a; x && x != z; x = x.nextSibling) mine.has(x) && doomed.delete(x)
     if (p.k) return n.k.forEach((x: N) => put(p, x, null))
     // a fresh node goes before the next claimed one, else before `b`
@@ -200,9 +200,11 @@ const claim: Renderer = {
     let c: N
     let op: N = 0
     if (claiming && lastOp == 'f') {
-      // after a fragment: a range's start, or a list row's
+      // after a fragment: a range's start, or a list row's. A row asks for its marker once its nodes
+      // are made — the next row's marker passed by then: two waiting, it is the row's, even when the
+      // next server node is a range's start (the next row's branch: 14 C, the sidebar re-made its rows)
       const n = peek()
-      if (isC(n, '[')) (start = c = take(n)), (op = 's')
+      if (!rows[1] && isC(n, '[')) (start = c = take(n)), (op = 's')
       else if ((c = rows.shift())) mine.add(c)
       else op = 'x'
     } else if (claiming && lastOp == 's' && (c = end(start))) {
@@ -248,7 +250,7 @@ function finish() {
 export function pass(nodes: N[], a: number, fn: () => unknown) {
   const saved = [F, claiming, ln, doomed, trash] as const
   for (const x of nodes) mine.delete(x)
-  F = [{ r: [{ n: nodes[0], e: nodes[nodes.length - 1]?.nextSibling ?? null }], i: 0, o: 0 }]
+  F = [{ r: [{ n: nodes[0], e: nodes.at(-1)?.nextSibling ?? null }], i: 0, o: 0 }]
   claiming = true
   ln = a
   doomed = new Set()
@@ -329,7 +331,8 @@ if (S) {
   for (const h of D.head.querySelectorAll('[data-qat-head]')) h.remove()
   // the router's first navigation commits at once: no background task, no view transition
   Object.defineProperty(W, 'scheduler', { configurable: true, writable: true, value: { postTask: (f: () => void) => Promise.resolve(f()) } })
-  Object.defineProperty(D, 'startViewTransition', { configurable: true, value: undefined })
+  // (an own property, the prototype's hidden: its value undefined)
+  Object.defineProperty(D, 'startViewTransition', { configurable: true })
   const root = D.getElementById(S.r)!
   F = [{ r: [{ n: root.firstChild, e: null }], i: 0, o: 0 }]
   claiming = true
