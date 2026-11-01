@@ -1,0 +1,26 @@
+// The Vue and Angular remotes, as Custom Elements (Phase 10 B3): props are properties, events
+// CustomEvents.
+import { t } from 'qat/i18n'
+
+export default function Widgets() {
+  let stars = state(3)
+  let picked = state('')
+  const rows = [
+    { id: 'A-1', name: 'Ada', total: 120 },
+    { id: 'A-2', name: 'Grace', total: 80 },
+  ]
+  return (
+    <section class="widgets">
+      <h1>{t('widgets.title', 'Vue and Angular')}</h1>
+      <vuewidgets-stars value={stars} max={5} label="Rating" on:rate={(e) => (stars = e.detail)} />
+      <p class="vue-stars">{t('widgets.stars', 'Vue: {n} of 5', { n: stars })}</p>
+      <ngorders-table rows={rows} picked={picked} on:select={(e) => (picked = e.detail.id)} />
+      <p class="ng-picked">{t('widgets.picked', 'Angular: {id}', { id: picked || '—' })}</p>
+    </section>
+  )
+}
+
+<style>
+.widgets h1 { margin-top: 0; }
+.vue-stars, .ng-picked { color: var(--text-2); }
+</style>

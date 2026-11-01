@@ -87,6 +87,13 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
   }
   const fallback = built?.shell ?? (built && existsSync(join(dir, '404.html')) ? '404.html' : 'index.html')
   const live = await import('./live-server.js')
+  const { fillEnv, runtimeEnv } = await import('./adapters/runtime.js')
+  /** @type {string[]} the build's runtime variables (dist/env.json) */
+  let runtimeNames = []
+  try {
+    const env = JSON.parse(readFileSync(join(dir, 'env.json'), 'utf8'))
+    runtimeNames = Object.entries(env).filter(([, v]) => /** @type {any} */ (v)?.source === 'runtime').map(([k]) => k)
+  } catch {}
   const server = createServer(async (req, res) => {
     let path = decodeURIComponent(new URL(req.url ?? '/', 'http://x').pathname)
     // the app's live hub, server/live.js (12 B2, D313)
@@ -108,6 +115,9 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
     const hashed = /-[\w-]{8}\.\w+$/.test(file)
     const headers = { ...cors, 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': hashed ? 'public, max-age=31536000, immutable' : 'no-cache', vary: 'accept-encoding' }
     let body = readFileSync(file)
+    // (a page's runtime variables, PUBLIC_X=runtime: filled from this process's environment —
+    // PUBLIC_X or QAT_PUBLIC_X — as qat dev fills them and a deployment would, Phase 14 C)
+    if (extname(file) === '.html' && runtimeNames.length) body = Buffer.from(fillEnv(body.toString('utf8'), runtimeEnv(runtimeNames, process.env)))
     if (COMPRESSIBLE.test(file) && /\bgzip\b/.test(String(req.headers['accept-encoding'] ?? ''))) {
       const key = file + '\0' + statSync(file).mtimeMs
       body = zipped.get(key) ?? zipped.set(key, gzipSync(body)).get(key)

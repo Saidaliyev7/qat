@@ -1,0 +1,30 @@
+// The event log: 100,000 lines, a virtual window (qat/ui's virtual(): only the lines in view, plus a
+// few on each side, have nodes, and they are a pool, recycled as the log scrolls).
+import { t } from 'qat/i18n'
+import { virtual } from '../ui/virtual/virtual.ts'
+import { log } from '../data.js'
+
+export default function Log() {
+  const v = virtual(log(), { size: 28 })
+  let scroller
+  mount(() => v.attach(scroller))
+  return (
+    <section class="log">
+      <h1>{t('log.title', 'Event log')}</h1>
+      <div ref={scroller} class="scroller" role="list" aria-label={t('log.title', 'Event log')} tabindex="0" style:height="420px">
+        <div style:height={v.total + 'px'} style:position="relative">
+          {for (const [i, l] of entries(v))}
+            <div class="line" role="listitem" aria-posinset={i + 1} aria-setsize={100000}><time>{l.at}</time> {l.text}</div>
+          {/for}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<style>
+.log h1 { margin-top: 0; }
+.scroller { overflow: auto; border: 1px solid var(--line); border-radius: var(--radius-panel); }
+.line { height: 28px; padding: 0 12px; font-family: var(--font-mono); font-size: 13px; line-height: 28px; }
+.line time { color: var(--text-2); }
+</style>

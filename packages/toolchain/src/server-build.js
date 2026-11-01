@@ -18,6 +18,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 import { urlOf } from './base.js'
+import { entriesOf, packageDir } from './modules.js'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { stamp } from '@qat/schemas'
 
@@ -129,6 +130,13 @@ export function moduleMap(table, chunks, cssOf, base = '/', prefix = '') {
   return modules
 }
 
+/** does package `name` have a root module (`import … from name`), as `root` resolves it */
+const rootModule = (/** @type {string} */ name, /** @type {string} */ root) => {
+  const dir = packageDir(name, root)
+  const f = dir && entriesOf(JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')))['.']
+  return !!f && /\.([cm]?js|[cm]?ts)$/.test(f) && existsSync(join(dir, f))
+}
+
 /** the @qat/* packages `root` depends on */
 const qatDeps = (/** @type {string} */ root) => {
   const pkg = existsSync(join(root, 'package.json')) ? JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) : {}
@@ -206,7 +214,8 @@ export const isShell = (/** @type {any} */ fed) => !!(fed && Object.keys(fed.rem
 export function serverPreamble(o) {
   const deps = qatDeps(o.root)
   const forms = o.forms && deps.includes('@qat/form')
-  const more = deps.filter((d) => !['@qat/load', '@qat/router', '@qat/head', '@qat/resume', '@qat/federate', '@qat/server', '@qat/toolchain', '@qat/compiler'].includes(d) && !d.startsWith('@qat/bridge-'))
+  // (only a package with a root module: @qat/ui is components by copy and stylesheets — Phase 14 C)
+  const more = deps.filter((d) => !['@qat/load', '@qat/router', '@qat/head', '@qat/resume', '@qat/federate', '@qat/server', '@qat/toolchain', '@qat/compiler'].includes(d) && !d.startsWith('@qat/bridge-') && rootModule(d, o.root))
   const federation = isShell(o.fed)
     ? `import { configure, share } from '@qat/server/federate'
 ${more.map((d, i) => `import * as __s${i} from ${JSON.stringify(d)}\nshare(${JSON.stringify(d)}, __s${i})`).join('\n')}

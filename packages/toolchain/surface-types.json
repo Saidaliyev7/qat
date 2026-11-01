@@ -150,6 +150,7 @@
    "tokensUnknown": "{ (css: string, file: string, declared: Set<string>) => Diagnostic[] }",
    "usesSecrets": "{ (sources: Record<string, string>) => boolean }",
    "usesVault": "{ (sources: Record<string, string>) => boolean }",
+   "vaultInShell": "{ (config: string, remotes: string[], file?: string) => Diagnostic[] }",
    "vaultPage": "{ (html: string, file?: string) => Diagnostic[] }",
    "vaultStores": "{ (code: string, filename: string) => string | null }",
    "versionStores": "{ (code: string, filename: string) => string | null }"
@@ -712,7 +713,7 @@
   },
   "@qat/vault": {
    "Blob": "interface { id?: string | undefined; blob: string; version: number; updatedAt?: string | undefined }",
-   "Code": "type = \"no-prf\" | \"no-vault\" | \"wrong-key\"",
+   "Code": "type = \"no-prf\" | \"no-vault\" | \"rolled-back\" | \"wrong-key\"",
    "K": "{ keys: Keys | null }",
    "KEK": "KeyUsage[]",
    "Keys": "type = { v: number; k: Record<string, string>; c: string; p?: { s: string; i: number; w: string; } | undefined; }",
@@ -896,11 +897,11 @@
    "css": "{ (id: string, text: string) => void }"
   },
   "qat/sync": {
-   "Op": "type = [string, 0 | 1 | 2 | 3, string, unknown?, unknown?]",
+   "Op": "type = [string, 0 | 1 | 2 | 3 | 4, string, unknown?, unknown?]",
    "Room": "interface { status: Signal<\"connecting\" | \"denied\" | \"offline\" | \"open\" | \"outdated\">; pending: Signal<number>; others: Signal<Record<string, unknown>>; present: (state: unknown) => void; me: string }",
    "Secret": "type<T> = T & { readonly __secret?: undefined; }",
    "SharedOptions": "interface { room: string; version?: number | undefined; migrate?: Record<number, (doc: any) => void> | undefined; url?: string | undefined; persist?: \"local\" | { getItem(key: string): string | null; setItem(key: string, value: string): void; } | undefined; socket?: ((url: URL) => WebSocket) | undefined }",
-   "replica": "{ (init: unknown) => { root: any; nodes: Map<string, Node>; ids: WeakMap<object, string>; log: Op[]; seen: Set<string>; recv: (ops: Op[]) => void; tick: () => number; at: (l: Elem[], x: number) => number; } }",
+   "replica": "{ (init: unknown) => { root: any; nodes: Map<string, Node>; ids: WeakMap<object, string>; log: Op[]; seen: Set<string>; recv: (ops: Op[], inner?: unknown) => void; reset: (ops: Op[]) => void; held: () => Op[]; tick: () => number; at: (l: Elem[], x: number) => number; } }",
    "room": "{ (doc: object) => Room }",
    "shared": "{ <T extends object>(initial: T, o: SharedOptions) => T }"
   },

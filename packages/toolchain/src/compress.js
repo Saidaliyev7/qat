@@ -210,7 +210,13 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
     async load(id) {
       const file = id.split('?')[0]
       if (/\.(css|scss|sass)$/.test(file)) {
-        moduleCSS.set(file, await processCSS(readFileSync(file, 'utf8'), file, { root, build: true, plugins: user }))
+        // (its @imports inlined — the theme `qat add` says to import from the global CSS — and the files
+        // their url()s name emitted, as a linked sheet's are: an @import left among other rules is
+        // invalid, Phase 14 C)
+        const { css: inlined, assets: urls } = inlineImports(readFileSync(file, 'utf8'), file, root)
+        let css = await processCSS(inlined, file, { root, build: true, plugins: user })
+        urls.forEach((f, i) => (css = css.replaceAll(`__QAT_ASSET_${i}__`, urlOf(base, emitAsset(f)))))
+        moduleCSS.set(file, css)
         // (a JS module: Rolldown takes a .css id for CSS by its extension, and bundles none)
         return { code: 'export default undefined', moduleSideEffects: true, moduleType: 'js' }
       }
@@ -399,6 +405,14 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   // (dist/ is updated in place, --no-cache too: a file already there with the same bytes stays,
   // what this build does not produce goes)
   const files = outputs(outDir)
+  /** a package's file a sheet or a preload names: emitted once, named by its content */
+  const emitAsset = (/** @type {string} */ f) => {
+    const bytes = readFileSync(f)
+    const out = `assets/${basename(f, extname(f))}-${hash8(bytes)}${extname(f)}`
+    writeFileSync(join(outDir, out), bytes)
+    files.keep(join(outDir, out))
+    return out
+  }
   // (11b B2: the earlier builds versions.json lists — their chunks stay, their entries follow this one)
   const { entryOf, idOf, liveVariants, migrationsNeeded, readVersions, retainOf, retained, storeShapes, versionsOf } = await import('./versions.js')
   const earlier = readVersions(outDir)
@@ -571,7 +585,9 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   files.prune(join(outDir, 'assets'))
   // (the app reads which build it runs from the page when it uses qat/version)
   const versionId = idOf(ownChunks)
-  const usesVersion = ownChunks.some((p) => p.endsWith('.js') && readFileSync(join(outDir, p), 'utf8').includes('meta[name=qat-version]'))
+  // (a federation shell's qat/version is a shared module, not one of its chunks: the app's imports
+  // say it — Phase 14 C)
+  const usesVersion = live || (!!(html && fed) && Object.values((await import('./secrets.js')).appSources(root)).some((c) => /['"]qat\/version(\/live)?['"]/.test(c))) || ownChunks.some((p) => p.endsWith('.js') && readFileSync(join(outDir, p), 'utf8').includes('meta[name=qat-version]'))
 
   // the server's own transform: the same compile, CSS and assets left to the client build
   // (with the client's static props, 10a (f): what a static prop writes, the server writes as the
@@ -650,14 +666,6 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
     const once = new Map(order.map((c) => cssOf(c)).filter((x) => x?.entry).flatMap((x) => x.parts))
     const css = [...once.values()].join('\n')
     page = page.replace(s.tag, `${css ? `<style>${await finishCSS(css, '')}</style>` : ''}${preload}<script type="module" src="${urlOf(base, 'assets/' + chunk.fileName)}"></script>`)
-  }
-  /** a package's file a sheet or a preload names: emitted once, named by its content */
-  const emitAsset = (/** @type {string} */ f) => {
-    const bytes = readFileSync(f)
-    const out = `assets/${basename(f, extname(f))}-${hash8(bytes)}${extname(f)}`
-    writeFileSync(join(outDir, out), bytes)
-    files.keep(join(outDir, out))
-    return out
   }
   // (a preload of a package's file — a theme's font — points at the same hashed file its sheet does)
   for (const [tag, spec] of preloadsOf(page)) page = page.replace(tag, tag.replace(spec, urlOf(base, emitAsset(createRequire(join(root, 'package.json')).resolve(spec)))))

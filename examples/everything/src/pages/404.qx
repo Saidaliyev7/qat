@@ -1,0 +1,5 @@
+import { t } from 'qat/i18n'
+
+export default function NotFound() {
+  return <section><h1>{t('notFound', 'Nothing here')}</h1><a href="/">{t('nav.dashboard', 'Dashboard')}</a></section>
+}

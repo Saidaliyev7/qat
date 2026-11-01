@@ -41,7 +41,13 @@ export async function secretErrors(/** @type {string} */ root) {
  * index.html's policy, inline handlers, `javascript:` URLs, foreign scripts without integrity
  */
 export async function checkVaultPage(/** @type {string} */ root) {
-  const { usesVault, vaultPage } = await import('@qat/compiler')
+  const { usesVault, vaultInShell, vaultPage } = await import('@qat/compiler')
+  if (!usesVault(appSources(root))) return []
   const html = join(root, 'index.html')
-  return usesVault(appSources(root)) && existsSync(html) ? vaultPage(readFileSync(html, 'utf8')) : []
+  const out = existsSync(html) ? vaultPage(readFileSync(html, 'utf8')) : []
+  // (Phase 14 C, the owner's call: a federation shell runs its remotes' code in the vault's page)
+  const config = join(root, 'qat.federate.js')
+  const fed = existsSync(config) ? await (await import('./federation.js')).readFederation(root).catch(() => null) : null
+  if (fed) out.push(...vaultInShell(readFileSync(config, 'utf8'), Object.keys(fed.remotes ?? {})))
+  return out
 }

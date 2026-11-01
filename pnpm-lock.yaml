@@ -450,6 +450,46 @@ importers:
         specifier: ^6.0.3
         version: 6.0.3
 
+  examples/everything:
+    dependencies:
+      '@qat/bridge-angular':
+        specifier: workspace:*
+        version: link:../../packages/bridge-angular
+      '@qat/bridge-vue':
+        specifier: workspace:*
+        version: link:../../packages/bridge-vue
+      '@qat/federate':
+        specifier: workspace:*
+        version: link:../../packages/federate
+      '@qat/load':
+        specifier: workspace:*
+        version: link:../../packages/load
+      '@qat/policy':
+        specifier: workspace:*
+        version: link:../../packages/policy
+      '@qat/router':
+        specifier: workspace:*
+        version: link:../../packages/router
+      '@qat/store':
+        specifier: workspace:*
+        version: link:../../packages/store
+      '@qat/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      qat:
+        specifier: workspace:*
+        version: link:../../packages/qat
+    devDependencies:
+      '@playwright/test':
+        specifier: 1.64.1
+        version: 1.64.1
+      '@qat/server':
+        specifier: workspace:*
+        version: link:../../packages/server
+      '@qat/toolchain':
+        specifier: workspace:*
+        version: link:../../packages/toolchain
+
   examples/federation:
     devDependencies:
       '@playwright/test':

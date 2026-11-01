@@ -43,8 +43,11 @@ declare global {
   function state<T = undefined>(): T | undefined
   /** state that only notifies on replacement */
   function shallow<T>(initial: T): T
-  /** a value derived from state; recomputed when it changes */
-  function derived<T>(value: T): T
+  /**
+   * a value derived from state; recomputed when it changes. `{ incremental: true }`: a collection
+   * chain over a large deep store, in delta mode (one element changed, only its part runs again)
+   */
+  function derived<T>(value: T, options?: { incremental?: boolean }): T
   /** async data: `x.loading`, `x.data`, `x.error`, `x.reload()`, `x.mutate(fn)` */
   function load<T>(fn: (ctx: { signal: AbortSignal; params?: Record<string, string> }) => T | Promise<T>, options?: LoadOptions): Load<Awaited<T>>
   function effect(fn: () => unknown): void

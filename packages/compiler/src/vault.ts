@@ -28,3 +28,12 @@ export function vaultPage(html: string, file = 'index.html'): Diagnostic[] {
     if (!/\bintegrity=/.test(m[0])) at(m.index!, m[0].length, `index.html loads ${m[1]} without integrity`, 'Add integrity="sha384-…" and crossorigin, or serve the script from the app itself')
   return out
 }
+
+/**
+ * QX-VAULT-NO-CSP for a vault in a federation shell (Phase 14 C, the owner's call): its remotes' code —
+ * another team's, another origin's — runs in the page that opens the vault, and its import map, made
+ * at run time, cannot be in a build's policy. A vault is its own app, on its own origin.
+ */
+export function vaultInShell(config: string, remotes: string[], file = 'qat.federate.js'): Diagnostic[] {
+  return remotes.length ? [diag('QX-VAULT-NO-CSP', config, file, 0, 0, { problem: `it is a federation shell (remotes: ${remotes.join(', ')}): their code runs in the page that opens the vault`, fix: 'Keep the vault in an app of its own, on its own origin, and link to it from the shell' })] : []
+}

@@ -150,6 +150,7 @@
    "tokensUnknown",
    "usesSecrets",
    "usesVault",
+   "vaultInShell",
    "vaultPage",
    "vaultStores",
    "versionStores"

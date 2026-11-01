@@ -93,3 +93,7 @@ examples/vault-notes/src/ui
 examples/vault-notes/dist
 examples/vault-notes/test-results
 examples/vault-notes/playwright-report
+examples/everything/src/ui
+examples/everything/dist
+examples/everything/test-results
+examples/everything/playwright-report

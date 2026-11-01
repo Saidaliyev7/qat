@@ -1,0 +1,27 @@
+{
+  "name": "everything-example",
+  "private": true,
+  "type": "module",
+  "description": "Phase 14 C: one app with every part of Qat at once \u2014 a federation shell (a Qat, an Angular and a Vue remote), the vault notes on their own origin (examples/vault-notes), az/en, a policy with three roles, a scenario on a table, a live order status, shared comments, a static() menu, a cold archive store, an incremental report, a 100k-row virtual log, the live version transition, the session token a Secret<T>. Built in every mode it allows; Playwright tests in e2e/.",
+  "scripts": {
+    "ui": "qat add button shell table virtual --qx --force",
+    "dev": "npm run ui && qat dev",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "@qat/bridge-angular": "workspace:*",
+    "@qat/bridge-vue": "workspace:*",
+    "@qat/federate": "workspace:*",
+    "@qat/load": "workspace:*",
+    "@qat/policy": "workspace:*",
+    "@qat/router": "workspace:*",
+    "@qat/store": "workspace:*",
+    "@qat/ui": "workspace:*",
+    "qat": "workspace:*"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.1",
+    "@qat/server": "workspace:*",
+    "@qat/toolchain": "workspace:*"
+  }
+}

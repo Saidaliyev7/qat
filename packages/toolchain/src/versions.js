@@ -137,7 +137,9 @@ export function migrationsNeeded(now, earlier, live = false) {
       if (!b) continue
       const added = Object.keys(s.fields).filter((k) => !(k in b.fields))
       const removed = Object.keys(b.fields).filter((k) => !(k in s.fields))
-      const changed = Object.keys(s.fields).filter((k) => k in b.fields && b.fields[k].shape !== s.fields[k].shape)
+      // (a shape this build or the other could not read — a field given a variable — is no evidence of a
+      // change: only two known shapes that differ are, Phase 14 C)
+      const changed = Object.keys(s.fields).filter((k) => k in b.fields && b.fields[k].shape !== s.fields[k].shape && b.fields[k].shape !== 'unknown' && s.fields[k].shape !== 'unknown')
       const why = [
         ...changed.map((k) => `\`${k}\` ${b.fields[k].shape} → ${s.fields[k].shape}`),
         ...(removed.length && added.length ? [`${removed.map((k) => `\`${k}\``).join(', ')} removed and ${added.map((k) => `\`${k}\``).join(', ')} added (a rename or a split?)`] : []),

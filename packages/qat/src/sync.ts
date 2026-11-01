@@ -283,8 +283,8 @@ export function shared<T extends object>(initial: T, o: SharedOptions): T {
   // (on the server, a module's shared() may run before withSync is set up: it waits for it)
   const mirror = (ops: Op[], at: number) => (d.recv(ops), (from = at))
   const seed = G.__qat_sync?.(o.room, mirror)
-  // (only where there is no page: a browser's would keep every document it ever made)
-  G.__qat_sync || G.document || (G.__qat_sync_wait ??= []).push([o.room, mirror])
+  const waiting = [o.room, mirror]
+  G.__qat_sync || (G.__qat_sync_wait ??= []).push(waiting)
   const kept = seed ?? (G.document?.getElementById('qat-sync') && JSON.parse(G.document.getElementById('qat-sync').textContent)[o.room])
   if (kept) d.recv(kept[0]), (from = kept[1])
   else if (keep?.getItem(key)) {
@@ -296,6 +296,8 @@ export function shared<T extends object>(initial: T, o: SharedOptions): T {
   }
   // ---- the relay: reconnect with backoff; what is pending goes again
   if (!seed && G.WebSocket && G.location) {
+    // (a browser: no server mirror comes — its entry leaves the list, which would keep every document)
+    G.__qat_sync_wait?.splice(G.__qat_sync_wait.indexOf(waiting) >>> 0, 1)
     let delay = 500
     const open = () => {
       const url = new URL(o.url ?? '/__qat/sync', location.href)

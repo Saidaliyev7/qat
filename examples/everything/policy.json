@@ -1,0 +1,15 @@
+{
+  "$comment": "Three roles (@qat/policy): a viewer reads, a clerk works the orders, an admin does everything. can() is typed against these and checked at compile time.",
+  "permissions": {
+    "orders.read": "See the orders",
+    "orders.move": "Move orders to a courier",
+    "orders.comment": "Comment on an order",
+    "log.read": "Read the event log",
+    "reports.view": "See the report"
+  },
+  "roles": {
+    "viewer": ["orders.read"],
+    "clerk": ["orders.read", "orders.move", "orders.comment", "log.read"],
+    "admin": ["*"]
+  }
+}
