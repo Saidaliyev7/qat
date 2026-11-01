@@ -7195,3 +7195,29 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     scripts/test/vault-docs.test.ts. The six uses of the phrase in the sense of a browser test
     suite are reworded ("browser suite", "e2e"). The owner's own files (CLAUDE.md, the prompts)
     are left as they are.
+- **D320 (2026-11-01) — Phase 13 closed: secrets and the vault. The last build phase.**
+  - **Built:**
+    - 13.1 `Secret<T>` (D318): the corpus has 87 flows with 0 false negatives, and 8 clean cases
+      plus every app under `examples/*` with 0 false positives. The shop's session token and the
+      admin's auth header are wrapped.
+    - 13.2 `@qat/vault` (D319): local, server copy, sync, escrow, `<VaultUnlock>`/`<RecoveryCode>`,
+      `examples/vault-notes`, docs/vault.md, docs/threat-model.md.
+  - **Sizes, gzip:**
+    - qat/secret 198 B of 200; @qat/vault 2,943 B of 3 kB; @qat/vault/sync 1,146 B of 1.5 kB.
+    - qat/sync 2,237 B of 3 kB: raised, as measured, from 2.17 kB for the socket and persist hook.
+    - VaultUnlock 1,554 B own; RecoveryCode 659 B own.
+    - Frozen packages: none grew (14 checked; core 4,131 B, @qat/store 590 B).
+  - **Gates at close:**
+    - `pnpm typecheck`, `pnpm lint` and `pnpm size` pass;
+    - `pnpm test` passes: 5,604 tests, 1 skipped;
+    - e2e: examples/vault-notes 2/2 (Chromium virtual authenticators with PRF); examples/sync 4/4;
+      ui-gallery axe on the vault states; the docs site's axe and site specs;
+    - the no-network test covers every 13 file; the wording test passes.
+  - **Carried to Phase 14:** the external audit of the vault (HANDOFF.md lists what the auditor
+    receives). The idle-machine window, the CRDT fuzz gate, Vercel Edge SSE in CI and the merge
+    gate are carried as before.
+  - **After Phase 14:** sharing a vault, `@qat/vault/search`, `version`/`migrate` on a vault
+    store, the privacy.json idea (a note only), and 12's open v1 limits (SSR scenario id, keep per
+    scope, framework remotes' live switch, per-component markup, concurrent migrations).
+    - 12's carry-over "a secret or vault field in a scenario" was built in 13.1
+      (QX-SECRET-IN-SCENARIO).
