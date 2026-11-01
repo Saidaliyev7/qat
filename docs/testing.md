@@ -216,7 +216,10 @@ the real runtime, in happy-dom:
 - **Rules:** evaluated after every step.
 
 What a component is explored with comes from the app: the calls it awaits are mocked, and a route
-page gets its route's `load` as `data`.
+page gets its route's `load` as `data`. A component that asks the policy (`can()`, from its file or
+one it imports) is explored once per role in `policy.json`, with that role's permissions:
+`src/pages/orders.qx#Orders as clerk`. A finding names its role (`as clerk: 'rule' breaks after …`),
+and its generated test (`orders-clerk-1.test.ts`) replays as that role.
 
 A finding is real: it ran. It is minimized to the shortest sequence that still breaks the rule, and
 explained in signal terms. This is what the explorer found in the shop's checkout:
