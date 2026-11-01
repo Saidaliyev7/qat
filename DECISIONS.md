@@ -7262,3 +7262,95 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     - vue-demi's script only picks its Vue 2 or 3 build; the default it ships is Vue 3's.
     - It is denied in `allowBuilds`, and CI is green again (branch smoke).
     - The reports since then that said CI was green relied on the local gates; this one does not.
+- **D322 (2026-11-01) — Phase 14 Parts B and C: what verification found, fixed and left open.**
+  - **The phase's rule, as applied.** A finding is fixed when the fix costs zero bytes in a frozen
+    package and the model-equivalence gate passes; otherwise it is a known limitation in the
+    release notes. Every fix below has a test that fails without it.
+  - **B — the CRDT fuzz** (`packages/qat/test/sync-fuzz.test.ts`, its corpus of 12 cases):
+    - Seeded events: op, deliver, time, offline, online, crash, reload, upgrade. Fake timers; a
+      failing run is minimized into the corpus. 10,000 runs pass (`QAT_FUZZ`).
+    - Found and fixed (3e2dbea):
+      - a migration lost when two replicas migrated at once;
+      - a divergence after a crash;
+      - `reset()` dropping the ops still waiting;
+      - the join's echo moving the cursor;
+      - waiting ops lost on reload;
+      - the server's waiting list growing until the heap ran out.
+    - The protocol for this: a migration marker (op kind 4) that the relay accepts once per
+      version, one migrator per version (reassigned when it leaves), and a room epoch (a whole-log
+      resend the relay confirms).
+  - **B — Secret<T>:**
+    - a mutation test replaces each sink's `report()`; 40 of 40 are killed;
+    - it found an assignment to a `query()` signal that was not a URL sink (db1fd31). The corpus
+      is now 91 flows.
+  - **B — the vault (security, 3622c15):**
+    - a server copy older than the version the device agreed on is refused (`'rolled-back'`,
+      reported), never merged;
+    - stress: 10⁷ nonces under one key, none repeated; a truncated blob, a replayed blob and the
+      rollback all fail closed; two devices through 1,000 rounds of sync hold one document.
+    - Its message was shortened later to keep @qat/vault within 3 kB (2,995 B).
+  - **B — determinism:** the explorer's twenty races, seeded, give the same results on Linux, macOS
+    and Windows (CI's `deterministic` job, linux = macos = windows).
+  - **B — load flakes, recorded, not hidden:**
+    - sync.test failed in about one run in five after the heavy suites, and passed 5 of 5 when the
+      machine was quiet;
+    - the version-switch stress (`QAT_VERSION_JITTER`, ×50) passed 236 of 250 while builds ran
+      beside it, and 20 of 20 when quiet.
+  - **C — examples/everything** (every part at once: a federation shell with Qat, Angular and Vue
+    remotes, the vault notes on their own origin, az/en, three roles, a scenario, live status, shared
+    comments, `static()`, a cold store, an incremental report, a virtual log, the live version
+    transition, a Secret token):
+    - `qat check` 0;
+    - e2e 11 of 11 in server and island, 10 + 1 skipped in client;
+    - static refused, as the compiler says why;
+    - resume creates 0 nodes on all four pages measured;
+    - `--explore` finds nothing;
+    - first load 53.6 kB, against 60 kB;
+    - a deploy mid-session switches in place, or is kept with its reason;
+    - Lighthouse: a measurement-day step. Its first run, on a busy machine, gave performance 97
+      light and 99 dark, and 100 in the other three categories.
+  - **C — found and fixed:**
+    - **Explore ran out of heap** (8b290fe), from three holders:
+      - its search was one job, so each `WeakRef` kept each run's DOM;
+      - qat/live held a load whose session could not open;
+      - the devtools log held each event's target strongly.
+      - Peak 3.7 → 0.94 GB.
+    - **Resume** (7de7ab7): a `{for}` whose rows are a branch made every row from the third on
+      again. Part B's corpus case had folded the branch away (a state never written). Frozen budgets
+      were lowered, not raised: @qat/resume 2,500 → 2,494 B.
+    - **A live build's server** folded a never-written state into text where the client kept a hole,
+      so a whole section was made again (610c2ff).
+    - **The Vue bridge** (owner's choice, 26a0714):
+      - federate() imported @qat/bridge-vue on every page of a shell, and with it 52 kB of Vue;
+      - `vue()` moved to `@qat/bridge-vue/island`, as React and Angular have it;
+      - @qat/bridge-vue is the shell side (777 B);
+      - the ledger's `bridge-vue-island` entry ships a codemod (0.9.0-rc.2 → 1.0.0-rc.1).
+    - **A live federation shell never switched** (b91eda1): hashed chunk names marked main.js
+      changed on any deploy. A shell compares by code, as a remote did.
+    - **A fresh build's ENOENT** for a module sheet's fonts (b91eda1).
+    - **The shell's nav** was rebuilt by each i18n message file arriving after resume. It is now
+      items made once, with getter labels.
+    - **remotes.d.ts** is sorted; the resume-claims script tells moved server nodes from new ones.
+  - **CI.** Two of today's commits broke CI, and the local gates hid it:
+    - @qat/resume's declaration step failed (its output was hidden);
+    - @qat/vault measured 13 B over against a stale dist.
+    - Both were fixed (4850e6a). Of the full run's six failures, four were environment-bound and
+      are fixed (958efa3: a timezone, tags missing from a shallow clone, gitignored ui copies, the
+      docs search's ranking); surface-types.json is current. sync-ssr passes locally and waits for
+      the next full run.
+  - **Known limitations so far, for the release notes:**
+    - run-memory 1.080× Solid (D321);
+    - resume still makes nodes in four places:
+      - admin `/orders`, the four "Cancel order" buttons (the `{if}` after a Button in row
+        actions; not reproduced in the happy-dom harness);
+      - the docs home's three code panels;
+      - the shop's pending bar (the router's first navigation);
+      - virtual rows;
+    - `--explore` covers a policy page in its default role only;
+    - a message file arriving re-runs every `t()` reader: an unkeyed `{for}` over objects built
+      from `t()` makes its rows again (key the rows, or use getter labels).
+  - **For the docs audit (D):**
+    - a shell declares `@qat/load`;
+    - `remote` is imported from `@qat/federate`;
+    - layouts render through `<qat-outlet>`;
+    - `qat check` does not flag a missing export in plain-JS routes.
