@@ -87,7 +87,7 @@ export interface CompileOptions {
    * is wrapped by its bridge (`vue(X)`, `angular(X)`, `island(X, …)`). The toolchain fills it from
    * the packages' peers and the local Angular components.
    */
-  bridges?: Record<string, 'vue' | 'angular' | 'react'>
+  bridges?: Record<string, 'vue' | 'angular' | 'react' | 'react17'>
   /**
    * The output optimizations of Phase 10a, each on unless set to false here — for their gates (the
    * do-not-touch comparison, the model-equivalence test), not for apps: an optimization never

@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import { compile } from '../../src/index'
 
-const run = (src: string, bridges: Record<string, 'vue' | 'angular' | 'react'>, filename = 'src/a.qx') => compile(src, { filename, bridges })
+const run = (src: string, bridges: Record<string, 'vue' | 'angular' | 'react' | 'react17'>, filename = 'src/a.qx') => compile(src, { filename, bridges })
 
 describe('bridged imports', () => {
   it('a Vue component (default, named, aliased): wrapped by vue(); a helper of the same package left alone', () => {
@@ -23,6 +23,12 @@ describe('bridged imports', () => {
     expect(r.code).toContain(`const Chart = /*#__PURE__*/ island(_b$Chart, { createElement: createElement, createRoot: createRoot })`)
     expect(r.code).toContain(`import { createElement } from 'react'`)
     expect(r.code).toContain(`import { createRoot } from 'react-dom/client'`)
+  })
+  it('React 16 or 17 (no react-dom/client): island() with render and unmountComponentAtNode (14 D, HospitalRun)', () => {
+    const r = run(`import { Button } from '@hospitalrun/components'\nexport default function A() {\n  return <Button />\n}`, { '@hospitalrun/components': 'react17' }, 'src/a.tsx')
+    expect(r.code).toContain(`const Button = /*#__PURE__*/ island(_b$Button, { createElement: createElement, render: render, unmountComponentAtNode: unmountComponentAtNode })`)
+    expect(r.code).toMatch(/import \{ render, unmountComponentAtNode \} from 'react-dom'|import \{ unmountComponentAtNode, render \} from 'react-dom'/)
+    expect(r.code).not.toContain('react-dom/client')
   })
   it('QX-BRIDGE-ISLAND (info) on each wrapped binding, with its framework and cost', () => {
     const r = run(`import { VueDatePicker } from '@vuepic/vue-datepicker'\nexport default function A() {\n  return <VueDatePicker />\n}`, { '@vuepic/vue-datepicker': 'vue' })

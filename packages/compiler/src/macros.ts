@@ -129,6 +129,13 @@ export function transformScript(ctx: Ctx): Map<Node, ComponentInfo> {
     const meta: ComponentMeta = { name, exported, props: [], emits: null, hasEmits: false, hasExpose: false, forwards: /\bon:[*_]\s*=\s*\{/.test(ctx.src.slice(n.start, n.end)) }
     components.set(n, { fn: n, meta, props: null, prelude: [] })
     ctx.components.set(n, meta)
+    // (its children are created in its scope, as `{children}` in its markup would be: what it
+    // provides reaches them — returned as they came, they were made in the parent's)
+    for (const r of childrenReturns(n)) {
+      const dyn = ctx.core('dynamic')
+      const a = r.argument as Node
+      p.replace(r, (pr) => [gen(`return ${dyn}(() => `, r.start), ...pr.print(a), gen(')', a.end)])
+    }
     if (n.async) ctx.error('QX-ASYNC-SETUP', { start: n.start, end: n.start + 5 })
   })
 
@@ -1481,10 +1488,43 @@ function componentName(fn: Node, par: Node | null): string | null {
 }
 
 /** does the function (not nested functions) return JSX or null? */
+/** a function's children prop: `({ children })`, or `(props)` with `props.children` or `const { children } = props` */
+function kidsOf(fn: Node): (e: Node) => boolean {
+  const p0 = fn.params?.[0]?.type === 'AssignmentPattern' ? fn.params[0].left : fn.params?.[0]
+  const named = (pat: Node) => pat.properties.find((q: Node) => q.type === 'Property' && !q.computed && q.key.name === 'children' && q.value.type === 'Identifier')?.value.name as string | undefined
+  let kid = p0?.type === 'ObjectPattern' ? named(p0) : undefined
+  const props = p0?.type === 'Identifier' ? p0.name : null
+  if (props && !kid && fn.body.type === 'BlockStatement')
+    for (const st of fn.body.body as Node[])
+      if (st.type === 'VariableDeclaration')
+        for (const d of st.declarations as Node[]) if (d.id.type === 'ObjectPattern' && d.init?.type === 'Identifier' && d.init.name === props) kid ??= named(d.id)
+  const is = (e: Node): boolean =>
+    e.type === 'ParenthesizedExpression' ? is(e.expression) : (e.type === 'Identifier' && !!kid && e.name === kid) || (e.type === 'MemberExpression' && !!props && !e.computed && e.object.type === 'Identifier' && e.object.name === props && e.property.name === 'children')
+  return is
+}
+
+/** a component's `return children` statements (its result is its children: a provider) */
+export function childrenReturns(fn: Node): Node[] {
+  const is = kidsOf(fn)
+  const out: Node[] = []
+  if (fn.body.type !== 'BlockStatement') return []
+  walk(fn.body, (n) => {
+    if (n !== fn.body && FN.has(n.type)) return false
+    if (n.type === 'ReturnStatement' && n.argument && is(n.argument)) out.push(n)
+  })
+  return out
+}
+
 export function returnsJSX(fn: Node): boolean {
+  // (a provider: `function TitleProvider({ children }) { provide(…); return children }` — what
+  // migrate makes of a React context provider; no JSX of its own, still a component, 14 D)
+  const kids = kidsOf(fn)
   const isJSX = (e: Node | null): boolean => {
     if (!e) return false
     switch (e.type) {
+      case 'Identifier':
+      case 'MemberExpression':
+        return kids(e)
       case 'JSXElement':
       case 'JSXFragment':
       // (.tsx: <If>/<For>/<Switch>/<Try> as the result, lowered to blocks)

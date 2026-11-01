@@ -747,6 +747,19 @@ describe('provide / inject', () => {
     const t = await app(`export default function A() { const { size } = inject('cfg', { size: 'm' }); return <p>{size}</p> }`)
     expect(t.text()).toBe('m')
   })
+  it('a provider that returns its children, no element of its own (what migrate makes of a React context provider, 14 D)', async () => {
+    const t = await app({
+      'main.qx': `import P from './p.qx'
+        import Q from './q.qx'
+        import B from './b.qx'
+        export default function A() { return <div><P><B /></P><Q><B /></Q></div> }`,
+      'p.qx': `export default function P({ children }) { let k = state('from-p'); provide('k', ref(k)); return children }`,
+      'q.qx': `export default function Q(props) { const { children } = props; provide('k', 'from-q'); return (children) }`,
+      'b.qx': `export default function B() { return <p>{inject('k')}</p> }`,
+    })
+    expect(t.text()).toBe('from-pfrom-q')
+    expect(codes(`export function NotOne({ items }) { let n = state(0); return items }`)).toContain('QX-MACRO-PLACEMENT')
+  })
   it('nested: the nearest provider wins, through blocks', async () => {
     const t = await app({
       'main.qx': `import Mid from './mid.qx'

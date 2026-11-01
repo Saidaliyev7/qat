@@ -7,7 +7,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
 
-/** @typedef {'vue' | 'angular' | 'react'} Framework */
+/** @typedef {'vue' | 'angular' | 'react' | 'react17'} Framework */
 
 /** Vue's bundler build reads these compile-time flags (its options API kept: libraries use it) */
 export const VUE_FLAGS = { __VUE_OPTIONS_API__: 'true', __VUE_PROD_DEVTOOLS__: 'false', __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: 'false' }
@@ -69,12 +69,24 @@ export function bridgesOf(file, code) {
     const spec = m[1]
     if (spec in out) continue
     const fw = spec.startsWith('.') ? fileFramework(file, spec) : packageFramework(file, spec)
-    if (fw) out[spec] = fw
+    if (fw) out[spec] = fw === 'react' && reactDomMajor(file) < 18 ? 'react17' : fw
   }
   return out
 }
 
-const NAME = { vue: 'Vue', angular: 'Angular', react: 'React' }
+/** the major version of the react-dom a file resolves (18 when none is found: react-dom/client) */
+/** @type {Map<string, number>} */ const majors = new Map()
+function reactDomMajor(/** @type {string} */ from) {
+  try {
+    const file = createRequire(from).resolve('react-dom/package.json')
+    if (!majors.has(file)) majors.set(file, Number(JSON.parse(readFileSync(file, 'utf8')).version.split('.')[0]))
+    return /** @type {number} */ (majors.get(file))
+  } catch {
+    return 18
+  }
+}
+
+const NAME = { vue: 'Vue', angular: 'Angular', react: 'React', react17: 'React' }
 /** each framework's runtime packages: a chunk of only these is the framework's, not the app's */
 const RUNTIME = { Vue: /^(vue|@vue\/.+)$/, Angular: /^(@angular\/(core|common|compiler|platform-browser|forms|animations)|rxjs|tslib)$/, React: /^(react|react-dom|scheduler)$/ }
 
