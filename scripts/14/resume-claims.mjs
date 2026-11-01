@@ -20,6 +20,9 @@ const APPS = [
   { app: 'admin', modes: [null], routes: ['/orders'] },
   { app: 'docs', modes: [null], routes: ['/', '/docs', '/docs/reactivity', '/ui/button', '/ui/date'] },
   { app: 'ssr', modes: [null], routes: ['/', '/plain', '/elements', '/users', '/teams'] },
+  // (14 C: the shell with its three remotes and the vault's notes, as its e2e suite serves them; its
+  // server-rendered routes — /log, /widgets and /pay are the browser's by the route table)
+  { app: 'everything', modes: ['server', 'island'], routes: ['/', '/orders'], serve: 'e2e/serve.mjs' },
 ].filter((a) => !only || only.includes(a.app))
 
 /** a `qat preview` of the app, ready: its URL and how to stop it */
@@ -36,6 +39,21 @@ const preview = (dir, env) =>
     p.stderr.on('data', ready)
     p.on('exit', (code) => reject(new Error(`qat preview exited (${code}): ${text}`)))
   })
+
+/** an app's own servers (its e2e script: it builds too), on the ports it picks: the shell's URL once it answers */
+const served = async (dir, script, env) => {
+  const { port } = await import(join(dir, 'e2e/ports.js'))
+  const p = spawn(process.execPath, [join(dir, script)], { cwd: dir, env: { ...process.env, ...env }, stdio: ['ignore', 'ignore', 'pipe'] })
+  let text = ''
+  p.stderr.on('data', (d) => (text = (text + d).slice(-2000)))
+  const url = `http://localhost:${port.shell}`
+  for (let i = 0; i < 1200; i++) {
+    if (p.exitCode !== null) throw new Error(`${script} exited (${p.exitCode}): ${text}`)
+    if (await fetch(url + '/').then((r) => r.ok, () => false)) return { url, stop: () => p.kill('SIGTERM') }
+    await new Promise((r) => setTimeout(r, 200))
+  }
+  throw new Error(`${script}: the shell never answered: ${text}`)
+}
 
 /** before any script: every node added under <body>, not a script, style or link, counted with its parent's tag */
 const OBSERVE = () => {
@@ -58,16 +76,16 @@ const OBSERVE = () => {
 
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 const rows = []
-for (const { app, modes, routes } of APPS) {
+for (const { app, modes, routes, serve } of APPS) {
   for (const mode of modes) {
     const dir = join(repo, 'examples', app)
     const env = mode ? { QAT_MODE: mode } : {}
-    const built = spawnSync(process.execPath, [qat, 'compress', dir], { env: { ...process.env, ...env }, encoding: 'utf8' })
+    const built = serve ? { status: 0 } : spawnSync(process.execPath, [qat, 'compress', dir], { env: { ...process.env, ...env }, encoding: 'utf8' })
     if (built.status) {
       rows.push({ app, mode, error: built.stderr.split('\n').slice(0, 5).join(' ') })
       continue
     }
-    const server = await preview(dir, env)
+    const server = serve ? await served(dir, serve, env) : await preview(dir, env)
     try {
       for (const route of routes) {
         const page = await browser.newPage()

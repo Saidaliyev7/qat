@@ -11,21 +11,20 @@ export default function Shell() {
   let role = state('viewer')
   providePolicy(resolverFor(() => role))
   mount(() => (role = sessionStorage.getItem('role') ?? 'viewer'))
-  const item = (label: string, href: QatHref): NavItem => ({ label, href })
-  // (labels in the current language; what the role reaches)
-  const groups = (): { items: NavItem[] }[] => [
-    {
-      items: [
-        item(t('nav.dashboard', 'Dashboard'), '/'),
-        ...(can('orders.read') ? [item(t('nav.orders', 'Orders'), '/orders')] : []),
-        ...(can('log.read') ? [item(t('nav.log', 'Log'), '/log')] : []),
-        // (the vault: its own app, on its own origin — Phase 14 C)
-        item(t('nav.notes', 'Notes'), (import.meta.env.PUBLIC_NOTES_URL ?? 'http://localhost:4320/') as QatHref),
-        item(t('nav.vue', 'Vue widgets'), '/widgets'),
-        item(t('nav.pay', 'Payments'), '/pay'),
-      ],
-    },
-  ]
+  // (each item made once, its label a getter: a message file arriving — one per chunk, after the
+  // page resumes — changes the label's text in place, never the rows; the list changes with the role)
+  const item = (label: () => string, href: QatHref): NavItem => ({ get label() { return label() }, href })
+  const nav = {
+    dashboard: item(() => t('nav.dashboard', 'Dashboard'), '/'),
+    orders: item(() => t('nav.orders', 'Orders'), '/orders'),
+    log: item(() => t('nav.log', 'Log'), '/log'),
+    // (the vault: its own app, on its own origin — Phase 14 C)
+    notes: item(() => t('nav.notes', 'Notes'), (import.meta.env.PUBLIC_NOTES_URL ?? 'http://localhost:4320/') as QatHref),
+    vue: item(() => t('nav.vue', 'Vue widgets'), '/widgets'),
+    pay: item(() => t('nav.pay', 'Payments'), '/pay'),
+  }
+  // (what the role reaches)
+  let groups = derived([{ items: [nav.dashboard, ...(can('orders.read') ? [nav.orders] : []), ...(can('log.read') ? [nav.log] : []), nav.notes, nav.vue, nav.pay] }])
   const pick = (r: string) => {
     sessionStorage.setItem('role', r)
     role = r
@@ -37,7 +36,7 @@ export default function Shell() {
         <label class="pick">{t('lang.label', 'Language')} <select name="lang" value={locale()} on:change={(e) => setLocale(e.currentTarget.value)} i18n-ignore><option value="en">English</option><option value="az">Azərbaycanca</option></select></label>
       </TopBar>
       <div class="body">
-        <div class="side"><Sidebar label="Main" groups={groups()} /></div>
+        <div class="side"><Sidebar label="Main" groups={groups} /></div>
         <main class="page"><qat-outlet /></main>
       </div>
     </div>

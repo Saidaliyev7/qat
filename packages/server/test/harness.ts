@@ -53,7 +53,10 @@ function write(files: Record<string, string>, side: 'server' | 'client', id: str
 /** compile `files` (the first is the entry) for both sides; `client`: the browser side's further options, by file */
 export function build(files: Record<string, string>, client?: (file: string) => Record<string, unknown>) {
   const id = `${process.pid}-${Date.now().toString(36)}-${++n}`
-  return { server: write(files, 'server', id), client: write(files, 'client', id, client) }
+  // (as `qat compress` builds the server side: a recording or live client keeps a never-written
+  // state a signal, and a derived one — the server makes the same choice, so the same markup)
+  const same = (f: string) => (client?.(f)?.record ? { optimize: { constState: false, inlineDerived: false } } : {})
+  return { server: write(files, 'server', id, same), client: write(files, 'client', id, client) }
 }
 
 export const TEMPLATE = '<!doctype html><html><head><title>Test</title></head><body><div id="app"></div><script type="module" src="/main.js"></script></body></html>'

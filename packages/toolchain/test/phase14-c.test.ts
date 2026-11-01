@@ -2,10 +2,11 @@
 // a field whose shape a build cannot read is no migration; a shell shares a package's module entries
 // only (not a stylesheet, not one that does not exist); a remote not reachable keeps its elements'
 // types; a vault in a federation shell is QX-VAULT-NO-CSP.
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import { compress } from '../src/compress.js'
 import { migrationsNeeded } from '../src/versions.js'
 import { sharedPackages, writeRemoteTypes } from '../src/federation.js'
 import { checkVaultPage } from '../src/secrets.js'
@@ -58,4 +59,28 @@ describe('Phase 14 C', () => {
     writeFileSync(join(root, 'qat.federate.js'), "export default { name: 'shell', remotes: { payments: 'http://127.0.0.1:9/qat.json' } }\n")
     expect((await checkVaultPage(root)).map((d: any) => d.code)).toEqual(['QX-VAULT-NO-CSP'])
   })
+})
+
+describe('a live build with server-rendered routes', () => {
+  const repo = join(import.meta.dirname, '../../..')
+  const app = join(import.meta.dirname, '.out/phase14-c-live/ssr')
+  const serverJs = () => readdirSync(join(app, 'dist/server'), { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && /\.m?js$/.test(f.name)).map((f) => readFileSync(join(f.parentPath, f.name), 'utf8')).join('\n')
+  const make = (live: boolean) => {
+    rmSync(app, { recursive: true, force: true })
+    cpSync(join(repo, 'examples/ssr'), app, { recursive: true, filter: (s) => !/[\\/](dist|node_modules|test-results|playwright-report|\.out|\.qat[^\\/]*|e2e)$/.test(s) })
+    cpSync(join(repo, 'examples/ssr/node_modules'), join(app, 'node_modules'), { recursive: true, verbatimSymlinks: true, filter: (s) => !/[\\/]\.qat$/.test(s) })
+    writeFileSync(join(app, 'src/pages/404.qx'), "export default function Missing() {\n  let open = state('10482')\n  return <main><h1>Not found · {open}</h1></main>\n}\n")
+    if (live) writeFileSync(join(app, 'src/main.js'), "import 'qat/version/live'\n" + readFileSync(join(app, 'src/main.js'), 'utf8'))
+  }
+
+  // (14 C, examples/everything's orders: the server folded a state nothing writes into its text, the
+  // live client kept it a hole, and the browser made the whole page again instead of claiming it)
+  it("renders a state nothing writes as the client's template has it: a hole, not folded text", async () => {
+    make(false)
+    await compress({ root: app, cache: false, log: null })
+    expect(serverJs()).toContain('Not found · 10482')
+    make(true)
+    await compress({ root: app, cache: false, log: null })
+    expect(serverJs()).not.toContain('Not found · 10482')
+  }, 240_000)
 })

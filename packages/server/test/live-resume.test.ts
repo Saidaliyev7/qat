@@ -45,4 +45,17 @@ describe('a live build resumes a server-rendered page', () => {
     expect(cards.map((p) => p.querySelector('b')!.textContent)).toEqual(['0', '1'])
     expect(root.querySelector('h1')!.textContent).toBe('Shop 2')
   })
+
+  it("a state nothing writes: the server's markup is the client's — not folded into text there (14 C)", async () => {
+    // (a live client keeps it a signal, so a hole; folded on the server, the text did not match the
+    // template and the browser made the whole element again — examples/everything's orders)
+    const f = build({ 'a.qx': `export default function A() { let open = state('10482'); let n = state(1); return <main><h2>Comments · {open}</h2><button on:click={() => n++}>{n}</button></main> }` }, live)
+    const { html } = await serverRender(f.server)
+    let before: Node[] = []
+    const { root, dispose } = await resume(html, f.client, () => (before = nodes(document.getElementById('app')!)))
+    stop = dispose
+    await tick(10)
+    expect(nodes(root).filter((n) => !before.includes(n) && n.nodeType !== 8)).toEqual([])
+    expect(root.querySelector('h2')!.textContent).toBe('Comments · 10482')
+  })
 })

@@ -599,7 +599,11 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
     let code = readFileSync(file, 'utf8')
     if (/\.(qx|tsx|jsx)$/.test(file) || /\.qx\.(ts|js)$/.test(file)) {
       const pre = await preprocessStyle(code, file)
-      const opts = { filename: file, scopeKey: relativeURL(root, file), env: env.names, extractCss: true, resume: /** @type {const} */ ('later'), staticProps: propsPlan.plan.get(file), deferred: propsPlan.deferred.get(file), bridges: bridgesOf(file, code) }
+      // (a recording or live build's client keeps a never-written state a signal, and a derived one: the
+      // server makes the same markup — folded into text here, a hole there, and the browser would make
+      // the whole element again — 14 C)
+      const same = recording || live ? { optimize: { constState: false, inlineDerived: false } } : {}
+      const opts = { filename: file, scopeKey: relativeURL(root, file), env: env.names, extractCss: true, resume: /** @type {const} */ ('later'), staticProps: propsPlan.plan.get(file), deferred: propsPlan.deferred.get(file), bridges: bridgesOf(file, code), ...same }
       // (static() as the client's build has it, 10b B2: the markup the browser resumes)
       let r = compile(pre, opts)
       const found = /** @type {any} */ (r.meta).statics
