@@ -16397,7 +16397,7 @@ exports[`Rating > every state it can be in, each one a snapshot > Rating {} 1`] 
 </span>"
 `;
 
-exports[`RelativeTime > every state it can be in, each one a snapshot > RelativeTime {} 1`] = `"<time class="ui-relative" datetime="2026-10-23T09:00:00Z" title="October 23, 2026 at 1:00 PM">3 hours ago</time>"`;
+exports[`RelativeTime > every state it can be in, each one a snapshot > RelativeTime {} 1`] = `"<time class="ui-relative" datetime="2026-10-23T09:00:00Z" title="October 23, 2026 at 9:00 AM">3 hours ago</time>"`;
 
 exports[`SearchField > every state it can be in, each one a snapshot > SearchField {"prop:disabled":false} 1`] = `
 "<span class="ui-field ui-size-md">

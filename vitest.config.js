@@ -2,6 +2,10 @@
 import { readFileSync } from 'node:fs'
 import { configDefaults, defineConfig } from 'vitest/config'
 
+// (one timezone on every machine: a snapshot that formats a time — RelativeTime's title — was this
+// machine's hour, and CI, in UTC, saw another; the workers inherit it — 14)
+process.env.TZ = 'UTC'
+
 // the runtime's unit flags at their full values: tests run the full core from source (as dist/ is
 // built; packages/qat/test/units.test.ts builds trimmed cores itself)
 const { flags } = JSON.parse(readFileSync(new URL('./packages/qat/units.json', import.meta.url), 'utf8'))

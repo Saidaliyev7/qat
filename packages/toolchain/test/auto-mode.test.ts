@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { compileRoutes } from '@qat/compiler'
 import { autoModes, hasAuto } from '../src/auto-mode.js'
+import { add } from '../src/add.js'
 import { compress } from '../src/compress.js'
 
 const repo = join(import.meta.dirname, '../../..')
@@ -76,6 +77,9 @@ export default router({
     rmSync(admin, { recursive: true, force: true })
     cpSync(join(repo, 'examples/admin'), admin, { recursive: true, filter: (s) => !/[\\/](dist|dist-[^\\/]*|build|node_modules|test-results|playwright-report|\.out|\.qat[^\\/]*|e2e)$/.test(s) })
     cpSync(join(repo, 'examples/admin/node_modules'), join(admin, 'node_modules'), { recursive: true, verbatimSymlinks: true, filter: (s) => !/[\\/]\.qat$/.test(s) })
+    // (its qat/ui copies, as its `ui` script makes them: src/ui is not in git, and CI's clone has none — 14)
+    const names = JSON.parse(readFileSync(join(admin, 'package.json'), 'utf8')).scripts.ui.split(' ').filter((w: string) => /^[a-z]+$/.test(w) && w !== 'qat' && w !== 'add')
+    await add(admin, names, { surface: 'qx', force: true, log: () => {} })
     const routes = join(admin, 'src/routes.js')
     writeFileSync(routes, readFileSync(routes, 'utf8').replaceAll("mode: 'server'", "mode: 'auto'"))
     const logged: string[] = []

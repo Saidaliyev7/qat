@@ -55,15 +55,16 @@ function docSections() {
 /** sections ranked by how many of the query's words they contain (headings count double) */
 export function searchDocs(/** @type {string} */ query, limit = 5) {
   const words = query.toLowerCase().split(/[^\p{L}\p{N}:_$-]+/u).filter((w) => w.length > 1)
-  const scored = docSections().map((s) => {
-    const body = s.text.toLowerCase()
-    const head = s.heading.toLowerCase()
-    const score = words.reduce((n, w) => n + (body.split(w).length - 1) + 2 * (head.split(w).length - 1), 0)
-    return { ...s, score }
-  })
+  const sections = docSections().map((s) => ({ ...s, body: s.text.toLowerCase(), head: s.heading.toLowerCase() }))
+  // (a word counts by how rare it is: "useState state" asks for useState, which a few sections
+  // have, more than for state, which most do; ties go by page, not by the file system's order — 14)
+  const weight = Object.fromEntries(words.map((w) => [w, Math.log((sections.length + 1) / (1 + sections.filter((s) => s.body.includes(w) || s.head.includes(w)).length))]))
+  // (and how often, saturating: a long section saying "state" forty times is not forty times the answer)
+  const tf = (/** @type {number} */ n) => (n * 2.2) / (n + 1.2)
+  const scored = sections.map(({ body, head, ...s }) => ({ ...s, score: words.reduce((n, w) => n + weight[w] * tf(body.split(w).length - 1 + 2 * (head.split(w).length - 1)), 0) }))
   return scored
     .filter((s) => s.score > 0)
-    .sort((a, b) => b.score - a.score)
+    .sort((a, b) => b.score - a.score || a.page.localeCompare(b.page) || a.heading.localeCompare(b.heading))
     .slice(0, limit)
     .map(({ page, heading, text }) => ({ page, heading, text: text.trim().slice(0, 1500) }))
 }

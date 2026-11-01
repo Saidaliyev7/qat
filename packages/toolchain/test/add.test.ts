@@ -1,7 +1,6 @@
 // `qat add` (9b B2): copy a component with what it builds on and the theme, in the project's
 // surface; keep what you changed; --update shows the diff, --force replaces; the copy compiles.
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
-import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 import { compile } from '@qat/compiler'
@@ -75,8 +74,9 @@ describe('qat add', () => {
   it('--update on an app with the date pickers of phase-10a: Calendar moved to calendar/, said so, and its new files listed (D285)', async () => {
     const dir = project()
     await add(dir, ['date'], quiet)
-    // (the app's copy as it was before 10b B1: Calendar in date.qx, no calendar/ folder)
-    const old = (f: string) => execFileSync('git', ['show', `phase-10a:packages/ui/components/date/${f}`], { cwd: repo, encoding: 'utf8' })
+    // (the app's copy as it was before 10b B1: Calendar in date.qx, no calendar/ folder — phase-10a's
+    // files, byte for byte, as the upgrade fixture keeps them: CI's shallow clone has no tags, 14)
+    const old = (f: string) => readFileSync(join(repo, 'packages/toolchain/test/fixtures/upgrade/phase-9-moves/src/ui/date', f), 'utf8')
     for (const f of ['date.qx', 'date.css', 'days.ts']) writeFileSync(join(dir, 'src/ui/date', f), old(f))
     rmSync(join(dir, 'src/ui/calendar'), { recursive: true, force: true })
     const shown: string[] = []

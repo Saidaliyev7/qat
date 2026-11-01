@@ -101,7 +101,8 @@ describe('qat mcp', () => {
     expect(Object.fromEntries(audit.data.map((r: any) => [r.name, r.verdict]))).toMatchObject({ react: 'replaced by', zod: 'works as is' })
     const docs = await client.call('docs_search', { query: 'useState state' })
     expect(docs.data[0].page).toBeTruthy()
-    expect(docs.data.some((s: any) => /useState/.test(s.text))).toBe(true)
+    // (the rarer word leads: the first section is one about useState, not one that says state often, 14)
+    expect(docs.data[0].text).toMatch(/useState/)
   })
 
   it('an unknown tool is an error result, not a crash', async () => {
