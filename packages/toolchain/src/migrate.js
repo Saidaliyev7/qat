@@ -510,6 +510,9 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
     if (removeImport.has(n)) return ''
     if (n.type === 'ImportDeclaration' && n.source.value.startsWith('.')) {
       // a zustand hook import becomes the store
+      // (an import for its effect — `import './index.css'`, `import './i18n'` — stays: it had no
+      // names, and was dropped as if none were used; HospitalRun lost its styles and its i18n, 14 D)
+      if (!n.specifiers.length) return src(n)
       /** @type {any} */ const used = n.specifiers.filter((/** @type {any} */ s) => !(routeElements.get(s.local.name) && routesFound) && !(mainRender && s.local.name === mainRender.app && project.routes))
       if (!used.length) return ''
       const specs = used.map((/** @type {any} */ s) => {
@@ -517,7 +520,13 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
         return st ? st.name : src(s)
       })
       n = { ...n, specifiers: used }
-      return `import ${n.specifiers.length && n.specifiers[0].type === 'ImportDefaultSpecifier' ? specs[0] + (specs.length > 1 ? `, { ${specs.slice(1).join(', ')} }` : '') : `{ ${specs.join(', ')} }`} from ${JSON.stringify(n.source.value)}${n.attributes?.length ? ' ' + source.slice(n.source.end, n.end).trim().replace(/;$/, '') : ''}`
+      // (a default first, a namespace as itself, the named ones in braces: `* as x` came out as
+      // `{ * as x }`, no JavaScript — 14 D)
+      const def = used.findIndex((/** @type {any} */ s) => s.type === 'ImportDefaultSpecifier')
+      const ns = used.findIndex((/** @type {any} */ s) => s.type === 'ImportNamespaceSpecifier')
+      const named = specs.filter((/** @type {any} */ _, /** @type {number} */ i) => i !== def && i !== ns)
+      const parts = [...(def >= 0 ? [specs[def]] : []), ...(ns >= 0 ? [specs[ns]] : []), ...(named.length ? [`{ ${named.join(', ')} }`] : [])]
+      return `import ${parts.join(', ')} from ${JSON.stringify(n.source.value)}${n.attributes?.length ? ' ' + source.slice(n.source.end, n.end).trim().replace(/;$/, '') : ''}`
     }
     if (removeDecl.has(n)) return ''
     if (n.type === 'VariableDeclarator' && project.stores.get(n.id?.name)?.decl === n) return storeDef(project.stores.get(n.id.name))

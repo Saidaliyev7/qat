@@ -3,7 +3,7 @@
 // styled-components, context): ≥ 70% of React constructs converted automatically, output that the
 // Qat compiler accepts as is, the §11 dictionary, and `--audit`.
 import { execFileSync } from 'node:child_process'
-import { cpSync, existsSync, readFileSync, rmSync } from 'node:fs'
+import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { compile } from '@qat/compiler'
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -364,6 +364,18 @@ describe('the outside review’s findings on migrate (14 D: M2, M3, M4, M5)', ()
     const checkout = readFileSync(join(dir, 'src/pages/Checkout.tsx'), 'utf8')
     expect(checkout).not.toContain('(result, vars)')
     expect(JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).qat.lint).toEqual({ 'class-unknown': 'warn' })
+  })
+  it('the entry keeps its imports for effect, and a namespace import stays one (HospitalRun, 14 D)', async () => {
+    fresh()
+    const main = join(dir, 'src/main.jsx')
+    writeFileSync(main, readFileSync(main, 'utf8').replace("import App from './App'", "import './theme.js'\nimport App from './App'\nimport * as theme from './theme.js'\nimport tokens, * as all from './theme.js'\nconsole.log(theme, tokens, all)"))
+    const { migrate } = await import('../src/migrate.js')
+    await migrate(dir, { log: () => {} })
+    const entry = readFileSync(join(dir, 'src/main.js'), 'utf8')
+    expect(entry).toMatch(/^import '\.\/theme\.js'$/m)
+    expect(entry).toContain('import * as theme from "./theme.js"')
+    expect(entry).toContain('import tokens, * as all from "./theme.js"')
+    expect(entry).not.toContain('{ *')
   })
   it('M5: the layout alone at a URL no route matches, as React showed it: "/" and "*" render the layout', () => {
     const routes = read('tsx', 'src/routes.js')
