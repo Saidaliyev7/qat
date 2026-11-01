@@ -409,6 +409,8 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   const emitAsset = (/** @type {string} */ f) => {
     const bytes = readFileSync(f)
     const out = `assets/${basename(f, extname(f))}-${hash8(bytes)}${extname(f)}`
+    // (a module's sheet emits during the bundle, before anything else made dist/assets: a fresh build, 14 C)
+    mkdirSync(join(outDir, 'assets'), { recursive: true })
     writeFileSync(join(outDir, out), bytes)
     files.keep(join(outDir, out))
     return out
@@ -804,11 +806,12 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   const builtModules = new Set(chunks.flatMap((/** @type {any} */ c) => c.moduleIds ?? []).map((/** @type {string} */ id) => relativeURL(root, id.split('?')[0])))
   const builtRoutes = new Set(routeSizes.map((/** @type {any} */ r) => r.path))
   const entry = entryOf({ root, manifest, graph: graphNodes, chunks: ownChunks, holds: { modules: builtModules, routes: builtRoutes } })
-  // (a live remote's chunks import each other by their hashed names, so a changed page renames each
-  // chunk that imports it: each module's code, those names left out, is what a switch compares —
-  // 12 A2, D311)
+  // (a live federation build's chunks import each other by their hashed names, so a changed page
+  // renames each chunk that imports it: each module's code, those names left out, is what a switch
+  // compares — a remote's, 12 A2, D311, and a shell's: its route table's chunk renamed made main.js
+  // "changed", and no deploy could switch, 14 C)
   /** @type {Record<string, string>} */ const code = {}
-  if (live && fed && !html)
+  if (live && fed)
     for (const [m, c] of Object.entries(entry.modules)) if (c.endsWith('.js') && existsSync(join(outDir, c))) code[m] = createHash('sha256').update(readFileSync(join(outDir, c), 'utf8').replace(/-[\w-]{8}(\.js["'`])/g, '$1')).digest('hex').slice(0, 12)
   writeFileSync(join(outDir, 'versions.json'), JSON.stringify(versionsOf({ ...entry, ...(live && { live: variants }), ...(markup.size && { markup: Object.fromEntries([...markup].sort()) }), ...(Object.keys(code).length && { code }) }, earlier, keepBuilds), null, 2) + '\n')
   files.prune()

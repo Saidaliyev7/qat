@@ -83,4 +83,18 @@ describe('a live build with server-rendered routes', () => {
     await compress({ root: app, cache: false, log: null })
     expect(serverJs()).not.toContain('Not found · 10482')
   }, 240_000)
+
+  // (14 C, the version test's fresh copy of examples/everything: a module's sheet emits its fonts
+  // during the bundle, and nothing had made dist/assets yet — ENOENT)
+  it('a fresh build emits a module sheet’s font: no dist/ before it', async () => {
+    make(false)
+    // (as an app imports the theme: the face in an @import'ed sheet, whose url()s are emitted)
+    writeFileSync(join(app, 'src/fonts.css'), "@import './face.css';\n")
+    writeFileSync(join(app, 'src/face.css'), "@font-face { font-family: T; src: url('./t.woff2') format('woff2'); }\n")
+    writeFileSync(join(app, 'src/t.woff2'), 'not really a font')
+    writeFileSync(join(app, 'src/main.js'), "import './fonts.css'\n" + readFileSync(join(app, 'src/main.js'), 'utf8'))
+    rmSync(join(app, 'dist'), { recursive: true, force: true })
+    await compress({ root: app, cache: false, log: null })
+    expect(readdirSync(join(app, 'dist/assets')).some((f) => /^t-\w+\.woff2$/.test(f))).toBe(true)
+  }, 240_000)
 })
