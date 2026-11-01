@@ -128,7 +128,7 @@
       "route": "/products",
       "created": 2,
       "moved": 0,
-      "anchors": 1,
+      "anchors": 0,
       "chrome": 0,
       "nodes": [
         "div.products > <div class=\"row\" role=\"none\" q-qjpzck=\"\" style=\"position: absolute; inset: 0px 0px auto; transform: translateY(144px);\"><!--[--><div class=\"cell\" role=\"none\" q-",
@@ -164,31 +164,22 @@
       "app": "admin",
       "mode": "as written",
       "route": "/orders",
-      "created": 4,
+      "created": 0,
       "moved": 0,
-      "anchors": 25,
+      "anchors": 1,
       "chrome": 1,
-      "nodes": [
-        "td.ui-row-actions > <button type=\"button\" class=\"ui-button ui-button-tertiary ui-size-sm ui-icon-only\" aria-label=\"Cancel order 10481\"><!--[--><!--[--><svg viewBox=\"0 0 20 20\" fill",
-        "td.ui-row-actions > <button type=\"button\" class=\"ui-button ui-button-tertiary ui-size-sm ui-icon-only\" aria-label=\"Cancel order 10480\"><!--[--><!--[--><svg viewBox=\"0 0 20 20\" fill",
-        "td.ui-row-actions > <button type=\"button\" class=\"ui-button ui-button-tertiary ui-size-sm ui-icon-only\" aria-label=\"Cancel order 10479\"><!--[--><!--[--><svg viewBox=\"0 0 20 20\" fill",
-        "td.ui-row-actions > <button type=\"button\" class=\"ui-button ui-button-tertiary ui-size-sm ui-icon-only\" aria-label=\"Cancel order 10476\"><!--[--><!--[--><svg viewBox=\"0 0 20 20\" fill"
-      ],
+      "nodes": [],
       "movedNodes": []
     },
     {
       "app": "docs",
       "mode": "as written",
       "route": "/",
-      "created": 3,
+      "created": 0,
       "moved": 0,
-      "anchors": 4,
+      "anchors": 1,
       "chrome": 1,
-      "nodes": [
-        "div > <div class=\"code\"><div class=\"code-bar\"><span class=\"code-file\"><span class=\"code-dot code-qx\" aria-hidden=\"true\"></span>Bill.qx</span><span class=\"code-status\"",
-        "div > <div class=\"code\"><div class=\"code-bar\"><span class=\"code-file\"><span class=\"code-dot code-ts\" aria-hidden=\"true\"></span>Account.tsx</span><span class=\"code-sta",
-        "div > <div class=\"code\"><div class=\"code-bar\"><span class=\"code-file\"><span class=\"code-dot code-other\" aria-hidden=\"true\"></span>Total.jsx</span><span class=\"code-st"
-      ],
+      "nodes": [],
       "movedNodes": []
     },
     {
