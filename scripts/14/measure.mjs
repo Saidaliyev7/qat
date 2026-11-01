@@ -135,6 +135,13 @@ const steps = [
     result: () => Object.fromEntries(['shop', 'admin'].map((app) => [app, json(join(outDir, `explore-${app}.json`)) ?? { output: 'none' }])),
   },
   {
+    id: 'lighthouse-everything',
+    gates: ['examples/everything, its entry route: Lighthouse ≥ 95 in all four categories, light and dark (14 C)'],
+    cwd: '.',
+    run: () => [[node, ['scripts/14/lighthouse-everything.mjs', '--out', join(outDir, 'lighthouse-everything.json')]]],
+    result: () => json(join(outDir, 'lighthouse-everything.json')),
+  },
+  {
     id: 'ssr-scale',
     gates: ['SSR at scale, all routes: the Phase 7 table, re-run'],
     cwd: 'benchmarks/scale',
