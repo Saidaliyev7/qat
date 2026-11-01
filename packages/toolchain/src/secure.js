@@ -78,6 +78,29 @@ export function addIntegrity(html, outDir, { importMap = true, base = '/', impor
   return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, (h) => h + map) : map + html
 }
 
+/**
+ * Every script of the build (dist/assets, its earlier builds' left out), URL → sha384: what a
+ * federation shell's boot puts in the import map it makes, so the shell's own files and shared
+ * packages are checked as a page's own references are (14 D, H2).
+ * @param {string} outDir @param {string} base @param {Set<string>} [skip] paths in dist left out
+ */
+export function integrityOf(outDir, base, skip) {
+  /** @type {Record<string, string>} */
+  const out = {}
+  const walk = (/** @type {string} */ d) => {
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const p = join(d, e.name)
+      if (e.isDirectory()) walk(p)
+      else if (e.name.endsWith('.js')) {
+        const rel = relative(outDir, p).split(sep).join('/')
+        if (!skip?.has(rel)) out[urlOf(base, rel)] = digest('sha384', readFileSync(p))
+      }
+    }
+  }
+  if (existsSync(join(outDir, 'assets'))) walk(join(outDir, 'assets'))
+  return out
+}
+
 /** the inline scripts and styles of a page that a CSP must allow: their contents, as they are */
 function inline(/** @type {string} */ html) {
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)].filter(([, attrs]) => !/\bsrc=/.test(attrs) && !/type=["']application\/json["']/.test(attrs)).map(([, attrs, body]) => ({ type: /importmap/.test(attrs) ? 'import map' : 'script', body }))

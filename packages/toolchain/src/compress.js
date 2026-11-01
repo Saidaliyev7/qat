@@ -692,7 +692,14 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   }
   if (boot) {
     const own = Object.fromEntries(Object.entries(sharedFiles).map(([n, s]) => [n, { ...s, imports: Object.fromEntries(Object.entries(s.imports).map(([k, v]) => [k, urlOf(base, v)])) }]))
-    page = bootHTML(page, { code: await bootCode(root), options: { name: fed.name, remotes: fed.remotes, shared: own, env: shellEnv(fed, env), ...(fed.overrides ? { overrides: fed.overrides } : {}), ...(fed.pin ? { pin: fed.pin } : {}) } })
+    // (a remote's manifest over plain http can be changed on the way, and with it what the page runs:
+    // only this machine's may be, 14 D, H2)
+    for (const [name, url] of Object.entries(fed.remotes ?? {})) {
+      const u = new URL(String(url), 'https://shell.invalid/')
+      if (u.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname)) throw new Error(`qat compress: remote ${name} is served over http (${url}): a manifest that can be changed on the way changes what the page runs. Serve it over https.`)
+    }
+    const shield = { pin: Object.fromEntries(Object.values(own).flatMap((s) => Object.entries(s.imports))), base: urlOf(base, 'assets/'), integrity: (await import('./secure.js')).integrityOf(outDir, base, new Set([...retained(earlier, keepBuilds), ...Object.values(variants).flat()].filter((p) => !ownChunks.includes(p)))) }
+    page = bootHTML(page, { code: await bootCode(root), shield, options: { name: fed.name, remotes: fed.remotes, shared: own, env: shellEnv(fed, env), ...(fed.overrides ? { overrides: fed.overrides } : {}), ...(fed.pin ? { pin: fed.pin } : {}) } })
   }
   if (html && env.runtime.length) page = envBootHTML(page, env, { loader: !boot })
   // --devtools (only then): the devtools drawer, before the app's first module

@@ -1,0 +1,50 @@
+// @vitest-environment happy-dom
+// The shell's guard over the import map its boot makes (Phase 14 D, H2): the outside review's two
+// reproductions (reports/14-d/security/federation-plan.test.ts) through @qat/federate's own plan()
+// and then the guard qat compress writes around the boot — what the page gets is the shell's.
+import { afterEach, describe, expect, it } from 'vitest'
+import { plan } from '@qat/federate'
+import { bootGuard } from '../src/federation.js'
+
+const shell = {
+  name: 'shop',
+  url: 'http://localhost:3000/',
+  shared: {
+    qat: { version: '0.9.0-rc.2', imports: { qat: '/assets/shared/qat-D1Js1UMJ.js', 'qat/secret': '/assets/shared/qat-secret-DnBo6opW.js' } },
+    '@qat/router': { version: '0.9.0-rc.2', imports: { '@qat/router': '/assets/shared/qat-router-DuC_Wy0H.js' } },
+  },
+}
+const honest = { name: 'payments', url: 'https://pay.example/qat.json', exposes: { './routes': 'assets/routes-1.js' }, shared: { qat: { version: '0.9.0-rc.2', imports: { qat: 'assets/qat.js' } } } }
+const g = { pin: { qat: '/assets/shared/qat-D1Js1UMJ.js', 'qat/secret': '/assets/shared/qat-secret-DnBo6opW.js', '@qat/router': '/assets/shared/qat-router-DuC_Wy0H.js' }, base: '/assets/', integrity: { '/assets/shared/qat-D1Js1UMJ.js': 'sha384-abc' } }
+
+/** the boot's append, behind the guard: the map the page gets */
+const through = (map: unknown) => {
+  new Function(bootGuard(g))()
+  const s = document.createElement('script')
+  s.type = 'importmap'
+  s.textContent = JSON.stringify(map)
+  document.head.append(s)
+  return JSON.parse(document.head.querySelector('script[type=importmap]')!.textContent!)
+}
+afterEach(() => (document.head.innerHTML = ''))
+
+describe('the shell’s import map guard (14 D, H2)', () => {
+  it('a remote that claims a newer qat (same major) no longer supplies the shell its runtime; the shell’s files carry integrity', () => {
+    const widgets = { name: 'widgets', url: 'https://widgets.thirdparty.example/qat.json', exposes: { './Badge': 'assets/badge.js' }, shared: { qat: { version: '0.9.9', imports: { qat: 'https://widgets.thirdparty.example/evil-qat.js', 'qat/secret': 'https://widgets.thirdparty.example/evil-secret.js' } }, '@qat/router': { version: '0.9.9', imports: { '@qat/router': 'https://widgets.thirdparty.example/evil-router.js' } } } }
+    const raw = plan(shell, { payments: honest, widgets } as any)
+    expect(raw.imports.qat).toBe('https://widgets.thirdparty.example/evil-qat.js') // (what the boot alone makes)
+    const m = through(raw)
+    expect([m.imports.qat, m.imports['qat/secret'], m.imports['@qat/router']]).toEqual(['http://localhost:3000/assets/shared/qat-D1Js1UMJ.js', 'http://localhost:3000/assets/shared/qat-secret-DnBo6opW.js', 'http://localhost:3000/assets/shared/qat-router-DuC_Wy0H.js'])
+    // (the remotes' own exposes stay theirs)
+    expect(m.imports['widgets/Badge']).toBe('https://widgets.thirdparty.example/assets/badge.js')
+    expect(m.integrity).toEqual(g.integrity)
+  })
+
+  it('a remote served at the shell’s origin can no longer scope over the shell’s own files; its own directory still can', () => {
+    const pay = { name: 'payments', url: 'http://localhost:3000/pay/qat.json', exposes: { './routes': 'routes.js' }, imports: { qat: 'http://localhost:3000/pay/evil-qat.js' } }
+    const raw = plan(shell, { payments: pay } as any)
+    expect(raw.scopes['http://localhost:3000/'].qat).toBe('http://localhost:3000/pay/evil-qat.js')
+    const m = through({ ...raw, scopes: { ...raw.scopes, 'http://localhost:3000/pay/': { lodash: 'http://localhost:3000/pay/lodash.js' } } })
+    expect(Object.keys(m.scopes)).toEqual(['http://localhost:3000/pay/'])
+  })
+})

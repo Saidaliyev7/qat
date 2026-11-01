@@ -126,7 +126,14 @@ export default function Checkout() {
 ## Shared packages and versions (B7)
 
 - `qat` and every `@qat/*` package are **singletons**, always: all apps' versions must share a
-  major (below 1.0, the minor: semver's caret). The highest is loaded once, for everyone.
+  major (below 1.0, the minor: semver's caret). The **shell's** copy is loaded once, for everyone:
+  a remote that claims a newer version does not replace it. A remote built against a newer minor
+  than the shell's runs on the shell's, so deploy the shell first.
+- **What a remote can and cannot change.** A remote's own modules run in the shell's page: trust a
+  remote as you trust your own code. But a remote cannot remap the shell's packages, nor scope over
+  the shell's own files, and the shell's files are checked by `integrity` (SRI) in the import map
+  the boot makes. `qat compress` refuses a remote manifest served over plain `http://`, except
+  from `localhost`.
 - Different majors: `federate()` throws `QatFederationError` naming each app and its version, and
   the shell does not start (the message is shown on the page):
   `qat must have one major version, found shop qat@1.4.0, payments qat@2.0.0`.

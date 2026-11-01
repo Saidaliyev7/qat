@@ -268,11 +268,22 @@ export async function bootCode(/** @type {string} */ root, { env = null } = {}) 
  * core. A boot error (QatFederationError) is shown on the page: the app is not started in an
  * inconsistent state.
  */
-export function bootHTML(/** @type {string} */ html, /** @type {any} */ { code, options, entries }) {
+/**
+ * The shell's guard over the import map the boot makes (14 D, H2), run just before the boot appends
+ * it: the shell's own shared packages stay the shell's (a remote that claims a newer `qat` no longer
+ * replaces the runtime every module imports), a scope over the shell's own files is dropped (a
+ * remote served at the shell's root could remap them), and `integrity` holds the shell's files'
+ * hashes. Written by the toolchain around @qat/federate's boot, whose bytes are frozen.
+ * @param {{ pin: Record<string, string>, base: string, integrity: Record<string, string> }} g
+ */
+export const bootGuard = (/** @type {{ pin: Record<string, string>, base: string, integrity: Record<string, string> }} */ g) =>
+  `(function(g){var h=document.head,a=h.append;h.append=function(s){if(s&&s.type=='importmap'){h.append=a;var m=JSON.parse(s.textContent),u=function(x){return new URL(x,location.href).href},b=u(g.base);for(var k in g.pin)m.imports[k]=u(g.pin[k]);for(var c in m.scopes||{})if(b.indexOf(c)==0)delete m.scopes[c];m.integrity=g.integrity;s.textContent=JSON.stringify(m)}return a.apply(this,arguments)}})(${JSON.stringify(g)});`
+
+export function bootHTML(/** @type {string} */ html, /** @type {any} */ { code, options, entries, shield }) {
   const scripts = [...html.matchAll(/<script\b[^>]*type=["']module["'][^>]*src=["']([^"']+)["'][^>]*><\/script>\s*/gi)]
   // in document order, one after the other (the dev client first: packages look for it)
   const imports = (entries ?? scripts.map((m) => m[1])).reduce((/** @type {any} */ chain, /** @type {any} */ src) => `${chain}.then(function(){return import(${JSON.stringify(src)})})`, '.then(function(){if(globalThis.__qat_env_error)throw globalThis.__qat_env_error})') // (a runtime env error stops the boot)
-  const boot = `<script>${code}\n(function(o){globalThis.__qat_federation_pin=o.pin;return __qatFederate.federate(o).then(function(r){__qatFederate.checkUnits&&__qatFederate.checkUnits(o.shared,r)})})(${JSON.stringify(options)})${imports}.catch(function(e){console.error(e);document.body.insertAdjacentHTML('afterbegin','<pre data-qat-federation-error style="color:#b00;white-space:pre-wrap">'+String(e&&e.message||e).replace(/</g,'&lt;')+'</pre>')})</script>`
+  const boot = `<script>${code}\n${shield ? bootGuard(shield) : ''}(function(o){globalThis.__qat_federation_pin=o.pin;return __qatFederate.federate(o).then(function(r){__qatFederate.checkUnits&&__qatFederate.checkUnits(o.shared,r)})})(${JSON.stringify(options)})${imports}.catch(function(e){console.error(e);document.body.insertAdjacentHTML('afterbegin','<pre data-qat-federation-error style="color:#b00;white-space:pre-wrap">'+String(e&&e.message||e).replace(/</g,'&lt;')+'</pre>')})</script>`
   for (const m of scripts) html = html.replace(m[0], '')
   return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, boot + '\n</head>') : boot + html
 }

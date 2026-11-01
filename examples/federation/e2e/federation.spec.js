@@ -24,14 +24,16 @@ async function shellVersion(page, version) {
 }
 const qatLoads = (page) => page.evaluate(() => performance.getEntriesByType('resource').map((e) => e.name).filter((n) => /\/assets\/shared\/qat-[\w-]{8}\.js$/.test(n)))
 
-test('singleton merge: qat@1.2 and qat@1.5 remotes (shell 1.3) → the 1.5 copy, loaded once; a shell signal is reactive in both', async ({ page }) => {
+// (the shell's copy, whatever version a remote claims: a remote no longer supplies the runtime every
+// module imports — the shell's guard pins it, 14 D, H2)
+test('singleton merge: qat@1.2 and qat@1.5 remotes (shell 1.3) → the shell’s copy, loaded once; a shell signal is reactive in both', async ({ page }) => {
   await shellVersion(page, '1.3.0')
   await qatVersion(page, 'payments', '1.2.0')
   await qatVersion(page, 'account', '1.5.0')
   await page.goto('/pay')
   await expect(page.locator('.payer')).toHaveText('Paying as Ada')
   const map = await page.evaluate(() => JSON.parse([...document.querySelectorAll('script[type=importmap]')].at(-1).textContent))
-  expect(map.imports.qat).toMatch(new RegExp(`^${origin('account')}/assets/shared/qat-[\\w-]{8}\\.js$`))
+  expect(map.imports.qat).toMatch(new RegExp(`^${origin('shell')}/assets/shared/qat-[\\w-]{8}\\.js$`))
   expect(map.scopes).toEqual({})
   await page.locator('header a', { hasText: 'Account' }).click()
   await expect(page.locator('.profile .name')).toHaveText('Profile of Ada')
