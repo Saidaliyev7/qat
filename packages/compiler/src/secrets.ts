@@ -684,7 +684,7 @@ function secretAnalysis(sources: Record<string, string>, o: SecretOptions = {}):
       // ---- to the server
       if (t && (/^(globalThis\.|window\.)?fetch$/.test(name) || /^navigator\.sendBeacon$/.test(name))) return report(m, SINK.server, n, { path: trail(t, `${name}()`) })
       if (t && /\.(send)$/.test(name) && callee.type === 'MemberExpression') {
-        let root = unparen(callee.object)
+        const root = unparen(callee.object)
         if (root.type === 'Identifier' && real(m.refs.get(root))?.made === 'socket') return report(m, SINK.server, n, { path: trail(t, `${name}()`) })
       }
       if (t && callee.type === 'MemberExpression' && (callee.property.name === 'mutate') && !isScenario(m, callee.object)) return report(m, SINK.server, n, { path: trail(t, 'mutate()') })
