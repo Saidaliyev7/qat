@@ -94,9 +94,17 @@ async function checkout(page, url) {
   // (nothing focused: a quiet moment)
   await page.locator('h1').click()
   await page.evaluate(() => (globalThis.__mark = 1))
+  await jitter(page)
 }
+/**
+ * Phase 14 B: QAT_VERSION_JITTER=1 (with --repeat-each 50) puts a random wait — 0 to 1.5 s, seeded
+ * by the repetition — before the deploy and between the build and the page seeing it
+ */
+let jitterSeed = 1
+const jitter = (page) => (process.env.QAT_VERSION_JITTER ? page.waitForTimeout(((jitterSeed = (jitterSeed * 16807) % 2147483647) % 1500)) : Promise.resolve())
+test.beforeEach(({}, info) => void (jitterSeed = 1 + info.repeatEachIndex * 7919))
 /** the tab comes back: qat/version reads versions.json */
-const back = (page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
+const back = async (page) => (await jitter(page), page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true }))))
 const status = (page) => page.evaluate(() => globalThis.__qat?.explain?.('version'))
 const typed = async (page) => [await page.locator('input[name=email]').inputValue(), await page.locator('input[name=name]').inputValue(), await page.locator('input[name=zip]').inputValue()]
 

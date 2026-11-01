@@ -47,7 +47,10 @@ const OBSERVE = () => {
         if (/^(SCRIPT|STYLE|LINK|META|TEMPLATE)$/.test(tag) || !document.body?.contains(n)) continue
         // (the parser's own nodes, as the HTML arrives, are not the page's: only after it has loaded)
         if (document.readyState === 'loading') continue
-        added.push(`${m.target.nodeName.toLowerCase()}${m.target.id ? '#' + m.target.id : m.target.className ? '.' + String(m.target.className).split(' ')[0] : ''} > ${n.nodeType === 1 ? n.outerHTML.slice(0, 90) : n.nodeType === 3 ? `"${n.textContent.trim().slice(0, 40)}"` : '<!--' + n.textContent + '-->'}`)
+        // (what kind: the router's live region — not a server node at all; an anchor — a marker comment
+        // or an empty text node, which HTML cannot carry; content — an element, or text with something in it)
+        const kind = tag === 'P' && n.getAttribute?.('aria-live') && m.target === document.body ? 'chrome' : n.nodeType === 8 || (n.nodeType === 3 && !n.textContent.trim()) ? 'anchor' : 'content'
+        added.push(kind + ' ' +`${m.target.nodeName.toLowerCase()}${m.target.id ? '#' + m.target.id : m.target.className ? '.' + String(m.target.className).split(' ')[0] : ''} > ${n.nodeType === 1 ? n.outerHTML.slice(0, 90) : n.nodeType === 3 ? `"${n.textContent.trim().slice(0, 40)}"` : '<!--' + n.textContent + '-->'}`)
       }
   }).observe(document, { childList: true, subtree: true })
   window.__qat_added = added
@@ -72,8 +75,10 @@ for (const { app, modes, routes } of APPS) {
         await page.goto(server.url + route, { waitUntil: 'networkidle' })
         await page.waitForTimeout(500)
         const added = await page.evaluate(() => window.__qat_added)
-        rows.push({ app, mode: mode ?? 'as written', route, created: added.length, nodes: added.slice(0, 8) })
-        console.log(`${app.padEnd(6)} ${String(mode ?? 'as written').padEnd(10)} ${route.padEnd(18)} created ${added.length}${added.length ? `: ${added.slice(0, 3).join(', ')}` : ''}`)
+        const of = (k) => added.filter((a) => a.startsWith(k + ' ')).map((a) => a.slice(k.length + 1))
+        const content = of('content')
+        rows.push({ app, mode: mode ?? 'as written', route, created: content.length, anchors: of('anchor').length, chrome: of('chrome').length, nodes: content.slice(0, 40) })
+        console.log(`${app.padEnd(6)} ${String(mode ?? 'as written').padEnd(10)} ${route.padEnd(18)} content ${String(content.length).padStart(3)}  anchors ${String(of('anchor').length).padStart(3)}${content.length ? `  ${content.slice(0, 2).join(', ').slice(0, 150)}` : ''}`)
         await page.close()
       }
     } finally {
@@ -83,5 +88,5 @@ for (const { app, modes, routes } of APPS) {
 }
 await browser.close()
 const created = rows.filter((r) => r.created).length
-console.log(`\n${rows.length} pages; ${created ? `${created} created nodes after resume` : 'none created a node after resume'}`)
+console.log(`\n${rows.length} pages; ${created ? `${created} created content after resume` : 'none created content after resume'}`)
 if (out) mkdirSync(dirname(out), { recursive: true }), writeFileSync(out, JSON.stringify({ schema: 1, rows }, null, 2) + '\n')

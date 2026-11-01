@@ -44,3 +44,31 @@ jobs:
             calibration-${{ matrix.os }}.ndjson
             profiles/
           if-no-files-found: warn
+
+  explore-under-load:
+    # (Phase 14 B: the explorer's twenty races, twenty times each while every core but one is busy —
+    # the same result every time, on each OS)
+    name: explore under load · ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - if: runner.os == 'Windows'
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.longpaths true
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build && node scripts/ci/built.mjs
+      - run: pnpm exec vitest run packages/test/test/explore-determinism.test.ts
+        env:
+          QAT_DETERMINISM: '1'
+

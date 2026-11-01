@@ -75,7 +75,15 @@ export default function Orders({ data }: { data: Order[] }) {
     {
       items: [
         { label: t('nav.dashboard', 'Dashboard'), href: '#dashboard' },
-        { label: t('nav.orders', 'Orders'), href: '/orders', current: true, count: orders.filter((o) => o.status === 'New').length },
+        // (the count a getter, read where it is shown: a change of the orders does not remake the nav — and with it every item of the sidebar)
+        {
+          label: t('nav.orders', 'Orders'),
+          href: '/orders',
+          current: true,
+          get count() {
+            return orders.filter((o) => o.status === 'New').length
+          },
+        },
         { label: t('nav.products', 'Products'), href: '#products' },
         { label: t('nav.customers', 'Customers'), href: '#customers' },
       ],

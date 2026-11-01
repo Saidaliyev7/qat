@@ -108,11 +108,20 @@ export default function Orders({ data }: { data: Order[] }) {
   }
   mount(() => (dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches)))
 
-  const nav = (): { label?: string; items: NavItem[] }[] => [
+  // (built once: the count is a getter, read where it is shown — a nav made anew on each change of
+  // the orders would remake every item of the sidebar, a resumed page's too)
+  const groups: { label?: string; items: NavItem[] }[] = [
     {
       items: [
         { label: 'Dashboard', href: '#dashboard' },
-        { label: 'Orders', href: '/orders', current: true, count: orders.filter((o) => o.status === 'New').length },
+        {
+          label: 'Orders',
+          href: '/orders',
+          current: true,
+          get count() {
+            return orders.filter((o) => o.status === 'New').length
+          },
+        },
         { label: 'Products', href: '#products' },
         { label: 'Customers', href: '#customers' },
         { label: 'Reports', href: '#reports' },
@@ -131,7 +140,7 @@ export default function Orders({ data }: { data: Order[] }) {
       <span class="phone-only"><Button size="sm" on:click={() => (menu = true)}>Menu</Button></span>
     </TopBar>
     <div class="frame">
-      <div class="desktop-only side"><Sidebar label="Main" groups={nav()} /></div>
+      <div class="desktop-only side"><Sidebar label="Main" groups={groups} /></div>
       <main id="main">
         <Breadcrumb items={[{ label: 'Kassa', href: '/orders' }, { label: 'Orders' }]} />
         <div class="head">
@@ -205,7 +214,7 @@ export default function Orders({ data }: { data: Order[] }) {
     </div>
 
     <Dialog title="Kassa" variant="sheet" bind:open={menu}>
-      <Sidebar label="Main" groups={nav()} />
+      <Sidebar label="Main" groups={groups} />
     </Dialog>
 
     <Dialog title={current ? `Order ${current.id}` : ''} variant="side" open={!!current} on:update:open={(v) => !v && ((open = ''), note.reset())}>
