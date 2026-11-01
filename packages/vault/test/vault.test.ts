@@ -365,7 +365,9 @@ describe('@qat/vault', () => {
     await settle()
     const all = records()
     expect(all).toContain('blob:notes')
-    for (const plain of ['TOP-SECRET-NOTE', 'Diary', 'Ada', ...words]) expect(all).not.toContain(plain)
+    for (const plain of ['TOP-SECRET-NOTE', 'Diary', 'Ada']) expect(all).not.toContain(plain)
+    // (a recovery word as a word: "key", one of the list's, is inside the record id "keys" — CI drew it, 14)
+    for (const w of words) expect(all).not.toMatch(new RegExp(`(^|[^A-Za-z])${w}([^A-Za-z]|$)`))
     // another user sees none of it
     const other = server({ owner: () => 'bob', store: api.store })
     expect((await other.handle(new Request('http://app.test/__qat/vault/blob:notes')))!.status).toBe(404)
