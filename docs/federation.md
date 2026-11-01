@@ -240,7 +240,9 @@ export default { name: 'ngorders', framework: 'angular', exposes: { './Table': '
 
 - **One runtime per framework.** The boot maps each shared package to the highest version among
   the remotes that declare it. Two Vue remotes on one page load one Vue, and the shell loads its
-  bridge once. Another major is a `QatFederationError`, as for `qat`:
+  bridge once. The bridge is the remotes' elements alone (`@qat/bridge-vue`, ≈ 0.8 kB): Vue loads
+  when a Vue remote's element connects, never on a page that shows none. Another major is a
+  `QatFederationError`, as for `qat`:
   `vue must have one major version, found vuewidgets vue@3.5.44, vuedates vue@4.0.0`.
   A remote built by its own tooling (the Angular CLI above, a React remote) declares no runtime,
   so it carries its own copy.

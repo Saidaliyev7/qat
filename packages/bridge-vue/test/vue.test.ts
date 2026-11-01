@@ -6,7 +6,7 @@
 import { component, render, signal } from 'qat'
 import { defineComponent, h, nextTick, onUnmounted } from 'vue'
 import { afterEach, describe, expect, it } from 'vitest'
-import { vue } from '../src/index'
+import { vue } from '../src/island'
 
 afterEach(() => (document.body.innerHTML = ''))
 const mount = (fn: () => Node) => {
@@ -33,7 +33,7 @@ const Counter = defineComponent({
 })
 const Bridged = vue(Counter)
 
-describe('@qat/bridge-vue', () => {
+describe('@qat/bridge-vue/island', () => {
   it('props in; a change updates Vue in place; attributes fall through to its root', async () => {
     const label = signal('Hi')
     const { el } = mount(() => component(Bridged, { get label() { return label() }, class: 'big', 'aria-label': 'Counter', role: 'group' }))
@@ -89,5 +89,17 @@ describe('@qat/bridge-vue', () => {
     dispose()
     expect(unmounted).toBe(before + 1)
     expect(el.querySelector('.counter')).toBeNull()
+  })
+})
+
+describe('@qat/bridge-vue, the shell side', () => {
+  // (14 C: federate() imports it on every page of a shell with a Vue remote — 52 kB of Vue on each,
+  // whether a widget showed or not, while it imported vue for the island beside it)
+  it('loads no Vue: it is the elements of Vue remotes, as React and Angular have them', async () => {
+    const { readFileSync } = await import('node:fs')
+    const src = readFileSync('packages/bridge-vue/src/index.ts', 'utf8')
+    expect(src).not.toMatch(/from ['"]vue['"]|import\(['"]vue['"]\)/)
+    const m = await import('../src/index')
+    expect(Object.keys(m).sort()).toEqual(['define', 'tagOf'])
   })
 })

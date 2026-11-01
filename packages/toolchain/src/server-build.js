@@ -93,7 +93,7 @@ export function serverAliases(root = process.cwd()) {
     '@qat/federate': here('@qat/server/federate'),
     '@qat/server/styles': here('@qat/server/styles'),
     // (a bridged component on the server: Vue's own SSR; an Angular one's host, rendered in the browser — Phase 10 B1)
-    ...bridgeAlias(root, '@qat/bridge-vue', '@qat/bridge-vue/server'),
+    ...bridgeAlias(root, '@qat/bridge-vue/island', '@qat/bridge-vue/server'),
     ...bridgeAlias(root, '@qat/bridge-angular/island', '@qat/bridge-angular/server'),
   }
 }

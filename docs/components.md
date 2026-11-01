@@ -129,7 +129,7 @@ export default function Booking() {
 }
 ```
 
-| In the tag | Vue (`@qat/bridge-vue`) | Angular (`@qat/bridge-angular/island`) |
+| In the tag | Vue (`@qat/bridge-vue/island`) | Angular (`@qat/bridge-angular/island`) |
 |---|---|---|
 | a prop | a Vue prop; what Vue does not declare falls through to its root | an input (`input()` or `@Input`); anything else is an attribute of the host |
 | `on:x={fn}` | its emit `x` | its output `x` |

@@ -416,6 +416,27 @@
         "status": "report"
       },
       "decision": "D319"
+    },
+    {
+      "id": "bridge-vue-island",
+      "from": "0.9.0-rc.2",
+      "to": "1.0.0-rc.1",
+      "kind": "breaking",
+      "packages": [
+        "@qat/bridge-vue"
+      ],
+      "surface": "@qat/bridge-vue: vue()",
+      "changed": "vue(), a Vue component inside a Qat app, moved from @qat/bridge-vue to @qat/bridge-vue/island, as @qat/bridge-react/island and @qat/bridge-angular/island have it. @qat/bridge-vue is the shell side for Vue remotes alone (define, tagOf), which federate() imports on every page of a shell: it no longer loads Vue there.",
+      "adapt": "Nothing for a component the compiler wraps (a Vue component used as a tag): it imports from @qat/bridge-vue/island now. A hand-written `import { vue } from '@qat/bridge-vue'` becomes `import { vue } from '@qat/bridge-vue/island'`.",
+      "codemod": {
+        "id": "1.0/bridge-vue-island",
+        "status": "shipped",
+        "note": "Rewrites an import of vue from @qat/bridge-vue to @qat/bridge-vue/island; define and tagOf in the same import stay where they are."
+      },
+      "exports": [
+        "@qat/bridge-vue#vue"
+      ],
+      "decision": "D322"
     }
   ]
 }

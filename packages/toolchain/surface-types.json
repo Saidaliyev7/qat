@@ -33,7 +33,9 @@
   },
   "@qat/bridge-vue": {
    "define": "{ (remote: Remote, load?: (spec: string) => Promise<{ default: RemoteModule; }>) => void }",
-   "tagOf": "{ (remote: string, path: string) => string }",
+   "tagOf": "{ (remote: string, path: string) => string }"
+  },
+  "@qat/bridge-vue/island": {
    "vue": "{ (Component: unknown) => (props?: Props) => HTMLElement }"
   },
   "@qat/bridge-vue/remote": {

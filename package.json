@@ -544,8 +544,8 @@
       "gzip": true
     },
     {
-      "name": "@qat/bridge-vue (a Vue component in a Qat app; opt-in, outside the 15 kB total; qat, vue and @qat/load not counted)",
-      "path": "packages/bridge-vue/dist/min/index.js",
+      "name": "@qat/bridge-vue/island (a Vue component in a Qat app; opt-in, outside the 15 kB total; qat, vue and @qat/load not counted)",
+      "path": "packages/bridge-vue/dist/min/island.js",
       "import": "*",
       "ignore": ["qat", "vue", "@qat/load"],
       "limit": "1.5 kB",
@@ -559,6 +559,13 @@
         "vue"
       ],
       "limit": "300 B",
+      "gzip": true
+    },
+    {
+      "name": "@qat/bridge-vue (shell side: Vue remotes' elements; nothing ignored — it loads no Vue, 14 C)",
+      "path": "packages/bridge-vue/dist/min/index.js",
+      "import": "*",
+      "limit": "1 kB",
       "gzip": true
     },
     {

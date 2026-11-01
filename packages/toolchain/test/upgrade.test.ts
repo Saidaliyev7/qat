@@ -134,6 +134,23 @@ describe('qat upgrade: the parts', () => {
     expect(r.review.map((i: any) => i.file)).toEqual(['package.json', '.github/workflows/ci.yml'])
   })
 
+  it('bridge-vue-island: `vue` imported from @qat/bridge-vue/island; define and tagOf stay (14 C, D322)', () => {
+    const dir = join(out, 'bridge-vue')
+    rmSync(dir, { recursive: true, force: true })
+    mkdirSync(join(dir, 'src'), { recursive: true })
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'v', dependencies: { qat: '0.9.0-rc.2', '@qat/bridge-vue': '0.9.0-rc.2' } }, null, 2) + '\n')
+    writeFileSync(join(dir, 'src/a.qx'), "import { vue } from '@qat/bridge-vue'\nimport Picker from 'pick'\nexport const P = vue(Picker)\n")
+    writeFileSync(join(dir, 'src/b.js'), 'import { define, vue as wrap, tagOf } from "@qat/bridge-vue"\nexport { define, wrap, tagOf }\n')
+    writeFileSync(join(dir, 'src/c.js'), "import { define } from '@qat/bridge-vue'\nexport { define }\n")
+    const r = upgrade(dir, { to: '1.0.0-rc.1' })
+    expect(r.codemods).toEqual(['1.0/bridge-vue-island'])
+    expect(readFileSync(join(dir, 'src/a.qx'), 'utf8').split('\n')[0]).toBe("import { vue } from '@qat/bridge-vue/island'")
+    expect(readFileSync(join(dir, 'src/b.js'), 'utf8').split('\n').slice(0, 2)).toEqual(['import { define, tagOf } from "@qat/bridge-vue"', 'import { vue as wrap } from "@qat/bridge-vue/island"'])
+    expect(readFileSync(join(dir, 'src/c.js'), 'utf8')).toBe("import { define } from '@qat/bridge-vue'\nexport { define }\n")
+    // (and the ranges in package.json, as every upgrade moves them)
+    expect(r.changed.map((i: any) => i.file).sort()).toEqual(['package.json', 'src/a.qx', 'src/b.js'])
+  })
+
   it('the version: the oldest qat range in package.json; none → an error that says --from; --from wins', () => {
     const dir = join(out, 'versions')
     rmSync(dir, { recursive: true, force: true })

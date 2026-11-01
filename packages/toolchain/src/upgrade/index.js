@@ -206,11 +206,28 @@ function movedExports(/** @type {Ctx} */ c) {
   }
 }
 
+/** 1.0/bridge-vue-island: `vue` imported from @qat/bridge-vue, now from @qat/bridge-vue/island (14 C, D322) */
+function bridgeVueIsland(/** @type {Ctx} */ c) {
+  const IMPORT = /^import\s+\{([^}]*)\}\s*from\s*(['"])@qat\/bridge-vue\2;?[ \t]*$/gm
+  for (const s of c.sources().filter((f) => /\.(qx|tsx|ts|jsx|js)$/.test(f))) {
+    const text = c.text(s) ?? ''
+    const next = text.replace(IMPORT, (line, names, q) => {
+      const parts = names.split(',').map((/** @type {string} */ x) => x.trim()).filter(Boolean)
+      const island = parts.filter((/** @type {string} */ x) => x.split(/\s+as\s+/)[0] === 'vue')
+      if (!island.length) return line
+      const rest = parts.filter((/** @type {string} */ x) => !island.includes(x))
+      return [...(rest.length ? [`import { ${rest.join(', ')} } from ${q}@qat/bridge-vue${q}`] : []), `import { ${island.join(', ')} } from ${q}@qat/bridge-vue/island${q}`].join('\n')
+    })
+    if (next !== text) c.write(s, next), c.changed(relative(c.root, s), '`vue`: imported from @qat/bridge-vue/island (moved out of @qat/bridge-vue)')
+  }
+}
+
 /** the shipped codemods, by ledger id */
 export const CODEMODS = /** @type {Record<string, (c: Ctx & { pending(): string[] }) => void>} */ ({
   'check-json-envelope': checkJsonEnvelope,
   'ui-copies': uiCopies,
   'ui-calendar-combobox-moved': movedExports,
+  'bridge-vue-island': bridgeVueIsland,
 })
 
 /**

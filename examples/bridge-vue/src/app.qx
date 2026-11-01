@@ -1,5 +1,5 @@
 // A Vue 3 component in a Qat page: @vuepic/vue-datepicker, imported and used as a tag. The compiler
-// sees that the package is Vue's (its `vue` peer) and wraps it (@qat/bridge-vue): props pass as
+// sees that the package is Vue's (its `vue` peer) and wraps it (@qat/bridge-vue/island): props pass as
 // Vue props, `bind:modelValue` is v-model, `on:closed` its event, and the rest (aria-label, class)
 // falls through to its root.
 import { VueDatePicker as DatePicker } from '@vuepic/vue-datepicker'

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/bridge-vue` on the server (Phase 10 B1; the server build aliases the bridge to it): the Vue
+ * `@qat/bridge-vue/island` on the server (Phase 10 B1; the server build aliases the bridge to it): the Vue
  * component rendered with Vue's own SSR (`renderToString`) into its `<qat-vue>` host. The render is
  * a `stream: 'critical'` load, so the server's second pass, once it has settled, writes the HTML;
  * the browser's bridge makes the same load at the same place (the loads are matched by position)

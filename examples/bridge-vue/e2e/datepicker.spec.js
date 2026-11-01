@@ -25,7 +25,10 @@ test('Vue → Qat: a day picked is the Qat state; the closed event counts', asyn
   await page.goto('/')
   await page.getByPlaceholder('Pick a day').click()
   await page.locator('.dp__menu, [role="dialog"]').first().waitFor()
-  await page.locator('[data-test-id="dp-2026-10-15"], .dp__cell_inner:text-is("15")').first().click()
+  // (the 15th of the month the picker opens on — this one: a fixed date stopped matching once its month passed, 14 C)
+  const d = new Date()
+  const month = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+  await page.locator(`[data-test-id="dp-${month}-15"]`).click()
   await expect(page.locator('.chosen')).toHaveText(/Chosen: \d{4}-\d{2}-15/)
   await expect(page.locator('.closed')).toHaveText('The picker closed 1 times')
 })

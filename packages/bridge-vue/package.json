@@ -13,6 +13,10 @@
       "types": "./dist/bridge-vue/src/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./island": {
+      "types": "./dist/bridge-vue/src/island.d.ts",
+      "default": "./dist/island.js"
+    },
     "./server": {
       "types": "./dist/bridge-vue/src/server.d.ts",
       "default": "./dist/server.js"

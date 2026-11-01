@@ -33,7 +33,9 @@
   ],
   "@qat/bridge-vue": [
    "define",
-   "tagOf",
+   "tagOf"
+  ],
+  "@qat/bridge-vue/island": [
    "vue"
   ],
   "@qat/bridge-vue/remote": [
