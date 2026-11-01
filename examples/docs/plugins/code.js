@@ -75,5 +75,8 @@ export function colour(html, source, { reactive = true } = {}) {
   if (/^<span class="l">(<[^>]+>)*<\/span>$/.test(out.at(-1)) && out.length > 1) out.pop()
   // a call highlight.js already wrapped (`hljs-title function_` around `state`): the concept's class instead
   const joined = out.join('\n').replace(/<span class="hljs-title function_">([A-Za-z_$][\w$]*)<\/span>/g, (m, w) => (CALLS[w] ? `<span class="q-call q-${CALLS[w]}">${w}</span>` : m))
-  return { html: joined, lines: out.length, names }
+  // (quotes as the browser writes them back: a resumed page compares an innerHTML with the DOM's own
+  // serialization, and highlight.js's &#x27; and &quot; made three of the home page's panels again —
+  // its attributes are class names, which hold neither, 14)
+  return { html: joined.replaceAll('&#x27;', "'").replaceAll('&quot;', '"'), lines: out.length, names }
 }

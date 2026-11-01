@@ -605,7 +605,10 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
       // server makes the same markup — folded into text here, a hole there, and the browser would make
       // the whole element again — 14 C)
       const same = recording || live ? { optimize: { constState: false, inlineDerived: false } } : {}
-      const opts = { filename: file, scopeKey: relativeURL(root, file), env: env.names, extractCss: true, resume: /** @type {const} */ ('later'), staticProps: propsPlan.plan.get(file), deferred: propsPlan.deferred.get(file), bridges: bridgesOf(file, code), ...same }
+      // (and an app with secrets compiles its view sinks through reveal() on both sides: without it
+      // here, a prop the client reads through reveal() was static on the server — the Button's
+      // iconEnd, no range there, one in the browser, which took the next branch's marker: 14, admin)
+      const opts = { filename: file, scopeKey: relativeURL(root, file), env: env.names, extractCss: true, resume: /** @type {const} */ ('later'), staticProps: propsPlan.plan.get(file), deferred: propsPlan.deferred.get(file), bridges: bridgesOf(file, code), secrets, ...same }
       // (static() as the client's build has it, 10b B2: the markup the browser resumes)
       let r = compile(pre, opts)
       const found = /** @type {any} */ (r.meta).statics

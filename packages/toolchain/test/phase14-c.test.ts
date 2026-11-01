@@ -6,6 +6,7 @@ import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writ
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
+import { add } from '../src/add.js'
 import { compress } from '../src/compress.js'
 import { migrationsNeeded } from '../src/versions.js'
 import { sharedPackages, writeRemoteTypes } from '../src/federation.js'
@@ -97,4 +98,21 @@ describe('a live build with server-rendered routes', () => {
     await compress({ root: app, cache: false, log: null })
     expect(readdirSync(join(app, 'dist/assets')).some((f) => /^t-\w+\.woff2$/.test(f))).toBe(true)
   }, 240_000)
+
+  // (14, admin's "Cancel order" buttons, made again on resume in Chrome: the server compiled without
+  // the app's `secrets`, so the static-props plan made the Button's iconEnd static there — no range —
+  // while the browser, through reveal(), made one, and it took the next branch's marker)
+  it('an app with secrets: its server compiles the view through reveal(), as its client does', async () => {
+    const admin = join(import.meta.dirname, '.out/phase14-c-secrets/admin')
+    rmSync(admin, { recursive: true, force: true })
+    cpSync(join(repo, 'examples/admin'), admin, { recursive: true, filter: (s) => !/[\\/](dist|node_modules|test-results|playwright-report|\.out|\.qat[^\\/]*|e2e|ui)$/.test(s) })
+    cpSync(join(repo, 'examples/admin/node_modules'), join(admin, 'node_modules'), { recursive: true, verbatimSymlinks: true, filter: (s) => !/[\\/]\.qat$/.test(s) })
+    const names = JSON.parse(readFileSync(join(admin, 'package.json'), 'utf8')).scripts.ui.split(' ').filter((w: string) => /^[a-z]+$/.test(w) && w !== 'qat' && w !== 'add')
+    await add(admin, names, { surface: 'qx', force: true, log: () => {} })
+    await compress({ root: admin, cache: false, log: null })
+    const server = readdirSync(join(admin, 'dist/server'), { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && /\.mjs$/.test(f.name)).map((f) => readFileSync(join(f.parentPath, f.name), 'utf8')).join('\n')
+    const button = server.slice(server.indexOf('function Button('), server.indexOf('function Button(') + 3000)
+    expect(button).toContain('reveal(props.iconEnd)')
+  }, 240_000)
 })
+

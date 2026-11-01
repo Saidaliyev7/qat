@@ -31,7 +31,16 @@ describe('code blocks', () => {
     expect(ls[2]).toMatch(/<span class="hljs-comment">\/\* tip, in a<\/span><\/span>$/)
     expect(ls[3]).toMatch(/^<span class="l"><span class="hljs-comment"> {5}comment \*\/<\/span>/)
     // (the text, without the tags, is the source)
-    expect(html.replace(/<[^>]+>/g, '').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&#x27;/g, "'")).toBe(SRC.trimEnd())
+    expect(html.replace(/<[^>]+>/g, '').replace(/&gt;/g, '>').replace(/&lt;/g, '<')).toBe(SRC.trimEnd())
+  })
+
+  // (14: a resumed page compares an innerHTML with the browser's own serialization of it — a block
+  // written another way, highlight.js's &#x27;, is set again and its nodes made again)
+  test('a block is HTML as the browser writes it back: its quotes plain', () => {
+    const { html } = run(`const a = 'tip', b = "it's"\n`)
+    expect(html).not.toMatch(/&#x27;|&quot;/)
+    expect(html).toContain(`'tip'`)
+    expect(html).toContain(`"it's"`)
   })
 
   test('macro calls in their concept’s colour; the bound names wherever read, never in strings or comments', () => {
