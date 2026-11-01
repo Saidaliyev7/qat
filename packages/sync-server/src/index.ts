@@ -13,9 +13,14 @@
  *
  * The protocol (JSON arrays over a WebSocket, `?room=` in the URL): the client sends `['j', version,
  * from, pending, me]` (its version, how many of the room's operations it has, its writes not yet
- * confirmed, its id), then `['o', ops]` and `['p', presence]`; the relay sends `['o', ops, length]`
- * (to everyone, the writer included: that confirms it), `['w', version]` (joined: the room's
- * version before), and `['p', client, presence]`. It closes with 4003 (onJoin refused), 4009 (a
+ * confirmed, its id, the room's epoch it last knew), then `['o', ops]` and `['p', presence]`; the
+ * relay sends `['o', ops, length]` (to everyone, the writer included: that confirms it),
+ * `['w', migrated, go, epoch, whole]` (joined: the version the room is migrated to; whether this
+ * client migrates it; the room's epoch — a client that knew another, after a restart, is sent the
+ * whole log and sends back what it holds), `['m']` (migrate it now: the migrating client left),
+ * `['x', ids]` (a migration of a version already migrated, refused), `['s', epoch]` (the whole log
+ * a client sent back, `['o', log, 1]`, is here) and `['p', client, presence]`.
+ * A migration is one operation (kind 4) holding its writes: the first of a version counts. It closes with 4003 (onJoin refused), 4009 (a
  * newer version holds the room) or 4013 (the room is full).
  */
 import { AsyncLocalStorage } from 'node:async_hooks'
@@ -51,7 +56,9 @@ export interface RelayOptions {
 }
 
 type Peer = { s: Socket; v: number; me: string; p?: unknown }
-type Room = Saved & { ids: Set<string>; bytes: number; peers: Set<Peer>; mirrors: Set<(ops: Op[], at: number) => void>; ready: Promise<void>; added: Op[]; timer?: ReturnType<typeof setTimeout> }
+type Room = Saved & { ids: Set<string>; bytes: number; peers: Set<Peer>; mirrors: Set<(ops: Op[], at: number) => void>; ready: Promise<void>; added: Op[]; timer?: ReturnType<typeof setTimeout>; epoch: string; migrated: number; migrator?: Peer }
+/** a migration's version (an operation of kind 4: `[id, 4, '', version, writes]`), or 0 */
+const migration = (x: Op) => (x[1] === 4 && typeof x[3] == 'number' ? x[3] : 0)
 
 /** rooms in memory only (a restart empties them) */
 export const memory = (): Store => {
@@ -109,9 +116,11 @@ export function relay(o: RelayOptions = {}) {
   const room = (name: string): Room => {
     let r = rooms.get(name)
     if (!r) {
-      const made: Room = { version: 0, ops: [], ids: new Set(), bytes: 0, peers: new Set(), mirrors: new Set(), added: [], ready: Promise.resolve() }
+      // (an epoch per room loaded: a client that knew another — this relay restarted, and may have
+      // lost what it had not saved — is sent the whole log and sends back all it holds)
+      const made: Room = { version: 0, ops: [], ids: new Set(), bytes: 0, peers: new Set(), mirrors: new Set(), added: [], ready: Promise.resolve(), epoch: Math.random().toString(36).slice(2, 10), migrated: 0 }
       made.ready = store.load(name).then((s) => {
-        if (s) Object.assign(made, { version: s.version, ops: s.ops, ids: new Set(s.ops.map((x) => x[0])), bytes: JSON.stringify(s.ops).length })
+        if (s) Object.assign(made, { version: s.version, ops: s.ops, ids: new Set(s.ops.map((x) => x[0])), bytes: JSON.stringify(s.ops).length, migrated: Math.max(0, ...s.ops.map(migration)) })
         for (const m of made.mirrors) m(made.ops, made.ops.length)
       })
       rooms.set(name, (r = made))
@@ -127,15 +136,21 @@ export function relay(o: RelayOptions = {}) {
       store.save(name, r, added).catch((e) => console.error(`qat sync: room ${name} was not saved:`, e))
     }, 50))
   const say = (p: Peer, m: unknown[]) => p.s.send(JSON.stringify(m))
-  const accept = (name: string, r: Room, ops: Op[], from: Peer) => {
-    const fresh = ops.filter((x) => Array.isArray(x) && typeof x[0] == 'string' && !r.ids.has(x[0]))
+  /** `quiet`: the joining client, sent its writes back with the log (an echo first would move its cursor past what it has not seen) */
+  const accept = (name: string, r: Room, ops: Op[], from: Peer, quiet?: Peer) => {
+    let fresh = ops.filter((x) => Array.isArray(x) && typeof x[0] == 'string' && !r.ids.has(x[0]))
+    // (a migration counts once: the first of a version is kept; a later one is refused, and its
+    // writer undoes it — Phase 14 B)
+    const refused = fresh.filter((x) => migration(x) && migration(x) <= r.migrated).map((x) => x[0])
+    if (refused.length) say(from, ['x', refused]), (fresh = fresh.filter((x) => !refused.includes(x[0])))
+    for (const x of fresh) if (migration(x) > r.migrated) (r.migrated = migration(x)), (r.migrator = undefined)
     if (!fresh.length) return
     const size = JSON.stringify(fresh).length
     if (r.bytes + size > cap) return from.s.close(4013, 'the room is full')
     r.bytes += size
     for (const x of fresh) r.ids.add(x[0]), r.ops.push(x), r.added.push(x)
     persist(name, r)
-    for (const p of r.peers) say(p, ['o', fresh, r.ops.length])
+    for (const p of r.peers) if (p != quiet) say(p, ['o', fresh, r.ops.length])
     for (const m of r.mirrors) m(fresh, r.ops.length)
   }
   return {
@@ -158,9 +173,8 @@ export function relay(o: RelayOptions = {}) {
           await r.ready
           if (m[0] == 'j' && !joined) {
             joined = (async () => {
-              const [, version, from, pending, me] = m
+              const [, version, from, pending, me, epoch] = m
               if (r.version > version) return s.close(4009, 'a newer version holds the room')
-              const before = r.version
               if (version > r.version) {
                 r.version = version
                 for (const p of r.peers) if (p.v < version) p.s.close(4009, 'a newer version holds the room')
@@ -168,24 +182,38 @@ export function relay(o: RelayOptions = {}) {
               }
               Object.assign(peer, { v: version, me: String(me) })
               r.peers.add(peer)
-              say(peer, ['o', r.ops.slice(Number(from) || 0), r.ops.length])
-              say(peer, ['w', before])
+              // (what it wrote offline first — a migration among it counts before another is asked for)
+              accept(name, r, Array.isArray(pending) ? pending : [], peer, peer)
+              const whole = epoch !== r.epoch
+              say(peer, ['o', whole ? r.ops : r.ops.slice(Number(from) || 0), r.ops.length])
+              // (one client migrates a version: the first to join that needs it; another, if it leaves first)
+              const go = version > r.migrated && !(r.migrator && r.peers.has(r.migrator) && r.migrator.v >= version)
+              if (go) r.migrator = peer
+              say(peer, ['w', r.migrated, go ? 1 : 0, r.epoch, whole ? 1 : 0])
               for (const p of r.peers) if (p != peer && p.p != null) say(peer, ['p', p.me, p.p])
-              accept(name, r, Array.isArray(pending) ? pending : [], peer)
             })()
             return
           }
           await joined
           if (!r.peers.has(peer)) return
-          if (m[0] == 'o' && Array.isArray(m[1])) accept(name, r, m[1], peer)
+          if (m[0] == 'o' && Array.isArray(m[1])) {
+            accept(name, r, m[1], peer)
+            // (a whole log sent back after a restart: confirmed, so the client takes this epoch)
+            if (m[2]) say(peer, ['s', r.epoch])
+          }
           else if (m[0] == 'p') {
             peer.p = m[1]
             for (const p of r.peers) if (p != peer) say(p, ['p', peer.me, m[1]])
           }
         },
         close: () => {
-          if (!r.peers.delete(peer) || peer.p == null) return
-          for (const p of r.peers) say(p, ['p', peer.me, null])
+          if (!r.peers.delete(peer)) return
+          // (its migration not made: the next client that needs it makes it)
+          if (r.migrator === peer) {
+            r.migrator = [...r.peers].find((p) => p.v > r.migrated)
+            if (r.migrator) say(r.migrator, ['m'])
+          }
+          if (peer.p != null) for (const p of r.peers) say(p, ['p', peer.me, null])
         },
       }
     },

@@ -23,8 +23,12 @@
 import { type Signal, batch, signal } from 'qat'
 import { deep, raw } from 'qat/deep'
 
-/** an operation: [id, kind, node, a, b] — 0 set a key (a, value b), 1 insert after element a (b), 2 remove element a, 3 put element a (b) */
-export type Op = [string, 0 | 1 | 2 | 3, string, unknown?, unknown?]
+/**
+ * an operation: [id, kind, node, a, b] — 0 set a key (a, value b), 1 insert after element a (b),
+ * 2 remove element a, 3 put element a (b), 4 a migration: version a, its writes b (Phase 14 B: the
+ * relay keeps the first of a version, so a migration counts once)
+ */
+export type Op = [string, 0 | 1 | 2 | 3 | 4, string, unknown?, unknown?]
 /** an element: its id (and insertion clock), its value's clock, its value, removed */
 type Elem = { i: string; c: string; t: string; v: unknown; d?: 1 }
 type Node = { r: any; l?: Elem[]; t?: Map<string, string> }
@@ -74,7 +78,6 @@ function replica(init: unknown) {
   const ids = new WeakMap<object, string>()
   const seen = new Set<string>()
   const log: Op[] = []
-  let wait: Op[] = []
   let clock = 0
   /** a value copied in: its objects and arrays nodes, their ids derived from `id` */
   const make = (v: any, id: string): any => {
@@ -89,9 +92,11 @@ function replica(init: unknown) {
   }
   /** the visible index of element `x` */
   const at = (l: Elem[], x: number) => l.slice(0, x).filter((e) => !e.d).length
-  const apply = (o: Op): boolean => {
+  /** `inner`: one of a migration's writes — logged as part of its migration, not by itself */
+  const apply = (o: Op, inner?: unknown): boolean => {
     const [id, k, nid, a, b] = o
     if (seen.has(id)) return true
+    if (k == 4) return seen.add(id), log.push(o), true
     const n = nodes.get(nid)
     const l = n?.l
     let x = l ? (k == 1 && !a ? -1 : l.findIndex((e) => e.i == a)) : 0
@@ -113,19 +118,41 @@ function replica(init: unknown) {
       else if (later(id, e.t) > 0) (e.t = id), (e.v = make(b, id)), e.d || (p[at(l!, x)] = e.v)
     }
     seen.add(id)
-    log.push(o)
+    inner || log.push(o)
     return true
   }
-  /** apply what arrived (each waits until its node or element has) */
-  const recv = (ops: Op[]) =>
+  /** apply what arrived (each waits until its node or element has; a migration's writes first) */
+  const recv = (ops: Op[], inner?: unknown) =>
     batch(() => {
-      wait.push(...ops)
+      for (const o of ops) o[1] == 4 ? wait.push(...(o[4] as Op[]).map((w) => [w, 1] as const), [o]) : wait.push([o, inner])
       for (let more = 1; more; ) {
         more = 0
-        wait = wait.filter((o) => !apply(o) || !(more = 1))
+        wait = wait.filter((w) => !apply(w[0], w[1]) || !(more = 1))
       }
     })
-  return { root: make(init, '0.'), nodes, ids, log, seen, recv, tick: () => ++clock, at }
+  let wait: (readonly [Op, unknown?])[] = []
+  const root = make(init, '0.')
+  /**
+   * the document again from `ops` (a migration the relay refused, taken out): built anew, then moved
+   * into the same root object — the page's references to the document stay valid
+   */
+  /** what arrived and waits for its element (a migration's writes are its own: they come with it) */
+  const held = () => wait.filter((w) => !w[1]).map((w) => w[0])
+  const reset = (ops: Op[]) =>
+    batch(() => {
+      // (what waits for its element waits again)
+      const later = held()
+      nodes.clear()
+      seen.clear()
+      log.length = wait.length = 0
+      const r = make(init, '0.')
+      recv([...ops, ...later])
+      const p = deep(root)
+      Array.isArray(root) ? p.splice(0, p.length, ...r) : (Object.keys(root).forEach((k) => delete p[k]), Object.assign(p, r))
+      nodes.get('0.')!.r = root
+      ids.set(root, '0.')
+    })
+  return { root, nodes, ids, log, seen, recv, reset, held, tick: () => ++clock, at }
 }
 
 /**
@@ -144,23 +171,47 @@ export function shared<T extends object>(initial: T, o: SharedOptions): T {
   const key = 'qat:sync:' + o.room
   let out: Op[] = []
   let from = 0
+  /** the relay's room as this client last knew it (a restarted relay has another: the logs are compared whole) */
+  let epoch = ''
+  /** the version the room is migrated to, as the relay last said */
+  let done = 0
+  /** a migration's writes, while it runs */
+  let steps: Op[] | null = null
   let mine: unknown = null
   let ws: WebSocket | undefined
   const send = (m: unknown[]) => ws?.readyState == 1 && ws.send(JSON.stringify(m))
   const keep = o.persist == 'local' ? G.localStorage : o.persist
   const save = () => {
     pending.set(out.length)
-    keep?.setItem(key, JSON.stringify([d.log, from, out]))
+    // (and what waits: the cursor is past it, a reload must not lose it)
+    keep?.setItem(key, JSON.stringify([[...d.log, ...d.held()], from, out, epoch]))
   }
   const local = (k: Op[1], nid: string, a?: unknown, b?: unknown): string => {
     // (a removal has no value: JSON would make `undefined` a null)
     const op = [d.tick() + '.' + me, k, nid, a] as Op
     if (b !== undefined) op.push(plain(b))
-    d.recv([op])
-    out.push(op)
-    send(['o', [op]])
-    save()
+    d.recv([op], steps)
+    if (steps) steps.push(op)
+    else out.push(op), send(['o', [op]]), save()
     return op[0]
+  }
+  /**
+   * the steps from version `from + 1` to this one, as one migration: its writes are sent together,
+   * and the relay keeps the first migration of a version (a later one is refused, 'x', and undone)
+   */
+  const migrate = () => {
+    // (one is pending, or known: a relay that restarted may have lost it — the log sent back restores it)
+    if (d.log.some((op) => op[1] == 4 && (op[3] as number) >= version)) return
+    steps = []
+    for (let v = done + 1; v <= version; v++) o.migrate?.[v]?.(doc)
+    const w = steps
+    steps = null
+    if (!w.length) return
+    const m = [d.tick() + '.' + me, 4, '', version, w] as Op
+    d.recv([m])
+    out.push(m)
+    send(['o', [m]])
+    save()
   }
   // ---- the view: reads through `deep` (tracked), writes as operations
   const views = new WeakMap<object, any>()
@@ -232,14 +283,16 @@ export function shared<T extends object>(initial: T, o: SharedOptions): T {
   // (on the server, a module's shared() may run before withSync is set up: it waits for it)
   const mirror = (ops: Op[], at: number) => (d.recv(ops), (from = at))
   const seed = G.__qat_sync?.(o.room, mirror)
-  G.__qat_sync || (G.__qat_sync_wait ??= []).push([o.room, mirror])
+  // (only where there is no page: a browser's would keep every document it ever made)
+  G.__qat_sync || G.document || (G.__qat_sync_wait ??= []).push([o.room, mirror])
   const kept = seed ?? (G.document?.getElementById('qat-sync') && JSON.parse(G.document.getElementById('qat-sync').textContent)[o.room])
   if (kept) d.recv(kept[0]), (from = kept[1])
   else if (keep?.getItem(key)) {
-    const [log, at, queued] = JSON.parse(keep.getItem(key))
+    const [log, at, queued, ep] = JSON.parse(keep.getItem(key))
     d.recv(log)
     from = at
     out = queued
+    epoch = ep
   }
   // ---- the relay: reconnect with backoff; what is pending goes again
   if (!seed && G.WebSocket && G.location) {
@@ -249,13 +302,25 @@ export function shared<T extends object>(initial: T, o: SharedOptions): T {
       url.protocol = url.protocol.replace('http', 'ws')
       url.searchParams.set('room', o.room)
       ws = o.socket ? o.socket(url) : new WebSocket(url)
-      ws.onopen = () => ((delay = 500), send(['j', version, from, out, me]), mine != null && send(['p', mine]))
+      ws.onopen = () => ((delay = 500), send(['j', version, from, out, me, epoch]), mine != null && send(['p', mine]))
       ws.onmessage = (m) => {
-        const [t, x, y] = JSON.parse(m.data)
+        const [t, x, y, ep, full] = JSON.parse(m.data)
         if (t == 'w') {
+          // (joined: the version the room is migrated to; whether this client migrates it; the
+          // relay's room — a new one, after a restart, is sent the whole log, which it may lack)
           status.set('open')
-          // (a newer version than the room's: its steps, as writes)
-          for (let v = x + 1; v <= version; v++) o.migrate?.[v]?.(doc)
+          done = x
+          // (the new epoch is this client's once the relay confirms it has the log: 's')
+          full ? send(['o', [...d.log, ...d.held()], 1]) : (epoch = ep)
+          if (y) migrate()
+          save()
+        } else if (t == 's') (epoch = x), save()
+        else if (t == 'm') migrate()
+        else if (t == 'x') {
+          // (a migration of a version already migrated: undone, the document rebuilt without it)
+          out = out.filter((op) => !x.includes(op[0]))
+          d.reset(d.log.filter((op) => !x.includes(op[0])))
+          save()
         } else if (t == 'o') {
           d.recv(x)
           from = y

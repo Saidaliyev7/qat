@@ -80,15 +80,23 @@ The CRDT is Qat's own. Yjs is 29 kB gzip; Loro and Automerge ship over 1 MB of W
 |---|---|
 | `room` | the room's name: everyone who opens it shares one document |
 | `version` | the document's version (default 1); see below |
-| `migrate` | `{ 2: (doc) => … }`: run, as ordinary writes, by the first client of that version to join |
+| `migrate` | `{ 2: (doc) => … }`: run by one client of that version, its writes sent as one migration |
 | `persist: 'local'` | keep the document and its queued writes in localStorage, so a reload offline keeps them |
 | `url` | the relay, if not this origin's `/__qat/sync` |
 
 ### Versions
 
-A room has a version. The first client of a newer version raises it and runs its `migrate` steps.
-Clients of an older version, and any that join later, are then `outdated`: they stop merging, so
-an old shape never mixes with a new one.
+A room has a version. The first client of a newer version raises it, and one client of that
+version runs its `migrate` steps: the relay asks the first one to join, and the next one if that
+client leaves before it has migrated. The steps' writes travel as one migration, and the relay
+keeps the first migration of a version. Two clients that migrated at once (one of them offline,
+say, while the relay restarted) do not both count: the later one is refused, and its client undoes
+it. A step runs once per room, so it does not need to check whether it ran already. Clients of an
+older version, and any that join later, are `outdated`: they stop merging, so an old shape never
+mixes with a new one.
+
+A restarted relay keeps what it saved, which can be less than it had. Each client then sends back
+the whole log it holds, so what the relay lost comes back from the clients that have it.
 
 ```js
 // src/board.js
