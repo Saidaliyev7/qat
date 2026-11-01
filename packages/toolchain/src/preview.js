@@ -67,7 +67,7 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
       app = async (/** @type {Request} */ r) => (await vaultHandler.handle(r)) ?? inner(r)
     }
     const s = await listen(app, port)
-    if (relay || hub) (relay ?? (await syncRelay(root))).sync.attach(s.server, relay?.r ?? null, { live: hub })
+    if (relay || hub) (relay ?? (await syncRelay(root))).sync.attach(s.server, relay?.r ?? null, { onJoin: () => true, live: hub }) // (a local preview: anyone on this machine joins)
     log?.(`qat preview ${out}/ (server-rendered routes) on ${s.url}`)
     // (a close waits for no open stream: a live hub's, a relay socket)
     return { ...s, close: () => (s.server.closeAllConnections(), s.close()) }
@@ -129,7 +129,7 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
   // (`host`: one address to bind and to name — tests use 127.0.0.1, since on Windows `localhost`
   // resolves to ::1 first; without it, every interface, named localhost)
   const relay = await syncRelay(root)
-  relay.sync.attach(server, relay.r, { live: () => live.liveHub(root) })
+  relay.sync.attach(server, relay.r, { onJoin: () => true, live: () => live.liveHub(root) }) // (a local preview: anyone on this machine joins)
   await new Promise((r) => (host ? server.listen(port, host, () => r(undefined)) : server.listen(port, () => r(undefined))))
   const url = `http://${host ?? 'localhost'}:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}`
   log?.(`qat preview ${out}/ on ${url}${base === '/' ? '' : base}`)

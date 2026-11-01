@@ -141,19 +141,27 @@ your own server:
 import { createServer } from 'node:http'
 import { attach, file, relay } from '@qat/sync-server'
 
-const rooms = relay({ store: file('./rooms'), cap: 5e6 })
+const rooms = relay({ store: file('./rooms'), cap: 5e6, version: 2 })
 const server = createServer((req, res) => res.writeHead(404).end())
 attach(server, rooms, { onJoin: (req, room) => req.headers.cookie?.includes('session=') ?? false })
 server.listen(3000)
 ```
 
 - **`onJoin(req, room)`** decides who may join. It reads the request's own auth (its cookies, its
-  headers); a refused join closes the socket, and the client's status becomes `'denied'`.
+  headers); a refused join closes the socket, and the client's status becomes `'denied'`. It is
+  required: without it, `attach` lets nobody join. (`qat dev` and `qat preview`, on your machine,
+  let everyone in.)
+- **`version`** is the highest store version your deploy has. A client that claims a higher one,
+  in its join or in a migration, is closed (4008). Without it, any member could raise a room past
+  every real client and close it for all of them: set it in production. The cookie check above
+  shows the shape; check the room against the user too (a member is trusted with the content, not
+  with every room).
 - **`cap`** limits a room's size, in bytes of operations (default 5 MB). A write past it is
   refused.
 - **Stores:** `memory()`, `file(dir)`, or `postgres(client)` (any client with `query(text,
   values)`, such as `pg`'s).
-- **It never reads content.** It keeps an operation or not by its id, and counts bytes.
+- **It never reads content.** It keeps an operation or not by its id, and counts bytes. Each
+  client drops an operation whose id holds no valid clock, and a key `__proto__`.
 - **The inspector:** `qat-sync-server --room board --store file:./rooms` prints a room's version,
   size and clients, never its content.
 - **Server rendering:** `withSync(handler, rooms)` wraps your server's handler. It seeds a page

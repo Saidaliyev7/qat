@@ -20,8 +20,10 @@
  * whole log and sends back what it holds), `['m']` (migrate it now: the migrating client left),
  * `['x', ids]` (a migration of a version already migrated, refused), `['s', epoch]` (the whole log
  * a client sent back, `['o', log, 1]`, is here) and `['p', client, presence]`.
- * A migration is one operation (kind 4) holding its writes: the first of a version counts. It closes with 4003 (onJoin refused), 4009 (a
- * newer version holds the room) or 4013 (the room is full).
+ * A migration is one operation (kind 4) holding its writes: the first of a version counts. It closes with 4003 (onJoin refused, or
+ * none given), 4008 (a version past `version`, or none), 4009 (a newer version holds the room) or 4013 (the room is full). An
+ * operation's id is opaque to the relay (a vault's is a nonce); each client drops an id whose clock is
+ * no counter.
  */
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -53,6 +55,12 @@ export interface RelayOptions {
   onJoin?: (req: IncomingMessage, room: string) => boolean | Promise<boolean>
   /** a room's size cap, in bytes of operations (default 5 MB): a write past it closes with 4013 */
   cap?: number
+  /**
+   * the highest app version the rooms may hold (a store's `version`): a join or a migration above
+   * it closes with 4008 — no client can raise a room past what this server deploys, and close the
+   * room to everyone else (14 D, H3). Unset: any version a client claims.
+   */
+  version?: number
 }
 
 type Peer = { s: Socket; v: number; me: string; p?: unknown }
@@ -138,7 +146,10 @@ export function relay(o: RelayOptions = {}) {
   const say = (p: Peer, m: unknown[]) => p.s.send(JSON.stringify(m))
   /** `quiet`: the joining client, sent its writes back with the log (an echo first would move its cursor past what it has not seen) */
   const accept = (name: string, r: Room, ops: Op[], from: Peer, quiet?: Peer) => {
+    // (an id is opaque here — a vault's is a nonce: what a clock in it says is each client's to check, 14 D)
     let fresh = ops.filter((x) => Array.isArray(x) && typeof x[0] == 'string' && !r.ids.has(x[0]))
+    // (a migration past the version this server deploys: refused, as a join of it is)
+    if (o.version != null && fresh.some((x) => migration(x) > o.version!)) return from.s.close(4008, 'an unknown version')
     // (a migration counts once: the first of a version is kept; a later one is refused, and its
     // writer undoes it — Phase 14 B)
     const refused = fresh.filter((x) => migration(x) && migration(x) <= r.migrated).map((x) => x[0])
@@ -174,6 +185,7 @@ export function relay(o: RelayOptions = {}) {
           if (m[0] == 'j' && !joined) {
             joined = (async () => {
               const [, version, from, pending, me, epoch] = m
+              if (!Number.isSafeInteger(version) || version < 0 || (o.version != null && version > o.version)) return s.close(4008, 'an unknown version')
               if (r.version > version) return s.close(4009, 'a newer version holds the room')
               if (version > r.version) {
                 r.version = version
@@ -247,7 +259,7 @@ export interface LiveHub {
  * `/__qat/live` (`qat/live/ws`: each socket one page's session); other upgrades are left to other
  * listeners.
  */
-export function attach<S extends Server>(server: S, r: Relay | null, o: { path?: string; onJoin?: RelayOptions['onJoin']; live?: LiveHub | null | (() => LiveHub | null | Promise<LiveHub | null>) } = {}): S {
+export function attach<S extends Server>(server: S, r: Relay | null, o: { path?: string; /** who may join a room (required: without it, nobody does) */ onJoin?: RelayOptions['onJoin']; live?: LiveHub | null | (() => LiveHub | null | Promise<LiveHub | null>) } = {}): S {
   const wss = new WebSocketServer({ noServer: true })
   server.on('upgrade', async (req, socket, head) => {
     const url = new URL(req.url ?? '/', 'http://x')
@@ -267,7 +279,9 @@ export function attach<S extends Server>(server: S, r: Relay | null, o: { path?:
     }
     if (url.pathname != (o.path ?? '/__qat/sync') || !r) return
     const name = url.searchParams.get('room') ?? ''
-    const ok = !!name && (await (o.onJoin ?? (() => true))(req, name))
+    // (no onJoin: nobody joins — a room is the app's to open, by its session; qat dev and qat preview,
+    // on this machine, pass their own; 14 D, H3)
+    const ok = !!name && !!o.onJoin && (await o.onJoin(req, name))
     wss.handleUpgrade(req, socket, head, (ws) => {
       if (!ok) return ws.close(4003, 'not allowed')
       const c = r.join(name, ws)

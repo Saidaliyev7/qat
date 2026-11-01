@@ -643,7 +643,7 @@
    "Op": "type = [string, ...unknown[]]",
    "PgClient": "interface { query: (text: string, values?: unknown[] | undefined) => Promise<{ rows: any[]; }> }",
    "Relay": "type = { join(name: string, s: Socket): { message: (data: string) => Promise<void>; close: () => void; }; mirror(name: string, cb: (ops: Op[], at: number) => void): [Op[], number]; snapshot: (name: string) => [Op[], number]; inspect(name: string): Promise<{ room: string; version: number; ops: number; bytes: number; clients: number; present: number; }>; flush: () => Promise<void[]>; }",
-   "RelayOptions": "interface { store?: Store | undefined; onJoin?: ((req: IncomingMessage, room: string) => boolean | Promise<boolean>) | undefined; cap?: number | undefined }",
+   "RelayOptions": "interface { store?: Store | undefined; onJoin?: ((req: IncomingMessage, room: string) => boolean | Promise<boolean>) | undefined; cap?: number | undefined; version?: number | undefined }",
    "Saved": "interface { version: number; ops: Op[] }",
    "Socket": "interface { send: (data: string) => void; close: (code?: number | undefined, reason?: string | undefined) => void }",
    "Store": "interface { load: (room: string) => Promise<Saved | null>; save: (room: string, saved: Saved, added: Op[]) => Promise<void> }",

@@ -364,7 +364,7 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   // qat/sync's relay (12 B1, D312): rooms at /__qat/sync, kept in node_modules/.qat/sync across restarts
   const sync = await import('@qat/sync-server')
   // (and the live hub's WebSocket, beside it: qat/live/ws, 12 B2)
-  sync.attach(server, sync.relay({ store: sync.file(join(root, 'node_modules/.qat/sync')) }), { live: async () => (await import('./live-server.js')).liveHub(root) })
+  sync.attach(server, sync.relay({ store: sync.file(join(root, 'node_modules/.qat/sync')) }), { onJoin: () => true, live: async () => (await import('./live-server.js')).liveHub(root) }) // (this machine's dev server: anyone on it joins)
   wss.on('connection', (c, req) => {
     req.socket.setNoDelay(true)
     clients.add(c)

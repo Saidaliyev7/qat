@@ -85,7 +85,7 @@ function replica(init: unknown) {
     const r: any = Array.isArray(v) ? [] : {}
     const n: Node = { r }
     if (Array.isArray(v)) n.l = v.map((x, k) => ({ i: id + ':' + k, c: id, t: id, v: (r[k] = make(x, id + ':' + k)) }))
-    else for (const k in (n.t = new Map()), v) n.t.set(k, id), (r[k] = make(v[k], id + '/' + k))
+    else for (const k in (n.t = new Map()), v) k != '__proto__' && (n.t.set(k, id), (r[k] = make(v[k], id + '/' + k)))
     nodes.set(id, n)
     ids.set(r, id)
     return r
@@ -96,6 +96,9 @@ function replica(init: unknown) {
   const apply = (o: Op, inner?: unknown): boolean => {
     const [id, k, nid, a, b] = o
     if (seen.has(id)) return true
+    // (a clock that is no counter — `x`, past 2^53 — would stop this replica's own; a key `__proto__`
+    // would set a document object's prototype: dropped, 14 D)
+    if (!(num(id) < 1e15) || a === '__proto__') return true
     if (k == 4) return seen.add(id), log.push(o), true
     const n = nodes.get(nid)
     const l = n?.l

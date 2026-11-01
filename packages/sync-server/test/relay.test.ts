@@ -15,8 +15,9 @@ import { attach, file, memory, postgres, relay, withSync, type PgClient } from '
 
 const servers: ReturnType<typeof createServer>[] = []
 afterEach(() => servers.splice(0).forEach((s) => s.close()))
-const serve = async (r: ReturnType<typeof relay>, onJoin?: NonNullable<Parameters<typeof attach>[2]>['onJoin']) => {
-  const s = attach(createServer(), r, { onJoin })
+// (the tests' relay lets everyone in unless a test says otherwise: attach() alone lets nobody in, 14 D)
+const serve = async (r: ReturnType<typeof relay>, onJoin: NonNullable<Parameters<typeof attach>[2]>['onJoin'] | null = () => true) => {
+  const s = attach(createServer(), r, { onJoin: onJoin ?? undefined })
   servers.push(s)
   await new Promise<void>((ok) => s.listen(0, ok))
   return `ws://localhost:${(s.address() as any).port}/__qat/sync`
@@ -36,6 +37,12 @@ const until = async (fn: () => boolean) => {
 }
 
 describe('@qat/sync-server', () => {
+  // (14 D, H3: the default let anyone who could name a room write to it — now nobody joins without onJoin)
+  it('attach() without onJoin lets nobody join: 4003', async () => {
+    const url = await serve(relay(), null)
+    expect(await client(url, 'todos').closed).toBe(4003)
+  })
+
   it('passes each operation to everyone in the room; a joining client gets what it has not seen', async () => {
     const url = await serve(relay())
     const a = client(url, 'todos')

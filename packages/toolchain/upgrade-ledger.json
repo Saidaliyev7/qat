@@ -437,6 +437,25 @@
         "@qat/bridge-vue#vue"
       ],
       "decision": "D322"
+    },
+    {
+      "id": "sync-relay-join",
+      "from": "0.9.0-rc.2",
+      "to": "1.0.0-rc.1",
+      "kind": "breaking",
+      "packages": [
+        "@qat/sync-server",
+        "qat"
+      ],
+      "surface": "@qat/sync-server: attach(server, relay, { onJoin }); relay({ version })",
+      "changed": "attach() without onJoin lets nobody join a room (4003); before, it let anyone in. relay({ version }) bounds the store version a client may claim: a join or a migration past it closes with 4008. qat/sync drops an operation whose id holds no valid clock, or that sets a key __proto__ (D324, a security fix from the Phase 14 outside review).",
+      "adapt": "Pass onJoin to attach(), reading the request's own auth (its session cookie, its headers) and the room. Set relay({ version }) to the highest store version your deploy has. qat dev and qat preview let everyone on your machine in, as before.",
+      "codemod": {
+        "id": "1.0/sync-relay-join",
+        "status": "report",
+        "note": "Each attach( call without onJoin is listed for review: who may join is the app's auth, which no codemod can write."
+      },
+      "decision": "D324"
     }
   ]
 }
