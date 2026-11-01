@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Executes compiled .qx: the end-to-end check that macros, JSX and blocks behave.
+// Executes compiled .qx: the whole-pipeline check that macros, JSX and blocks behave.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { app } from './harness'
 

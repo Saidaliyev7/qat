@@ -1,4 +1,4 @@
-// End-to-end in a real VS Code: an isolated instance (its own user-data and extensions dirs, so the
+// The e2e suite in a real VS Code: an isolated instance (its own user-data and extensions dirs, so the
 // user's VS Code is untouched) with this extension in development mode.
 // usage: node test/e2e/run.mjs [path to the VS Code executable]
 import { spawnSync } from 'node:child_process'

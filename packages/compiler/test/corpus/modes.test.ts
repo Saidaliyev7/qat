@@ -100,7 +100,7 @@ const RULES: Record<string, Rule> = {
     forbidden: () => [{ 'pages/home.qx': `import { notes } from '../notes.js'\nexport default function Home() { return <p>{notes.items.length}</p> }` }, { 'notes.js': `import { store } from '@qat/store'\nexport const notes = store({ name: 'notes', state: { items: [] }, persist: 'vault' })\n` }],
     // (under a test on the vault's status: the server, locked, renders the skeleton)
     allowed: () => [
-      { 'pages/home.qx': `import { vault } from '@qat/vault'\nimport { notes } from '../notes.js'\nexport default function Home() {\n  return <main>{if (vault.status === 'unlocked')}<p>{notes.items.length}</p>{else}<p class="skeleton">Locked</p>{/if}</main>\n}` },
+      { 'pages/home.qx': `import { vault } from '@qat/vault'\nimport { notes } from '../notes.js'\nexport default function Home() {\n  return <main>{if (vault.status() === 'unlocked')}<p>{notes.items.length}</p>{else}<p class="skeleton">Locked</p>{/if}</main>\n}` },
       { 'notes.js': `import { store } from '@qat/store'\nexport const notes = store({ name: 'notes', state: { items: [] }, persist: 'vault' })\n` },
     ],
   },
@@ -322,14 +322,14 @@ describe('QX-VAULT-IN-SERVER-RENDER', () => {
   })
   it('a branch on vault.status, a ternary and && on it, mount and handlers run in the browser', () => {
     for (const body of [
-      `return <p>{vault.status === 'unlocked' ? notes.items.length : '…'}</p>`,
-      `return <p>{vault.status === 'unlocked' && notes.items.length}</p>`,
+      `return <p>{vault.status() === 'unlocked' ? notes.items.length : '…'}</p>`,
+      `return <p>{vault.status() === 'unlocked' && notes.items.length}</p>`,
       `mount(() => console.log(notes.items))\n  return <button on:click={() => notes.items.push('x')}>add</button>`,
     ])
       expect(errors(app('server', { 'pages/home.qx': `import { vault } from '@qat/vault'\nimport { notes } from '../notes.js'\nexport default function Home() {\n  ${body}\n}` }, NOTES), 'QX-VAULT-IN-SERVER-RENDER'), body).toEqual([])
   })
   it('the other branch still runs on the server', () => {
-    const page = `import { vault } from '@qat/vault'\nimport { notes } from '../notes.js'\nexport default function Home() {\n  return <main>{if (vault.status === 'unlocked')}<p>ok</p>{else}<p>{notes.items.length}</p>{/if}</main>\n}`
+    const page = `import { vault } from '@qat/vault'\nimport { notes } from '../notes.js'\nexport default function Home() {\n  return <main>{if (vault.status() === 'unlocked')}<p>ok</p>{else}<p>{notes.items.length}</p>{/if}</main>\n}`
     expect(errors(app('server', { 'pages/home.qx': page }, NOTES), 'QX-VAULT-IN-SERVER-RENDER')).toHaveLength(1)
   })
 })

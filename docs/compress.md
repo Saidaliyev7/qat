@@ -433,7 +433,7 @@ Every build also writes:
   both. Add your API's origin to `connect-src`.
 - **`dist/audit.json`**: every package in the bundle, its version, license and chunks.
 
-The shop's end-to-end suite runs the build under its own `csp.json` policy with no violation, and
+The shop's browser suite runs the build under its own `csp.json` policy with no violation, and
 checks that a tampered chunk does not run.
 
 ## Offline and installable: `--pwa`

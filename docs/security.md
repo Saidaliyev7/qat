@@ -50,7 +50,7 @@ hand-written `attr(a, 'href', …)` through the runtime API is not checked.
   `object-src 'none'`, no `unsafe-*`, and a nonce variant. It also adds SRI `integrity` to every
   script and stylesheet, and lists every bundled package in `dist/audit.json`. See
   [compress.md](compress.md#security-sri-a-csp-the-audit).
-- The shop's end-to-end suite runs the build under its own policy, with no violation, and checks
+- The shop's browser suite runs the build under its own policy, with no violation, and checks
   that a tampered chunk does not run.
 - Only `PUBLIC_` variables reach the browser. A private one in client code is a compile error
   ([dev.md](dev.md#env)).

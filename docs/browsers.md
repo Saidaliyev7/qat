@@ -20,6 +20,6 @@ without it.
 
 - **The output** is the syntax you write (ES2022): `qat compress` does not transpile JavaScript.
   It prefixes and lowers CSS for your `browserslist`, with Lightning CSS.
-- **Tested** in Chrome, by every end-to-end suite. The other columns come from each feature's
+- **Tested** in Chrome, by every Playwright suite. The other columns come from each feature's
   support, and the "without it" paths are unit-tested (no `requestIdleCallback`, no View
   Transitions).

@@ -192,7 +192,7 @@ const KNOWN_IMPORTS: Record<string, Record<string, string>> = {
   qat: Object.fromEntries(['signal', 'computed', 'effect', 'watch', 'untrack', 'batch', 'root', 'onMount', 'onCleanup', 'state', 'shallow', 'derived', 'load', 'mount', 'unmount', 'idle', 'transition', 'defer'].map((n) => [n, n])),
   '@qat/store': { store: 'store' },
   '@qat/load': { createLoad: 'load' },
-  // (Phase 13.2: a test on the vault's status — `{if (vault.status === 'unlocked')}` — is a client-only boundary)
+  // (Phase 13.2: a test on the vault's status — `{if (vault.status() === 'unlocked')}` — is a client-only boundary)
   '@qat/vault': { vault: 'vault' },
 }
 /** the canonical name an import binding stands for, if the classification knows it */

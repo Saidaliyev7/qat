@@ -24,7 +24,7 @@ code --extensionDevelopmentPath="$PWD/packages/vscode" path/to/a/qat/project
 
 The project needs `qat` installed, so that its `jsxImportSource` resolves.
 
-## End-to-end check
+## The e2e check
 
 ```sh
 pnpm --filter qat-vscode e2e [path/to/VS Code executable]
@@ -62,6 +62,6 @@ things, with new, empty extensions and user-data folders:
 
 1. Installs the `.vsix` with `code --install-extension` and checks it with `--list-extensions`.
 2. Checks the installed files.
-3. Runs the end-to-end suite against the installed extension.
+3. Runs the e2e suite against the installed extension.
 
 Nothing is published.

@@ -89,6 +89,18 @@ const FILES_12: [string, RegExp[]][] = [
   ['packages/compiler/src/secrets.ts', []],
   ['packages/toolchain/src/secrets.js', []],
   ['packages/language/src/secrets.ts', []],
+  // (13.2: the vault — its server copy is the app's own endpoint, `configure({ url })`, default
+  // /__qat/vault; its sync goes through the relay qat/sync names, the app's /__qat/sync)
+  ['packages/vault/src/index.ts', [/fetch\(o\.url \+/]],
+  ['packages/vault/src/setup.ts', []],
+  ['packages/vault/src/escrow.ts', []],
+  ['packages/vault/src/words.ts', []],
+  ['packages/vault/src/sync.ts', [/new WebSocket\(url\)/]],
+  ['packages/server/src/vault.ts', []],
+  ['packages/compiler/src/vault.ts', []],
+  ['packages/toolchain/src/vault-server.js', []],
+  ['packages/ui/components/vault/vault.qx', []],
+  ['packages/ui/components/vault/vault.tsx', []],
 ]
 describe('Phase 12 sends nothing but to the app’s own server', () => {
   it('its sources: the relay socket, the configured remotes’ manifests; the relay listens only', () => {
