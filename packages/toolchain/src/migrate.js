@@ -1396,6 +1396,8 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
     }
     results.push({ file: f, out, ...res })
   }
+  /** @type {Set<string>} */ const envNames = new Set()
+  /** @type {Set<string>} */ const envDefined = new Set()
   // relative imports: the new file names, with extensions (the browser needs them)
   const resolveSpec = (/** @type {any} */ from, /** @type {string} */ spec) => {
     const base = resolve(dirname(from), spec)
@@ -1412,6 +1414,29 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
     })
     // a store import names the store, from the store file
     for (const st of project.stores.values()) r.code = r.code.replace(new RegExp(`import \\{ ${st.name} \\} from ${JSON.stringify(st.spec).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\n?`, 'g'), '')
+    // the build's variables: CRA's `process.env.REACT_APP_X` and Vite's `import.meta.env.VITE_X` are
+    // Qat's `import.meta.env.PUBLIC_X`; CRA's PUBLIC_URL (no trailing slash) is BASE_URL without its
+    // slash. Left, `process` was undefined in the browser (HospitalRun, 14 D)
+    const before = r.code
+    r.code = r.code
+      .replace(/\bprocess\.env\.REACT_APP_([A-Za-z0-9_]+)\b|\bimport\.meta\.env\.VITE_([A-Za-z0-9_]+)\b/g, (/** @type {string} */ _, /** @type {string} */ a, /** @type {string} */ b) => (envNames.add(a ?? b), `import.meta.env.PUBLIC_${a ?? b}`))
+      .replace(/\bprocess\.env\.PUBLIC_URL\b/g, "import.meta.env.BASE_URL.replace(/\\/$/, '')")
+    if (r.code !== before) r.constructs = [...r.constructs, { kind: 'env variable (process.env.REACT_APP_*, VITE_*, PUBLIC_URL)', auto: true, line: 0 }]
+  }
+  // (and the .env files' names; a variable no file defines came from the build's environment:
+  // it is `runtime` now — supplied where the app is deployed — or the build stops on it, QX-ENV-UNKNOWN)
+  for (const name of readdirSync(dir).filter((n) => /^\.env(\..+)?$/.test(n))) {
+    const f = join(dir, name)
+    const text = readFileSync(f, 'utf8')
+    const next = text.replace(/^(\s*(?:export\s+)?)(?:REACT_APP_|VITE_)([A-Za-z0-9_]+)(?=\s*=)/gm, (_, pre, n) => (envDefined.add(n), `${pre}PUBLIC_${n}`))
+    for (const m of next.matchAll(/^\s*(?:export\s+)?PUBLIC_([A-Za-z0-9_]+)\s*=/gm)) envDefined.add(m[1])
+    if (write && next !== text) writeFileSync(f, next)
+  }
+  const envRuntime = [...envNames].filter((n) => !envDefined.has(n)).sort()
+  if (write && envRuntime.length) {
+    const f = join(dir, '.env')
+    const text = existsSync(f) ? readFileSync(f, 'utf8') : ''
+    writeFileSync(f, `${text}${text && !text.endsWith('\n') ? '\n' : ''}# qat migrate: read by the app (REACT_APP_* / VITE_*) and defined in no .env file — they came from the\n# build's environment. \`runtime\`: supplied where the app is deployed (docs/dev.md); or set a value here.\n${envRuntime.map((n) => `PUBLIC_${n}=runtime`).join('\n')}\n`)
   }
   // an output the compiler rejects is not converted: each error counts against coverage
   for (const r of results) {
@@ -1614,6 +1639,7 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
     bridged: bridged.map((b) => ({ file: relativeURL(dir, b.file), react: relativeURL(dir, b.react), constructs: b.constructs })),
     bridgedConstructs: all.filter((/** @type {any} */ c) => c.bridged).length,
     islandPackages: [...islandPackages].sort(),
+    envRuntime,
     tsconfig: tsChanged,
     tests: tests.map((/** @type {any} */ f) => relativeURL(dir, f)),
     unresolved: Object.entries(unresolved).sort((a, b) => b[1] - a[1]),
@@ -1758,8 +1784,8 @@ export function writePackage(/** @type {string} */ dir, { version = RANGE, write
   const file = join(dir, 'package.json')
   const pkg = JSON.parse(readFileSync(file, 'utf8'))
   const rows = audit(dir)
-  /** @type {{ removed: string[], added: string[], kept: string[], held: string[], raised: string[], scripts: Record<string, string>, lint?: Record<string, string> }} */
-  const changes = { removed: [], added: [], kept: [], held: [], raised: [], scripts: {} }
+  /** @type {{ removed: string[], added: string[], kept: string[], held: string[], bridgedOn: string[], raised: string[], scripts: Record<string, string>, lint?: Record<string, string> }} */
+  const changes = { removed: [], added: [], kept: [], held: [], bridgedOn: [], raised: [], scripts: {} }
   const deps = { ...pkg.dependencies }
   const dev = { ...pkg.devDependencies }
   const add = (/** @type {any} */ name, to = deps, range = version) => {
@@ -1767,7 +1793,10 @@ export function writePackage(/** @type {string} */ dir, { version = RANGE, write
     to[name] = range
     changes.added.push(name)
   }
-  // (--keep-unconverted: islands run on the app's React, so React stays, with the bridge)
+  // (--keep-unconverted: islands run on the app's React, so React stays, with the bridge; and so
+  // for a kept React library — @hospitalrun/components, @mui/material — in a bridge-react island:
+  // removed, every island imported a `react` nothing resolved, 14 D HospitalRun)
+  if (rows.some((r) => r.verdict === 'keep via bridge-react')) keepReact = true
   const reactKept = (/** @type {string} */ name) => (keepReact && /^(react|react-dom|@types\/react|@types\/react-dom)$/.test(name)) || keep.includes(name) || keep.includes(name.replace(/^@types\//, ''))
   if (keepReact) add('@qat/bridge-react')
   for (const r of rows) {
@@ -1778,7 +1807,8 @@ export function writePackage(/** @type {string} */ dir, { version = RANGE, write
       else if (q) add(q)
       if (reactKept(r.name)) {
         changes.kept.push(r.name)
-        if (!r.name.startsWith('@types/')) changes.held.push(r.name)
+        if (!r.name.startsWith('@types/') && keep.includes(r.name)) changes.held.push(r.name)
+        else if (!r.name.startsWith('@types/')) changes.bridgedOn.push(r.name)
         continue
       }
       delete deps[r.name]
@@ -1844,7 +1874,7 @@ export async function migrate(dir, { to = 'tsx', audit: onlyAudit = false, json 
   // "constructs" and deleted the CSS imports it had written — nothing is converted twice; 14 D M2)
   const qatAlready = !converted && own.filter((/** @type {string} */ f) => /\bfrom\s*['"](qat|@qat\/[\w-]+)(\/[^'"]*)?['"]/.test(readFileSync(f, 'utf8')))
   const skip = converted || (qatAlready && qatAlready.length > 0)
-  const report = skip ? { to, bridged: [], bridgedConstructs: 0, islandPackages: [], tests: [], unresolved: [], files: [], constructs: 0, auto: 0, coverage: 1 } : migrateProject(dir, { to, write: !dry, keepUnconverted })
+  const report = skip ? { to, bridged: [], bridgedConstructs: 0, islandPackages: [], envRuntime: [], tests: [], unresolved: [], files: [], constructs: 0, auto: 0, coverage: 1 } : migrateProject(dir, { to, write: !dry, keepUnconverted })
   if (converted) log('already migrated: the TODO:qat left go to the agent')
   else if (skip && qatAlready) log(`already migrated: ${qatAlready.length} source file${qatAlready.length === 1 ? '' : 's'} import qat (${relative(resolve(dir), qatAlready[0])}${qatAlready.length > 1 ? ', …' : ''}) — nothing converted again; run it on the React sources${pkgToo ? '' : ', or with --write-package for package.json alone'}`)
   else if (json) log(JSON.stringify({ ...report, files: report.files.map(({ code, ...f }) => (void code, f)) }, null, 2))
@@ -1854,6 +1884,7 @@ export async function migrate(dir, { to = 'tsx', audit: onlyAudit = false, json 
     if (report.tests.length) log(`${report.tests.length} test files left as they are (React testing tools): ${report.tests.slice(0, 3).join(', ')}${report.tests.length > 3 ? ', …' : ''}`)
     if (report.tsconfig?.length) log(`tsconfig.json: ${report.tsconfig.join(', ')} set for Qat`)
     if (report.bridged.length) log(`kept as React islands (--keep-unconverted): ${report.bridged.map((b) => `${b.file} → ${b.react}`).join(', ')} — ${report.bridgedConstructs} construct${report.bridgedConstructs === 1 ? '' : 's'} running as React`)
+    if (report.envRuntime?.length) log(`.env: ${report.envRuntime.map((n) => `PUBLIC_${n}`).join(', ')} = runtime (read as REACT_APP_*/VITE_* and defined in no .env file: supply them where the app is deployed, or set them in .env)`)
     if (report.unresolved.length) log('left by hand, by kind:\n' + report.unresolved.slice(0, 10).map(([k, n]) => `  ${String(n).padStart(4)}  ${k}`).join('\n'))
   }
   // (without --write-package, package.json still lists React and no qat: `qat dev` would serve an
@@ -1869,7 +1900,7 @@ export async function migrate(dir, { to = 'tsx', audit: onlyAudit = false, json 
     for (const f of report.files) if (f.code && !f.error) for (const [, , , spec] of f.code.matchAll(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s*)(['"])((?![./])[^'"]+)\2/g)) still.add(spec.startsWith('@') ? spec.split('/').slice(0, 2).join('/') : spec.split('/')[0])
     const { changes } = writePackage(dir, { write: !dry, keepReact: report.bridged.length > 0, keep: [...still] })
     if (json) log(JSON.stringify({ package: changes }, null, 2))
-    else log(`package.json${dry ? ' (dry run)' : ''}: removed ${changes.removed.join(', ') || 'nothing'}; added ${changes.added.join(', ') || 'nothing'}${changes.raised.length ? `; raised ${changes.raised.join(', ')}` : ''}${Object.keys(changes.scripts).length ? `; scripts ${Object.entries(changes.scripts).map(([k, v]) => `${k}: ${v}`).join(', ')}` : ''}${changes.lint ? '; qat.lint class-unknown: warn (the classes React used with no rule: warnings until defined)' : ''}${changes.held.length ? `; kept ${changes.held.join(', ')} (the migrated code still imports ${changes.held.length === 1 ? 'it' : 'them'}: the hand-left TODOs; remove once they are done)` : ''}`)
+    else log(`package.json${dry ? ' (dry run)' : ''}: removed ${changes.removed.join(', ') || 'nothing'}; added ${changes.added.join(', ') || 'nothing'}${changes.raised.length ? `; raised ${changes.raised.join(', ')}` : ''}${Object.keys(changes.scripts).length ? `; scripts ${Object.entries(changes.scripts).map(([k, v]) => `${k}: ${v}`).join(', ')}` : ''}${changes.lint ? '; qat.lint class-unknown: warn (the classes React used with no rule: warnings until defined)' : ''}${changes.held.length ? `; kept ${changes.held.join(', ')} (the migrated code still imports ${changes.held.length === 1 ? 'it' : 'them'}: the hand-left TODOs; remove once they are done)` : ''}${changes.bridgedOn.length ? `; kept ${changes.bridgedOn.join(', ')} (the React libraries kept run on it, in bridge-react islands)` : ''}`)
   }
   // --ai: what is left goes to the agent connected to `qat mcp` (mcp.js), one TODO at a time
   if (ai && !dry) {

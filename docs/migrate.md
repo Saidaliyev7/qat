@@ -257,7 +257,14 @@ src/theme.js → src/theme.js: 2/2 automatic
   and no `qat`, and `qat dev` has nothing to serve (migrate says so). `--write-package` takes React
   and its libraries out, puts in `qat` and the `@qat/*` packages the code imports, and sets
   `qat.lint` `class-unknown` to `warn`: the classes the React app used with no CSS rule, which React
-  never checked, are warnings until you define them.
+  never checked, are warnings until you define them. Two things stay, and it says which: a package
+  the migrated code still imports (a hand-left `useSelector` keeps `react-redux` until its
+  `// TODO:qat` is done), and `react`/`react-dom` while a React component library is kept
+  (`@mui/material`, `@hospitalrun/components`: its components run in bridge-react islands, on the
+  app's React).
+- **What is left is marked in the file.** Each construct migrate could not convert gets a
+  `// TODO:qat` line under the file's imports (`hook useHistory (5×): not converted, still React`),
+  as well as a line in the report.
 - **Run it once.** On a project whose sources already import `qat`, it converts nothing and says
   so; `--write-package` then writes package.json alone.
 - **A `.tsx` made from a `.jsx`** starts with `// @ts-nocheck` and a note: its code never had
