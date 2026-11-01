@@ -30,7 +30,7 @@ await import('@qat/devtools').then(
 
 const G = /** @type {any} */ (globalThis)
 // (the explorer's own waiting uses the real timers; the component's are the explorer's clock)
-const real = { setTimeout: G.setTimeout, clearTimeout: G.clearTimeout, setInterval: G.setInterval, clearInterval: G.clearInterval, now: Date.now, raf: G.requestAnimationFrame, caf: G.cancelAnimationFrame, ric: G.requestIdleCallback, cic: G.cancelIdleCallback }
+const real = { setTimeout: G.setTimeout, clearTimeout: G.clearTimeout, setInterval: G.setInterval, clearInterval: G.clearInterval, now: Date.now, raf: G.requestAnimationFrame, caf: G.cancelAnimationFrame, ric: G.requestIdleCallback, cic: G.cancelIdleCallback, immediate: G.setImmediate }
 const T0 = 1_767_225_600_000 // (2026-01-01: every run starts at the same time)
 const SELF = new URL(import.meta.url).pathname
 /** a stack frame of an instrument (its timers are not the app's): @qat/devtools, qat/test's own sources */
@@ -374,6 +374,10 @@ export async function explore(target, o = {}) {
   const resetting = !!base && Object.keys(base.signals ?? {}).length > 0
   let leaks = 0
   const start = async () => {
+    // (the job ends between runs: a WeakRef made or read in a job keeps its target until the job
+    // ends — the elements the devtools register, each run's whole DOM — and a search that only ever
+    // awaits a promise is one job: it held every run it made, until the heap ran out — 14 C)
+    await new Promise((r) => (real.immediate ?? real.setTimeout)(r))
     // (what a run left behind — its clock, a host it did not remove — is put back and counted:
     // the next run starts from the same world, whatever happened before it)
     if (G.setTimeout !== real.setTimeout || Date.now !== real.now) {

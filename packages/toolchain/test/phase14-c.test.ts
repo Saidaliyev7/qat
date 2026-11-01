@@ -33,7 +33,7 @@ describe('Phase 14 C', () => {
     writeFileSync(join(pkg, 'virtual.js'), 'export const v = 1')
     writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'app', dependencies: { '@qat/kit': '1.0.0' } }))
     const kit = sharedPackages(root, {}).find((p: any) => p.name === '@qat/kit')
-    expect(Object.keys(kit.entries)).toEqual(['@qat/kit/virtual'])
+    expect(Object.keys(kit!.entries)).toEqual(['@qat/kit/virtual'])
   })
 
   it("a remote that does not answer keeps its elements' types in remotes.d.ts", async () => {

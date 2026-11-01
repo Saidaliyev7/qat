@@ -165,6 +165,31 @@ describe('the action log', () => {
     b.remove()
   })
 
+  it('an entry keeps no removed element alive, nor what its handler closes over (14 C)', async () => {
+    const v8 = await import('node:v8')
+    const vm = await import('node:vm')
+    v8.setFlagsFromString('--expose-gc')
+    const gc = vm.runInNewContext('gc') as () => void
+    const n = hot.signal('src/held.js', 'held', signal, 0)
+    let collected = 0
+    const gone = new FinalizationRegistry(() => collected++)
+    for (let i = 0; i < 3; i++) {
+      // (a component's whole state, reachable from its button's handler only)
+      const big = { lines: new Array(1000).fill(i) }
+      const b = button('src/held.qx', 'Held.on:click<button>', () => n.set(n() + big.lines.length), 'held')
+      gone.register(b, i)
+      b.click()
+      b.remove()
+    }
+    expect(actions().filter((e) => e.signal === 'src/held.js#held')).toHaveLength(3)
+    // (a new job, then the collector: a WeakRef made in a job keeps its target until the job ends)
+    // (all but the last: happy-dom may still hold its last event's target — the log holds none)
+    for (let i = 0; i < 5 && collected < 2; i++) await tick(), gc(), await tick()
+    expect(collected).toBeGreaterThanOrEqual(2)
+    // (and the entries still name their targets: by their own part, the elements being gone)
+    expect(actions().filter((e) => e.signal === 'src/held.js#held').map((e) => e.target)).toEqual(['button.held', 'button.held', 'button.held'])
+  })
+
   it("the devtools drawer's own events are not the app's: time travel and edits in it log nothing", async () => {
     const n = hot.signal('src/travel.js', 'travel', signal, 0)
     const b = button('src/travel.qx', 'Travel.on:click<button>', () => n.set(n() + 1), 'travel')

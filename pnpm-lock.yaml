@@ -486,6 +486,9 @@ importers:
       '@qat/server':
         specifier: workspace:*
         version: link:../../packages/server
+      '@qat/test':
+        specifier: workspace:*
+        version: link:../../packages/test
       '@qat/toolchain':
         specifier: workspace:*
         version: link:../../packages/toolchain

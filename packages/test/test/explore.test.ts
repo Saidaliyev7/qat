@@ -73,3 +73,27 @@ describe('the fixed twins: no finding', () => {
       expect(r.stats.complete).toBe(true)
     })
 })
+
+describe('the runs do not add up', () => {
+  it("each run's job ends before the next: a WeakRef made in one keeps nothing alive for the rest (14 C)", async () => {
+    const v8 = await import('node:v8')
+    const vm = await import('node:vm')
+    v8.setFlagsFromString('--expose-gc')
+    const gc = vm.runInNewContext('gc') as () => void
+    // (what @qat/devtools does with each bound element: a WeakRef — kept by V8 until the job ends)
+    const refs: WeakRef<object>[] = []
+    let most = 0
+    const Comp = () => {
+      gc()
+      most = Math.max(most, refs.filter((r) => r.deref()).length)
+      refs.push(new WeakRef({ lines: new Array(1000).fill(0) }))
+      const b = document.createElement('button')
+      b.textContent = 'ok'
+      return b
+    }
+    await explore(Comp, { walks: 30, depth: 1 })
+    // (a search that only awaited promises was one job: every run's state alive until the heap ran out)
+    expect(refs.length).toBeGreaterThan(30)
+    expect(most).toBeLessThanOrEqual(1)
+  })
+})

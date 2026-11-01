@@ -55,9 +55,10 @@ export function live<L extends Live>(create: (fn: any, o: any) => L, fn: unknown
       let k = o.key
       while (typeof k == 'function') k = k()
       const key = JSON.stringify(k)
-      // (what follows reads no signal: the key is all the effect tracks)
-      ;(subs.get(key) ?? subs.set(key, new Set()).get(key)!).add(l)
+      // (what follows reads no signal: the key is all the effect tracks; the session opened first —
+      // a page that cannot open one, no EventSource there, throws before the load is held: 14 C)
       s || open()
+      ;(subs.get(key) ?? subs.set(key, new Set()).get(key)!).add(l)
       send()
       return () => {
         const set = subs.get(key)!

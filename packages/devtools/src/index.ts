@@ -395,8 +395,10 @@ interface Ctx {
   from: string
   /** the target's selector: taken when the log is first read, not during the event */
   target?: string
-  /** the event's target, until its selector is taken (at most the log's entries hold one) */
-  el?: Element
+  /** the event's target, until its selector is taken — held weakly: an entry keeps no removed element
+   * alive, nor what its handlers close over (a whole component, for each of 200 entries: 14 C); a
+   * popstate's, the window, is never connected: its part, 'history' */
+  el?: WeakRef<Element>
   /** the target's own part (`selector`'s first): its selector if it is gone when the log is read */
   part: string
   /** when it happened (ms since the epoch) */
@@ -660,7 +662,7 @@ function take(el: Element, own?: boolean): string {
 
 
 /** an event's target selector, taken once when first read: the element as it is then, or its own part if it is gone */
-const targetOf = (c: Ctx): string => (c.target ??= c.el?.isConnected ? selector(c.el) : c.part)
+const targetOf = (c: Ctx, el?: any): string => (c.target ??= (el = c.el?.deref())?.isConnected ? selector(el) : c.part)
 
 /** the action log: the last user-originated signal writes, oldest first */
 export const actions = (): Entry[] => ring.slice()
@@ -685,7 +687,7 @@ function begin(e: Event) {
   if (!bases.length || sinceBase.count >= maxEntries / 2 || sinceBase.bytes >= maxBytes / 2) takeBase()
   const t: any = e.target
   const pop = e.type === 'popstate'
-  ctx = { seq: ++seq, from: e.type, t: Date.now(), el: pop ? undefined : t, part: pop ? 'history' : selector(t, true) }
+  ctx = { seq: ++seq, from: e.type, t: Date.now(), el: new WeakRef(t), part: pop ? 'history' : selector(t, true) }
   // (a continuation still marked current belongs to an earlier task: this event's handlers are not it)
   cur = undefined
   if ((e.type === 'input' || e.type === 'change') && t && 'value' in t) (ctx.input = t.type === 'checkbox' || t.type === 'radio' ? t.checked : t.value), (ctx.password = t.type === 'password')

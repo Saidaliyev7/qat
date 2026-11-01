@@ -5,6 +5,7 @@ import { t } from 'qat/i18n'
 import { can } from '@qat/policy'
 import { shared } from 'qat/sync'
 import { Compare, type Scenario, scenario, scoped } from 'qat/scenario'
+import { invariant } from 'qat/invariant'
 import Table from '../ui/table/table.qx'
 import Button from '../ui/button/button.qx'
 import { orders as all } from '../data.js'
@@ -18,6 +19,9 @@ export default function Orders() {
   let text = state('')
   const comments = shared([] as { text: string }[], { room: 'everything-comments' })
   const onTheWay = (list: Order[]) => list.filter((o) => o.status === 'On the way').length
+  // the rules `qat check --explore` holds the page to (9c B6)
+  invariant(orders.length === 24, 'no order is lost or doubled by a move')
+  invariant(!trial || can('orders.move'), 'only a role that may move orders tries a move')
   const tryMove = () => {
     const s = scenario({ name: 'Move to courier' })
     s.of(orders, 'orders')
