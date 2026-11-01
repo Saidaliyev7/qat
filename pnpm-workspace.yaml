@@ -7,6 +7,9 @@ packages:
 allowBuilds:
   esbuild: true
   '@parcel/watcher': false
+  # (vue-demi, under @vuepic/vue-datepicker in the Vue bridge's examples: its postinstall only picks
+  # its Vue 2 or 3 build, and its default is Vue 3's — the build examples/bridge-vue runs)
+  vue-demi: false
   lmdb: false
   msgpackr-extract: false
   # (vsce's marketplace signing; packaging a .vsix does not need it)
