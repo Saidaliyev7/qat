@@ -293,7 +293,7 @@ export function vaultStore<S extends object, D = object, A = object>(def: StoreD
   const settle = async (theirs: Blob | null) => {
     // (older than the version this device last agreed on: the server rolled it back — refused, never
     // merged, and the server's copy left alone; the app's error handlers are told)
-    if (theirs && theirs.version < (synced?.version ?? 0)) return report(fail('rolled-back', `the server's copy of ${id} is older than this device's: refused`))
+    if (theirs && theirs.version < (synced?.version ?? 0)) return report(fail('rolled-back', 'the server sent an older copy of this vault'))
     if (theirs && theirs.version != (synced?.version ?? 0)) {
       const t = await state(theirs)
       const b = await state(synced)

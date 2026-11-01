@@ -197,7 +197,7 @@ const keep = (n: number, v: unknown) => (Promise.resolve(v).then((x) => had.set(
 const groups = new WeakMap<AbortSignal, { c: [number, string | 0 | undefined][]; p: Promise<Delta | null> }>()
 
 async function ask(c: [number, string | 0 | undefined][], a: any): Promise<Delta | null> {
-  const to = c.at(-1)[1]
+  const to = c.at(-1)![1]
   if (!to || !router) return null
   const u = new URL(to.replace(/:(\w+)/g, (_, k) => encodeURIComponent(a.params[k])), location.href)
   u.search = '' + a.query

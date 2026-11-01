@@ -88,7 +88,7 @@ export function peek(): N {
   }
 }
 export const run = (): Run => {
-  const f = F.at(-1)
+  const f = F.at(-1)!
   return f.r[f.i]
 }
 export const take = (n: N) => (mine.add(n), (run().n = n.nextSibling), n)
