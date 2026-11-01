@@ -1,5 +1,5 @@
 // <VaultUnlock>, <RecoveryCode> (qat/ui, Phase 13.2, D319), the .tsx twin of vault.qx: the same components, the same output.
-import { For, If, emits, mount, state, withModifiers, type Events, type QatNode } from 'qat'
+import { For, If, derived, emits, mount, state, withModifiers, type Events, type QatNode } from 'qat'
 import { uid, say } from '../_core/core.ts'
 import Button from '../button/button.tsx'
 import { Banner } from '../banner/banner.tsx'
@@ -71,10 +71,13 @@ export function VaultUnlock(props: { vault: VaultLike; children?: QatNode }) {
   }
   const make = () => run(async () => (words.set(await props.vault.create(step() === 'passphrase' || !prf() ? { passphrase: pass() } : {})), step.set('words')))
   const open = () => run(() => props.vault.unlock())
+  // (the children are made once and kept: hidden while locked — a locked store holds its initial state)
+  const shown = derived(() => props.vault.status() === 'unlocked' && step() !== 'words')
   return (
-    <If
-      when={props.vault.status() === 'unlocked' && step() !== 'words'}
-      fallback={
+    <div class="ui-vault-gate">
+      <If when={shown() && props.vault.weak()}><Banner tone="warning">{say('vaultWeak', 'Opened with a passphrase: weaker than a passkey')}</Banner></If>
+      <div class="ui-vault-open" hidden={!shown()}>{props.children}</div>
+      <If when={!shown()}>
         <section class="ui-vault" aria-labelledby={id} aria-busy={busy() ? 'true' : undefined}>
           <If
             when={step() === 'words'}
@@ -115,10 +118,7 @@ export function VaultUnlock(props: { vault: VaultLike; children?: QatNode }) {
             <RecoveryCode words={words()} on:done={() => step.set('start')} />
           </If>
         </section>
-      }
-    >
-      <If when={props.vault.weak()}><Banner tone="warning">{say('vaultWeak', 'Opened with a passphrase: weaker than a passkey')}</Banner></If>
-      {props.children}
-    </If>
+      </If>
+    </div>
   )
 }

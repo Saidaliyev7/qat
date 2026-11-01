@@ -10,3 +10,5 @@
 .ui-recovery-words { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 16px; margin: 0; padding: 12px 16px 12px 40px; border-radius: var(--radius-control); background: var(--surface-2); font-family: var(--font-mono); font-size: 15px; line-height: 24px; }
 .ui-recovery-word::marker { color: var(--text-2); }
 .ui-recovery-form { display: grid; gap: 12px; }
+.ui-vault-gate, .ui-vault-open { display: contents; }
+.ui-vault-open[hidden] { display: none; }

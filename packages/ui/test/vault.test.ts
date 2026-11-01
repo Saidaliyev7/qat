@@ -37,7 +37,8 @@ for (const surface of ['qx', 'tsx']) {
       const { VaultUnlock } = await load(`vault/vault.${surface}`)
       const t = await mount(VaultUnlock, { vault: fake('opening'), children: 'SECRET NOTES' })
       expect(t.q('[role=status]').textContent).toBe('Opening the vault…')
-      expect(t.text()).not.toContain('SECRET NOTES')
+      expect(t.q('section')).not.toBeNull()
+      expect(t.q('.ui-vault-open').hidden).toBe(true)
     })
 
     it('new: made with a passkey, the 12 words shown once — continue only once written down — then the children', async () => {
@@ -52,7 +53,7 @@ for (const surface of ['qx', 'tsx']) {
       expect(v.create).toHaveBeenCalledWith({})
       expect(t.all('.ui-recovery-word').map((w) => w.textContent)).toEqual(WORDS)
       expect(t.q('ol').getAttribute('aria-labelledby')).toBe(t.q('h3').id)
-      expect(t.text()).not.toContain('SECRET NOTES')
+      expect(t.q('.ui-vault-open').hidden).toBe(true)
       const go = button(t, 'Continue') as HTMLButtonElement
       expect(go.disabled).toBe(true)
       const box = t.q('input[type=checkbox]') as HTMLInputElement
@@ -60,7 +61,7 @@ for (const surface of ['qx', 'tsx']) {
       box.dispatchEvent(new Event('change', { bubbles: true }))
       expect((button(t, 'Continue') as HTMLButtonElement).disabled).toBe(false)
       click(button(t, 'Continue'))
-      expect(t.text()).toContain('SECRET NOTES')
+      expect([t.q('.ui-vault-open').hidden, t.q('.ui-vault-open').textContent]).toEqual([false, 'SECRET NOTES'])
       expect(t.q('.ui-banner')).toBeNull()
     })
 
@@ -109,10 +110,10 @@ for (const surface of ['qx', 'tsx']) {
       await tick()
       await tick()
       expect(t.q('[role=alert]').textContent).toBe('That does not open this vault')
-      expect(t.text()).not.toContain('SECRET NOTES')
+      expect(t.q('.ui-vault-open').hidden).toBe(true)
       click(button(t, 'Unlock with a passkey'))
       await tick()
-      expect(t.text()).toContain('SECRET NOTES')
+      expect([t.q('.ui-vault-open').hidden, t.q('.ui-vault-open').textContent]).toEqual([false, 'SECRET NOTES'])
     })
 
     it('locked: the recovery code, typed, goes to recover() (a new passkey wrapped when the browser has PRF)', async () => {
@@ -128,7 +129,7 @@ for (const surface of ['qx', 'tsx']) {
       t.q('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }))
       await tick()
       expect(v.recover).toHaveBeenCalledWith(WORDS.join(' '), { passkey: true })
-      expect(t.text()).toContain('SECRET NOTES')
+      expect([t.q('.ui-vault-open').hidden, t.q('.ui-vault-open').textContent]).toEqual([false, 'SECRET NOTES'])
     })
 
     it('Azerbaijani on an az page', async () => {

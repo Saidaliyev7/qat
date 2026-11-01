@@ -89,3 +89,7 @@ packages/test/test/.out
 # a local build profile (qat dev --count, 10b B4): the app's own data
 qat.profile.json
 examples/sync/test-results
+examples/vault-notes/src/ui
+examples/vault-notes/dist
+examples/vault-notes/test-results
+examples/vault-notes/playwright-report

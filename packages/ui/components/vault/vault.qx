@@ -1,8 +1,8 @@
 // <VaultUnlock>, <RecoveryCode> (qat/ui, Phase 13.2, D319). <VaultUnlock> stands in front of what a
 // vault keeps (`@qat/vault`'s `vault`): while it opens, a status; a new vault, its making — with a
 // passkey, or a passphrase when the browser has none, said weaker — then the recovery code, shown
-// once; a locked one, its unlocking (passkey, passphrase, or the code). Unlocked, its children, under
-// a notice when a passphrase opened it. Errors are an alert. <RecoveryCode> shows the 12 words (an
+// once; a locked one, its unlocking (passkey, passphrase, or the code). Unlocked, its children (made
+// once, hidden while locked), under a notice when a passphrase opened it. Errors are an alert. <RecoveryCode> shows the 12 words (an
 // ordered list, to be written down; `done` once the user says so) or, without `words`, takes them.
 //
 //   <VaultUnlock vault={vault}><Notes /></VaultUnlock>
@@ -78,35 +78,38 @@ export function VaultUnlock(props: { vault: VaultLike; children?: QatNode }) {
   }
   const make = () => run(async () => ((words = await props.vault.create(step === 'passphrase' || !prf ? { passphrase: pass } : {})), (step = 'words')))
   const open = () => run(() => props.vault.unlock())
+  // (the children are made once and kept: hidden while locked — a locked store holds its initial state)
+  let shown = derived(props.vault.status() === 'unlocked' && step !== 'words')
   return (
-    {if (props.vault.status() === 'unlocked' && step !== 'words')}
-      {if (props.vault.weak())}<Banner tone="warning">{say('vaultWeak', 'Opened with a passphrase: weaker than a passkey')}</Banner>{/if}
-      {props.children}
-    {else}
-      <section class="ui-vault" aria-labelledby={id} aria-busy={busy ? 'true' : undefined}>
-        {if (step === 'words')}
-          <RecoveryCode words={words} on:done={() => (step = 'start')} />
-        {else if (props.vault.status() === 'opening')}
-          <p id={id} class="ui-vault-text" role="status">{say('vaultOpening', 'Opening the vault…')}</p>
-        {else}
-          <h2 id={id} class="ui-vault-title">{props.vault.status() === 'new' ? say('vaultNewTitle', 'Create your vault') : say('vaultLockedTitle', 'Unlock your vault')}</h2>
-          <p class="ui-vault-text">{props.vault.status() === 'new' ? say('vaultNewText', 'What you keep here is encrypted on this device. The server keeps a copy it cannot read.') : say('vaultLockedText', 'Open it with the passkey you made it with.')}</p>
-          {if (error)}<p class="ui-vault-error" role="alert">{error}</p>{/if}
-          {if (step === 'recover')}
-            <RecoveryCode on:submit={(c) => run(() => props.vault.recover(c, { passkey: prf }))} />
-          {else if (step === 'passphrase' || !prf)}
-            <PasswordField label={say('vaultPassphrase', 'Passphrase')} autocomplete={props.vault.status() === 'new' ? 'new-password' : 'current-password'} help={say('vaultWeaker', 'Weaker than a passkey: a passphrase can be guessed. Use a long one.')} value={pass} {...{ 'on:update:value': (v: string) => (pass = v) }} />
-            <Button variant="primary" loading={busy} on:click={() => (props.vault.status() === 'new' ? make() : run(() => props.vault.unlock({ passphrase: pass })))}>{props.vault.status() === 'new' ? say('vaultCreate', 'Create the vault') : say('vaultUnlock', 'Unlock')}</Button>
+    <div class="ui-vault-gate">
+      {if (shown && props.vault.weak())}<Banner tone="warning">{say('vaultWeak', 'Opened with a passphrase: weaker than a passkey')}</Banner>{/if}
+      <div class="ui-vault-open" hidden={!shown}>{props.children}</div>
+      {if (!shown)}
+        <section class="ui-vault" aria-labelledby={id} aria-busy={busy ? 'true' : undefined}>
+          {if (step === 'words')}
+            <RecoveryCode words={words} on:done={() => (step = 'start')} />
+          {else if (props.vault.status() === 'opening')}
+            <p id={id} class="ui-vault-text" role="status">{say('vaultOpening', 'Opening the vault…')}</p>
           {else}
-            <Button variant="primary" loading={busy} on:click={() => (props.vault.status() === 'new' ? make() : open())}>{props.vault.status() === 'new' ? say('vaultCreatePasskey', 'Create with a passkey') : say('vaultUnlockPasskey', 'Unlock with a passkey')}</Button>
+            <h2 id={id} class="ui-vault-title">{props.vault.status() === 'new' ? say('vaultNewTitle', 'Create your vault') : say('vaultLockedTitle', 'Unlock your vault')}</h2>
+            <p class="ui-vault-text">{props.vault.status() === 'new' ? say('vaultNewText', 'What you keep here is encrypted on this device. The server keeps a copy it cannot read.') : say('vaultLockedText', 'Open it with the passkey you made it with.')}</p>
+            {if (error)}<p class="ui-vault-error" role="alert">{error}</p>{/if}
+            {if (step === 'recover')}
+              <RecoveryCode on:submit={(c) => run(() => props.vault.recover(c, { passkey: prf }))} />
+            {else if (step === 'passphrase' || !prf)}
+              <PasswordField label={say('vaultPassphrase', 'Passphrase')} autocomplete={props.vault.status() === 'new' ? 'new-password' : 'current-password'} help={say('vaultWeaker', 'Weaker than a passkey: a passphrase can be guessed. Use a long one.')} value={pass} {...{ 'on:update:value': (v: string) => (pass = v) }} />
+              <Button variant="primary" loading={busy} on:click={() => (props.vault.status() === 'new' ? make() : run(() => props.vault.unlock({ passphrase: pass })))}>{props.vault.status() === 'new' ? say('vaultCreate', 'Create the vault') : say('vaultUnlock', 'Unlock')}</Button>
+            {else}
+              <Button variant="primary" loading={busy} on:click={() => (props.vault.status() === 'new' ? make() : open())}>{props.vault.status() === 'new' ? say('vaultCreatePasskey', 'Create with a passkey') : say('vaultUnlockPasskey', 'Unlock with a passkey')}</Button>
+            {/if}
+            <div class="ui-vault-other">
+              {if (step === 'start' && prf)}<Button variant="tertiary" on:click={() => (step = 'passphrase')}>{say('vaultUsePassphrase', 'Use a passphrase instead')}</Button>{/if}
+              {if (step === 'start' && props.vault.status() === 'locked')}<Button variant="tertiary" on:click={() => (step = 'recover')}>{say('vaultUseRecovery', 'Use the recovery code')}</Button>{/if}
+              {if (step !== 'start')}<Button variant="tertiary" on:click={() => ((step = 'start'), (error = ''))}>{say('vaultBack', 'Back')}</Button>{/if}
+            </div>
           {/if}
-          <div class="ui-vault-other">
-            {if (step === 'start' && prf)}<Button variant="tertiary" on:click={() => (step = 'passphrase')}>{say('vaultUsePassphrase', 'Use a passphrase instead')}</Button>{/if}
-            {if (step === 'start' && props.vault.status() === 'locked')}<Button variant="tertiary" on:click={() => (step = 'recover')}>{say('vaultUseRecovery', 'Use the recovery code')}</Button>{/if}
-            {if (step !== 'start')}<Button variant="tertiary" on:click={() => ((step = 'start'), (error = ''))}>{say('vaultBack', 'Back')}</Button>{/if}
-          </div>
-        {/if}
-      </section>
-    {/if}
+        </section>
+      {/if}
+    </div>
   )
 }
