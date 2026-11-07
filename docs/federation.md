@@ -374,7 +374,7 @@ writes its element, and React renders inside it.
 ## A remote's newer deploy, in an open page
 
 A shell that imports `@qatjs/federate/live` switches each remote's newer deploy into the open page.
-Each remote is handled on its own, as [`@qatjs/core/version/live`](compress.md#switching-in-place-qatversionlive)
+Each remote is handled on its own, as [`@qatjs/core/version/live`](compress.md#switching-in-place-qatjscoreversionlive)
 handles the shell's own deploys:
 
 ```js

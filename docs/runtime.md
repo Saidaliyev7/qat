@@ -579,7 +579,7 @@ check(outdated(), null)
 ### `@qatjs/core/version/live`: `status` · `refusal(versions)` · `into(versions, base, running)`
 
 A newer deploy switched into the open page when it is provably safe (opt-in, 2.4 kB; see
-[Switching in place](compress.md#switching-in-place-qatversionlive)). `status` is where the switch
+[Switching in place](compress.md#switching-in-place-qatjscoreversionlive)). `status` is where the switch
 stands (`running`, `newest`, `state`: `running`, `waiting`, `switched` or `kept`, and `reason`), as
 `__qat.explain('version')` shows it. `refusal(v)` gives the reason a `versions.json` cannot be switched
 into this page, or `null`; `refusal(v, running)` asks it for another running build. `into(v, base,

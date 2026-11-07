@@ -76,7 +76,7 @@ because `sendBeacon` sends a string that way.
 
 There are no other keys. The TypeScript type is `VitalsPayload`, exported by `@qatjs/vitals`.
 
-**The data source for `qatjs budget`.** [`qatjs budget`](compress.md#build-and-field-side-by-side-qat-budget)
+**The data source for `qatjs budget`.** [`qatjs budget`](compress.md#build-and-field-side-by-side-qatjs-budget)
 reads these entries back from your endpoint. It computes p75 LCP, INP and CLS per `route` over a
 time window and puts them beside each route's build size and `page(…, { budget })`. Store each
 beacon as a row with the time you received it (`t`, ms since the epoch); that time is the only

@@ -137,7 +137,7 @@ qatjs migrate react-checkout --keep-unconverted
   - The proposal is shown as a diff and applied only when you answer yes (`--yes` applies without
     asking); `qatjs check` runs at the end.
   - `qatjs mcp` must be running for the project: open your agent there, connected as in
-    [dev.md](dev.md#for-agents-qat-mcp-qat-explain).
+    [dev.md](dev.md#for-agents-qatjs-mcp-qatjs-explain).
 
 ## The state flow first: `--map`
 

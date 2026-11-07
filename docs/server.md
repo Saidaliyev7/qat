@@ -185,7 +185,7 @@ keeps (see [Deploying](compress.md#deploying-keep-the-earlier-builds)). A host t
 deploy a fresh copy, as Vercel and Cloudflare Pages do, keeps them only if the build ran in the
 last deploy's `dist/`: restore it before `qatjs compress`. A server-rendered page also switches in
 place when its markup is unchanged
-([the live switch](compress.md#switching-in-place-qatversionlive)). The server restarts with the
+([the live switch](compress.md#switching-in-place-qatjscoreversionlive)). The server restarts with the
 newer build, as any deploy does.
 
 - **`edge`** imports no Node API, so it runs on any runtime with `fetch`. On it a form is rendered

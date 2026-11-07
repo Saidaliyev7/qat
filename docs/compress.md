@@ -525,7 +525,7 @@ field: 412 visits in the last 28 days from vitals.ndjson
   does — or a local file of them (`vitals.ndjson`). `--window` takes `28d` (the default), `12h`,
   `2w` or milliseconds.
 - **Without the flags**, the endpoint and window are `package.json#qat.vitals = { endpoint, window }`
-  ([vitals.md](vitals.md#where-qat-budget-and-the-devtools-read-it-packagejsonqatvitals)): a path
+  ([vitals.md](vitals.md#where-qatjs-budget-and-the-devtools-read-it-packagejsonqatvitals)): a path
   such as `/vitals` (read from `qat.site`'s origin), a file, or a URL on the site's origin. Another
   origin is the warning `QX-VITALS-FOREIGN-ENDPOINT` and is not read. `qatjs dev --devtools` reads
   the same key for the Routes tab.
@@ -629,7 +629,7 @@ choices are flags, and the few project settings are keys of `package.json#qat`:
 | `lint` | rule levels (`{ "a11y-name": "off" }`) | `check`, `dev`, the editor |
 | `site` | the site's URL (`"https://shop.example/"`): `sitemap.xml`, and the app's own origin; `--site` wins | `compress --static`, `budget`, `check` |
 | `retain` | how many earlier builds a deploy keeps, their chunks and their entries in `versions.json` (3; `0` keeps none) | `compress` |
-| `vitals` | `{ endpoint, window }`: where the field vitals rows are ([vitals.md](vitals.md#where-qat-budget-and-the-devtools-read-it-packagejsonqatvitals)); the app's own server only (`QX-VITALS-FOREIGN-ENDPOINT`); `--endpoint`/`--window` win | `budget`, `dev --devtools`, `check` |
+| `vitals` | `{ endpoint, window }`: where the field vitals rows are ([vitals.md](vitals.md#where-qatjs-budget-and-the-devtools-read-it-packagejsonqatvitals)); the app's own server only (`QX-VITALS-FOREIGN-ENDPOINT`); `--endpoint`/`--window` win | `budget`, `dev --devtools`, `check` |
 
 ## Machine-readable files
 

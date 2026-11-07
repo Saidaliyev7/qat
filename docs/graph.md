@@ -32,7 +32,7 @@ module `signal`/`computed`), `load`s, `form`s, effects, watches and mounts, temp
 | `chunk` | a route → the chunks of what it renders (graph.json; a chunk `imports` the chunks it loads, and the entry's chunks are `entry: true`: together, the route's initial set) |
 
 A route node carries its `path`, and `budget` when `page(p, { budget })` sets one (bytes, gzip).
-`qatjs budget` reads both ([compress.md](compress.md#build-and-field-side-by-side-qat-budget)).
+`qatjs budget` reads both ([compress.md](compress.md#build-and-field-side-by-side-qatjs-budget)).
 
 Edges across files are resolved: a store field read in five components has five readers, and an
 event emitted three components down reaches the handler at the top.
