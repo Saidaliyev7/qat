@@ -183,7 +183,11 @@ export async function exploreApp(dir, o = {}) {
       for (const [role, allowed] of asRoles)
         targets.push({ id: `${rel}#${c.name}${role ? ` as ${role}` : ''}`, file, rel, export: c.exported, name: c.name, role, allowed, rules: rules.filter((x) => x.component === c.name), mocks: awaitedImports(file, code), route: route ?? null })
   }
-  if (!targets.length) return { schema: 1, seed: o.seed ?? 1, components: [], diagnostics: unmodeled, written: [] }
+  if (!targets.length) {
+    // (say why nothing ran: the scope is src/, and a component is explored for its invariant() rules, 14 D Q9)
+    log(`explored 0 components: no component under the app's src/ has invariant() rules${existsSync(src) ? '' : ` (${posix(relative(process.cwd(), root)) || '.'} has no src/ folder)`}`)
+    return { schema: 1, seed: o.seed ?? 1, components: [], diagnostics: unmodeled, written: [] }
+  }
 
   // the run: one generated spec in the app's Vitest, with @qatjs/test's plugin
   const req = createRequire(join(root, 'package.json'))

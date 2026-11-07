@@ -80,7 +80,11 @@ export interface ExploreReport {
 /** search the event orders that break the component's rules (a component, or `{ load }` returning a fresh one) */
 export function explore(target: unknown, options?: ExploreOptions): Promise<ExploreReport>
 /** replay a sequence: the rules broken on the way, and the steps the state no longer offered (skipped) */
-export function replay(target: unknown, sequence: { steps: Step[] }, options?: ExploreOptions): Promise<{ broken: string[]; skipped: string[] }>
+/** a step as a JSON file reads it (`import sequence from './x.json' with { type: 'json' }`): its
+ * `kind` and `outcome` are strings to TypeScript; a step of another kind is skipped, and listed in
+ * `skipped` (14 D, Q12) */
+export type StepJSON = Omit<Step, 'kind' | 'outcome'> & { kind: string; outcome?: string }
+export function replay(target: unknown, sequence: { steps: readonly (Step | StepJSON)[] }, options?: ExploreOptions): Promise<{ broken: string[]; skipped: string[] }>
 /** a finding as a sequence (v1), with the rule it breaks under `expect` */
 export function toSequence(f: Finding, url?: string): { $schema: string; version: 1; start: null; url: string; steps: (Step & { at: number })[]; expect: { invariant: { message: string; where: string } } }
 /** a step as the report shows it: `click .save`, `response api.save ok` */
