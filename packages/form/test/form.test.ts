@@ -53,6 +53,18 @@ describe('form()', () => {
     type(el, 'a@b.co')
     expect([f.valid, f.errors.email, el.getAttribute('aria-invalid')]).toEqual([true, '', 'false'])
   })
+  it('a message as a getter follows the locale: read at each check, so the next check speaks the new language (14 D, Q5)', async () => {
+    const words: Record<string, string> = { en: 'Enter a title', de: 'Titel eingeben' }
+    let locale = 'en'
+    const f = form({ title: { required: true, message: { get valueMissing() { return words[locale] } } } })
+    const el = input()
+    root(() => f.field('title')(el))
+    await f.submit(() => {})()
+    expect(f.errors.title).toBe('Enter a title')
+    locale = 'de'
+    await f.submit(() => {})()
+    expect(f.errors.title).toBe('Titel eingeben')
+  })
   it('custom rules across fields, through setCustomValidity', () => {
     const f = form({ pw: { minLength: 4 }, again: { validate: (v: string, all) => v === all.pw || 'Passwords differ' } })
     const a = input()

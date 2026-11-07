@@ -38,6 +38,11 @@ export default function Signup() {
   localized message. A field's error shows once it was blurred or a submit was attempted. The
   element's `aria-invalid` follows its validity from the start, though: a just-mounted empty
   `required` field already says `aria-invalid="true"`, before any error is shown.
+- **Messages in the user's language** (`@qatjs/core/i18n`): write the message as a getter, which
+  each check reads again, so the next check speaks the language chosen meanwhile:
+  `message: { get valueMissing() { return t('todos.required') } }`. A plain
+  `valueMissing: t('todos.required')` is read once, when the form is made. An error already shown
+  changes at its field's next check (an input, a blur, a submit).
 - **`validate(value, values)`** adds a rule (it may compare fields) through `setCustomValidity`:
   return a message or `false` when invalid. `false` shows the schema's `message`, else the word
   `invalid`: return a message instead.
