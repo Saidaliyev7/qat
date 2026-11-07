@@ -251,8 +251,11 @@ navigateHook((to) => nav.getStore()?.(to))
 const see = (to: URL | string) => new Response(null, { status: 303, headers: { location: String(to) } })
 
 ext.post = async (request, url, render, pass) => {
+  // (another origin is refused; so is an opaque one — `null`, a sandboxed frame's, or none — that
+  // the browser says came from another site. A page's own post under `Referrer-Policy:
+  // no-referrer` says `null` too, and `same-origin`)
   const origin = request.headers.get('origin')
-  if (origin && origin !== 'null' && origin !== url.origin) return new Response('Forbidden: a cross-site form post', { status: 403 })
+  if (origin && origin != 'null' ? origin != url.origin : /-site/.test(request.headers.get('sec-fetch-site')!)) return new Response('Forbidden: a cross-site form post', { status: 403 })
   const id = Number(url.searchParams.get('qat-form'))
   if (!url.searchParams.has('qat-form') || !Number.isInteger(id)) return render()
   const type = request.headers.get('content-type') ?? ''
