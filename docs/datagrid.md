@@ -51,11 +51,14 @@ that changes moves one count, one sum, one group: a grouped 100k table does not 
 rows drawn are the window's; a change rewrites only the cells whose values changed.
 
 **Persisting what the user chose:** give an option a signal the app keeps. For example a
-`store({ persist: 'local' })` field: `visibility({ hidden: prefs.hidden })`.
+`store({ persist: 'local' })` field: `visibility({ hidden: prefs.hidden })` in a `.ts` or `.js`
+module, where `prefs.hidden` is the field's signal. In `.qx`, `prefs.hidden` reads the value, so
+take the signal out first: `const { hidden } = prefs`, then `visibility({ hidden })`.
 
 **CSV.** The export writes the columns as shown and the rows as filtered and sorted, each value as
 its column formats it. A group's own rows are left out. A value a spreadsheet would run as a
-formula (`=`, `+`, `-`, `@`) is written as text. Nothing is sent anywhere.
+formula (`=`, `+`, `-`, `@`) is written as text, except a plain number (`-12.50`, a refund), which
+stays a number the spreadsheet sums. Nothing is sent anywhere.
 
 ## Against TanStack Table
 
