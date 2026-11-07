@@ -126,6 +126,13 @@ step, and the suite drove it to 20–46.
 | `sh scripts/14/measure.sh --smoke` | exit 0: 15 steps, 461 s; its outputs moved out of the repository |
 | pre-push size guard | ran on the push |
 
+**The one skipped test** is `packages/compiler/test/corpus/diagnostics.test.ts` › "without the safety
+net (Node 22.12), what the compiler does not erase is reported, not miscompiled": `it.skipIf(stripper)`,
+conditional on the Node version, not the platform. It runs where Node has no TypeScript stripper
+(22.12) and its pair, "class field modifiers are erased by the safety net", runs everywhere else, so
+each run executes one of the two. It predates the triage (e51edf8, 2026-10-20) and run 42409941542's
+minimum-Node job ran and passed it. Not a merge-gate entry.
+
 **The one failure is a timing gate under load, not a behaviour:** the CRDT merge's 50 ms
 (`packages/qat/test/sync.test.ts`) measured 98.9, 78.9 and 67.2 ms inside the full suite, and passed
 5 of 5 alone. It is the gate [needs-ci.md](needs-ci.md) #2 holds for the Windows runner and Part A's
