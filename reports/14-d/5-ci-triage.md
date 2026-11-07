@@ -10,7 +10,9 @@ main at 87da462, by dispatching `ci.yml` there:
 |---|---|---|
 | 42376136803 | the branch as created | the table below |
 | 42403143694 | the fixes below | every check job stopped at the typecheck (a new test's typing, then fixed); minimum Node and shop e2e ran |
-| 42404366095 | all fixes | see the last section |
+| 42404366095 | the fixes above | Windows past the typecheck for the first time: a second layer, below |
+| 42406260689 | the second layer | a third: a crashing server, a race between tests, a Windows import |
+| 42408347174 | all of it | the merge gate: see the end |
 
 Classes: **real** (the code or a test was wrong; first bad commit by `git bisect` or by the line's
 history), **environment** (an OS, a tool or a version: path separators, a missing tool, a
@@ -45,6 +47,26 @@ version's printing), **mine** (a change of this phase committed without the full
 The Windows smoke's LSP step did not hang: on 2026-11-01 it failed two tests in 81 s, and it
 passes now. It has a hard limit of 8 minutes (c0d005d), so a hang would fail the step.
 
+### The second layer (run 42404366095, Windows)
+
+| test | class | first bad commit | fix |
+|---|---|---|---|
+| test golden, ui-golden › every state (all 18 components) | environment | — | 5b45785: the nodes golden() reads were registered under the raw `src\\x.qx` while the ids are `/` paths, so no state dimension was found |
+| toolchain upgrade › moved copies; the shop template | environment | — | 5b45785: a copy counted as reached only when its path began with `dir + '/'` (`relativeUnder`) |
+| ui virtual-list › two cases | environment | — | 5b45785: the test wrote a Windows path into a JS string |
+| ui elements › one element per component | environment | — | 5b45785: the test filtered `readdirSync`'s names by `/` |
+| toolchain devtools-build (cleanup) | environment | — | 5b45785, then below: its cleanup went into its junctions |
+| toolchain templates › qatjs check (all OS) | mine | 7255cfa (QX-I18N-UNTRANSLATED meets D252's az TODOs) | ef6958c: the test expects one warning per az key, at its line (see D324) |
+
+### The third layer (run 42406260689)
+
+| test | jobs | class | first bad commit | fix |
+|---|---|---|---|---|
+| admin e2e › scenario.spec (three) | shop e2e | real | f39fe60 (the SQLite adapter's poll) | 46311ec: a locked database is read again at the next tick; the server had died of `database is locked` in its timer |
+| vault sync › locked, then unlocked again (timeout) and an unhandled `location` error | minimum Node, Windows, ubuntu | real (test isolation) | — (since the file's first version) | 8e48032: a test's devices are locked after it; with every device named `a`, a document reconnecting after its test joined the next one's relay |
+| toolchain docs-testing › the shop's cart test | windows | environment | — | fac8ee4: `qatjs test` imported the toolchain's locale compiler by a raw Windows path; the catch made the catalogs none |
+| toolchain devtools-build (cleanup EPERM) | windows | environment | — | 8e48032: rmSync's `maxRetries` (see the merge gate's list) |
+
 ## Verified locally before the third run
 
 - `npx vitest run`: 270 files, 5,773 tests, all pass (Node 22).
@@ -53,6 +75,22 @@ passes now. It has a hard limit of 8 minutes (c0d005d), so a hang would fail the
 - TypeScript 7 (`scripts/ci/use-typescript.mjs 7`): surface passes.
 - examples/admin: the CI step passes (`qatjs add …` with `form`, `qatjs check`, 9 e2e).
 
-## The third run
+## The merge gate (owner): skipped, platform-only, retried, timeout raised
 
-(filled in below when it completes)
+| change | where | reason | carry-over |
+|---|---|---|---|
+| (none skipped, none marked platform-only, no test retried, no test timeout raised) | | | |
+| `timeout-minutes: 8` added | ci.yml, the smoke job's LSP step | a ceiling where there was none: a hang fails the step | — |
+| `cancel-in-progress` off on main | branch.yml | stricter: every push to main checked to the end | — |
+| `linux@node22.12` rows calibrated | ci.budgets.json | the rows did not exist (calibrate.yml run 42377860741); not a raise | — |
+| `rmSync(…, { maxRetries: 10, retryDelay: 200 })` | devtools-build.test.ts's `afterAll` | Node's own retry of a directory removal Windows refuses while a just-closed process holds a handle; the cleanup's, not a test's or an assertion's | none if run 5 passes on Windows |
+| the new Q14 test's `120_000` | i18n-toolchain.test.ts | a new test, at its file's own timeout | — |
+
+Two timing results seen once on Windows and not changed: the CRDT merge unit test measured 57 ms
+against its 50 ms (run 42404366095, node 22 · ts 6), and `qatjs dev --https` timed out at 5 s once
+(node 24 · ts 7). Both passed in the other Windows jobs of the same run. If either fails in the gate
+run, it is carried over to Part E with Windows named.
+
+## The gate run
+
+(42408347174: filled in when it completes)

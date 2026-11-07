@@ -7513,5 +7513,31 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     Several commits went to main without the full suite (main's branch.yml runs no tests): the
     four "this phase's own" CI failures above. From now on the full suite and the typecheck run
     before a push that touches code.
+  - **The owner's decisions on the triage report:**
+    - **Secret arrays +43 B: declined; measured first.** In the corpus (111 flows) 6 iterate a
+      secret array, and all 6 reach a sink the compiler sees; 6 reach a sink it cannot see, and
+      none of those iterates first; the three migrated apps hold no secret: zero flows. So the
+      boundary is written in docs/threat-model.md (element secrecy after a spread is enforced at
+      compile time; a sink the compiler cannot see is out of scope), and the warning the owner
+      asked for is the existing QX-SECRET-ESCAPES-UNCHECKED (one name for one concept), extended
+      (e68f709) to the calls it missed for any secret: a function from a module `import()` loads,
+      a global's value held in a variable, a function passed in. 5 flows and 2 clean cases added.
+    - **Q15** (aria-label, placeholder, alt not checked by QX-I18N-BARE-TEXT): a documented
+      limitation, carried over to Part E's accessibility work, target Phase 15.
+    - **Head canonical:** carried over after 1.0 (above).
+  - **For the owner (open):** QX-I18N-UNTRANSLATED meets D252: the templates' `az` catalogs are
+    every value TODO (the owner's choice then), so a new template app now reports one warning per
+    key (69, 43, 15). The templates' test expects exactly those (ef6958c). Translated catalogs are
+    ready to replace them if the owner prefers a template that checks clean.
+  - **CI, the later layers** (runs 42404366095, 42406260689; reports/14-d/5-ci-triage.md): golden's
+    graph keys on Windows, upgrade's reach, three tests' Windows paths; examples/admin's server
+    killed by `database is locked` in the SQLite adapter's poll (46311ec, real since f39fe60);
+    vault/sync's tests leaking a reconnecting document into the next test (8e48032); `qatjs test`
+    importing by a raw Windows path, so its catalogs were none (fac8ee4).
+  - **The merge gate's list** (owner): no test skipped, marked platform-only or retried, and no test
+    timeout raised. One cleanup uses Node's own `rmSync` retry on Windows (devtools-build's
+    `afterAll`, EPERM/EBUSY while a just-closed process holds a handle). Two Windows timings were
+    seen once and left unchanged (the CRDT merge at 57 ms against 50; `dev --https` at 5 s);
+    either failing in the gate run is carried over to Part E, Windows named.
   - **Next:** main green on ubuntu and windows (the triage branch merged once its run passes),
     then the owner's "start" for Part A.
