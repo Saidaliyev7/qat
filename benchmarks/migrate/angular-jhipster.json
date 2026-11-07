@@ -5,13 +5,13 @@
   "license": "Apache-2.0",
   "note": "JHipster’s sample app (entities, admin, i18n), Angular 22; 13.1k lines",
   "ms": {
-    "map": 41,
-    "migrate": 211
+    "map": 45,
+    "migrate": 225
   },
-  "files": 186,
-  "constructs": 2581,
-  "auto": 2480,
-  "coverage": 0.961,
+  "files": 188,
+  "constructs": 2585,
+  "auto": 2482,
+  "coverage": 0.96,
   "categories": {
     "templates": {
       "all": 753,
@@ -19,8 +19,8 @@
       "coverage": 0.988
     },
     "components": {
-      "all": 459,
-      "auto": 459,
+      "all": 461,
+      "auto": 461,
       "coverage": 1
     },
     "i18n": {
@@ -59,9 +59,9 @@
       "coverage": 0.891
     },
     "other": {
-      "all": 28,
+      "all": 30,
       "auto": 9,
-      "coverage": 0.321
+      "coverage": 0.3
     }
   },
   "unconverted": {
@@ -77,6 +77,7 @@
     "Angular Router API": 2,
     "element <ngb-alert> (a package's component)": 2,
     "binding [innerHTML]": 2,
+    "angular.json build plugin (esbuild)": 2,
     "Angular none API": 1,
     "validator (custom)": 1,
     "inject Title": 1,
@@ -95,7 +96,7 @@
   "keepUnconverted": {
     "bridged": 41,
     "bridgedConstructs": 1977,
-    "coverage": 0.964
+    "coverage": 0.961
   },
   "map": {
     "services": 38,

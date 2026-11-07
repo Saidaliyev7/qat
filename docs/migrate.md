@@ -81,6 +81,27 @@ All the way, on the same app (Phase 6):
 Left on this app after the first step: those five guards' value (one TODO each) and one `NavLink`; in `.qx` also one
 component whose several roots have text between them (`.qx` roots are elements; `.tsx` handles it).
 
+**A 32k-line app builds** (Phase 14 D): HospitalRun's frontend at `c45aa100` (CRA 3, Redux,
+react-query 2, `@hospitalrun/components`).
+- `qat migrate --write-package` converts 1,531 of 1,709 constructs (90%) in 0.8 s.
+- `qat compress` builds it in 1.9 s: 137 chunks, 8.1 kB of initial JS.
+
+What it needed, done by migrate now:
+- `react`/`react-dom` stay while a React library is kept (its components run in islands, on
+  React 17's `render`);
+- `react-redux` stays while the hand-left `useSelector`s import it;
+- `process.env.REACT_APP_*` is `import.meta.env.PUBLIC_*`, and the one no `.env` defines is
+  written as `runtime`;
+- `import * as x` and `import './x.css'` survive;
+- a context provider that returns its children is a component.
+
+What it needed by hand: the browser packages of the Node built-ins PouchDB imports (`events`,
+`util`, `assert`, `stream-browserify`, `crypto-browserify`, `process`). CRA's webpack 4 put them
+in; `qat compress` names each one (QX-COMPRESS-UNRESOLVED) and uses it once it is installed.
+
+It does not start in the browser before its TODOs are done (184 constructs: `useHistory`,
+`useSelector`, react-query 2's hooks): the root layout's `useSelector` stops it.
+
 ```sh
 qat migrate react-checkout --write-package --dry
 ```
@@ -383,12 +404,33 @@ counts too).
 |---|---|---|---|
 | [angular-realworld-example-app](https://github.com/realworld-apps/angular-realworld-example-app) `dd99ed2` (MIT; Angular 21) | 2.5k | 620 of 634, **97.8%** | 5 accessibility errors of the source (below); forms 97% |
 | [ng-matero](https://github.com/ng-matero/ng-matero) `d351bf5` (MIT; Angular 22, Material) | 16.4k | 2,829 of 3,179, **89.0%** | third-party components 0 of 60 (@ng-matero/extensions, ngx-permissions, formly); RxJS 57%; services 79%; Material 87% |
-| [jhipster-sample-app](https://github.com/jhipster/jhipster-sample-app) `6b000b5` (Apache-2.0; Angular 22) | 13.1k | 2,480 of 2,581, **96.1%** | third-party components 0 of 13 (ng-bootstrap); RxJS 85% |
+| [jhipster-sample-app](https://github.com/jhipster/jhipster-sample-app) `6b000b5` (Apache-2.0; Angular 22) | 13.1k | 2,482 of 2,585, **96.0%** | third-party components 106 of 119 (the 13 left are ng-bootstrap's); RxJS 85% |
 
 With `--keep-unconverted`, a component not converted in full stays Angular, mounted through
 @qat/bridge-angular. The app's components its template uses stay with it, because an Angular
-template renders Angular components only. The rest converts at 98.6%, 95.6% and 96.4%, while
-339, 2,419 and 1,977 constructs keep running as Angular.
+template renders Angular components only. The rest converts at 98.6%, 95.7% and 96.1%, while
+339, 2,453 and 1,977 constructs keep running as Angular.
+
+**The two large apps build.** ng-matero and jhipster-sample-app, converted with
+`--write-package` and installed as it wrote package.json, pass `qat compress`:
+- ng-matero: 3.9 s, 112 chunks, 7.9 kB of initial JS;
+- jhipster: 1.5 s, 65 chunks, 8.2 kB, after one step by hand.
+
+What it took, done by migrate now:
+- the files of several components keep all of them;
+- tsconfig `paths` (`@shared`, jhipster's catch-all `*`) become the relative imports they name;
+- the qat/ui components the templates use are copied in;
+- `sass-embedded` is added for the components' SCSS;
+- what the converted code still imports stays in package.json: Angular Material for its SCSS
+  mixins, Angular for a bridged library, rxjs for a stream left to a person.
+
+jhipster's step by hand: `angular.json` runs two esbuild plugins of its own, an i18n merge and
+some defines. migrate names them as TODOs. Ported as one Rollup plugin in
+`package.json#qat.plugins` (30 lines), they are what `qat compress` needed.
+
+Neither app starts in the browser before its TODOs are done, and the first one stops it. For
+ng-matero that is the `inject()` of a library service (ngx-permissions, `MatDialog`); for
+jhipster, `NgbModal`. That is 252 and 113 `// TODO:qat` lines, listed by kind in the JSON.
 
 **It runs.** RealWorld, converted, was built and opened in Chromium against the live RealWorld API.
 The person's part was five `alt` texts: the source's `<img>`s have none, and Qat refuses an image
