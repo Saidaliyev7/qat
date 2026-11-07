@@ -1,8 +1,12 @@
 # Scale
 
-Measured on a generated app of **103,472 lines in 1,308 files**: 1,000 routes, 300 components (a
+Measured on a generated app of **104,495 lines in 1,310 files**: 1,000 routes, 300 components (a
 tree: every page renders the header, the root of all 300), one store. The generator and the
 scripts are in `benchmarks/scale`; numbers from an 11-core Apple Silicon laptop, Node 22.
+
+The table is one run, of 2026-10-20 (`benchmarks/scale/results/phase-5.json` and
+`phase-5-vscode.json`), not repeated since. The sections below were measured later, each with its
+file: a clean `compress` is 3.00 s there, not 2.8 s.
 
 | | Measured (median) | Target |
 |---|---|---|

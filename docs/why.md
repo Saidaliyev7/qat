@@ -66,7 +66,7 @@ columns. Phase 14 measures every row again on an idle machine.
 | What | Measured | Source |
 |---|---|---|
 | `qatjs dev` cold start, examples/shop | 20 ms (server ready, median of five new processes) on a laptop; the CI runners' medians, 46–61 ms on Linux and 59–116 ms on Windows | docs/dev.md; `ci.budgets.json` (`gates.dev.cold-start.shop-ms`) |
-| `qatjs dev` cold start, a 103,472-line app (1,000 routes) | 12 ms median (53 ms with Node's own start) | docs/scale.md; `benchmarks/scale/results/phase-5.json` |
+| `qatjs dev` cold start, a 104,495-line app (1,000 routes) | 12 ms median (53 ms with Node's own start) | docs/scale.md; `benchmarks/scale/results/phase-5.json` |
 | first page in dev, that app, a later start | 182 ms (216 ms with the test driver) | docs/scale.md |
 | HMR, examples/shop, a component update, the server's part | 1.4–2.6 ms (CI medians; write to DOM is not measured by a committed script) | `ci.budgets.json` (`gates.dev.hmr-component.server-ms`) |
 | HMR, that app, a leaf / the shared header (300 components) | 18 ms / 38 ms median | docs/scale.md |
@@ -110,7 +110,7 @@ diagnostic (`packages/language/test/ts7.test.ts`).
 
 ## Scale
 
-On the generated 103,472-line app (`benchmarks/scale`; docs/scale.md):
+On the generated 104,495-line app (`benchmarks/scale`; docs/scale.md):
 
 | | Measured | Target |
 |---|---|---|
