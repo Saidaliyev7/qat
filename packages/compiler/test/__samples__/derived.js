@@ -1,4 +1,4 @@
-import { computed, insert, template } from 'qat'
+import { computed, insert, template } from '@qat/core'
 const _tpl$1 = /*#__PURE__*/ template('<p>Total: <!></p>')
 export default function Total(props) {
   const sum = computed(() => props.items.reduce((a, x) => a + x.price, 0))

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// `qat/dynamic`: <Dynamic> (imported by compiled `<Dynamic>`; fix prompt A5).
+// `@qat/core/dynamic`: <Dynamic> (imported by compiled `<Dynamic>`; fix prompt A5).
 import { type Content, dynamic, insert } from './dom'
 import { component, untrack } from './reactive'
 import { R } from './renderer'

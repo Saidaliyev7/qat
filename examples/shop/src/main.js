@@ -1,5 +1,5 @@
-import { render } from 'qat'
-import { ready } from 'qat/i18n'
+import { render } from '@qat/core'
+import { ready } from '@qat/core/i18n'
 import routes from './routes.js'
 // (the contract's client served in memory: src/backend.js)
 import './backend.js'

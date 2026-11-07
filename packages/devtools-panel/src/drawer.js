@@ -40,7 +40,7 @@ class Drawer extends HTMLElement {
       .pin a { color: #7dcfff; display: block; }
       .pin .k, .tip .k { color: #9ece6a; font-weight: 600; }
       .pin button { all: unset; cursor: pointer; float: right; color: #8a90a2; margin-left: 8px; }
-    </style><div class="dock"><button class="size keys" data-action="keys" aria-pressed="false" title="Message keys (qat/i18n): hover a text to see its key, click to pin its links" aria-label="Message keys">Aa</button><button class="size" data-action="min" title="Smaller" aria-label="Smaller">–</button><button class="size" data-action="max" title="Larger" aria-label="Larger">+</button><button part="toggle" data-action="toggle" title="Qat devtools (Alt+Shift+D)">qat devtools</button></div><div class="hl"></div><div class="shield"></div><div class="tip" data-keys="tip"></div><div class="pin" data-keys="pin"></div><div class="drawer" part="drawer"><div class="grip" data-action="resize" title="Drag to resize"></div></div>`
+    </style><div class="dock"><button class="size keys" data-action="keys" aria-pressed="false" title="Message keys (@qat/core/i18n): hover a text to see its key, click to pin its links" aria-label="Message keys">Aa</button><button class="size" data-action="min" title="Smaller" aria-label="Smaller">–</button><button class="size" data-action="max" title="Larger" aria-label="Larger">+</button><button part="toggle" data-action="toggle" title="Qat devtools (Alt+Shift+D)">qat devtools</button></div><div class="hl"></div><div class="shield"></div><div class="tip" data-keys="tip"></div><div class="pin" data-keys="pin"></div><div class="drawer" part="drawer"><div class="grip" data-action="resize" title="Drag to resize"></div></div>`
     /** @type {any} */ this.panel = null
     /** the message-key overlay: on, and its window listeners */
     this.keysOn = false
@@ -70,7 +70,7 @@ class Drawer extends HTMLElement {
     if (h) this.resize(h, false)
   }
   /**
-   * The message-key overlay (qat/i18n, dev only): over a text t() returned, its key (the dev
+   * The message-key overlay (@qat/core/i18n, dev only): over a text t() returned, its key (the dev
    * client's index of `hot.tk` calls); a click pins its links — the call in the .qx file and the
    * key's line in each locale's catalog (`vscode://file/…`).
    */

@@ -1,5 +1,5 @@
 // <Form>, <Field> (qat/ui, 9c B1), the .tsx twin of form.qx: the same components, the same output.
-import { If, inject, onMount, provide, state, type QatNode } from 'qat'
+import { If, inject, onMount, provide, state, type QatNode } from '@qat/core'
 import { uid } from '../_core/core.ts'
 import { Field as Frame } from '../input/input.tsx'
 import '../input/input.css'

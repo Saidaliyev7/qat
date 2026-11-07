@@ -4,7 +4,7 @@
 //
 //   dist/index.js              ESM from src/index.{ts,js} (chunks under dist/chunks/), with source maps;
 //                              dependencies and peerDependencies stay imports; each component's <style>
-//                              registers itself (qat/style), so there is no stylesheet to link
+//                              registers itself (@qat/core/style), so there is no stylesheet to link
 //   dist/index.d.ts            the declarations (dist/types/, from `qat dts`'s emitter)
 //   dist/custom-elements.json  the Custom Elements Manifest (schema 2.1.0), from every `define()`:
 //                              tag, class, attributes and properties from the component's props

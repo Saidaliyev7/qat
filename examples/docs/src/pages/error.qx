@@ -1,6 +1,6 @@
 // A page whose load failed (the site layout's `catch`): the error and a retry.
 import { Head } from '@qat/head'
-import { locale, t } from 'qat/i18n'
+import { locale, t } from '@qat/core/i18n'
 
 export default function LoadError({ error, retry }) {
   return (

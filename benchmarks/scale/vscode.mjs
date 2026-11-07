@@ -24,7 +24,7 @@ const sections = Array.from({ length: 145 }, (_, i) => ({
 }))
 const big = `export default function Big({ title }: { title: string }) {\n${sections.map((s) => s.setup).join('')}  let total = derived(${sections.map((_, i) => `count${i}`).join(' + ')})\n  return (\n    <main>\n      <h1>{title} {total}</h1>\n${sections.map((s) => s.view).join('')}      <footer>{cou}</footer>\n    </main>\n  )\n}\n\n<style>\n.s { padding: 4px; }\n.big { color: red; }\n</style>\n`
 writeFileSync(join(ws, 'big.qx'), big)
-writeFileSync(join(ws, 'tsconfig.json'), JSON.stringify({ compilerOptions: { strict: true, jsx: 'preserve', jsxImportSource: 'qat', module: 'esnext', moduleResolution: 'bundler', noEmit: true, skipLibCheck: true } }))
+writeFileSync(join(ws, 'tsconfig.json'), JSON.stringify({ compilerOptions: { strict: true, jsx: 'preserve', jsxImportSource: '@qat/core', module: 'esnext', moduleResolution: 'bundler', noEmit: true, skipLibCheck: true } }))
 const lines = big.split('\n').length
 // inlay hints (D138) on, as VS Code's default, or off (`node vscode.mjs --no-inlay`): the difference is their cost
 const inlay = !process.argv.includes('--no-inlay')

@@ -12,7 +12,7 @@
  * Without a delta (no server state, a 204, an error, a page that is `keep` or `speculate`, a
  * navigation that is not the one the delta was for) the route loads run as they always do.
  */
-import { dom, onCleanup, untrack } from 'qat'
+import { dom, onCleanup, untrack } from '@qat/core'
 import { F, H, S, begin, claim, claimingNow, close as shut, doomed, finish, isC, mine, peek, routeLoad as first, setPut, take } from './claim'
 
 export { route } from './claim'

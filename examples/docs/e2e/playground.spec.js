@@ -14,7 +14,7 @@ test('.qx playground: the sample comes compiled; nothing of the compiler loads b
   await ready(page)
   await page.waitForLoadState('networkidle')
   const served = await page.locator('pre.output').textContent()
-  expect(served).toContain("from 'qat'")
+  expect(served).toContain("from '@qat/core'")
   expect(served).toContain('count.set(count() + 1)')
   expect(engine).toEqual([])
   expect(page.workers()).toHaveLength(0)
@@ -85,7 +85,7 @@ test('migrate playground: paste React, see .tsx, .qx and the audit of its import
   await page.goto('/play/migrate')
   await ready(page)
   // the sample's results come with the page
-  await expect(page.locator('pre[data-out="tsx"]')).toContainText("from 'qat'")
+  await expect(page.locator('pre[data-out="tsx"]')).toContainText("from '@qat/core'")
   await expect(page.locator('table[aria-labelledby=audit] tbody tr')).toHaveCount(4)
   const react = `import { useState } from 'react'
 import { motion } from 'framer-motion'

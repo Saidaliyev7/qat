@@ -19,13 +19,13 @@ const write = (f: string, text: string) => (mkdirSync(dirname(join(root, f)), { 
 
 beforeAll(() => {
   rmSync(root, { recursive: true, force: true })
-  write('package.json', JSON.stringify({ name: 'env-app', private: true, type: 'module', dependencies: { qat: '*' } }))
+  write('package.json', JSON.stringify({ name: 'env-app', private: true, type: 'module', dependencies: { '@qat/core': '*' } }))
   write('.env', 'PUBLIC_TITLE=Base title\nPUBLIC_API_URL=runtime\nPUBLIC_LEVEL=env\nDATABASE_URL=postgres://secret@db\n')
   write('.env.local', 'PUBLIC_LEVEL=env.local\n')
   write('.env.production', 'PUBLIC_TITLE=Production title\nPUBLIC_LEVEL=env.production\n')
   write('.env.production.local', 'PUBLIC_LEVEL=env.production.local\n')
   write('index.html', '<!doctype html><html><head><title>env</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>')
-  write('src/main.js', "import { render } from 'qat'\nimport App from './app.qx'\nrender(App, document.getElementById('app'))\n")
+  write('src/main.js', "import { render } from '@qat/core'\nimport App from './app.qx'\nrender(App, document.getElementById('app'))\n")
   write('src/app.qx', 'export default function App() {\n  return <p><b class="title">{import.meta.env.PUBLIC_TITLE}</b> <i class="api">{import.meta.env.PUBLIC_API_URL}</i> <u class="mode">{import.meta.env.MODE} {String(import.meta.env.PROD)}</u></p>\n}\n')
 })
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-// `qat/collections` (10b B6, additions §6.5): the reducers and operators of a collection chain. Plain
+// `@qat/core/collections` (10b B6, additions §6.5): the reducers and operators of a collection chain. Plain
 // functions anywhere; in a `derived` over a deep store that is known large, the compiler recognizes
-// them by identity and runs the chain in delta mode (`qat/collections/delta`).
+// them by identity and runs the chain in delta mode (`@qat/core/collections/delta`).
 // (built apart: plain functions, it shares nothing with the core and must not move its bytes)
 
 /**

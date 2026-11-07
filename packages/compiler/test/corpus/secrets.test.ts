@@ -5,7 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { secretDiagnostics } from '../../src/index'
 
-const S = `import { secret, reveal } from 'qat/secret'\n`
+const S = `import { secret, reveal } from '@qat/core/secret'\n`
 type Case = [name: string, files: Record<string, string> | string, codes: string[], opts?: { strict?: boolean }]
 const app = (f: Record<string, string> | string) => (typeof f === 'string' ? { 'src/a.qx': S + f } : f)
 const codes = (f: Record<string, string> | string, o?: { strict?: boolean }) => secretDiagnostics(app(f), o).map((d) => `${d.code}:${d.severity}`).sort()
@@ -54,13 +54,13 @@ const FLOWS: Case[] = [
   ['store persisted', `import { store } from '@qat/store'\nconst t = secret('x')\nexport const s = store({ state: { t }, persist: 'local' })`, [STORE]],
   ['write to a persisted store', `import { store } from '@qat/store'\nconst t = secret('x')\nconst s = store({ state: { t: '' }, persist: 'session' })\ns.t = t`, [STORE]],
   ['cold store', `import { store } from '@qat/store'\nconst t = secret('x')\nexport const s = store({ state: { t }, cold: true })`, [STORE]],
-  ['shared() initial', `import { shared } from 'qat/sync'\nconst t = secret('x')\nshared([t], { room: 'r' })`, [SYNC]],
-  ['shared() write', `import { shared } from 'qat/sync'\nconst t = secret('x')\nconst doc = shared({ title: '' }, { room: 'r' })\ndoc.title = t`, [SYNC]],
-  ['shared() push', `import { shared } from 'qat/sync'\nconst t = secret('x')\nconst list = shared([], { room: 'r' })\nlist.push({ t })`, [SYNC]],
-  ['scenario of()', `import { scenario } from 'qat/scenario'\nconst t = secret({ a: 1 })\nconst s = scenario({ name: 'x' })\ns.of(t)`, [SCEN]],
-  ['scenario mutate', `import { scenario } from 'qat/scenario'\nconst t = secret({ a: 1 })\nconst s = scenario({ name: 'x' })\ns.mutate(t, (d) => d, () => 1)`, [SCEN]],
-  ['scenario commit queue', `import { scenario } from 'qat/scenario'\nconst t = secret('x')\nconst s = scenario({ name: 'x' })\nconst o = { id: 1 }\ns.mutate(o, (d) => d, () => fetch('/x', { body: t }))`, [TO]],
-  ['scoped()', `import { scoped } from 'qat/scenario'\nconst t = secret({ a: 1 })\nscoped(t)`, [SCEN]],
+  ['shared() initial', `import { shared } from '@qat/core/sync'\nconst t = secret('x')\nshared([t], { room: 'r' })`, [SYNC]],
+  ['shared() write', `import { shared } from '@qat/core/sync'\nconst t = secret('x')\nconst doc = shared({ title: '' }, { room: 'r' })\ndoc.title = t`, [SYNC]],
+  ['shared() push', `import { shared } from '@qat/core/sync'\nconst t = secret('x')\nconst list = shared([], { room: 'r' })\nlist.push({ t })`, [SYNC]],
+  ['scenario of()', `import { scenario } from '@qat/core/scenario'\nconst t = secret({ a: 1 })\nconst s = scenario({ name: 'x' })\ns.of(t)`, [SCEN]],
+  ['scenario mutate', `import { scenario } from '@qat/core/scenario'\nconst t = secret({ a: 1 })\nconst s = scenario({ name: 'x' })\ns.mutate(t, (d) => d, () => 1)`, [SCEN]],
+  ['scenario commit queue', `import { scenario } from '@qat/core/scenario'\nconst t = secret('x')\nconst s = scenario({ name: 'x' })\nconst o = { id: 1 }\ns.mutate(o, (d) => d, () => fetch('/x', { body: t }))`, [TO]],
+  ['scoped()', `import { scoped } from '@qat/core/scenario'\nconst t = secret({ a: 1 })\nscoped(t)`, [SCEN]],
   // ---- derived values
   ['property', `const user = secret({ email: 'a@b' })\nfetch('/x?e=' + user.email)`, [TO]],
   ['nested property', `const user = secret({ card: { no: '4111' } })\nconsole.log(user.card.no)`, [LOG]],
@@ -115,8 +115,8 @@ const FLOWS: Case[] = [
   // ---- vault stores (13.2): every field a secret
   ['a vault field sent', `import { store } from '@qat/store'\nconst notes = store({ state: { text: '' }, persist: 'vault' })\nfetch('/n', { body: notes.text })`, [TO]],
   ['a vault field logged in a view', `import { store } from '@qat/store'\nconst notes = store({ state: { text: '' }, persist: 'vault' })\nexport default function A() { return <button on:click={() => console.log(notes.text)}>x</button> }`, [LOG]],
-  ['a vault field to a scenario', `import { store } from '@qat/store'\nimport { scenario } from 'qat/scenario'\nconst notes = store({ state: { list: [] }, persist: 'vault' })\nconst s = scenario({ name: 'x' })\ns.of(notes.list)`, [SCEN]],
-  ['a vault field to shared()', `import { store } from '@qat/store'\nimport { shared } from 'qat/sync'\nconst notes = store({ state: { list: [] }, persist: 'vault' })\nshared(notes.list, { room: 'r' })`, [SYNC]],
+  ['a vault field to a scenario', `import { store } from '@qat/store'\nimport { scenario } from '@qat/core/scenario'\nconst notes = store({ state: { list: [] }, persist: 'vault' })\nconst s = scenario({ name: 'x' })\ns.of(notes.list)`, [SCEN]],
+  ['a vault field to shared()', `import { store } from '@qat/store'\nimport { shared } from '@qat/core/sync'\nconst notes = store({ state: { list: [] }, persist: 'vault' })\nshared(notes.list, { room: 'r' })`, [SYNC]],
   ['a vault field in a URL', `import { store } from '@qat/store'\nconst notes = store({ state: { id: '' }, persist: 'vault' })\nexport default function A() { return <a href={'/n/' + notes.id}>n</a> }`, [URL_]],
   ['a vault field in a seed', `import { store } from '@qat/store'\nconst notes = store({ state: { text: '' }, persist: 'vault' })\nexport default function A() { let r = load(async () => notes.text); return <p>{r.data}</p> }`, [SEED]],
   ['a vault field cached for everyone', `import { store } from '@qat/store'\nconst notes = store({ state: { text: '' }, persist: 'vault' })\nexport default function A() { let r = load(async () => ({ t: notes.text }), { cache: 'static' }); return <p>{r.data}</p> }`, [CACHE]],
@@ -176,7 +176,7 @@ describe('Secret<T>: the message carries the flow', () => {
 describe('Secret<T> in its own view (the `secrets` compile option)', () => {
   it('what the markup shows is revealed there; a secret prints as [secret] anywhere else', async () => {
     const { qx, app: mount } = await import('../harness')
-    const src = `import { secret } from 'qat/secret'\nconst t = secret('ada@example.com')\nexport default function A() { return <p title={t}>{t} · {'' + t}</p> }`
+    const src = `import { secret } from '@qat/core/secret'\nconst t = secret('ada@example.com')\nexport default function A() { return <p title={t}>{t} · {'' + t}</p> }`
     expect(qx(src, { secrets: true }).code).toMatch(/insert\(_p\$1, \(\) => reveal\((u\()?t\)?\)/)
     const { host } = await mount(src, {}, { secrets: true })
     expect([host.textContent, host.querySelector('p')!.title]).toEqual(['ada@example.com · [secret]', 'ada@example.com'])

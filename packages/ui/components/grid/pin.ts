@@ -1,7 +1,7 @@
 // pin() (DataGrid option, Phase 11a A2): columns pinned to the left or right edge — they stay while
 // the grid scrolls sideways (sticky), with a shadow at the edge of the pinned ones.
 //   <DataGrid use={[pin({ left: ['id'], right: ['total'] })]} … />    p.left.set([…]) changes them
-import { signal, type Signal } from 'qat'
+import { signal, type Signal } from '@qat/core'
 import type { GridColumn, GridOption } from './types.ts'
 
 export function pin<T = any>(o: { left?: string[]; right?: string[] } = {}): GridOption<T> & { left: Signal<string[]>; right: Signal<string[]> } {

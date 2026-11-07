@@ -430,8 +430,8 @@ browser, and so does code under `typeof window !== 'undefined'`.
 | `QX-SERVER-DOM` | server, static, island | `window`, `document`, `localStorage`, … in code that runs on the server; fix-it: move a setup statement into `mount` |
 | `QX-SERVER-INTERACTIVE` (warning) | server, static | the route resumes pure components (no state, handlers, effects, loads, context or children) that `'island'` would not run in the browser; names them, at the route's mode, fix-it `'island'` (from `QAT_MODE`: at the `page()` call, no fix-it) |
 | `QX-SERVER-GLOBAL` | server, static, island | a module-scope `store()`, `signal()` or `state()` that code the route runs on the server reads; use `store.scoped(…)` with `provide`/`inject` |
-| `QX-SYNC-STATIC` | static | code the route reaches imports `qat/sync`: a static page is built once, a shared document changes after it; render it `'server'` (seeded from the relay) or `'client'` |
-| `QX-SCENARIO-STATIC` | static | code the route reaches imports `qat/scenario`: a static page is built once, and a scenario is one person's branch of the page |
+| `QX-SYNC-STATIC` | static | code the route reaches imports `@qat/core/sync`: a static page is built once, a shared document changes after it; render it `'server'` (seeded from the relay) or `'client'` |
+| `QX-SCENARIO-STATIC` | static | code the route reaches imports `@qat/core/scenario`: a static page is built once, and a scenario is one person's branch of the page |
 | `QX-CACHE-LEAK` | server, static, island | a `cache: 'user'` load whose data reaches a load cached for everyone (`'static'`, `'5m'`), through derived values, keys and props; fix-it `'user'` |
 | `QX-ROUTE-MODE` | — | a mode that is not `client`, `server`, `static` or `island` |
 
@@ -554,7 +554,7 @@ Block heads are formatted on one line; a short block around text stays inline
 ## Linting: ESLint
 
 `@qat/eslint-plugin` reports `qat check`'s compiler diagnostics in ESLint: one rule, `qat/check`,
-for `.qx` files and for `.tsx`/`.jsx` files that import `qat`. Each message has the Qat code
+for `.qx` files and for `.tsx`/`.jsx` files that import `@qat/core`. Each message has the Qat code
 (`QX-REACT-ATTR: …`) and the diagnostic's position and severity. `eslint --fix` applies the
 compiler's fix-its, and `package.json#qat.lint` applies as in `qat check`.
 

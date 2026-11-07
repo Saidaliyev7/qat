@@ -1,5 +1,5 @@
 // The checkout's draft: what the customer has typed, kept for the session (persist: session) and
-// across a deploy — in a live build (qat/version/live), a newer build switched into the open page
+// across a deploy — in a live build (@qat/core/version/live), a newer build switched into the open page
 // takes it over, migrated (11b B2, D302). The form starts from it and writes back to it.
 import { store } from '@qat/store'
 

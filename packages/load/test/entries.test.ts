@@ -4,8 +4,8 @@
 // a conflict undone and the server's values taken), /pages (the first page a load, the next and the
 // previous appended into one deep store, a new key starting again). The frozen @qat/load is not
 // touched by them.
-import { effect, root, signal } from 'qat'
-import { deep } from 'qat/deep'
+import { effect, root, signal } from '@qat/core'
+import { deep } from '@qat/core/deep'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { optimistic } from '../src/optimistic'
 import { pages } from '../src/pages'

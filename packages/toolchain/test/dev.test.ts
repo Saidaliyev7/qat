@@ -17,7 +17,7 @@ const read = (file: string) => readFileSync(join(root, file), 'utf8')
 
 function app() {
   rmSync(root, { recursive: true, force: true })
-  write('package.json', JSON.stringify({ name: 'dev-app', private: true, type: 'module', dependencies: { qat: '*', 'esm-lib': '*', 'cjs-lib': '*' } }))
+  write('package.json', JSON.stringify({ name: 'dev-app', private: true, type: 'module', dependencies: { '@qat/core': '*', 'esm-lib': '*', 'cjs-lib': '*' } }))
   write('node_modules/esm-lib/package.json', JSON.stringify({ name: 'esm-lib', version: '1.0.0', type: 'module', exports: { '.': './index.js', './extra': { import: './extra.js', require: './extra.cjs' } } }))
   write('node_modules/esm-lib/index.js', 'export const hello = "esm"\n')
   write('node_modules/esm-lib/extra.js', 'export const extra = 1\n')
@@ -28,12 +28,12 @@ function app() {
   write('.env', 'PUBLIC_TITLE=Dev app\nSECRET=hunter2\n')
   write('index.html', '<!doctype html><html><head><title>x</title><link rel="stylesheet" href="/src/global.css"></head><body><script type="module" src="/src/main.js"></script></body></html>')
   write('src/global.css', 'body { margin: 0 }\n')
-  write('src/main.js', "import { render } from 'qat'\nimport App from './app.qx'\nimport './theme.css'\nrender(App, document.body)\n")
+  write('src/main.js', "import { render } from '@qat/core'\nimport App from './app.qx'\nimport './theme.css'\nrender(App, document.body)\n")
   write('src/theme.css', ':root { --x: 1 }\n')
   write('src/app.qx', "import Widget from './widget.qx'\nexport default function App() {\n  return <main><h1>{import.meta.env.PUBLIC_TITLE}</h1><Widget /></main>\n}\n")
   write('src/widget.qx', "import { twice } from './util.js'\nimport { count } from './store.js'\nexport default function Widget() {\n  let n = state(1)\n  return <p class=\"w\">{twice(n)} {count}</p>\n}\n\n<style>\n.w { color: red; }\n</style>\n")
   write('src/util.js', 'export const twice = (n) => n * 2\n')
-  write('src/store.js', "import { signal } from 'qat'\nexport const count = signal(0)\n")
+  write('src/store.js', "import { signal } from '@qat/core'\nexport const count = signal(0)\n")
   write('src/routes.js', "export default {}\n")
 }
 
@@ -107,7 +107,7 @@ describe('qat dev: serving', () => {
     expect(map.imports['esm-lib']).toBe('/@modules/esm-lib/index.js')
     expect(map.imports['esm-lib/extra']).toBe('/@modules/esm-lib/extra.js')
     expect(map.imports['esm-lib/']).toBe('/@modules/esm-lib/')
-    expect(map.imports.qat).toMatch(/^\/@modules\/qat\/dist\/index\.js$/)
+    expect(map.imports['@qat/core']).toMatch(/^\/@modules\/@qat\/core\/dist\/index\.js$/)
     expect(map.imports['cjs-lib']).toBe('/@deps/cjs_lib.js')
   })
 
@@ -250,7 +250,7 @@ describe('qat dev: HMR update kinds (additions §2.2)', () => {
   })
 
   it('a module of store/signal exports absorbs its own change (state kept by file + name)', async () => {
-    const m = await after(() => write('src/store.js', "import { signal } from 'qat'\nexport const count = signal(5)\n"))
+    const m = await after(() => write('src/store.js', "import { signal } from '@qat/core'\nexport const count = signal(5)\n"))
     expect(m).toMatchObject({ kind: 'module', files: ['/src/store.js'] })
   })
 

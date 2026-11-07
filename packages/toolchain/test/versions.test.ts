@@ -1,6 +1,6 @@
 // dist/versions.json and chunk retention (11b B2 level 0, D300): each build is an entry; the earlier
 // ones (package.json#qat.retain, 3) follow it and their chunks stay in dist/assets, so a session
-// opened on one keeps loading its own; past that they go. A page using qat/version names its build
+// opened on one keeps loading its own; past that they go. A page using @qat/core/version names its build
 // in <meta name="qat-version">; a path only the newer build routes is listed for the older ones.
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -19,9 +19,9 @@ afterAll(() => rmSync(root, { recursive: true, force: true }))
 
 describe('versions.json and retention', () => {
   rmSync(root, { recursive: true, force: true })
-  write('package.json', JSON.stringify({ name: 'versions-app', private: true, type: 'module', dependencies: { qat: '*', '@qat/router': '*' } }))
+  write('package.json', JSON.stringify({ name: 'versions-app', private: true, type: 'module', dependencies: { '@qat/core': '*', '@qat/router': '*' } }))
   write('index.html', '<!doctype html><html><head><title>v</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>')
-  write('src/main.js', "import { render } from 'qat'\nimport { outdated } from 'qat/version'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\nglobalThis.outdated = outdated\n")
+  write('src/main.js', "import { render } from '@qat/core'\nimport { outdated } from '@qat/core/version'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\nglobalThis.outdated = outdated\n")
   write('src/routes.js', routes())
   write('src/pages/home.qx', page('Home', 'home'))
   write('src/pages/a.qx', page('A', 'a, first'))
@@ -80,7 +80,7 @@ describe('versions.json and retention', () => {
     rmSync(join(root, 'dist', lost))
     expect(retentionNotes(join(root, 'dist')).map((n: any) => [n.code, n.severity])).toEqual([['QX-DEPLOY-NO-RETENTION', 'warning']])
     writeFileSync(join(root, 'dist', lost), bytes)
-    write('package.json', JSON.stringify({ name: 'versions-app', private: true, type: 'module', dependencies: { qat: '*', '@qat/router': '*' }, qat: { retain: 0 } }))
+    write('package.json', JSON.stringify({ name: 'versions-app', private: true, type: 'module', dependencies: { '@qat/core': '*', '@qat/router': '*' }, qat: { retain: 0 } }))
     write('src/pages/a.qx', page('A', 'a, sixth'))
     await build()
     expect(versions().previous).toEqual([])
@@ -119,7 +119,7 @@ describe('stores between builds: what migrates by itself, and QX-STORE-MIGRATION
     const dir = join(import.meta.dirname, '.out/versions-store-app')
     const put = (f: string, t: string) => (mkdirSync(join(dir, f, '..'), { recursive: true }), writeFileSync(join(dir, f), t))
     rmSync(dir, { recursive: true, force: true })
-    put('package.json', JSON.stringify({ name: 'versions-store-app', private: true, type: 'module', dependencies: { qat: '*', '@qat/store': '*' } }))
+    put('package.json', JSON.stringify({ name: 'versions-store-app', private: true, type: 'module', dependencies: { '@qat/core': '*', '@qat/store': '*' } }))
     put('index.html', '<!doctype html><html><head><title>s</title></head><body><script type="module" src="/src/main.js"></script></body></html>')
     put('src/main.js', "import { draft } from './stores/draft.js'\ndocument.body.textContent = draft.name()\n")
     const store = (state: string, more = '') => `import { store } from '@qat/store'\nexport const draft = store({ name: 'draft', state: { ${state} }${more}, persist: 'session' })\n`

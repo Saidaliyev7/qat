@@ -1,5 +1,5 @@
 // The live version transition on the shop (11b B2, D302), a live build (the copy imports
-// qat/version/live): the checkout open with what the customer
+// @qat/core/version/live): the checkout open with what the customer
 // typed, a deploy, and the page switched in place — or not, and why. Each scenario builds a copy of
 // the shop with `qat compress`, serves it with `qat preview`, opens the checkout, changes the copy,
 // builds it again into the same dist/ (the earlier build kept), and lets the page see the newer one.
@@ -41,7 +41,7 @@ function copy(name) {
     }
   }
   // (a live build: the deploy opts in, and its draft is a versioned store — D302)
-  writeFileSync(join(to, 'src/main.js'), "import 'qat/version/live'\n" + readFileSync(join(to, 'src/main.js'), 'utf8'))
+  writeFileSync(join(to, 'src/main.js'), "import '@qat/core/version/live'\n" + readFileSync(join(to, 'src/main.js'), 'utf8'))
   const store = join(to, 'src/stores/checkout.js')
   writeFileSync(store, readFileSync(store, 'utf8').replace("  persist: 'session',", "  version: 1,\n  persist: 'session',"))
   return to
@@ -103,7 +103,7 @@ async function checkout(page, url) {
 let jitterSeed = 1
 const jitter = (page) => (process.env.QAT_VERSION_JITTER ? page.waitForTimeout(((jitterSeed = (jitterSeed * 16807) % 2147483647) % 1500)) : Promise.resolve())
 test.beforeEach(({}, info) => void (jitterSeed = 1 + info.repeatEachIndex * 7919))
-/** the tab comes back: qat/version reads versions.json */
+/** the tab comes back: @qat/core/version reads versions.json */
 const back = async (page) => (await jitter(page), page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true }))))
 const status = (page) => page.evaluate(() => globalThis.__qat?.explain?.('version'))
 const typed = async (page) => [await page.locator('input[name=email]').inputValue(), await page.locator('input[name=name]').inputValue(), await page.locator('input[name=zip]').inputValue()]

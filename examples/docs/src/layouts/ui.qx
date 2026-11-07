@@ -4,7 +4,7 @@
 // The source and the command are code blocks rendered at build (plugins/docs.js), our own HTML.
 import { Head } from '@qat/head'
 import type { UIPage } from '~docs/ui'
-import { locale, t } from 'qat/i18n'
+import { locale, t } from '@qat/core/i18n'
 
 const id = (name: string) => name.toLowerCase()
 

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// A hostile participant of a qat/sync room against everyone else in it (Phase 14 D, H3 and a medium:
+// A hostile participant of a @qat/core/sync room against everyone else in it (Phase 14 D, H3 and a medium:
 // the outside review's reproductions, reports/14-d/security/sync-attacks.test.ts, each now refused).
 // The real shared() client and the real @qat/sync-server relay, in process, over a WebSocket stand-in.
 import { afterEach, describe, expect, it } from 'vitest'
@@ -43,7 +43,7 @@ class FakeSocket {
 }
 G.WebSocket = FakeSocket
 
-/** a hand-written client: raw protocol messages, no qat/sync */
+/** a hand-written client: raw protocol messages, no @qat/core/sync */
 function attacker(name: string) {
   const got: any[] = []
   const c = R.join(name, { send: (d) => got.push(JSON.parse(d)), close: (code) => got.push(['closed', code]) })
@@ -56,7 +56,7 @@ afterEach(() => {
   localStorage.clear()
 })
 
-describe('qat/sync + @qat/sync-server: a hostile participant is refused', () => {
+describe('@qat/core/sync + @qat/sync-server: a hostile participant is refused', () => {
   it('an op whose clock is no counter ("x") is dropped: every later write of every client lands', async () => {
     const a = shared({ title: 'Plan' } as any, { room: 'board-1' })
     const b = shared({ title: 'Plan' } as any, { room: 'board-1' })

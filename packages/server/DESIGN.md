@@ -26,7 +26,7 @@ tag so the client can parse structure without a node table:
 | `<!--,-->` | before every runtime text node: keeps adjacent texts apart, keeps an empty text, and makes the client re-claim the text through `text()` instead of the in-place fast path |
 | `<!--q:a:b-->` … `<!--/q-->` | a deferred component (prioritized resume, island): `a`/`b` are the load counter at its start and end |
 
-Declarative Shadow DOM: `define(tag, C, { shadow: true })` on the server (alias of `qat/element`)
+Declarative Shadow DOM: `define(tag, C, { shadow: true })` on the server (alias of `@qat/core/element`)
 renders `C` into `<template shadowrootmode="open">`; light-DOM custom elements are left to the
 client (their connected callback takes the initial children as slots).
 

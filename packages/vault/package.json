@@ -35,10 +35,10 @@
   },
   "peerDependencies": {
     "@qat/store": "workspace:*",
-    "qat": "workspace:*"
+    "@qat/core": "workspace:*"
   },
   "devDependencies": {
     "@qat/store": "workspace:*",
-    "qat": "workspace:*"
+    "@qat/core": "workspace:*"
   }
 }

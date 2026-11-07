@@ -15,7 +15,7 @@ a function run in `batch`.
 
 ```js
 // count.js — module state
-import { computed, signal } from 'qat'
+import { computed, signal } from '@qat/core'
 
 export const count = signal(0)
 export const doubled = computed(() => count() * 2)
@@ -102,7 +102,7 @@ A field of a `cold` store that nothing has read for `after` milliseconds goes **
 - Its next read brings it back:
   - at once, while the browser still holds the value (until the garbage collector clears it);
   - else from IndexedDB, asynchronously. Meanwhile the read returns a copy of the field's initial
-    value, `pending(catalog)` (from `qat/cold`) is `true`, and what read the field reruns when it
+    value, `pending(catalog)` (from `@qat/core/cold`) is `true`, and what read the field reruns when it
     is back.
 - Rows still referenced elsewhere (a derived's filtered list) come back as the same objects, with
   what was written to them.
@@ -111,7 +111,7 @@ What it saves on a store of 50 pages of data is measured in DECISIONS (D292).
 
 **Rules:**
 - Write `cold` in the `store({ … })` literal: the compiler sees it there. A module with a cold
-  store uses `qat/cold`'s store, which behaves the same; @qat/store's own bytes do not change.
+  store uses `@qat/core/cold`'s store, which behaves the same; @qat/store's own bytes do not change.
 - A field's initial value always stays in memory: fill a large store with an action (a load),
   not in `state`.
 - While `pending`, replace a field with `set()` or an assignment (that wins over the restore). A
@@ -158,7 +158,7 @@ store in the builds it keeps (`dist/versions.json`):
   `version` and write its `migrate`. Nothing is guessed.
 
 A store with `version` compiles to `@qat/store/version` (442 B over the store), as `cold` does to
-`qat/cold`.
+`@qat/core/cold`.
 
 ## One store per tree: `store.scoped`
 

@@ -9,7 +9,7 @@
  * nodes as the client router (`dynamic(slot(0))`, each layout's `<qat-outlet>` showing the next
  * level), so the browser can resume them.
  */
-import { type Signal, component, computed, dynamic, provide, signal, untrack } from 'qat'
+import { type Signal, component, computed, dynamic, provide, signal, untrack } from '@qat/core'
 import type { Def, LoadArgs, PageOptions, PathParams, Route, Router, Table } from './index'
 
 export type { Def, LoadArgs, PageOptions, PathParams, Route, Router, Table }

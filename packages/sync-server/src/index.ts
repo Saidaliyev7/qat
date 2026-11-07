@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/sync-server` (Phase 12 B1, D312): the reference relay for `qat/sync`. A room is an
+ * `@qat/sync-server` (Phase 12 B1, D312): the reference relay for `@qat/core/sync`. A room is an
  * append-only log of operations; the relay passes each new one to everyone in the room, keeps the
  * log (memory, a directory, Postgres), and sends a joining client what it has not seen. It never
  * reads an operation's content: an operation is kept or not by its id alone, and the size cap
@@ -31,7 +31,7 @@ import type { IncomingMessage, Server } from 'node:http'
 import { join } from 'node:path'
 import { WebSocketServer } from 'ws'
 
-/** an operation, as qat/sync writes it; the relay reads its id only */
+/** an operation, as @qat/core/sync writes it; the relay reads its id only */
 export type Op = [string, ...unknown[]]
 /** a room as a store keeps it */
 export interface Saved {
@@ -256,7 +256,7 @@ export interface LiveHub {
 
 /**
  * Serve `r` on `server`'s WebSocket upgrades at `path` (default `/__qat/sync`), and a live hub at
- * `/__qat/live` (`qat/live/ws`: each socket one page's session); other upgrades are left to other
+ * `/__qat/live` (`@qat/core/live/ws`: each socket one page's session); other upgrades are left to other
  * listeners.
  */
 export function attach<S extends Server>(server: S, r: Relay | null, o: { path?: string; /** who may join a room (required: without it, nobody does) */ onJoin?: RelayOptions['onJoin']; live?: LiveHub | null | (() => LiveHub | null | Promise<LiveHub | null>) } = {}): S {

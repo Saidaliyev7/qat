@@ -87,10 +87,10 @@ const RULES: Record<string, Rule> = {
       { 'stores/cart.js': `import { store } from '@qat/store'\nexport const Cart = Symbol('cart')\nexport const makeCart = store.scoped({ state: { items: [] } })\n` },
     ],
   },
-  '6. a shared document on a static route (qat/sync, 12 B1)': {
+  '6. a shared document on a static route (@qat/core/sync, 12 B1)': {
     code: 'QX-SYNC-STATIC',
     errorIn: ['static'],
-    forbidden: () => [{ 'pages/home.qx': `import { todos } from '../todos.js'\nexport default function Home() { return <p>{todos.length}</p> }` }, { 'todos.js': `import { shared } from 'qat/sync'\nexport const todos = shared([], { room: 'todos' })\n` }],
+    forbidden: () => [{ 'pages/home.qx': `import { todos } from '../todos.js'\nexport default function Home() { return <p>{todos.length}</p> }` }, { 'todos.js': `import { shared } from '@qat/core/sync'\nexport const todos = shared([], { room: 'todos' })\n` }],
     // (a static page's data from a load: built once, as the page is)
     allowed: () => [{ 'pages/home.qx': `export default function Home() {\n  let r = load(() => fetch('/api/todos').then((x) => x.json()), { cache: 'static' })\n  return <p>{r.data?.length}</p>\n}` }],
   },
@@ -104,10 +104,10 @@ const RULES: Record<string, Rule> = {
       { 'notes.js': `import { store } from '@qat/store'\nexport const notes = store({ name: 'notes', state: { items: [] }, persist: 'vault' })\n` },
     ],
   },
-  '7. a scenario on a static route (qat/scenario, 12 B3)': {
+  '7. a scenario on a static route (@qat/core/scenario, 12 B3)': {
     code: 'QX-SCENARIO-STATIC',
     errorIn: ['static'],
-    forbidden: () => [{ 'pages/home.qx': `import { scenario } from 'qat/scenario'\nexport default function Home() {\n  const s = scenario({ name: 'Try' })\n  return <p>{s.name}</p>\n}` }],
+    forbidden: () => [{ 'pages/home.qx': `import { scenario } from '@qat/core/scenario'\nexport default function Home() {\n  const s = scenario({ name: 'Try' })\n  return <p>{s.name}</p>\n}` }],
     allowed: () => [{ 'pages/home.qx': `export default function Home() { return <p>Prices</p> }` }],
   },
   '5. user data in a static fragment': {
@@ -343,7 +343,7 @@ describe('QX-SERVER-GLOBAL', () => {
     expect(d.message).toBe('`cart` is a module-scope store() read on the island route `/` (in src/pages/home.qx), so one user’s state would leak to the others')
   })
   it('a module-scope signal (plain module) and a module-scope state (.qx)', () => {
-    expect(errors(app('server', { 'pages/home.qx': `import { count } from '../count.js'\nexport default function Home() { return <p>{count}</p> }` }, { 'count.js': `import { signal } from 'qat'\nexport const count = signal(0)\n` }), 'QX-SERVER-GLOBAL')).toHaveLength(1)
+    expect(errors(app('server', { 'pages/home.qx': `import { count } from '../count.js'\nexport default function Home() { return <p>{count}</p> }` }, { 'count.js': `import { signal } from '@qat/core'\nexport const count = signal(0)\n` }), 'QX-SERVER-GLOBAL')).toHaveLength(1)
     expect(errors(app('server', { 'pages/home.qx': `let visits = state(0)\nexport default function Home() { return <p>{visits}</p> }` }), 'QX-SERVER-GLOBAL').map((d) => d.message.slice(0, 40))).toEqual(['`visits` is a module-scope state() read '])
   })
   it('read in the route table (a guard) counts', () => {
@@ -406,7 +406,7 @@ describe('the reactive graph: a load reads what its function and its key read', 
     expect(readers(src, 'a.qx', 'id')).toEqual(['load a', 'load b', 'load c'])
   })
   it(".tsx: derived's getter is a derived read", () => {
-    const src = `import { state, derived, mount } from 'qat'\nexport default function A() {\n  const n = state(1)\n  const d = derived(() => n() * 2)\n  mount(() => n.set(2))\n  return <p>{d()}</p>\n}`
+    const src = `import { state, derived, mount } from '@qat/core'\nexport default function A() {\n  const n = state(1)\n  const d = derived(() => n() * 2)\n  mount(() => n.set(2))\n  return <p>{d()}</p>\n}`
     expect(readers(src, 'a.tsx', 'n')).toEqual(['derived d'])
   })
 })
@@ -415,7 +415,7 @@ describe('the reactive graph: a load reads what its function and its key read', 
 describe('.tsx files are checked the same way', () => {
   const routes = table('server').replace("'./pages/home.qx'", "'./pages/home.tsx'")
   it('DOM in setup (the fix-it calls the mount import), interactive syntax, a user load into a static one', () => {
-    const src = `import { state, load, mount } from 'qat'
+    const src = `import { state, load, mount } from '@qat/core'
 export default function Home() {
   const n = state(0)
   document.title = 'Home'

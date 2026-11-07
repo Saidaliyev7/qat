@@ -4,7 +4,7 @@
 // the hero renders, live.
 import { Head } from '@qat/head'
 import type Landing from '~docs/home'
-import { locale, t } from 'qat/i18n'
+import { locale, t } from '@qat/core/i18n'
 import Segmented from '../ui/segmented/segmented.qx'
 import Bill from '../home/Bill.qx'
 import './home.css'

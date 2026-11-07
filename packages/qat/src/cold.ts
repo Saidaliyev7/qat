@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// `qat/cold` (10b B3, D288 option B): cold signals for `store({ cold: true })`. The core is frozen
+// `@qat/core/cold` (10b B3, D288 option B): cold signals for `store({ cold: true })`. The core is frozen
 // and has no read hook, subscriber count or value release (B3's finding), and so is @qat/store. So
 // the compiler routes a module whose `store({ … cold: true })` it sees to `coldStore` here: the
 // same store (fields, derived, batched actions, persist, devtools), its state fields cold-capable
@@ -17,8 +17,8 @@
 // never leaves the page), anything on a server or without IndexedDB. A wrapper cannot count
 // subscribers, so "cold" is "no read for `cold.after`" (D288).
 // (built apart: it shares no code with the core's split and must not move its bytes)
-import { SIG, batch, computed, effect, report, signal, untrack } from 'qat'
-import { deep, raw } from 'qat/deep'
+import { SIG, batch, computed, effect, report, signal, untrack } from '@qat/core'
+import { deep, raw } from '@qat/core/deep'
 
 const G = globalThis as any
 /** this page's database (`qat-cold-<id>`): what a closed page left is deleted by the next one */
@@ -79,7 +79,7 @@ function field(key: string, initial: unknown, canCold: boolean, clock: { t: numb
         // (elements still referenced elsewhere come back as they are: the same objects)
         if (v && typeof v === 'object' && parts) for (const k in parts) parts[k]?.deref() && (v[k] = parts[k]!.deref())
         // (dev: what was written into the stand-in meanwhile is lost — said, not hidden)
-        if (G.__qat_dev && JSON.stringify(raw(stand)) !== JSON.stringify(raw(initial))) console.warn(`qat/cold: ${key} was written in place while it came back from IndexedDB; the write is lost (write it with set(), or after pending())`)
+        if (G.__qat_dev && JSON.stringify(raw(stand)) !== JSON.stringify(raw(initial))) console.warn(`@qat/core/cold: ${key} was written in place while it came back from IndexedDB; the write is lost (write it with set(), or after pending())`)
         value = deep(v)
         stand = null
         hot()

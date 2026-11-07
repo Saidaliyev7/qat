@@ -135,7 +135,7 @@ user consented to escrow.
 
 ## Sync
 
-With `sync: true`, the store's state is a `qat/sync` document (lists and maps merge, as in
+With `sync: true`, the store's state is a `@qat/core/sync` document (lists and maps merge, as in
 [Collaboration](collaboration.md)). Each operation is sealed before it leaves the device, and the
 relay (`qat dev`, `@qat/sync-server`) keeps and passes ciphertext. The merge runs on each device, on
 the operations it opened. Offline, writes queue, sealed in IndexedDB, and merge on reconnect. What

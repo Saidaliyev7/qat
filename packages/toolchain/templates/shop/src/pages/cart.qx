@@ -1,7 +1,7 @@
 // The cart: the store's lines, their total, and the way to the checkout. The browser's page (the
 // cart is in localStorage).
 import { Head } from '@qat/head'
-import { t } from 'qat/i18n'
+import { t } from '@qat/core/i18n'
 import { to } from '../routes.js'
 import { money } from '../data.js'
 import { cart } from '../stores/cart.js'

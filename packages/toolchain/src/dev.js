@@ -197,13 +197,13 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
           return send200(res, '.json', JSON.stringify({ error: String(/** @type {any} */ (e)?.message ?? e) }), true)
         }
       }
-      // qat/i18n in dev: where each key is written, per locale — the devtools' key overlay links there
+      // @qat/core/i18n in dev: where each key is written, per locale — the devtools' key overlay links there
       if (path === '/@qat/i18n-index') {
         const { catalogs } = await import('@qat/language')
         const c = catalogs(root)
         return send200(res, '.json', JSON.stringify(c ? { root, source: c.source, locales: Object.fromEntries([...c.locales].map(([l, cat]) => [l, { file: cat.file, lines: Object.fromEntries(cat.lines) }])) } : null), true)
       }
-      // qat/i18n in dev (Phase 9a B4): a locale's whole catalog, ICU compiled (no chunks in dev)
+      // @qat/core/i18n in dev (Phase 9a B4): a locale's whole catalog, ICU compiled (no chunks in dev)
       if (path.startsWith('/@qat/i18n/') && path.endsWith('.json')) {
         const l = path.slice('/@qat/i18n/'.length, -5)
         const dicts = (await import('./bundle/locale.js')).readLocales(root)
@@ -361,9 +361,9 @@ export async function dev({ root = process.cwd(), port = 5173, proxy = [], hmr =
   server.on('upgrade', (/** @type {any} */ req, /** @type {any} */ socket, /** @type {any} */ head) => {
     if (new URL(req.url, 'http://x').pathname === '/__qat/hmr') wss.handleUpgrade(req, socket, head, (c) => wss.emit('connection', c, req))
   })
-  // qat/sync's relay (12 B1, D312): rooms at /__qat/sync, kept in node_modules/.qat/sync across restarts
+  // @qat/core/sync's relay (12 B1, D312): rooms at /__qat/sync, kept in node_modules/.qat/sync across restarts
   const sync = await import('@qat/sync-server')
-  // (and the live hub's WebSocket, beside it: qat/live/ws, 12 B2)
+  // (and the live hub's WebSocket, beside it: @qat/core/live/ws, 12 B2)
   sync.attach(server, sync.relay({ store: sync.file(join(root, 'node_modules/.qat/sync')) }), { onJoin: () => true, live: async () => (await import('./live-server.js')).liveHub(root) }) // (this machine's dev server: anyone on it joins)
   wss.on('connection', (c, req) => {
     req.socket.setNoDelay(true)

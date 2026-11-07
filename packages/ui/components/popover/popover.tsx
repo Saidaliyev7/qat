@@ -1,5 +1,5 @@
 // <Popover> (qat/ui, 9b B2 wave 2), the .tsx twin of popover.qx: the same component, the same output.
-import { If, effect, emits, mount, state, watch, withModifiers, type Events, type QatNode } from 'qat'
+import { If, effect, emits, mount, state, watch, withModifiers, type Events, type QatNode } from '@qat/core'
 import { float, uid } from '../_core/core.ts'
 import '../_core/core.css'
 import '../button/button.css'

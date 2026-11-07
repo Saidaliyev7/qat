@@ -12,7 +12,7 @@
     "@qat/load": "workspace:*",
     "@qat/router": "workspace:*",
     "@qat/store": "workspace:*",
-    "qat": "workspace:*"
+    "@qat/core": "workspace:*"
   },
   "devDependencies": {
     "@qat/compiler": "workspace:*",

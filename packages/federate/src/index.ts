@@ -9,7 +9,7 @@
  *     '/admin/**': guard(() => isAdmin(), remote('admin', './routes'), { redirect: '/' }),
  *   })
  */
-import { inject, insert, provide, template } from 'qat'
+import { inject, insert, provide, template } from '@qat/core'
 import { layout } from '@qat/router'
 
 export { type Expose, type FederateOptions, type ImportMap, type Manifest, type Remote, type Shared, QatFederationError, federate, plan } from './boot'

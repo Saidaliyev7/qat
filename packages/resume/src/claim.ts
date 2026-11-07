@@ -4,7 +4,7 @@
  * `later.ts` (prioritized resume, island) and `element.ts` (Declarative Shadow DOM) build on what
  * this module exports; they are separate entries, loaded only by the builds that use them.
  */
-import { type Renderer, dom, setRenderer } from 'qat'
+import { type Renderer, dom, setRenderer } from '@qat/core'
 import { resumeLoads } from '@qat/load'
 
 type N = any

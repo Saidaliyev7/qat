@@ -1,8 +1,8 @@
 // The live `invariant()` rules (9c B6): what a component compiled with its rules registers through
-// qat/invariant (`globalThis.__qat_invariant`). A rule written in a component lives as long as the
+// @qat/core/invariant (`globalThis.__qat_invariant`). A rule written in a component lives as long as the
 // component (it leaves with the unmount); one at module scope (a store's) stays. qat/test checks
 // them after each action; `explore()` after each step of each sequence.
-import { getOwner, onCleanup, untrack } from 'qat'
+import { getOwner, onCleanup, untrack } from '@qat/core'
 
 /**
  * @typedef {{ rule: () => unknown, message: string, where: string, owned: boolean, gone?: boolean }} Rule
@@ -40,7 +40,7 @@ export function broken() {
 }
 
 /**
- * 10b B6: a collection chain in delta mode (`qat/collections/delta`) checks each result against the
+ * 10b B6: a collection chain in delta mode (`@qat/core/collections/delta`) checks each result against the
  * chain as written through `globalThis.__qat_shadow`; a mismatch is kept here, and the check after
  * the action throws QX-INCREMENTAL-MISMATCH (the chain's own result is what the component shows).
  * @type {{ where?: string, element?: number, stage: string }[]}

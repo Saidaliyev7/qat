@@ -6,7 +6,7 @@ import Plain from './lib/plain.qx'
 import Tabs from './lib/tabs.qx'
 import { count, name, doubled } from './lib/store'
 import type { Row, Shape, User } from './lib/types'
-import type { Expose } from 'qat/jsx-runtime'
+import type { Expose } from '@qat/core/jsx-runtime'
 export default function Case() {
 let n = state(1)
 return (<Card title={n} />)

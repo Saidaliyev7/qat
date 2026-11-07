@@ -33,10 +33,10 @@ const qat = (args: string[]) => execFileSync(process.execPath, [bin, ...args], {
 const APP: Record<string, string> = {
   'index.html': '<!doctype html><html><head><title>t</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>',
   'package.json': '{ "name": "graph-app", "private": true, "type": "module" }',
-  'src/main.js': "import { render } from 'qat'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n",
+  'src/main.js': "import { render } from '@qat/core'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n",
   'src/routes.js': "import { layout, page, router } from '@qat/router'\nexport default router({\n  '/': layout('./layouts/main.qx', {\n    '/': page('./pages/home.qx'),\n    '/lazy': page('./pages/lazy.qx'),\n  }),\n})\n",
   'src/keys.js': "export const Theme = Symbol('theme')\nexport const Prefs = Symbol('prefs')\n",
-  'src/prefs.js': "import { signal } from 'qat'\nexport const dark = signal(false)\n",
+  'src/prefs.js': "import { signal } from '@qat/core'\nexport const dark = signal(false)\n",
   'src/stores/cart.js': "import { store } from '@qat/store'\nexport const cart = store({\n  state: { items: [], open: false },\n  derived: { count: (s) => s.items.length },\n  actions: { add(s, x) { s.items.push(x) }, toggle(s) { s.open = !s.open } },\n})\n",
   'src/layouts/main.qx': "import { Prefs, Theme } from '../keys.js'\nimport { dark } from '../prefs.js'\nexport default function Main() {\n  provide(Theme, 'dark')\n  provide(Prefs, dark)\n  return <div class=\"main\"><qat-outlet /></div>\n}\n",
   'src/pages/lazy.qx': "import { Prefs, Theme } from '../keys.js'\nexport default function Lazy() {\n  const theme = inject(Theme)\n  const prefs = inject(Prefs)\n  return <p>{theme}{prefs}</p>\n}\n",
@@ -396,7 +396,7 @@ describe('compress: dist/graph.json and the route slices', () => {
 describe('the worker gets only the graphs it reads (D198)', () => {
   const g = (imports: string[], reexports: string[] = []) => JSON.stringify({ nodes: [], edges: [], exports: {}, imports: imports.map((spec) => ({ spec })), reexports: reexports.map((spec) => ({ name: '*', spec })) })
   const mods: [string, { text: () => string; fresh?: boolean }, string][] = [
-    ['src/pages/a.qx', { text: () => g(['../stores/cart.js', '../lib/index.js', 'qat']), fresh: true }, 'k1'],
+    ['src/pages/a.qx', { text: () => g(['../stores/cart.js', '../lib/index.js', '@qat/core']), fresh: true }, 'k1'],
     ['src/stores/cart.js', { text: () => g(['./other.js']), fresh: false }, 'k2'],
     ['src/lib/index.js', { text: () => g([], ['./deep.js']), fresh: false }, 'k3'],
     ['src/lib/deep.js', { text: () => g(['./never.js']), fresh: false }, 'k4'],

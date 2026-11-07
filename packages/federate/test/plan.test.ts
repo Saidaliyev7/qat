@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { type Remote, QatFederationError, plan } from '../src/boot'
 
-const qat = (version: string, dir: string) => ({ version, imports: { qat: `${dir}/qat.js`, 'qat/deep': `${dir}/deep.js` } })
+const qat = (version: string, dir: string) => ({ version, imports: { '@qat/core': `${dir}/qat.js`, '@qat/core/deep': `${dir}/deep.js` } })
 const remote = (name: string, origin: string, shared: Remote['shared'] = {}, more: Partial<Remote> = {}): Remote => ({ name, url: `${origin}/qat.json`, exposes: { './routes': 'assets/routes-1.js' }, shared, ...more })
 
 describe('plan', () => {
@@ -12,30 +12,30 @@ describe('plan', () => {
   })
 
   it('qat.json v1 ($schema, version, a signature) and the unversioned v0 give the same map', () => {
-    const shared = { qat: qat('1.2.0', 'shared') }
+    const shared = { '@qat/core': qat('1.2.0', 'shared') }
     const v0 = plan({ name: 'shell', shared: {}, url: 'https://shop.example/' }, { pay: remote('pay', 'https://pay.example', shared) })
     const v1 = plan({ name: 'shell', shared: {}, url: 'https://shop.example/' }, { pay: remote('pay', 'https://pay.example', shared, { $schema: 'https://qat.dev/schema/qat/v1.json', version: 1, signature: { alg: 'ed25519', key: 'k', value: 'v' } }) })
     expect(v1).toEqual(v0)
   })
 
   it('qat is a singleton: same major → the highest version, loaded once for everyone', () => {
-    const map = plan({ name: 'shell', shared: { qat: qat('1.3.0', '/s') }, url: 'https://shop.example/' }, {
-      a: remote('a', 'https://a.example', { qat: qat('1.2.0', 'shared') }),
-      b: remote('b', 'https://b.example', { qat: qat('1.5.0', 'shared') }),
+    const map = plan({ name: 'shell', shared: { '@qat/core': qat('1.3.0', '/s') }, url: 'https://shop.example/' }, {
+      a: remote('a', 'https://a.example', { '@qat/core': qat('1.2.0', 'shared') }),
+      b: remote('b', 'https://b.example', { '@qat/core': qat('1.5.0', 'shared') }),
     })
-    expect(map.imports.qat).toBe('https://b.example/shared/qat.js')
-    expect(map.imports['qat/deep']).toBe('https://b.example/shared/deep.js')
+    expect(map.imports['@qat/core']).toBe('https://b.example/shared/qat.js')
+    expect(map.imports['@qat/core/deep']).toBe('https://b.example/shared/deep.js')
     expect(map.scopes).toEqual({})
   })
 
   it('different majors of qat → QatFederationError naming each party and version', () => {
-    const run = () => plan({ name: 'shop', shared: { qat: qat('1.5.0', '/s') } }, { pay: remote('pay', 'https://pay.example', { qat: qat('2.0.1', 'x') }), crm: remote('crm', 'https://crm.example', { qat: qat('1.2.0', 'x') }) })
+    const run = () => plan({ name: 'shop', shared: { '@qat/core': qat('1.5.0', '/s') } }, { pay: remote('pay', 'https://pay.example', { '@qat/core': qat('2.0.1', 'x') }), crm: remote('crm', 'https://crm.example', { '@qat/core': qat('1.2.0', 'x') }) })
     expect(run).toThrow(QatFederationError)
-    expect(run).toThrow('qat must have one major version, found shop qat@1.5.0, pay qat@2.0.1, crm qat@1.2.0. The app was not started.')
+    expect(run).toThrow('@qat/core must have one major version, found shop @qat/core@1.5.0, pay @qat/core@2.0.1, crm @qat/core@1.2.0. The app was not started.')
     try {
       run()
     } catch (e: any) {
-      expect(e.conflicts.qat).toEqual([['shop', '1.5.0'], ['pay', '2.0.1'], ['crm', '1.2.0']])
+      expect(e.conflicts['@qat/core']).toEqual([['shop', '1.5.0'], ['pay', '2.0.1'], ['crm', '1.2.0']])
     }
   })
 
@@ -57,15 +57,15 @@ describe('plan', () => {
   })
 
   it('the shell’s copies already in an import map (qat dev) stay; versions are still checked', () => {
-    const map = plan({ name: 'shell', shared: { qat: { version: '1.0.0', imports: {} } } }, { a: remote('a', 'https://a.example', { qat: qat('1.4.0', 'shared') }) })
-    expect(map.imports.qat).toBeUndefined()
-    expect(() => plan({ name: 'shell', shared: { qat: { version: '1.0.0', imports: {} } } }, { a: remote('a', 'https://a.example', { qat: qat('2.0.0', 'x') }) })).toThrow(QatFederationError)
+    const map = plan({ name: 'shell', shared: { '@qat/core': { version: '1.0.0', imports: {} } } }, { a: remote('a', 'https://a.example', { '@qat/core': qat('1.4.0', 'shared') }) })
+    expect(map.imports['@qat/core']).toBeUndefined()
+    expect(() => plan({ name: 'shell', shared: { '@qat/core': { version: '1.0.0', imports: {} } } }, { a: remote('a', 'https://a.example', { '@qat/core': qat('2.0.0', 'x') }) })).toThrow(QatFederationError)
   })
 
   it('a framework remote shares what its qat.json declares (B3): its runtime, a singleton — one Vue for two Vue remotes; one built by its own tooling declares none', () => {
     const vue = (v: string, dir: string) => ({ version: v, imports: { vue: `${dir}/vue.js` }, singleton: true })
     const stars = { framework: 'vue' as const, exposes: { './Stars': { file: 'assets/stars.js', props: ['value'], events: ['rate'] } } }
-    const map = plan({ name: 'shell', shared: { qat: qat('1.0.0', '/s') }, url: 'https://shop.example/' }, {
+    const map = plan({ name: 'shell', shared: { '@qat/core': qat('1.0.0', '/s') }, url: 'https://shop.example/' }, {
       a: remote('a', 'https://a.example', { vue: vue('3.5.44', 'assets/shared') }, stars),
       b: remote('b', 'https://b.example', { vue: vue('3.5.40', 'assets/shared') }, { ...stars, exposes: { './Picker': 'assets/picker.js' } }),
       w: remote('w', 'https://w.example', {}, { framework: 'react', exposes: { './Rating': { file: 'assets/rating.js', props: ['value'], events: ['rate'] } } }),

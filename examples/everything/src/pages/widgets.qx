@@ -1,6 +1,6 @@
 // The Vue and Angular remotes, as Custom Elements (Phase 10 B3): props are properties, events
 // CustomEvents.
-import { t } from 'qat/i18n'
+import { t } from '@qat/core/i18n'
 
 export default function Widgets() {
   let stars = state(3)

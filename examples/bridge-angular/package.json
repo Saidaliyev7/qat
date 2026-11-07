@@ -9,7 +9,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
-    "qat": "workspace:*",
+    "@qat/core": "workspace:*",
     "@qat/bridge-angular": "workspace:*",
     "@angular/cdk": "22.2.3",
     "@angular/common": "22.2.3",

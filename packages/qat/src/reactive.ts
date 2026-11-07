@@ -480,7 +480,7 @@ export function mountScope<T>(fn: () => T): T {
 }
 
 /**
- * @internal Build detached (`hold` in qat/schedule; call it outside a mount scope): `fn` runs as
+ * @internal Build detached (`hold` in @qat/core/schedule; call it outside a mount scope): `fn` runs as
  * a mount scope whose mount hooks and deferred effects wait for the returned commit.
  */
 export function hold<T>(fn: () => T): [T, () => void] {

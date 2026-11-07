@@ -1,4 +1,4 @@
-// qat/i18n in the language server (Phase 9a B4) on examples/shop: after each t('key') the source
+// @qat/core/i18n in the language server (Phase 9a B4) on examples/shop: after each t('key') the source
 // locale's text as an inlay hint (≤ 24 characters), and on hover every locale's text, a missing
 // one marked, each linked to its line in locales/<locale>.json.
 import { type ChildProcess, spawn } from 'node:child_process'
@@ -48,7 +48,7 @@ class Client {
 }
 
 
-describe('qat lsp: qat/i18n on the shop', () => {
+describe('qat lsp: @qat/core/i18n on the shop', () => {
   let proc: ChildProcess
   let client: Client
   const file = join(shop, 'src/pages/checkout.qx')
@@ -101,9 +101,9 @@ describe('the pieces', () => {
     expect([...c.messages]).toEqual([['a.b', 'x']])
     expect(c.lines.get('a.b')).toBe(3)
   })
-  it("tCalls: only qat/i18n's t, renamed too", () => {
-    expect(tCalls(`import { t } from 'qat/i18n'\nt('a.b'); x.t('no'); t("c")`).map((c) => c.key)).toEqual(['a.b', 'c'])
-    expect(tCalls(`import { t as tr } from 'qat/i18n'\ntr('k'); t('no')`).map((c) => c.key)).toEqual(['k'])
+  it("tCalls: only @qat/core/i18n's t, renamed too", () => {
+    expect(tCalls(`import { t } from '@qat/core/i18n'\nt('a.b'); x.t('no'); t("c")`).map((c) => c.key)).toEqual(['a.b', 'c'])
+    expect(tCalls(`import { t as tr } from '@qat/core/i18n'\ntr('k'); t('no')`).map((c) => c.key)).toEqual(['k'])
     expect(tCalls(`import { t } from './mine'\nt('k')`)).toEqual([])
   })
 })

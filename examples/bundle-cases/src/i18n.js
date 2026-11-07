@@ -1,12 +1,12 @@
 // A tiny t() and locale signal, the fixture side of locale-split chunks (docs/compress.md#locales).
-// Not a runtime package: qat/i18n (Phase 9) is the first-party helper on the same protocol.
+// Not a runtime package: @qat/core/i18n (Phase 9) is the first-party helper on the same protocol.
 //
 // Built by `qat compress`, every chunk that asks for messages registers its files before it runs:
 // `await (globalThis.__qat_i18n ||= []).push([base, { en: [url, integrity], az: … }])`. This
 // helper takes the entries registered before it loaded, then answers each push by fetching the
 // active locale's file, and on a locale change fetches that locale's file of every chunk loaded so
 // far. In `qat dev` there are no chunks: it reads locales/<locale>.json whole.
-import { signal } from 'qat'
+import { signal } from '@qat/core'
 
 const messages = signal(/** @type {Record<string, string>} */ ({}))
 /** the active locale (the page's `lang`: a server sets it from Accept-Language) */

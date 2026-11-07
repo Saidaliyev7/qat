@@ -10,7 +10,7 @@
 //   <Select label="Region" placeholder="Choose a region" options={regions} bind:value={region} />
 //   <Combobox label="Courier" options={couriers} creatable bind:value={courier} on:create={add} />
 //   <Combobox label="Tags" multiple options={tags} bind:values={picked} />
-import type { QatNode } from 'qat'
+import type { QatNode } from '@qat/core'
 import { step, typeahead, uid } from '../_core/core.ts'
 import { Field } from '../input/input.qx'
 import Listbox, { type SelectOption } from '../listbox/listbox.qx'

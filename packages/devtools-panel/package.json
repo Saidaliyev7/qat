@@ -36,6 +36,6 @@
   "devDependencies": {
     "@qat/form": "workspace:*",
     "esbuild": "^0.28.2",
-    "qat": "workspace:*"
+    "@qat/core": "workspace:*"
   }
 }

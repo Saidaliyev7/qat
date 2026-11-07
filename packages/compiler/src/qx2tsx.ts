@@ -203,7 +203,7 @@ export function qx2tsx(source: string, options: { filename?: string; env?: strin
   }
 
   // assemble
-  const header = `/// <reference path=${JSON.stringify(options.env ?? QX_ENV)} />\n/** @jsxImportSource qat */\n`
+  const header = `/// <reference path=${JSON.stringify(options.env ?? QX_ENV)} />\n/** @jsxImportSource @qat/core */\n`
   let code = header
   const mappings: CodeMapping[] = []
   const copy = (from: number, to: number) => {

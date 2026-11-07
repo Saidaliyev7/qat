@@ -107,10 +107,10 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   const policy = (await import('./policy.js')).loadPolicy(root)?.names
   // (qat/ui's language modules the app is configured for, D241)
   const intl = intlLocales(root)
-  // (QX-I18N-MISSING-KEY and QX-I18N-BARE-TEXT: the catalogs' keys, qat/i18n)
+  // (QX-I18N-MISSING-KEY and QX-I18N-BARE-TEXT: the catalogs' keys, @qat/core/i18n)
   const i18n = (await import('./i18n.js')).i18nKeys(root)
   const { compile, compileRoutes, checkEnv, moduleGraph, coldStores: cold, versionStores, vaultStores } = await import('@qat/compiler')
-  // (a store literal saying `cold:` → qat/cold, `version:` → @qat/store/version: D288, D300)
+  // (a store literal saying `cold:` → @qat/core/cold, `version:` → @qat/store/version: D288, D300)
   const coldStores = (/** @type {string} */ code, /** @type {string} */ file) => { const v = vaultStores(code, file) ?? code; const c = cold(v, file) ?? v; return versionStores(c, file) ?? (c === code ? null : c) }
   const { css: processCSS, finish: finish0, preprocessStyle: preprocess, inlineImports, preloadsOf } = await import('./css.js')
   // (`at`: the stylesheet's directory in dist/, for its public/ URLs under a relative base)
@@ -155,8 +155,8 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
     return autoOf.get(file)
   }
   const resumable = !!serverBuild && (remoteSSR || (await serverBuild.needsServer(root, { routesOf: (file, src) => inc.compile('route-table', file, src, {}, () => compileRoutes(src, { filename: file, autoModes: autoFor(file, src)?.modes })).routes })))
-  // (11b B2, D302: a live build — the app imports qat/version/live, or a store says `version:` —
-  // is compiled as a recording build is, its `hot` from qat/version/live; server-rendered routes too
+  // (11b B2, D302: a live build — the app imports @qat/core/version/live, or a store says `version:` —
+  // is compiled as a recording build is, its `hot` from @qat/core/version/live; server-rendered routes too
   // since 12 A1, D310: their wrappers are claimed with the server's nodes, and each module's markup
   // is in versions.json — a switch needs it unchanged)
   const live = !recording && (await import('./versions.js')).liveWanted(root, versionStores)
@@ -167,7 +167,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   // (a remote's: its name first, as the shell's page holds its components and the shell's under one
   // registry — 12 A2, D311)
   const hotId = (/** @type {string} */ file) => (fed && !html ? fed.name + ':' : '') + relativeURL(root, file)
-  const recorded = (/** @type {string} */ file) => (recording ? { record: relativeURL(root, file) } : live ? { record: hotId(file), hotFrom: 'qat/version/live' } : {})
+  const recorded = (/** @type {string} */ file) => (recording ? { record: relativeURL(root, file) } : live ? { record: hotId(file), hotFrom: '@qat/core/version/live' } : {})
   const prefix = remoteSSR ? fed.name : undefined
   if (resumable && base === RELATIVE) throw new Error('qat compress: a relative base (./) cannot serve server-rendered routes: the server needs the path (--base /shop/)')
 
@@ -339,7 +339,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
       const rec = (recording || live) && file.startsWith(root) && !file.includes('node_modules') ? (live ? hotId(file) : relativeURL(root, file)) : ''
       codeKeys.set(id, inc.cache.key('js', moduleType, src.digest, first + (rec && (live ? '\0live' : '\0report')) + intl.join()))
       // (qat/ui's language modules, as for a component: a plain module of the app may read the registry too, D248)
-      return { code: first + intlImports(rec ? instrument(code, rec, live ? 'qat/version/live' : undefined) : code, intl), moduleType }
+      return { code: first + intlImports(rec ? instrument(code, rec, live ? '@qat/core/version/live' : undefined) : code, intl), moduleType }
     },
     // (@qat/resume comes with the toolchain: an app need not depend on it; filtered in Rolldown,
     // so other imports do not reach the hook)
@@ -475,7 +475,7 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
       },
     },
   })
-  // 10b B3 (D288): a module with a `store({ … cold: true })` uses qat/cold's store
+  // 10b B3 (D288): a module with a `store({ … cold: true })` uses @qat/core/cold's store
   const coldPlugin = { name: 'qat-cold', transform: { handler: (/** @type {string} */ code, /** @type {string} */ id) => (id.includes('node_modules') || !/\b(cold|version|vault)\b/.test(code) ? null : coldStores(code, id.split('?')[0].replace(/\.(qx|vue)$/, '.js'))) } }
   const after = [noting(globPlugin({ root })), noting(workers.plugin), noting(coldPlugin)]
   /** @type {Map<string, { i: number, more: number }>} */ const unresolvedSeen = new Map()
@@ -641,11 +641,11 @@ export async function compress({ profile = null, root = process.cwd(), out = 'di
   const keptBuilds = earlier ? [earlier.current, ...(earlier.previous ?? [])].filter((e) => e.id !== idOf(ownChunks)).slice(0, keepBuilds) : []
   const variants = live ? liveVariants({ outDir, own: ownChunks, earlier: keptBuilds, write: (p, d) => files.write(join(outDir, p), d) }) : {}
   files.prune(join(outDir, 'assets'))
-  // (the app reads which build it runs from the page when it uses qat/version)
+  // (the app reads which build it runs from the page when it uses @qat/core/version)
   const versionId = idOf(ownChunks)
-  // (a federation shell's qat/version is a shared module, not one of its chunks: the app's imports
+  // (a federation shell's @qat/core/version is a shared module, not one of its chunks: the app's imports
   // say it — Phase 14 C)
-  const usesVersion = live || (!!(html && fed) && Object.values((await import('./secrets.js')).appSources(root)).some((c) => /['"]qat\/version(\/live)?['"]/.test(c))) || ownChunks.some((p) => p.endsWith('.js') && readFileSync(join(outDir, p), 'utf8').includes('meta[name=qat-version]'))
+  const usesVersion = live || (!!(html && fed) && Object.values((await import('./secrets.js')).appSources(root)).some((c) => /['"]@qat\/core\/version(\/live)?['"]/.test(c))) || ownChunks.some((p) => p.endsWith('.js') && readFileSync(join(outDir, p), 'utf8').includes('meta[name=qat-version]'))
 
   // the server's own transform: the same compile, CSS and assets left to the client build
   // (with the client's static props, 10a (f): what a static prop writes, the server writes as the
@@ -914,7 +914,7 @@ function sizes(/** @type {any} */ outDir, /** @type {any} */ chunks, /** @type {
     route: c.facadeModuleId && !c.isEntry ? relativeURL(root, c.facadeModuleId) : null,
     gzip: gz(c.fileName),
     css: cssOf(c)?.entry ? 'inline' : (cssOf(c)?.name ?? null),
-    packages: [...new Set(c.moduleIds.map((/** @type {any} */ m) => /node_modules[\\/]((?:@[^\\/]+[\\/])?[^\\/]+)|packages[\\/]([^\\/]+)[\\/]/.exec(m)).filter(Boolean).map((/** @type {any} */ m) => (m[1] ?? (m[2] === 'qat' ? 'qat' : '@qat/' + m[2])).replaceAll('\\', '/')))],
+    packages: [...new Set(c.moduleIds.map((/** @type {any} */ m) => /node_modules[\\/]((?:@[^\\/]+[\\/])?[^\\/]+)|packages[\\/]([^\\/]+)[\\/]/.exec(m)).filter(Boolean).map((/** @type {any} */ m) => (m[1] ?? (m[2] === 'qat' ? '@qat/core' : '@qat/' + m[2])).replaceAll('\\', '/')))],
     imports: c.imports,
   }))
   const entry = rows.filter((/** @type {any} */ r) => r.entry)

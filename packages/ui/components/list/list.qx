@@ -8,7 +8,7 @@
 //
 //   <List label="Delivery steps" items={steps} reorderable bind:items={steps} />
 //   <DescriptionList items={[{ term: 'Order', detail: '10482', mono: true }, { term: 'Courier', detail: 'Azərpoçt' }]} />
-import type { QatNode } from 'qat'
+import type { QatNode } from '@qat/core'
 import '../_core/core.css'
 import './list.css'
 import { say } from '../_core/core.ts'

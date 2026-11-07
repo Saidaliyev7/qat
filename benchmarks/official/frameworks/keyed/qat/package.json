@@ -20,7 +20,7 @@
   },
   "license": "MIT",
   "dependencies": {
-    "qat": "file:vendor/qat.tgz"
+    "@qat/core": "file:vendor/qat.tgz"
   },
   "devDependencies": {
     "@qat/compiler": "file:vendor/qat-compiler.tgz",

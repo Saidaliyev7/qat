@@ -5,7 +5,7 @@
 // module's source as `qat dev` serves it). Two overlapping clicks stay apart.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { on } from 'qat'
+import { on } from '@qat/core'
 import { describe, expect, it } from 'vitest'
 import { type Entry, actions } from '../src/index'
 import { hot } from '../src/hot'

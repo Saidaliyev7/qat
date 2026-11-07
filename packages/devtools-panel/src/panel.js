@@ -449,7 +449,7 @@ export function mountPanel(host, bridge, { tab = 'explain', interval = 1000 } = 
     // ---------------------------------------------------------------- Sync
     async sync() {
       const rooms = await bridge.call('sync')
-      if (!rooms?.length) return note('This page opened no shared room (qat/sync).')
+      if (!rooms?.length) return note('This page opened no shared room (@qat/core/sync).')
       return h(
         'div',
         null,

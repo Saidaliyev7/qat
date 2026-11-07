@@ -8,7 +8,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
-    "qat": "workspace:*",
+    "@qat/core": "workspace:*",
     "@qat/router": "workspace:*",
     "@qat/form": "workspace:*"
   },

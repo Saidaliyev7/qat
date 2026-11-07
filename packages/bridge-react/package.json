@@ -30,16 +30,16 @@
     "build": "node ../../scripts/build.js bridge-react && tsc -p tsconfig.json --emitDeclarationOnly"
   },
   "peerDependencies": {
-    "qat": "workspace:*"
+    "@qat/core": "workspace:*"
   },
   "peerDependenciesMeta": {
-    "qat": {
+    "@qat/core": {
       "optional": true
     }
   },
   "devDependencies": {
     "react": "19.2.0",
     "react-dom": "19.2.0",
-    "qat": "workspace:*"
+    "@qat/core": "workspace:*"
   }
 }

@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 // @qat/federate/live (Phase 12 A2, D311): each remote's newer deploy, decided alone — switched
-// through qat/version/live, kept when its contract changed or it is a framework remote, not
+// through @qat/core/version/live, kept when its contract changed or it is a framework remote, not
 // switched when the shell pins it — and a remote that is kept does not hold the others back.
 // (The switch itself, in Chrome: examples/federation/e2e/live.spec.js.)
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const into = vi.fn<(v: any, base: string, running: string, wait?: unknown) => Promise<string | null>>(async () => null)
-vi.mock('qat/version/live', () => ({ into: (...a: [any, string, string, unknown]) => into(...a) }))
+vi.mock('@qat/core/version/live', () => ({ into: (...a: [any, string, string, unknown]) => into(...a) }))
 const { check, remotes } = await import('../src/live')
 
 let files: Record<string, unknown> = {}
@@ -22,7 +22,7 @@ const boot = (...rs: any[]) => ((globalThis as any).__qat_federation = Object.fr
 const versions = (id: string) => ({ current: { id }, previous: [{ id: 'aaaaaaaaaaaa' }] })
 
 describe('@qat/federate/live', () => {
-  it('a newer build of a remote: decided by qat/version/live from its versions.json, its directory the base; switched', async () => {
+  it('a newer build of a remote: decided by @qat/core/version/live from its versions.json, its directory the base; switched', async () => {
     boot(remote('payments'))
     files = { 'https://payments.example/qat.json': remote('payments', { build: 'bbbbbbbbbbbb' }), 'https://payments.example/versions.json': versions('bbbbbbbbbbbb') }
     await check()

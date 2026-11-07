@@ -18,7 +18,7 @@ const nameOf = (n: Node | null | undefined): string | null =>
 
 export function checkScenarios(ctx: Ctx) {
   const body = ctx.program.body as Node[]
-  const imp = body.find((x) => x.type === 'ImportDeclaration' && x.source.value === 'qat/scenario')
+  const imp = body.find((x) => x.type === 'ImportDeclaration' && x.source.value === '@qat/core/scenario')
   const local = (imp?.specifiers as Node[] | undefined)?.find((x) => x.type === 'ImportSpecifier' && (x.imported.name ?? x.imported.value) === 'scenario')?.local.name
   if (!local) return
   // the scenarios of this file: what `scenario(…)` is given to, by name

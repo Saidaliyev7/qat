@@ -1,4 +1,4 @@
-// qat/i18n in the toolchain (Phase 9a B4) on examples/shop (en and az): QX-I18N-MISSING-KEY and
+// @qat/core/i18n in the toolchain (Phase 9a B4) on examples/shop (en and az): QX-I18N-MISSING-KEY and
 // QX-I18N-BARE-TEXT in qat check, i18n.d.ts, `qat i18n extract`, and compress's per-chunk message
 // files, ICU compiled.
 import { spawnSync } from 'node:child_process'
@@ -21,7 +21,7 @@ describe('the toolchain: check, extract, types, the locale chunks (examples/shop
     fresh()
     expect(diags().filter((d) => /^QX-I18N-/.test(d.code))).toEqual([])
     const dts = readFileSync(join(copy, 'i18n.d.ts'), 'utf8')
-    expect(dts).toContain(`declare module 'qat/i18n' {`)
+    expect(dts).toContain(`declare module '@qat/core/i18n' {`)
     expect(dts).toContain('"nav.cart": { count: string | number }')
     expect(dts).toContain('"products.reviews": { count: number }')
     expect(dts).toContain('"checkout.place": void')

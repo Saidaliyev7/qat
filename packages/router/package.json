@@ -30,9 +30,9 @@
     "build": "node ../../scripts/build.js router && tsc -p tsconfig.json --emitDeclarationOnly"
   },
   "peerDependencies": {
-    "qat": "workspace:*"
+    "@qat/core": "workspace:*"
   },
   "devDependencies": {
-    "qat": "workspace:*"
+    "@qat/core": "workspace:*"
   }
 }

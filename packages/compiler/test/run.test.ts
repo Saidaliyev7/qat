@@ -334,7 +334,7 @@ describe('run: load() with the real @qat/load refetches when a signal its functi
   })
   it('const page = query(…): the signal is read as its value, and a write refetches once', async () => {
     const calls = api()
-    const { signal } = await import('qat')
+    const { signal } = await import('@qat/core')
     const page = signal(1)
     g.__query = () => page
     const t = await app(
@@ -366,7 +366,7 @@ describe('run: load() with the real @qat/load refetches when a signal its functi
             globalThis.__next = () => id.set(id() + 1)
             return <p>{r.data}</p>
           }`,
-        'store.js': `import { signal } from 'qat'\nexport const id = signal(1)\n`,
+        'store.js': `import { signal } from '@qat/core'\nexport const id = signal(1)\n`,
       },
       {},
       undefined,

@@ -4,21 +4,21 @@ State that several people share and that merges after time offline; loads the se
 current; and changes you try before you make them. Everything here is opt-in,
 and nothing in it sends data anywhere but your own server.
 
-## Shared documents: `qat/sync`
+## Shared documents: `@qat/core/sync`
 
 `shared(initial, { room })` is a deep store that everyone in `room` shares. You read and write it
 as you would a deep `state`:
 
 ```js
 // src/todos.js
-import { shared } from 'qat/sync'
+import { shared } from '@qat/core/sync'
 
 export const todos = shared([], { room: 'todos' })
 ```
 
 ```jsx
 // src/app.qx
-import { room } from 'qat/sync'
+import { room } from '@qat/core/sync'
 import { todos } from './todos.js'
 
 export default function App() {
@@ -71,7 +71,7 @@ How concurrent writes merge:
 - **A value you write is copied in.** Its objects and arrays become parts of the document, so
   editing your original afterwards changes nothing.
 
-The CRDT is Qat's own. Yjs is 29 kB gzip; Loro and Automerge ship over 1 MB of WASM. `qat/sync` is
+The CRDT is Qat's own. Yjs is 29 kB gzip; Loro and Automerge ship over 1 MB of WASM. `@qat/core/sync` is
 2.2 kB gzip with its CRDT (665 B of that).
 
 ### Options
@@ -100,7 +100,7 @@ the whole log it holds, so what the relay lost comes back from the clients that 
 
 ```js
 // src/board.js
-import { shared } from 'qat/sync'
+import { shared } from '@qat/core/sync'
 
 export const board = shared({ title: '', cards: [] }, {
   room: 'board',
@@ -127,7 +127,7 @@ Presence is opt-in: nothing is sent until you call `present()`. It is never stor
 
 On a server-rendered route, `shared()` renders the relay's latest state, and the page carries it so
 the browser starts from the same state. Such a page is sent as `Cache-Control: private, no-store`,
-so it never lands in a shared cache. A static route cannot use `qat/sync` (`QX-SYNC-STATIC`): its
+so it never lands in a shared cache. A static route cannot use `@qat/core/sync` (`QX-SYNC-STATIC`): its
 page is built once, and a shared document changes after that.
 
 ## The relay
@@ -217,9 +217,9 @@ export default hub
 - **Cap:** a session holds at most 50 keys (`cap`); the rest are left out.
 - **One read:** `GET /__qat/live?k=<key>` returns a key's value once. A live load can read its
   first value there, and so can the server render, in process, through `withLive(handler, hub)`.
-- **Disconnects:** with no session, `stale` (from `qat/live`) is true and the loads keep what they
+- **Disconnects:** with no session, `stale` (from `@qat/core/live`) is true and the loads keep what they
   had. When the session comes back, every live load fetches again, as any load does.
-- **Transport:** Server-Sent Events by default. `import 'qat/live/ws'` uses a WebSocket to the same
+- **Transport:** Server-Sent Events by default. `import '@qat/core/live/ws'` uses a WebSocket to the same
   path instead; `@qat/sync-server`'s `attach(server, relay, { live: hub })` serves it beside the
   relay.
 
@@ -251,7 +251,7 @@ the change would leave it, and then commit it or discard it.
 
 ```jsx
 // src/pages/orders.qx
-import { Compare, scenario, scoped } from 'qat/scenario'
+import { Compare, scenario, scoped } from '@qat/core/scenario'
 import { setStatus } from '../api.js'
 
 export default function Orders({ data }) {
@@ -297,7 +297,7 @@ export default function Orders({ data }) {
 - **`s.commit()`** is ordered, not atomic:
   - first it checks for conflicts. If a field the branch wrote has changed meanwhile, say through a
     live push from another session, it returns `QX-SCENARIO-CONFLICT` with those fields and commits
-    nothing. A field of a shared document (`qat/sync`) is merged instead;
+    nothing. A field of a shared document (`@qat/core/sync`) is merged instead;
   - then it runs each step in order, a mutate through its own request, which the server checks
     again;
   - the first step that fails stops the commit. That step is put back, the report says which one

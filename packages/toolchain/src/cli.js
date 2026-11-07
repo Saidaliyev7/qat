@@ -48,7 +48,7 @@ const USAGE = `usage: qat <command>
           (--header, QAT_API_TOKEN) is used for the request and never written
           --validate   dev only: each response checked against its schema (QX-API-CONTRACT)
   i18n extract [dir] [--json] [--defaults]
-          the keys qat/i18n's t() uses in the app, written into every locales/<locale>.json that
+          the keys @qat/core/i18n's t() uses in the app, written into every locales/<locale>.json that
           lacks them, valued TODO — in the source locale (index.html's lang) the call's default
           text, t('key', 'Default'); --defaults: a default that differs replaces the source message
   check [dir] [--json] [--no-types]
@@ -654,7 +654,7 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, 
   const { loadPolicy, writePolicyTypes } = await import('./policy.js')
   const policy = loadPolicy(dir)
   if (policy) writePolicyTypes(dir, policy)
-  // locales/ (qat/i18n): t() typed (i18n.d.ts) and its keys checked in every locale
+  // locales/ (@qat/core/i18n): t() typed (i18n.d.ts) and its keys checked in every locale
   const { i18nKeys, writeI18nTypes } = await import('./i18n.js')
   const i18n = i18nKeys(dir)
   if (i18n) writeI18nTypes(dir)

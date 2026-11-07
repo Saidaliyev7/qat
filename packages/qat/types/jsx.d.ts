@@ -1,6 +1,6 @@
 /**
  * Qat's JSX types (fix prompt B2). Used by `.qx` shadow files (through `@qat/compiler`'s
- * `qx-env.d.ts`) and by `.tsx` files with `"jsxImportSource": "qat"`.
+ * `qx-env.d.ts`) and by `.tsx` files with `"jsxImportSource": "@qat/core"`.
  */
 
 /** Anything a component or block may render. A function is reactive content. */

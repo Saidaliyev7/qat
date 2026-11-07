@@ -1,5 +1,5 @@
 // <TopBar>, <Sidebar> (qat/ui, 9b B2 wave 3), the .tsx twin of shell.qx: the same components, the same output.
-import { For, If, emits, state, watch, type Events, type QatHref, type QatNode } from 'qat'
+import { For, If, emits, state, watch, type Events, type QatHref, type QatNode } from '@qat/core'
 import Tooltip from '../tooltip/tooltip.tsx'
 import '../_core/core.css'
 import './shell.css'

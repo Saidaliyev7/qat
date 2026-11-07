@@ -20,7 +20,7 @@
  * made (to show its words) and when its words are typed back.
  * @example export const notes = store({ name: 'notes', state: { items: [] }, persist: 'vault' })
  */
-import { type Signal, batch, effect, report, signal } from 'qat'
+import { type Signal, batch, effect, report, signal } from '@qat/core'
 import { type Store, type StoreDef, store } from '@qat/store'
 
 /** where the vault stands: 'opening' (reading IndexedDB), 'new' (no vault yet), 'locked', 'unlocked' */

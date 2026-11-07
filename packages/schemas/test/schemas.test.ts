@@ -12,7 +12,7 @@ const ajv = new (Ajv2020 as any)({ strict: true, allErrors: true, allowUnionType
 
 /** a v0 file of each format, as Qat wrote it before schemas (from real builds, trimmed) */
 const V0: Record<string, unknown> = {
-  qat: { name: 'payments', framework: 'qat', exposes: { './routes': 'assets/routes-abc.js' }, shared: { qat: { version: '0.9.0-rc.1', imports: { qat: 'assets/shared/qat-1.js' }, trimmed: ['svg'] } }, uses: ['core'], env: ['PUBLIC_API_URL'] },
+  qat: { name: 'payments', framework: 'qat', exposes: { './routes': 'assets/routes-abc.js' }, shared: { '@qat/core': { version: '0.9.0-rc.1', imports: { '@qat/core': 'assets/shared/qat-1.js' }, trimmed: ['svg'] } }, uses: ['core'], env: ['PUBLIC_API_URL'] },
   env: { MODE: { source: 'qat compress --mode production', value: 'production' }, DEV: { source: 'qat compress --mode production', value: false }, PUBLIC_API_URL: { source: 'runtime' } },
   csp: { policy: "default-src 'self'", directives: { 'default-src': ["'self'"] }, inline: [{ type: 'script', sha256: 'sha256-abc=' }], nonce: { placeholder: 'QAT_NONCE', policy: "script-src 'nonce-QAT_NONCE'", how: 'replace' }, note: 'n' },
   audit: { packages: [{ name: 'qat', version: '0.9.0-rc.1', license: 'MIT', chunks: ['qat-1.js'], modules: 3 }] },

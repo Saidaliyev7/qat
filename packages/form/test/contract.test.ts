@@ -2,7 +2,7 @@
 // Forms from a backend contract and from Standard Schema validators (Phase 9a B2, additions §6.4):
 // each constraint kind as native validation, nested fields as a nested body, the submit calling the
 // operation, 422 problem details mapped back to fields by path, and zod and valibot schemas.
-import { root } from 'qat'
+import { root } from '@qat/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import * as v from 'valibot'
 import { z } from 'zod'

@@ -2,7 +2,7 @@
 // store), drawn through a window of both axes (@qat/ui/virtual: rows of products and their columns,
 // each a pool, recycled), the next page fetched as the window nears the end; search bound to ?q= (query()), the catalog's scoped view mode, review
 // counts that share their load key with the product page.
-import { t } from 'qat/i18n'
+import { t } from '@qat/core/i18n'
 import { Head } from '@qat/head'
 import { pages } from '@qat/load/pages'
 import { query } from '@qat/router'

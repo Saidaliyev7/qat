@@ -6,14 +6,14 @@ leave the view is a compile error with the path it took.
 
 ```js
 // src/session.js
-import { secret } from 'qat/secret'
+import { secret } from '@qat/core/secret'
 
 export const token = secret(sessionStorage.getItem('session') ?? 'guest')
 ```
 
 ```js
 // src/backend.js
-import { reveal } from 'qat/secret'
+import { reveal } from '@qat/core/secret'
 import { token } from './session.js'
 
 // the one place it goes: the app's own API, revealed there
@@ -98,7 +98,7 @@ where it came from (`token → header`). `qat mcp` returns code and graphs, neve
 
 ```js
 // src/card.js
-import { reveal, secret } from 'qat/secret'
+import { reveal, secret } from '@qat/core/secret'
 
 const card = secret({ number: '4111 1111 1111 1111', holder: 'Ada' })
 JSON.stringify({ card }) // '{"card":"[secret]"}'

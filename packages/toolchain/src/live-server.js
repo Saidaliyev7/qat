@@ -1,6 +1,6 @@
 // The app's live hub (Phase 12 B2, D313), by convention: `server/live.js`, whose default export is a
 // hub from `@qat/server/live`. `qat dev` and `qat preview` serve it at `/__qat/live` (Server-Sent
-// Events, and a WebSocket beside qat/sync's relay); a server build's handler is wrapped with
+// Events, and a WebSocket beside @qat/core/sync's relay); a server build's handler is wrapped with
 // `withLive`, so the server render reads a key in process. An app without the file has none.
 import { existsSync, statSync } from 'node:fs'
 import { join } from 'node:path'

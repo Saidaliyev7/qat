@@ -3,7 +3,7 @@
 import { Head } from '@qat/head'
 import data from '~docs/data/benchmark'
 import { benchmarkView, num } from '../data/views.js'
-import { locale, t } from 'qat/i18n'
+import { locale, t } from '@qat/core/i18n'
 import './benchmark.css'
 
 export default function Benchmark() {

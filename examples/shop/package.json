@@ -11,7 +11,7 @@
     "lighthouse": "node lighthouse.mjs"
   },
   "dependencies": {
-    "qat": "workspace:*",
+    "@qat/core": "workspace:*",
     "@qat/router": "workspace:*",
     "@qat/store": "workspace:*",
     "@qat/load": "workspace:*",

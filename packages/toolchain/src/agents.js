@@ -70,7 +70,7 @@ ${dictionary()}
 ## Two surfaces
 
 - \`.qx\`: the language above (macros as globals, blocks, \`<style>\`).
-- \`.tsx\` / \`.jsx\` importing \`qat\`: standard TypeScript JSX — \`import { state, If, For } from 'qat'\`,
+- \`.tsx\` / \`.jsx\` importing \`qat\`: standard TypeScript JSX — \`import { state, If, For } from '@qat/core'\`,
   \`const n = state(0)\`, read \`n()\`, write \`n.set(v)\`, \`<If when={…}>\`, \`<For each={…}>\`.
   Use one surface per file; keep to the one the file already uses.
 

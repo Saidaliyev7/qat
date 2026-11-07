@@ -9,8 +9,8 @@
  * through `u()` like any imported signal, so `cart.total` is the value and `cart.count = 5` writes;
  * in `.ts`, `cart.total()` reads the computed and `const { items } = cart` yields the signal.
  */
-import { type Computed, type Signal, SIG, batch, computed, effect, report, signal } from 'qat'
-import { deep } from 'qat/deep'
+import { type Computed, type Signal, SIG, batch, computed, effect, report, signal } from '@qat/core'
+import { deep } from '@qat/core/deep'
 
 /** where `persist` keeps the state: `localStorage`, `sessionStorage`, or anything Storage-shaped */
 export interface Adapter {
@@ -37,7 +37,7 @@ export interface StoreDef<S, D, A> {
   devtools?: boolean
   /**
    * 10b B3: fields nothing reads for `after` ms (default 60 s) go to IndexedDB and are released,
-   * and come back on their next read. The compiler routes such a store to `qat/cold`'s `coldStore`
+   * and come back on their next read. The compiler routes such a store to `@qat/core/cold`'s `coldStore`
    * (this package's bytes do not change); write it in the `store({ … })` literal.
    */
   cold?: boolean | { after?: number }

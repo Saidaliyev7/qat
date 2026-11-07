@@ -29,7 +29,7 @@ describe('the public surface', () => {
   })
   it('it covers every published entry point and qat/ui file', () => {
     const s = surface(repo)
-    expect(s.qat).toEqual(expect.arrayContaining(['signal', 'computed', 'effect', 'batch', 'root']))
+    expect(s['@qat/core']).toEqual(expect.arrayContaining(['signal', 'computed', 'effect', 'batch', 'root']))
     expect(s['@qat/load/pages']).toEqual(['Page', 'pages'])
     expect(s['@qat/tanstack-query']).toEqual(expect.arrayContaining(['query', 'queryClient', 'invalidate']))
     expect(s['@qat/ui:calendar/calendar.qx']).toEqual(expect.arrayContaining(['Calendar', 'firstDay', 'weeks']))
@@ -60,8 +60,8 @@ describe('the public surface by signature (Phase 12 A6, D309)', () => {
 
   it('each name with its type: functions by their signatures, interfaces and aliases by their members', () => {
     const s = JSON.parse(readFileSync(join(import.meta.dirname, '../surface-types.json'), 'utf8')).signatures
-    expect(s.qat.signal).toBe('{ <T>(initial: T) => Signal<T> }')
-    expect(s.qat.Signal).toBe('type<T> = (() => T) & { set(value: T): void; update(fn: (value: T) => T): void; readonly [SIG]: unknown; }')
+    expect(s['@qat/core'].signal).toBe('{ <T>(initial: T) => Signal<T> }')
+    expect(s['@qat/core'].Signal).toBe('type<T> = (() => T) & { set(value: T): void; update(fn: (value: T) => T): void; readonly [SIG]: unknown; }')
     expect(s['@qat/router'].query).toBe('{ (name: string, fallback: string) => Signal<string>; (name: string, fallback: number) => Signal<number> }')
     expect(s['@qat/store'].Adapter).toBe('interface { getItem: (key: string) => string | null; setItem: (key: string, value: string) => void }')
     expect(JSON.stringify(s)).not.toContain(repo)

@@ -27,7 +27,7 @@ import { toURLPath } from './paths.js'
  * @returns {Catalogue | null}
  */
 export function catalogue(root) {
-  const dir = packageDir('qat', root) ?? packageDir('qat', join(import.meta.dirname, '..'))
+  const dir = packageDir('@qat/core', root) ?? packageDir('@qat/core', join(import.meta.dirname, '..'))
   if (!dir || !existsSync(join(dir, 'units.json')) || !existsSync(join(dir, 'dist/units/index.js'))) return null
   const c = JSON.parse(readFileSync(join(dir, 'units.json'), 'utf8'))
   const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
@@ -35,10 +35,10 @@ export function catalogue(root) {
   const exports = {}
   for (const [sub, e] of Object.entries(pkg.exports ?? {})) {
     const file = typeof e === 'string' ? e : /** @type {any} */ (e).default
-    if (typeof file === 'string' && file.startsWith('./dist/')) exports[sub === '.' ? 'qat' : 'qat' + sub.slice(1)] = join(dir, 'dist/units', file.slice('./dist/'.length))
+    if (typeof file === 'string' && file.startsWith('./dist/')) exports[sub === '.' ? '@qat/core' : '@qat/core' + sub.slice(1)] = join(dir, 'dist/units', file.slice('./dist/'.length))
   }
   // the `qat` entry's exports (the last export clause of the built entry)
-  const index = readFileSync(exports.qat, 'utf8')
+  const index = readFileSync(exports['@qat/core'], 'utf8')
   const clause = [...index.matchAll(/export\s*\{([^}]*)\}/g)].pop()?.[1] ?? ''
   const names = clause.split(',').map((x) => x.trim().split(/\s+as\s+/).pop() ?? '').filter(Boolean)
   return { dir, units: c.units, flags: c.flags, delegated: new RegExp(`^(${c.delegated})$`), exports, names, version: pkg.version }
@@ -50,7 +50,7 @@ export const fullDefine = (/** @type {Catalogue} */ cat) => Object.fromEntries(O
 /** the unit of a runtime export (`qat` entry) or of a secondary entry */
 function unitsOf(/** @type {Catalogue} */ cat, /** @type {string} */ spec, /** @type {string} */ name) {
   const out = []
-  for (const [u, d] of Object.entries(cat.units)) if (spec === 'qat' ? d.exports?.includes(name) : d.entry === spec) out.push(u)
+  for (const [u, d] of Object.entries(cat.units)) if (spec === '@qat/core' ? d.exports?.includes(name) : d.entry === spec) out.push(u)
   return out
 }
 
@@ -109,7 +109,7 @@ function locator(/** @type {string} */ code, /** @type {any} */ map) {
 
 // ------------------------------------------------------------------ reading a module
 
-const isQat = (/** @type {unknown} */ s) => typeof s === 'string' && (s === 'qat' || s.startsWith('qat/'))
+const isQat = (/** @type {unknown} */ s) => typeof s === 'string' && (s === '@qat/core' || s.startsWith('@qat/core/'))
 const literal = (/** @type {any} */ n) => n && (n.type === 'Literal' || n.type === 'StringLiteral') && typeof n.value === 'string'
 const absent = (/** @type {any} */ n) => !n || (n.type === 'Identifier' && n.name === 'undefined') || (n.type === 'UnaryExpression' && n.operator === 'void')
 const falsy = (/** @type {any} */ n) => absent(n) || ((n.type === 'Literal' || n.type === 'BooleanLiteral') && !n.value)
@@ -147,13 +147,13 @@ export function scanModule(cat, code, { file, lang = 'js', map = null, names = n
     if (s.type === 'ImportDeclaration' && isQat(s.source.value)) {
       const spec = s.source.value
       if (s.importKind === 'type') continue
-      if (spec !== 'qat') entryNode.set(spec, s)
+      if (spec !== '@qat/core') entryNode.set(spec, s)
       for (const x of s.specifiers) {
         if (x.importKind === 'type') continue
         if (x.type === 'ImportSpecifier') {
           const name = x.imported.name ?? x.imported.value
           bound.set(x.local.name, { spec, name })
-          if (spec === 'qat') names.add(name)
+          if (spec === '@qat/core') names.add(name)
         } else all(x, `import * from '${spec}'`), names.add('*')
       }
     } else if ((s.type === 'ExportAllDeclaration' || s.type === 'ExportNamedDeclaration') && isQat(s.source?.value) && s.exportKind !== 'type') {
@@ -161,7 +161,7 @@ export function scanModule(cat, code, { file, lang = 'js', map = null, names = n
       else
         for (const x of s.specifiers) {
           const name = x.local.name ?? x.local.value
-          if (s.source.value === 'qat') names.add(name)
+          if (s.source.value === '@qat/core') names.add(name)
           use(s.source.value, name, null, s, `export { ${name} } from '${s.source.value}'`)
         }
     }
@@ -169,7 +169,7 @@ export function scanModule(cat, code, { file, lang = 'js', map = null, names = n
 
   /** a use of runtime export `name` of `spec`: a call (`call` set) or anything else */
   function use(/** @type {string} */ spec, /** @type {string} */ name, /** @type {any} */ call, /** @type {any} */ node, /** @type {string} */ syntax = '') {
-    if (spec !== 'qat') {
+    if (spec !== '@qat/core') {
       const units = unitsOf(cat, spec, name)
       if (entryNode.has(spec)) entryNode.delete(spec)
       for (const u of units) add(u, node, cat.units[u].syntax)
@@ -184,7 +184,7 @@ export function scanModule(cat, code, { file, lang = 'js', map = null, names = n
       if (name === 'list') return add('list', node, syntax || '`list` used as a value'), add('list.key', node, syntax || '`list` used as a value'), add('list.index', node, syntax || '`list` used as a value')
       if (name === 'template') add('svg', node, syntax || '`template` used as a value')
       if (name === 'render') add('boundary', node, syntax || '`render` used as a value')
-      for (const u of unitsOf(cat, 'qat', name)) add(u, node, syntax || `\`${name}\` used as a value`)
+      for (const u of unitsOf(cat, '@qat/core', name)) add(u, node, syntax || `\`${name}\` used as a value`)
       return
     }
     switch (name) {
@@ -223,7 +223,7 @@ export function scanModule(cat, code, { file, lang = 'js', map = null, names = n
       case 'dom':
         return all(node, 'the `dom` renderer used directly')
     }
-    for (const u of unitsOf(cat, 'qat', name)) add(u, node, cat.units[u].syntax)
+    for (const u of unitsOf(cat, '@qat/core', name)) add(u, node, cat.units[u].syntax)
   }
 
   // every reference to an imported runtime binding
@@ -246,7 +246,7 @@ export function scanModule(cat, code, { file, lang = 'js', map = null, names = n
     for (const k in n) if (k !== 'type' && k !== 'start' && k !== 'end' && k !== 'range' && k !== 'loc') walk(n[k], n, k)
   }
   walk(program.body, program, 'body')
-  // entries imported but never referenced (`import 'qat/deep/collections'`): the import is the use
+  // entries imported but never referenced (`import '@qat/core/deep/collections'`): the import is the use
   for (const [spec, node] of entryNode) for (const u of unitsOf(cat, spec, '')) add(u, node, cat.units[u].syntax)
   return out
 }
@@ -338,9 +338,9 @@ export function trimPlugins(cat, root, compiled = new Map()) {
     names,
     resolve: {
       name: 'qat:units',
-      // (filtered in Rolldown: the hook is called for `qat` and `qat/…` only, not every import)
+      // (filtered in Rolldown: the hook is called for `@qat/core` and `@qat/core/…` only, not every import)
       resolveId: {
-        filter: { id: /^qat(\/|$)/ },
+        filter: { id: /^@qat\/core(\/|$)/ },
         handler: (/** @type {string} */ id) => (isQat(id) ? (cat.exports[id] ?? null) : null),
       },
     },
@@ -371,7 +371,7 @@ export async function coreSize(cat, trim, names) {
   const { rolldown } = await import('rolldown')
   const { gzipSync } = await import('node:zlib')
   const define = trim ? trim.define : fullDefine(cat)
-  const entry = names ? `export { ${names.join(', ')} } from 'qat'` : `export * from 'qat'`
+  const entry = names ? `export { ${names.join(', ')} } from '@qat/core'` : `export * from '@qat/core'`
   const b = await rolldown({
     input: '\0core',
     plugins: [{ name: 'core', resolveId: (id) => (id === '\0core' ? id : isQat(id) ? (cat.exports[id] ?? null) : null), load: (id) => (id === '\0core' ? entry : null) }],

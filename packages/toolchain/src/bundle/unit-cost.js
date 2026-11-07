@@ -1,6 +1,6 @@
 // What one runtime unit costs (gzip bytes), for the report diff's "this change brings `portal` into
 // 12 routes, +80 B each". A unit of the `qat` entry costs the core's size with it minus without it;
-// a secondary entry (`qat/portal`) its own minified gzip size, with the core left out.
+// a secondary entry (`@qat/core/portal`) its own minified gzip size, with the core left out.
 import { gzipSync } from 'node:zlib'
 import { decide, fullDefine } from '../units.js'
 
@@ -30,7 +30,7 @@ export function unitCoster(cat, o) {
         await b.close()
         return gzipSync(out.output.map((c) => (c.type === 'chunk' ? c.code : '')).join('')).length
       }
-      const core = o.names ? `export { ${o.names.join(', ')} } from 'qat'` : `export * from 'qat'`
+      const core = o.names ? `export { ${o.names.join(', ')} } from '@qat/core'` : `export * from '@qat/core'`
       return o.memo.set(k, (await size(`${core}\nexport * as __unit from ${JSON.stringify(d.entry)}`)) - (await size(core)))
     }
     const all = o.findings()

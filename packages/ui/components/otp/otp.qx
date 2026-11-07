@@ -4,7 +4,7 @@
 // cells. When every cell holds a digit, `complete` fires with the code. `bind:value`.
 //
 //   <OtpField label="Code from the SMS" bind:value={code} on:complete={verify} />
-import type { QatNode } from 'qat'
+import type { QatNode } from '@qat/core'
 import { uid, say } from '../_core/core.ts'
 import { Field } from '../input/input.qx'
 import '../input/input.css'

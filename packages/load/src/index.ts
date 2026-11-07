@@ -9,7 +9,7 @@
  * while it revalidates, and `mutate` updates every subscriber. The cache is per root via
  * `provide(LoadCache, createCache())` (one `inject` per load), global by default.
  */
-import { type Signal, batch, effect, inject, onCleanup, provide, signal, u, untrack } from 'qat'
+import { type Signal, batch, effect, inject, onCleanup, provide, signal, u, untrack } from '@qat/core'
 
 export interface LoadOptions {
   /**

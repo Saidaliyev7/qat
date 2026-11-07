@@ -10,13 +10,13 @@ A `.tsx` file has no macros, no blocks and no `<style>`:
 
 - reactivity is the explicit API: `const n = state(0)` is a signal, read `n()`, write `n.set(v)` or
   `n.set((prev) => next)`;
-- control flow is components from `qat`: `<If>`, `<For>`, `<Switch>`, `<Try>`;
+- control flow is components from `@qat/core`: `<If>`, `<For>`, `<Switch>`, `<Try>`;
 - attributes are the same as in `.qx` (`class:`, `style:`, `on:`, `bind:`, `ref`, spread, `slot`),
   typed by the same `JSX` namespace, so plain `tsc` reports a wrong handler or prop type.
 
-Everything you import from `qat` for this — `state`, `derived`, `mount`, `If`, `For`, … — is a
+Everything you import from `@qat/core` for this — `state`, `derived`, `mount`, `If`, `For`, … — is a
 *compile target*: the compiler turns it into exactly what the `.qx` form compiles to and removes the
-import. Your `tsconfig.json` needs `"jsx": "preserve"` and `"jsxImportSource": "qat"`.
+import. Your `tsconfig.json` needs `"jsx": "preserve"` and `"jsxImportSource": "@qat/core"`.
 
 ## Side by side
 
@@ -30,7 +30,7 @@ import. Your `tsconfig.json` needs `"jsx": "preserve"` and `"jsxImportSource": "
 | `let total = derived(price * qty)` | `const total = derived(() => price() * qty())` |
 | `effect(() => log(n))` | `effect(() => log(n()))` |
 | `watch(n, (now, before) => …)` | `watch(() => n(), (now, before) => …)` |
-| `mount(fn)`, `unmount(fn)`, `idle(fn)` | the same, imported from `qat` |
+| `mount(fn)`, `unmount(fn)`, `idle(fn)` | the same, imported from `@qat/core` |
 | `let r = load(fn)`, `r.data` | `const r = load(fn)`, `r.data()` |
 | `let emit = emits<E>()` | `const emit = emits<E>()`; declare the events in props with `Events<E>` |
 | `expose({ focus })` | the same; declare `ref?: Ref<Handle>` in props |
@@ -59,7 +59,7 @@ Two rules follow from "a reactive read is always a call":
 ## A component
 
 ```tsx
-import { state, derived, mount, If, For } from 'qat'
+import { state, derived, mount, If, For } from '@qat/core'
 
 export default function UserCard({ user }: { user: { name: string; bio: string; hidden?: boolean; tags: string[] } }) {
   const likes = state(0)
@@ -100,7 +100,7 @@ A `.qx` component's events and handle are inferred from `emits<E>()` and `expose
 component declares them in its props, with two helper types:
 
 ```tsx
-import { state, emits, expose, type Events, type Ref } from 'qat'
+import { state, emits, expose, type Events, type Ref } from '@qat/core'
 
 export interface CounterHandle { reset(): void }
 

@@ -1,12 +1,12 @@
 # Runtime API
 
-The `qat` package is what compiled `.qx` code calls. You can also use it directly from plain
+The `@qat/core` package (the runtime; `qat` is the command) is what compiled `.qx` code calls. You can also use it directly from plain
 JavaScript. Every example below is executed by `scripts/test/docs.test.ts`; `check(a, b)` there
 throws if `a !== b`.
 
-Entry points: `qat` (core, ≤ 4.1 kB gzip) and, for code that needs them, `qat/deep`,
-`qat/deep/collections`, `qat/boundary`, `qat/transition`, `qat/element`, `qat/props`,
-`qat/portal`, `qat/dynamic`, `qat/style` and `qat/keep`. In `.qx` files you never import these:
+Entry points: `qat` (core, ≤ 4.1 kB gzip) and, for code that needs them, `@qat/core/deep`,
+`@qat/core/deep/collections`, `@qat/core/boundary`, `@qat/core/transition`, `@qat/core/element`, `@qat/core/props`,
+`@qat/core/portal`, `@qat/core/dynamic`, `@qat/core/style` and `@qat/core/keep`. In `.qx` files you never import these:
 the compiler adds the imports for the syntax you use (whole package ≤ 6.1 kB).
 
 ## Reactivity
@@ -17,7 +17,7 @@ A value you can read (`s()`), replace (`s.set(v)`) or update (`s.update(fn)`). `
 be passed around on their own.
 
 ```js
-import { signal } from 'qat'
+import { signal } from '@qat/core'
 const count = signal(0)
 count.set(1)
 count.update((n) => n + 1)
@@ -29,7 +29,7 @@ check(count(), 2)
 Derived value: lazy (computed on first read), cached, recomputed at most once per change.
 
 ```js
-import { computed, signal } from 'qat'
+import { computed, signal } from '@qat/core'
 const price = signal(10)
 const withTax = computed(() => price() * 1.2)
 price.set(20)
@@ -42,7 +42,7 @@ Runs `fn` now (or after mount, inside a component) and whenever what it read cha
 function is the cleanup, run before each re-run and on dispose. Returns a disposer.
 
 ```js
-import { effect, signal } from 'qat'
+import { effect, signal } from '@qat/core'
 const title = signal('Home')
 const seen = []
 const stop = effect(() => {
@@ -59,7 +59,7 @@ check(seen.join(), 'Home,cleanup,About,cleanup')
 Calls `fn(now, before)` when `src()` changes to a different value. Never runs initially.
 
 ```js
-import { signal, watch } from 'qat'
+import { signal, watch } from '@qat/core'
 const page = signal(1)
 let log = ''
 watch(page, (now, before) => (log += `${before}→${now} `))
@@ -74,7 +74,7 @@ check(log, '1→2 2→3 ')
 Group writes; effects run once at the end.
 
 ```js
-import { batch, effect, signal } from 'qat'
+import { batch, effect, signal } from '@qat/core'
 const first = signal('Ada')
 const last = signal('Lovelace')
 let runs = 0
@@ -93,7 +93,7 @@ called and tracked, anything else is returned unchanged. Compiled `.qx` code wra
 did not declare itself (imports, parameters) in `u()`, so no type information is needed.
 
 ```js
-import { SIG, computed, signal, u } from 'qat'
+import { SIG, computed, signal, u } from '@qat/core'
 const theme = signal('dark')
 check(u(theme), 'dark')
 check(u('light'), 'light')
@@ -105,7 +105,7 @@ check(typeof computed(() => 1)[SIG], 'object')
 Read without subscribing.
 
 ```js
-import { effect, signal, untrack } from 'qat'
+import { effect, signal, untrack } from '@qat/core'
 const a = signal(1)
 const b = signal(1)
 let runs = 0
@@ -120,7 +120,7 @@ An ownership scope: everything created inside is disposed by the `dispose` it re
 outlives the scope it was created in, but sees that scope's context.
 
 ```js
-import { effect, root, signal } from 'qat'
+import { effect, root, signal } from '@qat/core'
 const s = signal(0)
 let runs = 0
 const dispose = root((d) => {
@@ -138,7 +138,7 @@ Compiled from `mount(…)` / `unmount(…)`. `onMount` runs after the component'
 document; a returned function becomes a cleanup. `onCleanup` runs when the owner is disposed.
 
 ```js
-import { component, onCleanup, onMount, render, template } from 'qat'
+import { component, onCleanup, onMount, render, template } from '@qat/core'
 const tpl = template('<input>')
 const log = []
 function Search() {
@@ -157,7 +157,7 @@ check(log.join(), 'focused:true,gone')
 Context through the owner tree. Tokens are any value; symbols are typical.
 
 ```js
-import { component, inject, provide, render } from 'qat'
+import { component, inject, provide, render } from '@qat/core'
 const Theme = Symbol('theme')
 let seen
 const Button = () => ((seen = inject(Theme, 'light')), document.createElement('button'))
@@ -172,7 +172,7 @@ Errors that no `{try}` boundary catches — including errors thrown by event han
 promises returned by async ones — reach the handler, then `console.error`. `render(fn, root, { onError })` installs a handler for one app.
 
 ```js
-import { effect, onError, signal } from 'qat'
+import { effect, onError, signal } from '@qat/core'
 const seen = []
 onError((e) => seen.push(e.message))
 const log = console.error
@@ -193,7 +193,7 @@ Routes an error the way an uncaught one goes — to the `onError` handler, then 
 code that catches errors itself. Event handlers and store actions use it for rejected promises.
 
 ```js
-import { onError, report } from 'qat'
+import { onError, report } from '@qat/core'
 const seen = []
 onError((e) => seen.push(e))
 const log = console.error
@@ -210,7 +210,7 @@ Resume ownership after an `await`, so effects and cleanups created later still b
 component.
 
 ```js
-import { getOwner, onCleanup, root, runWithOwner } from 'qat'
+import { getOwner, onCleanup, root, runWithOwner } from '@qat/core'
 let cleaned = false
 const dispose = root((d) => {
   const owner = getOwner()
@@ -233,7 +233,7 @@ the comparison in every row; with `selector`, only two rows update. With a few d
 comparison is fine; reach for `selector` in lists of hundreds or more.
 
 ```js
-import { effect, selector, signal } from 'qat'
+import { effect, selector, signal } from '@qat/core'
 const selected = signal(1)
 const isSelected = selector(selected)
 let runs = 0
@@ -250,7 +250,7 @@ Compiled from `<Comp … />`. Runs setup once, untracked, in its own owner. Reac
 getters.
 
 ```js
-import { component, insert, render, signal, template } from 'qat'
+import { component, insert, render, signal, template } from '@qat/core'
 const tpl = template('<h1> </h1>')
 function Hello(props) {
   const h1 = tpl()
@@ -268,7 +268,7 @@ check(document.body.textContent, 'Hello Grace')
 Mounts content into a container; returns `unmount`.
 
 ```js
-import { render } from 'qat'
+import { render } from '@qat/core'
 const unmount = render(() => 'hi', document.body)
 check(document.body.textContent, 'hi')
 unmount()
@@ -282,7 +282,7 @@ check(document.body.textContent, '')
 Parse once, clone many times. Compiled from the static parts of JSX and hoisted to module scope.
 
 ```js
-import { template } from 'qat'
+import { template } from '@qat/core'
 const card = template('<div class="card"><b></b></div>')
 check(card().outerHTML, '<div class="card"><b></b></div>')
 ```
@@ -293,7 +293,7 @@ One reactive binding per node; the DOM is written only when the value changes. F
 `null`/`false` remove the attribute and `true` sets it empty.
 
 ```js
-import { attr, insert, prop, signal, style, template, toggleClass } from 'qat'
+import { attr, insert, prop, signal, style, template, toggleClass } from '@qat/core'
 const el = template('<a> </a>')()
 const done = signal(false)
 insert(el, () => (done() ? 'Done' : 'Todo'))
@@ -313,10 +313,10 @@ check(el.style.color, 'green')
 
 Delegated for bubbling UI events (one document listener per type); attached directly for others
 and whenever `options` (`capture`, `passive`) are given. Modifiers like `|prevent` are compiled into
-`fn`; `|debounce`, `|throttle` and the gestures come from `qat/events` ([events](events.md)).
+`fn`; `|debounce`, `|throttle` and the gestures come from `@qat/core/events` ([events](events.md)).
 
 ```js
-import { on, template } from 'qat'
+import { on, template } from '@qat/core'
 const button = template('<button></button>')()
 document.body.append(button)
 let clicks = 0
@@ -333,7 +333,7 @@ content; with it, the content goes before the marker (a template placeholder). `
 reactive content as a fragment, for positions without a parent element (component roots).
 
 ```js
-import { dynamic, insert, render, signal, template } from 'qat'
+import { dynamic, insert, render, signal, template } from '@qat/core'
 const who = signal('world')
 const h1 = template('<h1></h1>')()
 insert(h1, () => 'Hello, ' + who())
@@ -350,7 +350,7 @@ Compiled from `{if}`/`{else if}`/`{else}` and `{switch}`. `select()` returns the
 -1). A branch is rebuilt only when the index changes.
 
 ```js
-import { branch, render, signal } from 'qat'
+import { branch, render, signal } from '@qat/core'
 const user = signal(null)
 render(() => branch(() => (user() ? 0 : 1), [() => 'Hi ' + user(), () => 'Sign in']), document.body)
 user.set('Ada')
@@ -364,21 +364,21 @@ increasing subsequence). Without `key`, `map` gets the item; with `key`, an acce
 when a new item arrives under the same key. Declare a second parameter to get a reactive index.
 
 ```js
-import { list, render, signal } from 'qat'
+import { list, render, signal } from '@qat/core'
 const todos = signal([{ id: 1, text: 'milk' }, { id: 2, text: 'eggs' }])
 render(() => list(todos, (todo, i) => () => `${i() + 1}. ${todo().text} `, (t) => t.id), document.body)
 todos.set([{ id: 2, text: 'eggs' }, { id: 1, text: 'oat milk' }])
 check(document.body.textContent, '1. eggs 2. oat milk ')
 ```
 
-### `keepBranch(select, branches)` — `qat/keep`
+### `keepBranch(select, branches)` — `@qat/core/keep`
 
 Like `branch`, but switched-away branches stay alive and come back with their state, form values
 and scroll position. Used by the router's `keep` and by tabs (it moves into `@qat/router` in Phase 3).
 
 ```js
-import { component, render, signal, template } from 'qat'
-import { keepBranch } from 'qat/keep'
+import { component, render, signal, template } from '@qat/core'
+import { keepBranch } from '@qat/core/keep'
 const tab = signal(0)
 const tpl = template('<input>')
 let input
@@ -389,13 +389,13 @@ tab.set(0)
 check(document.querySelector('input').value, 'draft')
 ```
 
-### `hold(fn)` · `defer` · `chunked` — `qat/schedule`
+### `hold(fn)` · `defer` · `chunked` — `@qat/core/schedule`
 
 `hold` builds detached: `mount` hooks and effects wait for `commit()`. (`defer`, `chunked`: [Large lists](reactivity.md).)
 
 ```js
-import { component, onMount, root, template } from 'qat'
-import { hold } from 'qat/schedule'
+import { component, onMount, root, template } from '@qat/core'
+import { hold } from '@qat/core/schedule'
 let log = ''
 const [node, commit] = root(() => hold(() => component(() => (onMount(() => (log = 'mount')), template('<p>')()), {})))
 document.body.append(node)
@@ -404,7 +404,7 @@ commit()
 check(log, 'mount')
 ```
 
-### `tryCatch(tryFn, catchFn)` — `qat/boundary`
+### `tryCatch(tryFn, catchFn)` — `@qat/core/boundary`
 
 Compiled from `{try}…{catch (err, retry)}…{/try}`. Errors thrown while building `tryFn`, or later by
 its effects, watches, mount hooks and derived values, replace it with `catchFn(err, retry)`; `err`
@@ -412,8 +412,8 @@ is an accessor, `retry()` rebuilds the content. Event-handler errors are not cau
 to `onError`); an error thrown by the catch content goes to the next boundary out.
 
 ```js
-import { render } from 'qat'
-import { tryCatch } from 'qat/boundary'
+import { render } from '@qat/core'
+import { tryCatch } from '@qat/core/boundary'
 render(
   () => tryCatch(() => JSON.parse('{oops'), (err) => 'Could not load: ' + err().name),
   document.body,
@@ -421,21 +421,21 @@ render(
 check(document.body.textContent, 'Could not load: SyntaxError')
 ```
 
-## Deep state — `qat/deep`
+## Deep state — `@qat/core/deep`
 
 ### `deep(value)` / `raw(value)`
 
 `deep` is compiled from `state(init)`: plain objects and arrays become deep-reactive proxies
 (cached per object); anything else is returned as is. Maps and Sets are deep once
-`qat/deep/collections` is loaded — the compiler imports it when a `state` initializer is a Map/Set,
+`@qat/core/deep/collections` is loaded — the compiler imports it when a `state` initializer is a Map/Set,
 plain JS imports it explicitly. `raw` returns the object behind a
 proxy — pass it to `structuredClone`, `postMessage` and libraries that mutate. See
 [reactivity.md](./reactivity.md#deep-state) for the rules.
 
 ```js
-import { effect } from 'qat'
-import { deep, raw } from 'qat/deep'
-import 'qat/deep/collections' // Map/Set support; .qx files get it automatically
+import { effect } from '@qat/core'
+import { deep, raw } from '@qat/core/deep'
+import '@qat/core/deep/collections' // Map/Set support; .qx files get it automatically
 const cart = deep({ items: [], tags: new Set() })
 let count = 0
 effect(() => (count = cart.items.length + cart.tags.size))
@@ -445,7 +445,7 @@ check(count, 2)
 check(structuredClone(raw(cart)).items[0].sku, 'A1')
 ```
 
-## Transitions — `qat/transition`
+## Transitions — `@qat/core/transition`
 
 ### `transition(el, fn, params?)` · `fade` · `slide`
 
@@ -454,8 +454,8 @@ removing the element waits for the reverse animation. Uses the Web Animations AP
 without it).
 
 ```js
-import { branch, render, signal, template } from 'qat'
-import { fade, transition } from 'qat/transition'
+import { branch, render, signal, template } from '@qat/core'
+import { fade, transition } from '@qat/core/transition'
 const tpl = template('<p>saved</p>')
 const show = signal(true)
 render(() => branch(() => (show() ? 0 : -1), [() => {
@@ -466,7 +466,7 @@ render(() => branch(() => (show() ? 0 : -1), [() => {
 check(document.body.textContent, 'saved')
 ```
 
-## Custom elements — `qat/element`
+## Custom elements — `@qat/core/element`
 
 ### `define(tag, Comp, { shadow?, props? })`
 
@@ -477,8 +477,8 @@ emitted with `{ bubbles: true }`; `expose({…})` members become element methods
 light-DOM children become `children` and `slots` (projected once). Light DOM unless `shadow: true`.
 
 ```js
-import { insert, on, template } from 'qat'
-import { define } from 'qat/element'
+import { insert, on, template } from '@qat/core'
+import { define } from '@qat/core/element'
 const tpl = template('<button> </button>')
 function LikeButton(props) {
   const b = tpl()
@@ -503,7 +503,7 @@ Every DOM mutation goes through the active renderer, so a string or server rende
 in without changing compiled output. `dom` is the default.
 
 ```js
-import { dom, insert, setRenderer, signal, template } from 'qat'
+import { dom, insert, setRenderer, signal, template } from '@qat/core'
 const writes = []
 setRenderer({ ...dom, setText: (node, value) => (writes.push(value), dom.setText(node, value)) })
 const label = signal('draft')
@@ -513,7 +513,7 @@ setRenderer(dom)
 check(writes.join(), 'draft,sent')
 ```
 
-## Props — `qat/props`
+## Props — `@qat/core/props`
 
 ### `mergeProps(...sources)` · `splitProps(props, keys)`
 
@@ -522,8 +522,8 @@ compiled from `<C {...a} b={1} />` (later sources win); `splitProps` from a `...
 pattern, and is handy in wrapper components.
 
 ```js
-import { signal } from 'qat'
-import { mergeProps, splitProps } from 'qat/props'
+import { signal } from '@qat/core'
+import { mergeProps, splitProps } from '@qat/core/props'
 const title = signal('a')
 const merged = mergeProps({ id: 1, title: 'x' }, { get title() { return title() } })
 title.set('b')
@@ -531,7 +531,7 @@ const [own, rest] = splitProps(merged, ['id'])
 check(merged.title + own.id + Object.keys(rest).join(), 'b1title')
 ```
 
-## Built-in components — `qat/portal`, `qat/dynamic`
+## Built-in components — `@qat/core/portal`, `@qat/core/dynamic`
 
 ### `Portal`
 
@@ -540,8 +540,8 @@ Compiled from `<Portal to={target}>`. Renders its children into `to` (selector o
 through the DOM tree only.
 
 ```js
-import { component, render, template } from 'qat'
-import { Portal } from 'qat/portal'
+import { component, render, template } from '@qat/core'
+import { Portal } from '@qat/core/portal'
 const box = template('<div id="modals"></div>')()
 document.body.append(box)
 render(() => component(Portal, { to: '#modals', children: () => 'hello' }), document.body)
@@ -554,15 +554,15 @@ Compiled from `<Dynamic component={X} />` or `<Dynamic tag="h2">`. Renders a com
 may change; the previous instance is disposed.
 
 ```js
-import { component, render, signal } from 'qat'
-import { Dynamic } from 'qat/dynamic'
+import { component, render, signal } from '@qat/core'
+import { Dynamic } from '@qat/core/dynamic'
 const tag = signal('h2')
 render(() => component(Dynamic, { get tag() { return tag() }, children: () => 'Title' }), document.body)
 tag.set('h3')
 check(document.body.innerHTML.replace(/<!---->/g, ''), '<h3>Title</h3>')
 ```
 
-## Versions — `qat/version`
+## Versions — `@qat/core/version`
 
 ### `outdated` · `check()`
 
@@ -571,12 +571,12 @@ names a newer build than the page's, then that file. `check()` reads it; it is a
 navigation and when the tab comes back. See [Deploying](compress.md#deploying-keep-the-earlier-builds).
 
 ```js
-import { check as read, outdated } from 'qat/version'
+import { check as read, outdated } from '@qat/core/version'
 await read() // (a page with no build named in it: nothing to compare)
 check(outdated(), null)
 ```
 
-### `qat/version/live`: `status` · `refusal(versions)` · `into(versions, base, running)`
+### `@qat/core/version/live`: `status` · `refusal(versions)` · `into(versions, base, running)`
 
 A newer deploy switched into the open page when it is provably safe (opt-in, 2.4 kB; see
 [Switching in place](compress.md#switching-in-place-qatversionlive)). `status` is where the switch
@@ -590,11 +590,11 @@ refusal or `null`. The page's own switch uses it, and so does
 app does not call it.
 
 ```js
-import { status } from 'qat/version/live'
+import { status } from '@qat/core/version/live'
 check(status.state, 'running') // (until a newer build is seen)
 ```
 
-## Shared documents — `qat/sync`
+## Shared documents — `@qat/core/sync`
 
 ### `shared(initial, { room })` · `room(doc)`
 
@@ -605,28 +605,28 @@ replica, applying operations in any order (for tests and tools). The guide:
 [Collaboration](collaboration.md).
 
 ```jsx
-import { room, shared } from 'qat/sync'
+import { room, shared } from '@qat/core/sync'
 
 const todos = shared([], { room: 'todos' })
 todos.push({ text: 'Milk', done: false })
 room(todos).status() // 'connecting', then 'open'
 ```
 
-## Live loads — `qat/live`
+## Live loads — `@qat/core/live`
 
-### `live(createLoad, fn, options)` · `stale` · `qat/live/ws`
+### `live(createLoad, fn, options)` · `stale` · `@qat/core/live/ws`
 
 What `load(fn, { live: true, key })` compiles to (opt-in, 499 B): the load, subscribed through the
 page's one session with the server (`/__qat/live`, `@qat/server/live`) to `options.key`. A push
-becomes its data. `stale` is true while the page has no session. `import 'qat/live/ws'` (160 B)
+becomes its data. `stale` is true while the page has no session. `import '@qat/core/live/ws'` (160 B)
 uses a WebSocket instead of Server-Sent Events. The guide: [Collaboration](collaboration.md).
 
 ```js
-import { stale } from 'qat/live'
+import { stale } from '@qat/core/live'
 check(stale(), false) // (no session lost yet)
 ```
 
-## Secrets — `qat/secret`
+## Secrets — `@qat/core/secret`
 
 ### `secret(value)` · `reveal(s)`
 
@@ -634,14 +634,14 @@ A value that must not leave its view (198 B): the compiler follows it and report
 reach. `reveal` is the only exit. The guide: [Secrets](secrets.md).
 
 ```js
-import { reveal, secret } from 'qat/secret'
+import { reveal, secret } from '@qat/core/secret'
 
 const t = secret('abc')
 check(JSON.stringify({ t }), '{"t":"[secret]"}')
 check(reveal(t), 'abc')
 ```
 
-## Scenarios — `qat/scenario`
+## Scenarios — `@qat/core/scenario`
 
 ### `scenario({ name })` · `scoped(x)` · `within(s, render)` · `Compare`
 
@@ -653,8 +653,8 @@ scenario's view of `x`. `<App scope={s} />` compiles to `within(s, …)`, and `C
 (`<Compare scope={s}>`) renders both sides. The guide: [Collaboration](collaboration.md#scenarios-try-a-change-before-making-it).
 
 ```js
-import { deep } from 'qat/deep'
-import { scenario } from 'qat/scenario'
+import { deep } from '@qat/core/deep'
+import { scenario } from '@qat/core/scenario'
 
 const orders = deep([{ id: '7', status: 'New' }])
 const s = scenario({ name: 'Try' })
@@ -663,14 +663,14 @@ check(orders[0].status, 'New')
 check(s.diff()[0].path, 'orders[7].status')
 ```
 
-## Styles — `qat/style`
+## Styles — `@qat/core/style`
 
 ### `css(id, text)`
 
 Compiled from a `.qx` file's `<style>`: adds the scoped CSS once as a constructed stylesheet.
 
 ```js
-import { css } from 'qat/style'
+import { css } from '@qat/core/style'
 css('q-demo01', '.title[q-demo01] { color: red }')
 check(document.adoptedStyleSheets.length > 0, true)
 ```

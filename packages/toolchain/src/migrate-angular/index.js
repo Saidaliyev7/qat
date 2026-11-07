@@ -9,7 +9,7 @@
 //     `pipe(map|tap|catchError|switchMap|finalize)` and `subscribe`, `combineLatest` of requests,
 //     `BehaviorSubject` as state, `toSignal`, `takeUntil(Destroyed)`), anything else `// TODO:qat`
 //     naming the operator;
-//   - reactive forms → @qat/form, `translate`/`jhiTranslate` → qat/i18n's `t`, Angular Material's
+//   - reactive forms → @qat/form, `translate`/`jhiTranslate` → @qat/core/i18n's `t`, Angular Material's
 //     common components → HTML and qat/ui, the routes → @qat/router.
 //
 // Each construct met is counted, converted or not: the coverage is what was automatic, and every
@@ -218,7 +218,7 @@ function convertAll(dir, o, kept) {
     if (!r.code || !project.parsed.has(r.file)) continue
     if (/\.asReadonly\(\)/.test(r.code)) {
       r.code = r.code.replace(/((?:this\.)?[\w$]+)\.asReadonly\(\)/g, (/** @type {string} */ _, /** @type {string} */ x) => (r.constructs.push({ kind: 'signal asReadonly()', auto: true }), `computed(() => ${x}())`))
-      if (!/import \{[^}]*\bcomputed\b[^}]*\} from 'qat'/.test(r.code)) r.code = `import { computed } from 'qat'\n` + r.code
+      if (!/import \{[^}]*\bcomputed\b[^}]*\} from '@qat\/core'/.test(r.code)) r.code = `import { computed } from '@qat/core'\n` + r.code
     }
     const body = r.code.split('\n').filter((/** @type {string} */ l) => !/^\s*import\b/.test(l)).join('\n')
     /** @type {Map<string, string[]>} */ const back = new Map()
@@ -877,7 +877,7 @@ function injected(/** @type {string} */ t, /** @type {any} */ project, /** @type
   if (t === 'ActivatedRoute') return construct('inject ActivatedRoute → params()', true), { service: false, as: '__route' }
   if (t === 'DestroyRef') return construct('inject DestroyRef (cleanup is automatic)', true), { service: false, as: '__destroy' }
   if (t === 'FormBuilder' || t === 'NonNullableFormBuilder') return construct('inject FormBuilder → @qat/form', true), { service: false, as: '__fb' }
-  if (t === 'TranslateService') return construct('inject TranslateService → qat/i18n', true), { service: false, as: '__i18n' }
+  if (t === 'TranslateService') return construct('inject TranslateService → @qat/core/i18n', true), { service: false, as: '__i18n' }
   if (t === 'FaIconLibrary') return construct('inject FaIconLibrary → svg-core library', true), { service: false, as: '__faLibrary' }
   if (t === 'MatSnackBar') return construct('inject MatSnackBar → qat/ui toast', true), { service: false, as: '__snackBar' }
   if (t === 'ChangeDetectorRef' || t === 'NgZone' || t === 'ElementRef' || t === 'Renderer2' || t === 'Injector') return construct(`inject ${t} (not needed: Qat updates the DOM itself)`, true), { service: false, as: '__none' }
@@ -906,9 +906,9 @@ function injectImports(/** @type {string} */ code, /** @type {string} */ file, /
   const needsHttp = /(^|[^\w$.])http\s*\.\s*(get|post|put|delete|patch|request)\b/.test(code) && !/import \{ http \}/.test(code)
   const needsParams = /\bHttpParams\b/.test(code) && !/import \{[^}]*\bHttpParams\b/.test(code)
   if (needsHttp || needsParams) lines.push(`import { ${[needsHttp && 'http', needsParams && 'HttpParams'].filter(Boolean).join(', ')} } from ${JSON.stringify(helperPath(file, project, 'http.js'))}`)
-  const qat = ['signal', 'computed', 'effect', 'untrack'].filter((n) => (n === 'signal' || !component) && new RegExp(`(^|[^\\w$.])${n}(<(?:[^<>]|<[^<>]*>)*>)?\\(`).test(code) && !new RegExp(`import \\{[^}]*\\b${n}\\b[^}]*\\} from 'qat'`).test(code))
-  if (qat.length && !/\.qx$/.test(file)) lines.push(`import { ${qat.join(', ')} } from 'qat'`)
-  else if (qat.includes('signal')) lines.push(`import { signal } from 'qat'`)
+  const qat = ['signal', 'computed', 'effect', 'untrack'].filter((n) => (n === 'signal' || !component) && new RegExp(`(^|[^\\w$.])${n}(<(?:[^<>]|<[^<>]*>)*>)?\\(`).test(code) && !new RegExp(`import \\{[^}]*\\b${n}\\b[^}]*\\} from '@qat/core'`).test(code))
+  if (qat.length && !/\.qx$/.test(file)) lines.push(`import { ${qat.join(', ')} } from '@qat/core'`)
+  else if (qat.includes('signal')) lines.push(`import { signal } from '@qat/core'`)
   return lines.length ? lines.join('\n') + '\n' : ''
 }
 
@@ -974,7 +974,7 @@ function convertPlainFile(/** @type {string} */ file, /** @type {string} */ text
     let cfgSpec = cfgFile ? posix(relative(dirname(file), cfgFile)) : ''
     if (cfgSpec && !cfgSpec.startsWith('.')) cfgSpec = './' + cfgSpec
     const hasInit = !!cfgFile && /provideAppInitializer/.test(project.parsed.get(cfgFile).text)
-    return { out: file.replace(/\.ts$/, '.js'), code: `// Written by qat migrate: the app starts here (bootstrapApplication → render)\nimport { render } from 'qat'\n${cfgSpec ? `import ${hasInit ? `{ initializers } from ` : ''}${JSON.stringify(cfgSpec)}\n` : ''}import routes from ${JSON.stringify(routesSpec)}\n${hasInit ? '\nfor (const init of initializers) init()\n' : ''}\nrender(routes, document.getElementById('app'))\n`, constructs, todos }
+    return { out: file.replace(/\.ts$/, '.js'), code: `// Written by qat migrate: the app starts here (bootstrapApplication → render)\nimport { render } from '@qat/core'\n${cfgSpec ? `import ${hasInit ? `{ initializers } from ` : ''}${JSON.stringify(cfgSpec)}\n` : ''}import routes from ${JSON.stringify(routesSpec)}\n${hasInit ? '\nfor (const init of initializers) init()\n' : ''}\nrender(routes, document.getElementById('app'))\n`, constructs, todos }
   }
   if (/ApplicationConfig/.test(text)) return convertAppConfig(file, text, ast, project)
   // an InjectionToken: a root factory's value, or a key for provide/inject
@@ -1220,7 +1220,7 @@ export function convertGuardCode(code, project, construct, todo, used, /** @type
 /** qat-migrate/lifecycle.js: Angular's ngOnChanges on a watch of the props */
 const LIFECYCLE_MODULE = `// Written by qat migrate: Angular's ngOnChanges. \`read\` returns the props; \`fn\` gets Angular's
 // SimpleChanges: once at setup (every prop, firstChange), then for each change of a prop.
-import { watch } from 'qat'
+import { watch } from '@qat/core'
 
 const change = (currentValue, previousValue, firstChange) => ({ currentValue, previousValue, firstChange, isFirstChange: () => firstChange })
 
@@ -1645,8 +1645,8 @@ function convertComponentFile(file, text, ast, project, pipesOf) {
     used.has('form') ? `import { form${forms.has('form') ? ' as createForm' : ''} } from '@qat/form'` : '',
     used.has('invalidBy') ? `import { invalidBy } from ${JSON.stringify(helperPath(file, project, 'forms.js'))}` : '',
     used.has('onChanges') || used.has('onInput') ? `import { ${['onChanges', 'onInput'].filter((u) => used.has(u)).join(', ')} } from ${JSON.stringify(helperPath(file, project, 'lifecycle.js'))}` : '',
-    ['computed', 'untrack'].some((u) => used.has(u)) ? `import { ${['computed', 'untrack'].filter((u) => used.has(u)).join(', ')} } from 'qat'` : '',
-    used.has('t') ? `import { t } from 'qat/i18n'` : '',
+    ['computed', 'untrack'].some((u) => used.has(u)) ? `import { ${['computed', 'untrack'].filter((u) => used.has(u)).join(', ')} } from '@qat/core'` : '',
+    used.has('t') ? `import { t } from '@qat/core/i18n'` : '',
     [...used].some((u) => /^format/.test(u)) ? `import { ${[...used].filter((u) => /^format/.test(u)).join(', ')} } from ${JSON.stringify(helperPath(file, project, 'pipes.js'))}` : '',
     ...[...used].filter((u) => u.startsWith('pipe:')).map((u) => pipeImport(u.slice(5), file, project)),
     ...[...used].filter((u) => u.startsWith('ui:')).map((u) => uiImport(u.slice(3), file, project)),

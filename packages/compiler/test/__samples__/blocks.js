@@ -1,5 +1,5 @@
-import { branch, insert, list, on, signal, template, toggleClass } from 'qat'
-import { deep } from 'qat/deep'
+import { branch, insert, list, on, signal, template, toggleClass } from '@qat/core'
+import { deep } from '@qat/core/deep'
 const _tpl$1 = /*#__PURE__*/ template('<ul></ul>')
 const _tpl$2 = /*#__PURE__*/ template('<li></li>')
 const _tpl$3 = /*#__PURE__*/ template('<button>done</button>')

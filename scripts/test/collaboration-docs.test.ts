@@ -16,9 +16,9 @@ const sqlite = await import('node:sqlite').then(() => true, () => false)
 describe('docs/collaboration.md', () => {
   it('names every export of what it documents', async () => {
     const entries: Record<string, string> = {
-      'qat/sync': 'packages/qat/src/sync.ts',
-      'qat/live': 'packages/qat/src/live.ts',
-      'qat/scenario': 'packages/qat/src/scenario.ts',
+      '@qat/core/sync': 'packages/qat/src/sync.ts',
+      '@qat/core/live': 'packages/qat/src/live.ts',
+      '@qat/core/scenario': 'packages/qat/src/scenario.ts',
       '@qat/server/live': 'packages/server/src/live.ts',
       '@qat/sync-server': 'packages/sync-server/src/index.ts',
       '@qat/sync-yjs': 'packages/sync-yjs/src/index.ts',

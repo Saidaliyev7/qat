@@ -1,4 +1,4 @@
-import { If } from 'qat'
+import { If } from '@qat/core'
 
 export default function Account(props: { user?: { name: string } }) {
   return (

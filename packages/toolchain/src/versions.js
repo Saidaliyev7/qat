@@ -2,7 +2,7 @@
 // this build (its id, chunks, which chunk each module is in, its routes, each component's state
 // signature, each store's fields and version, the `qat api` operations) and the previous builds,
 // newest first, up to `package.json#qat.retain` (3). Their chunks stay in dist/assets: a session
-// opened on an older build keeps loading its own (level 0). The client (`qat/version`) reads the
+// opened on an older build keeps loading its own (level 0). The client (`@qat/core/version`) reads the
 // file at navigation and on `visibilitychange`; the rest of it is what a live switch compares.
 import { createHash } from 'node:crypto'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
@@ -207,7 +207,7 @@ export const idOf = (/** @type {string[]} */ chunks) => createHash('sha256').upd
 /**
  * versions.json: this build as `current`, the earlier ones after it (up to `n`). For each earlier
  * build, `current.added` holds one pattern of the paths only this build routes: a session on it that
- * navigates there loads this build (qat/version)
+ * navigates there loads this build (@qat/core/version)
  * @param {ReturnType<typeof entryOf>} entry @param {any} prev @param {number} n
  */
 export function versionsOf(entry, prev, n) {
@@ -234,7 +234,7 @@ export function retentionNotes(dir) {
 }
 
 /**
- * does the app want a live build (D302)? It imports qat/version/live, or a store literal of it says
+ * does the app want a live build (D302)? It imports @qat/core/version/live, or a store literal of it says
  * `version:` (`versionStores`: the compiler's router to @qat/store/version)
  * @param {string} root @param {(code: string, file: string) => string | null} versionStores
  */
@@ -250,7 +250,7 @@ export function liveWanted(root, versionStores) {
   }
   const wants = (/** @type {string} */ p) => {
     const code = readFileSync(p, 'utf8')
-    return /['"]qat\/version\/live['"]/.test(code) || (/\bversion\s*:/.test(code) && code.includes('@qat/store') && versionStores(code, p.replace(/\.(qx|tsx|jsx)$/, '.js')) !== null)
+    return /['"]@qat\/core\/version\/live['"]/.test(code) || (/\bversion\s*:/.test(code) && code.includes('@qat/store') && versionStores(code, p.replace(/\.(qx|tsx|jsx)$/, '.js')) !== null)
   }
   return walk(join(root, 'src'))
 }

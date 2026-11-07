@@ -4,7 +4,7 @@
 // edits made offline queue and merge on reconnect; the text is a signal. The relay keeps each update
 // by its id and never reads it.
 import { describe, expect, it } from 'vitest'
-import { effect, root } from 'qat'
+import { effect, root } from '@qat/core'
 import { relay } from '../../sync-server/src/index'
 import { yjs } from '../src/index'
 

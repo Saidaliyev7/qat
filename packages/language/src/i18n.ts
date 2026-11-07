@@ -1,5 +1,5 @@
 /**
- * `qat/i18n` in the editor (Phase 9a B4): after each `t('key')` an inlay hint with the source
+ * `@qat/core/i18n` in the editor (Phase 9a B4): after each `t('key')` an inlay hint with the source
  * locale's text (index.html's `lang`, ≤ 24 characters), and on hover every locale's text in a
  * table — a missing one marked — each linked to its line in locales/<locale>.json.
  */
@@ -70,9 +70,9 @@ export function catalogs(root: string): Catalogs | null {
   return c
 }
 
-/** `t('key')` calls of `t` imported from 'qat/i18n' in a document: the key and where its literal ends */
+/** `t('key')` calls of `t` imported from '@qat/core/i18n' in a document: the key and where its literal ends */
 export function tCalls(text: string): { key: string; start: number; end: number }[] {
-  const imp = /import\s*\{([^}]*)\}\s*from\s*['"]qat\/i18n['"]/.exec(text)
+  const imp = /import\s*\{([^}]*)\}\s*from\s*['"]@qat\/core\/i18n['"]/.exec(text)
   const local = imp && /(?:^|,)\s*t(?:\s+as\s+(\w+))?\s*(?:,|$)/.exec(imp[1].trim())
   if (!local) return []
   const name = local[1] ?? 't'

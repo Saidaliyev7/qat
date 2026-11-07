@@ -22,9 +22,9 @@
     "build": "node ../../scripts/build.js vitals && tsc -p tsconfig.json --emitDeclarationOnly"
   },
   "peerDependencies": {
-    "qat": "workspace:*"
+    "@qat/core": "workspace:*"
   },
   "devDependencies": {
-    "qat": "workspace:*"
+    "@qat/core": "workspace:*"
   }
 }

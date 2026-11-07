@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { signal } from 'qat'
+import { signal } from '@qat/core'
 import { afterEach, beforeEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 import type { Router } from '../../router/src'
 import type { VitalsOptions } from '../src'

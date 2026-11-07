@@ -11,7 +11,7 @@
     "@qat/store": "workspace:*",
     "@qat/ui": "workspace:*",
     "@qat/vault": "workspace:*",
-    "qat": "workspace:*"
+    "@qat/core": "workspace:*"
   },
   "devDependencies": {
     "@playwright/test": "1.64.1",

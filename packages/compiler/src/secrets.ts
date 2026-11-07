@@ -1,6 +1,6 @@
 /**
  * `Secret<T>` provenance (Phase 13.1, D318): where a secret flows, across the app's modules. A
- * value is a secret when it comes from `secret(…)` (qat/secret) or a vault store's field (13.2), or
+ * value is a secret when it comes from `secret(…)` (@qat/core/secret) or a vault store's field (13.2), or
  * is derived from one — a property of it, a template or a concatenation with it, an array or object
  * holding it, what a function returns when it was given one, a closure that captured one, a
  * derived/state/load over one, a prop, an emit's payload or an inject that carried one. `reveal()`
@@ -285,7 +285,7 @@ export interface SecretOptions {
 }
 
 /** does any of these sources use secrets (the analysis runs only then) */
-export const usesSecrets = (sources: Record<string, string>) => Object.values(sources).some((s) => s.includes('qat/secret') || /persist\s*:\s*['"]vault['"]/.test(s))
+export const usesSecrets = (sources: Record<string, string>) => Object.values(sources).some((s) => s.includes('@qat/core/secret') || /persist\s*:\s*['"]vault['"]/.test(s))
 
 /** a reference to a secret: where, its name, and where it came from */
 export interface SecretFlow {
@@ -326,7 +326,7 @@ function secretAnalysis(sources: Record<string, string>, o: SecretOptions = {}):
   }
   for (const m of mods.values()) for (const b of new Set(m.refs.values())) if (b.from) b.link = target(b)
   const real = (b: B | undefined): B | undefined => (b?.link ? real(b.link) : b)
-  /** a binding imported from qat/secret, @qat/store, … by its name there */
+  /** a binding imported from @qat/core/secret, @qat/store, … by its name there */
   const fromPkg = (b: B | undefined, spec: RegExp, name?: string) => !!b?.from && spec.test(b.from.spec) && (!name || b.from.name === name)
 
   const out = new Map<string, Diagnostic>()
@@ -465,8 +465,8 @@ function secretAnalysis(sources: Record<string, string>, o: SecretOptions = {}):
   const callTaint = (m: Mod, e: Node): Path | null => {
     const callee = unparen(e.callee)
     const cb = callee.type === 'Identifier' ? m.refs.get(callee) : undefined
-    if (fromPkg(cb, /^qat\/secret$/, 'secret')) return ['secret(…)']
-    if (fromPkg(cb, /^qat\/secret$/, 'reveal')) return null
+    if (fromPkg(cb, /^@qat\/core\/secret$/, 'secret')) return ['secret(…)']
+    if (fromPkg(cb, /^@qat\/core\/secret$/, 'reveal')) return null
     if (REQUEST.test(nameOf(callee) ?? '')) return null
     const f = fnOf(m, callee)
     const args = e.arguments.reduce((a: Path | null, x: Node) => union(a, taintOf(m, x)), null)
@@ -478,7 +478,7 @@ function secretAnalysis(sources: Record<string, string>, o: SecretOptions = {}):
 
   // ---------------------------------------------------------------- the passes
   // (nothing marked secret anywhere, no vault store: nothing to follow)
-  const sources0 = [...mods.values()].some((m) => m.src.includes('qat/secret') || /persist\s*:\s*['"]vault['"]/.test(m.src))
+  const sources0 = [...mods.values()].some((m) => m.src.includes('@qat/core/secret') || /persist\s*:\s*['"]vault['"]/.test(m.src))
   if (!sources0) return { diagnostics: [], flows: [] }
   for (let round = 0; changed && round < 50; round++) {
     changed = false
@@ -667,8 +667,8 @@ function secretAnalysis(sources: Record<string, string>, o: SecretOptions = {}):
       else walkNodes(fn.body, (x) => x.type === 'ReturnStatement' && x.argument && back(x.argument))
       if (socket) b.made ||= 'socket'
     }
-    if (fromPkg(cb, /^qat\/sync$/, 'shared')) b.made ||= 'shared'
-    if (fromPkg(cb, /^qat\/scenario$/, 'scenario')) b.made ||= 'scenario'
+    if (fromPkg(cb, /^@qat\/core\/sync$/, 'shared')) b.made ||= 'shared'
+    if (fromPkg(cb, /^@qat\/core\/scenario$/, 'scenario')) b.made ||= 'scenario'
     if (fromPkg(cb, /^@qat\/router$/, 'query')) b.made ||= 'query'
     if (name === 'emits') b.made ||= 'emit'
     if (name === 'inject' || fromPkg(cb, QAT, 'inject')) {
@@ -700,7 +700,7 @@ function secretAnalysis(sources: Record<string, string>, o: SecretOptions = {}):
       const rb = real(cb)
       const args = n.arguments as Node[]
       const argT = (i?: number) => (i === undefined ? args.reduce((a: Path | null, x) => union(a, taintOf(m, x)), null) : taintOf(m, args[i]))
-      if (fromPkg(cb, /^qat\/secret$/, 'reveal')) {
+      if (fromPkg(cb, /^@qat\/core\/secret$/, 'reveal')) {
         const p = taintOf(m, args[0])
         return report(m, SINK.revealed, n, { path: p ? p.join(' → ') : ctxt(m, args[0]) })
       }
@@ -741,7 +741,7 @@ function secretAnalysis(sources: Record<string, string>, o: SecretOptions = {}):
       // ---- storage
       if (t && /^(window\.)?(localStorage|sessionStorage)\.setItem$/.test(name)) return report(m, SINK.storage, n, { path: trail(t, `${name}()`) })
       if (t && /^(indexedDB|caches)\./.test(name)) return report(m, SINK.storage, n, { path: trail(t, `${name}()`) })
-      if (name === 'store' || name === 'store.scoped' || fromPkg(cb, /^@qat\/store$/, 'store') || fromPkg(cb, /^qat\/cold$/)) {
+      if (name === 'store' || name === 'store.scoped' || fromPkg(cb, /^@qat\/store$/, 'store') || fromPkg(cb, /^@qat\/core\/cold$/)) {
         const def = args[0]
         if (def?.type === 'ObjectExpression') {
           const prop = (k: string) => def.properties.find((x: Node) => x.type === 'Property' && keyName(x) === k)
@@ -754,7 +754,7 @@ function secretAnalysis(sources: Record<string, string>, o: SecretOptions = {}):
         }
       }
       // ---- sync and scenarios
-      if (t && fromPkg(cb, /^qat\/sync$/, 'shared')) return report(m, SINK.sync, n, { path: trail(t, 'shared()') })
+      if (t && fromPkg(cb, /^@qat\/core\/sync$/, 'shared')) return report(m, SINK.sync, n, { path: trail(t, 'shared()') })
       if (callee.type === 'MemberExpression' && real(rootB(m, callee.object))?.made === 'shared' && t) return report(m, SINK.sync, n, { path: trail(t, `${name}()`) })
       if (callee.type === 'MemberExpression' && isScenario(m, callee.object)) {
         const prop = callee.property.name
@@ -764,7 +764,7 @@ function secretAnalysis(sources: Record<string, string>, o: SecretOptions = {}):
         }
         if ((prop === 'of' || prop === 'run') && t) return report(m, SINK.scenario, n, { path: trail(t, `${name}()`) })
       }
-      if (t && (name === 'scoped' || fromPkg(cb, /^qat\/scenario$/, 'scoped'))) return report(m, SINK.scenario, n, { path: trail(t, 'scoped()') })
+      if (t && (name === 'scoped' || fromPkg(cb, /^@qat\/core\/scenario$/, 'scoped'))) return report(m, SINK.scenario, n, { path: trail(t, 'scoped()') })
       // ---- what cannot be seen into
       if (t && (name === 'eval' || name === 'Function' || /^(setTimeout|setInterval)$/.test(name) && args[0] && taintOf(m, args[0]) && unparen(args[0]).type !== 'ArrowFunctionExpression' && unparen(args[0]).type !== 'FunctionExpression')) return report(m, SINK.unchecked, n, { path: trail(t, `${name}()`), boundary: `${name} (code from a string)` })
       if (t && callee.type === 'MemberExpression' && callee.computed && unparen(callee.property).type !== 'Literal') return report(m, SINK.unchecked, n, { path: trail(t, `${ctxt(m, callee)}()`), boundary: 'a method chosen by a dynamic name' })

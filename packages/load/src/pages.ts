@@ -9,8 +9,8 @@
 // A later page's failure rejects its `next()`/`prev()`; `error()` is the first page's.
 //   let orders = pages(['orders', q], (cursor, { signal }) => api.orders.list({ cursor, q, signal }))   (a third argument: the first page's cursor)
 //   const v = virtual(orders.items, { size: 48 })
-import { effect, signal, untrack } from 'qat'
-import { deep } from 'qat/deep'
+import { effect, signal, untrack } from '@qat/core'
+import { deep } from '@qat/core/deep'
 import { createLoad } from '@qat/load'
 
 export interface Page<T, C> {

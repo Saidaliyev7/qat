@@ -73,7 +73,7 @@ const workers = []
 workers.push(await run(build(ssr, ['src', 'index.html', 'env.d.ts'], 'ssr', 'edge-cloudflare', JSON.parse(readFileSync(join(ssr, 'package.json'), 'utf8'))), 'edge-cloudflare', port.ssr))
 
 await until(`${origin('account')}/qat.json`)
-const shell = { name: 'edge-shell', private: true, type: 'module', dependencies: { qat: 'workspace:*', '@qat/router': 'workspace:*', '@qat/federate': 'workspace:*', '@qat/resume': 'workspace:*', '@qat/load': 'workspace:*' } }
+const shell = { name: 'edge-shell', private: true, type: 'module', dependencies: { '@qat/core': 'workspace:*', '@qat/router': 'workspace:*', '@qat/federate': 'workspace:*', '@qat/resume': 'workspace:*', '@qat/load': 'workspace:*' } }
 for (const target of ['edge', 'edge-cloudflare']) workers.push(await run(build(join(here, 'shell'), ['src', 'index.html', 'qat.federate.js'], 'shell', target, shell), target, port[target]))
 
 const stop = async () => {

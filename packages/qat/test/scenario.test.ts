@@ -1,13 +1,13 @@
 // @vitest-environment happy-dom
-// qat/scenario (Phase 12 B3, D314): a branch isolated from the page's state, read through to it
+// @qat/core/scenario (Phase 12 B3, D314): a branch isolated from the page's state, read through to it
 // until written (an object by key, an array whole); its diff; mutates queued and committed in
 // order — a failure stops the commit, puts that step back and leaves the rest open; a field changed
 // meanwhile is QX-SCENARIO-CONFLICT and commits nothing, but a shared document's merges; the
 // reserved transaction; scoped() under within(), <Compare>, a scenario's own load cache; a derived
 // chain re-run on the copy; discard.
 import { describe, expect, it } from 'vitest'
-import { component, computed, effect, inject, root } from 'qat'
-import { deep as deepOf } from 'qat/deep'
+import { component, computed, effect, inject, root } from '@qat/core'
+import { deep as deepOf } from '@qat/core/deep'
 
 const { scenario, scoped, within, Compare } = await import('../src/scenario')
 const G: any = globalThis
@@ -17,7 +17,7 @@ const orders = () => deepOf([
   { id: '10478', status: 'New', total: 19 },
 ])
 
-describe('qat/scenario', () => {
+describe('@qat/core/scenario', () => {
   it('isolation: the branch writes its own; what it did not write it reads through, live', () => {
     const main = orders()
     const s = scenario({ name: 'Try' })

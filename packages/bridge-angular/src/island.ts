@@ -27,7 +27,7 @@
 import '@angular/compiler'
 import { type ApplicationRef, ChangeDetectorRef, type ComponentRef, type EnvironmentProviders, type Provider, type Type, createComponent, provideZonelessChangeDetection, reflectComponentType } from '@angular/core'
 import { createApplication } from '@angular/platform-browser'
-import { effect, getOwner, onCleanup, runWithOwner, template, untrack } from 'qat'
+import { effect, getOwner, onCleanup, runWithOwner, template, untrack } from '@qat/core'
 
 type Props = Record<string, any>
 

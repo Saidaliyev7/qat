@@ -95,7 +95,7 @@ export function moduleLabel(/** @type {string} */ root) {
 }
 
 /** qat and the @qat/* packages are one package for chunking: they are released and cached together */
-export const vendorKey = (/** @type {string | null} */ pkg) => (pkg && (pkg === 'qat' || pkg.startsWith('@qat/')) ? 'qat' : pkg)
+export const vendorKey = (/** @type {string | null} */ pkg) => (pkg && pkg.startsWith('@qat/') ? 'qat' : pkg)
 
 /**
  * Minified size of one module's code, alone (before tree shaking): what the 3 kB rule compares.

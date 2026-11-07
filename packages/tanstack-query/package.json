@@ -22,12 +22,12 @@
     "build": "node ../../scripts/build.js tanstack-query && tsc -p tsconfig.json --emitDeclarationOnly"
   },
   "peerDependencies": {
-    "qat": "workspace:*",
+    "@qat/core": "workspace:*",
     "@qat/load": "workspace:*",
     "@tanstack/query-core": "^5.90.0"
   },
   "devDependencies": {
-    "qat": "workspace:*",
+    "@qat/core": "workspace:*",
     "@qat/load": "workspace:*",
     "@tanstack/query-core": "5.104.1"
   }

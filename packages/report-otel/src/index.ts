@@ -5,7 +5,7 @@
  * straight to a collector — an OTLP/HTTP JSON log record — or as an `exception` event on a span of
  * the tracer the app already has (@opentelemetry/api's, or anything with `startSpan`).
  *
- *   import { onError } from 'qat'
+ *   import { onError } from '@qat/core'
  *   import { otel } from '@qat/report-otel'
  *   onError(otel({ endpoint: 'https://collector.example/v1/logs', service: 'shop' }))
  *   // or, with the app's own SDK: onError(otel({ tracer: trace.getTracer('shop') }))

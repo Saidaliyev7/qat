@@ -1,4 +1,4 @@
-import { render } from 'qat'
+import { render } from '@qat/core'
 import routes from './routes.js'
 
 // (the e2e tests measure from here: the app's first script task)

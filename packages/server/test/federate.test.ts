@@ -23,7 +23,7 @@ const NEWS = `export default function News() { let n = load(() => Promise.resolv
 
 // a remote's server entry as `qat federate` writes it: one module, its qat/@qat imports bare
 const PAYMENTS = `import { page } from "@qat/router";
-import { insert, template } from "qat";
+import { insert, template } from "@qat/core";
 import { route } from "@qat/resume";
 const t = template('<p class="pay"></p>');
 function Pay() { const p = t(); insert(p, () => "paid by " + (globalThis.__who ?? "?")); return p }
@@ -139,8 +139,8 @@ describe('federation on the server', () => {
     vi.resetModules()
     const fed = await import('@qat/server/federate')
     const shared = (globalThis as any)[Symbol.for('qat.server-shared')]
-    const m = await fed.importRemote(`import { signal } from "qat";\nimport { page } from "@qat/router";\nexport const s = signal, p = page;`)
-    expect(m.s).toBe(shared.qat.signal)
+    const m = await fed.importRemote(`import { signal } from "@qat/core";\nimport { page } from "@qat/router";\nexport const s = signal, p = page;`)
+    expect(m.s).toBe(shared['@qat/core'].signal)
     expect(m.p).toBe(shared['@qat/router'].page) // (@qat/router is the server's router)
     // a remote's compiled route table imports its wrappers from @qat/resume/delta: the server's resume
     const r = await fed.importRemote(`import { route, routeLoad } from "@qat/resume/delta";\nexport { route, routeLoad };`)

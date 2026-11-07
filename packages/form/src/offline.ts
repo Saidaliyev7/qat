@@ -13,7 +13,7 @@
  * items `{ id, form, url, method, headers, body }`; Web Lock `qat-form` around a replay; results
  * and count changes on the BroadcastChannel `qat-form` as `{ form, status?, text?, body? }`.
  */
-import { onCleanup, signal } from 'qat'
+import { onCleanup, signal } from '@qat/core'
 import { form as base, type Form, type Schema, type Values } from './index'
 
 /** a queued submission (what goes to `fetch(url, item)` again) */

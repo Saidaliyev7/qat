@@ -19,7 +19,7 @@
 /** a shared package as one party provides it: its version and the URL of each entry point */
 export interface Shared {
   version: string
-  /** specifier → URL (relative to the manifest), e.g. { qat: 'assets/shared/qat-3f2a.js', 'qat/deep': … } */
+  /** specifier → URL (relative to the manifest), e.g. { '@qat/core': 'assets/shared/qat-3f2a.js', '@qat/core/deep': … } */
   imports: Record<string, string>
   singleton?: boolean
   /** a trimmed `qat` (core trimming): the units this copy leaves out, and its delegated event types */
@@ -147,12 +147,12 @@ const newer = (a: string, b: string) => {
   for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return (x[i] || 0) > (y[i] || 0)
   return false
 }
-const forced = (name: string) => name === 'qat' || name.startsWith('qat/') || name.startsWith('@qat/')
+const forced = (name: string) => name.startsWith('@qat/')
 const exposeFile = (e: string | Expose) => (typeof e === 'string' ? e : (e.file ?? e.client)!)
 
 /**
  * The import map for a shell and its remotes (pure: what `federate()` injects).
- * @example plan({ name: 'shell', shared: { qat: { version: '1.5.0', imports: { qat: '/q.js' } } } }, { pay: { name: 'pay', url: 'https://pay.example/qat.json', exposes: { './routes': 'r.js' } } })
+ * @example plan({ name: 'shell', shared: { '@qat/core': { version: '1.5.0', imports: { '@qat/core': '/q.js' } } } }, { pay: { name: 'pay', url: 'https://pay.example/qat.json', exposes: { './routes': 'r.js' } } })
  */
 export function plan(shell: { name: string; shared: Record<string, Shared>; url?: string }, remotes: Record<string, Remote>): ImportMap {
   const imports: Record<string, string> = {}
@@ -209,14 +209,14 @@ export function plan(shell: { name: string; shared: Record<string, Shared>; url?
 }
 
 /**
- * Core trimming: a shell whose `qat` copy is trimmed (`shared.qat.trimmed`, written by `qat compress`)
+ * Core trimming: a shell whose `qat` copy is trimmed (`shared['@qat/core'].trimmed`, written by `qat compress`)
  * refuses a remote whose qat.json `uses` a unit that copy left out, unless the boot picked another
  * party's copy. Called by the inline boot after `federate()`, before any app module runs.
  * @example checkUnits(options.shared, await federate(options))
  */
 export function checkUnits(shell: FederateOptions['shared'], { remotes, importMap }: { remotes: Record<string, Remote>; importMap: ImportMap }): void {
   const own = (shell as Record<string, Shared> | undefined)?.qat
-  if (!own?.trimmed || importMap.imports.qat !== new URL(own.imports.qat, location.href).href) return
+  if (!own?.trimmed || importMap.imports['@qat/core'] !== new URL(own.imports['@qat/core'], location.href).href) return
   for (const r of Object.values(remotes))
     for (const u of (!r.error && r.uses) || []) {
       const [unit, type] = u.split(':')

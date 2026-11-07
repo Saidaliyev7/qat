@@ -5,7 +5,7 @@
 // and pending() counting it.
 import { QueryClient } from '@tanstack/query-core'
 import { pending } from '@qat/load'
-import { effect, root, signal } from 'qat'
+import { effect, root, signal } from '@qat/core'
 import { describe, expect, it } from 'vitest'
 import { invalidate, query, queryClient, toKey } from '../src/index'
 

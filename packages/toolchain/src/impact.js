@@ -132,6 +132,9 @@ function linkModules(/** @type {string} */ top, /** @type {string} */ tree) {
       const sub = join(rel, e.name)
       if (e.name === 'node_modules') {
         if (existsSync(join(tree, rel)) && !existsSync(join(tree, sub))) linkInto(join(top, sub), join(tree, sub), realpathSync(top), tree)
+        // (a ref from before the runtime was @qat/core imports it as `qat`: the same package, both names, 14 D)
+        const core = join(tree, sub, '@qat/core')
+        if (existsSync(core) && !existsSync(join(tree, sub, 'qat'))) symlinkSync(realpathSync(core), join(tree, sub, 'qat'), 'dir')
         continue
       }
       if (depth < 3) walk(sub, depth + 1)

@@ -3,7 +3,7 @@
 // page" — its h2/h3, the layout's data (routes.js) — with "Edit this page" and "Report a problem".
 import { params } from '@qat/router'
 import { type Heading, pages } from '~docs'
-import { locale, t } from 'qat/i18n'
+import { locale, t } from '@qat/core/i18n'
 import { pageName } from '../i18n.js'
 
 const hrefOf = (slug: string): `/${string}` => (slug === 'README' ? '/docs' : `/${slug}`)

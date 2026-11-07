@@ -67,7 +67,7 @@
    "Diagnostic": "interface { file: string; line: number; col: number; endLine: number; endCol: number; code: string; severity: Severity; message: string; fix?: Fix | undefined; fixes?: Fix[] | undefined; args?: Record<string, string> | undefined; phrases?: Record<string, [string, Record<string, string>]> | undefined; related?: { file: string; line: number; col: number; message: string; }[] | undefined; start: number; end: number }",
    "DomUse": "interface { name: string; start: number; end: number; place: ServerPlace; component: string | null; user?: true | undefined; run?: number | undefined; fix?: { start: number; end: number; text: string; } | undefined }",
    "Domain": "type = string[] | \"opaque\"",
-   "ENTRY": "{ core: \"qat\"; deep: \"qat/deep\"; collections: \"qat/deep/collections\"; boundary: \"qat/boundary\"; transition: \"qat/transition\"; element: \"qat/element\"; props: \"qat/props\"; portal: \"qat/portal\"; dynamic: \"qat/dynamic\"; style: \"qat/style\"; schedule: \"qat/schedule\"; load: \"@qat/load\"; events: \"qat/events\"; delta: \"qat/collections/delta\" }",
+   "ENTRY": "{ core: \"@qat/core\"; deep: \"@qat/core/deep\"; collections: \"@qat/core/deep/collections\"; boundary: \"@qat/core/boundary\"; transition: \"@qat/core/transition\"; element: \"@qat/core/element\"; props: \"@qat/core/props\"; portal: \"@qat/core/portal\"; dynamic: \"@qat/core/dynamic\"; style: \"@qat/core/style\"; schedule: \"@qat/core/schedule\"; load: \"@qat/load\"; events: \"@qat/core/events\"; delta: \"@qat/core/collections/delta\" }",
    "EdgeKind": "type = \"calls\" | \"catches\" | \"chunk\" | \"emits\" | \"imports\" | \"provides\" | \"reads\" | \"renders\" | \"writes\"",
    "Endpoint": "type = string | Ref",
    "EnvNames": "interface { public: string[]; private: string[] }",
@@ -163,6 +163,164 @@
    "Load": "interface<T> { readonly loading: boolean; readonly data: T | undefined; readonly error: unknown; reload: () => void; mutate: (fn: (data: T | undefined) => T, commit?: Promise<unknown> | (() => Promise<unknown>) | undefined) => Promise<unknown> | undefined }",
    "LoadOptions": "interface { key?: unknown; live?: boolean | undefined; stale?: number | undefined; retry?: number | { count: number; delay?: number | undefined; } | undefined; dedupe?: boolean | undefined; refetch?: number | undefined; refetchOnFocus?: boolean | undefined; cache?: \"static\" | \"user\" | `${number}s` | `${number}ms` | `${number}m` | `${number}h` | `${number}d` | undefined; then?: \"user\" | undefined; stream?: \"critical\" | \"deferred\" | undefined }",
    "Unwrap": "type<T> = T extends { readonly [SIG]: unknown; } & (() => infer V) ? V : T"
+  },
+  "@qat/core": {
+   "Accessor": "type<T> = () => T",
+   "Computed": "type<T> = (() => T) & { readonly [SIG]: unknown; }",
+   "Content": "type = string | number | boolean | Node | Content[] | (() => Content) | null | undefined",
+   "Dispose": "type = () => void",
+   "Owner": "class { new (owner?: Owner | null, attach?: boolean) => Owner; _owner: Owner | null; _owned?: Owner[] | null | undefined; _cleanups?: (() => void)[] | null | undefined; _ctx?: Map<unknown, unknown> | null | undefined; _state: number }",
+   "Renderer": "interface { template: (html: string, svg?: boolean | undefined) => () => Node; text: (value: string | number) => Node; comment: () => Node; fragment: () => Node; insert: (parent: Node, node: Node, before: Node | null) => void; remove: (node: Node) => void; setText: (node: Node, value: string) => void; setAttribute: (el: Element, name: string, value: string | null) => void; setProperty: (el: Element, name: string, value: unknown) => void; setClass: (el: Element, name: string, on: boolean) => void; setStyle: (el: Element, name: string, value: string | null) => void; listen: (el: Element, name: string, fn: (e: Event) => void, options?: AddEventListenerOptions | undefined) => void; delegate: (name: string) => void }",
+   "SIG": "typeof SIG",
+   "Signal": "type<T> = (() => T) & { set(value: T): void; update(fn: (value: T) => T): void; readonly [SIG]: unknown; }",
+   "attr": "{ (el: Element, name: string, fn: unknown) => void }",
+   "batch": "{ (fn: () => void) => void }",
+   "branch": "{ (select: () => number, branches: (() => Content)[]) => Node }",
+   "component": "{ <P, R>(Comp: (props: P) => R, props: P) => R }",
+   "computed": "{ <T>(fn: (prev: T | undefined) => T) => Computed<T> }",
+   "dom": "Renderer",
+   "dynamic": "{ (fn: () => Content) => Node }",
+   "effect": "{ (fn: () => unknown) => Dispose }",
+   "getOwner": "{ () => Owner | null }",
+   "inject": "{ <T>(token: unknown, fallback?: T | undefined) => T }",
+   "insert": "{ (parent: Node, value: Content, marker?: Node | null | undefined) => void }",
+   "list": "{ <T>(each: () => readonly T[] | null | undefined, map: (item: any, index: () => number) => Content, key?: ((item: T, index: number) => unknown) | undefined) => Node }",
+   "on": "{ (el: Element, name: string, fn: (e: any) => void, options?: AddEventListenerOptions | undefined) => void }",
+   "onCleanup": "{ (fn: () => void) => void }",
+   "onError": "{ (fn: (e: unknown) => void) => void }",
+   "onMount": "{ (fn: () => unknown) => void }",
+   "prop": "{ (el: Element, name: string, fn: unknown) => void }",
+   "provide": "{ <T>(token: unknown, value: T) => T }",
+   "render": "{ (fn: () => Content, container: Node, options?: { onError?: ((e: unknown) => void) | undefined; } | undefined) => Dispose }",
+   "report": "{ (e: unknown, owner?: Owner | null | undefined) => void }",
+   "root": "{ <T>(fn: (dispose: Dispose) => T) => T }",
+   "runWithOwner": "{ <T>(owner: Owner | null, fn: () => T) => T }",
+   "selector": "{ <K>(src: () => K) => (key: K) => boolean }",
+   "setRenderer": "{ (r: Renderer) => void }",
+   "signal": "{ <T>(initial: T) => Signal<T> }",
+   "style": "{ (el: Element, name: string, fn: unknown) => void }",
+   "template": "{ (html: string, svg?: boolean | undefined) => () => Node }",
+   "toggleClass": "{ (el: Element, name: string, fn: unknown) => void }",
+   "u": "{ <T>(x: T | (() => T)) => T }",
+   "untrack": "{ <T>(fn: () => T) => T }",
+   "watch": "{ <T>(src: () => T, fn: (now: T, before: T) => void) => Dispose }"
+  },
+  "@qat/core/boundary": {
+   "tryCatch": "{ (tryFn: () => Content, catchFn: (err: () => any, retry: () => void) => Content) => Node }"
+  },
+  "@qat/core/cold": {
+   "coldStore": "{ (def: any) => any; scoped: (def: any) => any }",
+   "pending": "{ (s: any) => boolean }"
+  },
+  "@qat/core/collections": {
+   "avg": "{ (a: number, x: number, _i: number, xs: readonly unknown[]) => number }",
+   "cmp": "{ (a: any, b: any) => 1 | 0 | -1 }",
+   "count": "{ (a: number) => number }",
+   "groupBy": "{ <T>(xs: readonly T[], key: (x: T) => PropertyKey) => Record<PropertyKey, T[]> }",
+   "sortBy": "{ <T>(xs: readonly T[], key: (x: T) => unknown) => T[] }",
+   "sum": "{ (a: number, b: number) => number }"
+  },
+  "@qat/core/collections/delta": {
+   "End": "type = [number, (((...a: any[]) => any) | undefined)?, unknown?, (number | undefined)?]",
+   "Stage": "type = [0 | 1 | 2, (x: any) => any]",
+   "incremental": "{ <T>(src: () => any, stages: Stage[], end: End | null, where?: string | undefined) => Computed<T> }"
+  },
+  "@qat/core/deep": {
+   "deep": "{ <T>(value: T) => T }",
+   "raw": "{ <T>(value: T) => T }"
+  },
+  "@qat/core/deep/collections": {},
+  "@qat/core/dynamic": {
+   "Dynamic": "{ (props: { component?: string | ((p: any) => Content) | null | undefined; tag?: string | undefined; children?: (() => Content) | undefined; }) => Node }"
+  },
+  "@qat/core/element": {
+   "DefineOptions": "interface { shadow?: boolean | undefined; props?: string[] | undefined }",
+   "define": "{ (tag: string, Comp: ((props: any) => unknown) & { props?: string[] | undefined; }, opts?: DefineOptions) => typeof QatElement }"
+  },
+  "@qat/core/events": {
+   "debounce": "{ (f: F, ms: number, lead?: 1 | undefined) => F }",
+   "drag": "{ (el: Element, f: F) => void }",
+   "listen": "{ <T>(target: EventTarget, name: string, map: (e: any) => T, into?: Signal<T | undefined>, wrap?: ((h: F) => F) | undefined) => Signal<T | undefined> }",
+   "long": "{ (el: Element, f: F, ms: number) => void }",
+   "outside": "{ (el: Element, f: F) => void }",
+   "pointer": "{ (el: Element, g: (phase: number, e: PointerEvent, dx: number, dy: number) => unknown) => void }"
+  },
+  "@qat/core/i18n": {
+   "Messages": "interface {  }",
+   "locale": "Signal<string>",
+   "ready": "Promise<unknown>",
+   "setLocale": "{ (l: string) => Promise<void> }",
+   "t": "{ <K extends Key>(key: K, ...args: Args<K>) => string; <K extends Key>(key: K, fallback: string, ...args: Args<K>) => string }"
+  },
+  "@qat/core/invariant": {
+   "invariant": "{ (rule: unknown, message: string, where?: string | undefined) => void }"
+  },
+  "@qat/core/jsx-dev-runtime": {},
+  "@qat/core/jsx-runtime": {},
+  "@qat/core/keep": {
+   "keepBranch": "{ (select: () => number, branches: (() => Content)[]) => Node }"
+  },
+  "@qat/core/live": {
+   "live": "{ <L extends Live>(create: (fn: any, o: any) => L, fn: unknown, o: { key?: unknown; }) => L }",
+   "stale": "Signal<boolean>"
+  },
+  "@qat/core/live/ws": {},
+  "@qat/core/portal": {
+   "Portal": "{ (props: { to?: string | Node | undefined; children?: (() => Content) | undefined; }) => null }"
+  },
+  "@qat/core/props": {
+   "mergeProps": "{ (...sources: (Props | null | undefined)[]) => Props }",
+   "splitProps": "{ (props: Props, picked: PropertyKey[]) => [Props, Props] }"
+  },
+  "@qat/core/scenario": {
+   "Change": "interface { path: string; before: unknown; after: unknown }",
+   "CommitReport": "interface { ok: boolean; done: number; code?: \"QX-SCENARIO-CONFLICT\" | undefined; fields?: string[] | undefined; failed?: { step: number; error: unknown; } | undefined; left?: number | undefined }",
+   "Compare": "{ (p: { scope?: Scenario | null | undefined; children: (side: \"main\" | \"scenario\") => unknown; }) => Node[] }",
+   "Scenario": "interface { readonly id: string; readonly name: string; readonly state: Signal<string>; of: <T>(x: T, name?: string | undefined) => T; run: <T>(fn: () => T) => T; mutate: <T extends object>(target: T, apply: (draft: T) => void, commit: () => unknown) => void; diff: () => Change[]; commit: (o?: { transaction?: boolean | undefined; } | undefined) => Promise<CommitReport>; discard: () => void }",
+   "scenario": "{ (o: { name: string; }) => Scenario }",
+   "scoped": "{ <T>(x: T) => T }",
+   "within": "{ <T>(s: Scenario | null | undefined, render: () => T, cache?: symbol | undefined) => T }"
+  },
+  "@qat/core/schedule": {
+   "chunked": "{ <T>(list: readonly T[], size: number) => readonly T[] }",
+   "defer": "{ (fn: () => void) => Promise<void> }",
+   "hold": "{ <T>(fn: () => T) => [T, () => void] }",
+   "transition": "((fn: () => void) => Promise<void>) & { pending: Signal<boolean>; }",
+   "watch": "{ <T>(src: () => T, fn: (now: T, before: T) => void, o: { debounce?: number | undefined; throttle?: number | undefined; }) => Dispose }"
+  },
+  "@qat/core/secret": {
+   "Secret": "type<T> = { readonly [brand]: T; } & (T extends object ? { readonly [K in keyof T]: Secret<T[K]>; } : unknown)",
+   "reveal": "{ <T>(s: T | Secret<T>) => T }",
+   "secret": "{ <T>(value: T) => Secret<T> }"
+  },
+  "@qat/core/style": {
+   "css": "{ (id: string, text: string) => void }"
+  },
+  "@qat/core/sync": {
+   "Op": "type = [string, 0 | 1 | 2 | 3 | 4, string, unknown?, unknown?]",
+   "Room": "interface { status: Signal<\"connecting\" | \"denied\" | \"offline\" | \"open\" | \"outdated\">; pending: Signal<number>; others: Signal<Record<string, unknown>>; present: (state: unknown) => void; me: string }",
+   "Secret": "type<T> = T & { readonly __secret?: undefined; }",
+   "SharedOptions": "interface { room: string; version?: number | undefined; migrate?: Record<number, (doc: any) => void> | undefined; url?: string | undefined; persist?: \"local\" | { getItem(key: string): string | null; setItem(key: string, value: string): void; } | undefined; socket?: ((url: URL) => WebSocket) | undefined }",
+   "replica": "{ (init: unknown) => { root: any; nodes: Map<string, Node>; ids: WeakMap<object, string>; log: Op[]; seen: Set<string>; recv: (ops: Op[], inner?: unknown) => void; reset: (ops: Op[]) => void; held: () => Op[]; tick: () => number; at: (l: Elem[], x: number) => number; } }",
+   "room": "{ (doc: object) => Room }",
+   "shared": "{ <T extends object>(initial: T, o: SharedOptions) => T }"
+  },
+  "@qat/core/transition": {
+   "TransitionConfig": "interface { keyframes: Keyframe[]; duration?: number | undefined; easing?: string | undefined; delay?: number | undefined }",
+   "TransitionFn": "type<P = any> = (el: Element, params: P) => TransitionConfig",
+   "fade": "{ (el: Element, params: { duration?: number | undefined; delay?: number | undefined; easing?: string | undefined; }) => TransitionConfig }",
+   "slide": "{ (el: Element, params: { duration?: number | undefined; delay?: number | undefined; easing?: string | undefined; }) => TransitionConfig }",
+   "transition": "{ <P>(el: Element, fn: TransitionFn<P>, params?: P | undefined) => void }"
+  },
+  "@qat/core/version": {
+   "check": "{ () => Promise<any> }",
+   "outdated": "Signal<any>"
+  },
+  "@qat/core/version/live": {
+   "hot": "{ c: (file: string, name: string, impl: (p: any) => any) => any; s: <T>(name: string, tag: string, make: () => T) => T; m: <T>(file: string, name: string, tag: string, make: () => T) => T; signal: (file: string, name: string, fn: (...a: any[]) => any, ...args: unknown[]) => any; store: (file: string, name: string, fn: (def: any) => any, def: any) => any; scoped: (_f: string, _n: string, fn: (def: any) => any, def: any) => any; l: (name: string, create: (fn: any, o?: any) => any, fn: any, o?: any) => any; n: <T>(_n: string, _k: string, v: T) => T; h: (_f: string, _i: string, fn: any) => any; d: () => void; r: <R>(_f: string, router: R) => R; rl: <F>(_f: string, _i: string, fn: F) => F; k: () => null; w: <T>(_a: unknown, v: T) => T }",
+   "into": "{ (v: any, base: string, running: string, wait?: (why: string | null) => void) => Promise<string | null> }",
+   "refusal": "{ (v: any, running?: string | undefined) => string | null }",
+   "status": "{ running: string | undefined; newest: string | null; state: \"kept\" | \"running\" | \"switched\" | \"waiting\"; reason: string | null }"
   },
   "@qat/devtools": {
    "Act": "interface { c: Ctx; h: string | null }",
@@ -631,7 +789,7 @@
   "@qat/store": {
    "Adapter": "interface { getItem: (key: string) => string | null; setItem: (key: string, value: string) => void }",
    "Store": "type<S, D = object, A = object> = (() => StoreView<S, D, A>) & { set(value: StoreView<S, D, A>): void; update(fn: (value: StoreView<S, D, A>) => StoreView<S, D, A>): void; readonly [SIG]: unknown; } & { [K in keyof S]: Signal<S[K]>; } & { [K in keyof D]: Computed<Values<D>[K]>; } & Actions<A>",
-   "StoreDef": "interface<S, D, A> { name?: string | undefined; state: S; derived?: (D & { [K in keyof D]: (state: S) => unknown; }) | undefined; actions?: (A & { [K in keyof A]: (state: S & Values<D>, ...args: any[]) => unknown; }) | undefined; persist?: Adapter | \"local\" | \"session\" | \"vault\" | undefined; sync?: boolean | undefined; devtools?: boolean | undefined; cold?: boolean | { after?: number | undefined; } | undefined; version?: number | undefined; migrate?: Record<number, (state: any) => any> | undefined; redact?: (keyof S & string)[] | undefined }",
+   "StoreDef": "interface<S, D, A> { name?: string | undefined; state: S; derived?: (D & { [K in keyof D]: (state: S) => unknown; }) | undefined; actions?: (A & { [K in keyof A]: (state: S & Values<D>, ...args: any[]) => unknown; }) | undefined; persist?: \"local\" | Adapter | \"session\" | \"vault\" | undefined; sync?: boolean | undefined; devtools?: boolean | undefined; cold?: boolean | { after?: number | undefined; } | undefined; version?: number | undefined; migrate?: Record<number, (state: any) => any> | undefined; redact?: (keyof S & string)[] | undefined }",
    "StoreView": "type<S, D, A> = S & Values<D> & Actions<A>",
    "store": "{ <S extends object, D = object, A = object>(def: StoreDef<S, D, A>) => Store<S, D, A>; scoped: <S extends object, D = object, A = object>(def: StoreDef<S, D, A>) => Store<S, D, A> }"
   },
@@ -767,164 +925,6 @@
    "VitalsOptions": "interface { endpoint: string; router?: { route: () => { path: string; }; } | undefined }",
    "VitalsPayload": "type = { $schema: \"https://qat.dev/schema/vitals/v1.json\"; version: 1; route: string; } & Partial<Record<Metric, number>>",
    "vitals": "{ ({ endpoint, router }: VitalsOptions) => void }"
-  },
-  "qat": {
-   "Accessor": "type<T> = () => T",
-   "Computed": "type<T> = (() => T) & { readonly [SIG]: unknown; }",
-   "Content": "type = string | number | boolean | Node | Content[] | (() => Content) | null | undefined",
-   "Dispose": "type = () => void",
-   "Owner": "class { new (owner?: Owner | null, attach?: boolean) => Owner; _owner: Owner | null; _owned?: Owner[] | null | undefined; _cleanups?: (() => void)[] | null | undefined; _ctx?: Map<unknown, unknown> | null | undefined; _state: number }",
-   "Renderer": "interface { template: (html: string, svg?: boolean | undefined) => () => Node; text: (value: string | number) => Node; comment: () => Node; fragment: () => Node; insert: (parent: Node, node: Node, before: Node | null) => void; remove: (node: Node) => void; setText: (node: Node, value: string) => void; setAttribute: (el: Element, name: string, value: string | null) => void; setProperty: (el: Element, name: string, value: unknown) => void; setClass: (el: Element, name: string, on: boolean) => void; setStyle: (el: Element, name: string, value: string | null) => void; listen: (el: Element, name: string, fn: (e: Event) => void, options?: AddEventListenerOptions | undefined) => void; delegate: (name: string) => void }",
-   "SIG": "typeof SIG",
-   "Signal": "type<T> = (() => T) & { set(value: T): void; update(fn: (value: T) => T): void; readonly [SIG]: unknown; }",
-   "attr": "{ (el: Element, name: string, fn: unknown) => void }",
-   "batch": "{ (fn: () => void) => void }",
-   "branch": "{ (select: () => number, branches: (() => Content)[]) => Node }",
-   "component": "{ <P, R>(Comp: (props: P) => R, props: P) => R }",
-   "computed": "{ <T>(fn: (prev: T | undefined) => T) => Computed<T> }",
-   "dom": "Renderer",
-   "dynamic": "{ (fn: () => Content) => Node }",
-   "effect": "{ (fn: () => unknown) => Dispose }",
-   "getOwner": "{ () => Owner | null }",
-   "inject": "{ <T>(token: unknown, fallback?: T | undefined) => T }",
-   "insert": "{ (parent: Node, value: Content, marker?: Node | null | undefined) => void }",
-   "list": "{ <T>(each: () => readonly T[] | null | undefined, map: (item: any, index: () => number) => Content, key?: ((item: T, index: number) => unknown) | undefined) => Node }",
-   "on": "{ (el: Element, name: string, fn: (e: any) => void, options?: AddEventListenerOptions | undefined) => void }",
-   "onCleanup": "{ (fn: () => void) => void }",
-   "onError": "{ (fn: (e: unknown) => void) => void }",
-   "onMount": "{ (fn: () => unknown) => void }",
-   "prop": "{ (el: Element, name: string, fn: unknown) => void }",
-   "provide": "{ <T>(token: unknown, value: T) => T }",
-   "render": "{ (fn: () => Content, container: Node, options?: { onError?: ((e: unknown) => void) | undefined; } | undefined) => Dispose }",
-   "report": "{ (e: unknown, owner?: Owner | null | undefined) => void }",
-   "root": "{ <T>(fn: (dispose: Dispose) => T) => T }",
-   "runWithOwner": "{ <T>(owner: Owner | null, fn: () => T) => T }",
-   "selector": "{ <K>(src: () => K) => (key: K) => boolean }",
-   "setRenderer": "{ (r: Renderer) => void }",
-   "signal": "{ <T>(initial: T) => Signal<T> }",
-   "style": "{ (el: Element, name: string, fn: unknown) => void }",
-   "template": "{ (html: string, svg?: boolean | undefined) => () => Node }",
-   "toggleClass": "{ (el: Element, name: string, fn: unknown) => void }",
-   "u": "{ <T>(x: T | (() => T)) => T }",
-   "untrack": "{ <T>(fn: () => T) => T }",
-   "watch": "{ <T>(src: () => T, fn: (now: T, before: T) => void) => Dispose }"
-  },
-  "qat/boundary": {
-   "tryCatch": "{ (tryFn: () => Content, catchFn: (err: () => any, retry: () => void) => Content) => Node }"
-  },
-  "qat/cold": {
-   "coldStore": "{ (def: any) => any; scoped: (def: any) => any }",
-   "pending": "{ (s: any) => boolean }"
-  },
-  "qat/collections": {
-   "avg": "{ (a: number, x: number, _i: number, xs: readonly unknown[]) => number }",
-   "cmp": "{ (a: any, b: any) => 1 | 0 | -1 }",
-   "count": "{ (a: number) => number }",
-   "groupBy": "{ <T>(xs: readonly T[], key: (x: T) => PropertyKey) => Record<PropertyKey, T[]> }",
-   "sortBy": "{ <T>(xs: readonly T[], key: (x: T) => unknown) => T[] }",
-   "sum": "{ (a: number, b: number) => number }"
-  },
-  "qat/collections/delta": {
-   "End": "type = [number, (((...a: any[]) => any) | undefined)?, unknown?, (number | undefined)?]",
-   "Stage": "type = [0 | 1 | 2, (x: any) => any]",
-   "incremental": "{ <T>(src: () => any, stages: Stage[], end: End | null, where?: string | undefined) => Computed<T> }"
-  },
-  "qat/deep": {
-   "deep": "{ <T>(value: T) => T }",
-   "raw": "{ <T>(value: T) => T }"
-  },
-  "qat/deep/collections": {},
-  "qat/dynamic": {
-   "Dynamic": "{ (props: { component?: string | ((p: any) => Content) | null | undefined; tag?: string | undefined; children?: (() => Content) | undefined; }) => Node }"
-  },
-  "qat/element": {
-   "DefineOptions": "interface { shadow?: boolean | undefined; props?: string[] | undefined }",
-   "define": "{ (tag: string, Comp: ((props: any) => unknown) & { props?: string[] | undefined; }, opts?: DefineOptions) => typeof QatElement }"
-  },
-  "qat/events": {
-   "debounce": "{ (f: F, ms: number, lead?: 1 | undefined) => F }",
-   "drag": "{ (el: Element, f: F) => void }",
-   "listen": "{ <T>(target: EventTarget, name: string, map: (e: any) => T, into?: Signal<T | undefined>, wrap?: ((h: F) => F) | undefined) => Signal<T | undefined> }",
-   "long": "{ (el: Element, f: F, ms: number) => void }",
-   "outside": "{ (el: Element, f: F) => void }",
-   "pointer": "{ (el: Element, g: (phase: number, e: PointerEvent, dx: number, dy: number) => unknown) => void }"
-  },
-  "qat/i18n": {
-   "Messages": "interface {  }",
-   "locale": "Signal<string>",
-   "ready": "Promise<unknown>",
-   "setLocale": "{ (l: string) => Promise<void> }",
-   "t": "{ <K extends Key>(key: K, ...args: Args<K>) => string; <K extends Key>(key: K, fallback: string, ...args: Args<K>) => string }"
-  },
-  "qat/invariant": {
-   "invariant": "{ (rule: unknown, message: string, where?: string | undefined) => void }"
-  },
-  "qat/jsx-dev-runtime": {},
-  "qat/jsx-runtime": {},
-  "qat/keep": {
-   "keepBranch": "{ (select: () => number, branches: (() => Content)[]) => Node }"
-  },
-  "qat/live": {
-   "live": "{ <L extends Live>(create: (fn: any, o: any) => L, fn: unknown, o: { key?: unknown; }) => L }",
-   "stale": "Signal<boolean>"
-  },
-  "qat/live/ws": {},
-  "qat/portal": {
-   "Portal": "{ (props: { to?: string | Node | undefined; children?: (() => Content) | undefined; }) => null }"
-  },
-  "qat/props": {
-   "mergeProps": "{ (...sources: (Props | null | undefined)[]) => Props }",
-   "splitProps": "{ (props: Props, picked: PropertyKey[]) => [Props, Props] }"
-  },
-  "qat/scenario": {
-   "Change": "interface { path: string; before: unknown; after: unknown }",
-   "CommitReport": "interface { ok: boolean; done: number; code?: \"QX-SCENARIO-CONFLICT\" | undefined; fields?: string[] | undefined; failed?: { step: number; error: unknown; } | undefined; left?: number | undefined }",
-   "Compare": "{ (p: { scope?: Scenario | null | undefined; children: (side: \"main\" | \"scenario\") => unknown; }) => Node[] }",
-   "Scenario": "interface { readonly id: string; readonly name: string; readonly state: Signal<string>; of: <T>(x: T, name?: string | undefined) => T; run: <T>(fn: () => T) => T; mutate: <T extends object>(target: T, apply: (draft: T) => void, commit: () => unknown) => void; diff: () => Change[]; commit: (o?: { transaction?: boolean | undefined; } | undefined) => Promise<CommitReport>; discard: () => void }",
-   "scenario": "{ (o: { name: string; }) => Scenario }",
-   "scoped": "{ <T>(x: T) => T }",
-   "within": "{ <T>(s: Scenario | null | undefined, render: () => T, cache?: symbol | undefined) => T }"
-  },
-  "qat/schedule": {
-   "chunked": "{ <T>(list: readonly T[], size: number) => readonly T[] }",
-   "defer": "{ (fn: () => void) => Promise<void> }",
-   "hold": "{ <T>(fn: () => T) => [T, () => void] }",
-   "transition": "((fn: () => void) => Promise<void>) & { pending: Signal<boolean>; }",
-   "watch": "{ <T>(src: () => T, fn: (now: T, before: T) => void, o: { debounce?: number | undefined; throttle?: number | undefined; }) => Dispose }"
-  },
-  "qat/secret": {
-   "Secret": "type<T> = { readonly [brand]: T; } & (T extends object ? { readonly [K in keyof T]: Secret<T[K]>; } : unknown)",
-   "reveal": "{ <T>(s: T | Secret<T>) => T }",
-   "secret": "{ <T>(value: T) => Secret<T> }"
-  },
-  "qat/style": {
-   "css": "{ (id: string, text: string) => void }"
-  },
-  "qat/sync": {
-   "Op": "type = [string, 0 | 1 | 2 | 3 | 4, string, unknown?, unknown?]",
-   "Room": "interface { status: Signal<\"connecting\" | \"denied\" | \"offline\" | \"open\" | \"outdated\">; pending: Signal<number>; others: Signal<Record<string, unknown>>; present: (state: unknown) => void; me: string }",
-   "Secret": "type<T> = T & { readonly __secret?: undefined; }",
-   "SharedOptions": "interface { room: string; version?: number | undefined; migrate?: Record<number, (doc: any) => void> | undefined; url?: string | undefined; persist?: \"local\" | { getItem(key: string): string | null; setItem(key: string, value: string): void; } | undefined; socket?: ((url: URL) => WebSocket) | undefined }",
-   "replica": "{ (init: unknown) => { root: any; nodes: Map<string, Node>; ids: WeakMap<object, string>; log: Op[]; seen: Set<string>; recv: (ops: Op[], inner?: unknown) => void; reset: (ops: Op[]) => void; held: () => Op[]; tick: () => number; at: (l: Elem[], x: number) => number; } }",
-   "room": "{ (doc: object) => Room }",
-   "shared": "{ <T extends object>(initial: T, o: SharedOptions) => T }"
-  },
-  "qat/transition": {
-   "TransitionConfig": "interface { keyframes: Keyframe[]; duration?: number | undefined; easing?: string | undefined; delay?: number | undefined }",
-   "TransitionFn": "type<P = any> = (el: Element, params: P) => TransitionConfig",
-   "fade": "{ (el: Element, params: { duration?: number | undefined; delay?: number | undefined; easing?: string | undefined; }) => TransitionConfig }",
-   "slide": "{ (el: Element, params: { duration?: number | undefined; delay?: number | undefined; easing?: string | undefined; }) => TransitionConfig }",
-   "transition": "{ <P>(el: Element, fn: TransitionFn<P>, params?: P | undefined) => void }"
-  },
-  "qat/version": {
-   "check": "{ () => Promise<any> }",
-   "outdated": "Signal<any>"
-  },
-  "qat/version/live": {
-   "hot": "{ c: (file: string, name: string, impl: (p: any) => any) => any; s: <T>(name: string, tag: string, make: () => T) => T; m: <T>(file: string, name: string, tag: string, make: () => T) => T; signal: (file: string, name: string, fn: (...a: any[]) => any, ...args: unknown[]) => any; store: (file: string, name: string, fn: (def: any) => any, def: any) => any; scoped: (_f: string, _n: string, fn: (def: any) => any, def: any) => any; l: (name: string, create: (fn: any, o?: any) => any, fn: any, o?: any) => any; n: <T>(_n: string, _k: string, v: T) => T; h: (_f: string, _i: string, fn: any) => any; d: () => void; r: <R>(_f: string, router: R) => R; rl: <F>(_f: string, _i: string, fn: F) => F; k: () => null; w: <T>(_a: unknown, v: T) => T }",
-   "into": "{ (v: any, base: string, running: string, wait?: (why: string | null) => void) => Promise<string | null> }",
-   "refusal": "{ (v: any, running?: string | undefined) => string | null }",
-   "status": "{ running: string | undefined; newest: string | null; state: \"kept\" | \"running\" | \"switched\" | \"waiting\"; reason: string | null }"
   }
  }
 }

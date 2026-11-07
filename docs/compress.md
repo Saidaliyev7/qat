@@ -355,7 +355,7 @@ const worker = new Worker(new URL('./workers/search.ts', import.meta.url), { typ
 is the one way to write a worker, the one the browser understands with no build at all.
 
 - **`qat dev`** serves the worker's modules marked `?worker`. A worker has no import map, so its
-  bare imports (`import { signal } from 'qat'`) are resolved on the server.
+  bare imports (`import { signal } from '@qat/core'`) are resolved on the server.
 - **`qat compress`** builds each worker as its own entry: one file with everything it imports
   (a worker is its own realm and shares no chunk with the page), minified, hashed
   (`assets/search-<hash>.js`), and the URL in the importing chunk rewritten to it. Without
@@ -388,7 +388,7 @@ packages alike) with the arguments that pick an algorithm: `on:`'s event type an
 `{for}`'s `key` and index, an `<svg>` template, `render(…, { onError })`. The build then takes the
 core from `qat/dist/units/` with the units it does not need folded away. Nothing is configured,
 and nothing changes in the compiled code: an algorithm the app uses is the same code as in the
-full core. Anything the reader cannot follow — `import * as q from 'qat'`, a runtime function
+full core. Anything the reader cannot follow — `import * as q from '@qat/core'`, a runtime function
 passed around as a value, an event type that is not a literal — keeps everything it could reach.
 `qat dev` always loads the full core.
 
@@ -564,13 +564,13 @@ directory keeps nothing, so restore the deployed `assets/` and `versions.json` f
 host, an artifact or a cache). `qat preview` says when no earlier build is kept, or when one it
 lists lost chunks: `QX-DEPLOY-NO-RETENTION`.
 
-The page can tell its user. With `qat/version` imported, the build names itself in the page
+The page can tell its user. With `@qat/core/version` imported, the build names itself in the page
 (`<meta name="qat-version">`). At each navigation, and when the tab comes back, the page reads
 `versions.json`; a newer build sets `outdated`:
 
 ```jsx
 // update-bar.qx
-import { outdated } from 'qat/version'
+import { outdated } from '@qat/core/version'
 
 export default function UpdateBar() {
   return <div>{if (outdated())}<p role="status">A new version is available. <a href="">Reload</a></p>{/if}</div>
@@ -580,9 +580,9 @@ export default function UpdateBar() {
 Nothing reloads by itself. A navigation to a path only the newer build has a route for loads that
 build, as a full navigation. Every other navigation stays in the running build.
 
-### Switching in place: `qat/version/live`
+### Switching in place: `@qat/core/version/live`
 
-With `import 'qat/version/live'`, or a store with `version:` (see
+With `import '@qat/core/version/live'`, or a store with `version:` (see
 [state.md](state.md#a-state-that-changes-between-deploys-version-and-migrate)), the build is a
 live build, and a newer deploy is switched into the open page in place when that is provably safe.
 Each component sits behind a wrapper and each state is kept by name, as in `qat dev`'s HMR. The
@@ -731,7 +731,7 @@ key); any other argument asks for every key, and that chunk gets the whole dicti
   (`{ "$schema", "version": 1, "locale", "messages" }`) with only its keys, and registers them
   first thing when it runs:
   `await (globalThis.__qat_i18n ||= []).push([import.meta.url, { en: [url, integrity], … }])`.
-- A helper (the example's `src/i18n.js` is 40 lines; `qat/i18n` will be the first-party one) takes
+- A helper (the example's `src/i18n.js` is 40 lines; `@qat/core/i18n` will be the first-party one) takes
   the entries registered before it loaded, then answers each push with a fetch of the active
   locale's file (with its SRI hash), so a route's chunk runs once its messages are in. A locale
   change fetches that locale's file of every chunk loaded so far, and nothing more. In `qat dev`
@@ -788,7 +788,7 @@ library's side:
   or `import()` of the package, an import of a subpath.
 - An invalid file is an error naming it; a package without one is left as it is.
 
-The first-party packages will declare theirs the same way when they exist: `qat/i18n`, its
+The first-party packages will declare theirs the same way when they exist: `@qat/core/i18n`, its
 plural and number-format rules per locale (`plural(n, 'cart.items')` with a constant key keeps only
 the rules of the locales that have that key); `qat/ui`, which is copied into the app (`qat add`),
 needs none for its components, and would declare its optional parts (`<DatePicker>`'s calendar

@@ -228,7 +228,7 @@ export default function F(props: { start: string }) {
 describe('plain modules and route tables (the analysis the boundary checks use; compileRoutes)', () => {
   it('a store: its fields (state, derived, actions), what derived fields read, what actions write', () => {
     const g = moduleGraph('src/cart.js', `import { store } from '@qat/store'
-import { signal, computed } from 'qat'
+import { signal, computed } from '@qat/core'
 export const flag = signal(false)
 export const twice = computed(() => flag() ? 2 : 1)
 export const cart = store({
@@ -320,7 +320,7 @@ describe('.qx and .tsx: the same component, the same subgraph (ids differ only b
     edges: g.edges,
     exports: g.exports,
     reexports: g.reexports,
-    imports: g.imports.filter((i) => i.spec !== 'qat'),
+    imports: g.imports.filter((i) => i.spec !== '@qat/core'),
   })
   for (const [name, [qx, tsx]] of Object.entries(PAIRS))
     it(name, () => {

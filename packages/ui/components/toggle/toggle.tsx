@@ -1,5 +1,5 @@
 // <Toggle> (qat/ui, 9b B2), the .tsx twin of toggle.qx: the same component, the same output.
-import { emits, state, watch, type Events, type QatNode } from 'qat'
+import { emits, state, watch, type Events, type QatNode } from '@qat/core'
 import { uid } from '../_core/core.ts'
 import '../_core/core.css'
 import './toggle.css'

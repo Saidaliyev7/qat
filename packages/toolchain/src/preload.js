@@ -53,7 +53,7 @@ export function moduleSet(root, files, map, moduleFile, code = () => null) {
     }
     const specs = [...text.matchAll(STATIC)].map((m) => m[2])
     // a component's compiled output imports the runtime, which its source does not mention
-    if (/\.(qx|tsx|jsx)$/.test(file) && !code(file)) specs.push('qat')
+    if (/\.(qx|tsx|jsx)$/.test(file) && !code(file)) specs.push('@qat/core')
     for (const spec of specs) {
       if (/\.(css|scss|sass|svg|png|jpe?g|gif|webp|avif|woff2?|ttf|json|txt)$/.test(spec) || spec.startsWith('/@qat/')) continue
       if (spec.startsWith('.') || spec.startsWith('/')) {

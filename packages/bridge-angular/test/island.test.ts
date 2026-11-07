@@ -5,7 +5,7 @@
 // selector, bind:value as a model() and as a ControlValueAccessor, destroyed with its owner.
 import '@angular/compiler'
 import { Component, DestroyRef, Input, Output, inject, input, model, output } from '@angular/core'
-import { component, render, signal } from 'qat'
+import { component, render, signal } from '@qat/core'
 import { afterEach, describe, expect, it } from 'vitest'
 import { angular } from '../src/island'
 

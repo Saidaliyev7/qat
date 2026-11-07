@@ -1,6 +1,6 @@
 // <LoadState>, <ErrorFallback>, <IslandMarker>, <Inspector> (qat/ui, 9b B2 wave 3), the .tsx twin of
 // framework.qx: the same components, the same output.
-import { For, If, emits, state, watch, type Events, type QatNode } from 'qat'
+import { For, If, emits, state, watch, type Events, type QatNode } from '@qat/core'
 import { step, say } from '../_core/core.ts'
 import '../_core/core.css'
 import './framework.css'

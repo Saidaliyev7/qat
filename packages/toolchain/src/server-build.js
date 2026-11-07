@@ -81,9 +81,9 @@ export function serverAliases(root = process.cwd()) {
     '@qat/resume/delta': here('@qat/server/resume'),
     '@qat/resume/element': here('@qat/server/stubs'),
     '@qat/head': here('@qat/server/head'),
-    'qat/element': here('@qat/server/element'),
-    'qat/style': here('@qat/server/stubs'),
-    'qat/portal': here('@qat/server/stubs'),
+    '@qat/core/element': here('@qat/server/element'),
+    '@qat/core/style': here('@qat/server/stubs'),
+    '@qat/core/portal': here('@qat/server/stubs'),
     '@qat/server': here('@qat/server'),
     '@qat/server/node': here('@qat/server/node'),
     '@qat/server/form': here('@qat/server/form'),
@@ -246,7 +246,7 @@ export async function buildServer(o) {
   const routesFile = table?.file ?? join(root, 'src/routes.js')
   const env = o.env ?? { names: [], build: {} }
   const fed = isShell(o.fed)
-  // qat/i18n on the server (Phase 9a B4): the catalogs registered before the app's modules run, so
+  // @qat/core/i18n on the server (Phase 9a B4): the catalogs registered before the app's modules run, so
   // a page renders its messages (in the default locale; a locale per request is not a server feature yet)
   const i18n = (await import('./i18n.js')).i18nPrelude(root)
   // the node adapter: the runtime env from process.env, set before the app's modules run (they

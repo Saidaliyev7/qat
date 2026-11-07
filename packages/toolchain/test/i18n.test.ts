@@ -1,4 +1,4 @@
-// qat/i18n (Phase 9a B4): ICU messages compiled at build (packages/toolchain/src/icu.js) and walked
+// @qat/core/i18n (Phase 9a B4): ICU messages compiled at build (packages/toolchain/src/icu.js) and walked
 // by the runtime (packages/qat/src/i18n.ts) — plural, selectordinal, select, number, `#`, offsets,
 // exact matches, quoting — with the plural rules of az, en, ru and tr from Intl.PluralRules; the
 // dev catalog and a locale switch.

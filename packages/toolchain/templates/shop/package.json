@@ -10,7 +10,7 @@
     "i18n": "qat i18n extract"
   },
   "dependencies": {
-    "qat": "__QAT_RANGE__",
+    "@qat/core": "__QAT_RANGE__",
     "@qat/router": "__QAT_RANGE__",
     "@qat/head": "__QAT_RANGE__",
     "@qat/store": "__QAT_RANGE__",

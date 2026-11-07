@@ -6,7 +6,7 @@
  * (≤ 8 ms, B8's task), in document order, under the same owner; events on it are queued and replayed
  * once it has; a static one (`<!--q:a:b:s-->`, island mode) never runs.
  */
-import { component as create, getOwner, runWithOwner } from 'qat'
+import { component as create, getOwner, runWithOwner } from '@qat/core'
 import { H, claimingNow, drop, frag, isC, mine, pass, peek, replay, run, setLoads, take } from './claim'
 
 type N = any

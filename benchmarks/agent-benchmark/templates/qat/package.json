@@ -9,7 +9,7 @@
     "check": "qat check"
   },
   "dependencies": {
-    "qat": "*",
+    "@qat/core": "*",
     "@qat/router": "*",
     "@qat/store": "*",
     "@qat/load": "*",

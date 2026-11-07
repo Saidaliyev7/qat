@@ -130,7 +130,7 @@ export async function measure(file) {
   const plugin = {
     name: 'qat',
     setup(b) {
-      b.onResolve({ filter: /^qat(\/|$)/ }, (a) => ({ path: a.path, external: true }))
+      b.onResolve({ filter: /^@qat\/core(\/|$)/ }, (a) => ({ path: a.path, external: true }))
       b.onResolve({ filter: /\.css$/ }, () => ({ path: 'css', namespace: 'empty' }))
       b.onLoad({ filter: /.*/, namespace: 'empty' }, () => ({ contents: '', loader: 'js' }))
       b.onLoad({ filter: /\.(qx|tsx)$/ }, (a) => ({ contents: compile(readFileSync(a.path, 'utf8'), { filename: a.path }).code, loader: 'js', resolveDir: dirname(a.path) }))

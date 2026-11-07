@@ -8,7 +8,7 @@
  */
 import '@angular/compiler' // (the component's metadata, compiled JIT on the server too)
 import { reflectComponentType, type Type } from '@angular/core'
-import { template } from 'qat'
+import { template } from '@qat/core'
 
 export function angular(Component: Type<unknown>) {
   const meta = reflectComponentType(Component)!

@@ -7,7 +7,7 @@
     "bench": "node build.js && node bench.js"
   },
   "dependencies": {
-    "qat": "workspace:*",
+    "@qat/core": "workspace:*",
     "@qat/compiler": "workspace:*"
   },
   "devDependencies": {

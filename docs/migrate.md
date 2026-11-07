@@ -286,7 +286,7 @@ src/theme.js → src/theme.js: 2/2 automatic
 - **What is left is marked in the file.** Each construct migrate could not convert gets a
   `// TODO:qat` line under the file's imports (`hook useHistory (5×): not converted, still React`),
   as well as a line in the report.
-- **Run it once.** On a project whose sources already import `qat`, it converts nothing and says
+- **Run it once.** On a project whose sources already import `@qat/core`, it converts nothing and says
   so; `--write-package` then writes package.json alone.
 - **A `.tsx` made from a `.jsx`** starts with `// @ts-nocheck` and a note: its code never had
   types, so TypeScript's strict checks would fail on it first. Add the types, then remove the
@@ -363,7 +363,7 @@ converted code uses are written to `src/qat-migrate/`:
 | `@ViewChild`/`viewChild`, `#ref` | `let x` + `ref={x}` |
 | `@if`/`*ngIf` (`; else`, `as`), `@for`/`*ngFor` (`track`, `$index`, `$first`…, `@empty`), `@switch`, `@let`, `@defer`, `<ng-container>`, `<ng-content>` | `{if}`, `{for}` + `key`, `{switch}`, the expression where the name is read, the content at once, its children, `{children}` |
 | `[prop]`, `[class.x]`, `[style.x.px]`, `[attr.x]`, `[ngClass]`, `[ngStyle]`, `(event)`, `(keyup.enter)`, `[(ngModel)]`, `[(x)]` | the attribute, `class:x`, `style:x`, the attribute, `class:` per key, `style`, `on:event`, a key check, `bind:value`/`bind:checked`, `bind:x` |
-| pipes: `date`, `currency`, `number`, `percent`, `json`, `uppercase`, `slice`, `keyvalue`, `async`, the app's own, `translate` | Intl helpers, JavaScript, the converted pipe's function, `t()` from qat/i18n |
+| pipes: `date`, `currency`, `number`, `percent`, `json`, `uppercase`, `slice`, `keyvalue`, `async`, the app's own, `translate` | Intl helpers, JavaScript, the converted pipe's function, `t()` from @qat/core/i18n |
 | `jhiTranslate` / `translate` attributes (+ `translateValues`) | `{t(key, values)}` |
 | a root service (`providedIn: 'root'`, `@Service()`) | its class, and its one instance exported (`export const orders = new OrdersService()`) |
 | a service a component provides; an `InjectionToken` | `provide(X, new X())` there and `inject(X)` below; a root factory's value, or a `provide` key |

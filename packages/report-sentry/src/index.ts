@@ -3,7 +3,7 @@
  * `@qat/report-sentry` (Phase 9a B5): errors no `{try}` caught, to Sentry, with each frame at its
  * `.qx` line (@qat/stack) — no Sentry SDK, its envelope endpoint directly.
  *
- *   import { onError } from 'qat'
+ *   import { onError } from '@qat/core'
  *   import { sentry } from '@qat/report-sentry'
  *   onError(sentry({ dsn: import.meta.env.PUBLIC_SENTRY_DSN, release: '1.4.0' }))
  *

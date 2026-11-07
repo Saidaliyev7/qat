@@ -6,7 +6,7 @@
 // the same list, opened at the pointer (or by the ContextMenu key and Shift+F10).
 //
 //   <Menu label="Actions" items={[{ group: 'Order 10482' }, { label: 'Edit', shortcut: 'E', onSelect: edit }, 'separator', { label: 'Cancel order', danger: true, onSelect: cancel }]} />
-import type { QatNode } from 'qat'
+import type { QatNode } from '@qat/core'
 import { float, keepFocus, step, typeahead, uid } from '../_core/core.ts'
 import '../_core/core.css'
 import '../button/button.css'

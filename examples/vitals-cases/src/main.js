@@ -1,4 +1,4 @@
-import { render } from 'qat'
+import { render } from '@qat/core'
 import { vitals } from '@qat/vitals'
 import routes from './routes.js'
 

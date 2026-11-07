@@ -166,7 +166,7 @@ describe('qat check --api-drift: the changed operations and who calls them', () 
       'package.json': '{ "name": "drift-app", "private": true, "type": "module" }\n',
       'index.html': '<!doctype html><html><head><title>t</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>',
       'openapi.json': JSON.stringify(doc, null, 2),
-      'src/main.js': "import { render } from 'qat'\nimport User from './user.qx'\nimport List from './list.qx'\nrender(User, document.getElementById('app'))\nrender(List, document.body)\n",
+      'src/main.js': "import { render } from '@qat/core'\nimport User from './user.qx'\nimport List from './list.qx'\nrender(User, document.getElementById('app'))\nrender(List, document.body)\n",
       'src/user.qx': "import { api } from './api'\nexport default function User({ id }) {\n  let u = load((c) => api.users.findOne({ id }, c))\n  return <button on:click={() => api.users.remove({ id })}>{u.data?.name}</button>\n}\n",
       'src/list.qx': "import { api } from './api'\nexport default function List() {\n  let all = load(() => api.users.findAll())\n  return <p>{all.data?.length}</p>\n}\n",
     })
@@ -223,7 +223,7 @@ describe('qat api --validate: a response checked against its schema in dev, noth
     const dir = write(join(out, 'validate-app'), {
       'package.json': '{ "name": "validate-app", "private": true, "type": "module" }\n',
       'index.html': '<!doctype html><html><head><title>t</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>',
-      'src/main.js': "import { render } from 'qat'\nimport User from './user.qx'\nrender(User, document.getElementById('app'))\n",
+      'src/main.js': "import { render } from '@qat/core'\nimport User from './user.qx'\nrender(User, document.getElementById('app'))\n",
       'src/user.qx': "import { api } from './api'\nexport default function User() {\n  let u = load((c) => api.users.findOne({ id: '1' }, c))\n  return <p>{u.data?.name}</p>\n}\n",
     })
     cpSync(join(corpus, 'nestjs.json'), join(dir, 'openapi.json'))
@@ -264,7 +264,7 @@ describe('forms on the contract: QX-FORM-UNKNOWN-FIELD and QX-FORM-SCHEMA-DRIFT'
       'package.json': '{ "name": "form-app", "private": true, "type": "module" }\n',
       'index.html': '<!doctype html><html><head><title>t</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>',
       'openapi.json': JSON.stringify(doc, null, 2),
-      'src/main.js': "import { render } from 'qat'\nimport Signup from './signup.qx'\nrender(Signup, document.getElementById('app'))\n",
+      'src/main.js': "import { render } from '@qat/core'\nimport Signup from './signup.qx'\nrender(Signup, document.getElementById('app'))\n",
       'src/signup.qx':
         "import { form } from '@qat/form'\nimport { api } from './api'\nexport default function Signup() {\n  let f = form(api.users.create)\n  return (\n    <form novalidate on:submit={f.submit()}>\n      <input ref={f.field('email')} />\n      <input ref={f.field('name')} />\n      <input ref={f.field('age')} />\n      <select ref={f.field('role')}></select>\n    </form>\n  )\n}\n",
     })

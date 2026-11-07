@@ -9,7 +9,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
-    "qat": "workspace:*",
+    "@qat/core": "workspace:*",
     "@qat/bridge-vue": "workspace:*",
     "@vuepic/vue-datepicker": "14.0.0",
     "vue": "3.5.44",

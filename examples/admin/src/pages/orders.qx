@@ -24,7 +24,7 @@ import { Toaster, toast } from '../ui/toast/toast.qx'
 import EmptyState from '../ui/empty/empty.qx'
 import type { Order, Status } from '../data.js'
 import { setStatus } from '../api.js'
-import { Compare, type Scenario, scenario, scoped } from 'qat/scenario'
+import { Compare, type Scenario, scenario, scoped } from '@qat/core/scenario'
 
 const STATUSES: Status[] = ['New', 'On the way', 'Delivered', 'Failed']
 const TONES = { New: 'info', 'On the way': 'warning', Delivered: 'success', Failed: 'danger', Cancelled: undefined } as const

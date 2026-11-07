@@ -32,7 +32,7 @@
     "build": "node ../../scripts/build.js federate && tsc -p tsconfig.json --emitDeclarationOnly"
   },
   "peerDependencies": {
-    "qat": "workspace:*",
+    "@qat/core": "workspace:*",
     "@qat/router": "workspace:*"
   },
   "peerDependenciesMeta": {
@@ -41,7 +41,7 @@
     }
   },
   "devDependencies": {
-    "qat": "workspace:*",
+    "@qat/core": "workspace:*",
     "@qat/router": "workspace:*"
   }
 }

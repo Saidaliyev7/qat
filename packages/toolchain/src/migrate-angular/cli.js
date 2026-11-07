@@ -32,16 +32,16 @@ const REPLACED = {
   '@angular/cli': 'qat dev / qat compress',
   '@angular-devkit/build-angular': 'qat dev / qat compress',
   '@angular/build': 'qat dev / qat compress',
-  '@angular/localize': 'qat/i18n',
-  '@ngx-translate/core': 'qat/i18n',
-  '@ngx-translate/http-loader': 'qat/i18n',
+  '@angular/localize': '@qat/core/i18n',
+  '@ngx-translate/core': '@qat/core/i18n',
+  '@ngx-translate/http-loader': '@qat/core/i18n',
   rxjs: 'promises and signals (the patterns migrate knows; the rest named TODO:qat)',
   'zone.js': 'nothing (Qat updates the DOM itself)',
   '@angular/material': 'HTML elements and qat/ui (the common components; the rest TODO:qat or bridged)',
   '@angular/cdk': 'qat/ui (its overlays and lists), or bridged',
   '@fortawesome/angular-fontawesome': '@fortawesome/fontawesome-svg-core (<FaIcon>)',
 }
-const ADDS = { qat: 'qat', 'qat (render)': 'qat', 'qat (transition:)': 'qat', '@qat/router': '@qat/router', '@qat/form': '@qat/form', 'qat dev / qat compress': '@qat/toolchain', '@fortawesome/fontawesome-svg-core (<FaIcon>)': '@fortawesome/fontawesome-svg-core' }
+const ADDS = { qat: '@qat/core', 'qat (render)': '@qat/core', 'qat (transition:)': '@qat/core', '@qat/router': '@qat/router', '@qat/form': '@qat/form', 'qat dev / qat compress': '@qat/toolchain', '@fortawesome/fontawesome-svg-core (<FaIcon>)': '@fortawesome/fontawesome-svg-core' }
 
 /**
  * What each dependency becomes: Angular's own and its ecosystem's → their Qat counterpart; a
@@ -151,7 +151,7 @@ export function writeAngularPackage(/** @type {string} */ dir, { write = true, k
     changes.removed.push(r.name)
   }
   for (const e of extra) add(e)
-  add('qat')
+  add('@qat/core')
   add('@qat/toolchain', dev)
   // (the components' SCSS: the Angular CLI compiled it with its own Sass; qat compiles it through
   // sass-embedded, the app's — without it the build stopped at the first <style lang="scss">, 14 D)

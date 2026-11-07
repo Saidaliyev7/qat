@@ -18,7 +18,7 @@
 //
 //   const report = await explore(Save, { mock: { api } })
 //   const report = await explore({ load: async () => (vi.resetModules(), (await import('./save.qx')).default) }, { mock: async () => ({ api: (await import('./api.js')).api }) })
-import { untrack } from 'qat'
+import { untrack } from '@qat/core'
 import { render, normalize } from './index.js'
 import { broken, keyOf, rules, state } from './rules.js'
 
@@ -44,7 +44,7 @@ const platform = { fetch: G.fetch, XMLHttpRequest: G.XMLHttpRequest, WebSocket: 
 const refuse = (/** @type {string} */ what) => (strays.push(what), new TypeError(`explore: ${what} outside a run, not sent`))
 if (platform.fetch)
   G.fetch = function (/** @type {any} */ input, /** @type {any} */ init) {
-    // (qat/i18n's dev catalog, `/@qat/i18n/en.json`: the framework's own, answered here from the
+    // (@qat/core/i18n's dev catalog, `/@qat/i18n/en.json`: the framework's own, answered here from the
     // catalogs qat test compiled — empty without — never sent, whether a run is on or not)
     const cat = /\/@qat\/i18n\/([\w-]+)\.json$/.exec(String(input?.url ?? input))
     if (cat && (net || state.exploring)) return Promise.resolve(new Response(JSON.stringify({ locale: cat[1], messages: G.__qat_test_catalogs?.[cat[1]] ?? {} }), { headers: { 'content-type': 'application/json' } }))

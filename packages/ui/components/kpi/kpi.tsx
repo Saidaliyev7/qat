@@ -1,5 +1,5 @@
 // <Kpi> (qat/ui, 9b B2 wave 2), the .tsx twin of kpi.qx: the same component, the same output.
-import { If, derived } from 'qat'
+import { If, derived } from '@qat/core'
 import './kpi.css'
 
 /** the points of a sparkline in a 100 × 24 box */

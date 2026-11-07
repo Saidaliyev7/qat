@@ -26,7 +26,7 @@ describe('qat init', () => {
     for (const f of ['package.json', 'index.html', 'src/main.js', 'src/routes.js', 'src/pages/home.qx', 'src/pages/404.qx', 'src/global.css', '.gitignore']) expect(existsSync(join(dir, f)), f).toBe(true)
     for (const f of ['vite.config.js', 'qat.config.js', 'tsconfig.json', 'qat.federate.js']) expect(existsSync(join(dir, f)), f).toBe(false)
     const pkg = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
-    expect(pkg.dependencies).toEqual({ qat: range, '@qat/router': range }) // D46: you import qat and @qat/*
+    expect(pkg.dependencies).toEqual({ '@qat/core': range, '@qat/router': range }) // D46: you import @qat/core and @qat/*
     expect(pkg.devDependencies).toEqual({ '@qat/toolchain': range })
     expect(pkg.scripts).toEqual({ dev: 'qat dev', compress: 'qat compress', preview: 'qat preview', check: 'qat check' })
   })

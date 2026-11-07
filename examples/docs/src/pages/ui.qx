@@ -1,6 +1,6 @@
 // qat/ui's index (/ui): every folder of the set, each a link to its page with its components' names.
 import { Head } from '@qat/head'
-import { t } from 'qat/i18n'
+import { t } from '@qat/core/i18n'
 import { COMPONENTS as ALL } from '../data/components.js'
 
 /** qat/ui's pages, written into this module at build (10b B2: the data module is not loaded) */

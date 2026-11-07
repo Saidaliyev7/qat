@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // A live build with server-rendered routes (Phase 12 A1, D310): its components, behind
-// qat/version/live's wrappers, claim the server's nodes as any resumed component does — the
+// @qat/core/version/live's wrappers, claim the server's nodes as any resumed component does — the
 // wrappers' markers, fresh nodes the claim cannot place, are put around each instance's nodes at
 // mount, where a switch re-creates it. (The switch itself: examples/shop/e2e/version.spec.js.)
 import { afterEach, describe, expect, it } from 'vitest'
@@ -13,7 +13,7 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
-const live = (file: string) => ({ record: 'src/' + file, hotFrom: 'qat/version/live' })
+const live = (file: string) => ({ record: 'src/' + file, hotFrom: '@qat/core/version/live' })
 
 describe('a live build resumes a server-rendered page', () => {
   it('claims the server nodes through the wrappers; each instance between its markers', async () => {

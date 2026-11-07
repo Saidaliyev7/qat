@@ -9,7 +9,7 @@
  */
 import { createSSRApp, h } from 'vue'
 import { renderToString } from 'vue/server-renderer'
-import { template } from 'qat'
+import { template } from '@qat/core'
 import { createLoad } from '@qat/load'
 
 export function vue(Component: unknown) {

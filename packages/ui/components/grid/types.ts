@@ -3,7 +3,7 @@
 // when used. The core threads them: columns through each option's `columns`, rows through each
 // option's `rows` stage, and it draws what an option adds to a header cell, above the grid, or as a
 // row of its own (a group's).
-import type { QatNode, Signal } from 'qat'
+import type { QatNode, Signal } from '@qat/core'
 
 export interface GridColumn<T> {
   key: string

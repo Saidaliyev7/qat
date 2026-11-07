@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 /**
  * `@qat/federate/live` (Phase 12 A2, D311): each federation remote's newer deploy switched into
- * the open page on its own, as qat/version/live switches the shell's. A shell imports it (in its
- * main.js); a remote takes part when it is a live build (it imports `qat/version/live` too), and
+ * the open page on its own, as @qat/core/version/live switches the shell's. A shell imports it (in its
+ * main.js); a remote takes part when it is a live build (it imports `@qat/core/version/live` too), and
  * `qat federate` writes its build id and its elements' contract (a hash of custom-elements.json)
  * into its qat.json.
  *
@@ -10,7 +10,7 @@
  *   - of a remote the shell pins (`pin: ['payments']` in its qat.federate.js) is not switched;
  *   - with another contract is not switched: the shell's code was checked against the running one;
  *   - of a framework remote (React, Vue, Angular) is not switched: its next full load has it;
- *   - else qat/version/live decides from the remote's versions.json, as it does for the shell —
+ *   - else @qat/core/version/live decides from the remote's versions.json, as it does for the shell —
  *     state signatures, routes, api, markup — and at a quiet moment imports the remote's changed
  *     components and re-creates them where they are.
  * A remote that is kept does not hold the others back. `__qat.explain('remotes')` says where each
@@ -18,7 +18,7 @@
  * @example import '@qat/federate/live'
  */
 // (built apart: it shares no code with the package's split, and must not move @qat/federate's bytes)
-import { into } from 'qat/version/live'
+import { into } from '@qat/core/version/live'
 
 type Status = { running: string; newest: string | null; state: 'running' | 'waiting' | 'switched' | 'kept' | 'pinned'; reason: string | null }
 const G: any = globalThis
@@ -56,7 +56,7 @@ export const check = (): Promise<unknown> =>
   )
 
 if (G.document) {
-  // (when the page comes back, and at each navigation: as qat/version reads the shell's versions.json)
+  // (when the page comes back, and at each navigation: as @qat/core/version reads the shell's versions.json)
   G.document.addEventListener('visibilitychange', () => G.document.visibilityState == 'visible' && check())
   G.addEventListener('popstate', check)
   const push = history.pushState

@@ -34,7 +34,7 @@ export function tokenize(src, bind = {}) {
 
 export const BILL_BIND = { tip: 'state', total: 'derived', text: 'effect' };
 
-export const BILL = `import { state, derived } from 'qat'
+export const BILL = `import { state, derived } from '@qat/core'
 
 export function Bill({ amount }) {
   const tip = state(0)
@@ -47,7 +47,7 @@ export function Bill({ amount }) {
   )
 }`;
 
-export const BILL_COMPILED = `import { s, d, el, text, on } from 'qat/runtime'
+export const BILL_COMPILED = `import { s, d, el, text, on } from '@qat/core/runtime'
 export function Bill({ amount }) {
   const tip = s(0)
   const total = d(() => amount * (1 + tip() / 100))
@@ -75,7 +75,7 @@ export const ACCOUNT_TSX = `export function Account({ user }) {
   )
 }`;
 
-export const ACCOUNT_COMPILED = `import { el, text, when } from 'qat/runtime'
+export const ACCOUNT_COMPILED = `import { el, text, when } from '@qat/core/runtime'
 export function Account({ user }) {
   const s = el('section')
   when(s, user.pending, () => el('p', 'Loading your account…'), () => text(el('h2'), () => user().name))

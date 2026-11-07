@@ -13,7 +13,7 @@
  * // anywhere below
  * {if (can('orders.cancel'))}<button on:click={cancel}>Cancel</button>{/if}
  */
-import { inject, provide } from 'qat'
+import { inject, provide } from '@qat/core'
 
 /** the declared permissions: policy.d.ts adds one key per permission */
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- an interface for declaration merging

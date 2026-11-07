@@ -42,7 +42,7 @@ describe('Phase 14 C', () => {
     const root = tmp()
     writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'shell' }))
     writeFileSync(join(root, 'qat.federate.js'), "export default { name: 'shell', remotes: { ngorders: 'http://127.0.0.1:9/qat.json' } }\n")
-    writeFileSync(join(root, 'remotes.d.ts'), `interface QatRemoteElements {\n  "ngorders-table": import('qat').RemoteElement<{ "rows": any[] }, { "select": any }>\n}\n`)
+    writeFileSync(join(root, 'remotes.d.ts'), `interface QatRemoteElements {\n  "ngorders-table": import('@qat/core').RemoteElement<{ "rows": any[] }, { "select": any }>\n}\n`)
     await writeRemoteTypes(root)
     const text = readFileSync(join(root, 'remotes.d.ts'), 'utf8')
     expect(text).toContain('"ngorders-table"')
@@ -73,7 +73,7 @@ describe('a live build with server-rendered routes', () => {
     // compress now stops on an import nothing resolves — the build had left them bare, 14 D)
     cpSync(join(repo, 'examples/ssr/node_modules'), join(app, 'node_modules'), { recursive: true, verbatimSymlinks: false, filter: (s) => !/[\\/]\.qat$/.test(s) })
     writeFileSync(join(app, 'src/pages/404.qx'), "export default function Missing() {\n  let open = state('10482')\n  return <main><h1>Not found · {open}</h1></main>\n}\n")
-    if (live) writeFileSync(join(app, 'src/main.js'), "import 'qat/version/live'\n" + readFileSync(join(app, 'src/main.js'), 'utf8'))
+    if (live) writeFileSync(join(app, 'src/main.js'), "import '@qat/core/version/live'\n" + readFileSync(join(app, 'src/main.js'), 'utf8'))
   }
 
   // (14 C, examples/everything's orders: the server folded a state nothing writes into its text, the

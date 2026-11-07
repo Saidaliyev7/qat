@@ -1,4 +1,4 @@
-import { onError, render } from 'qat'
+import { onError, render } from '@qat/core'
 import routes from './routes.js'
 
 // what the router cannot handle reaches onError (then console.error): the tests read it here

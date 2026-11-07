@@ -18,8 +18,8 @@
  * child into `<qat-outlet>`; a layout instance survives navigations between its children. After a
  * client-side navigation, focus moves to the new page (its `[autofocus]` or `<h1>`, else the outlet).
  */
-import { type Signal, component, computed, dynamic, onCleanup, provide, report, root, signal, template, untrack } from 'qat'
-import { transition } from 'qat/schedule'
+import { type Signal, component, computed, dynamic, onCleanup, provide, report, root, signal, template, untrack } from '@qat/core'
+import { transition } from '@qat/core/schedule'
 
 type Comp = (props: any) => unknown
 type Module = Comp | { default: Comp }

@@ -363,9 +363,9 @@ describe('jsx: errors (React syntax and more)', () => {
   it('unknown transition', () => {
     expect(codes(`export default function A() { return <p transition:spin /> }`)).toContain('QX-TRANSITION')
   })
-  it('transition:fade imports qat/transition', () => {
+  it('transition:fade imports @qat/core/transition', () => {
     const out = qx(`export default function A() { return <p transition:fade={{ duration: 100 }}>x</p> }`).code
-    expect(out).toContain("from 'qat/transition'")
+    expect(out).toContain("from '@qat/core/transition'")
     expect(out).toMatch(/transition\(_p\$1, fade, \{ duration: 100 \}\)/)
   })
 })

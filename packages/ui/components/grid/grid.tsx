@@ -1,5 +1,5 @@
 // <DataGrid> (qat/ui, 9b B2 wave 2), the .tsx twin of grid.qx: the same component, the same output.
-import { For, If, derived, emits, mount, shallow, state, watch, type Events, type QatNode } from 'qat'
+import { For, If, derived, emits, mount, shallow, state, watch, type Events, type QatNode } from '@qat/core'
 import '../_core/core.css'
 import '../table/table.css'
 import './grid.css'

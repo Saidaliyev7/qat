@@ -18,7 +18,7 @@ const FILES: Record<string, string> = {
   '.env': 'PUBLIC_API=runtime\nPUBLIC_NAME=fixture\n',
   'index.html': '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>Fixture</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>\n',
   'public/robots.txt': 'User-agent: *\nAllow: /\n',
-  'src/main.js': "import { render } from 'qat'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n",
+  'src/main.js': "import { render } from '@qat/core'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n",
   'src/routes.js': `import { guard, page, router } from '@qat/router'
 const POSTS = ['hello', 'second post']
 export default router({

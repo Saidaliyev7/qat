@@ -15,8 +15,8 @@ const appWith = (files: Record<string, string>) => {
 
 describe('the build’s secret gate', () => {
   it('a leak: its error with the path; kept in the view: none; no secrets: not read', async () => {
-    const leak = appWith({ 'src/main.js': `import { secret } from 'qat/secret'\nconst card = secret('4111')\nfetch('/pay?c=' + card)\n` })
-    const clean = appWith({ 'src/a.qx': `import { secret } from 'qat/secret'\nconst card = secret('4111')\nexport default function A() { return <p>{card}</p> }\n` })
+    const leak = appWith({ 'src/main.js': `import { secret } from '@qat/core/secret'\nconst card = secret('4111')\nfetch('/pay?c=' + card)\n` })
+    const clean = appWith({ 'src/a.qx': `import { secret } from '@qat/core/secret'\nconst card = secret('4111')\nexport default function A() { return <p>{card}</p> }\n` })
     const none = appWith({ 'src/main.js': `fetch('/x')\n` })
     try {
       expect(await secretErrors(leak)).toEqual([expect.stringMatching(/^src\/main\.js:3:1 QX-SECRET-TO-SERVER `card → fetch\(\)`/)])

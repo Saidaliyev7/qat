@@ -83,13 +83,13 @@
     "build": "node ../../scripts/build.js server && tsc -p tsconfig.json --emitDeclarationOnly"
   },
   "peerDependencies": {
-    "qat": "workspace:*",
+    "@qat/core": "workspace:*",
     "@qat/load": "workspace:*",
     "@qat/router": "workspace:*",
     "@qat/form": "workspace:*"
   },
   "devDependencies": {
-    "qat": "workspace:*",
+    "@qat/core": "workspace:*",
     "@qat/load": "workspace:*",
     "@qat/router": "workspace:*",
     "@qat/head": "workspace:*",

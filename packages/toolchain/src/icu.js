@@ -1,6 +1,6 @@
 // ICU MessageFormat, compiled at build (Phase 9a B4, additions §6.4): each message of
 // locales/<locale>.json becomes a plain string (no argument) or a small array the runtime walks —
-// `qat/i18n` has no parser. Plural and selectordinal pick their case with the platform's
+// `@qat/core/i18n` has no parser. Plural and selectordinal pick their case with the platform's
 // Intl.PluralRules, so a locale's rules cost no byte.
 //
 //   "Hello"                                     → "Hello"

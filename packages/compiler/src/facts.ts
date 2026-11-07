@@ -60,7 +60,7 @@ export interface BundleFacts {
   dynamic: string[]
 }
 
-const isPackage = (s: string) => !/^[./]/.test(s) && !/^[a-z]+:/i.test(s) && s !== 'qat' && !s.startsWith('qat/') && !s.startsWith('@qat/')
+const isPackage = (s: string) => !/^[./]/.test(s) && !/^[a-z]+:/i.test(s) && !s.startsWith('@qat/')
 const isRoutes = (s: string) => /(^|\/)routes(\.[jt]s)?$/.test(s)
 const ROUTER_LINKS = new Set(['navigate', 'redirect'])
 

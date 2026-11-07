@@ -1,7 +1,7 @@
-/** @jsxImportSource qat */
-import type { QatNode } from 'qat/jsx-runtime';
+/** @jsxImportSource @qat/core */
+import type { QatNode } from '@qat/core/jsx-runtime';
 export default function Card({ title, count, children }: {
     title: string;
     count?: number;
     children?: () => QatNode;
-}): import("qat").QatComponentResult<never, never>;
+}): import("@qat/core").QatComponentResult<never, never>;

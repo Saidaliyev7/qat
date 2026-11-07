@@ -7,7 +7,7 @@
 // default, which `qat i18n extract` writes for you.
 import { Head } from '@qat/head'
 import { query } from '@qat/router'
-import { locale, setLocale, t } from 'qat/i18n'
+import { locale, setLocale, t } from '@qat/core/i18n'
 import Button from '../ui/button/button.qx'
 import { type NavItem, Sidebar, TopBar } from '../ui/shell/shell.qx'
 import { SearchField, TextArea } from '../ui/input/input.qx'

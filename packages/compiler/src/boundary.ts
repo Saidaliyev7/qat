@@ -187,9 +187,9 @@ const FUNCTION = new Set(['FunctionDeclaration', 'FunctionExpression', 'ArrowFun
 const TS_VALUE = new Set(['TSAsExpression', 'TSSatisfiesExpression', 'TSNonNullExpression', 'TSInstantiationExpression', 'TSParameterProperty', 'TSExportAssignment', 'TSEnumDeclaration'])
 /** array methods that call their callback on the spot */
 const ITERATION = new Set(['map', 'forEach', 'filter', 'reduce', 'reduceRight', 'some', 'every', 'find', 'findIndex', 'findLast', 'findLastIndex', 'flatMap', 'sort', 'toSorted'])
-/** functions from `qat` (and its siblings) the classification knows, by exported name */
+/** functions from `@qat/core` (and its siblings) the classification knows, by exported name */
 const KNOWN_IMPORTS: Record<string, Record<string, string>> = {
-  qat: Object.fromEntries(['signal', 'computed', 'effect', 'watch', 'untrack', 'batch', 'root', 'onMount', 'onCleanup', 'state', 'shallow', 'derived', 'load', 'mount', 'unmount', 'idle', 'transition', 'defer'].map((n) => [n, n])),
+  '@qat/core': Object.fromEntries(['signal', 'computed', 'effect', 'watch', 'untrack', 'batch', 'root', 'onMount', 'onCleanup', 'state', 'shallow', 'derived', 'load', 'mount', 'unmount', 'idle', 'transition', 'defer'].map((n) => [n, n])),
   '@qat/store': { store: 'store' },
   '@qat/load': { createLoad: 'load' },
   // (Phase 13.2: a test on the vault's status — `{if (vault.status() === 'unlocked')}` — is a client-only boundary)

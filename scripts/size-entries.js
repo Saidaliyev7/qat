@@ -17,7 +17,7 @@ const base = await size([core])
 console.log('qat (core)'.padEnd(26), base)
 let all = [core]
 for (const [name, f] of entries) {
-  console.log(('qat' + name.slice(1)).padEnd(26), '+' + ((await size([core, line(f)])) - base))
+  console.log(('@qat/core' + name.slice(1)).padEnd(26), '+' + ((await size([core, line(f)])) - base))
   all.push(line(f))
 }
 console.log('everything'.padEnd(26), await size(all))

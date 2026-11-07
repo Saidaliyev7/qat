@@ -2,7 +2,7 @@
 //   cold   — `qat dev` cold start on examples/shop: the median of 9 new processes (each prints its
 //            own time); ≤ 100 ms on Windows (9a). Over it, one more start runs with --cpu-prof and the
 //            profile is kept, to find where the time goes;
-//   merge  — qat/sync's merge of 1,000 operations (scripts/14/crdt-merge.mjs): ≤ 50 ms (12);
+//   merge  — @qat/core/sync's merge of 1,000 operations (scripts/14/crdt-merge.mjs): ≤ 50 ms (12);
 //   explore — `qat check --explore` on examples/shop and examples/admin: seconds per component
 //            explored, ≤ 15 s (9c) — Linux only, as the gate is the CI runner's.
 //   node scripts/14/ci-rows.mjs [--out ci-rows.json] [--explore]

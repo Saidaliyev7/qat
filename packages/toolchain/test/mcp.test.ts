@@ -85,7 +85,7 @@ describe('qat mcp', () => {
 
   it('compile: a source string to Qat’s output and its diagnostics', async () => {
     const r = await client.call('compile', { source: 'export default function A() {\n  let n = state(1)\n  return <p>{n}</p>\n}\n', filename: 'a.qx' })
-    expect(r.data.code).toContain("from 'qat'")
+    expect(r.data.code).toContain("from '@qat/core'")
     expect(r.data.diagnostics).toEqual([])
   })
 

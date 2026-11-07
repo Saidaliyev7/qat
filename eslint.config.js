@@ -14,7 +14,8 @@ const LAYERS = [
   // (@qat/tanstack-query: an adapter over a third-party library, as a bridge is)
   ['bridge-react', 'bridge-angular', 'ui', 'tanstack-query'],
 ]
-const spec = (pkg) => (pkg === 'qat' || pkg === 'create-qat' ? pkg : `@qat/${pkg}`)
+// (the runtime's folder is packages/qat; its package is @qat/core)
+const spec = (pkg) => (pkg === 'qat' ? '@qat/core' : pkg === 'create-qat' ? pkg : `@qat/${pkg}`)
 const RUNTIME = new Set(LAYERS.slice(0, 3).flat())
 
 const layerRules = LAYERS.flatMap((layer, level) =>
@@ -24,11 +25,11 @@ const layerRules = LAYERS.flatMap((layer, level) =>
       group: [spec(p), `${spec(p)}/*`],
       message: `layer violation: ${pkg} (layer ${level}) must not import ${spec(p)} (a higher layer)`,
     }))
-    // (qat/i18n is over the runtime, built apart: it may import `qat` itself, and nothing else;
-    // qat/cold, built apart too, also `qat/deep` — its own package's entries, external in its build)
-    if (pkg === 'qat') patterns.push({ regex: '^(?!\\.|qat$|qat/deep$|qat/version$)', message: 'the qat runtime has no dependencies' })
+    // (@qat/core/i18n is over the runtime, built apart: it may import `@qat/core` itself, and nothing else;
+    // @qat/core/cold, built apart too, also `@qat/core/deep` — its own package's entries, external in its build)
+    if (pkg === 'qat') patterns.push({ regex: '^(?!\\.|@qat/core$|@qat/core/deep$|@qat/core/version$)', message: 'the qat runtime has no dependencies' })
     else if (RUNTIME.has(pkg))
-      patterns.push({ regex: '^(?!\\.|qat(/|$)|@qat/)', message: 'runtime packages take no third-party dependencies' })
+      patterns.push({ regex: '^(?!\\.|@qat/)', message: 'runtime packages take no third-party dependencies' })
     return {
       files: [`packages/${pkg}/src/**/*.{ts,tsx,js}`],
       rules: { 'no-restricted-imports': ['error', { patterns }] },

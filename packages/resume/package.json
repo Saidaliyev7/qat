@@ -34,11 +34,11 @@
     "build": "node ../../scripts/build.js resume && tsc -p tsconfig.json --emitDeclarationOnly"
   },
   "peerDependencies": {
-    "qat": "workspace:*",
+    "@qat/core": "workspace:*",
     "@qat/load": "workspace:*"
   },
   "devDependencies": {
-    "qat": "workspace:*",
+    "@qat/core": "workspace:*",
     "@qat/load": "workspace:*"
   }
 }

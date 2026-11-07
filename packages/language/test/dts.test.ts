@@ -18,11 +18,11 @@ describe('qat dts', () => {
 
   it('a component declaration carries its props, handle and events', () => {
     expect(readFileSync(dir + 'types/toggle.qx.d.ts', 'utf8')).toMatchInlineSnapshot(`
-      "/** @jsxImportSource qat */
+      "/** @jsxImportSource @qat/core */
       export default function Toggle({ value, label }: {
           value: boolean;
           label?: string;
-      }): import("qat").QatComponentResult<never, {
+      }): import("@qat/core").QatComponentResult<never, {
           'update:value': boolean;
           change: [value: boolean, source: string];
       }>;
@@ -38,7 +38,7 @@ describe('qat dts', () => {
       `import Toggle from './toggle.qx'
 import Editor from './editor.qx'
 import Card from './card.qx'
-import type { Expose } from 'qat/jsx-runtime'
+import type { Expose } from '@qat/core/jsx-runtime'
 let on = false
 let ed: Expose<typeof Editor> | undefined
 export const ok = <div>
@@ -50,7 +50,7 @@ export const bad = <Toggle value={1} />
 export const focus = () => ed?.focus()
 `,
     )
-    const options: ts.CompilerOptions = { strict: true, noEmit: true, jsx: ts.JsxEmit.Preserve, jsxImportSource: 'qat', module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, target: ts.ScriptTarget.ES2022, lib: ['lib.es2023.d.ts', 'lib.dom.d.ts'], skipLibCheck: true }
+    const options: ts.CompilerOptions = { strict: true, noEmit: true, jsx: ts.JsxEmit.Preserve, jsxImportSource: '@qat/core', module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, target: ts.ScriptTarget.ES2022, lib: ['lib.es2023.d.ts', 'lib.dom.d.ts'], skipLibCheck: true }
     const p = ts.createProgram([dir + 'types/app.tsx'], options)
     const ds = ts.getPreEmitDiagnostics(p).map((d) => {
       const { line, character } = d.file!.getLineAndCharacterOfPosition(d.start!)

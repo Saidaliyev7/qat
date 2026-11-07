@@ -11,7 +11,7 @@
  *   import { Header as ReactHeader } from './Header.react.tsx'
  *   export const Header = island(ReactHeader, { createElement, createRoot })
  */
-import { effect, onCleanup } from 'qat'
+import { effect, onCleanup } from '@qat/core'
 
 interface ReactDOMLike {
   createElement(type: unknown, props: Record<string, unknown>): unknown

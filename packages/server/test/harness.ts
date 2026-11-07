@@ -20,9 +20,9 @@ export const SERVER_ALIASES: Record<string, string> = {
   '@qat/resume/element': dist('stubs.js'),
   '@qat/router': JSON.stringify('@qat/router/server'),
   '@qat/head': dist('head.js'),
-  'qat/element': dist('element.js'),
-  'qat/style': dist('stubs.js'),
-  'qat/portal': dist('stubs.js'),
+  '@qat/core/element': dist('element.js'),
+  '@qat/core/style': dist('stubs.js'),
+  '@qat/core/portal': dist('stubs.js'),
   '@qat/federate': dist('federate.js'),
 }
 
@@ -73,7 +73,7 @@ export async function serverRender(entry: string, url = 'http://localhost/', o: 
 
 /**
  * Put the server's page in the document and resume it: the client entry is imported (which loads
- * @qat/resume) and its default export rendered with `render()` from `qat`, as main.js would.
+ * @qat/resume) and its default export rendered with `render()` from `@qat/core`, as main.js would.
  */
 export async function resume(html: string, entry: string, before?: () => void) {
   // (resume sets __qatr when its first pass ends; a test may trap it)
@@ -84,7 +84,7 @@ export async function resume(html: string, entry: string, before?: () => void) {
   document.body.innerHTML = body
   before?.()
   vi.resetModules()
-  const qat = await import('qat')
+  const qat = await import('@qat/core')
   // (a resumable build imports @qat/resume first, before the app's modules)
   await import('@qat/resume')
   const mod = await import(/* @vite-ignore */ entry)

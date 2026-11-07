@@ -51,7 +51,7 @@ console.log(`node ${process.version} on ${process.platform}-${process.arch}`)
       const js = await mod.text()
       // (and no import specifier with a `\`: a Windows path leaking into a URL)
       const specs = [...js.matchAll(/\b(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)].map((m) => m[1])
-      if (mod.status === 200 && /javascript/.test(mod.headers.get('content-type') ?? '') && specs.includes('qat') && !specs.some((x) => x.includes('\\'))) ok(`GET ${url} → compiled JavaScript (${js.length} bytes)`)
+      if (mod.status === 200 && /javascript/.test(mod.headers.get('content-type') ?? '') && specs.includes('@qat/core') && !specs.some((x) => x.includes('\\'))) ok(`GET ${url} → compiled JavaScript (${js.length} bytes)`)
       else fail(`GET ${url} → ${mod.status} ${mod.headers.get('content-type')}:\n${js.slice(0, 400)}`)
       // an HMR message: the page's socket, then an edit of the module it was served
       /** @type {any[]} */

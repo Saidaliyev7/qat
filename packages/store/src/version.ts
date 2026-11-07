@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // `@qat/store/version` (11b B2 level 2, D300): `store({ version: 3, migrate: { 2: (s) => …, 3: … } })`.
 // The compiler routes a module whose store literal says `version:` here (@qat/store is frozen, as
-// `cold:` routes to qat/cold). A snapshot from an older version — what `persist` saved, or the
-// running build's store at a live switch (qat/version/live hands it over) — is migrated before the
+// `cold:` routes to @qat/core/cold). A snapshot from an older version — what `persist` saved, or the
+// running build's store at a live switch (@qat/core/version/live hands it over) — is migrated before the
 // store reads it: the written migrations from its version to this one, in order, then its fields as
 // this version has them (one it no longer has dropped, a new one at its initial value). What the
 // build cannot migrate by itself (a rename, a split, a type change) is QX-STORE-MIGRATION-NEEDED

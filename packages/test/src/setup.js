@@ -1,5 +1,5 @@
 // qat test's setup file (the plugin adds it): the app's catalogs (locales/, compiled by the plugin
-// in Node) answer qat/i18n's requests, before any test imports a component.
+// in Node) answer @qat/core/i18n's requests, before any test imports a component.
 import { inject } from 'vitest'
 import { messages } from './index.js'
 

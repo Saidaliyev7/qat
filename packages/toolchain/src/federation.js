@@ -50,7 +50,7 @@ export function sharedPackages(/** @type {string} */ root, /** @type {any} */ cf
   // (@qat/federate's boot is inlined, the rest of it is bundled; a bridge is shared: federate() imports it)
   // (a shell that uses Vue or Angular itself shares it, the same singleton as its framework remotes')
   const own = deps.filter((d) => /^(vue|@angular\/(core|common|platform-browser|compiler)|rxjs|tslib)$/.test(d))
-  const names = [...new Set(['qat', ...deps.filter((d) => d.startsWith('@qat/') && d !== '@qat/federate'), ...own, ...(cfg.shared ?? [])])]
+  const names = [...new Set(['@qat/core', ...deps.filter((d) => d.startsWith('@qat/') && d !== '@qat/federate'), ...own, ...(cfg.shared ?? [])])]
   return names
     .map((name) => {
       const dir = packageDir(name, root)
@@ -59,7 +59,7 @@ export function sharedPackages(/** @type {string} */ root, /** @type {any} */ cf
       // (only entries that are modules, and files: a package of subpaths alone — @qat/ui's components —
       // has no `.`, and its stylesheets are the page's, not shared modules — Phase 14 C)
       const entries = Object.fromEntries(Object.entries(entriesOf(p)).filter(([, f]) => /\.([cm]?js|[cm]?ts|jsx|tsx)$/.test(f) && existsSync(join(dir, f))).map(([sub, f]) => [sub === '.' ? name : name + sub.slice(1), join(dir, f)]))
-      return { name, version: p.version, dir, entries, singleton: name === 'qat' || name.startsWith('@qat/') || FRAMEWORK_RUNTIME.test(name) }
+      return { name, version: p.version, dir, entries, singleton: name.startsWith('@qat/') || FRAMEWORK_RUNTIME.test(name) }
     })
     .filter(Boolean)
 }
@@ -83,7 +83,7 @@ export async function buildShared(/** @type {string} */ root, /** @type {any} */
     for (const [spec, file] of Object.entries(p.entries)) {
       const key = spec.replace(/^@/, '').replace(/[^\w]+/g, '-')
       // (qat from dist/units, its unit flags defined: the shell's trimmed core, or the full one)
-      input[key] = (p.name === 'qat' && units?.cat.exports[spec]) || file
+      input[key] = (p.name === '@qat/core' && units?.cat.exports[spec]) || file
       specOf[key] = spec
     }
   const bundle = await rolldown({
@@ -106,7 +106,7 @@ export async function buildShared(/** @type {string} */ root, /** @type {any} */
       const spec = specOf[c.name]
       const p = packages.find((/** @type {any} */ x) => spec === x.name || spec.startsWith(x.name + '/'))
       // a trimmed core names the units it left out (the boot refuses a remote that uses one)
-      const trimmed = p.name === 'qat' && units?.trim ? { trimmed: trimmedOf(units.cat, units.trim), ...(units.trim.events ? { events: units.trim.events } : {}) } : {}
+      const trimmed = p.name === '@qat/core' && units?.trim ? { trimmed: trimmedOf(units.cat, units.trim), ...(units.trim.events ? { events: units.trim.events } : {}) } : {}
       shared[p.name] ??= { version: p.version, imports: {}, ...(p.singleton ? {} : { singleton: false }), ...trimmed }
       shared[p.name].imports[spec] = 'assets/shared/' + c.fileName
     }
@@ -124,7 +124,7 @@ export async function scanShared(/** @type {string} */ root, /** @type {any[]} *
   const units = trimPlugins(cat, root)
   /** @type {Record<string, string>} */
   const input = {}
-  for (const p of packages) if (p.name !== 'qat') for (const [spec, file] of Object.entries(p.entries)) input[spec.replace(/^@/, '').replace(/[^\w]+/g, '-')] = /** @type {string} */ (file)
+  for (const p of packages) if (p.name !== '@qat/core') for (const [spec, file] of Object.entries(p.entries)) input[spec.replace(/^@/, '').replace(/[^\w]+/g, '-')] = /** @type {string} */ (file)
   if (!Object.keys(input).length) return []
   const b = await rolldown({ input, cwd: root, platform: 'browser', plugins: [units.scan], external: (id, importer) => !!importer && !id.startsWith('.') && !id.startsWith('/') && (isShared(packages, id) || FRAMEWORK_RUNTIME.test(id)), logLevel: 'silent' })
   await b.generate({ format: 'esm' })
@@ -229,7 +229,7 @@ export async function writeRemoteTypes(root) {
             // (declared without a type, a React or a CLI-built remote's: any — its value is not known)
             const props = (d.members ?? []).filter((/** @type {any} */ x) => x.kind === 'field').map((/** @type {any} */ x) => `${JSON.stringify(x.name)}: ${x.type?.text ? outline(x.type.text) : 'any'}`)
             const events = (d.events ?? []).map((/** @type {any} */ e) => `${JSON.stringify(e.name)}: ${outline(/^CustomEvent<(.*)>$/.exec(e.type?.text ?? '')?.[1] ?? 'any').replace(/^unknown$/, 'any')}`)
-            rows.push(`  ${JSON.stringify(d.tagName)}: import('qat').RemoteElement<{ ${props.join('; ')} }, { ${events.join('; ')} }>`)
+            rows.push(`  ${JSON.stringify(d.tagName)}: import('@qat/core').RemoteElement<{ ${props.join('; ')} }, { ${events.join('; ')} }>`)
           }
         read.push(name)
       } catch (e) {

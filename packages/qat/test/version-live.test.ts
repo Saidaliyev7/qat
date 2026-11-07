@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// qat/version/live (11b B2 level 1, D302): the switch decided from versions.json — refused, with
+// @qat/core/version/live (11b B2 level 1, D302): the switch decided from versions.json — refused, with
 // the reason, when a running component's state changed, the runtime or the route table changed, a
 // running api operation changed, or a changed module is held by nothing a switch re-creates; and the
 // state a re-created component keeps (by name and kind). The switch itself runs in Chrome:
@@ -25,7 +25,7 @@ const entry = (id: string, o: any = {}) => ({
 })
 const v = (now: any) => ({ current: now, previous: [entry('aaaaaaaaaaaa')] })
 
-describe('qat/version/live: when a newer build is switched in', () => {
+describe('@qat/core/version/live: when a newer build is switched in', () => {
   it('a changed page whose state is the same: allowed', () => {
     expect(status.running).toBe('aaaaaaaaaaaa')
     expect(refusal(v(entry('bbbbbbbbbbbb')))).toBe(null)

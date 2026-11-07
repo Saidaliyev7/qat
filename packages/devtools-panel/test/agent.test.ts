@@ -6,7 +6,7 @@
 // is stood in for by a few lines (instances, owners, modules).
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 // (the built runtime, as the page has it — @qat/form imports the same copy — its fields mangled)
-import { SIG, attr, computed, dom, getOwner, onCleanup, root, runWithOwner, setRenderer, signal, untrack } from 'qat'
+import { SIG, attr, computed, dom, getOwner, onCleanup, root, runWithOwner, setRenderer, signal, untrack } from '@qat/core'
 import { form } from '@qat/form'
 
 const G = globalThis as any

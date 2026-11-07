@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "qat": "workspace:*",
+    "@qat/core": "workspace:*",
     "@qat/router": "workspace:*",
     "@qat/federate": "workspace:*",
     "@qat/bridge-react": "workspace:*",

@@ -6,7 +6,7 @@ import Plain from './lib/plain.qx'
 import Tabs from './lib/tabs.qx'
 import { count, name, doubled } from './lib/store'
 import type { Row, Shape, User } from './lib/types'
-import type { Expose } from 'qat/jsx-runtime'
+import type { Expose } from '@qat/core/jsx-runtime'
 export default function Case() {
 let x = state(0)
 return (<div on:click={(e) => (x = e.clientX)} on:keydown={(e) => e.key} />)

@@ -1,11 +1,11 @@
 // The orders: a table, a scenario on it ("try moving the new ones to a courier": the page as it
 // would be, beside the page as it is, until committed or discarded), the comments on the open order
-// shared by everyone looking at it (qat/sync), and what the role may do (can()).
-import { t } from 'qat/i18n'
+// shared by everyone looking at it (@qat/core/sync), and what the role may do (can()).
+import { t } from '@qat/core/i18n'
 import { can } from '@qat/policy'
-import { shared } from 'qat/sync'
-import { Compare, type Scenario, scenario, scoped } from 'qat/scenario'
-import { invariant } from 'qat/invariant'
+import { shared } from '@qat/core/sync'
+import { Compare, type Scenario, scenario, scoped } from '@qat/core/scenario'
+import { invariant } from '@qat/core/invariant'
 import Table from '../ui/table/table.qx'
 import Button from '../ui/button/button.qx'
 import { orders as all } from '../data.js'

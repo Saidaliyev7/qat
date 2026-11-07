@@ -12,13 +12,13 @@ const entries = Object.values(pkg.exports)
   .filter((e) => e.default.startsWith('./dist/')) // types-only entries (jsx-runtime) are not built
   .map((e) => dir + 'src/' + e.default.replace('./dist/', '').replace(/\.js$/, '.ts'))
 // (an entry that imports the package's own name is built on its own: it is over the package, not
-// a part of it, and joining the split would move the other entries' bytes — `qat/i18n`,
+// a part of it, and joining the split would move the other entries' bytes — `@qat/core/i18n`,
 // `@qat/form/contract`)
 // (an import statement, not a comment's example: `@qat/server`'s docs mention its own name)
 const own = (f) => new RegExp(`^import [^\\n]* from '${pkg.name.replace(/[/@]/g, '\\$&')}'`, 'm').test(readFileSync(f, 'utf8'))
 // (and an entry that says so on a line of its own — `// (built apart: …)` — is built alone: it shares
 // no code, and in the split build its text would still change how the shared chunks are minified —
-// a byte of the core for a name in `qat/invariant`, Phase 10 A2)
+// a byte of the core for a name in `@qat/core/invariant`, Phase 10 A2)
 const leaf = (f) => /^\/\/ \(built apart: /m.test(readFileSync(f, 'utf8'))
 const apart = entries.filter((f) => own(f) || leaf(f))
 const common = {

@@ -1,6 +1,6 @@
 // A product: data from the route load (with its category from the layout's), reviews from a keyed
 // load shared with the list's badges and updated optimistically, a quantity kept with `keep`.
-import { t } from 'qat/i18n'
+import { t } from '@qat/core/i18n'
 import { can } from '@qat/policy'
 import { Head } from '@qat/head'
 import { api } from '../../api.js'

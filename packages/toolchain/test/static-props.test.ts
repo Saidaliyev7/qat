@@ -26,7 +26,7 @@ describe('the static-props plan', () => {
   })
 
   it.each([
-    ['a route renders it', 'src/routes.js', "import { router, page } from 'qat/router'\nexport default router({ '/': page('./card.qx') })\n"],
+    ['a route renders it', 'src/routes.js', "import { router, page } from '@qat/router'\nexport default router({ '/': page('./card.qx') })\n"],
     ['a plain module imports it', 'src/registry.js', "export { default as Card } from './card.qx'\n"],
     ['it is imported lazily', 'src/lazy.qx', "export default function L() {\n  const C = import('./card.qx')\n  return <p>{String(!!C)}</p>\n}\n"],
     ['it is used as a value', 'src/value.qx', "import Card from './card.qx'\nexport default function V() {\n  return <Dynamic component={Card} title=\"x\" />\n}\n"],

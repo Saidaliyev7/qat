@@ -418,6 +418,30 @@
       "decision": "D319"
     },
     {
+      "id": "core-package",
+      "from": "0.9.0-rc.1",
+      "to": "0.9.0-rc.2",
+      "kind": "breaking",
+      "packages": [
+        "@qat/core"
+      ],
+      "surface": "the runtime package: qat → @qat/core (and every entry: qat/deep → @qat/core/deep, …)",
+      "changed": "The runtime package is @qat/core: the name qat on npm belongs to someone else, and a scaffold must never depend on a name that is not reserved. qat stays the command (the CLI is in @qat/toolchain), and @qat/core is what the compiler imports, what jsxImportSource names and what a federation shares. Every entry moved with it: qat/deep, qat/i18n, qat/sync, … are @qat/core/deep, @qat/core/i18n, @qat/core/sync, … The types that name the runtime's (Signal, Computed) read them from @qat/core: @qat/router's Router, @qat/store's store() and Store, the compiler's Unwrap — the same types.",
+      "adapt": "Imports of qat and qat/<entry> become @qat/core and @qat/core/<entry>; the dependency qat in package.json becomes @qat/core (same range), then install; tsconfig.json's jsxImportSource qat becomes @qat/core; a federation's shared list names @qat/core.",
+      "codemod": {
+        "id": "0.9/core-package",
+        "status": "shipped",
+        "note": "Rewrites the imports under src/ (the qat/ui copies too) and in the project's root modules and index.html, the dependency in package.json, jsxImportSource in tsconfig*.json, and qat in a shared: [...] list."
+      },
+      "decision": "D324",
+      "exports": [
+        "@qat/compiler/qx-env.d.ts#Unwrap",
+        "@qat/router#Router",
+        "@qat/store#Store",
+        "@qat/store#store"
+      ]
+    },
+    {
       "id": "bridge-vue-island",
       "from": "0.9.0-rc.2",
       "to": "1.0.0-rc.1",

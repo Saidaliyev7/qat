@@ -1,6 +1,6 @@
 // The framework footprint of this app (Phase 3 DoD): the runtime code the shop's compiled modules
 // import, bundled and gzipped on its own — core + deep + router + store + load (with what they
-// pull in, e.g. qat/schedule), and the rest of the first-party packages it uses.
+// pull in, e.g. @qat/core/schedule), and the rest of the first-party packages it uses.
 import { compile, compileRoutes } from '@qat/compiler'
 import { build } from 'esbuild'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
@@ -32,7 +32,7 @@ const size = async (specs) => {
   const r = await build({ stdin: { contents: lines.join('\n'), resolveDir: process.cwd(), loader: 'js' }, bundle: true, minify: true, format: 'esm', write: false, logLevel: 'error' })
   return gzipSync(r.outputFiles[0].text, { level: 9 }).length
 }
-const typical = ['qat', 'qat/deep', 'qat/deep/collections', '@qat/router', '@qat/store', '@qat/load']
+const typical = ['@qat/core', '@qat/core/deep', '@qat/core/deep/collections', '@qat/router', '@qat/store', '@qat/load']
 const all = [...used.keys()]
 for (const s of all) console.log(`  ${s.padEnd(22)} ${[...used.get(s)].join(', ')}`)
 console.log(`typical app footprint (core + deep + router + store + load): ${(await size(typical)) / 1000} kB (budget 11 kB)`)

@@ -5,7 +5,7 @@
 //
 //   <Button variant="primary" on:click={save}>Save order</Button>
 //   <Button label="More actions" icon={<DotsIcon />} />        (icon only: `label` names it)
-import type { QatNode } from 'qat'
+import type { QatNode } from '@qat/core'
 import '../_core/core.css'
 import './button.css'
 

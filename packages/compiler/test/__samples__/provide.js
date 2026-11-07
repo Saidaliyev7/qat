@@ -1,4 +1,4 @@
-import { inject, insert, prop, provide, template, u } from 'qat'
+import { inject, insert, prop, provide, template, u } from '@qat/core'
 const _tpl$1 = /*#__PURE__*/ template('<main></main>')
 export const Theme = Symbol('theme')
 export default function App(props) {

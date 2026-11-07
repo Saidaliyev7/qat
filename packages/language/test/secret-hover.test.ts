@@ -11,7 +11,7 @@ describe('the hover over a secret', () => {
     const dir = mkdtempSync(join(tmpdir(), 'qat-hover-'))
     try {
       mkdirSync(join(dir, 'src'))
-      const text = `import { secret } from 'qat/secret'\nimport { build } from './pay.js'\nconst card = secret('4111 1111')\nconst payload = build(card)\nconst id = 7\nexport default function A() { return <p>{payload.card}{id}</p> }\n`
+      const text = `import { secret } from '@qat/core/secret'\nimport { build } from './pay.js'\nconst card = secret('4111 1111')\nconst payload = build(card)\nconst id = 7\nexport default function A() { return <p>{payload.card}{id}</p> }\n`
       writeFileSync(join(dir, 'src/pay.js'), `export function build(card) { return { card } }\n`)
       writeFileSync(join(dir, 'src/a.qx'), text)
       const at = text.lastIndexOf('payload') + 2

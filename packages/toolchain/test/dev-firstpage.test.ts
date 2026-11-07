@@ -16,9 +16,9 @@ const cacheDir = join(root, 'node_modules/.qat/transform')
 
 beforeAll(() => {
   rmSync(root, { recursive: true, force: true })
-  write('package.json', JSON.stringify({ name: 'firstpage-app', private: true, type: 'module', dependencies: { qat: '*', '@qat/router': '*' } }))
+  write('package.json', JSON.stringify({ name: 'firstpage-app', private: true, type: 'module', dependencies: { '@qat/core': '*', '@qat/router': '*' } }))
   write('index.html', '<!doctype html><html><head><title>x</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>')
-  write('src/main.js', "import { render } from 'qat'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n")
+  write('src/main.js', "import { render } from '@qat/core'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n")
   write('src/routes.js', "import { layout, page, router } from '@qat/router'\n\nexport default router({\n  '/': layout('./layouts/shell.qx', {\n    '/': page('./pages/home.qx'),\n    '/users/:id': page('./pages/user.qx'),\n  }),\n  '*': page('./pages/404.qx'),\n})\n")
   write('src/layouts/shell.qx', "import Nav from '../components/nav.qx'\nexport default function Shell() {\n  return <div><Nav /><qat-outlet /></div>\n}\n")
   write('src/components/nav.qx', 'export default function Nav() {\n  return <nav>nav</nav>\n}\n')
@@ -53,7 +53,7 @@ describe('modulepreload for the first page', () => {
       const html = await (await fetch(s.url + '/users/7')).text()
       const urls = hints(html)
       expect(urls).toEqual(expect.arrayContaining(['/src/main.js', '/src/routes.js', '/src/layouts/shell.qx', '/src/components/nav.qx', '/src/pages/user.qx', '/src/components/avatar.qx']))
-      expect(urls.some((u) => u.startsWith('/@modules/qat/'))).toBe(true) // the runtime the compiled components import
+      expect(urls.some((u) => u.startsWith('/@modules/@qat/core/'))).toBe(true) // the runtime the compiled components import
       expect(urls.some((u) => u.startsWith('/@modules/@qat/router/'))).toBe(true)
       expect(urls).not.toContain('/src/pages/home.qx')
       expect(urls).not.toContain('/src/pages/404.qx')

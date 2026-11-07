@@ -1,5 +1,5 @@
 // The input family (qat/ui, 9b B2), the .tsx twin of input.qx: the same components, the same output.
-import { If, emits, state, watch, type Events, type QatNode } from 'qat'
+import { If, emits, state, watch, type Events, type QatNode } from '@qat/core'
 import { uid, say } from '../_core/core.ts'
 import '../_core/core.css'
 import './input.css'

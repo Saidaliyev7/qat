@@ -8,7 +8,7 @@
   },
   "dependencies": {
     "@qat/ui": "workspace:*",
-    "qat": "workspace:*"
+    "@qat/core": "workspace:*"
   },
   "devDependencies": {
     "@qat/compiler": "workspace:*",

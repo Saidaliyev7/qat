@@ -1,7 +1,7 @@
 // `qat init [dir] [--shell | --remote <name>]` (main spec §9): a new app with no config file —
 // package.json, index.html, src/main.js, src/routes.js, two pages, and AGENTS.md + CLAUDE.md for
 // agents (D136). Naming follows D46: you
-// import `qat` and `@qat/*` packages; the compiler imports `qat/*` entry points for you.
+// import `@qat/core` and `@qat/*` packages; the compiler imports `qat/*` entry points for you.
 // `--shell` / `--remote <name>` add qat.federate.js (the boot is inlined by qat dev and qat
 // compress from it, so it always matches the installed @qat/federate).
 // `--template admin | shop | docs` (9c A2, D252) starts from a whole app instead: templates/<name>/,
@@ -32,7 +32,7 @@ export function init(dir = '.', { shell = false, remote = null, agents = false, 
   if (existsSync(dir) && readdirSync(dir).filter((f) => !f.startsWith('.')).length) throw new Error(`qat init: ${dir} is not empty`)
   const name = basename(dir).toLowerCase().replace(/[^a-z0-9-]+/g, '-') || 'app'
   if (template) return fromTemplate(dir, name, template, log)
-  const deps = { qat: VERSION, '@qat/router': VERSION, ...(shell || remote ? { '@qat/federate': VERSION } : {}) }
+  const deps = { '@qat/core': VERSION, '@qat/router': VERSION, ...(shell || remote ? { '@qat/federate': VERSION } : {}) }
   /** @type {Record<string, string>} */
   const files = {
     'package.json': JSON.stringify({ name, private: true, type: 'module', scripts: { dev: 'qat dev', compress: 'qat compress', preview: 'qat preview', check: 'qat check' }, dependencies: deps, devDependencies: { '@qat/toolchain': VERSION } }, null, 2) + '\n',
@@ -57,7 +57,7 @@ export function init(dir = '.', { shell = false, remote = null, agents = false, 
     // (the Qat favicon, @qat/brand's — 9b B1; a project replaces it with its own)
     'public/favicon.svg': readFileSync(new URL('../templates/favicon.svg', import.meta.url), 'utf8'),
     'src/global.css': ':root { font-family: system-ui, sans-serif; }\nbody { margin: 0; }\n',
-    'src/main.js': `import { render } from 'qat'
+    'src/main.js': `import { render } from '@qat/core'
 import routes from './routes.js'
 
 render(routes, document.getElementById('app'))

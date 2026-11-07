@@ -1,5 +1,5 @@
 // <Dialog>, <Confirm> (qat/ui, 9b B2), the .tsx twin of dialog.qx: the same components, the same output.
-import { If, emits, mount, state, unmount, watch, withModifiers, type Events, type QatNode } from 'qat'
+import { If, emits, mount, state, unmount, watch, withModifiers, type Events, type QatNode } from '@qat/core'
 import { keepFocus, trapTab, uid, say } from '../_core/core.ts'
 import '../_core/core.css'
 import '../button/button.css'

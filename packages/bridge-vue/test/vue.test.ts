@@ -3,7 +3,7 @@
 // updating Vue in place, undeclared attributes falling through to its root (a11y attributes
 // included), emits as the Qat handler and as a CustomEvent on the host, slots from Qat children,
 // v-model as bind:modelValue, and the unmount with its owner.
-import { component, render, signal } from 'qat'
+import { component, render, signal } from '@qat/core'
 import { defineComponent, h, nextTick, onUnmounted } from 'vue'
 import { afterEach, describe, expect, it } from 'vitest'
 import { vue } from '../src/island'

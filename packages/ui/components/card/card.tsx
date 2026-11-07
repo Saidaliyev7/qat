@@ -1,5 +1,5 @@
 // <Card> (qat/ui, 9b B2 wave 2), the .tsx twin of card.qx: the same component, the same output.
-import { If, type QatHref, type QatNode } from 'qat'
+import { If, type QatHref, type QatNode } from '@qat/core'
 import './card.css'
 
 export default function Card(props: { title?: QatNode; description?: QatNode; media?: QatNode; footer?: QatNode; href?: QatHref; selected?: boolean; children?: QatNode }) {

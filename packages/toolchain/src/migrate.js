@@ -1183,8 +1183,8 @@ function walk(/** @type {any} */ n, /** @type {any} */ fn, parent = null) {
   const head = []
   const qxFree = new Set(['state', 'derived', 'effect', 'mount', 'inject', 'provide', 'load', 'watch', 'unmount'])
   const fromQat = [...new Set([...(T ? [...qatImports] : [...qatImports].filter((x) => !qxFree.has(x) && x !== 'If' && x !== 'For')), ...runtimeImports])]
-  if (fromQat.length) head.push(`import { ${fromQat.sort().join(', ')} } from 'qat'`)
-  if (typeImports.size) head.push(`import type { ${[...typeImports].sort().join(', ')} } from 'qat'`)
+  if (fromQat.length) head.push(`import { ${fromQat.sort().join(', ')} } from '@qat/core'`)
+  if (typeImports.size) head.push(`import type { ${[...typeImports].sort().join(', ')} } from '@qat/core'`)
   if (routerImports.size) head.push(`import { ${[...routerImports].sort().join(', ')} } from '@qat/router'`)
   head.push(...new Set(extraImports))
   let css = null
@@ -1505,7 +1505,7 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
       return [base, ...['.tsx', '.ts', '.jsx', '.js'].map((e) => base + e), ...['.tsx', '.ts', '.jsx', '.js'].map((e) => join(base, 'index' + e))].find((p) => original.has(p)) ?? null
     }
     const reactName = (/** @type {string} */ f) => f.replace(/\.(tsx|ts|jsx|js)$/, (m) => '.react' + (m === '.js' && hasJSX(original.get(f) ?? '', /\.tsx?$/.test(f) ? 'tsx' : 'jsx') ? '.jsx' : m))
-    const entry = results.find((/** @type {any} */ r) => /render\(/.test(r.code ?? '') && /\bfrom 'qat'/.test(r.code ?? '') && !r.generated)?.file
+    const entry = results.find((/** @type {any} */ r) => /render\(/.test(r.code ?? '') && /\bfrom '@qat\/core'/.test(r.code ?? '') && !r.generated)?.file
     const layout = project.routes?.layout
     const exportsOf = (/** @type {string} */ f) => {
       const program = /** @type {any} */ (parseSync(f.replace(/\.js$/, '.jsx'), original.get(f), { lang: /\.tsx?$/.test(f) ? 'tsx' : 'jsx' }).program)
@@ -1584,7 +1584,7 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
   // create-react-app: public/index.html has no script (the build injected it): the page moves to
   // the root, %PUBLIC_URL% resolved, with the entry as its module script
   const cra = join(dir, 'public/index.html')
-  const craEntry = !existsSync(html) && existsSync(cra) && results.find((/** @type {any} */ r) => !r.generated && /render\(/.test(r.code ?? '') && /\bfrom 'qat'/.test(r.code ?? ''))
+  const craEntry = !existsSync(html) && existsSync(cra) && results.find((/** @type {any} */ r) => !r.generated && /render\(/.test(r.code ?? '') && /\bfrom '@qat\/core'/.test(r.code ?? ''))
   if (craEntry) {
     const moved = readFileSync(cra, 'utf8').replace(/%PUBLIC_URL%/g, '').replace(/<\/body>/i, `  <script type="module" src="/${relativeURL(dir, craEntry.out)}"></script>\n  </body>`)
     results.push({ file: cra, out: html, code: moved, constructs: [{ kind: 'create-react-app public/index.html', auto: true, line: 1 }], todos: [], generated: true, moved: true })
@@ -1612,7 +1612,7 @@ export function migrateProject(dir, { to = 'tsx', write = true, keepUnconverted 
       const cfg = JSON.parse(text.replace(/\/\*[\s\S]*?\*\/|(^|[^:"])\/\/[^\n]*/g, '$1').replace(/,(\s*[}\]])/g, '$1'))
       const o = (cfg.compilerOptions ??= {})
       /** @type {Record<string, unknown>} */
-      const want = { jsx: 'preserve', jsxImportSource: 'qat', module: 'esnext', moduleResolution: 'bundler', allowImportingTsExtensions: true, noEmit: true }
+      const want = { jsx: 'preserve', jsxImportSource: '@qat/core', module: 'esnext', moduleResolution: 'bundler', allowImportingTsExtensions: true, noEmit: true }
       if (/^es(3|5|2015|2016|2017|2018|2019)$/i.test(o.target ?? '')) want.target = 'es2022'
       // written for TypeScript before 4.4, where a catch variable is `any`: keep it so under 5.4+
       const tsRange = (() => {
@@ -1688,7 +1688,7 @@ const REPLACED = {
 const WORKS_NOTE = { redux: 'framework-independent (store.subscribe); @qat/store is the Qat-native alternative', '@reduxjs/toolkit': 'framework-independent (store.subscribe); @qat/store is the Qat-native alternative' }
 /** what each replacement adds to package.json (--write-package) */
 /** @type {Record<string, string>} */
-const ADDS = { qat: 'qat', 'qat (render)': 'qat', '@qat/router': '@qat/router', '@qat/load': '@qat/load', '@qat/store': '@qat/store', '@qat/form': '@qat/form', '@qat/head': '@qat/head', 'qat dev / qat compress': '@qat/toolchain' }
+const ADDS = { qat: '@qat/core', 'qat (render)': '@qat/core', '@qat/router': '@qat/router', '@qat/load': '@qat/load', '@qat/store': '@qat/store', '@qat/form': '@qat/form', '@qat/head': '@qat/head', 'qat dev / qat compress': '@qat/toolchain' }
 /** @type {Record<string, string>} */
 const NONE = { next: 'a React framework (routing, SSR, server components): the app moves, not the package', gatsby: 'a React framework', remix: 'a React framework', '@remix-run/react': 'a React framework', 'react-native': 'native rendering', expo: 'native rendering', '@react-three/fiber': 'a React renderer (keep the scene in a bridge-react island)' }
 
@@ -1820,7 +1820,7 @@ export function writePackage(/** @type {string} */ dir, { version = RANGE, write
       if (r.verdict === 'keep via bridge-react') add('@qat/bridge-react')
     }
   }
-  add('qat')
+  add('@qat/core')
   add('@qat/toolchain', dev)
   // (Qat's language tools need TypeScript 5.4 or later)
   for (const t of [deps, dev]) if (t.typescript && /^[\^~]?[1-4]\./.test(t.typescript)) changes.raised.push(`typescript ${t.typescript} → ^6.0.3`), (t.typescript = '^6.0.3')

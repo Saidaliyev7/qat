@@ -11,7 +11,7 @@ import Plain from './lib/plain.qx'
 import Tabs from './lib/tabs.qx'
 import { count, name, doubled } from './lib/store'
 import type { Row, Shape, User } from './lib/types'
-import type { Expose } from 'qat/jsx-runtime'
+import type { Expose } from '@qat/core/jsx-runtime'
 `
 /** the two loads by another name (declared in lib/load-like.d.ts) */
 const loadLike = `import { query } from '@qat/tanstack-query'\nimport { pages } from '@qat/load/pages'\n`

@@ -55,7 +55,7 @@ describe('the catalogue and the builds', () => {
   })
   it('dist/ and dist/min/ are the full core (no flag left); dist/units/ keeps every flag free', () => {
     const read = (d: string) => readdirSync(join(pkg, d)).filter((f) => f.endsWith('.js')).map((f) => readFileSync(join(pkg, d, f), 'utf8')).join('\n')
-    // (a unit flag left; `__QAT_DEVTOOLS__`, @qat/store's devtools global that qat/cold writes too, is not one)
+    // (a unit flag left; `__QAT_DEVTOOLS__`, @qat/store's devtools global that @qat/core/cold writes too, is not one)
     const flags = (text: string) => [...new Set(text.match(/__QAT_[A-Z_]+__/g))].filter((f) => f in catalogue.flags)
     expect(flags(read('dist/min'))).toEqual([])
     expect(flags(read('dist'))).toEqual([])

@@ -15,8 +15,8 @@
  * same hooks through `@qat/devtools/hot`. Without either, there is nothing to snapshot but the URL
  * and <Head>.
  */
-import { batch, effect, getOwner, onCleanup, root, untrack } from 'qat'
-import { deep, raw } from 'qat/deep'
+import { batch, effect, getOwner, onCleanup, root, untrack } from '@qat/core'
+import { deep, raw } from '@qat/core/deep'
 import { keyOf } from '@qat/load'
 
 const G: any = globalThis

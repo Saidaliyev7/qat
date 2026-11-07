@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 /**
- * `define()` on the server (a server build resolves `qat/element` here). A custom element defined
+ * `define()` on the server (a server build resolves `@qat/core/element` here). A custom element defined
  * with `{ shadow: true }` is written with its component rendered into Declarative Shadow DOM
  * (`<template shadowrootmode="open">`), which the browser attaches while parsing and `@qat/resume`
  * claims when the element upgrades. Light-DOM elements are left as written: the browser renders
  * them on upgrade (their initial children are their slots).
  */
-import { component } from 'qat'
+import { component } from '@qat/core'
 import { context } from './context'
 import { type SNode, setElementHook } from './dom'
 import { appHTML, pass } from './render'

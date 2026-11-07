@@ -1,5 +1,5 @@
 // <Link> (qat/ui, 9b B2), the .tsx twin of link.qx: the same component, the same output.
-import { If, type QatHref, type QatNode } from 'qat'
+import { If, type QatHref, type QatNode } from '@qat/core'
 import '../_core/core.css'
 import './link.css'
 import { say } from '../_core/core.ts'

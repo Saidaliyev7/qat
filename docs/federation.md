@@ -39,7 +39,7 @@ packages built once into `assets/shared/`, and `qat.json`:
   "framework": "qat",
   "exposes": { "./routes": "assets/routes-C5_aODp4.js" },
   "shared": {
-    "qat": { "version": "1.4.2", "imports": { "qat": "assets/shared/qat-qhG62abv.js", "qat/deep": "…" } },
+    "qat": { "version": "1.4.2", "imports": { "qat": "assets/shared/qat-qhG62abv.js", "@qat/core/deep": "…" } },
     "@qat/router": { "version": "1.4.2", "imports": { "@qat/router": "assets/shared/qat-router-CrXpoibc.js" } }
   }
 }
@@ -353,13 +353,13 @@ writes its element, and React renders inside it.
 ## A remote's newer deploy, in an open page
 
 A shell that imports `@qat/federate/live` switches each remote's newer deploy into the open page.
-Each remote is handled on its own, as [`qat/version/live`](compress.md#switching-in-place-qatversionlive)
+Each remote is handled on its own, as [`@qat/core/version/live`](compress.md#switching-in-place-qatversionlive)
 handles the shell's own deploys:
 
 ```js
 // shell/src/main.js
 import '@qat/federate/live'
-import { render } from 'qat'
+import { render } from '@qat/core'
 import routes from './routes.js'
 
 render(routes, document.getElementById('app'))
@@ -367,7 +367,7 @@ render(routes, document.getElementById('app'))
 
 ```js
 // payments/src/routes.js: a live build, as an app opts in
-import 'qat/version/live'
+import '@qat/core/version/live'
 import { page } from '@qat/router'
 
 export default { '/': page('./pages/checkout.qx') }

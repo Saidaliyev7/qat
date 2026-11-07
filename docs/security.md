@@ -29,7 +29,7 @@ markup you trust, or have sanitized (DOMPurify, or your server's sanitizer). `qa
 converts React's `dangerouslySetInnerHTML={{ __html: x }}` to it.
 
 (The main spec named this `raw(html)`. `raw` already means the value behind deep state, from
-`qat/deep`, and one word has one meaning: D135.)
+`@qat/core/deep`, and one word has one meaning: D135.)
 
 ## URLs from data cannot be script
 

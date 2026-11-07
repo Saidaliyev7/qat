@@ -1,14 +1,14 @@
-// 10b B3, D288 (option B): `qat/cold`'s `coldStore`, what `store({ … cold: true })` compiles to. A
+// 10b B3, D288 (option B): `@qat/core/cold`'s `coldStore`, what `store({ … cold: true })` compiles to. A
 // field nothing reads for `cold.after` goes to IndexedDB and is released (a WeakRef kept); its
 // next read restores it — at once while the browser still has it, else from IndexedDB with
 // `pending`. The rest is @qat/store's behavior, unchanged. IndexedDB here is a minimal in-memory
 // one (structured clones, asynchronous requests); a WeakRef the GC cleared is a stub's choice.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { effect, root } from 'qat'
-import { coldStore, pending } from 'qat/cold'
+import { effect, root } from '@qat/core'
+import { coldStore, pending } from '@qat/core/cold'
 import { store } from '../src/index'
 
-/** an IndexedDB of one object store per database, enough for qat/cold */
+/** an IndexedDB of one object store per database, enough for @qat/core/cold */
 function fakeIndexedDB() {
   const dbs = new Map<string, Map<string, unknown>>()
   const req = (run: () => unknown) => {
@@ -89,7 +89,7 @@ const make = (extra = {}) =>
     ...extra,
   })
 
-describe('qat/cold: coldStore', () => {
+describe('@qat/core/cold: coldStore', () => {
   it('is a store: fields, derived, batched actions, scoped — as @qat/store does them', () => {
     const def = () => ({ state: { n: 1, list: [1, 2] }, derived: { total: (s: any) => s.list.length + s.n }, actions: { bump: (s: any) => ((s.n += 1), s.list.push(s.n)) } })
     const a: any = store(def())

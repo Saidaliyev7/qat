@@ -19,7 +19,7 @@
     ]
   },
   "dependencies": {
-    "qat": "workspace:*"
+    "@qat/core": "workspace:*"
   },
   "devDependencies": {
     "@qat/toolchain": "workspace:*",

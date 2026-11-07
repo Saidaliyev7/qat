@@ -3,7 +3,7 @@
 // messages; a 422 from the backend lands on its field. qat/ui's <Field> (copied into src/ui by
 // `qat add form`) gives each field its label, its error and the required marker. What is typed is
 // the session's draft (stores/checkout.js): it outlives a deploy (11b B2).
-import { t } from 'qat/i18n'
+import { t } from '@qat/core/i18n'
 import { Head } from '@qat/head'
 import { form } from '@qat/form'
 import routes, { to } from '../routes.js'

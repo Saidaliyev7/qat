@@ -10,7 +10,7 @@
 //   `__qat_dev_form`        set here: @qat/form hands each form in (dev only)
 //   `__qat_dev_router`      the router (dev only)
 //   `__qat_federation`      the remotes the federation boot loaded
-//   `__qat_rooms`           qat/sync's shared rooms (12 B1)
+//   `__qat_rooms`           @qat/core/sync's shared rooms (12 B1)
 //
 // Nothing here adds a byte to the runtime: the reactive graph's fields are mangled in the build, so
 // the agent finds their names once at attach by building a tiny graph with the public API and
@@ -83,7 +83,7 @@
   const isComputation = (/** @type {any} */ o) => !!o && typeof o[K.fn] === 'function'
   const idOf = (/** @type {any} */ inst) => dev.graphId(`${inst.rec.file}#${inst.rec.name}`)
   const where = (/** @type {any} */ inst) => (inst ? { component: inst.rec.name, id: idOf(inst), file: inst.rec.file, line: inst.rec.line } : null)
-  // (a secret, qat/secret: shown locked, never its value — 13.1; the dev client's summary says so too)
+  // (a secret, @qat/core/secret: shown locked, never its value — 13.1; the dev client's summary says so too)
   const locked = (/** @type {any} */ v) => {
     try {
       return typeof v === 'object' && v !== null && typeof v.toJSON === 'function' && v.toJSON() === '[secret]'
@@ -644,7 +644,7 @@
       const named = names()
       return [...named].map(([n, info]) => {
         const obs = observersOf(n)
-        // (a qat/cold store field, 10b B3: its value without a read — a cold one in IndexedDB, with its size)
+        // (a @qat/core/cold store field, 10b B3: its value without a read — a cold one in IndexedDB, with its size)
         const fn = /** @type {any} */ (info).fn
         const stored = !!fn?.cold
         const v = fn?.peek ? fn.peek() : nodeValue(n)
@@ -730,7 +730,7 @@
     patch: (/** @type {string} */ id, /** @type {any} */ value) => (tools().restore(tools().patch(id, value)), true),
     lastWriter: (/** @type {string} */ id) => tools().lastWriter?.(id) ?? null,
 
-    /** Sync (qat/sync, 12 B1): each shared room — where it stands, its version, its log, who else is in it */
+    /** Sync (@qat/core/sync, 12 B1): each shared room — where it stands, its version, its log, who else is in it */
     sync() {
       return Object.entries(G.__qat_rooms ?? {}).map(([room, [r, log, version]]) => ({ room, status: r.status(), version, ops: log.length, pending: r.pending(), others: Object.keys(r.others()).length, me: r.me }))
     },

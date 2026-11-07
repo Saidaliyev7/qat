@@ -46,7 +46,7 @@ copyFileSync('src/global.css', 'dist/src/global.css')
 writeFileSync('dist/src/ui.css', [...sheets].map((f) => readFileSync(f, 'utf8')).join('\n'))
 cpSync('public', 'dist', { recursive: true }) // (served at the root, as qat dev and qat compress do)
 const main = Object.keys(result.metafile.outputs).find((o) => result.metafile.outputs[o].entryPoint === 'src/main.js')
-// qat/i18n: the catalogs ICU compiled, one file per locale, registered on its protocol before the
+// @qat/core/i18n: the catalogs ICU compiled, one file per locale, registered on its protocol before the
 // app runs (`qat compress` splits them per chunk; this build keeps one file a locale)
 const { readLocales } = await import('@qat/toolchain/src/bundle/locale.js')
 const { compileDictionary } = await import('@qat/toolchain/src/icu.js')

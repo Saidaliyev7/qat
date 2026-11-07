@@ -46,7 +46,7 @@ describe('the .tsx half type-checks with plain tsc --noEmit', () => {
       strict: true,
       noEmit: true,
       jsx: ts.JsxEmit.Preserve,
-      jsxImportSource: 'qat',
+      jsxImportSource: '@qat/core',
       module: ts.ModuleKind.ESNext,
       moduleResolution: ts.ModuleResolutionKind.Bundler,
       target: ts.ScriptTarget.ES2022,

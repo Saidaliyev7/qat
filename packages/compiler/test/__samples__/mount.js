@@ -1,4 +1,4 @@
-import { onCleanup, onMount, template } from 'qat'
+import { onCleanup, onMount, template } from '@qat/core'
 const _tpl$1 = /*#__PURE__*/ template('<input>')
 export default function Focus() {
   let input

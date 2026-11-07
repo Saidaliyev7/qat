@@ -15,7 +15,7 @@ beforeAll(() => {
   write('app/package.json', JSON.stringify({ name: 'app', private: true, type: 'module' }))
   write('app/index.html', '<link rel="stylesheet" href="/src/global.css"><script type="module" src="/src/main.js"></script>')
   write('app/src/global.css', '.used { color: red }\n.never-used { color: blue }\nbody { margin: 0 }\n.dyn-x { color: green }\n')
-  write('app/src/main.js', "import { render } from 'qat'\nimport routes from './routes.js'\nrender(routes, document.body)\n")
+  write('app/src/main.js', "import { render } from '@qat/core'\nimport routes from './routes.js'\nrender(routes, document.body)\n")
   write('app/src/routes.js', "import { page, router } from '@qat/router'\nexport default router({ '/': page('./pages/home.qx') })\n")
   write(
     'app/src/pages/home.qx',
@@ -27,7 +27,7 @@ beforeAll(() => {
   )
   write('app/src/components/ghost.qx', 'export default function Ghost() {\n  return <p>boo</p>\n}\n')
   write('app/src/components/orphan.qx', 'export default function Orphan() {\n  return <p>nobody</p>\n}\n')
-  write('app/src/stores.js', "import { signal, store } from 'qat'\nexport const count = signal(0)\nexport const unread = signal(1)\nexport const lonely = store({ state: { a: 1 } })\n")
+  write('app/src/stores.js', "import { signal, store } from '@qat/core'\nexport const count = signal(0)\nexport const unread = signal(1)\nexport const lonely = store({ state: { a: 1 } })\n")
   write('app/qat.federate.js', "export default { name: 'app', exposes: { './routes': './src/routes.js', './card': './src/components/card.qx' } }\n")
   write('shell/package.json', JSON.stringify({ name: 'shell', private: true, type: 'module' }))
   write('shell/qat.federate.js', "export default { name: 'shell', remotes: { app: 'http://localhost:1/qat.json' } }\n")

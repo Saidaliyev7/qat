@@ -163,7 +163,7 @@ The resolver is any function: a role table, a token's scopes, an answer from the
 signal. One that reads signals makes everything that asks reactive.
 
 ```ts
-import { signal } from 'qat'
+import { signal } from '@qat/core'
 import { providePolicy } from '@qat/policy'
 
 export const scopes = signal<string[]>([])
@@ -191,7 +191,7 @@ components ask for, which roles reach it, and the declared permissions nothing u
 qat check --policy
 ```
 
-## Messages: `qat/i18n`
+## Messages: `@qat/core/i18n`
 
 `locales/<locale>.json` per language, flat or nested; ICU plural and select, compiled at build so
 the runtime (600 B) has no parser. `t()` is typed from the catalogs: its keys, and each message's
@@ -205,7 +205,7 @@ params.
 ```
 
 ```jsx
-import { t, locale, setLocale } from 'qat/i18n'
+import { t, locale, setLocale } from '@qat/core/i18n'
 
 export default function Header() {
   return (
@@ -244,7 +244,7 @@ errors) goes with it. It is off by default: the report is the page's state, and 
 party.
 
 ```ts
-import { onError } from 'qat'
+import { onError } from '@qat/core'
 import { sentry } from '@qat/report-sentry'
 import { otel } from '@qat/report-otel'
 
@@ -258,7 +258,7 @@ sends an OTLP/HTTP log record with the semantic conventions' `exception.*` attri
 app's own tracer, an `exception` span:
 
 ```ts
-import { onError } from 'qat'
+import { onError } from '@qat/core'
 import { otel, type Tracer } from '@qat/report-otel'
 
 declare const tracer: Tracer // e.g. trace.getTracer('shop') from @opentelemetry/api

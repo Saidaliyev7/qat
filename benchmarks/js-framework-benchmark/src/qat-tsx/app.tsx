@@ -1,7 +1,7 @@
 // Qat keyed implementation in standard .tsx (additions §3.3: matches the .qx build). The selection
 // is written as it reads, `class:danger={selected() === id}`: the compiler makes it one selector for
 // the list (Phase 10a (c)), as it does for the .qx build.
-import { signal, type Signal, shallow, state, batch, For } from 'qat'
+import { signal, type Signal, shallow, state, batch, For } from '@qat/core'
 import { buildData } from '../shared/data.js'
 import Button from './button'
 

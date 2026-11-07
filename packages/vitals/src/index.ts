@@ -11,7 +11,7 @@
  * one's when the page is hidden (what follows a return to the page is a new entry). Nothing else is
  * sent: no ids, no URLs.
  */
-import { watch } from 'qat'
+import { watch } from '@qat/core'
 
 /** what `vitals()` measures: milliseconds, except CLS (a unitless score) */
 export type Metric = 'TTFB' | 'LCP' | 'CLS' | 'INP'

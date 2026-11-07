@@ -134,7 +134,7 @@
     "@types/vscode": "~1.90.0",
     "@vscode/test-electron": "3.1.0",
     "@vscode/vsce": "4.0.0",
-    "qat": "workspace:*",
+    "@qat/core": "workspace:*",
     "tm-grammars": "1.32.22",
     "vscode-oniguruma": "2.0.1",
     "vscode-textmate": "9.3.2"

@@ -1,4 +1,4 @@
-import type { QatNode } from 'qat/jsx-runtime'
+import type { QatNode } from '@qat/core/jsx-runtime'
 function Tab({ label }: { label: string }) {
   return <button>{label}</button>
 }

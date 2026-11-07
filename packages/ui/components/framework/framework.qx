@@ -7,7 +7,7 @@
 //
 //   <LoadState of={user} name="user">{(u) => <p>{u.name}</p>}</LoadState>
 //   {try}<Checkout />{catch (err)}<ErrorFallback error={err} retry={() => location.reload()} />{/try}
-import type { QatNode } from 'qat'
+import type { QatNode } from '@qat/core'
 import { step, say } from '../_core/core.ts'
 import '../_core/core.css'
 import './framework.css'

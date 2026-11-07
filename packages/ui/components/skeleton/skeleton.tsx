@@ -1,5 +1,5 @@
 // <Skeleton> (qat/ui, 9b B2 wave 2), the .tsx twin of skeleton.qx: the same component, the same output.
-import { For, If } from 'qat'
+import { For, If } from '@qat/core'
 import './skeleton.css'
 import { say } from '../_core/core.ts'
 

@@ -74,7 +74,7 @@ for (const f of readdirSync(tarballs).filter((f) => f.endsWith('.tgz'))) {
 }
 for (const f of failures) log(`FAIL ${f}`)
 log(`${packs.size} tarballs in ${relative(repo, tarballs) || tarballs} (version ${version})`)
-if (!packs.has('create-qat') || !packs.has('qat') || !packs.has('@qat/toolchain')) {
+if (!packs.has('create-qat') || !packs.has('@qat/core') || !packs.has('@qat/toolchain')) {
   console.error('release-verify: create-qat, qat and @qat/toolchain tarballs are required')
   process.exit(2)
 }
@@ -166,7 +166,7 @@ try {
   check(existsSync(join(app, 'package.json')) && /created in/.test(create), 'npm exec --package=<create-qat.tgz> -- create-qat my-app')
   for (const f of ['index.html', 'src/main.js', 'src/routes.js', 'src/pages/home.qx', 'AGENTS.md']) check(existsSync(join(app, f)), `created ${f}`)
   const pkg = JSON.parse(readFileSync(join(app, 'package.json'), 'utf8'))
-  check(pkg.dependencies.qat === range && pkg.dependencies['@qat/router'] === range && pkg.devDependencies['@qat/toolchain'] === range, `package.json depends on qat, @qat/router, @qat/toolchain ${range}`)
+  check(pkg.dependencies['@qat/core'] === range && pkg.dependencies['@qat/router'] === range && pkg.devDependencies['@qat/toolchain'] === range, `package.json depends on qat, @qat/router, @qat/toolchain ${range}`)
 
   // 2. point the app at the tarballs, then npm install
   const file = (/** @type {string} */ name) => `file:${packs.get(name)}`
@@ -253,8 +253,8 @@ try {
     console.log(out.join('\\n'))`], app)
   check(/compile\(\): ok/.test(loads), `Node-side packages load:\n         ${loads.trim().split('\n').join('\n         ')}`)
   const entries = {
-    qat: ['signal', 'computed', 'effect', 'render'],
-    'qat/deep': ['raw'],
+    '@qat/core': ['signal', 'computed', 'effect', 'render'],
+    '@qat/core/deep': ['raw'],
     '@qat/router': ['router', 'page', 'navigate'],
     '@qat/store': ['store'],
     '@qat/load': ['createLoad', 'pending'],

@@ -26,8 +26,8 @@ describe('qat compress on examples/shop', () => {
   it('every page() is its own chunk; what every route needs of qat and @qat/* is one chunk, the rest goes with the routes that use it', () => {
     const routes = r.chunks.filter((c) => c.route?.includes('pages/')).map((c) => c.route)
     expect(routes).toEqual(expect.arrayContaining(['src/pages/home.qx', 'src/pages/cart.tsx', 'src/pages/checkout.qx', 'src/pages/products/detail.qx', 'src/pages/products/list.qx']))
-    const shared = r.chunks.find((c) => c.file.startsWith('qat-') && c.packages.includes('qat'))!
-    expect(shared.packages).toEqual(expect.arrayContaining(['qat', '@qat/router', '@qat/store']))
+    const shared = r.chunks.find((c) => c.file.startsWith('qat-') && c.packages.includes('@qat/core'))!
+    expect(shared.packages).toEqual(expect.arrayContaining(['@qat/core', '@qat/router', '@qat/store']))
     // (exact route sets: @qat/form only for the two routes with a form, never in the initial chunk)
     expect(shared.packages).not.toContain('@qat/form')
     const form = r.chunks.find((c) => c.file.startsWith('form-'))!
@@ -79,9 +79,9 @@ describe('qat compress on examples/shop', () => {
     const js = files(dist).filter((f) => f.endsWith('.js')).map((f) => readFileSync(f, 'utf8')).join('\n')
     // (and the await attribution: src/api.js's awaits are instrumented in dev and --report only, 9c B1)
     for (const s of ['/@qat/hmr.js', 'hot.c(', 'hot.s(', '__qat_hot', '__qat_dev', '_hot$css', 'qat.hot', 'import.meta.env', '__qat_pair', 'hot.w(', 'hot.k(']) expect(js).not.toContain(s)
-    // (and the checkout's invariant() rules, with qat/invariant, and nothing of qat/test: 9c B6)
+    // (and the checkout's invariant() rules, with @qat/core/invariant, and nothing of qat/test: 9c B6)
     expect(readFileSync(join(process.cwd(), 'examples/shop/src/pages/checkout.qx'), 'utf8')).toContain('invariant(placing <= 1')
-    for (const s of ['__qat_invariant', 'QX-INVARIANT', 'one order at a time', 'qat/invariant', '@qat/test', '__qat_h(', 'qatHandler', '__qat_graph']) expect([s, js.includes(s)]).toEqual([s, false])
+    for (const s of ['__qat_invariant', 'QX-INVARIANT', 'one order at a time', '@qat/core/invariant', '@qat/test', '__qat_h(', 'qatHandler', '__qat_graph']) expect([s, js.includes(s)]).toEqual([s, false])
   })
 
   it('env: public variables are inlined; others never reach dist/', () => {
@@ -116,7 +116,7 @@ describe('qat compress at scale', () => {
     const root = join(process.cwd(), 'packages/toolchain/test/.out/big-app')
     rmSync(root, { recursive: true, force: true })
     mkdirSync(join(root, 'src/pages'), { recursive: true })
-    writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'big', private: true, type: 'module', dependencies: { qat: '*' } }))
+    writeFileSync(join(root, 'package.json'), JSON.stringify({ name: 'big', private: true, type: 'module', dependencies: { '@qat/core': '*' } }))
     writeFileSync(join(root, 'index.html'), '<!doctype html><html><head></head><body><script type="module" src="/src/main.js"></script></body></html>')
     let lines = 0
     const pages = []
@@ -128,7 +128,7 @@ describe('qat compress at scale', () => {
       pages.push(`  () => import('./pages/p${i}.qx'),`)
     }
     writeFileSync(join(root, 'src/shared.js'), 'export const shared = (n) => `#${n}`\n')
-    writeFileSync(join(root, 'src/main.js'), `import { component, render } from 'qat'\nconst pages = [\n${pages.join('\n')}\n]\nconst m = await pages[0]()\nrender(() => component(m.default, { title: 'x' }), document.body)\n`)
+    writeFileSync(join(root, 'src/main.js'), `import { component, render } from '@qat/core'\nconst pages = [\n${pages.join('\n')}\n]\nconst m = await pages[0]()\nrender(() => component(m.default, { title: 'x' }), document.body)\n`)
     expect(lines).toBeGreaterThanOrEqual(10_000)
     // (a perf gate: a full build each time — no incremental cache — its median in CI against the calibrated limit, D232)
     const times: number[] = []

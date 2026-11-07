@@ -1,6 +1,6 @@
 // Written by qat (from locales/*.json): the keys t() accepts and the params each message takes. Do not edit.
 export {}
-declare module 'qat/i18n' {
+declare module '@qat/core/i18n' {
   interface Messages {
     "about.body": void
     "about.title": void

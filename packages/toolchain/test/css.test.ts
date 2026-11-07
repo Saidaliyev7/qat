@@ -23,7 +23,7 @@ const flat = (s: string) => s.replace(/\s+/g, ' ').trim()
 
 beforeAll(() => {
   rmSync(root, { recursive: true, force: true })
-  write('package.json', JSON.stringify({ name: 'css-app', private: true, type: 'module', dependencies: { qat: '*' }, browserslist: ['safari 13'] }))
+  write('package.json', JSON.stringify({ name: 'css-app', private: true, type: 'module', dependencies: { '@qat/core': '*' }, browserslist: ['safari 13'] }))
   write('postcss.config.js', `// a project plugin: px → rem for font sizes\nexport default { plugins: [{ postcssPlugin: 'rem', Declaration: { 'font-size': (d) => { d.value = d.value.replace(/(\\d+)px/, (_, n) => n / 16 + 'rem') } } }] }\n`)
   write('src/_mixins.scss', '@mixin card($pad) { padding: $pad; border-radius: 4px; }\n')
 })
@@ -108,7 +108,7 @@ describe('dev and compress agree', () => {
   let server: Awaited<ReturnType<typeof dev>>
   beforeAll(async () => {
     write('index.html', '<!doctype html><html><head></head><body><script type="module" src="/src/main.js"></script></body></html>')
-    write('src/main.js', "import { render } from 'qat'\nimport C from './c.qx'\nrender(C, document.body)\n")
+    write('src/main.js', "import { render } from '@qat/core'\nimport C from './c.qx'\nrender(C, document.body)\n")
     write('src/c.qx', component)
     server = await dev({ root, port: 0, log: null })
   })
@@ -141,7 +141,7 @@ describe('a package’s theme: its CSS imported, its fonts emitted, a preload of
   let server: Awaited<ReturnType<typeof dev>>
   beforeAll(async () => {
     rmSync(at, { recursive: true, force: true })
-    write('package.json', JSON.stringify({ name: 'css-theme', private: true, type: 'module', dependencies: { qat: '*', 'theme-pkg': '*' } }), at)
+    write('package.json', JSON.stringify({ name: 'css-theme', private: true, type: 'module', dependencies: { '@qat/core': '*', 'theme-pkg': '*' } }), at)
     write('node_modules/theme-pkg/package.json', JSON.stringify({ name: 'theme-pkg', version: '1.0.0', exports: { './theme.css': './theme.css', './*': './*' } }), at)
     write('node_modules/theme-pkg/theme.css', "@import './fonts.css';\n:root { --accent: #36c; }\n", at)
     write('node_modules/theme-pkg/fonts.css', "@font-face { font-family: 'T'; src: url(./f/t.woff2) format('woff2'); }\n", at)
@@ -179,9 +179,9 @@ describe('a component’s plain CSS import (qat/ui’s theme files) in a build',
   it('compresses: Rolldown is not handed CSS to bundle, and the rules reach dist/', async () => {
     const at = join(process.cwd(), 'packages/toolchain/test/.out/css-plain')
     rmSync(at, { recursive: true, force: true })
-    write('package.json', JSON.stringify({ name: 'css-plain', private: true, type: 'module', dependencies: { qat: '*' } }), at)
+    write('package.json', JSON.stringify({ name: 'css-plain', private: true, type: 'module', dependencies: { '@qat/core': '*' } }), at)
     write('index.html', '<!doctype html><html><head></head><body><script type="module" src="/src/main.js"></script></body></html>', at)
-    write('src/main.js', "import { render } from 'qat'\nimport B from './ui/b.qx'\nrender(B, document.body)\n", at)
+    write('src/main.js', "import { render } from '@qat/core'\nimport B from './ui/b.qx'\nrender(B, document.body)\n", at)
     write('src/ui/b.qx', "import './b.css'\nexport default function B() {\n  return <button class=\"ui-b\">b</button>\n}\n", at)
     write('src/ui/b.css', '.ui-b { color: rgb(1, 2, 3); }\n', at)
     await compress({ root: at, log: null })

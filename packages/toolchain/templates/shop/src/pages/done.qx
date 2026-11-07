@@ -1,6 +1,6 @@
 // After the order: its number, from sessionStorage (the browser's page).
 import { Head } from '@qat/head'
-import { t } from 'qat/i18n'
+import { t } from '@qat/core/i18n'
 import { to } from '../routes.js'
 
 export default function Done() {

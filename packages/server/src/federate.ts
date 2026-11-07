@@ -20,9 +20,9 @@
  * component loads are positions in the one pass, and positions the browser will count differently
  * (a remote it renders itself) are shifted or left to it.
  */
-import * as qat from 'qat'
-import { inject, insert, provide, template } from 'qat'
-import * as deep from 'qat/deep'
+import * as qat from '@qat/core'
+import { inject, insert, provide, template } from '@qat/core'
+import * as deep from '@qat/core/deep'
 import * as load from '@qat/load'
 import * as routerServer from '@qat/router/server'
 import { type Resolution, type Table, layout, page, resolve, router } from '@qat/router/server'
@@ -69,8 +69,8 @@ export function configure(c: FederationConfig) {
  * `@qat/*` packages with `share()`.
  */
 const SHARED: Record<string, object> = {
-  qat,
-  'qat/deep': deep,
+  '@qat/core': qat,
+  '@qat/core/deep': deep,
   '@qat/load': load,
   '@qat/router': routerServer,
   '@qat/resume': resume,
@@ -78,9 +78,9 @@ const SHARED: Record<string, object> = {
   '@qat/resume/delta': resume,
   '@qat/resume/element': stubs,
   '@qat/head': head,
-  'qat/element': element,
-  'qat/style': stubs,
-  'qat/portal': stubs,
+  '@qat/core/element': element,
+  '@qat/core/style': stubs,
+  '@qat/core/portal': stubs,
 }
 const KEY = Symbol.for('qat.server-shared')
 const ID = Math.random().toString(36).slice(2)

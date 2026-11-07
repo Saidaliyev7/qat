@@ -1,7 +1,7 @@
 // qat/ui's shared core (9b B2): what several components need — ids, a floating layer next to its
 // anchor, roving focus with typeahead, focus return. Plain TypeScript: `.qx` and `.tsx` components
 // import it alike, and `qat add` copies it with the first component that does.
-import { onCleanup } from 'qat'
+import { onCleanup } from '@qat/core'
 
 let n = 0
 /** an id unique in the page, for aria-* references: `uid('menu')` → `menu-3` */

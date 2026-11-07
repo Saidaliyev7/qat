@@ -1,4 +1,4 @@
-import { t } from 'qat/i18n'
+import { t } from '@qat/core/i18n'
 // The product route's own catch: rendered when its load fails.
 export default function ProductError({ error, retry }: { error: Error; retry: () => void }) {
   return (

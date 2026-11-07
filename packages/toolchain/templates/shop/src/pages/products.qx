@@ -1,7 +1,7 @@
 // Every product, with a search bound to the URL's ?q= (query(): a shared link shows the same list).
 import { Head } from '@qat/head'
 import { query } from '@qat/router'
-import { t } from 'qat/i18n'
+import { t } from '@qat/core/i18n'
 import { to } from '../routes.js'
 import { money, type Product } from '../data.js'
 import { cart } from '../stores/cart.js'

@@ -50,7 +50,7 @@ These come from the project's working rules (CLAUDE.md §13) and apply to every 
    5% of Solid per row, 10% for memory) are CI gates. The core (`qat`, ≤ 4.15 kB gzip) has no
    headroom: an addition that would cross it is paid for by an equal removal, and the pull request
    shows the size diff. A budget changes only by a recorded decision.
-   **Frozen packages (D188):** core, the `qat` package, the router, `@qat/resume`, `@qat/server`
+   **Frozen packages (D188):** core, the `@qat/core` package, the router, `@qat/resume`, `@qat/server`
    and `@qat/head` take only net-zero-or-negative changes (`scripts/size/frozen.json`). A feature
    that needs bytes there goes into a new entry point; if it cannot, stop and report — no budget
    is borrowed. A change that makes one smaller lowers its baseline (`node scripts/size/frozen.mjs --update`).

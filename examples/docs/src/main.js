@@ -1,5 +1,5 @@
-import { effect, render } from 'qat'
-import { ready } from 'qat/i18n'
+import { effect, render } from '@qat/core'
+import { ready } from '@qat/core/i18n'
 import routes from './routes.js'
 import { prefs } from './stores/prefs.js'
 import './i18n.js'

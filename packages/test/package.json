@@ -25,7 +25,7 @@
     "LICENSE"
   ],
   "peerDependencies": {
-    "qat": "workspace:*",
+    "@qat/core": "workspace:*",
     "vitest": "*"
   },
   "dependencies": {
@@ -33,7 +33,7 @@
     "@qat/devtools": "workspace:*"
   },
   "devDependencies": {
-    "qat": "workspace:*",
+    "@qat/core": "workspace:*",
     "@qat/store": "workspace:*",
     "@qat/load": "workspace:*",
     "@qat/form": "workspace:*",

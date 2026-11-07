@@ -17,7 +17,7 @@
  * {if (products.loading)} <Spinner /> {else} {products.data?.length} products {/if}   (in .qx, read as a load's)
  */
 import { type QueryClient, type QueryKey, type QueryObserverResult, QueryObserver, notifyManager } from '@tanstack/query-core'
-import { batch, effect, getOwner, inject, onCleanup, provide, signal, untrack } from 'qat'
+import { batch, effect, getOwner, inject, onCleanup, provide, signal, untrack } from '@qat/core'
 import { type Load, type LoadContext, type LoadOptions, keyOf, pending } from '@qat/load'
 
 export interface QueryOptions extends Pick<LoadOptions, 'key' | 'stale' | 'retry' | 'refetch' | 'refetchOnFocus'> {

@@ -1,4 +1,4 @@
-import { state } from 'qat'
+import { state } from '@qat/core'
 
 export function Counter() {
   const count = state(0)

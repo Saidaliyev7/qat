@@ -3,7 +3,7 @@
 // product added, a line removed, a checkout submitted — exactly, and the effects it runs.
 // QAT_PROBE=1 prints each case's updated nodes.
 import { join } from 'node:path'
-import { component, provide } from 'qat'
+import { component, provide } from '@qat/core'
 import { LoadCache, createCache } from '@qat/load'
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { messages, render } from '../src/index.js'

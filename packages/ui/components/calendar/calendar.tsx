@@ -4,7 +4,7 @@
 // the days between a range's ends accent-soft, disabled days text-3; keys as WAI-APG's date picker.
 //
 //   <Calendar bind:value={day} min="2026-10-01" />
-import { For, derived, emits, mount, state, watch, type Events } from 'qat'
+import { For, derived, emits, mount, state, watch, type Events } from '@qat/core'
 import { pageLang, uid, say } from '../_core/core.ts'
 import { add, cap, day, format, iso, pad, today } from '../date/days.ts'
 import { Select } from '../select/select.tsx'

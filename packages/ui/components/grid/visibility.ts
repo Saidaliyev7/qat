@@ -2,7 +2,7 @@
 // column. Persisted when the app opts in: give it a signal it keeps — a `store({ persist })` field.
 //   const ui = store({ name: 'orders-columns', state: { hidden: [] as string[] }, persist: 'local' })
 //   <DataGrid use={[visibility({ hidden: ui.hidden })]} … />
-import { component, signal, type QatNode, type Signal } from 'qat'
+import { component, signal, type QatNode, type Signal } from '@qat/core'
 import { Menu } from '../menu/menu.qx'
 import type { GridColumn, GridOption } from './types.ts'
 

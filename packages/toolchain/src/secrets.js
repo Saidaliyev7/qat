@@ -1,5 +1,5 @@
 // Secrets in an app (Phase 13.1, D318): its modules under src/, read once. When one of them uses
-// qat/secret or a vault store, `qat compress` checks where every secret flows before it builds (an
+// @qat/core/secret or a vault store, `qat compress` checks where every secret flows before it builds (an
 // error stops it, as `qat check` reports it), and both builds — compress and dev — compile with
 // `secrets`, so what the markup shows is revealed in its own view.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
@@ -20,7 +20,7 @@ export function appSources(/** @type {string} */ root) {
   return out
 }
 
-/** does the app use secrets (qat/secret, a vault store) */
+/** does the app use secrets (@qat/core/secret, a vault store) */
 export async function usesSecrets(/** @type {string} */ root) {
   const { usesSecrets } = await import('@qat/compiler')
   return usesSecrets(appSources(root))

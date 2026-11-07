@@ -87,7 +87,7 @@ describe('Federation', () => {
     )
     const m = federationMap(g, {
       remotes: [{ name: 'payments', url: 'http://localhost:4301/qat.json', versions: { qat: '0.9.0' }, framework: 'qat', mode: 'built', exposes: ['./routes'] }],
-      imports: { 'payments/./routes': 'http://localhost:4301/assets/routes-abc.js', qat: '/assets/qat.js' },
+      imports: { 'payments/./routes': 'http://localhost:4301/assets/routes-abc.js', '@qat/core': '/assets/qat.js' },
       scopes: { 'http://localhost:4301/': { qat: 'http://localhost:4301/assets/shared/qat.js' } },
     })
     expect(m.remotes[0].usedBy).toEqual([{ expose: './routes', from: 'src/routes.js#/pay/**', span: 'src/routes.js:9:5' }])

@@ -51,7 +51,7 @@ let scan = null
 const units = (define) => ({
   name: 'qat-units',
   setup(b) {
-    b.onResolve({ filter: /^qat(\/.*)?$/ }, (args) => (cat.exports[args.path] ? { path: cat.exports[args.path] } : undefined))
+    b.onResolve({ filter: /^@qat\/core(\/.*)?$/ }, (args) => (cat.exports[args.path] ? { path: cat.exports[args.path] } : undefined))
     b.initialOptions.define = { ...b.initialOptions.define, ...define }
   },
 })

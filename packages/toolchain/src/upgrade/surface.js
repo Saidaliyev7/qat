@@ -1,5 +1,5 @@
 // The public surface (11b B1, D299): every name each entry point of every published package exports
-// (`qat`, `qat/deep`, `@qat/load/pages`, …), and every name each qat/ui file `qat add` copies
+// (`qat`, `@qat/core/deep`, `@qat/load/pages`, …), and every name each qat/ui file `qat add` copies
 // exports (`@qat/ui:date/date.qx`). surface.json keeps it; a change that removes a name needs a
 // ledger entry that lists it in `exports` (its codemod, or how to adapt), and the file is written
 // again (`node scripts/upgrade/surface.mjs --update`). CI runs the check (test/surface.test.ts).

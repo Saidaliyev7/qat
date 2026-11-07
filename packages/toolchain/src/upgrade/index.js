@@ -34,8 +34,8 @@ export function projectVersion(/** @type {string} */ root) {
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
   const named = Object.entries({ ...pkg.dependencies, ...pkg.devDependencies }).filter(([n]) => OURS(n)).map(([, r]) => versionOf(r)).filter((v) => v !== null)
   if (named.length) return /** @type {string} */ (named.sort(compare)[0])
-  const installed = join(root, 'node_modules/qat/package.json')
-  return existsSync(installed) ? JSON.parse(readFileSync(installed, 'utf8')).version : null
+  const installed = [join(root, 'node_modules/@qat/core/package.json'), join(root, 'node_modules/qat/package.json')].find(existsSync)
+  return installed ? JSON.parse(readFileSync(installed, 'utf8')).version : null
 }
 
 /** a project's own files: everything under src/ but its qat/ui copies, and index.html */
@@ -222,12 +222,54 @@ function bridgeVueIsland(/** @type {Ctx} */ c) {
   }
 }
 
+/**
+ * 0.9/core-package: the runtime package is @qat/core (`qat` stays the CLI's name): every import of
+ * `qat` and `qat/<entry>` — the qat/ui copies' too —, the dependency in package.json,
+ * tsconfig's jsxImportSource, and a federation's shared list (14 D, D324)
+ */
+function corePackage(/** @type {Ctx} */ c) {
+  const SPEC = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\(\s*|\bresolve\(\s*|\bvi\.(?:mock|doMock|importActual)\(\s*)(['"`])qat((?:\/[\w.-]+)*)\2/g
+  /** @type {string[]} */ const files = []
+  const walk = (/** @type {string} */ d) => {
+    if (!existsSync(d)) return
+    for (const e of readdirSync(d, { withFileTypes: true })) {
+      const p = join(d, e.name)
+      if (e.name === 'node_modules' || e.name.startsWith('.') || e.name === 'dist') continue
+      if (e.isDirectory()) walk(p)
+      else if (/\.(qx|tsx|ts|jsx|js|mjs|cjs|mts|html|md)$/.test(e.name)) files.push(p)
+    }
+  }
+  walk(join(c.root, 'src'))
+  for (const e of readdirSync(c.root, { withFileTypes: true })) if (e.isFile() && /\.(js|mjs|cjs|ts|mts|html)$/.test(e.name)) files.push(join(c.root, e.name))
+  for (const f of files) {
+    const text = c.text(f) ?? ''
+    let next = text.replace(SPEC, (/** @type {string} */ _, /** @type {string} */ pre, /** @type {string} */ q, /** @type {string} */ sub) => `${pre}${q}@qat/core${sub}${q}`)
+    // (a federation's shared list names the package: `shared: ['qat', '@qat/router']`)
+    next = next.replace(/(\bshared\s*:\s*\[)([^\]]*)\]/g, (/** @type {string} */ _m, /** @type {string} */ head, /** @type {string} */ list) => `${head}${list.replace(/(['"])qat((?:\/[\w.-]+)*)\1/g, (/** @type {string} */ _x, /** @type {string} */ q, /** @type {string} */ sub) => `${q}@qat/core${sub}${q}`)}]`)
+    if (next !== text) c.write(f, next), c.changed(relative(c.root, f), '`qat` imports → `@qat/core` (the runtime package was renamed)')
+  }
+  const pkgFile = join(c.root, 'package.json')
+  const pkg = c.text(pkgFile)
+  if (pkg) {
+    // (by text: the file's own formatting kept; `"qat": { … }` is the project's settings, left)
+    const next = pkg.replace(/(^\s*|[{,]\s*)"qat"(\s*:\s*")/gm, '$1"@qat/core"$2')
+    if (next !== pkg) c.write(pkgFile, next), c.changed('package.json', 'the dependency `qat` → `@qat/core` (then install)')
+  }
+  for (const name of readdirSync(c.root).filter((n) => /^tsconfig[\w.-]*\.json$/.test(n))) {
+    const f = join(c.root, name)
+    const text = c.text(f) ?? ''
+    const next = text.replace(/("jsxImportSource"\s*:\s*")qat(")/g, '$1@qat/core$2')
+    if (next !== text) c.write(f, next), c.changed(name, 'jsxImportSource `qat` → `@qat/core`')
+  }
+}
+
 /** the shipped codemods, by ledger id */
 export const CODEMODS = /** @type {Record<string, (c: Ctx & { pending(): string[] }) => void>} */ ({
   'check-json-envelope': checkJsonEnvelope,
   'ui-copies': uiCopies,
   'ui-calendar-combobox-moved': movedExports,
   'bridge-vue-island': bridgeVueIsland,
+  'core-package': corePackage,
 })
 
 /**

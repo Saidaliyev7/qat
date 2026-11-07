@@ -14,12 +14,12 @@ import { baseOfBuild } from './base.js'
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.avif': 'image/avif', '.woff2': 'font/woff2', '.map': 'application/json', '.ico': 'image/x-icon', '.wasm': 'application/wasm', '.txt': 'text/plain', '.xml': 'application/xml', '.webmanifest': 'application/manifest+json' }
 const COMPRESSIBLE = /\.(html|js|css|json|svg|map|wasm|txt|xml|webmanifest)$/
 
-/** qat/sync's relay for a preview (12 B1, D312): rooms in node_modules/.qat/sync, as in qat dev */
+/** @qat/core/sync's relay for a preview (12 B1, D312): rooms in node_modules/.qat/sync, as in qat dev */
 async function syncRelay(/** @type {string} */ root) {
   const sync = await import('@qat/sync-server')
   return { sync, r: sync.relay({ store: sync.file(join(root, 'node_modules/.qat/sync')) }) }
 }
-/** does the server build use qat/sync (its server-side `shared()`)? */
+/** does the server build use @qat/core/sync (its server-side `shared()`)? */
 const usesSync = (/** @type {string} */ dir) => readdirSync(dir, { recursive: true }).some((f) => /\.m?js$/.test(String(f)) && readFileSync(join(dir, String(f)), 'utf8').includes('__qat_sync'))
 
 /** @param {import('./types').PreviewOptions} [options] */
@@ -53,7 +53,7 @@ export async function preview({ root = process.cwd(), out = 'dist', port = 4173,
     const { pathToFileURL } = await import('node:url')
     const { handler } = await import(pathToFileURL(join(dir, 'server', 'entry.mjs')).href)
     const { listen } = await import('@qat/server/node')
-    // (an app with shared documents, qat/sync: its relay beside it, and its pages seeded from it —
+    // (an app with shared documents, @qat/core/sync: its relay beside it, and its pages seeded from it —
     // 12 B1, D312)
     const relay = usesSync(join(dir, 'server')) ? await syncRelay(root) : null
     // (the app's live hub, server/live.js: its endpoint beside the app, and the server render's reads in process — 12 B2)

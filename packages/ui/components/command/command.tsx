@@ -1,5 +1,5 @@
 // <CommandPalette> (qat/ui, 9b B2 wave 2), the .tsx twin of command.qx: the same component, the same output.
-import { If, derived, emits, mount, state, unmount, watch, withModifiers, type Events } from 'qat'
+import { If, derived, emits, mount, state, unmount, watch, withModifiers, type Events } from '@qat/core'
 import { keepFocus, step, uid, say } from '../_core/core.ts'
 import Listbox from '../listbox/listbox.tsx'
 import '../_core/core.css'

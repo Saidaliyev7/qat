@@ -1,4 +1,4 @@
-// qat/i18n in the toolchain (Phase 9a B4, additions §6.4): the catalogs (locales/<locale>.json, the
+// @qat/core/i18n in the toolchain (Phase 9a B4, additions §6.4): the catalogs (locales/<locale>.json, the
 // D177 convention) as the compiler's keys (QX-I18N-MISSING-KEY, QX-I18N-BARE-TEXT), i18n.d.ts so
 // `t()`'s keys and params are typed, and `qat i18n extract`, which writes the keys the app uses and a
 // locale lacks into every locale file, with TODO values.
@@ -20,7 +20,7 @@ export function sourceLocale(/** @type {string} */ root, /** @type {string[]} */
 
 /**
  * A bundle's catalogs in one piece (the server entry, the recording build): every locale's messages,
- * ICU compiled, pushed on the chunks' protocol (D177) as data: URLs, then `qat/i18n` ready in the
+ * ICU compiled, pushed on the chunks' protocol (D177) as data: URLs, then `@qat/core/i18n` ready in the
  * default locale (en, else the first). '' without locales/. Module code with top-level await: the
  * app's modules are imported after it.
  */
@@ -29,7 +29,7 @@ export function i18nPrelude(/** @type {string} */ root) {
   if (!dicts) return ''
   const files = Object.fromEntries(Object.entries(dicts).map(([l, d]) => [l, ['data:application/json;base64,' + Buffer.from(JSON.stringify(stamp('messages', { locale: l, messages: compileDictionary(d).messages }))).toString('base64'), '']]))
   const first = Object.keys(dicts).includes('en') ? null : Object.keys(dicts)[0]
-  return `await (globalThis.__qat_i18n ||= []).push([import.meta.url, ${JSON.stringify(files)}])\nconst __i18n = await import('qat/i18n')\nawait __i18n.ready\n${first ? `await __i18n.setLocale(${JSON.stringify(first)})\n` : ''}`
+  return `await (globalThis.__qat_i18n ||= []).push([import.meta.url, ${JSON.stringify(files)}])\nconst __i18n = await import('@qat/core/i18n')\nawait __i18n.ready\n${first ? `await __i18n.setLocale(${JSON.stringify(first)})\n` : ''}`
 }
 
 /** the compiler's `i18n` option: each locale's keys, and the source locale's messages; undefined without locales/ */
@@ -54,7 +54,7 @@ export function writeI18nTypes(/** @type {string} */ root) {
       keys.set(k, { ...(keys.get(k) ?? {}), ...args })
     }
   const line = (/** @type {string} */ k, /** @type {Record<string, string>} */ a) => `    ${JSON.stringify(k)}: ${Object.keys(a).length ? `{ ${Object.entries(a).map(([n, t]) => `${/^[A-Za-z_$][\w$]*$/.test(n) ? n : JSON.stringify(n)}: ${t}`).join('; ')} }` : 'void'}`
-  const text = `// Written by qat (from locales/*.json): the keys t() accepts and the params each message takes. Do not edit.\nexport {}\ndeclare module 'qat/i18n' {\n  interface Messages {\n${[...keys].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, a]) => line(k, a)).join('\n')}\n  }\n}\n`
+  const text = `// Written by qat (from locales/*.json): the keys t() accepts and the params each message takes. Do not edit.\nexport {}\ndeclare module '@qat/core/i18n' {\n  interface Messages {\n${[...keys].sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, a]) => line(k, a)).join('\n')}\n  }\n}\n`
   const file = join(root, 'i18n.d.ts')
   if (existsSync(file) && readFileSync(file, 'utf8') === text) return false
   writeFileSync(file, text)
@@ -62,7 +62,7 @@ export function writeI18nTypes(/** @type {string} */ root) {
 }
 
 /**
- * `qat i18n extract`: the literal keys of `t()` (qat/i18n's) in the app's components, from the
+ * `qat i18n extract`: the literal keys of `t()` (@qat/core/i18n's) in the app's components, from the
  * compiler's facts; each locale file gets the ones it lacks, valued "TODO" — or, in the source
  * locale, the call's default text (`t('key', 'Default')`); `defaults`: a default that differs from
  * the source locale's message replaces it (nested files stay nested).

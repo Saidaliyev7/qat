@@ -255,9 +255,9 @@ describe('D2: secondary entry points are reachable only through syntax', () => {
     })
   }
   it('importing a secondary entry point explicitly in .qx is an error with a fix-it', () => {
-    const d = qx(`import { deep } from 'qat/deep'`).diagnostics[0]
+    const d = qx(`import { deep } from '@qat/core/deep'`).diagnostics[0]
     expect(d.code).toBe('QX-ENTRY-IMPORT')
     expect(d.fix!.edits[0].text).toBe('')
-    expect(codes(`import { selector } from 'qat'`)).toEqual([])
+    expect(codes(`import { selector } from '@qat/core'`)).toEqual([])
   })
 })

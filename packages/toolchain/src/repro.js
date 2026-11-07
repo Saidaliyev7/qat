@@ -57,7 +57,7 @@ export async function bundleRecording(root) {
   /** @type {Record<string, string>} */
   const define = { 'import.meta.env': JSON.stringify({ ...env.client, BASE_URL: '/', DEV: false, PROD: true, MODE: 'test' }), 'import.meta.env.DEV': 'false', 'import.meta.env.BASE_URL': '"/"', 'process.env.NODE_ENV': '"test"' }
   // @qat/devtools first (it sees every registration), its replay, then the page's entries
-  // (then, with locales/, the catalogs — a build's, in one piece — before the app imports qat/i18n)
+  // (then, with locales/, the catalogs — a build's, in one piece — before the app imports @qat/core/i18n)
   const { i18nPrelude } = await import('./i18n.js')
   const stdin = ["import '@qat/devtools'", "import '@qat/devtools/replay'", i18nPrelude(root), ...entries(root).map((f) => `await import(${JSON.stringify('./' + relative(root, f).replace(/\\/g, '/'))})`)].join('\n')
   const r = await build({ stdin: { contents: stdin, resolveDir: root, sourcefile: 'repro-entry.js' }, bundle: true, format: 'esm', platform: 'browser', target: 'es2022', write: false, plugins: [qat], define, logLevel: 'silent' })

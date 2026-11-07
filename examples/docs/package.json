@@ -24,7 +24,7 @@
     "@qat/router": "workspace:*",
     "@qat/store": "workspace:*",
     "@qat/ui": "workspace:*",
-    "qat": "workspace:*",
+    "@qat/core": "workspace:*",
     "@qat/form": "workspace:*"
   },
   "devDependencies": {

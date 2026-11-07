@@ -1,5 +1,5 @@
 import { Head } from '@qat/head'
-import { locale, t } from 'qat/i18n'
+import { locale, t } from '@qat/core/i18n'
 
 export default function NotFound() {
   return (

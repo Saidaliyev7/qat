@@ -1,8 +1,8 @@
 // reorder() (DataGrid option, Phase 11a A2): columns in the order the user gives them — dragged by a
 // header's grip (9b's on:drag), or by keyboard: Alt+Shift+←/→ on a header cell moves its column.
 //   <DataGrid use={[reorder()]} … />          reorder({ order: ['total', 'id'] }) starts so
-import { signal, type Signal } from 'qat'
-import { drag } from 'qat/events'
+import { signal, type Signal } from '@qat/core'
+import { drag } from '@qat/core/events'
 import { el } from './dom.ts'
 import type { GridColumn, GridOption } from './types.ts'
 

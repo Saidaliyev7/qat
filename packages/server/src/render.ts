@@ -4,7 +4,7 @@
  * per-request owner root, with its own load cache and route. `mount`, `effect` and `idle` never
  * run: the pass throws out of the outer `component()` before its mount scope flushes.
  */
-import { type Content, component, insert, provide, root, setRenderer } from 'qat'
+import { type Content, component, insert, provide, root, setRenderer } from '@qat/core'
 import { LoadCache, type LoadOptions, createCache, keyOf, resumeLoads } from '@qat/load'
 import { type Resolution, serve } from '@qat/router/server'
 import { type Context, type Instance, type LoadRecord, current, setCurrent } from './context'

@@ -176,7 +176,7 @@ describe('--keep-unconverted, the map, the audit, package.json', () => {
     expect(rows).toMatchObject({ '@angular/core': 'replaced by', rxjs: 'replaced by', 'ngx-charts-thing': 'keep via bridge-angular', dayjs: 'works as is', typescript: 'works as is' })
     const { changes, pkg } = writeAngularPackage(fixture, { write: false })
     expect(changes.removed).toContain('@angular/core')
-    expect(changes.added).toEqual(expect.arrayContaining(['@qat/router', '@qat/form', 'qat', '@qat/toolchain']))
+    expect(changes.added).toEqual(expect.arrayContaining(['@qat/router', '@qat/form', '@qat/core', '@qat/toolchain']))
     expect(pkg.scripts).toEqual({ start: 'qat dev', build: 'qat compress' })
   })
   it('package.json for what the migrated app still needs: Sass for its SCSS, the packages its SCSS uses, Angular for a library it imports; the builders go (14 D, ng-matero)', () => {
@@ -243,7 +243,7 @@ describe('what large apps had that the fixture did not (14 D: ng-matero, jhipste
     const service = read('src/app/service/item.service.ts')
     expect(service).toMatch(/^import \{ Subject \} from "rxjs"$/m)
     expect(service).toContain('readonly list = computed(() => this.items())')
-    expect(service).toMatch(/import \{[^}]*\bcomputed\b[^}]*\} from 'qat'/)
+    expect(service).toMatch(/import \{[^}]*\bcomputed\b[^}]*\} from '@qat\/core'/)
     // (a default import stays one)
     expect(read('src/app/routes.js')).toContain('import ItemResolve from "./route/item-resolve.ts"')
   })

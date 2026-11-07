@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-// qat/events (9b B3) used directly, as `.tsx` and plain modules do: the timed handler keeps the
+// @qat/core/events (9b B3) used directly, as `.tsx` and plain modules do: the timed handler keeps the
 // event's currentTarget, listeners go with their owner, a gesture ends on a cancel.
-import { root } from 'qat'
+import { root } from '@qat/core'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { debounce, drag, listen, long, outside, pointer } from '../src/on'
 
@@ -13,7 +13,7 @@ const fire = (el: EventTarget, type: string, init: Record<string, unknown> = {})
   return e
 }
 
-describe('qat/events', () => {
+describe('@qat/core/events', () => {
   it('debounce: when the call runs, currentTarget is still the element (the dispatch is over)', () => {
     vi.useFakeTimers()
     const input = document.createElement('input')

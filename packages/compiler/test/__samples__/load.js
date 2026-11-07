@@ -1,4 +1,4 @@
-import { branch, insert, template } from 'qat'
+import { branch, insert, template } from '@qat/core'
 import { createLoad } from '@qat/load'
 const _tpl$1 = /*#__PURE__*/ template('<p></p>')
 export default function User(props) {

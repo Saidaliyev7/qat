@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// qat/version (11b B2 level 0, D300): the page's build is its <meta name="qat-version">; at a
+// @qat/core/version (11b B2 level 0, D300): the page's build is its <meta name="qat-version">; at a
 // navigation and when the tab comes back, versions.json is read, and a newer build sets `outdated`
 // (to that file) — nothing reloads. A path only the newer build routes loads it, as a full navigation.
 import { afterAll, describe, expect, it, vi } from 'vitest'
@@ -17,7 +17,7 @@ document.head.append(meta)
 const { check, outdated } = await import('../src/version')
 afterAll(() => meta.remove())
 
-describe('qat/version', () => {
+describe('@qat/core/version', () => {
   it('the same build: not outdated; versions.json read past any cache', async () => {
     await check()
     expect(outdated()).toBe(null)

@@ -6,7 +6,7 @@
 // `items` shows their progress and errors back.
 //
 //   <FileUpload label="Invoices" accept=".pdf,image/*" maxSize={10e6} multiple items={uploads} on:add={upload} on:remove={drop} on:retry={upload} />
-import type { QatNode } from 'qat'
+import type { QatNode } from '@qat/core'
 import { uid, say } from '../_core/core.ts'
 import '../_core/core.css'
 import './upload.css'

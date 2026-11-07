@@ -54,7 +54,7 @@ const OWN: [string, RegExp, string][] = [
 /** a small app with a route of each kind, built under each deploy adapter (package.json#qat.adapter) */
 const DEPLOY: Record<string, string> = {
   'index.html': '<!doctype html><html><head><title>t</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>',
-  'src/main.js': "import { render } from 'qat'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n",
+  'src/main.js': "import { render } from '@qat/core'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n",
   'src/routes.js': "import { page, router } from '@qat/router'\nexport default router({\n  '/': page('./pages/home.qx', { mode: 'static' }),\n  '/now': page('./pages/home.qx', { mode: 'server' }),\n  '/p/:id': page('./pages/home.qx', { mode: 'static', paths: () => [{ id: 'a' }] }),\n  '/app': page('./pages/home.qx'),\n  '*': page('./pages/home.qx', { mode: 'static' }),\n})\n",
   'src/pages/home.qx': "export default function Home() {\n  let n = load(async () => 42, { cache: 'static' })\n  return <p>{n.data}</p>\n}\n",
 }
@@ -248,7 +248,7 @@ describe('the readers take the unversioned form and the new one', () => {
     const files: Record<string, string> = {
       'package.json': JSON.stringify({ name: 'schemas-cache', private: true, type: 'module' }),
       'index.html': '<!doctype html><html><head><title>t</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>',
-      'src/main.js': "import { render } from 'qat'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n",
+      'src/main.js': "import { render } from '@qat/core'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n",
       'src/routes.js': "import { page, router } from '@qat/router'\nexport default router({\n  '/': page('./pages/price.qx', { mode: 'static' }),\n  '/p/:id': page('./pages/price.qx', { mode: 'server' }),\n})\n",
       'src/pages/price.qx': "export default function Price() {\n  let price = load(() => Promise.resolve('fetched'), { key: ['price'], cache: 'static', stream: 'critical' })\n  return <p id=\"price\">{price.data}</p>\n}\n",
     }

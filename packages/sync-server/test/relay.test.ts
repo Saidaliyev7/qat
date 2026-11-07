@@ -226,7 +226,7 @@ describe('@qat/sync-server', () => {
     delete G.__qat_sync_read
   })
 
-  it('a live hub over a WebSocket at /__qat/live (qat/live/ws): the session, its keys, the pushes (12 B2)', async () => {
+  it('a live hub over a WebSocket at /__qat/live (@qat/core/live/ws): the session, its keys, the pushes (12 B2)', async () => {
     const { live } = await import('../../server/src/live')
     let n = 1
     const hub = live({ resolve: { n: (_, req) => n + (req.headers.get('cookie') ? 100 : 0) } })

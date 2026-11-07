@@ -4,7 +4,7 @@
  * `component` records each instance (its nodes and load positions, for deferred and static
  * ranges); `route` and `routeLoad` tag a route table's loaders with their numbers.
  */
-import { component as create } from 'qat'
+import { component as create } from '@qat/core'
 import { type Instance, current } from './context'
 import { FRAGMENT, type SNode } from './dom'
 

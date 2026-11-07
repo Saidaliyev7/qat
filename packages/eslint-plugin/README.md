@@ -41,7 +41,7 @@ npx eslint --fix .
 
   The configuration's parser gives ESLint an empty module for `.qx`. ESLint never sees `.qx`
   syntax, and other rules have nothing to report there.
-- **`.tsx`/`.jsx` files that import `qat`** (or `qat/…`, or set `@jsxImportSource qat`): the same
+- **`.tsx`/`.jsx` files that import `@qat/core`** (or `qat/…`, or set `@jsxImportSource @qat/core`): the same
   diagnostics as for `.qx`, from the compiler's `.tsx` rules. Other `.tsx` files, such as React
   components, are skipped. These files keep your parser: for `.tsx` that is typescript-eslint's
   (`tseslint.configs.recommended` or `languageOptions.parser`).

@@ -1,6 +1,6 @@
 // qat/ui's components as the reactive-graph tests (ui.test.ts) and the golden state tests
 // (ui-golden.test.ts) render them: each one's props, and one action with the nodes it updates.
-import { component, signal } from 'qat'
+import { component, signal } from '@qat/core'
 import { form } from '@qat/form'
 import type { Rendered, Update } from '../src/index.js'
 

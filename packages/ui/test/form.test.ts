@@ -17,7 +17,7 @@ beforeAll(async () => {
   // (@qat/form's source on the runtime sources: one reactive graph with the compiled components)
   const out = join(process.cwd(), 'packages/ui/test/.out/form-src')
   mkdirSync(out, { recursive: true })
-  const code = transformSync(readFileSync(join(process.cwd(), 'packages/form/src/index.ts'), 'utf8'), { loader: 'ts', format: 'esm' }).code.replace(/from (['"])(qat[^'"]*)\1/g, (m, _q, spec) => (ENTRIES[spec] ? `from ${ENTRIES[spec]}` : m))
+  const code = transformSync(readFileSync(join(process.cwd(), 'packages/form/src/index.ts'), 'utf8'), { loader: 'ts', format: 'esm' }).code.replace(/from (['"])(@qat\/core[^'"]*)\1/g, (m, _q, spec) => (ENTRIES[spec] ? `from ${ENTRIES[spec]}` : m))
   const file = join(out, `index-${process.pid}-${STARTED}.mjs`)
   writeFileSync(file, code)
   form = (await import(file)).form

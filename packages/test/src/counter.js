@@ -1,7 +1,7 @@
 // qat/test's effect counter: what a component compiled for a test imports instead of qat's own
 // effect() and watch() (transform.js rewrites the import) — the same functions, each run counted.
 // Never in a build: only the test transform names this module.
-import { effect as qatEffect, watch as qatWatch } from 'qat'
+import { effect as qatEffect, watch as qatWatch } from '@qat/core'
 
 /** effect and watch runs since the start (render() and each action read the difference) */
 export const runs = { n: 0 }

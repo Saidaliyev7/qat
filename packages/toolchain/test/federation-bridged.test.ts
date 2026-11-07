@@ -139,7 +139,7 @@ describe('a shell and its bridged remotes', () => {
     writeFileSync(join(root, 'src/routes.js'), `import { router } from '@qat/router'\nimport { remote } from '@qat/federate'\nexport default router({ '/o/**': remote('ngorders', './routes', { ssr: 'import' }) })\n`)
     try {
       expect(await writeRemoteTypes(root)).toEqual({ read: ['ngorders'], missing: [] })
-      expect(readFileSync(join(root, 'remotes.d.ts'), 'utf8')).toContain(`"ngorders-table": import('qat').RemoteElement<{ "rows": any[]; "picked": string; "free": any }, { "select": any }>`)
+      expect(readFileSync(join(root, 'remotes.d.ts'), 'utf8')).toContain(`"ngorders-table": import('@qat/core').RemoteElement<{ "rows": any[]; "picked": string; "free": any }, { "select": any }>`)
       const d = await checkFederationEnv(root)
       expect(d.map((x) => `${x.code} ${x.severity}`)).toEqual(['QX-FEDERATION-SSR error'])
       expect(d[0].message).toContain("`ssr: 'import'` is Qat-only")

@@ -5,7 +5,7 @@
 // each change is said in a live region. `bind:values`.
 //
 //   <ChipsInput label="Recipients" placeholder="Add a recipient" validate={(v) => v.includes('@') || 'Not an email address'} bind:values={to} />
-import type { QatNode } from 'qat'
+import type { QatNode } from '@qat/core'
 import { uid, say } from '../_core/core.ts'
 import { Field } from '../input/input.qx'
 import '../_core/core.css'

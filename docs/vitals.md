@@ -5,7 +5,7 @@ sent to an endpoint you own. It is off until you call it.
 
 ```js
 // src/main.js
-import { render } from 'qat'
+import { render } from '@qat/core'
 import { vitals } from '@qat/vitals'
 import routes from './routes.js'
 
@@ -154,5 +154,5 @@ p75s it has stored (after a `qat compress`, for the build columns).
 
 ## Size
 
-`@qat/vitals` is 0.6 kB gzip (CI-enforced in size-limit). It uses `watch` from `qat` for the
+`@qat/vitals` is 0.6 kB gzip (CI-enforced in size-limit). It uses `watch` from `@qat/core` for the
 router's route and has no other dependency.

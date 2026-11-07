@@ -1,5 +1,5 @@
 // 10b B3, D288 (option B): `store({ … cold: true })` in an app — the shop's cart marked cold. The
-// build routes its module to qat/cold (the bundle has coldStore); `qat dev` serves the module so too.
+// build routes its module to @qat/core/cold (the bundle has coldStore); `qat dev` serves the module so too.
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -25,7 +25,7 @@ describe('a cold store in an app', () => {
     // (the shop renders no route on a server — its routes read the session's browser storage — so it has no dist/server)
     if (existsSync(join(shop, 'dist/server'))) expect(js(join(shop, 'dist/server'))).toContain('qat-cold-')
   }, 120_000)
-  it('qat dev: the module imports qat/cold', async () => {
+  it('qat dev: the module imports @qat/core/cold', async () => {
     const t = createTransformer({ root: shop, hmr: true, env: { names: { public: [], private: [] }, client: {}, runtime: [] } })
     const r = await t.transform(cart)
     expect(r.code).toMatch(/import \{ coldStore as store \} from '[^']*qat[^']*cold/)

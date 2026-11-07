@@ -2,7 +2,7 @@
 // @qat/policy (Phase 9a B3): can() asks the provided resolver; the nearest provider wins; code
 // outside the owner tree uses the last one provided; a resolver that reads signals is reactive;
 // with none provided, nothing is allowed.
-import { effect, root, signal } from 'qat'
+import { effect, root, signal } from '@qat/core'
 import { describe, expect, it } from 'vitest'
 import { can, providePolicy } from '../src/index'
 

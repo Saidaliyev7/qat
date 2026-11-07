@@ -12,7 +12,7 @@ const app = (name: string, deps: Record<string, string>, main: string) => {
   const root = join(process.cwd(), `packages/toolchain/test/.out/node-deps-${name}`)
   rmSync(root, { recursive: true, force: true })
   mkdirSync(join(root, 'src'), { recursive: true })
-  writeFileSync(join(root, 'package.json'), JSON.stringify({ name, private: true, type: 'module', dependencies: { qat: '*' } }))
+  writeFileSync(join(root, 'package.json'), JSON.stringify({ name, private: true, type: 'module', dependencies: { '@qat/core': '*' } }))
   writeFileSync(join(root, 'index.html'), '<!doctype html><html><head></head><body><script type="module" src="/src/main.js"></script></body></html>')
   writeFileSync(join(root, 'src/main.js'), main)
   for (const [pkg, code] of Object.entries(deps)) {

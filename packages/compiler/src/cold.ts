@@ -1,13 +1,13 @@
 // 10b B3, D288 (option B): `store({ … cold: true })`. The core and @qat/store are frozen, so a
-// module with such a store is routed to `qat/cold`'s `coldStore` — the same store, its fields
+// module with such a store is routed to `@qat/core/cold`'s `coldStore` — the same store, its fields
 // cold-capable: `import { store } from '@qat/store'` becomes `import { coldStore as store } from
-// 'qat/cold'` (an aliased import: every call and `store.scoped` of the module follow, and the dev
+// '@qat/core/cold'` (an aliased import: every call and `store.scoped` of the module follow, and the dev
 // instrumentation that passes `store` along too). A module without a `cold` key in a store
 // literal is returned as it is (null).
 import { type Node, type OxcOptions, RAW, oxcParse, walk } from './ast'
 
-/** the module with its `store` import routed to qat/cold, or null when no store literal of it says `cold` */
-export const coldStores = (code: string, filename: string): string | null => routeStores(code, filename, 'cold', `coldStore as {local} } from 'qat/cold'`)
+/** the module with its `store` import routed to @qat/core/cold, or null when no store literal of it says `cold` */
+export const coldStores = (code: string, filename: string): string | null => routeStores(code, filename, 'cold', `coldStore as {local} } from '@qat/core/cold'`)
 
 /**
  * 11b B2, D300: `store({ … version: 2, migrate })` — the module's `store` import routed to

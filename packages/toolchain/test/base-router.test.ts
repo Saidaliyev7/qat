@@ -5,7 +5,7 @@
 // outside the base is the 404 route. The router itself has no base code (its budget is unchanged).
 import { compileRoutes } from '@qat/compiler'
 import * as Router from '@qat/router'
-import { inject, insert, render, template } from 'qat'
+import { inject, insert, render, template } from '@qat/core'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { routeBase } from '../src/base.js'
 

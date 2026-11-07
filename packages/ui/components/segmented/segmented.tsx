@@ -1,5 +1,5 @@
 // <Segmented> (qat/ui, 9b B2), the .tsx twin of segmented.qx: the same component, the same output.
-import { For, emits, state, watch, type Events } from 'qat'
+import { For, emits, state, watch, type Events } from '@qat/core'
 import { step } from '../_core/core.ts'
 import '../_core/core.css'
 import './segmented.css'

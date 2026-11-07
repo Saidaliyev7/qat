@@ -1,5 +1,5 @@
-import { component, signal, template } from 'qat'
-import { mergeProps } from 'qat/props'
+import { component, signal, template } from '@qat/core'
+import { mergeProps } from '@qat/core/props'
 const _tpl$1 = /*#__PURE__*/ template('<p>Body</p>')
 const _tpl$2 = /*#__PURE__*/ template('<h2>Header</h2>')
 import Card from './card.qx'

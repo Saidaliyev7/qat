@@ -2,8 +2,8 @@
 // What report() lets out (Phase 14 D, H1): the outside review's reproductions
 // (reports/14-d/security/report-redaction.test.ts), each now kept out. The registry is filled by
 // hand, as compiled output fills it (the same way devtools.test.ts does).
-import { component, on, render, signal } from 'qat'
-import { secret } from 'qat/secret'
+import { component, on, render, signal } from '@qat/core'
+import { secret } from '@qat/core/secret'
 import { describe, expect, it } from 'vitest'
 import { report } from '../src/index'
 import { hot } from '../src/hot'

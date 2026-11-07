@@ -1,6 +1,6 @@
 // (10b B6) sortBy over a filter, then map: the order of the open rows by price — a flag (entered,
 // left), a key moving across others, an index replaced, the array replaced
-import { sortBy } from 'qat/collections'
+import { sortBy } from '@qat/core/collections'
 
 export default function Sorted() {
   let rows = state(Array.from({ length: 600 }, (_, i) => ({ id: i, price: (i * 37) % 101, open: i % 3 !== 0 })))

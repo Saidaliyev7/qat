@@ -1,7 +1,7 @@
 // The event layer's types (9b B3), in both surfaces: the gestures, `on:drag`'s stream, React's
 // names on elements, forwarding (`on:*` / `.tsx` `on:_`) typed against the element's events,
 // parameterized modifiers in `withModifiers`, and events as signals (`on:scroll(window, map)` in
-// `.qx`, `listen` from `qat/events` in `.tsx`).
+// `.qx`, `listen` from `@qat/core/events` in `.tsx`).
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { checkAll } from '../src'
@@ -75,8 +75,8 @@ const FILES: Record<string, string> = {
   return <p>{k}</p>
 }
 `,
-  'p-surface.tsx': `import { state, withModifiers } from 'qat'
-import { listen } from 'qat/events'
+  'p-surface.tsx': `import { state, withModifiers } from '@qat/core'
+import { listen } from '@qat/core/events'
 export default function A(props: { 'on:click'?: (e: MouseEvent) => void }) {
   const q = state('')
   const y = listen(window, 'scroll', () => scrollY)
@@ -87,7 +87,7 @@ export default function A(props: { 'on:click'?: (e: MouseEvent) => void }) {
   </div>
 }
 `,
-  'p-surface-value.tsx': `import { state } from 'qat'
+  'p-surface-value.tsx': `import { state } from '@qat/core'
 export default function A() {
   const q = state('')
   return <input aria-label="q" on:input={(e, el, v) => q.set(el.value + String(v))} />
@@ -108,7 +108,7 @@ for (const [name, src] of Object.entries(FILES)) {
   }
   writeFileSync(root + name, clean)
 }
-writeFileSync(root + 'tsconfig.json', JSON.stringify({ compilerOptions: { jsx: 'preserve', jsxImportSource: 'qat', strict: true, module: 'esnext', moduleResolution: 'bundler', target: 'es2022', noEmit: true, lib: ['es2022', 'dom', 'dom.iterable'] } }))
+writeFileSync(root + 'tsconfig.json', JSON.stringify({ compilerOptions: { jsx: 'preserve', jsxImportSource: '@qat/core', strict: true, module: 'esnext', moduleResolution: 'bundler', target: 'es2022', noEmit: true, lib: ['es2022', 'dom', 'dom.iterable'] } }))
 
 const all = await checkAll(root)
 const show = (ds: typeof all) => ds.map((d) => `${d.line}:${d.col} ${d.code} ${d.message.split('\n')[0]}`)

@@ -9,7 +9,7 @@
     "e2e": "playwright test && QAT_SERVER=preview playwright test"
   },
   "dependencies": {
-    "qat": "workspace:*"
+    "@qat/core": "workspace:*"
   },
   "devDependencies": {
     "@qat/toolchain": "workspace:*",

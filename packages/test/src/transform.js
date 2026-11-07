@@ -10,13 +10,13 @@ import { compile } from '@qat/compiler'
  */
 export function countable(code, counter = '@qat/test/counter') {
   let names = /** @type {string[]} */ ([])
-  const out = code.replace(/^import \{([^}]*)\} from 'qat'(;?)$/m, (m, list, semi) => {
+  const out = code.replace(/^import \{([^}]*)\} from '@qat\/core'(;?)$/m, (m, list, semi) => {
     const kept = list.split(',').map((/** @type {string} */ s) => s.trim()).filter(Boolean)
     names = kept.filter((/** @type {string} */ n) => n === 'effect' || n === 'watch')
     if (!names.length) return m
     const rest = kept.filter((/** @type {string} */ n) => !names.includes(n))
     // (on the same line: the source map's lines stay)
-    return (rest.length ? `import { ${rest.join(', ')} } from 'qat'; ` : '') + `import { ${names.join(', ')} } from ${JSON.stringify(counter)}${semi}`
+    return (rest.length ? `import { ${rest.join(', ')} } from '@qat/core'; ` : '') + `import { ${names.join(', ')} } from ${JSON.stringify(counter)}${semi}`
   })
   return out
 }

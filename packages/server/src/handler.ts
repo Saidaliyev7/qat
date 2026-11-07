@@ -4,7 +4,7 @@
  * Promise<Response>` — static files first, then the route: a redirect, the client shell for a
  * `'client'` route, or the page rendered and streamed. Node, edge and static adapters wrap it.
  */
-import { component } from 'qat'
+import { component } from '@qat/core'
 import { type Router, modeOf, pageOf, peek, resolve } from '@qat/router/server'
 import { type Context, context, ext } from './context'
 import { type PageParts, dataChunk, page } from './document'

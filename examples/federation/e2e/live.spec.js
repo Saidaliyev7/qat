@@ -1,6 +1,6 @@
 // Each remote's newer deploy, switched into the open shell page alone (Phase 12 A2, D311): the
 // shell imports @qat/federate/live; copies of payments and account, live builds (each imports
-// qat/version/live), are built with `qat federate`, served with `qat preview`, and put in place of
+// @qat/core/version/live), are built with `qat federate`, served with `qat preview`, and put in place of
 // the shell's remotes by its overrides (?__qat_remote=). payments is deployed again with a changed
 // handler: it switches in place — the tips counted so far stay, the newer handler counts — while
 // account, unchanged, is not touched. Then a contract change (an element's props, in its
@@ -31,7 +31,7 @@ function copy(app, as = app) {
     }
   }
   const routes = join(to, 'src/routes.js')
-  writeFileSync(routes, "import 'qat/version/live'\n" + readFileSync(routes, 'utf8'))
+  writeFileSync(routes, "import '@qat/core/version/live'\n" + readFileSync(routes, 'utf8'))
   return to
 }
 const federate = (dir) => {

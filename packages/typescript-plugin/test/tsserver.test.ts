@@ -11,7 +11,7 @@ const files: Record<string, string> = {
   'card.qx': `export default function Card({ title }: { title: string }) {\n  let emit = emits<{ pick: number }>()\n  return <h2 on:click={() => emit('pick', 1)}>{title}</h2>\n}\n`,
   'main.tsx': `import Card from './card.qx'\nexport const view = <Card title="x" on:pick={(n) => n.toFixed()} />\nexport const bad = <Card title={1} />\n`,
   'tsconfig.json': JSON.stringify({
-    compilerOptions: { strict: true, jsx: 'preserve', jsxImportSource: 'qat', module: 'esnext', moduleResolution: 'bundler', noEmit: true, skipLibCheck: true, plugins: [{ name: '@qat/typescript-plugin' }] },
+    compilerOptions: { strict: true, jsx: 'preserve', jsxImportSource: '@qat/core', module: 'esnext', moduleResolution: 'bundler', noEmit: true, skipLibCheck: true, plugins: [{ name: '@qat/typescript-plugin' }] },
     include: ['*.tsx'],
   }),
 }

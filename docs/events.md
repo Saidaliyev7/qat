@@ -2,7 +2,7 @@
 
 One syntax for every handler: `on:event|modifiers={handler}`, on elements and components, the same
 in `.qx` and `.tsx`. Native events pass through unchanged; there is no synthetic event system. What
-the compiler can work out from literals it compiles inline. The rest comes from `qat/events`, and
+the compiler can work out from literals it compiles inline. The rest comes from `@qat/core/events`, and
 only the helpers a file uses are imported. Every helper together costs 397 B over the core, and
 the core itself has none of them.
 
@@ -28,7 +28,7 @@ export default function Search() {
 | `\|throttle:100` | at most one call per 100 ms: the first at once, the last one kept |
 | `\|key:Enter`, `\|key:Ctrl+K` | that `KeyboardEvent.key`, with exactly those of Ctrl, Shift, Alt and Meta held (`Space` is the space bar) |
 | `\|long:800` | on `on:long`: how long the pointer is held (500 ms without it) |
-| `\|threshold:4` | on `on:drag`: the pixels the pointer moves before the drag starts (0 without it: at once). A press that moves less is a click, and no drag event fires. It compiles to a test inline, so `qat/events` does not grow |
+| `\|threshold:4` | on `on:drag`: the pixels the pointer moves before the drag starts (0 without it: at once). A press that moves less is a click, and no drag event fires. It compiles to a test inline, so `@qat/core/events` does not grow |
 
 - **Parameters are literals** and the compiler checks them. Milliseconds are positive whole
   numbers, and a key must be a `KeyboardEvent.key` name or a single character.
@@ -150,11 +150,11 @@ they are, except `onChange` on a text field, which is React's every-keystroke ev
 | `on:input\|debounce:300={fn}` | `on:input={withModifiers(fn, ['debounce:300'])}` |
 | `on:swipe:left={fn}` | `on:swipe-left={fn}` (a TSX name has one colon) |
 | `on:*={props}` | `on:_={props}` |
-| `let y = on:scroll(window, map)` | `const y = listen(window, 'scroll', map)` from `qat/events` (`y()` reads it) |
+| `let y = on:scroll(window, map)` | `const y = listen(window, 'scroll', map)` from `@qat/core/events` (`y()` reads it) |
 
 ```tsx
-import { state, withModifiers } from 'qat'
-import { listen } from 'qat/events'
+import { state, withModifiers } from '@qat/core'
+import { listen } from '@qat/core/events'
 
 export default function Search() {
   const q = state('')

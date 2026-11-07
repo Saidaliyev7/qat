@@ -6,7 +6,7 @@
  *
  * - `.qx` files are parsed by `parser` (an empty Program: ESLint never sees `.qx` syntax, and the
  *   rule reports everything).
- * - `.tsx`/`.jsx` files are checked when they import `qat` (they keep the project's own parser).
+ * - `.tsx`/`.jsx` files are checked when they import `@qat/core` (they keep the project's own parser).
  * - `processor` maps each message's severity to the diagnostic's (a `warning` diagnostic is an
  *   ESLint warning even when the rule is set to `error`; the rule's level is the ceiling).
  */
@@ -24,7 +24,7 @@ type Fix = NonNullable<Diagnostic['fix']>
 export function isQatFile(filename: string, text: string): boolean {
   if (/\.qx$/.test(filename)) return true
   if (!/\.[jt]sx$/.test(filename)) return false
-  return /\b(?:from\s*|import\s*\(?\s*)['"]qat(?:\/[^'"]*)?['"]|@jsxImportSource\s+qat\b/.test(text)
+  return /\b(?:from\s*|import\s*\(?\s*)['"]@qat\/core(?:\/[^'"]*)?['"]|@jsxImportSource\s+@qat\/core\b/.test(text)
 }
 
 /** package.json#qat.lint of the nearest package.json (as `qat check` reads it), cached by mtime */

@@ -7,7 +7,7 @@
 // server's values are taken (reconciled).
 //   await optimistic(order, (o) => (o.status = 'paid'), () => api.orders.update({ id: order.id, status: 'paid' }))
 // (built apart: it shares nothing with @qat/load's core and must not move its bytes)
-import { batch } from 'qat'
+import { batch } from '@qat/core'
 
 type Write = [target: any, key: PropertyKey, before: unknown, had: boolean]
 

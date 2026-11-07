@@ -16,7 +16,7 @@
     "create-qat": "workspace:*",
     "lighthouse": "13.5.0",
     "playwright": "1.64.1",
-    "qat": "workspace:*",
+    "@qat/core": "workspace:*",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-router-dom": "7.18.4",

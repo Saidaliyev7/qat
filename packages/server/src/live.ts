@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * `@qat/server/live` (Phase 12 B2, D313): the server side of live loads (`qat/live`). A hub keeps
+ * `@qat/server/live` (Phase 12 B2, D313): the server side of live loads (`@qat/core/live`). A hub keeps
  * each page's session — one Server-Sent Events stream (or WebSocket) per page — and the keys its
  * live loads subscribe to. A key names what the server pushes: `['stock', '5']` is resolved by
  * `resolve.stock(['5'], request)`, with the session's own request (its cookies: the auth is the

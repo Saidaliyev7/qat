@@ -1,7 +1,7 @@
 # Testing
 
 `qat test` runs your tests in [Vitest](https://vitest.dev) with no config file: `.qx` and `.tsx`
-components compile as they do in `qat dev`, the document is happy-dom, and `qat/test` holds the
+components compile as they do in `qat dev`, the document is happy-dom, and `@qat/test` holds the
 test helpers.
 
 ```sh
@@ -16,14 +16,14 @@ shop is.
 ## Reactive-graph tests: what one action updates
 
 In Qat a component runs once. After that, an action updates only the nodes that show what it
-changed. `qat/test` turns that into an assertion. `render()` mounts a component, and each action
+changed. `@qat/test` turns that into an assertion. `render()` mounts a component, and each action
 returns what it did: the elements whose text, attributes or children changed, and how many effects
 ran.
 
 ```ts
 // src/components/likes.test.ts
 import { expect, it } from 'vitest'
-import { render } from 'qat/test'
+import { render } from '@qat/test'
 import Likes from './likes.qx'
 
 it('a like updates its count, and runs the effect that reads it', () => {
@@ -56,7 +56,7 @@ those two, and nothing else on the page:
 ```ts
 // src/pages/cart.test.ts
 import { expect, it } from 'vitest'
-import { render } from 'qat/test'
+import { render } from '@qat/test'
 import { cart } from '../stores/cart.js'
 import Cart from './cart.tsx'
 
@@ -90,7 +90,7 @@ that waits for the test to settle it:
 ```ts
 // src/pages/checkout.test.ts
 import { expect, it } from 'vitest'
-import { render } from 'qat/test'
+import { render } from '@qat/test'
 import '../routes.js'
 import { api } from '../contract/index.ts'
 import Checkout from './checkout.qx'
@@ -135,7 +135,7 @@ to a snapshot named by the state that produced it:
 ```ts
 // src/ui/input/search.test.ts
 import { expect, it } from 'vitest'
-import { golden } from 'qat/test'
+import { golden } from '@qat/test'
 import { SearchField } from './input.qx'
 
 it('every state of the search field', async () => {
@@ -182,12 +182,12 @@ export default function Save() {
 ```
 
 `invariant(condition, message)` is a macro: no import is needed in `.qx`
-(`import { invariant } from 'qat/invariant'` in `.tsx`). What happens to it depends on where it
+(`import { invariant } from '@qat/core/invariant'` in `.tsx`). What happens to it depends on where it
 runs:
 
 - **`qat dev`:** checked after each change, once the change's handler has returned. A broken rule
   is a `QX-INVARIANT` error in the overlay.
-- **qat/test:** checked after each action. A broken rule fails the test.
+- **@qat/test:** checked after each action. A broken rule fails the test.
 - **`qat check --explore`:** the property the explorer searches against.
 - **`qat compress`:** the rule is removed. Nothing of it ships.
 
@@ -263,12 +263,12 @@ finish the search at depth 5 within its 15 s; the report says so (`capped`).
 
 ### `explore()` in a test
 
-The explorer is a function of qat/test too. The checkout's rules, held in a test:
+The explorer is a function of @qat/test too. The checkout's rules, held in a test:
 
 ```ts
 // src/pages/checkout.explore.test.ts
 import { expect, it } from 'vitest'
-import { explore } from 'qat/test/explore'
+import { explore } from '@qat/test/explore'
 import routes from '../routes.js'
 import { api } from '../contract/index.ts'
 import Checkout from './checkout.qx'
@@ -312,6 +312,6 @@ from the start. See [migrate](migrate.md#the-state-flow-first---map).
 
 ## Messages
 
-When the app has `locales/`, `qat test` serves its catalogs to `qat/i18n`, so `t()` reads the
+When the app has `locales/`, `qat test` serves its catalogs to `@qat/core/i18n`, so `t()` reads the
 messages it would read in `qat dev`. Outside `qat test`, call
 `messages({ en: compiledCatalog })` before importing a component that reads `t()`.

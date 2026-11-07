@@ -22,7 +22,7 @@ export const DEFAULT_OPTIONS: TS.CompilerOptions = {
   strict: true,
   noImplicitAny: false,
   jsx: ts.JsxEmit.Preserve,
-  jsxImportSource: 'qat',
+  jsxImportSource: '@qat/core',
   module: ts.ModuleKind.ESNext,
   moduleResolution: ts.ModuleResolutionKind.Bundler,
   target: ts.ScriptTarget.ES2022,
@@ -179,7 +179,7 @@ export async function checkAll(
     mode?: string | null
     /** the permissions policy.json declares: QX-POLICY-UNKNOWN (@qat/policy) */
     policy?: readonly string[]
-    /** the catalogs' keys per locale: QX-I18N-MISSING-KEY and QX-I18N-BARE-TEXT (qat/i18n) */
+    /** the catalogs' keys per locale: QX-I18N-MISSING-KEY and QX-I18N-BARE-TEXT (@qat/core/i18n) */
     i18n?: { keys: Record<string, readonly string[]> }
     /** `--strict-secrets` (13.1): where a secret goes unverified is an error */
     strictSecrets?: boolean

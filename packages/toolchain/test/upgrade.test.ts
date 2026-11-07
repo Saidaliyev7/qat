@@ -45,6 +45,8 @@ function project(name: string) {
   }
   mkdirSync(join(dir, 'node_modules/@qat'), { recursive: true })
   symlinkSync(join(repo, 'packages/qat'), join(dir, 'node_modules/qat'), 'junction')
+  // (and as @qat/core, the name the upgrade's core-package codemod moves the project to: installed after it)
+  symlinkSync(join(repo, 'packages/qat'), join(dir, 'node_modules/@qat/core'), 'junction')
   for (const p of ['router', 'head', 'store', 'form', 'load', 'ui', 'toolchain', 'compiler']) symlinkSync(join(repo, 'packages', p), join(dir, 'node_modules/@qat', p), 'junction')
   return dir
 }
@@ -57,10 +59,14 @@ describe('qat upgrade: phase-9 → HEAD with no edit by hand', () => {
     expect(projectVersion(dir)).toBe('0.9.0-rc.1')
     const r = upgrade(dir)
     expect(validate(r)).toEqual([])
-    expect([r.from, r.to, r.codemods]).toEqual(['0.9.0-rc.1', HEAD, ['0.9/check-json-envelope', '0.9/ui-copies', '0.9/ui-calendar-combobox-moved']])
-    expect(r.changed).toEqual([{ file: 'package.json', codemod: 'versions', what: `qat, @qat/router, @qat/head, @qat/store, @qat/form, @qat/ui, @qat/toolchain → ^${HEAD} (then install)` }])
+    expect([r.from, r.to, r.codemods]).toEqual(['0.9.0-rc.1', HEAD, ['0.9/check-json-envelope', '0.9/ui-copies', '0.9/ui-calendar-combobox-moved', '0.9/core-package']])
+    // (its copies are qat/ui's as of phase-9: today's, which import @qat/core; its own files move to @qat/core)
+    const by = (c: string) => r.changed.filter((i: any) => i.codemod === c).map((i: any) => i.file)
+    expect(by('0.9/ui-copies')).toEqual(['src/ui/_core/core.ts', 'src/ui/badge/badge.qx', 'src/ui/button/button.qx', 'src/ui/card/card.qx', 'src/ui/empty/empty.qx', 'src/ui/form/form.qx', 'src/ui/input/input.qx', 'src/ui/shell/shell.qx', 'src/ui/tooltip/tooltip.qx'])
+    expect(by('0.9/core-package')).toEqual(['src/layouts/shell.qx', 'src/main.js', 'src/pages/404.qx', 'src/pages/cart.qx', 'src/pages/checkout.qx', 'src/pages/done.qx', 'src/pages/home.qx', 'src/pages/product.qx', 'src/pages/products.qx', 'package.json', 'tsconfig.json'])
+    expect(r.changed.at(-1)).toEqual({ file: 'package.json', codemod: 'versions', what: `@qat/core, @qat/router, @qat/head, @qat/store, @qat/form, @qat/ui, @qat/toolchain → ^${HEAD} (then install)` })
     expect(r.review).toEqual([])
-    expect(r.unchanged.length).toBeGreaterThan(25)
+    expect(r.unchanged.length).toBeGreaterThan(15)
     expect(r.additions.map((a: any) => a.id)).toEqual(['mode-auto', 'static-calls', 'incremental-collections', 'cold-stores', 'virtual', 'datagrid-options', 'load-entries', 'tanstack-query', 'signatures-rc2', 'live-remotes', 'sync', 'live', 'scenario', 'sync-yjs', 'secrets', 'vault'])
     const check = qat(['check', '.', '--json'], dir)
     expect(JSON.parse(check.stdout).diagnostics.filter((d: any) => d.severity === 'error')).toEqual([])
@@ -77,18 +83,24 @@ describe('qat upgrade: phase-9 → HEAD with no edit by hand', () => {
     const r = upgrade(dir)
     const lines = (items: any[]) => items.map((i) => `${i.file} [${i.codemod}] ${i.what}`)
     expect(lines(r.changed)).toEqual([
+      "src/ui/_core/core.ts [0.9/ui-copies] updated (it was qat/ui's file as of phase-9b)",
+      "src/ui/badge/badge.qx [0.9/ui-copies] updated (it was qat/ui's file as of phase-9b)",
       "src/ui/date/date.css [0.9/ui-copies] updated (it was qat/ui's file as of phase-9b)",
       "src/ui/date/date.qx [0.9/ui-copies] updated (it was qat/ui's file as of phase-9)",
       "src/ui/date/days.ts [0.9/ui-copies] updated (it was qat/ui's file as of phase-9b)",
+      "src/ui/input/input.qx [0.9/ui-copies] updated (it was qat/ui's file as of phase-9b)",
       "src/ui/select/select.css [0.9/ui-copies] updated (it was qat/ui's file as of phase-9b)",
       "src/ui/select/select.qx [0.9/ui-copies] updated (it was qat/ui's file as of phase-9b)",
+      "src/ui/toggle/toggle.qx [0.9/ui-copies] updated (it was qat/ui's file as of phase-9b)",
       'src/ui/calendar/calendar.qx [0.9/ui-copies] added: date/date.qx imports it now',
       'src/ui/calendar/calendar.css [0.9/ui-copies] added: calendar/calendar.qx imports it now',
       'src/pages/home.qx [0.9/ui-calendar-combobox-moved] Calendar: imported from ../ui/calendar/calendar.qx (moved out of ../ui/date/date.qx)',
       'src/ui/combobox/combobox.qx [0.9/ui-calendar-combobox-moved] added: Combobox is there now',
       'src/ui/combobox/combobox.css [0.9/ui-calendar-combobox-moved] added: combobox/combobox.qx imports it now',
       'src/pages/home.qx [0.9/ui-calendar-combobox-moved] Combobox: imported from ../ui/combobox/combobox.qx (moved out of ../ui/select/select.qx)',
-      `package.json [versions] qat, @qat/router, @qat/toolchain → ^${HEAD} (then install)`,
+      'src/main.js [0.9/core-package] `qat` imports → `@qat/core` (the runtime package was renamed)',
+      'package.json [0.9/core-package] the dependency `qat` → `@qat/core` (then install)',
+      `package.json [versions] @qat/core, @qat/router, @qat/toolchain → ^${HEAD} (then install)`,
     ])
     expect(lines(r.review)).toEqual([
       'src/ui/badge/badge.css [0.9/ui-copies] you changed it: `qat add badge --update` shows how it differs from the current qat/ui',
@@ -117,9 +129,9 @@ describe('qat upgrade: the parts', () => {
     const run = qat(['upgrade', '.', '--dry', '--json'], dir)
     expect(run.status).toBe(0)
     const r = JSON.parse(run.stdout)
-    expect([validate(r), r.dry, r.changed.length]).toEqual([[], true, 12])
+    expect([validate(r), r.dry, r.changed.length]).toEqual([[], true, 18])
     expect(snapshot(dir)).toEqual(before)
-    expect(qat(['upgrade', '.', '--dry'], dir).stdout.split('\n')[0]).toBe(`qat upgrade 0.9.0-rc.1 → ${HEAD} (dry run: nothing written): 0.9/check-json-envelope, 0.9/ui-copies, 0.9/ui-calendar-combobox-moved`)
+    expect(qat(['upgrade', '.', '--dry'], dir).stdout.split('\n')[0]).toBe(`qat upgrade 0.9.0-rc.1 → ${HEAD} (dry run: nothing written): 0.9/check-json-envelope, 0.9/ui-copies, 0.9/ui-calendar-combobox-moved, 0.9/core-package`)
   })
 
   it('check-json-envelope: `--json=0` in a script and a CI file becomes `--json`, each left for review', () => {
@@ -149,6 +161,28 @@ describe('qat upgrade: the parts', () => {
     expect(readFileSync(join(dir, 'src/c.js'), 'utf8')).toBe("import { define } from '@qat/bridge-vue'\nexport { define }\n")
     // (and the ranges in package.json, as every upgrade moves them)
     expect(r.changed.map((i: any) => i.file).sort()).toEqual(['package.json', 'src/a.qx', 'src/b.js'])
+  })
+
+  it('core-package: qat is @qat/core — imports (the qat/ui copies too), the dependency, jsxImportSource, a shared list (14 D, D324)', () => {
+    const dir = join(out, 'core-package')
+    rmSync(dir, { recursive: true, force: true })
+    mkdirSync(join(dir, 'src/ui/menu'), { recursive: true })
+    writeFileSync(join(dir, 'package.json'), '{\n  "name": "c",\n  "dependencies": { "qat": "^0.9.0-rc.1", "@qat/router": "^0.9.0-rc.1" },\n  "qat": { "lint": { "class-unknown": "warn" } }\n}\n')
+    writeFileSync(join(dir, 'tsconfig.json'), '{ "compilerOptions": { "jsx": "preserve", "jsxImportSource": "qat" } }\n')
+    writeFileSync(join(dir, 'src/a.tsx'), "import { state } from 'qat'\nimport { deep } from \"qat/deep\"\nconst t = await import('qat/i18n')\n// qat dev runs this\nexport { state, deep, t }\n")
+    writeFileSync(join(dir, 'src/ui/menu/menu.qx'), "import { onCleanup } from 'qat'\nexport function Menu() {}\n")
+    writeFileSync(join(dir, 'qat.federate.js'), "export default { name: 'shell', shared: ['qat', '@qat/router'] }\n")
+    const r = upgrade(dir, { to: HEAD })
+    expect(r.codemods).toContain('0.9/core-package')
+    const read = (f: string) => readFileSync(join(dir, f), 'utf8')
+    expect(read('src/a.tsx')).toBe("import { state } from '@qat/core'\nimport { deep } from \"@qat/core/deep\"\nconst t = await import('@qat/core/i18n')\n// qat dev runs this\nexport { state, deep, t }\n")
+    expect(read('src/ui/menu/menu.qx')).toContain("from '@qat/core'")
+    expect(read('qat.federate.js')).toContain("shared: ['@qat/core', '@qat/router']")
+    expect(read('tsconfig.json')).toContain('"jsxImportSource": "@qat/core"')
+    const pkg = JSON.parse(read('package.json'))
+    expect(Object.keys(pkg.dependencies)).toEqual(['@qat/core', '@qat/router'])
+    expect(pkg.dependencies['@qat/core']).toBe(`^${HEAD}`)
+    expect(pkg.qat).toEqual({ lint: { 'class-unknown': 'warn' } })
   })
 
   it('the version: the oldest qat range in package.json; none → an error that says --from; --from wins', () => {

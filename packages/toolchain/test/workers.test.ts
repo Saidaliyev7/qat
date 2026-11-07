@@ -14,13 +14,13 @@ const write = (file: string, text: string) => (mkdirSync(dirname(join(root, file
 
 beforeAll(() => {
   rmSync(root, { recursive: true, force: true })
-  write('package.json', JSON.stringify({ name: 'workers-app', private: true, type: 'module', dependencies: { qat: '*' } }))
+  write('package.json', JSON.stringify({ name: 'workers-app', private: true, type: 'module', dependencies: { '@qat/core': '*' } }))
   mkdirSync(join(root, 'node_modules'), { recursive: true })
   // (the workspace's qat, as an app installs it)
   symlinkSync(join(process.cwd(), 'packages/qat'), join(root, 'node_modules/qat'), 'junction')
   write('index.html', '<!doctype html><html><head><meta charset="utf-8"><title>w</title></head><body><script type="module" src="/src/main.ts"></script></body></html>')
   write('src/main.ts', "const w = new Worker(new URL('./w.ts', import.meta.url), { type: 'module' })\nconst c = new Worker(new URL('./classic.js', import.meta.url))\nexport { w, c }\n")
-  write('src/w.ts', "import { signal } from 'qat'\nimport { twice } from './util.ts'\nconst n = signal(1)\nself.onmessage = (e: MessageEvent<number>) => (n.set(e.data), self.postMessage(twice(n())))\n")
+  write('src/w.ts', "import { signal } from '@qat/core'\nimport { twice } from './util.ts'\nconst n = signal(1)\nself.onmessage = (e: MessageEvent<number>) => (n.set(e.data), self.postMessage(twice(n())))\n")
   write('src/util.ts', 'export const twice = (x: number) => x * 2\n')
   write('src/classic.js', "import { twice } from './util.ts'\nself.onmessage = (e) => self.postMessage(twice(e.data))\n")
 })
@@ -33,9 +33,9 @@ describe('workers in qat dev', () => {
   })
 
   it('a worker module: bare specifiers through the page’s import map, every import marked ?worker, no HMR client', () => {
-    const map = { imports: { qat: '/@modules/qat/dist/index.js', 'qat/': '/@modules/qat/' } }
-    const code = "import { hot as __qat_hot } from '/@qat/hmr.js';import { signal } from 'qat'\nimport { deep } from 'qat/deep'\nimport { x } from './x.ts'\nexport const s = __qat_hot.signal(import.meta.url, \"s\", signal, 1)\nimport('./lazy.js')\n"
-    expect(workerModule(code, map)).toBe("import { signal } from '/@modules/qat/dist/index.js?worker'\nimport { deep } from '/@modules/qat/deep?worker'\nimport { x } from './x.ts?worker'\nexport const s = signal(1)\nimport('./lazy.js?worker')\n")
+    const map = { imports: { '@qat/core': '/@modules/@qat/core/dist/index.js', '@qat/core/': '/@modules/@qat/core/' } }
+    const code = "import { hot as __qat_hot } from '/@qat/hmr.js';import { signal } from '@qat/core'\nimport { deep } from '@qat/core/deep'\nimport { x } from './x.ts'\nexport const s = __qat_hot.signal(import.meta.url, \"s\", signal, 1)\nimport('./lazy.js')\n"
+    expect(workerModule(code, map)).toBe("import { signal } from '/@modules/@qat/core/dist/index.js?worker'\nimport { deep } from '/@modules/@qat/core/deep?worker'\nimport { x } from './x.ts?worker'\nexport const s = signal(1)\nimport('./lazy.js?worker')\n")
   })
 
   it('the server: the worker and what it imports, with bare specifiers resolved', async () => {
@@ -44,9 +44,9 @@ describe('workers in qat dev', () => {
       const main = await (await fetch(s.url + '/src/main.ts')).text()
       expect(main).toMatch(/new URL\(["']\.\/w\.ts\?worker["'], import\.meta\.url\)/)
       const w = await (await fetch(s.url + '/src/w.ts?worker')).text()
-      expect(w).toMatch(/from ['"]\/@modules\/qat\/[^'"]+\?worker['"]/)
+      expect(w).toMatch(/from ['"]\/@modules\/@qat\/core\/[^'"]+\?worker['"]/)
       expect(w).toMatch(/from ['"]\.\/util\.ts\?worker['"]/)
-      const pkg = /from ['"](\/@modules\/qat\/[^'"]+)['"]/.exec(w)![1]
+      const pkg = /from ['"](\/@modules\/@qat\/core\/[^'"]+)['"]/.exec(w)![1]
       const r = await fetch(s.url + pkg)
       expect(r.status).toBe(200)
       expect(await r.text()).not.toMatch(/from ['"](?![./])/) // (nothing bare left in the package either)

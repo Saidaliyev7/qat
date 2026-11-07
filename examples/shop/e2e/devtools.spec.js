@@ -333,7 +333,7 @@ test('with @qat/devtools attached after the app has started: nothing queued is l
   expect(Object.keys(late.signals).length).toBeGreaterThan(0)
 })
 
-test('message keys (qat/i18n): hover a translated text to see its key; a click pins the .qx call and each locale line', async ({ page }) => {
+test('message keys (@qat/core/i18n): hover a translated text to see its key; a click pins the .qx call and each locale line', async ({ page }) => {
   await page.goto('/contact')
   await expect(page.locator('h1')).toHaveText('Contact us')
   const dock = page.locator('qat-devtools [data-action="keys"]')

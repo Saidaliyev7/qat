@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * `qat/scenario` (Phase 12 B3, D314): try a change before making it. A scenario is a branch of the
+ * `@qat/core/scenario` (Phase 12 B3, D314): try a change before making it. A scenario is a branch of the
  * page's state: `s.of(orders)` is `orders` as the branch sees it — reads fall through to the real
  * value until the branch writes one (copy on write: an object by key, an array whole), and every
  * write is recorded. `s.mutate(target, apply, commit)` is a change the backend must accept: applied
@@ -11,14 +11,14 @@
  *
  * `s.commit()` is ordered, not atomic: the conflicts first — a field the branch wrote that changed
  * meanwhile (a live push, another session) is `QX-SCENARIO-CONFLICT`, listed; a field of a shared
- * document (qat/sync) merges instead — then each recorded step in order, a mutate through its own
+ * document (@qat/core/sync) merges instead — then each recorded step in order, a mutate through its own
  * request (the server checks it again). The first that fails stops the commit, with a report; the
  * branch stays open with the steps left. `commit({ transaction })` is reserved.
  * @example const s = scenario({ name: 'Move to courier' }); for (const o of picked) s.mutate(o, (d) => (d.status = 'On the way'), () => setStatus(o.id, 'On the way'))
  */
 // (built apart: it shares no code with the core's split and must not move its bytes)
-import { type Signal, batch, component, inject, insert, provide, signal, untrack } from 'qat'
-import { deep, raw } from 'qat/deep'
+import { type Signal, batch, component, inject, insert, provide, signal, untrack } from '@qat/core'
+import { deep, raw } from '@qat/core/deep'
 
 /** a recorded step: a write [target, key, value], or a mutate */
 type Step = [object, PropertyKey, unknown] | { t: object; apply: (d: any) => void; commit: () => unknown }
@@ -160,7 +160,7 @@ export function scenario(o: { name: string }): Scenario {
     },
     diff: () => written.map(([t, k]) => ({ path: path(t, k), before: untrack(() => (k === ALL ? [...(deep(t) as any[])] : (deep(t) as any)[k])), after: untrack(() => over.get(t)?.get(k)?.s()) })),
     async commit(c) {
-      if (c?.transaction) throw new Error('qat/scenario: commit({ transaction }) is reserved — v1 commits in order, not atomically')
+      if (c?.transaction) throw new Error('@qat/core/scenario: commit({ transaction }) is reserved — v1 commits in order, not atomically')
       // (a field changed meanwhile: nothing is committed; a shared document's merges)
       const fields = written.filter(([t, k]) => !G.__qat_shared?.has(t) && k !== ALL && !Object.is(untrack(() => (deep(t) as any)[k]), over.get(t)!.get(k)!.base)).map(([t, k]) => path(t, k))
       if (fields.length) return state.set('conflict'), { ok: false, done: 0, code: 'QX-SCENARIO-CONFLICT', fields }

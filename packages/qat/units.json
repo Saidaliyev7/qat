@@ -32,16 +32,16 @@
     "selector": { "exports": ["selector"], "modules": ["selector.ts"], "syntax": "`selector()`" },
     "watch": { "exports": ["watch"], "modules": ["reactive.ts"], "syntax": "`watch()`" },
     "context": { "exports": ["provide", "inject"], "modules": ["reactive.ts"], "syntax": "`provide()` / `inject()`" },
-    "transition": { "entry": "qat/transition", "flags": ["__QAT_TRANSITION__"], "modules": ["transition.ts", "content.ts"], "syntax": "`transition:`" },
-    "boundary": { "entry": "qat/boundary", "flags": ["__QAT_BOUNDARY__"], "modules": ["boundary.ts", "reactive.ts", "render.ts"], "syntax": "`{try}…{catch}` or `render(…, { onError })`" },
-    "deep": { "entry": "qat/deep", "modules": ["deep-proxy.ts"], "syntax": "deep `state({…})` / `state([…])`" },
-    "deep.collections": { "entry": "qat/deep/collections", "needs": ["deep"], "modules": ["deep-collections.ts"], "syntax": "deep `state(new Map)` / `state(new Set)`" },
-    "portal": { "entry": "qat/portal", "modules": ["portal.ts"], "syntax": "`<Portal>`" },
-    "dynamic": { "entry": "qat/dynamic", "modules": ["dynamic.ts"], "syntax": "`<Dynamic>`" },
-    "element": { "entry": "qat/element", "modules": ["define.ts"], "syntax": "`define()`" },
-    "props": { "entry": "qat/props", "modules": ["props.ts"], "syntax": "`{...spread}` / `...rest` props" },
-    "css": { "entry": "qat/style", "modules": ["style.ts"], "syntax": "a component `<style>` added at run time (`qat dev`; `compress` extracts CSS)" },
-    "keep": { "entry": "qat/keep", "modules": ["keep.ts"], "syntax": "`keepBranch()` (tabs, kept pages)" },
-    "schedule": { "entry": "qat/schedule", "modules": ["schedule.ts"], "syntax": "`defer()` / `transition()` / `chunked()` / `watch(…, { debounce })`" }
+    "transition": { "entry": "@qat/core/transition", "flags": ["__QAT_TRANSITION__"], "modules": ["transition.ts", "content.ts"], "syntax": "`transition:`" },
+    "boundary": { "entry": "@qat/core/boundary", "flags": ["__QAT_BOUNDARY__"], "modules": ["boundary.ts", "reactive.ts", "render.ts"], "syntax": "`{try}…{catch}` or `render(…, { onError })`" },
+    "deep": { "entry": "@qat/core/deep", "modules": ["deep-proxy.ts"], "syntax": "deep `state({…})` / `state([…])`" },
+    "deep.collections": { "entry": "@qat/core/deep/collections", "needs": ["deep"], "modules": ["deep-collections.ts"], "syntax": "deep `state(new Map)` / `state(new Set)`" },
+    "portal": { "entry": "@qat/core/portal", "modules": ["portal.ts"], "syntax": "`<Portal>`" },
+    "dynamic": { "entry": "@qat/core/dynamic", "modules": ["dynamic.ts"], "syntax": "`<Dynamic>`" },
+    "element": { "entry": "@qat/core/element", "modules": ["define.ts"], "syntax": "`define()`" },
+    "props": { "entry": "@qat/core/props", "modules": ["props.ts"], "syntax": "`{...spread}` / `...rest` props" },
+    "css": { "entry": "@qat/core/style", "modules": ["style.ts"], "syntax": "a component `<style>` added at run time (`qat dev`; `compress` extracts CSS)" },
+    "keep": { "entry": "@qat/core/keep", "modules": ["keep.ts"], "syntax": "`keepBranch()` (tabs, kept pages)" },
+    "schedule": { "entry": "@qat/core/schedule", "modules": ["schedule.ts"], "syntax": "`defer()` / `transition()` / `chunked()` / `watch(…, { debounce })`" }
   }
 }

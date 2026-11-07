@@ -10,24 +10,24 @@ rmSync(tmp, { recursive: true, force: true })
 mkdirSync(tmp, { recursive: true })
 const src = (entry: string) => root + 'packages/qat/src/' + entry
 const ENTRIES: Record<string, string> = {
-  qat: src('index.ts'),
-  'qat/deep': src('deep.ts'),
-  'qat/deep/collections': src('deep-collections.ts'),
-  'qat/boundary': src('boundary.ts'),
-  'qat/transition': src('transitions.ts'),
-  'qat/element': src('element.ts'),
-  'qat/props': src('props.ts'),
-  'qat/portal': src('portal.ts'),
-  'qat/dynamic': src('dynamic.ts'),
-  'qat/style': src('style.ts'),
-  'qat/keep': src('keep.ts'),
-  'qat/schedule': src('schedule.ts'),
-  'qat/version': src('version.ts'),
-  'qat/version/live': src('version-live.ts'),
-  'qat/sync': src('sync.ts'),
-  'qat/live': src('live.ts'),
-  'qat/scenario': src('scenario.ts'),
-  'qat/secret': src('secret.ts'),
+  '@qat/core': src('index.ts'),
+  '@qat/core/deep': src('deep.ts'),
+  '@qat/core/deep/collections': src('deep-collections.ts'),
+  '@qat/core/boundary': src('boundary.ts'),
+  '@qat/core/transition': src('transitions.ts'),
+  '@qat/core/element': src('element.ts'),
+  '@qat/core/props': src('props.ts'),
+  '@qat/core/portal': src('portal.ts'),
+  '@qat/core/dynamic': src('dynamic.ts'),
+  '@qat/core/style': src('style.ts'),
+  '@qat/core/keep': src('keep.ts'),
+  '@qat/core/schedule': src('schedule.ts'),
+  '@qat/core/version': src('version.ts'),
+  '@qat/core/version/live': src('version-live.ts'),
+  '@qat/core/sync': src('sync.ts'),
+  '@qat/core/live': src('live.ts'),
+  '@qat/core/scenario': src('scenario.ts'),
+  '@qat/core/secret': src('secret.ts'),
 }
 
 ;(globalThis as any).check = (actual: unknown, expected: unknown) => {
@@ -42,7 +42,7 @@ for (const block of md.split(/^(?=### |```js\n)/m)) {
 }
 
 describe('docs/runtime.md examples', () => {
-  // (the examples never reach a network: qat/version's check() reads versions.json, which this page
+  // (the examples never reach a network: @qat/core/version's check() reads versions.json, which this page
   // has none of — refused at once, instead of happy-dom trying the default local server)
   const fetch0 = globalThis.fetch
   beforeEach(() => {
@@ -56,12 +56,12 @@ describe('docs/runtime.md examples', () => {
   examples.forEach(({ title, code }, i) =>
     it(title, async () => {
       const file = `${tmp}example-${i}.ts`
-      writeFileSync(file, code.replace(/(from |import )'(qat[^']*)'/g, (_, kw, m) => `${kw}${JSON.stringify(ENTRIES[m])}`))
+      writeFileSync(file, code.replace(/(from |import )'(@qat\/core[^']*)'/g, (_, kw, m) => `${kw}${JSON.stringify(ENTRIES[m])}`))
       await import(file)
     }),
   )
   it('covers every public export', async () => {
-    const exported = Object.keys(await import(ENTRIES.qat))
+    const exported = Object.keys(await import(ENTRIES['@qat/core']))
       .concat(...(await Promise.all(Object.values(ENTRIES).slice(1).map(async (e) => Object.keys(await import(e))))))
     const missing = exported.filter((name) => !md.includes('`' + name))
     if (missing.length) throw new Error('undocumented: ' + missing.join(', '))

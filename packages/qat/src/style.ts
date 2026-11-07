@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// `qat/style`: scoped component styles (imported by compiled `<style>`).
+// `@qat/core/style`: scoped component styles (imported by compiled `<style>`).
 
 const added = new Set<string>()
 

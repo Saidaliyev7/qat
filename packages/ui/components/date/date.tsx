@@ -1,6 +1,6 @@
 // <Calendar>, <DatePicker>, <DateRangePicker>, <TimePicker>, <RelativeTime> (qat/ui, 9b B2 wave 2), the .tsx twin of
 // date.qx: the same components, the same output.
-import { For, If, derived, emits, mount, state, watch, withModifiers, type Events, type QatNode } from 'qat'
+import { For, If, derived, emits, mount, state, watch, withModifiers, type Events, type QatNode } from '@qat/core'
 import { float, pageLang, trapTab, uid, say } from '../_core/core.ts'
 import { OPTS, add, cap, day, extra, format, iso, pad, today } from './days.ts'
 import { Field } from '../input/input.tsx'

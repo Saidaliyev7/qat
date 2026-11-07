@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { compile, type Diagnostic } from '../../src/index'
 
 const qx = (body: string) => `export default function A() {\n  return (\n    ${body}\n  )\n}\n`
-const tsx = (body: string) => `import { state } from 'qat'\nexport default function A() {\n  const n = state(0)\n  return (\n    ${body}\n  )\n}\n`
+const tsx = (body: string) => `import { state } from '@qat/core'\nexport default function A() {\n  const n = state(0)\n  return (\n    ${body}\n  )\n}\n`
 const a11y = (src: string, filename = 'case.qx', lint?: Record<string, 'off' | 'warn' | 'error'>) =>
   compile(src, { filename, lint }).diagnostics.filter((d) => d.code.startsWith('QX-A11Y-'))
 const codes = (src: string, filename?: string, lint?: Record<string, 'off' | 'warn' | 'error'>) => a11y(src, filename, lint).map((d) => d.code)

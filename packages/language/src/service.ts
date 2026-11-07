@@ -104,7 +104,7 @@ export function createQatServicePlugin(locale = 'en'): LanguageServicePlugin {
       const graphOf = async (document: { uri: string; version: number; languageId: string; getText(): string }): Promise<ComponentGraph[] | undefined> => {
         const code = root(document.uri)
         if (code) return code.qatGraph
-        if (!/^(typescriptreact|javascriptreact)$/.test(document.languageId) || !/\bfrom ['"]qat['"]/.test(document.getText())) return
+        if (!/^(typescriptreact|javascriptreact)$/.test(document.languageId) || !/\bfrom ['"]@qat\/core['"]/.test(document.getText())) return
         if (!(await context.env.getConfiguration?.<boolean>('qat.inlayHints.tsx'))) return
         const hit = tsxGraphs.get(document.uri)
         if (hit?.version === document.version) return hit.graph
@@ -128,7 +128,7 @@ export function createQatServicePlugin(locale = 'en'): LanguageServicePlugin {
             await new Promise((r) => setTimeout(r, 120))
             if (token?.isCancellationRequested) return
           }
-          // qat/i18n: after each t('key'), the source locale's text (.qx and .tsx alike)
+          // @qat/core/i18n: after each t('key'), the source locale's text (.qx and .tsx alike)
           const dir = context.env.workspaceFolders[0]?.fsPath
           const words = dir && authored(document.uri) && /\.(qx|tsx|jsx|ts|js)$/.test(URI.parse(document.uri).fsPath)
             ? i18nHints(dir, document.getText())

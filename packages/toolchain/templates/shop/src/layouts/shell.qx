@@ -1,6 +1,6 @@
 // The frame of every page: the top bar (brand, navigation, the cart's count, the language), then the
 // page in <qat-outlet>, and a thin bar while a navigation is pending.
-import { locale, setLocale, t } from 'qat/i18n'
+import { locale, setLocale, t } from '@qat/core/i18n'
 import routes, { to } from '../routes.js'
 import { cart } from '../stores/cart.js'
 import { TopBar } from '../ui/shell/shell.qx'

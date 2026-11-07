@@ -9,7 +9,7 @@ import { gzipSync } from 'node:zlib'
 
 const core = './packages/qat/dist/min/index.js'
 /** [name, the entry's built file, limit in bytes] — "everything used": every export imported */
-const GATES = [['qat/events (every helper used)', './packages/qat/dist/min/on.js', 400]]
+const GATES = [['@qat/core/events (every helper used)', './packages/qat/dist/min/on.js', 400]]
 
 const gzip = async (/** @type {string} */ contents) => {
   const out = await build({ stdin: { contents, resolveDir: process.cwd() }, bundle: true, minify: true, format: 'esm', write: false, logLevel: 'silent', alias: { qat: core } })

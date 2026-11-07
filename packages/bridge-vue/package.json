@@ -34,12 +34,12 @@
     "build": "node ../../scripts/build.js bridge-vue && tsc -p tsconfig.json --emitDeclarationOnly"
   },
   "peerDependencies": {
-    "qat": "workspace:*",
+    "@qat/core": "workspace:*",
     "vue": "^3.5.0",
     "@qat/load": "workspace:*"
   },
   "devDependencies": {
-    "qat": "workspace:*",
+    "@qat/core": "workspace:*",
     "vue": "3.5.44",
     "@qat/load": "workspace:*"
   },

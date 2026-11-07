@@ -161,6 +161,164 @@
    "Load",
    "LoadOptions"
   ],
+  "@qat/core": [
+   "Accessor",
+   "Computed",
+   "Content",
+   "Dispose",
+   "Owner",
+   "Renderer",
+   "SIG",
+   "Signal",
+   "attr",
+   "batch",
+   "branch",
+   "component",
+   "computed",
+   "dom",
+   "dynamic",
+   "effect",
+   "getOwner",
+   "inject",
+   "insert",
+   "list",
+   "on",
+   "onCleanup",
+   "onError",
+   "onMount",
+   "prop",
+   "provide",
+   "render",
+   "report",
+   "root",
+   "runWithOwner",
+   "selector",
+   "setRenderer",
+   "signal",
+   "style",
+   "template",
+   "toggleClass",
+   "u",
+   "untrack",
+   "watch"
+  ],
+  "@qat/core/boundary": [
+   "tryCatch"
+  ],
+  "@qat/core/cold": [
+   "coldStore",
+   "pending"
+  ],
+  "@qat/core/collections": [
+   "avg",
+   "cmp",
+   "count",
+   "groupBy",
+   "sortBy",
+   "sum"
+  ],
+  "@qat/core/collections/delta": [
+   "End",
+   "Stage",
+   "incremental"
+  ],
+  "@qat/core/deep": [
+   "deep",
+   "raw"
+  ],
+  "@qat/core/deep/collections": [],
+  "@qat/core/dynamic": [
+   "Dynamic"
+  ],
+  "@qat/core/element": [
+   "DefineOptions",
+   "define"
+  ],
+  "@qat/core/events": [
+   "debounce",
+   "drag",
+   "listen",
+   "long",
+   "outside",
+   "pointer"
+  ],
+  "@qat/core/i18n": [
+   "Messages",
+   "locale",
+   "ready",
+   "setLocale",
+   "t"
+  ],
+  "@qat/core/invariant": [
+   "invariant"
+  ],
+  "@qat/core/jsx-dev-runtime": [],
+  "@qat/core/jsx-runtime": [],
+  "@qat/core/keep": [
+   "keepBranch"
+  ],
+  "@qat/core/live": [
+   "live",
+   "stale"
+  ],
+  "@qat/core/live/ws": [],
+  "@qat/core/portal": [
+   "Portal"
+  ],
+  "@qat/core/props": [
+   "mergeProps",
+   "splitProps"
+  ],
+  "@qat/core/scenario": [
+   "Change",
+   "CommitReport",
+   "Compare",
+   "Scenario",
+   "scenario",
+   "scoped",
+   "within"
+  ],
+  "@qat/core/schedule": [
+   "chunked",
+   "defer",
+   "hold",
+   "transition",
+   "watch"
+  ],
+  "@qat/core/secret": [
+   "Secret",
+   "reveal",
+   "secret"
+  ],
+  "@qat/core/style": [
+   "css"
+  ],
+  "@qat/core/sync": [
+   "Op",
+   "Room",
+   "Secret",
+   "SharedOptions",
+   "replica",
+   "room",
+   "shared"
+  ],
+  "@qat/core/transition": [
+   "TransitionConfig",
+   "TransitionFn",
+   "fade",
+   "slide",
+   "transition"
+  ],
+  "@qat/core/version": [
+   "check",
+   "outdated"
+  ],
+  "@qat/core/version/live": [
+   "hot",
+   "into",
+   "refusal",
+   "status"
+  ],
   "@qat/devtools": [
    "Act",
    "Entry",
@@ -1234,164 +1392,6 @@
    "VitalsOptions",
    "VitalsPayload",
    "vitals"
-  ],
-  "qat": [
-   "Accessor",
-   "Computed",
-   "Content",
-   "Dispose",
-   "Owner",
-   "Renderer",
-   "SIG",
-   "Signal",
-   "attr",
-   "batch",
-   "branch",
-   "component",
-   "computed",
-   "dom",
-   "dynamic",
-   "effect",
-   "getOwner",
-   "inject",
-   "insert",
-   "list",
-   "on",
-   "onCleanup",
-   "onError",
-   "onMount",
-   "prop",
-   "provide",
-   "render",
-   "report",
-   "root",
-   "runWithOwner",
-   "selector",
-   "setRenderer",
-   "signal",
-   "style",
-   "template",
-   "toggleClass",
-   "u",
-   "untrack",
-   "watch"
-  ],
-  "qat/boundary": [
-   "tryCatch"
-  ],
-  "qat/cold": [
-   "coldStore",
-   "pending"
-  ],
-  "qat/collections": [
-   "avg",
-   "cmp",
-   "count",
-   "groupBy",
-   "sortBy",
-   "sum"
-  ],
-  "qat/collections/delta": [
-   "End",
-   "Stage",
-   "incremental"
-  ],
-  "qat/deep": [
-   "deep",
-   "raw"
-  ],
-  "qat/deep/collections": [],
-  "qat/dynamic": [
-   "Dynamic"
-  ],
-  "qat/element": [
-   "DefineOptions",
-   "define"
-  ],
-  "qat/events": [
-   "debounce",
-   "drag",
-   "listen",
-   "long",
-   "outside",
-   "pointer"
-  ],
-  "qat/i18n": [
-   "Messages",
-   "locale",
-   "ready",
-   "setLocale",
-   "t"
-  ],
-  "qat/invariant": [
-   "invariant"
-  ],
-  "qat/jsx-dev-runtime": [],
-  "qat/jsx-runtime": [],
-  "qat/keep": [
-   "keepBranch"
-  ],
-  "qat/live": [
-   "live",
-   "stale"
-  ],
-  "qat/live/ws": [],
-  "qat/portal": [
-   "Portal"
-  ],
-  "qat/props": [
-   "mergeProps",
-   "splitProps"
-  ],
-  "qat/scenario": [
-   "Change",
-   "CommitReport",
-   "Compare",
-   "Scenario",
-   "scenario",
-   "scoped",
-   "within"
-  ],
-  "qat/schedule": [
-   "chunked",
-   "defer",
-   "hold",
-   "transition",
-   "watch"
-  ],
-  "qat/secret": [
-   "Secret",
-   "reveal",
-   "secret"
-  ],
-  "qat/style": [
-   "css"
-  ],
-  "qat/sync": [
-   "Op",
-   "Room",
-   "Secret",
-   "SharedOptions",
-   "replica",
-   "room",
-   "shared"
-  ],
-  "qat/transition": [
-   "TransitionConfig",
-   "TransitionFn",
-   "fade",
-   "slide",
-   "transition"
-  ],
-  "qat/version": [
-   "check",
-   "outdated"
-  ],
-  "qat/version/live": [
-   "hot",
-   "into",
-   "refusal",
-   "status"
   ]
  }
 }

@@ -1,5 +1,5 @@
 // The list, who else is here, and where the room stands.
-import { room } from 'qat/sync'
+import { room } from '@qat/core/sync'
 import { todos } from './todos.js'
 
 export default function App() {

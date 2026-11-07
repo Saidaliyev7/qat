@@ -1,5 +1,5 @@
 // Qat keyed implementation for krausest/js-framework-benchmark: the idiomatic .qx app (same as benchmarks/js-framework-benchmark/src/qat-qx).
-import { selector, signal, type Signal } from 'qat'
+import { selector, signal, type Signal } from '@qat/core'
 import { buildData } from './data.js'
 import Button from './button.qx'
 

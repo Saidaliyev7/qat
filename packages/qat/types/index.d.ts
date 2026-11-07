@@ -61,10 +61,10 @@ export declare function idle(fn: () => void): void
 export declare function raw<T>(value: T): T
 
 /** runs `fn(now, before)` when `src()` changes (not initially); with `debounce`/`throttle` (ms) it is the
- * `qat/schedule` wrapper (the compiler picks it when options are given) */
+ * `@qat/core/schedule` wrapper (the compiler picks it when options are given) */
 export declare function watch<T>(src: () => T, fn: (now: T, before: T) => void, options?: { debounce?: number; throttle?: number }): () => void
 
-// ---------------------------------------------------------------- scheduling (B8; compile targets → qat/schedule)
+// ---------------------------------------------------------------- scheduling (B8; compile targets → @qat/core/schedule)
 
 /** Low-priority writes: collected, then applied in background slices of ≤ 8 ms. */
 export declare function defer(fn: () => void): Promise<void>

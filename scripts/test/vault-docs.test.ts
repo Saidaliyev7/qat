@@ -70,7 +70,7 @@ describe('docs/vault.md', () => {
       expect(doc, line).toContain(line)
       expect(example, line).toContain(line)
     }
-    const compare = `import { Compare, scenario, scoped } from 'qat/scenario'\nimport { notes } from './notes.js'\nexport default function Trial() {\n  const s = scenario({ name: 'Try' })\n  return <Compare scope={s}>{(side) => <p>{side}: {scoped(notes.items).length}</p>}</Compare>\n}\n`
+    const compare = `import { Compare, scenario, scoped } from '@qat/core/scenario'\nimport { notes } from './notes.js'\nexport default function Trial() {\n  const s = scenario({ name: 'Try' })\n  return <Compare scope={s}>{(side) => <p>{side}: {scoped(notes.items).length}</p>}</Compare>\n}\n`
     const ds = secretDiagnostics({ 'src/notes.js': example, 'src/trial.qx': compare })
     expect(ds.filter((d) => d.severity === 'error').map((d) => d.code)).toContain('QX-SECRET-IN-SCENARIO')
   })

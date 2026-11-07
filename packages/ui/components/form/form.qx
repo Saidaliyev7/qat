@@ -7,7 +7,7 @@
 //
 //   let f = form({ email: { type: 'email', required: true, message: 'Enter your email' } })
 //   <Form of={f} submit={save}><Field name="email" label="Email" /><Button type="submit">Save</Button></Form>
-import type { QatNode } from 'qat'
+import type { QatNode } from '@qat/core'
 import { uid } from '../_core/core.ts'
 import { Field as Frame } from '../input/input.qx'
 import '../input/input.css'

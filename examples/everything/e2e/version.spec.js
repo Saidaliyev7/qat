@@ -1,5 +1,5 @@
 // Phase 14 C: a deploy mid-session, on the whole app (a live build: src/main.js imports
-// qat/version/live). A copy of the app is built with `qat compress` against the remotes this suite
+// @qat/core/version/live). A copy of the app is built with `qat compress` against the remotes this suite
 // serves, opened, its state changed; the copy is changed and built again into the same dist/, and
 // the open page sees the newer build when its tab comes back.
 //   (a) a handler changed → switched in place: the revenue the user changed stays, the newer
@@ -74,7 +74,7 @@ async function redeploy(dir) {
   server = await serve(dir, at)
 }
 
-/** the tab comes back: qat/version reads versions.json */
+/** the tab comes back: @qat/core/version reads versions.json */
 const back = (page) => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange', { bubbles: true })))
 const status = (page) => page.evaluate(() => globalThis.__qat?.explain?.('version'))
 const revenue = async (page) => Number((await page.locator('.revenue b').textContent()).replace(/[^\d.-]/g, ''))

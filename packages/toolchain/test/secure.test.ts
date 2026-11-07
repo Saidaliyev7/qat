@@ -15,10 +15,10 @@ const routes = (budget: string) =>
 
 beforeAll(() => {
   rmSync(root, { recursive: true, force: true })
-  write('package.json', JSON.stringify({ name: 'secure-app', private: true, type: 'module', dependencies: { qat: '*', '@qat/router': '*' } }))
+  write('package.json', JSON.stringify({ name: 'secure-app', private: true, type: 'module', dependencies: { '@qat/core': '*', '@qat/router': '*' } }))
   write('.env', 'PUBLIC_API_URL=runtime\n')
   write('index.html', '<!doctype html><html><head><title>x</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>')
-  write('src/main.js', "import { render } from 'qat'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n")
+  write('src/main.js', "import { render } from '@qat/core'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n")
   write('src/routes.js', routes('1kb'))
   write('src/pages/home.qx', 'export default function Home() {\n  return <h1>{import.meta.env.PUBLIC_API_URL}</h1>\n}\n')
   write('src/pages/big.qx', `export default function Big() {\n  const words = ${JSON.stringify(Array.from({ length: 400 }, (_, i) => 'word' + i * 7919))}\n  return <ul>{words.map((w) => <li>{w}</li>)}</ul>\n}\n`)
@@ -70,7 +70,7 @@ describe('qat compress: security outputs and budgets', () => {
   it('audit.json: every bundled package with its version and license', () => {
     const audit = JSON.parse(readFileSync(join(out, 'audit.json'), 'utf8'))
     const names = audit.packages.map((p: any) => p.name)
-    expect(names).toEqual(expect.arrayContaining(['qat', '@qat/router']))
+    expect(names).toEqual(expect.arrayContaining(['@qat/core', '@qat/router']))
     for (const p of audit.packages) expect(p).toMatchObject({ version: expect.any(String), license: 'MIT', chunks: expect.any(Array) })
   })
 })

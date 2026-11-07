@@ -2,7 +2,7 @@
 // message is queued in IndexedDB and sent, in order, when the network returns. The opening hours
 // are a `load` with a `stale` policy, which a `qat compress --pwa` build also keeps for offline use.
 // (The shop has no backend: its e2e tests play /api/messages.)
-import { t } from 'qat/i18n'
+import { t } from '@qat/core/i18n'
 import { Head } from '@qat/head'
 import { form } from '@qat/form/offline'
 

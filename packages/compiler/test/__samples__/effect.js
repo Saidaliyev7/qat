@@ -1,4 +1,4 @@
-import { effect, insert, template } from 'qat'
+import { effect, insert, template } from '@qat/core'
 const _tpl$1 = /*#__PURE__*/ template('<h1></h1>')
 export default function Title(props) {
   effect(() => {

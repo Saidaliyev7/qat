@@ -20,8 +20,8 @@ beforeAll(async () => {
 describe('qat compress --lib', () => {
   it('one ESM entry; qat stays an import (a dependency), each <style> registers itself', () => {
     const code = readFileSync(join(dist, 'index.js'), 'utf8')
-    expect(code).toMatch(/^import \{ define \} from "qat\/element";/)
-    expect(code).toContain('from "qat"')
+    expect(code).toMatch(/^import \{ define \} from "@qat\/core\/element";/)
+    expect(code).toContain('from "@qat/core"')
     expect(code).not.toContain('function signal(')
     expect(code).toMatch(/css\("q-\w+", "\.counter\[q-\w+\]/)
     expect(existsSync(join(dist, 'index.js.map'))).toBe(true)

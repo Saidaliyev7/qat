@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
-// qat/live (Phase 12 B2, D313), the page's side: one session for every live load; its keys sent
+// @qat/core/live (Phase 12 B2, D313), the page's side: one session for every live load; its keys sent
 // once a burst is over; a push is the data of each load with that key; the connection lost, `stale`
 // — back, every live load fetched again; a key that changes moves its subscription; a disposed
 // load leaves it. (The compiled form and a node written in place: the compiler's corpus.)
 import { describe, expect, it } from 'vitest'
-import { root, signal } from 'qat'
+import { root, signal } from '@qat/core'
 
 const G: any = globalThis
 const sources: any[] = []
@@ -25,7 +25,7 @@ const fakeLoad = () => {
   return l
 }
 
-describe('qat/live', () => {
+describe('@qat/core/live', () => {
   it('one session; pushes reach every load of the key; stale on loss, fetched again on return; keys move; dispose leaves', async () => {
     const id = signal('5')
     let a: any, b: any, c: any

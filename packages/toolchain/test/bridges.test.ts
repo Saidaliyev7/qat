@@ -21,7 +21,7 @@ describe('bridgesOf: a framework from the package (its peer) or the local file',
     expect(bridgesOf(vue, readFileSync(vue, 'utf8'))).toEqual({ '@vuepic/vue-datepicker': 'vue' })
     const ng = ex('bridge-angular', 'src/app.qx')
     expect(bridgesOf(ng, readFileSync(ng, 'utf8'))).toEqual({ './orders-table.component.ts': 'angular' })
-    expect(bridgesOf(ng, `import { MatTableModule } from '@angular/material/table'\nimport { signal } from 'qat'\nimport type { X } from 'vue'`)).toEqual({})
+    expect(bridgesOf(ng, `import { MatTableModule } from '@angular/material/table'\nimport { signal } from '@qat/core'\nimport type { X } from 'vue'`)).toEqual({})
   })
 })
 

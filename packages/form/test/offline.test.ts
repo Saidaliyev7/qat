@@ -2,7 +2,7 @@
 // @qat/form/offline: sends itself as JSON; without network (offline: true) the submission is queued
 // and replayed in order on `online`; results go to onSubmitted/onFailed; a 409 is the form error.
 // (IndexedDB is the browser's: here a memory adapter; the shop's e2e runs the real one.)
-import { root } from 'qat'
+import { root } from '@qat/core'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { form, type QueueAdapter, type Queued } from '../src/offline'
 

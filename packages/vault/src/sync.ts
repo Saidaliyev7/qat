@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 /**
  * `@qat/vault/sync` (Phase 13.2, D319): a vault store shared by the user's devices —
- * `store({ persist: 'vault', sync: true })` compiles to `syncStore`. Its state is a `qat/sync`
+ * `store({ persist: 'vault', sync: true })` compiles to `syncStore`. Its state is a `@qat/core/sync`
  * document (the same CRDT: lists and maps merge), and every operation is sealed (AES-256-GCM, the
  * store's sync key from the vault's root) before it leaves the device: the relay (`qat dev`,
  * `@qat/sync-server`) keeps and passes ciphertext it cannot open, and the merge runs on each device,
@@ -11,8 +11,8 @@
  * sees: the room's name (`vault:` and the store's name), how many operations, their sizes and times.
  * @example export const notes = store({ name: 'notes', state: { items: [] }, persist: 'vault', sync: true })
  */
-import { SIG, batch, computed, signal } from 'qat'
-import { type Op, shared } from 'qat/sync'
+import { SIG, batch, computed, signal } from '@qat/core'
+import { type Op, shared } from '@qat/core/sync'
 import type { Store, StoreDef } from '@qat/store'
 import { b64, bytes, derive, join, local, open, seal, vaultStore } from '@qat/vault'
 

@@ -29,7 +29,7 @@
   },
   "dependencies": {
     "oxc-parser": "^0.154.0",
-    "qat": "workspace:*"
+    "@qat/core": "workspace:*"
   },
   "devDependencies": {
     "@oxc-parser/binding-wasm32-wasip1": "0.154.0",

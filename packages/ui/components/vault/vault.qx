@@ -7,7 +7,7 @@
 //
 //   <VaultUnlock vault={vault}><Notes /></VaultUnlock>
 //   <RecoveryCode words={code} on:done={next} />   <RecoveryCode on:submit={(c) => vault.recover(c)} />
-import type { QatNode } from 'qat'
+import type { QatNode } from '@qat/core'
 import { uid, say } from '../_core/core.ts'
 import Button from '../button/button.qx'
 import { Banner } from '../banner/banner.qx'

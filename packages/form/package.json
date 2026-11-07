@@ -30,10 +30,10 @@
     "build": "node ../../scripts/build.js form && tsc -p tsconfig.json --emitDeclarationOnly"
   },
   "peerDependencies": {
-    "qat": "workspace:*"
+    "@qat/core": "workspace:*"
   },
   "devDependencies": {
-    "qat": "workspace:*",
+    "@qat/core": "workspace:*",
     "valibot": "1.1.0",
     "zod": "4.6.6"
   }

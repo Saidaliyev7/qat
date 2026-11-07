@@ -1,4 +1,4 @@
-// qat/sync in Chrome (Phase 12 B1, D312): two people — two browser contexts — on one shared todo
+// @qat/core/sync in Chrome (Phase 12 B1, D312): two people — two browser contexts — on one shared todo
 // list, qat dev their relay. A todo one adds the other sees; who else is here; one goes offline,
 // both add, and on reconnect each list has every todo, in one order; a reload keeps the list.
 import { expect, test } from '@playwright/test'

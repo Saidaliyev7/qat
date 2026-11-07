@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test'
 test('the page shows the sample compiled; editing compiles it again in the page, identically', async ({ page }) => {
   await page.goto('/')
   const served = await page.locator('#output').textContent()
-  expect(served).toContain("import { computed, insert, on, signal, template } from 'qat'")
+  expect(served).toContain("import { computed, insert, on, signal, template } from '@qat/core'")
   expect(served).toContain('count.set(count() + 1)')
   await page.locator('#source').press('End') // an edit that changes nothing: a space added and removed
   await page.locator('#source').pressSequentially(' ')

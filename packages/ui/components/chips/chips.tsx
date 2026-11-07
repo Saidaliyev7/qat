@@ -1,5 +1,5 @@
 // <ChipsInput> (qat/ui, 9b B2), the .tsx twin of chips.qx: the same component, the same output.
-import { For, emits, shallow, state, watch, withModifiers, type Events, type QatNode } from 'qat'
+import { For, emits, shallow, state, watch, withModifiers, type Events, type QatNode } from '@qat/core'
 import { uid, say } from '../_core/core.ts'
 import { Field } from '../input/input.tsx'
 import '../_core/core.css'

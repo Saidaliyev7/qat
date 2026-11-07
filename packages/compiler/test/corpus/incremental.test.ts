@@ -1,6 +1,6 @@
 // Corpus: 10b B6, D291 — a `derived` collection chain in delta mode. Each chain is compiled in a
 // component with a deep state `rows`, a written state `q`, a prop `min` and a constant `LIMIT`. Run in
-// delta mode: `incremental(() => source, [[stage, callback], …], end)` from qat/collections/delta, the
+// delta mode: `incremental(() => source, [[stage, callback], …], end)` from @qat/core/collections/delta, the
 // callbacks as written, the signals they read unwrapped. Left as written: the reason, in
 // meta.incremental (what `qat check --suggest` says), and QX-INCREMENTAL-UNPROVED when it was asked for.
 // The runtime side (each operator against the chain as written, through random writes) is
@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest'
 import { compile } from '../../src/index'
 
-const head = `import { sum, count, avg, sortBy, groupBy } from 'qat/collections'
+const head = `import { sum, count, avg, sortBy, groupBy } from '@qat/core/collections'
 import { helper } from './helper.js'
 const LIMIT = 5
 let outer = 1
@@ -95,7 +95,7 @@ describe('a derived collection chain: delta mode', () => {
     it(`a side effect, QX-DERIVED-IMPURE: ${chain}`, () => {
       const r = one(chain)
       expect(r.diagnostics.map((d) => d.code)).toContain('QX-DERIVED-IMPURE')
-      expect(r.code).not.toContain('qat/collections/delta')
+      expect(r.code).not.toContain('@qat/core/collections/delta')
     })
   for (const [chain, shape] of APPLIED)
     it(`runs in delta mode: ${chain}`, () => {
@@ -103,13 +103,13 @@ describe('a derived collection chain: delta mode', () => {
       expect(r.diagnostics.filter((d) => d.severity === 'error' || d.code.startsWith('QX-INCREMENTAL'))).toEqual([])
       expect(r.meta).toEqual([expect.objectContaining({ name: 'v', applied: true })])
       expect(r.line).toMatch(shape)
-      expect(r.code).toContain("import { incremental } from 'qat/collections/delta'")
+      expect(r.code).toContain("import { incremental } from '@qat/core/collections/delta'")
     })
   for (const [chain, reason] of REJECTED)
     it(`left as written: ${chain}`, () => {
       const r = one(chain)
       expect(r.line).toContain('computed(() => ')
-      expect(r.code).not.toContain('qat/collections/delta')
+      expect(r.code).not.toContain('@qat/core/collections/delta')
       if (!reason) return void expect(r.meta).toEqual([])
       expect(r.meta).toEqual([expect.objectContaining({ name: 'v', applied: false, reason: expect.stringContaining(reason) })])
       expect(r.diagnostics.filter((d) => d.code === 'QX-INCREMENTAL-UNPROVED').map((d) => d.message)).toEqual([expect.stringContaining(reason)])
@@ -130,7 +130,7 @@ describe('a derived collection chain: delta mode', () => {
     expect(r.meta[0]).toMatchObject({ applied: false, reason: expect.stringContaining('turned off') })
   })
   it('known large without asking: a state(static(…)) of ≥ 500 elements; below 500, not', () => {
-    const src = (k: string) => `import { sum } from 'qat/collections'
+    const src = (k: string) => `import { sum } from '@qat/core/collections'
 import { all } from './data.js'
 export default function R() {
   let rows = state(static(() => all${k}))
@@ -146,7 +146,7 @@ export default function R() {
       const value = Array.from({ length: size }, (_, i) => ({ price: i }))
       const b = compile(src(k), { filename: 'src/r.qx', statics: { [id]: { code: JSON.stringify(value), value } } })
       expect(b.meta.incremental, k).toEqual([expect.objectContaining({ applied, reason: expect.stringContaining(applied ? 'holds 600' : `size is ${size}`) })])
-      expect(b.code.includes('qat/collections/delta')).toBe(applied)
+      expect(b.code.includes('@qat/core/collections/delta')).toBe(applied)
     }
   })
   it('a dev build names the chain for its shadow check (file:line name); a build does not', () => {

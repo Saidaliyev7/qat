@@ -8,7 +8,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
-    "qat": "workspace:*",
+    "@qat/core": "workspace:*",
     "@qat/stack": "workspace:*",
     "@qat/report-sentry": "workspace:*",
     "@qat/report-otel": "workspace:*"

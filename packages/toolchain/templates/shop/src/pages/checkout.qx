@@ -3,7 +3,7 @@
 // its error once it was left or a submit tried, and the required marker.
 import { Head } from '@qat/head'
 import { form } from '@qat/form'
-import { t } from 'qat/i18n'
+import { t } from '@qat/core/i18n'
 import routes, { to } from '../routes.js'
 import { api, money } from '../data.js'
 import { cart } from '../stores/cart.js'

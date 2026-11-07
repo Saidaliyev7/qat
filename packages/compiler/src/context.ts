@@ -23,20 +23,20 @@ export const NOT_AVAILABLE = new Set(['visible', 'resize', 'lazy'])
 
 /** runtime entry points (DECISIONS D1/D2) */
 export const ENTRY = {
-  core: 'qat',
-  deep: 'qat/deep',
-  collections: 'qat/deep/collections',
-  boundary: 'qat/boundary',
-  transition: 'qat/transition',
-  element: 'qat/element',
-  props: 'qat/props',
-  portal: 'qat/portal',
-  dynamic: 'qat/dynamic',
-  style: 'qat/style',
-  schedule: 'qat/schedule',
+  core: '@qat/core',
+  deep: '@qat/core/deep',
+  collections: '@qat/core/deep/collections',
+  boundary: '@qat/core/boundary',
+  transition: '@qat/core/transition',
+  element: '@qat/core/element',
+  props: '@qat/core/props',
+  portal: '@qat/core/portal',
+  dynamic: '@qat/core/dynamic',
+  style: '@qat/core/style',
+  schedule: '@qat/core/schedule',
   load: '@qat/load',
-  events: 'qat/events',
-  delta: 'qat/collections/delta',
+  events: '@qat/core/events',
+  delta: '@qat/core/collections/delta',
 } as const
 
 /** an `invariant(cond, message)` rule of the file (9c B6) */
@@ -127,13 +127,13 @@ export interface CompileOptions {
    * and `qat check --explore` searches; a build without it drops each call (9c B6)
    */
   invariant?: boolean
-  /** the app uses secrets (qat/secret, a vault store: 13.1): what the markup shows is revealed there */
+  /** the app uses secrets (@qat/core/secret, a vault store: 13.1): what the markup shows is revealed there */
   secrets?: boolean
   /** lint settings from package.json#qat.lint, e.g. { 'reactive-arg': 'off' } */
   lint?: Record<string, 'off' | 'warn' | 'error'>
   /** the .env variables: enables QX-ENV-UNKNOWN and QX-ENV-PRIVATE */
   env?: import('./env').EnvNames
-  /** the catalogs' keys per locale (locales/*.json): enables QX-I18N-MISSING-KEY and QX-I18N-BARE-TEXT (qat/i18n) */
+  /** the catalogs' keys per locale (locales/*.json): enables QX-I18N-MISSING-KEY and QX-I18N-BARE-TEXT (@qat/core/i18n) */
   i18n?: import('./i18n').I18nKeys
   /** the permissions policy.json declares: enables QX-POLICY-UNKNOWN on `can('…')` (@qat/policy) */
   policy?: readonly string[]
@@ -148,7 +148,7 @@ export interface CompileOptions {
    */
   record?: string
   /**
-   * 11b B2, D302: where a recording build's `hot` comes from: `qat/version/live` for a live build
+   * 11b B2, D302: where a recording build's `hot` comes from: `@qat/core/version/live` for a live build
    * (one that can switch a newer deploy in place); `@qat/devtools/hot` by default
    */
   hotFrom?: string
@@ -225,7 +225,7 @@ export class Ctx {
     readonly printer: Printer,
     readonly options: CompileOptions,
     readonly scanned: ScanResult,
-    /** `.tsx`/`.jsx` (additions §3): compile targets imported from `qat` (binding → name); null for `.qx` */
+    /** `.tsx`/`.jsx` (additions §3): compile targets imported from `@qat/core` (binding → name); null for `.qx` */
     readonly tsx: Map<Binding, string> | null = null,
   ) {
     // compile targets' import bindings disappear from the output: their names are free
@@ -237,7 +237,7 @@ export class Ctx {
 
   /**
    * The compiler-known name `id` stands for, if any: in `.qx` an unbound macro global (`state`,
-   * `Portal`, …); in `.tsx` an import of a compile target from `qat` (`state`, `If`, …).
+   * `Portal`, …); in `.tsx` an import of a compile target from `@qat/core` (`state`, `If`, …).
    */
   target(id: Node | null | undefined): string | null {
     if (!id || (id.type !== 'Identifier' && id.type !== 'JSXIdentifier')) return null
@@ -395,7 +395,7 @@ export class Ctx {
     if (b.kind === 'function' || b.kind === 'class' || b.kind === 'for-item') return true
     if (b.kind === 'import') {
       const src = String(b.decl.source?.value ?? '')
-      return src === 'qat' || src.startsWith('qat/') || src.startsWith('@qat/')
+      return src.startsWith('@qat/')
     }
     if (b.kind === 'const' && b.init) {
       const t = b.init.type

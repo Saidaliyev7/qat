@@ -1,5 +1,5 @@
 // <Badge> (qat/ui, 9b B2 wave 2), the .tsx twin of badge.qx: the same component, the same output.
-import type { QatNode } from 'qat'
+import type { QatNode } from '@qat/core'
 import './badge.css'
 
 export default function Badge(props: { tone?: 'success' | 'warning' | 'danger' | 'info' | 'neutral'; dot?: boolean; children?: QatNode }) {

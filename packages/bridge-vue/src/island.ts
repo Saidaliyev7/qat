@@ -22,7 +22,7 @@
  *   <DatePicker bind:modelValue={day} on:closed={() => saved = true} />
  */
 import { createApp, defineComponent, h, onMounted, ref, shallowReactive } from 'vue'
-import { effect, onCleanup, template, untrack } from 'qat'
+import { effect, onCleanup, template, untrack } from '@qat/core'
 import { createLoad } from '@qat/load'
 
 type Props = Record<string, any>

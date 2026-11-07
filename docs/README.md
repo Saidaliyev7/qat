@@ -69,11 +69,11 @@ usable directly from JavaScript: [runtime.md](./runtime.md).
 
 ## Packages and entry points
 
-- **`qat`** is the runtime, and **`qat/*`** are its entry points: `qat/deep`, `qat/deep/collections`,
-  `qat/boundary`, `qat/transition`, `qat/element`, `qat/props`, `qat/portal`, `qat/dynamic`,
-  `qat/style`, `qat/keep`, `qat/schedule`, `qat/events` ([the event layer](events.md)),
-  `qat/collections/delta`, `qat/cold`. In `.qx` and `.tsx` you never import them: the compiler does, from the
-  syntax you use. Plain `.ts`/`.js` files import them explicitly. `qat/collections` (`sum`, `count`,
+- **`qat`** is the runtime, and **`qat/*`** are its entry points: `@qat/core/deep`, `@qat/core/deep/collections`,
+  `@qat/core/boundary`, `@qat/core/transition`, `@qat/core/element`, `@qat/core/props`, `@qat/core/portal`, `@qat/core/dynamic`,
+  `@qat/core/style`, `@qat/core/keep`, `@qat/core/schedule`, `@qat/core/events` ([the event layer](events.md)),
+  `@qat/core/collections/delta`, `@qat/core/cold`. In `.qx` and `.tsx` you never import them: the compiler does, from the
+  syntax you use. Plain `.ts`/`.js` files import them explicitly. `@qat/core/collections` (`sum`, `count`,
   `avg`, `sortBy`, `groupBy`) you import yourself
   ([large collections](reactivity.md#large-collections)).
 - **`@qat/*`** are separate packages you import yourself: `@qat/router`, `@qat/store`,

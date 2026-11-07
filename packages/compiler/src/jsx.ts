@@ -543,7 +543,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     if (!ctx.options.secrets) return null
     const e = unparen(expr)
     if (isFunction(e) || e.type === 'JSXElement' || e.type === 'JSXFragment' || e.type === 'Literal') return null
-    return [gen(`() => ${ctx.use('qat/secret', 'reveal')}(`, at), ...p.print(expr), gen(')', expr.end)]
+    return [gen(`() => ${ctx.use('@qat/core/secret', 'reveal')}(`, at), ...p.print(expr), gen(')', expr.end)]
   }
 
   /** the value inserted for a dynamic child */
@@ -946,7 +946,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
   /**
    * An `on:` handler (9b B3): the plain modifiers in a wrapper, `|key:` as a test in it, `|debounce`
    * and `|throttle` around the handler (after the wrapper's checks, which run at the event: a
-   * `preventDefault` cannot wait), and the gestures through `qat/events` — or, for a swipe and a
+   * `preventDefault` cannot wait), and the gestures through `@qat/core/events` — or, for a swipe and a
    * double tap, a test over `pointer` (D237).
    */
   function eventOp(el: string, event: string, handler: Node, mods: Mods, a: Node, native = false): Code {
@@ -1031,7 +1031,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       switch (native ? '' : event) {
         case 'drag':
           // (|threshold:8: the drag starts once the pointer has moved 8 px — a press that moves less is
-          // a click, and no drag event fires; tested inline, so qat/events stays as it is)
+          // a click, and no drag event fires; tested inline, so @qat/core/events stays as it is)
           if (mods.threshold) {
             const [st, dh, D] = [ctx.uid('drag'), ctx.uid('dh'), name('d')]
             return [
@@ -1329,7 +1329,7 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
       if (current.length) groups.push(joinProps(current, el.start))
       current = []
     }
-    // (12 B3, D314: `<App scope={s} />` in a file that uses qat/scenario — the component under the
+    // (12 B3, D314: `<App scope={s} />` in a file that uses @qat/core/scenario — the component under the
     // scenario `s`, its loads in the scenario's own cache)
     let scope: Node | null = null
     for (const a of el.openingElement.attributes as Node[]) {
@@ -1381,18 +1381,18 @@ export function transformJSX(ctx: Ctx, components: Map<Node, ComponentInfo>) {
     const call: Code = [gen(cc + '(', el.start), ...callee, gen(', ', el.start), ...props, gen(')', el.end)]
     if (!scope) return call
     const cache = ctx.imports.has(ENTRY.load) || ctx.program.body.some((x: Node) => x.type === 'ImportDeclaration' && x.source.value === ENTRY.load) ? `, ${ctx.use(ENTRY.load, 'LoadCache')}` : ''
-    return [gen(`${ctx.use('qat/scenario', 'within')}(`, el.start), ...p.print(scope), gen(', () => ', el.start), ...call, gen(`${cache})`, el.end)]
+    return [gen(`${ctx.use('@qat/core/scenario', 'within')}(`, el.start), ...p.print(scope), gen(', () => ', el.start), ...call, gen(`${cache})`, el.end)]
   }
 
-  /** a component of qat/scenario itself (`<Compare scope={s}>` takes its scope as a prop) */
+  /** a component of @qat/core/scenario itself (`<Compare scope={s}>` takes its scope as a prop) */
   function fromScenario(name: Node) {
     const b = name.type === 'JSXIdentifier' ? ctx.binding(name) : null
-    return b?.kind === 'import' && b.decl.source?.value === 'qat/scenario'
+    return b?.kind === 'import' && b.decl.source?.value === '@qat/core/scenario'
   }
 
-  /** does this file import qat/scenario (a `scope` prop is the scenario's then) */
+  /** does this file import @qat/core/scenario (a `scope` prop is the scenario's then) */
   function usesScenario() {
-    return (ctx.program.body as Node[]).some((x) => x.type === 'ImportDeclaration' && x.source.value === 'qat/scenario')
+    return (ctx.program.body as Node[]).some((x) => x.type === 'ImportDeclaration' && x.source.value === '@qat/core/scenario')
   }
 
   function joinProps(entries: Code[], at: number): Code {

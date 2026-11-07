@@ -5,7 +5,7 @@
 import { Head } from '@qat/head'
 import samples from '~docs/samples'
 import Editor from '../components/editor.qx'
-import { locale, t } from 'qat/i18n'
+import { locale, t } from '@qat/core/i18n'
 import { applyFix, createEngine, latest, metrics, sourceFromHash } from '../play/engine.js'
 import './play.css'
 

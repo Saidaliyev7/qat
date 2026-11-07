@@ -7,7 +7,7 @@
 // one registry and one swap mechanism over the one shared runtime. The client connects to its own
 // server and to every remote whose manifest is in dev form (`hmr`); keys of a remote's files are
 // prefixed with its name (B10), so two remotes' `button.qx` never collide.
-import { SIG, batch, component, computed, dom, dynamic, effect, getOwner, onCleanup, root, runWithOwner, setRenderer, signal, untrack } from 'qat'
+import { SIG, batch, component, computed, dom, dynamic, effect, getOwner, onCleanup, root, runWithOwner, setRenderer, signal, untrack } from '@qat/core'
 
 /** the page's globals this client shares with other instances and packages */
 const G = /** @type {any} */ (globalThis)
@@ -261,7 +261,7 @@ const own = {
     const r = G.__qat_dev_reg
     return r && !Array.isArray(r) && r.w ? r.w(a, v) : v
   },
-  /** a t() call's text with its key and place (qat/i18n): what the devtools' key overlay shows */
+  /** a t() call's text with its key and place (@qat/core/i18n): what the devtools' key overlay shows */
   tk(/** @type {string} */ at, /** @type {string | null} */ key, /** @type {string} */ value) {
     if (key) {
       const by = words.get(value) ?? new Map()
@@ -358,7 +358,7 @@ function keyed(/** @type {any} */ key, /** @type {string} */ tag, /** @type {any
 
 // ---------------------------------------------------------------- __qat.explain (dev only)
 
-/** a secret (qat/secret): a wrapper that serializes as `[secret]` */
+/** a secret (@qat/core/secret): a wrapper that serializes as `[secret]` */
 const isSecret = (/** @type {any} */ v) => {
   try {
     return typeof v === 'object' && typeof v.toJSON === 'function' && v.toJSON() === '[secret]'
@@ -373,7 +373,7 @@ const isSecret = (/** @type {any} */ v) => {
  */
 function summary(/** @type {any} */ v, depth = 0) {
   if (v == null || typeof v === 'boolean' || typeof v === 'number') return v
-  // (a secret, qat/secret: shown locked, never its value — 13.1)
+  // (a secret, @qat/core/secret: shown locked, never its value — 13.1)
   if (isSecret(v)) return '🔒 secret'
   if (typeof v === 'string') return v.length > 80 ? v.slice(0, 77) + '…' : v
   if (typeof v === 'function') return v.set ? summary(untrack(v), depth) : '[function]'

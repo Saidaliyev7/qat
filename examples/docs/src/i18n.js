@@ -1,7 +1,7 @@
-// The UI chrome's words come from qat/i18n (locales/en.json, locales/az.json; the content stays
-// English). The language is the visitor's preference (prefs.lang), applied to qat/i18n's locale.
-import { effect, root } from 'qat'
-import { setLocale, t } from 'qat/i18n'
+// The UI chrome's words come from @qat/core/i18n (locales/en.json, locales/az.json; the content stays
+// English). The language is the visitor's preference (prefs.lang), applied to @qat/core/i18n's locale.
+import { effect, root } from '@qat/core'
+import { setLocale, t } from '@qat/core/i18n'
 import { prefs } from './stores/prefs.js'
 
 /** a page's name in the active language, or its own title when the catalog has none */

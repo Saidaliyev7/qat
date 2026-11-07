@@ -28,7 +28,7 @@ const app = join(repo, 'benchmarks/scale/.m10b-app')
 rmSync(app, { recursive: true, force: true })
 cpSync(source, app, { recursive: true, filter: (s) => !/[\\/](dist|node_modules)$/.test(s) })
 const page = (options) => `// 10b B6's scale row: a 10k-row report, its total ${options ? 'in delta mode' : 'as written'}
-import { sum } from 'qat/collections'
+import { sum } from '@qat/core/collections'
 
 export default function Report() {
   let rows = state(Array.from({ length: 10000 }, (_, i) => ({ id: i, price: i % 97, qty: i % 5, open: i % 3 > 0 })))

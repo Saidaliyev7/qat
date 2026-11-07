@@ -57,7 +57,7 @@ nodes that read a value, never by re-running the component. Do not write React h
   `users.loading`, `users.data`, `users.error`, `users.reload()`, `users.mutate((d) => …)`; it re-runs
   when a value it reads changes.
 - **Shared state:** `import { store } from '@qat/store'` — `export const cart = store({ state: { items: [] }, derived: { count: (s) => s.items.length }, actions: { add(s, item) { s.items.push(item) } }, persist: 'local' })`;
-  in `.qx` markup read `{cart.count}`; in code call it: `cart.items()`; actions: `cart.add(x)`. A module-level `signal(0)` from `qat` works the same way (`{n}` in markup, `n()`/`n.set(v)` in code).
+  in `.qx` markup read `{cart.count}`; in code call it: `cart.items()`; actions: `cart.add(x)`. A module-level `signal(0)` from `@qat/core` works the same way (`{n}` in markup, `n()`/`n.set(v)` in code).
 - **Forms:** `import { form } from '@qat/form'` — `let f = form({ email: { type: 'email', required: true } })`,
   `<form novalidate on:submit={f.submit(save)}>`, `<input ref={f.field('email')} />`, `f.errors.email`, `f.submitting`.
 - **Styles:** a `<style>` block at the end of the `.qx` file, scoped to it.
@@ -65,7 +65,7 @@ nodes that read a value, never by re-running the component. Do not write React h
 ## Two surfaces
 
 - `.qx`: the language above (macros as globals, blocks, `<style>`).
-- `.tsx` / `.jsx` importing `qat`: standard TypeScript JSX — `import { state, If, For } from 'qat'`,
+- `.tsx` / `.jsx` importing `qat`: standard TypeScript JSX — `import { state, If, For } from '@qat/core'`,
   `const n = state(0)`, read `n()`, write `n.set(v)`, `<If when={…}>`, `<For each={…}>`.
   Use one surface per file; keep to the one the file already uses.
 

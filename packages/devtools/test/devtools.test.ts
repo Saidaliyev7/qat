@@ -2,7 +2,7 @@
 // @qat/devtools (Phase 8 §6.3, B2/B3): the registry the compiler's hooks fill (here called by hand,
 // as compiled output calls them), snapshot / patch / restore, redaction, the action log's bounds
 // and replay's pause on the first onError. The shop's round trip is packages/toolchain/test/devtools-shop.test.ts.
-import { component, effect, on, render, signal } from 'qat'
+import { component, effect, on, render, signal } from '@qat/core'
 import { createLoad } from '@qat/load'
 import { store } from '@qat/store'
 import { validate } from '@qat/schemas'

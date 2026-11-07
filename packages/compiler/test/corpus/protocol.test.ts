@@ -251,7 +251,7 @@ describe('<Portal> and <Dynamic> (A4, A5)', () => {
   })
   it('a user component named Portal is not the built-in', () => {
     expect(qx(`import Portal from './p.qx'
-      export default function A() { return <Portal /> }`).code).not.toContain('qat/portal')
+      export default function A() { return <Portal /> }`).code).not.toContain('@qat/core/portal')
   })
 })
 

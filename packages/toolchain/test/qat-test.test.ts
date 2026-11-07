@@ -24,13 +24,13 @@ const run = () => spawnSync(process.execPath, [join(repo, 'packages/toolchain/bi
 
 describe('qat test', () => {
   it('a passing test: the click updated exactly the output', () => {
-    setup(`import { expect, it } from 'vitest'\nimport { render } from 'qat/test'\nimport Counter from './counter.qx'\nit('counts', () => {\n  const r = render(Counter)\n  expect(r.click('button')).toUpdate(['output'])\n})\n`)
+    setup(`import { expect, it } from 'vitest'\nimport { render } from '@qat/test'\nimport Counter from './counter.qx'\nit('counts', () => {\n  const r = render(Counter)\n  expect(r.click('button')).toUpdate(['output'])\n})\n`)
     const r = run()
     expect(r.stdout + r.stderr).toContain('1 passed')
     expect(r.status).toBe(0)
   }, 120_000)
   it('a failing one exits 1 and names the node updated and not expected', () => {
-    setup(`import { expect, it } from 'vitest'\nimport { render } from 'qat/test'\nimport Counter from './counter.qx'\nit('counts', () => {\n  const r = render(Counter)\n  expect(r.click('button')).toUpdate(['.same'])\n})\n`)
+    setup(`import { expect, it } from 'vitest'\nimport { render } from '@qat/test'\nimport Counter from './counter.qx'\nit('counts', () => {\n  const r = render(Counter)\n  expect(r.click('button')).toUpdate(['.same'])\n})\n`)
     const r = run()
     const out = r.stdout + r.stderr
     expect(out).toContain('updated, not expected:')

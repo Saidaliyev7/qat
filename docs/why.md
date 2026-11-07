@@ -8,7 +8,7 @@ check it. Machine for every timing: an 11-core Apple Silicon laptop, Node 22 (do
 | What | gzip | Budget | Source |
 |---|---|---|---|
 | `qat` core, the entry every component loads | **4,131 B** | 4,131 B | `npx size-limit`; DECISIONS.md D135, D254 |
-| the whole `qat` package, all entry points | 6.47 kB | 6.5 kB | `npx size-limit` |
+| the whole `@qat/core` package, all entry points | 6.47 kB | 6.5 kB | `npx size-limit` |
 | `@qat/router` | 2.86 kB | 2.9 kB | `npx size-limit`; raised in 6c for error routing, hash links and the route announcement (D156) |
 | `@qat/load` · `@qat/store` · `@qat/form` · `@qat/head` | 1.18 kB · 581 B · 1.14 kB · 393 B | 1.5 · 1.5 · 3 kB · 400 B | `npx size-limit` |
 | `@qat/federate` | 1.92 kB | 2 kB | `npx size-limit` |

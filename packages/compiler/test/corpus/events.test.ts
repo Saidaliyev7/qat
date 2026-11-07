@@ -41,8 +41,8 @@ describe('|debounce:ms', () => {
     vi.advanceTimersByTime(1000)
     expect((globalThis as any).__debounced).toBeUndefined()
   })
-  it('compiles to debounce(handler, 300) from qat/events', () => {
-    expect(qx(`export default function A() { return <input on:input|debounce:300={() => 1} /> }`).code).toMatch(/import \{ debounce \} from 'qat\/events'[\s\S]*on\(_input\$1, 'input', debounce\(\(\) => 1, 300\)\)/)
+  it('compiles to debounce(handler, 300) from @qat/core/events', () => {
+    expect(qx(`export default function A() { return <input on:input|debounce:300={() => 1} /> }`).code).toMatch(/import \{ debounce \} from '@qat\/core\/events'[\s\S]*on\(_input\$1, 'input', debounce\(\(\) => 1, 300\)\)/)
   })
   it('|prevent runs at the event, the handler after the wait', async () => {
     const t = await one(`let c = state(0); return <form on:submit|prevent|debounce:200={() => c++} data-c={c}><button>go</button></form>`)
@@ -85,7 +85,7 @@ describe('|key:combo', () => {
   it('a named key; the test is in the output, nothing at runtime', async () => {
     const r = qx(`export default function A() { return <input on:keydown|key:Enter={() => 1} /> }`)
     expect(r.code).toContain(`e.key == "Enter" && !e.ctrlKey && !e.shiftKey && !e.altKey && !e.metaKey`)
-    expect(r.code).not.toContain('qat/events')
+    expect(r.code).not.toContain('@qat/core/events')
     const t = await one(`let c = state(0); return <input on:keyup|key:Shift+Enter={() => c++} data-c={c} />`)
     t.q('input').dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', shiftKey: true, bubbles: true }))
     expect(t.q('input').dataset.c).toBe('1')
@@ -291,7 +291,7 @@ describe('gestures', () => {
     expect(qx(`export default function A() { return <div on:drag|threshold:0={(d) => d} /> }`).code).toContain(`drag(_div$1, (d) => d)`)
     expect([err(`<div on:drag|threshold:-1={() => 1} />`), err(`<div on:click|threshold:4={() => 1} />`), err(`<div on:drag|threshold={() => 1} />`)].map((e) => e.map((x) => x.code))).toEqual([['QX-MODIFIER-VALUE'], ['QX-MODIFIER-PLACE'], ['QX-MODIFIER-PARAM']])
     const q = qx(`export default function A() { return <div on:drag|threshold:4={(d) => d} /> }`).code
-    const t = qx(`import { withModifiers } from 'qat'\nexport default function A() { return <div on:drag={withModifiers((d: any) => d, ['threshold:4'])} /> }`, { filename: 'case.tsx' }).code
+    const t = qx(`import { withModifiers } from '@qat/core'\nexport default function A() { return <div on:drag={withModifiers((d: any) => d, ['threshold:4'])} /> }`, { filename: 'case.tsx' }).code
     expect(t.replace(/\(d: any\)/, '(d)').replace(/\n\n/g, '\n')).toBe(q)
     expect(q).toContain('d.dx * d.dx + d.dy * d.dy >= 16')
   })
@@ -456,12 +456,12 @@ describe('the shortcut-conflict warning (dev)', () => {
 describe('.tsx: the same layer, spelled for TSX', () => {
   const tsx = (src: string) => qx(src, { filename: 'case.tsx' })
   it("withModifiers(fn, ['debounce:300', 'prevent']) is on:x|debounce:300|prevent", () => {
-    const r = tsx(`import { withModifiers } from 'qat'\nexport default function A() { return <form on:submit={withModifiers(() => 1, ['prevent', 'debounce:300'])} /> }`)
+    const r = tsx(`import { withModifiers } from '@qat/core'\nexport default function A() { return <form on:submit={withModifiers(() => 1, ['prevent', 'debounce:300'])} /> }`)
     expect(r.errors).toEqual([])
     expect(r.code).toMatch(/const _debounce\$1 = debounce\(\(\) => 1, 300\);[\s\S]*e\.preventDefault\(\);\s*_debounce\$1\(e\);/)
   })
   it("withModifiers(fn, ['debounce']) — the same error and fix-it as .qx", () => {
-    expect(tsx(`import { withModifiers } from 'qat'\nexport default function A() { return <input on:input={withModifiers(() => 1, ['debounce'])} /> }`).errors.map((d) => d.code)).toEqual(['QX-MODIFIER-PARAM'])
+    expect(tsx(`import { withModifiers } from '@qat/core'\nexport default function A() { return <input on:input={withModifiers(() => 1, ['debounce'])} /> }`).errors.map((d) => d.code)).toEqual(['QX-MODIFIER-PARAM'])
   })
   it('on:swipe-left, on:_={props}, onClick', async () => {
     const r = tsx(`export default function A(props: any) { return <div on:swipe-left={() => 1} on:_={props} onClick={() => 2} /> }`)
@@ -470,17 +470,17 @@ describe('.tsx: the same layer, spelled for TSX', () => {
     expect(r.code).toContain(`for (const _k$1 in _props$1) /^on:[^:]+$/.test(_k$1) && on(_div$1, _k$1.slice(3), (e) => _props$1[_k$1](e))`)
     expect(r.code).toContain(`on(_div$1, 'click', () => 2)`)
   })
-  it('listen from qat/events is an ordinary import', () => {
-    const r = tsx(`import { listen } from 'qat/events'\nexport default function A() { const y = listen(window, 'scroll', () => scrollY); return <p>{y()}</p> }`)
+  it('listen from @qat/core/events is an ordinary import', () => {
+    const r = tsx(`import { listen } from '@qat/core/events'\nexport default function A() { const y = listen(window, 'scroll', () => scrollY); return <p>{y()}</p> }`)
     expect(r.errors).toEqual([])
-    expect(r.code).toContain(`import { listen } from 'qat/events'`)
+    expect(r.code).toContain(`import { listen } from '@qat/core/events'`)
   })
   it('the same program imports the same way: qat entries a .tsx imports join the auto-imports, before the templates (§3)', () => {
     const q = qx(`export default function A() { const y = on:scroll(window, () => scrollY); return <p>{y}</p> }`).code
-    const t = tsx(`import { onMount, signal } from 'qat'\nimport { listen } from 'qat/events'\nexport default function A() { const y = signal(); onMount(() => void listen(window, 'scroll', () => scrollY, y)); return <p>{y()}</p> }`).code
+    const t = tsx(`import { onMount, signal } from '@qat/core'\nimport { listen } from '@qat/core/events'\nexport default function A() { const y = signal(); onMount(() => void listen(window, 'scroll', () => scrollY, y)); return <p>{y()}</p> }`).code
     const head = (code: string) => code.split('\n').filter((l) => /^(import|const _tpl)/.test(l))
     expect(head(t)).toEqual(head(q))
-    expect(head(q)).toEqual([`import { insert, onMount, signal, template } from 'qat'`, `import { listen } from 'qat/events'`, expect.stringMatching(/^const _tpl\$1 = /)])
+    expect(head(q)).toEqual([`import { insert, onMount, signal, template } from '@qat/core'`, `import { listen } from '@qat/core/events'`, expect.stringMatching(/^const _tpl\$1 = /)])
   })
 })
 

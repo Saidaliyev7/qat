@@ -37,7 +37,7 @@ async function build(template) {
   for (const name of Object.keys({ ...pkg.dependencies, ...pkg.devDependencies })) {
     const to = join(dir, 'node_modules', name)
     mkdirSync(dirname(to), { recursive: true })
-    symlinkSync(name === 'qat' ? join(repo, 'packages/qat') : name.startsWith('@qat/') ? join(repo, 'packages', name.slice(5)) : dirname(docs.resolve(`${name}/package.json`)), to, 'dir')
+    symlinkSync(name === '@qat/core' ? join(repo, 'packages/qat') : name.startsWith('@qat/') ? join(repo, 'packages', name.slice(5)) : dirname(docs.resolve(`${name}/package.json`)), to, 'dir')
   }
   await compress({ root: dir, log: null, static: template === 'docs' })
   return dir

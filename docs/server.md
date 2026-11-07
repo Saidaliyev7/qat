@@ -164,7 +164,7 @@ progressive forms, whose per-request context is `AsyncLocalStorage` (`node:async
 | federation `remote(…, { ssr: 'import' })` | yes | no: the browser's (`QX-EDGE-NO-EVAL`) | no: the browser's (`QX-EDGE-NO-EVAL`) | no |
 | a new deploy never breaks an open session (`versions.json`, its kept chunks) | yes | yes | yes | yes |
 | store migrations (`store({ version, migrate })`) | yes | yes | yes | yes |
-| a newer deploy switched in place (`qat/version/live`) | client-rendered routes | client-rendered routes | client-rendered routes | yes: every route is the browser's |
+| a newer deploy switched in place (`@qat/core/version/live`) | client-rendered routes | client-rendered routes | client-rendered routes | yes: every route is the browser's |
 | Node APIs in the build | all | `node:async_hooks` only | none | — |
 
 Each column is tested:

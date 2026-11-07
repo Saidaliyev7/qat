@@ -60,7 +60,7 @@ describe('qat check', () => {
     rmSync(a, { recursive: true, force: true })
     mkdirSync(a, { recursive: true })
     writeFileSync(a + 'close.qx', `export default function Close() {\n  return <button on:click={() => 1}></button>\n}\n`)
-    writeFileSync(a + 'field.tsx', `import { state } from 'qat'\nexport default function Field() {\n  const v = state('')\n  return <input bind:value={v} />\n}\n`)
+    writeFileSync(a + 'field.tsx', `import { state } from '@qat/core'\nexport default function Field() {\n  const v = state('')\n  return <input bind:value={v} />\n}\n`)
     const r = run('check', a, '--json')
     expect(r.code).toBe(0) // warnings only
     expect(JSON.parse(r.out).diagnostics.map((d: any) => `${d.file}:${d.line}:${d.col} ${d.code} ${d.severity} ${d.fix.edits[0].text}`)).toEqual([

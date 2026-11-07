@@ -1,5 +1,5 @@
 // toast() and <Toaster> (qat/ui, 9b B2), the .tsx twin of toast.qx: the same components, the same output.
-import { For, If, mount, shallow, unmount, watch } from 'qat'
+import { For, If, mount, shallow, unmount, watch } from '@qat/core'
 import '../_core/core.css'
 import './toast.css'
 import { say } from '../_core/core.ts'

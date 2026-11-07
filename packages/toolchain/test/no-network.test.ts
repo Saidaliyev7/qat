@@ -66,9 +66,9 @@ describe('10b sends nothing anywhere', () => {
   })
 })
 
-// Phase 12: opt-in, and nothing sent anywhere but the app's own server — its relay (qat/sync, by
+// Phase 12: opt-in, and nothing sent anywhere but the app's own server — its relay (@qat/core/sync, by
 // default this origin's /__qat/sync), its remotes' manifests it configured (@qat/federate/live),
-// its own build's versions.json (qat/version, 11b). The relay itself only listens.
+// its own build's versions.json (@qat/core/version, 11b). The relay itself only listens.
 const FILES_12: [string, RegExp[]][] = [
   ['packages/qat/src/sync.ts', [/new WebSocket\(url\)/]],
   ['packages/qat/src/version-live.ts', []],
@@ -90,7 +90,7 @@ const FILES_12: [string, RegExp[]][] = [
   ['packages/toolchain/src/secrets.js', []],
   ['packages/language/src/secrets.ts', []],
   // (13.2: the vault — its server copy is the app's own endpoint, `configure({ url })`, default
-  // /__qat/vault; its sync goes through the relay qat/sync names, the app's /__qat/sync)
+  // /__qat/vault; its sync goes through the relay @qat/core/sync names, the app's /__qat/sync)
   ['packages/vault/src/index.ts', [/fetch\(o\.url \+/]],
   ['packages/vault/src/setup.ts', []],
   ['packages/vault/src/escrow.ts', []],
@@ -113,7 +113,7 @@ describe('Phase 12 sends nothing but to the app’s own server', () => {
       ).toEqual([])
       for (const a of allowed) expect(src, `${file}: ${a}`).toMatch(a)
     }
-    // (qat/sync's socket: `o.url` or this origin's relay, resolved against the page)
+    // (@qat/core/sync's socket: `o.url` or this origin's relay, resolved against the page)
     expect(readFileSync(join(repo, 'packages/qat/src/sync.ts'), 'utf8')).toContain("new URL(o.url ?? '/__qat/sync', location.href)")
     // (the relay's only import of node:http is its types: it attaches to the app's own server)
     expect(readFileSync(join(repo, 'packages/sync-server/src/index.ts'), 'utf8')).toMatch(/import type \{ IncomingMessage, Server \} from 'node:http'/)

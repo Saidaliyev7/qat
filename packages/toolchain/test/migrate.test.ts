@@ -45,7 +45,7 @@ describe.each(['tsx', 'qx'] as const)('qat migrate --to %s', (to) => {
     expect(existsSync(join(out(to), 'src/pages/Checkout.jsx'))).toBe(false)
     expect(read(to, 'src/pages/Checkout' + ext)).toContain(`import Summary from "../components/Summary${ext}"`)
     expect(read(to, 'src/routes.js')).toContain(`'/': layout("./App${ext}", {\n    "/cart": page("./pages/Cart${ext}"),\n    "/checkout": page("./pages/Checkout${ext}"),\n    "/checkout/:step": page("./pages/Checkout${ext}"),`)
-    expect(read(to, 'src/main.js')).toBe(`import { render } from 'qat'\nimport routes from "./routes.js"\n\nrender(routes, document.getElementById('root'))\n`)
+    expect(read(to, 'src/main.js')).toBe(`import { render } from '@qat/core'\nimport routes from "./routes.js"\n\nrender(routes, document.getElementById('root'))\n`)
     expect(read(to, 'index.html')).toContain('<script type="module" src="/src/main.js"></script>')
   })
 
@@ -112,7 +112,7 @@ describe('the dictionary (main spec §11), --to tsx', () => {
     const cart = read('tsx', 'src/pages/Cart.tsx')
     expect(cart).toContain('const dispatch = (action: any) => stateValue.set(reducer(stateValue(), action))')
     expect(cart).toContain('const filter = useDebounce(() => stateValue().filter, () => 200)')
-    expect(read('tsx', 'src/hooks/useDebounce.js')).toBe("import { effect, signal } from 'qat'\n\nexport function useDebounce(value, ms) {\n  const debounced = signal(value())\n  effect(() => {\n    const t = setTimeout(() => debounced.set(value()), ms())\n    return () => clearTimeout(t)\n  })\n  return debounced\n}\n")
+    expect(read('tsx', 'src/hooks/useDebounce.js')).toBe("import { effect, signal } from '@qat/core'\n\nexport function useDebounce(value, ms) {\n  const debounced = signal(value())\n  effect(() => {\n    const t = setTimeout(() => debounced.set(value()), ms())\n    return () => clearTimeout(t)\n  })\n  return debounced\n}\n")
   })
 })
 
@@ -320,7 +320,7 @@ describe('qat migrate --keep-unconverted (D122): what still holds React runs as 
     const { changes } = writePackage(dir, { write: false, keepReact: true, keep: report.islandPackages })
     expect(changes.kept).toEqual(expect.arrayContaining(['react', 'react-dom', 'react-router-dom']))
     expect(changes.removed).toEqual(['react-scripts'])
-    expect(changes.added).toEqual(expect.arrayContaining(['@qat/bridge-react', '@qat/router', 'qat']))
+    expect(changes.added).toEqual(expect.arrayContaining(['@qat/bridge-react', '@qat/router', '@qat/core']))
   })
 
   it('the converted files compile; the island and its copies are left to React', () => {
@@ -347,7 +347,7 @@ describe('the outside review’s findings on migrate (14 D: M2, M3, M4, M5)', ()
     await migrate(dir, { writePackage: true, log: (s: string) => said.push(s) })
     expect(snapshot()).toEqual(once)
     expect(said.join('\n')).toMatch(/already migrated: \d+ source files import qat/)
-    expect(JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).dependencies.qat).toBeTruthy()
+    expect(JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).dependencies['@qat/core']).toBeTruthy()
   })
   it('M4: without --write-package it says package.json does not run yet, and the command', async () => {
     fresh()

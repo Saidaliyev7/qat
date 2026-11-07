@@ -4,7 +4,7 @@
  * creates, by the renderer calls that create them (DESIGN.md §1): `fragment(); comment(); comment()`
  * is a range (`[` … `]`), any other runtime comment a list row's start (`|`).
  */
-import type { Renderer } from 'qat'
+import type { Renderer } from '@qat/core'
 import { COMMENT, ELEMENT, FRAGMENT, SNode, comment, parse, setProp, text } from './dom'
 
 /** the node the renderer created last (for the range rule) */

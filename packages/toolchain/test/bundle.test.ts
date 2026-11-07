@@ -22,7 +22,7 @@ const quiet = () => {}
 function app(name: string, files: Record<string, string>, deps: Record<string, string> = {}) {
   const root = join(out, name)
   rmSync(root, { recursive: true, force: true })
-  const base = { 'package.json': JSON.stringify({ name, private: true, type: 'module', dependencies: { qat: '*', ...deps } }), 'index.html': '<!doctype html><html><head><meta charset="utf-8"></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>' }
+  const base = { 'package.json': JSON.stringify({ name, private: true, type: 'module', dependencies: { '@qat/core': '*', ...deps } }), 'index.html': '<!doctype html><html><head><meta charset="utf-8"></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>' }
   for (const [f, c] of Object.entries({ ...base, ...files })) {
     mkdirSync(join(root, f, '..'), { recursive: true })
     writeFileSync(join(root, f), c)
@@ -48,7 +48,7 @@ function files(dir: string, acc: Record<string, string> = {}): Record<string, st
 }
 const allJS = (root: string) => Object.entries(files(join(root, 'dist/assets'))).filter(([f]) => f.endsWith('.js')).map(([, t]) => t).join('\n')
 const dateApp = (name: string, body: string, opts?: Parameters<typeof withTinyDate>[1]) =>
-  withTinyDate(app(name, { 'src/main.js': `import { render } from 'qat'\nimport App from './app.qx'\nrender(App, document.getElementById('app'))\n`, 'src/app.qx': body }, { 'tiny-date': '1.0.0' }), opts)
+  withTinyDate(app(name, { 'src/main.js': `import { render } from '@qat/core'\nimport App from './app.qx'\nrender(App, document.getElementById('app'))\n`, 'src/app.qx': body }, { 'tiny-date': '1.0.0' }), opts)
 
 describe('semantic shaking (qat.shake.json)', () => {
   it('only numeric patterns: every name table is dropped; shake.json says why', async () => {
@@ -150,7 +150,7 @@ describe('audience builds (page(p, { audience }), --audience)', () => {
       const csp = JSON.parse(readFileSync(join(dist, a, 'csp.json'), 'utf8'))
       expect(csp.policy).toMatch(/script-src 'self' 'sha256-/)
       const audit = JSON.parse(readFileSync(join(dist, a, 'audit.json'), 'utf8'))
-      expect(audit.packages.map((p: any) => p.name)).toEqual(expect.arrayContaining(['qat', '@qat/router', 'tiny-date']))
+      expect(audit.packages.map((p: any) => p.name)).toEqual(expect.arrayContaining(['@qat/core', '@qat/router', 'tiny-date']))
       expect(audit.packages.some((p: any) => p.name === '@qat/store')).toBe(a === 'admin') // (only the admin page uses a store)
     }
     const officerMap = /<script type="importmap"[^>]*>(.*?)<\/script>/.exec(readFileSync(join(dist, 'officer', 'index.html'), 'utf8'))![1]
@@ -163,7 +163,7 @@ describe('audience builds (page(p, { audience }), --audience)', () => {
 
   const linkApp = (shell: string) =>
     app('audience-link', {
-      'src/main.js': `import { render } from 'qat'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n`,
+      'src/main.js': `import { render } from '@qat/core'\nimport routes from './routes.js'\nrender(routes, document.getElementById('app'))\n`,
       'src/routes.js': `import { layout, page, router } from '@qat/router'\nexport default router({\n  '/': layout('./shell.qx', {\n    '/': page('./home.qx'),\n    '/admin': page('./admin.qx', { audience: ['admin'] }),\n    '/desk': page('./desk.qx', { audience: ['officer', 'admin'] }),\n  }),\n})\n`,
       'src/shell.qx': shell,
       'src/home.qx': `export default function Home() { return <h1>Home</h1> }\n`,
@@ -228,7 +228,7 @@ describe('locale-split chunks (locales/*.json, t())', () => {
 
   const i18nApp = (name: string, body: string, dict: Record<string, any> = { en: { a: { one: '1', two: '2' }, b: 'B' }, az: { a: { one: 'bir' } } }) =>
     app(name, {
-      'src/main.js': `import { render } from 'qat'\nimport App from './app.qx'\nrender(App, document.getElementById('app'))\n`,
+      'src/main.js': `import { render } from '@qat/core'\nimport App from './app.qx'\nrender(App, document.getElementById('app'))\n`,
       'src/i18n.js': `export const t = (k) => k\n`,
       'src/app.qx': body,
       ...Object.fromEntries(Object.entries(dict).map(([l, d]) => [`locales/${l}.json`, JSON.stringify(d)])),

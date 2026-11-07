@@ -1,5 +1,5 @@
 // <List>, <DescriptionList> (qat/ui, 9b B2 wave 2), the .tsx twin of list.qx: the same components, the same output.
-import { For, If, emits, shallow, state, watch, withModifiers, type Events, type QatNode } from 'qat'
+import { For, If, emits, shallow, state, watch, withModifiers, type Events, type QatNode } from '@qat/core'
 import '../_core/core.css'
 import './list.css'
 import { say } from '../_core/core.ts'

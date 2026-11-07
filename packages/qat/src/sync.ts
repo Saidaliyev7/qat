@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * `qat/sync` (Phase 12 B1, D312): shared state that merges. `shared(initial, { room })` is a deep
+ * `@qat/core/sync` (Phase 12 B1, D312): shared state that merges. `shared(initial, { room })` is a deep
  * store, read and written as `state([])` is, whose every write is an operation the app's own relay
  * (`qat dev`, `@qat/sync-server`) passes to everyone in the room. Offline, writes queue; on
  * reconnect they merge.
@@ -20,8 +20,8 @@
  * @example const todos = shared([], { room: 'todos' }); todos.push({ text: 'Milk', done: false })
  */
 // (built apart: it shares no code with the core's split and must not move its bytes)
-import { type Signal, batch, signal } from 'qat'
-import { deep, raw } from 'qat/deep'
+import { type Signal, batch, signal } from '@qat/core'
+import { deep, raw } from '@qat/core/deep'
 
 /**
  * an operation: [id, kind, node, a, b] — 0 set a key (a, value b), 1 insert after element a (b),
@@ -267,7 +267,7 @@ export function shared<T extends object>(initial: T, o: SharedOptions): T {
           ownKeys: (r) => Reflect.ownKeys(deep(r)),
         })),
       )
-    // (qat/scenario: a shared document's fields merge, they do not conflict)
+    // (@qat/core/scenario: a shared document's fields merge, they do not conflict)
     ;(G.__qat_shared ??= new WeakSet()).add(x)
     return x
   }

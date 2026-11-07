@@ -49,7 +49,7 @@ use(d)`,
   })
 
   it('qat, @qat/* and relative imports are not third-party calls; type imports are nothing', () => {
-    expect(calls(`import { signal } from 'qat'\nimport { store } from '@qat/store'\nimport { f } from './f.js'\nimport type { T } from 'tiny-date'\nsignal(1); store({}); f('x')`, 'a.ts')).toEqual([])
+    expect(calls(`import { signal } from '@qat/core'\nimport { store } from '@qat/store'\nimport { f } from './f.js'\nimport type { T } from 'tiny-date'\nsignal(1); store({}); f('x')`, 'a.ts')).toEqual([])
   })
 
   it('.tsx reads the same', () => {

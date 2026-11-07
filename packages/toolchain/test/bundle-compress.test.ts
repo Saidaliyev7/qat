@@ -288,7 +288,7 @@ describe('report.json and the regression gate', () => {
     const detail = report.routes.find((r: any) => r.path === '/products/:id')
     expect(detail.chunks).toEqual(expect.arrayContaining(['main.js', 'qat.js', 'detail.js', 'catalog.js', 'shell.js']))
     expect(detail.units).toEqual(expect.arrayContaining(['core', 'branch', 'events.direct']))
-    expect(detail.dependencies).toEqual(expect.arrayContaining([expect.stringMatching(/^@qat\/router@/), expect.stringMatching(/^qat@/)]))
+    expect(detail.dependencies).toEqual(expect.arrayContaining([expect.stringMatching(/^@qat\/router@/), expect.stringMatching(/^@qat\/core@/)]))
     expect(report.totals.js).toBe(report.chunks.reduce((n: number, c: any) => n + c.gzip, 0))
   })
 
@@ -298,7 +298,7 @@ describe('report.json and the regression gate', () => {
     // the cart page starts to use <Portal> and @qat/form
     const cart = join(app, 'src/pages/cart.tsx')
     const text = readFileSync(cart, 'utf8')
-    writeFileSync(join(app, 'src/sample.js'), `import { Portal } from 'qat/portal'\nimport { form } from '@qat/form'\nexport const sample = [Portal, form]\n`)
+    writeFileSync(join(app, 'src/sample.js'), `import { Portal } from '@qat/core/portal'\nimport { form } from '@qat/form'\nexport const sample = [Portal, form]\n`)
     writeFileSync(cart, `import { sample } from '../sample.js'\nexport const __sample = sample\n` + text)
     const r = await compress({ root: app, compare: prev, failOn: ['size', 'deps'], log: null })
     writeFileSync(cart, text)

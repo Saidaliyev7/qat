@@ -1,6 +1,6 @@
 // A product's review count: the same load key as the product page's reviews, so both share one
 // request and an optimistic review shows here too.
-import { t } from 'qat/i18n'
+import { t } from '@qat/core/i18n'
 import { api } from '../api.js'
 
 export default function ReviewCount({ id }: { id: string }) {

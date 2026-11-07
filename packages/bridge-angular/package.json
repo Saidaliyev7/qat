@@ -38,13 +38,13 @@
     "build": "node ../../scripts/build.js bridge-angular && tsc -p tsconfig.json --emitDeclarationOnly"
   },
   "peerDependencies": {
-    "qat": "workspace:*",
+    "@qat/core": "workspace:*",
     "@angular/core": "^22.0.0",
     "@angular/platform-browser": "^22.0.0",
     "@angular/compiler": "^22.0.0"
   },
   "peerDependenciesMeta": {
-    "qat": {
+    "@qat/core": {
       "optional": true
     },
     "@angular/core": {
@@ -62,7 +62,7 @@
     "@angular/compiler": "22.2.3",
     "@angular/core": "22.2.3",
     "@angular/platform-browser": "22.2.3",
-    "qat": "workspace:*",
+    "@qat/core": "workspace:*",
     "rxjs": "7.8.2",
     "tslib": "2.8.1"
   }

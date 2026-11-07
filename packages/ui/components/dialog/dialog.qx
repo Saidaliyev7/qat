@@ -9,7 +9,7 @@
 //
 //   <Dialog title="Edit delivery window" bind:open={editing}>…<div slot="actions"><Button>Cancel</Button><Button variant="primary">Save</Button></div></Dialog>
 //   <Confirm title="Cancel order 10482?" confirm="Cancel order" cancel="Keep order" danger bind:open={asking} on:confirm={cancelOrder}>The customer is refunded…</Confirm>
-import type { QatNode } from 'qat'
+import type { QatNode } from '@qat/core'
 import { keepFocus, trapTab, uid, say } from '../_core/core.ts'
 import '../_core/core.css'
 import '../button/button.css'

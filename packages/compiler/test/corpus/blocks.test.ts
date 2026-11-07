@@ -196,8 +196,8 @@ describe('{try}', () => {
     const { vi } = await import('vitest')
     await vi.waitFor(() => expect(t.text()).toBe('error: net'))
   })
-  it('imports tryCatch from qat/boundary', () => {
-    expect(qx(`export default function A() { return <p>{try}x{catch}y{/try}</p> }`).code).toContain("import { tryCatch } from 'qat/boundary'")
+  it('imports tryCatch from @qat/core/boundary', () => {
+    expect(qx(`export default function A() { return <p>{try}x{catch}y{/try}</p> }`).code).toContain("import { tryCatch } from '@qat/core/boundary'")
   })
 })
 

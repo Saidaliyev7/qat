@@ -6,11 +6,11 @@
 // not updated, each with its graph id. The actions are recorded as a sequence (v1), which
 // `qat replay` and `qat repro` take.
 //
-//   import { render } from 'qat/test'
+//   import { render } from '@qat/test'
 //   const r = render(Cart, { items: [] }, { mock: { api } })
 //   expect(r.click('button.add')).toUpdate(['.count', '.total'])
 //   expect(await r.resolve('api.pay', { id: 'A1' })).toUpdate(['.receipt'])
-import { component, render as mount } from 'qat'
+import { component, render as mount } from '@qat/core'
 import { expect } from 'vitest'
 import { graphs, runs } from './counter.js'
 import { assertRules } from './rules.js'
@@ -27,7 +27,7 @@ await import('@qat/devtools').then(
 const flush = () => new Promise((r) => setTimeout(r, 0))
 
 /**
- * The app's messages for qat/i18n in a test: its dev request for a locale's catalog
+ * The app's messages for @qat/core/i18n in a test: its dev request for a locale's catalog
  * (`/@qat/i18n/en.json`) is answered with these compiled messages (`qat test` does this from
  * locales/). Call it before a component that reads `t()` is imported.
  * @param {Record<string, Record<string, unknown>>} catalogs locale → compiled messages

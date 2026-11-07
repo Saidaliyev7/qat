@@ -1,5 +1,5 @@
 // <Slider>, <RangeSlider>, <Rating> (qat/ui, 9b B2 wave 3), the .tsx twin of slider.qx: the same components, the same output.
-import { For, If, emits, shallow, state, watch, type Events } from 'qat'
+import { For, If, emits, shallow, state, watch, type Events } from '@qat/core'
 import { uid, say } from '../_core/core.ts'
 import '../_core/core.css'
 import './slider.css'

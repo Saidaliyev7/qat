@@ -14,8 +14,8 @@
  * A field's error shows once it was touched (blurred) or a submit was attempted. `validate`
  * functions add custom rules through `setCustomValidity`, so `:invalid` CSS works for them too.
  */
-import { effect, onCleanup, signal } from 'qat'
-import { deep, raw } from 'qat/deep'
+import { effect, onCleanup, signal } from '@qat/core'
+import { deep, raw } from '@qat/core/deep'
 import type { ContractForm, ContractOptions, OutputOf, StandardSchema } from './contract'
 
 type Messages = string | Partial<Record<Exclude<keyof ValidityState, 'valid'>, string>>

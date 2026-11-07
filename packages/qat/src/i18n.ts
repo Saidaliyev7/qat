@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 /**
- * `qat/i18n` (Phase 9a B4, additions §6.4): `t('checkout.title')` typed from the catalogs
+ * `@qat/core/i18n` (Phase 9a B4, additions §6.4): `t('checkout.title')` typed from the catalogs
  * (`locales/<locale>.json`; i18n.d.ts, written by `qat dev` and `qat check`), a key missing in any
  * locale a compile error, ICU plural/select compiled at build — this runtime only walks the result,
  * and Intl.PluralRules picks the case. The locale is a signal: switching it re-renders only the
@@ -12,12 +12,12 @@
  * `/@qat/i18n/<locale>.json`.
  *
  * @example
- * import { t, locale, setLocale } from 'qat/i18n'
+ * import { t, locale, setLocale } from '@qat/core/i18n'
  * <h1>{t('cart.title')}</h1>
  * <p>{t('cart.items', { count: cart.count })}</p>   // "{count, plural, one {# item} other {# items}}"
  * <button on:click={() => setLocale('az')}>Azərbaycanca</button>
  */
-import { signal } from 'qat'
+import { signal } from '@qat/core'
 
 /** the catalog's keys and each message's params (i18n.d.ts adds them; `void`: none) */
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- an interface for declaration merging
