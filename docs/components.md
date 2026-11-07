@@ -167,7 +167,8 @@ What comes along, measured on `examples/bridge-vue` and `examples/bridge-angular
 - **Angular's:** about 98 kB, compiled ahead of time. `qatjs compress` compiles the app's Angular
   components with ngtsc and links partially compiled packages (Material) with Angular's linker,
   as the Angular CLI does. No template is compiled in the browser, and `@angular/compiler` is not
-  in the bundle (it was 275 kB with it). `qatjs dev` keeps JIT: it compiles one file at a time.
+  in the browser's bundle (it was 275 kB with it); a server build (`dist/server/`) still carries
+  its template parser. `qatjs dev` keeps JIT: it compiles one file at a time.
 - The components' own code comes on top: a date picker, a Material table.
 
 ## Accessibility: checked at compile time

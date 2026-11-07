@@ -1,13 +1,16 @@
 # Runtime API
 
 The `@qatjs/core` package (the runtime; `qat` is the command) is what compiled `.qx` code calls. You can also use it directly from plain
-JavaScript. Every example below is executed by `scripts/test/docs.test.ts`; `check(a, b)` there
-throws if `a !== b`.
+JavaScript. Every `js` example below is executed by `scripts/test/docs.test.ts`; `check(a, b)`
+there throws if `a !== b`. The `@qatjs/core/sync` example needs a relay and is not run.
 
-Entry points: `qat` (core, ≤ 4.1 kB gzip) and, for code that needs them, `@qatjs/core/deep`,
-`@qatjs/core/deep/collections`, `@qatjs/core/boundary`, `@qatjs/core/transition`, `@qatjs/core/element`, `@qatjs/core/props`,
-`@qatjs/core/portal`, `@qatjs/core/dynamic`, `@qatjs/core/style` and `@qatjs/core/keep`. In `.qx` files you never import these:
-the compiler adds the imports for the syntax you use (whole package ≤ 6.1 kB).
+Entry points: `@qatjs/core` (the core, ≤ 4.1 kB gzip) and, for code that needs them, `/deep`,
+`/deep/collections`, `/boundary`, `/transition`, `/element`, `/props`, `/portal`, `/dynamic`,
+`/style`, `/keep`, `/schedule`, `/events`, `/collections/delta`, `/cold`, `/live` and `/invariant`.
+In `.qx` files you never import these: the compiler adds the imports for the syntax you use. You
+import the others yourself: `/collections`, `/i18n`, `/version`, `/version/live`, `/sync`,
+`/live/ws`, `/secret`, `/scenario`. The whole package, every entry point, is 6.49 kB (`pnpm size`;
+its limit 6.5 kB).
 
 ## Reactivity
 
@@ -374,7 +377,7 @@ check(document.body.textContent, '1. eggs 2. oat milk ')
 ### `keepBranch(select, branches)` — `@qatjs/core/keep`
 
 Like `branch`, but switched-away branches stay alive and come back with their state, form values
-and scroll position. Used by the router's `keep` and by tabs (it moves into `@qatjs/router` in Phase 3).
+and scroll position. Used by the router's `keep` and by tabs.
 
 ```js
 import { component, render, signal, template } from '@qatjs/core'
@@ -599,7 +602,7 @@ check(status.state, 'running') // (until a newer build is seen)
 ### `shared(initial, { room })` · `room(doc)`
 
 A deep store that everyone in `room` shares, through the app's relay, and that merges after time
-offline (opt-in, 2.2 kB with its CRDT). `room(doc)` gives its `status`, its `pending` writes, and
+offline (opt-in, 2.66 kB with its CRDT, `pnpm size`). `room(doc)` gives its `status`, its `pending` writes, and
 presence (`present`, `others`, `me`). `replica(initial)` is the CRDT on its own: a document's
 replica, applying operations in any order (for tests and tools). The guide:
 [Collaboration](collaboration.md).
