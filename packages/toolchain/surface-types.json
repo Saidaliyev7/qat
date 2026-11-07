@@ -524,6 +524,11 @@
    "typeDiagnostics": "{ (project: Project, root: string, shard?: { only?: string[] | undefined; global?: boolean | undefined; }) => Diagnostic[] }"
   },
   "@qatjs/language/server": {},
+  "@qatjs/language/styles": {
+   "externalStylesheets": "{ (root: string) => string[] }",
+   "globalStylesheets": "{ (root: string) => Map<string, string> }",
+   "projectStyles": "{ (root: string, sources?: Record<string, string>) => Promise<ProjectStyles> }"
+  },
   "@qatjs/load": {
    "Load": "interface<T> { loading: () => boolean; data: () => T | undefined; error: () => unknown; reload: (options?: { clear?: boolean | undefined; } | undefined) => void; mutate: (fn: (data: T | undefined) => T, commit?: Promise<unknown> | (() => Promise<unknown>) | undefined) => Promise<unknown> | undefined }",
    "LoadCache": "type = Map<string, Entry>\ntypeof LoadCache",

@@ -510,6 +510,11 @@
    "typeDiagnostics"
   ],
   "@qatjs/language/server": [],
+  "@qatjs/language/styles": [
+   "externalStylesheets",
+   "globalStylesheets",
+   "projectStyles"
+  ],
   "@qatjs/load": [
    "Load",
    "LoadCache",
