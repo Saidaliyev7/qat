@@ -36,6 +36,9 @@ interface B {
   from?: { spec: string; name: string }
   /** what made it: 'shared', 'scenario', 'store', 'query', 'socket', 'emit', 'secret', 'reveal' */
   made?: string
+  /** a value the analysis cannot see into, and why: a module import() loaded, a global's value, a
+   * function passed in. A secret handed to a call through it escapes unchecked (14 D, D324) */
+  opaque?: string
   /** a store's persist ('local', 'vault', …) and cold */
   persist?: string | null
   cold?: boolean
@@ -131,6 +134,18 @@ function scope(file: string, src: string, program: Node): Mod {
     return b
   }
   const lookup = (s: Scope | null, name: string): B | undefined => (s ? (s.vars.get(name) ?? lookup(s.up, name)) : undefined)
+  // (`import('./x').then((m) => …)`: the callback's parameter is the module import() loaded)
+  const importThen = new Map<Node, string>()
+  const findThen = (n: any): void => {
+    if (!n || typeof n !== 'object') return
+    if (Array.isArray(n)) return n.forEach(findThen)
+    if (n.type === 'CallExpression' && n.callee?.type === 'MemberExpression' && n.callee.property?.name === 'then' && unparen(n.callee.object).type === 'ImportExpression') {
+      const f = n.arguments?.[0] && unparen(n.arguments[0])
+      const so = unparen(n.callee.object).source
+      if (f && FN.has(f.type)) importThen.set(f, `a module loaded by import(${so?.type === 'Literal' ? JSON.stringify(so.value) : '…'})`)
+    }
+    for (const k in n) if (k !== 'parent' && n[k] && typeof n[k] === 'object') findThen(n[k])
+  }
   const root = mk(null, null)
   // (hoisting: a block's function declarations and lets, before its statements are read)
   const hoist = (s: Scope, body: Node[]) => {
@@ -165,7 +180,7 @@ function scope(file: string, src: string, program: Node): Mod {
         own.set(n, own.get(n) ?? new Set())
         if (n.type === 'FunctionExpression' && n.id) declare(inner, n.id, { fn: n })
         for (const p of n.params) {
-          for (const id of patternIds(p)) declare(inner, id)
+          for (const id of patternIds(p)) declare(inner, id, { opaque: importThen.get(n) ?? 'a function passed in' })
           visitPattern(p, inner)
         }
         if (n.body.type === 'BlockStatement') {
@@ -253,6 +268,7 @@ function scope(file: string, src: string, program: Node): Mod {
       if (b) refs.set(p, b)
     }
   }
+  findThen(program)
   visit(program, root)
   for (const [k, b] of root.vars) top.set(k, b)
   // what it exports
@@ -650,6 +666,14 @@ function secretAnalysis(sources: Record<string, string>, o: SecretOptions = {}):
     if (/^(ObjectExpression|ArrayExpression)$/.test(unparen(init).type)) b.made ||= 'state'
     const made = unparen(init).type === 'CallExpression' ? unparen(unparen(init).callee) : null
     if (made?.type === 'Identifier' && /^(state|shallow)$/.test(made.name)) b.made ||= 'state'
+    // (a value the analysis cannot see into: a module import() loads, a global's member, D324)
+    const value = unparen(init).type === 'AwaitExpression' ? unparen(unparen(init).argument) : unparen(init)
+    if (value.type === 'ImportExpression') b.opaque ||= `a module loaded by import(${value.source?.type === 'Literal' ? JSON.stringify(value.source.value) : '…'})`
+    if (value.type === 'MemberExpression') {
+      let o = unparen(value.object)
+      while (o.type === 'MemberExpression') o = unparen(o.object)
+      if (o.type === 'Identifier' && /^(window|globalThis|self)$/.test(o.name) && !m.refs.get(o)) b.opaque ||= 'a global'
+    }
     // (`const send = fetch`: the platform's fetch under another name — 14 D, M1)
     if (/^((globalThis|window)\.)?fetch$/.test(nameOf(unparen(init)) ?? '') && !(unparen(init).type === 'Identifier' && m.refs.get(unparen(init)))) b.made ||= 'fetch'
     const call = init.type === 'CallExpression' ? init : init.type === 'NewExpression' ? init : null
@@ -768,6 +792,10 @@ function secretAnalysis(sources: Record<string, string>, o: SecretOptions = {}):
       // ---- what cannot be seen into
       if (t && (name === 'eval' || name === 'Function' || /^(setTimeout|setInterval)$/.test(name) && args[0] && taintOf(m, args[0]) && unparen(args[0]).type !== 'ArrowFunctionExpression' && unparen(args[0]).type !== 'FunctionExpression')) return report(m, SINK.unchecked, n, { path: trail(t, `${name}()`), boundary: `${name} (code from a string)` })
       if (t && callee.type === 'MemberExpression' && callee.computed && unparen(callee.property).type !== 'Literal') return report(m, SINK.unchecked, n, { path: trail(t, `${ctxt(m, callee)}()`), boundary: 'a method chosen by a dynamic name' })
+      // (a function the graph cannot resolve: from a module import() loaded, a global's value, or
+      // passed in — what it does with the secret is not followed, D324)
+      const ob = real(rootB(m, callee))
+      if (t && ob?.opaque && !ob.fn && !fnOf(m, callee) && !ob.made && !ob.props) return report(m, SINK.unchecked, n, { path: trail(t, `${name || ctxt(m, callee)}()`), boundary: `${name || ctxt(m, callee)} (${ob.opaque})` })
       if (t && !fnOf(m, callee) && !PURE.test(name) && !KNOWN.test(name) && !QAT.test(rb?.from?.spec ?? '') && !rb?.fn) {
         const third = rb?.from && !rb.from.spec.startsWith('.')
         const method = callee.type === 'MemberExpression'

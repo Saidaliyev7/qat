@@ -63,7 +63,7 @@ and the message carries the path the secret took, such as
 
 | Verified: followed, then checked at each sink | Not verified: `QX-SECRET-ESCAPES-UNCHECKED` (a warning; an error with `--strict-secrets`) |
 |---|---|
-| the app's own modules (`.qx`, `.tsx`, `.js`, `.ts`) and the imports between them | a function from a package (`node_modules`), or an unknown global |
+| the app's own modules (`.qx`, `.tsx`, `.js`, `.ts`) and the imports between them | a function from a package (`node_modules`), or an unknown global; a function from a module `import()` loads, a global's value held in a variable (`const f = globalThis.hook`), and a function passed in as a parameter |
 | a function's parameters and what it returns (a parameter that is ever given a secret is one) | `as any` (its type no longer says secret) |
 | props, emits, `provide`/`inject`, store fields, `{for}` items, `for…of` | a dynamic key on an object the app does not hold (`window[k] = s`), and a method chosen by name (`obj[m](s)`) |
 | JSON, `String()`, `Object.*`, `Math.*`, `Array.*`, `encodeURIComponent` and the other pure built-ins | `eval`, `new Function`, a timer given code as a string |

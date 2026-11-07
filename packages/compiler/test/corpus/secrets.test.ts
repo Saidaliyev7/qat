@@ -102,6 +102,12 @@ const FLOWS: Case[] = [
   ['a method chosen by name', `const t = secret('x')\nconst api = { a(v) { return v } }\nconst m = 'a'\napi[m](t)`, [UNCH]],
   ['eval', `const t = secret('x')\neval('f(' + t + ')')`, [UNCH]],
   ['new Function', `const t = secret('x')\nnew Function('return ' + t)`, [UNCH]],
+  // (a call the graph cannot resolve, after a spread or iteration of a secret array too: D324)
+  ['a spread array to a module import() loaded', `const cards = secret(['4111'])\nimport('./lib.js').then((m) => m.send([...cards]))`, [UNCH]],
+  ['an awaited import()’s function', `const t = secret('x')\nconst m = await import('lodash')\nm.default(t)`, [UNCH]],
+  ['a global’s value, called with a spread array', `const cards = secret(['4111'])\nconst f = globalThis.hook\nf([...cards])`, [UNCH]],
+  ['a function passed in', `const t = secret('x')\nexport const run = (cb) => cb(t)`, [UNCH]],
+  ['for-of items to a function passed in', `const cards = secret(['4111'])\nexport const each = (cb) => { for (const c of cards) cb(c) }`, [UNCH]],
   ['a bridged component’s prop', { 'src/a.qx': S + `import Chart from './chart.jsx'\nconst t = secret('x')\nexport default function A() { return <Chart data={t} /> }` }, [UNCH]],
   ['a package component’s prop', `import Picker from 'vue-datepicker'\nconst t = secret('x')\nexport default function A() { return <Picker value={t} /> }`, [UNCH]],
   // ---- reveal: the exit, and it says so
@@ -147,6 +153,8 @@ FLOWS.push(
 )
 
 const CLEAN: Case[] = [
+  ['a function passed in, given no secret', `const t = secret('x')\nexport const run = (cb) => cb(1)`, []],
+  ['a callback’s parameter, not called with a secret', `const t = secret(['a'])\nexport const f = (xs) => xs.map((x) => x + 1)`, []],
   ['shown in its view', `const t = secret({ name: 'Ada' })\nexport default function A() { return <p title={t.name}>{t.name}</p> }`, []],
   ['passed to a child that shows it', { 'src/child.qx': `export default function Child({ v }) { return <b>{v}</b> }\n`, 'src/a.qx': S + `import Child from './child.qx'\nconst t = secret('x')\nexport default function A() { return <Child v={t} /> }` }, []],
   ['kept in a vault store', `import { store } from '@qatjs/store'\nconst t = secret('x')\nconst v = store({ state: { t: '' }, persist: 'vault' })\nv.t = t`, []],

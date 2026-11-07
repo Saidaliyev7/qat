@@ -89,6 +89,6 @@ describe('the wording rule (Phase 13)', () => {
       if (!/e2ee|end-to-end/i.test(text)) continue
       text.split('\n').forEach((l, i) => /e2ee|end-to-end/i.test(l) && hits.push(`${f}:${i + 1}: ${l.trim()}`))
     }
-    expect(hits).toEqual(['docs/threat-model.md:44: We do not call this end-to-end encrypted (E2EE): that name waits for an external audit.'])
+    expect(hits).toEqual(['docs/threat-model.md:50: We do not call this end-to-end encrypted (E2EE): that name waits for an external audit.'])
   })
 })

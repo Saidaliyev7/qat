@@ -20,6 +20,12 @@ If every passkey and the recovery code are lost, the data is lost.
   cannot pass an older version, or another store's blob, for the current one.
 - **A secret leaking through the app's own code.** Every vault field is a secret to the compiler.
   A flow to the server, a URL, a log, storage, a seed, sync or a scenario is a build error.
+  Element secrecy after a spread is enforced at compile time: what `[...s]`, `for…of`,
+  `Array.from`, destructuring or an array's own methods take out of a secret array is a secret to
+  the compiler at every sink, while at run time those elements are plain values. A sink the
+  compiler cannot see is out of scope; a call it cannot resolve — a module `import()` loads, a
+  global's value, a function passed in, a package's function — is `QX-SECRET-ESCAPES-UNCHECKED`
+  (an error with `--strict-secrets`).
 
 ## What it does not protect against
 
