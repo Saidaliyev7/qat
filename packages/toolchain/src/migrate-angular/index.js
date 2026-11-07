@@ -211,6 +211,28 @@ function convertAll(dir, o, kept) {
     r.constructs.push(...ds.map((d) => ({ kind: /^QX-A11Y/.test(d.code) ? `accessibility error in the source (${d.code}, Qat refuses it)` : `compile error ${d.code}`, auto: false, line: d.line })))
     r.errors = ds.map((d) => `${d.line}:${d.col} ${d.code} ${d.message}`)
   }
+  // (what the output still uses of rxjs — an unconverted `new Subject()` — keeps its import: it
+  // runs as it did until its TODO is done; dropped, the app stopped at start, 14 D ng-matero. And
+  // Angular's `sig.asReadonly()` is a computed of it: on a Qat signal it was no function, 14 D jhipster)
+  for (const r of results) {
+    if (!r.code || !project.parsed.has(r.file)) continue
+    if (/\.asReadonly\(\)/.test(r.code)) {
+      r.code = r.code.replace(/((?:this\.)?[\w$]+)\.asReadonly\(\)/g, (/** @type {string} */ _, /** @type {string} */ x) => (r.constructs.push({ kind: 'signal asReadonly()', auto: true }), `computed(() => ${x}())`))
+      if (!/import \{[^}]*\bcomputed\b[^}]*\} from 'qat'/.test(r.code)) r.code = `import { computed } from 'qat'\n` + r.code
+    }
+    const body = r.code.split('\n').filter((/** @type {string} */ l) => !/^\s*import\b/.test(l)).join('\n')
+    /** @type {Map<string, string[]>} */ const back = new Map()
+    for (const st of project.parsed.get(r.file).ast.body) {
+      if (st.type !== 'ImportDeclaration' || !/^rxjs(\/|$)/.test(String(st.source.value)) || st.importKind === 'type') continue
+      for (const sp of st.specifiers) {
+        const n = sp.local.name
+        if (sp.importKind === 'type' || !new RegExp(`(^|[^\\w$.])${n.replace(/\$/g, '\\$')}\\b`).test(body) || new RegExp(`\\b(const|let|var|function|class)\\s+${n.replace(/\$/g, '\\$')}\\b|import [^\\n]*\\b${n.replace(/\$/g, '\\$')}\\b`).test(r.code)) continue
+        const src = String(st.source.value)
+        back.set(src, [...(back.get(src) ?? []), sp.type === 'ImportSpecifier' && (sp.imported.name ?? sp.imported.value) !== n ? `${sp.imported.name ?? sp.imported.value} as ${n}` : n])
+      }
+    }
+    if (back.size) r.code = [...back].map(([src, names]) => `import { ${names.join(', ')} } from ${JSON.stringify(src)}`).join('\n') + '\n' + r.code
+  }
   // each unconverted construct's note, a `// TODO:qat` the agent (--ai) or a person resolves
   for (const r of results) {
     if (!r.code || !r.todos?.length) continue
