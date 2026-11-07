@@ -107,9 +107,10 @@ let picked = state(null)             // 3. untyped: also deep-capable, to be saf
 2. An object (or array, Map, Set) type is *deep-capable*: the signal starts plain and every object
    written into it is proxied, so `user = { name: 'x' }; user.name = 'y'` updates the UI.
 3. Without a type argument the compiler cannot know what will be stored, so it is deep-capable too.
-   That is correct but not free: in the benchmark app, `let selected = state(null)` holding a row
-   id made "select row" 1.2–1.5× slower than Solid and the bundle 1.4 kB larger; typed as
-   `state<number | null>(null)` it was 0.8× Solid again. Type the empty state when it holds
+   That is correct but not free: in the js-framework-benchmark app (`benchmarks/js-framework-benchmark`,
+   measured when the `.qx` version was written, not repeated since), `let selected = state(null)`
+   holding a row id made "select row" 1.17–1.47× Solid's time and the bundle 1.4 kB larger; typed
+   as `state<number | null>(null)` it was 0.81× Solid's again. Type the empty state when it holds
    primitives.
 
 An empty array needs a type under `strict` TypeScript (`[]` alone is `never[]`), and a large list
@@ -217,7 +218,9 @@ The chain then compiles to `incremental(…)` from `@qatjs/core/collections/delt
   - `sortBy`: one remove and one insert;
   - `sum`, `count`, `avg` and a literal `(a, b) => a + b`: an inverse;
   - `max`, `min` and other reducers: the records folded again, without rerunning a callback.
-- On a 10,000-row report, one price change costs about 0.02 ms against 3–6 ms for the chain.
+- On a 10,000-row report, one price change costs about 0.02 ms against about 3 ms for the chain
+  as written (`node scripts/10b/collections.mjs`: 0.018 ms against 2.87 ms in a short run; its
+  full timed run is still to be made).
 - A signal read inside a callback (`r.price > threshold`) reruns every element when it changes.
   That is the chain as written.
 
