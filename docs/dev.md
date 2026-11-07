@@ -105,11 +105,16 @@ qatjs dev --https
   work as in the build: see [compress.md](compress.md#sets-of-modules-importmetaglob).
 - **Errors** show in an overlay with the `.qx` location; the page keeps running the last good
   version, and the fix applies without a reload.
-- Cold start on examples/shop: about 15 ms (the target is under 100 ms).
+- Cold start on examples/shop: 20 ms on a laptop, the median of five new `qatjs dev` processes (the
+  ms it prints when ready); the CI runners' medians are 46–61 ms on Linux and 59–116 ms on Windows
+  (`ci.budgets.json`, `gates.dev.cold-start.shop-ms`). The target is under 100 ms; the slowest
+  Windows median is over it.
 
 ### HMR
 
-Edits apply in place, in a few milliseconds (examples/shop: 4–18 ms from the file write to the DOM).
+Edits apply in place, in a few milliseconds. The server's part of a component update on
+examples/shop is 1.4–2.6 ms (CI medians, `gates.dev.hmr-component.server-ms`); no committed script
+measures the whole way from the file write to the DOM.
 What happens depends on what changed:
 
 | You changed | What happens | State |

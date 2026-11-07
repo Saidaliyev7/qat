@@ -78,6 +78,7 @@ export default function ReviewCount({ id }) {
 | `cache` | none | on a server-rendered route: `'static'`, a duration (`'5m'`) or `'user'` — see [server rendering](server.md) |
 | `then` | none | `'user'`: render the `cache` value on the server, then load the user's own in the browser |
 | `stream` | deferred | `'critical'`: the server waits for it before sending the page |
+| `live` | `false` | `true`: the server keeps it current, pushing new data for its `key`; needs a key (`QX-LIVE-KEY`) unless an api operation keys it — see [live loads](collaboration.md#live-loads-the-server-keeps-them-current) |
 
 A shared request is aborted only when its last subscriber is gone.
 
@@ -92,14 +93,15 @@ within `stale` is answered from the worker's cache, and offline the last respons
 // reviews.qx
 export default function Reviews({ id }) {
   let reviews = load(() => api.reviews(id), { key: ['reviews', id] })
-  const post = (text) => reviews.mutate((list) => [...(list ?? []), { text }], api.addReview(id, text))
+  const post = (text) => reviews.mutate((list) => [...(list ?? []), { text }], api.addReview(id, text)).catch(() => {})
   return <button on:click={() => post('Great')}>Post a review ({reviews.data?.length ?? 0})</button>
 }
 ```
 
 `mutate(fn)` shows `fn(data)` at once, to every load of the key. With a second argument (a promise
-or a function returning one), a rejection rolls back to the previous data and sets `error`; a
-resolved value other than `undefined` becomes the data.
+or a function returning one), a rejection rolls back to the previous data, sets `error` and rejects `mutate`'s own promise
+too (catch it, as above, or it is an unhandled rejection); a resolved value other than
+`undefined` becomes the data.
 
 ## One spinner per page: `pending()`
 
@@ -162,7 +164,9 @@ export default function Orders() {
 its key, rendered on the server and resumed. Pages after it (`next()`) and before it (`prev()`) are
 added to `items`, one deep store, so a page arrives as element changes, not as a new list. A virtual
 window and a delta-mode chain over `items` redo only what is new. A new key (or `reload()`) starts
-the list again. A later page that fails rejects its `next()`; `error()` is the first page's.
+the list again; a page still on its way from the list before is dropped. Only the first page's
+`fetch` gets the load's `signal`: a later page gets `{}`, so it is not aborted with the key or the
+component (it is the user's to stop, and its result is dropped if the list started again). A later page that fails rejects its `next()`; `error()` is the first page's.
 `loading` is true while any page is on its way. In `.qx`, `loading`, `data` and `error` read as a
 load's do; `items` is a deep store, read as it is. 400 B.
 
@@ -186,7 +190,7 @@ or one row of a list. `draft` writes through a proxy that records each write's i
 else stays. If the response contradicts a value the draft wrote, that is a conflict: the draft is
 undone and the server's values are taken. Otherwise the server's values are merged in. Two drafts of
 one field in flight at once cannot both be undone correctly, so let one save run at a time (the
-explore corpus's `08-optimistic` shows the race and this fix). 398 B.
+explore corpus's `08-optimistic` shows the race and this fix). 380 B.
 
 ## Retries: `@qatjs/load/retry`
 
@@ -194,8 +198,9 @@ explore corpus's `08-optimistic` shows the race and this fix). 398 B.
 import { retry } from '@qatjs/load/retry'
 
 let orders = load(retry(({ signal }) => api.orders.list({}, { signal }), { count: 4, when: (e) => e.status >= 500 }))
-await retry(() => api.orders.replace({ id, body }), { write: true })() // PUT: retried
-await retry(() => api.orders.create({ body }), { write: true })() // POST: tried once
+await retry(api.orders.replace, { write: true })({ id, body }) // PUT: retried
+await retry(api.orders.create, { write: true })({ body }) // POST: tried once
+await retry(() => fetch(url, { method: 'PUT', body }), { write: true, idempotent: true })() // said so: retried
 ```
 
 `count` retries (default 3), `backoff: 'exponential'` (delay × 2ⁿ, from `delay`, default 300 ms)
@@ -203,7 +208,9 @@ or a fixed number of ms, each wait jittered (half to all of it, so many clients 
 step). `when(err, attempt)` decides per error. The load's signal stops it, even mid-wait. A write
 (`write: true`) is retried only if it is idempotent: `idempotent: true`, or a `qatjs api` operation
 that is idempotent (GET, PUT, DELETE, or one the document marks `x-idempotent: true`; each
-operation carries `.idempotent`). 389 B.
+operation carries `.idempotent`) passed to `retry` itself, as above, with its parameters given to
+the function `retry` returns. An arrow carries no mark: a write in one is tried once unless it
+says `idempotent: true`. 389 B.
 
 ## An app with a TanStack QueryClient: `@qatjs/tanstack-query`
 
@@ -232,7 +239,7 @@ TanStack's rules apply where the two differ: a query refetches when its key chan
 `fn` reads changes. In `.qx` its `loading`, `data` and `error` read as a load's do; in `.ts` and
 `.tsx` they are called (`products.data()`).
 
-**Which to use.** `load` by default: it is in the 11 kB, keyed by structural equality, server
+**Which to use.** `load` by default: it is in the first-party 15 kB (14.89 kB by `pnpm size`), keyed by structural equality, server
 rendered and resumed, with `pending()`, `mutate`, `stale`, `dedupe`. Use `@qatjs/tanstack-query` when
 the app already has a QueryClient that other code shares: a migration from React Query, a React
 island beside Qat pages, or TanStack's persisters and devtools. It costs @tanstack/query-core's
