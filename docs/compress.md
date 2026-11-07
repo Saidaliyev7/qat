@@ -17,16 +17,18 @@ qatjs preview --port 4180
   `tabs-Ab3dE9xY.js`, so editing one component changes one file, and the browser keeps the rest.
   Minified, with `manifest.json` listing every chunk's file, imports and CSS, and
   `<link rel="modulepreload">` for every chunk the first page needs.
-- **CSS**: each component's `<style>` is extracted; the entry route's CSS is inlined into
-  index.html, a lazy route's chunk loads its own file next to it; stylesheets linked from
-  index.html are hashed. All of it through Lightning CSS for your `browserslist`.
+- **CSS**: each component's `<style>` is extracted. The CSS of the modules the entry imports
+  statically is inlined into index.html; a lazy chunk loads its own file next to it — in a routed
+  app every `page()` is one, so its CSS is a file and index.html has no `<style>`. Stylesheets
+  linked from index.html are hashed. All of it through Lightning CSS for your `browserslist`.
 - **Dev code is gone**: the HMR client, the hot wrappers and every `import.meta.env.DEV` branch
   (the router's dev hooks among them) are 0 B of `dist/`; env values are inlined.
 - **Assets** imported from JS (`import logo from './logo.svg'`) are copied with a hash; `public/`
   is copied as it is.
 
-On examples/shop: 20 chunks, 9 kB gzip of JavaScript in the entry's set, 10.3–14.3 kB per route;
-a second build with nothing changed takes 0.07 s. Every build also writes `report.json` and
+On examples/shop (`qatjs compress examples/shop`, then `report.json`): 25 chunks, 11.41 kB gzip
+of JavaScript in the entry's set, 13.4–17.9 kB per route; a second build with nothing changed
+takes 0.15 s. Every build also writes `report.json` and
 `proof.json` ([below](#the-report-and-the-regression-gate)).
 
 ```sh
@@ -392,23 +394,23 @@ full core. Anything the reader cannot follow — `import * as q from '@qatjs/cor
 passed around as a value, an event type that is not a literal — keeps everything it could reach.
 `qatjs dev` always loads the full core.
 
-A static landing page ships 1.6 kB of core; the shop 3.6 kB; the full core is 4.1 kB.
-`--analyze` lists every unit, kept or removed, and why — the syntax, file and line that needed it:
+A new app (`qatjs init`, then `qatjs compress`) ships 2.29 kB of core; the shop 3.75 kB; the full
+core is 4.06 kB. `--analyze` lists every unit, kept or removed, and why — the syntax, file and line
+that needed it (examples/shop, `qatjs compress examples/shop --analyze`):
 
 ```
-core units — core 3.65 kB gzip (the full core: 4.06 kB)
+core units — core 3.75 kB gzip (the full core: 4.06 kB)
   kept     core              every app: signals, effects, ownership, components, templates, `{expr}` content, render()
   removed  svg               nothing uses an SVG template (`<svg>` root)
-  kept     attr              href={…} at src/layouts/shell.qx:15:26 (+18 more)
-  kept     class             class:selected at src/components/tabs.qx:66:7
-  removed  style             nothing uses `style:prop={…}` / `style={{…}}`
-  kept     events.delegated  on:input at src/pages/products/list.qx:20:105 (+10 more) — table: click, input, keydown
-  kept     events.direct     on:submit at src/pages/products/detail.qx:45:32 (+1 more)
-  kept     list              {for} at src/layouts/catalog.qx:13:11 (+6 more)
-  kept     list.key          {for} with key={…} at src/pages/products/list.qx:24:9 (+1 more)
-  removed  list.index        nothing uses `{for}` with an index (`entries()`)
+  kept     attr              aria-label={…} at src/components/tabs.qx:48:28 (+86 more)
+  kept     class             class:selected at src/components/tabs.qx:66:7 (+2 more)
+  kept     events.delegated  on:click at src/components/likes.qx:23:15 (+19 more) — table: click, input, keydown
+  kept     events.direct     on:change at src/layouts/shell.qx:22:79 (+4 more)
+  kept     list              `list` used as a value at @qatjs/ui/components/virtual/virtual.ts:60:3 (+11 more)
+  removed  selector          nothing uses `selector()`
   removed  transition        nothing uses `transition:`
   removed  boundary          nothing uses `{try}…{catch}` or `render(…, { onError })`
+  removed  deep.collections  nothing uses deep `state(new Map)` / `state(new Set)`
   …
 ```
 
@@ -426,7 +428,7 @@ Every build also writes:
   import map at boot, so there only the page's own references are covered.
 - **`dist/csp.json`**: a strict Content-Security-Policy for this build — `'self'`, the hashes of
   each inline script (the env bootstrap, the federation boot, the import map) and inline style
-  (the entry route's CSS), `object-src 'none'`, no `unsafe-inline`, no `unsafe-eval` — as
+  (the CSS the entry imports statically, when there is any), `object-src 'none'`, no `unsafe-inline`, no `unsafe-eval` — as
   `policy`, ready for a header, and as `directives`. Filling `#qat-env` at deploy time changes no
   hash: it is JSON, not script. For servers that send a nonce per response, `nonce.policy` uses
   `__QAT_CSP_NONCE__`, which every inline script and style in `index.html` carries: replace it in
@@ -620,7 +622,8 @@ choices are flags, and the few project settings are keys of `package.json#qat`:
 
 | key | what | read by |
 |---|---|---|
-| `adapter` | `"node"` (default), `"edge"` or `"static"`: the deploy target ([server.md](server.md)) | `compress` |
+| `adapter` | `"node"` (default), `"edge"`, `"edge-cloudflare"` or `"static"`: the deploy target ([server.md](server.md)) | `compress` |
+| `api` | `{ source, out }`: the API contract the typed client was generated from, and where it is ([backend.md](backend.md#a-typed-client-qatjs-api)); written by `qatjs api` | `api`, `dev`, `compress`, `check` |
 | `base` | the subdirectory the app is served from (`"/shop/"`); `--base` wins | `compress` |
 | `plugins` | Vite and Rollup plugins: a package or `./path`, with its options ([dev.md](dev.md)) | `dev`, `compress` |
 | `lint` | rule levels (`{ "a11y-name": "off" }`) | `check`, `dev`, the editor |
@@ -716,7 +719,9 @@ writes `dist/officer/` and `dist/admin/`, one build each (the example is
 - `--audience` names one of the audiences the tables name; anything else is an error listing
   them. Without `--audience`, `qatjs compress` builds every route, as before.
 
-Phase 9's `@qatjs/policy` supplies the same mechanism from `can()` instead of route annotations.
+Only `page(…, { audience })` removes code from a build. `can()` of
+[`@qatjs/policy`](backend.md#permissions-qatjspolicy) decides in the browser what a user sees; it
+removes nothing, so a route every audience's table lists ships to every audience.
 
 ## Locale-split messages
 
@@ -731,7 +736,8 @@ key); any other argument asks for every key, and that chunk gets the whole dicti
   (`{ "$schema", "version": 1, "locale", "messages" }`) with only its keys, and registers them
   first thing when it runs:
   `await (globalThis.__qat_i18n ||= []).push([import.meta.url, { en: [url, integrity], … }])`.
-- A helper (the example's `src/i18n.js` is 40 lines; `@qatjs/core/i18n` will be the first-party one) takes
+- A helper ([`@qatjs/core/i18n`](backend.md#messages-qatjscorei18n), or your own on the same
+  protocol, as examples/bundle-cases/src/i18n.js) takes
   the entries registered before it loaded, then answers each push with a fetch of the active
   locale's file (with its SRI hash), so a route's chunk runs once its messages are in. A locale
   change fetches that locale's file of every chunk loaded so far, and nothing more. In `qatjs dev`
@@ -788,11 +794,11 @@ library's side:
   or `import()` of the package, an import of a subpath.
 - An invalid file is an error naming it; a package without one is left as it is.
 
-The first-party packages will declare theirs the same way when they exist: `@qatjs/core/i18n`, its
-plural and number-format rules per locale (`plural(n, 'cart.items')` with a constant key keeps only
-the rules of the locales that have that key); `qat/ui`, which is copied into the app (`qatjs add`),
-needs none for its components, and would declare its optional parts (`<DatePicker>`'s calendar
-names) as flags on the exports that select them.
+No first-party package ships a `qat.shake.json`: `@qatjs/core/i18n` carries no rules per locale (plural and
+number rules are the browser's `Intl`; its dictionaries are split by chunk,
+[above](#locale-split-messages)), and `@qatjs/ui` is copied into
+the app (`qatjs add`), so its components are the app's own code, which the minifier already
+shakes.
 
 ## Libraries: `--lib`
 
