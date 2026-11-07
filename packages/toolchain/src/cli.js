@@ -687,7 +687,10 @@ async function checkCommand(/** @type {string} */ dir, /** @type {any} */ rest, 
     for (const f of plainModules(dir)) modules[relativeURL(dir, f)] = readFileSync(f, 'utf8')
     const html = join(dir, 'index.html')
     const entries = existsSync(html) ? [...readFileSync(html, 'utf8').matchAll(/<script\b[^>]*\bsrc=["']\/?([^"':]+)["']/g)].map((m) => m[1]) : []
-    diagnostics = check(sources, { lint: lintConfig(dir), modules, env: env?.names, entries, mode, policy: policy?.names, i18n, strictSecrets: rest.includes('--strict-secrets') })
+    // (the stylesheet checks as checkAll runs them: they need no TypeScript, 14 D)
+    const { externalStylesheets, projectStyles } = await import('@qatjs/language/styles')
+    const styles = existsSync(html) && !externalStylesheets(dir).length ? await projectStyles(dir, sources) : undefined
+    diagnostics = check(sources, { lint: lintConfig(dir), styles, modules, env: env?.names, entries, mode, policy: policy?.names, i18n, strictSecrets: rest.includes('--strict-secrets') })
     count = Object.keys(sources).length
   } else {
     const { checkAll } = await import('@qatjs/language')

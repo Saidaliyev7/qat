@@ -30,6 +30,15 @@ describe('qatjs check', () => {
     expect(JSON.parse(r.out).diagnostics.map((d: any) => d.code)).toEqual(['QX-EVENT-UNDECLARED'])
   })
 
+  it('--no-types checks classes and tokens against the stylesheets too, as a full check does (14 D, docs audit)', () => {
+    const app = dir + 'styles/'
+    mkdirSync(app + 'src', { recursive: true })
+    writeFileSync(app + 'index.html', '<!doctype html><script type="module" src="/src/main.js"></script>\n')
+    writeFileSync(app + 'src/main.js', "import App from './app.qx'\n")
+    writeFileSync(app + 'src/app.qx', 'export default function App() {\n  return <p class="badge bdage">hi</p>\n}\n\n<style>\n.badge { color: var(--nope); }\n</style>\n')
+    expect(JSON.parse(run('check', app, '--no-types', '--json').out).diagnostics.map((d: any) => d.code)).toEqual(['QX-CLASS-UNKNOWN', 'QX-TOKEN-UNKNOWN'])
+  })
+
   it('--json is versioned (@qatjs/schemas check v1): $schema and version, the diagnostics under their key', () => {
     const out = JSON.parse(run('check', dir, '--no-types', '--json').out)
     expect(Object.keys(out)).toEqual(['$schema', 'version', 'diagnostics'])
