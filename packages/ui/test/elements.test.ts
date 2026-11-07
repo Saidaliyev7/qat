@@ -22,7 +22,7 @@ describe('custom-elements.json', () => {
     expect(el('ui-text-field').members.map((a: any) => a.name)).toEqual(expect.arrayContaining(['label', 'help', 'error']))
     expect(el('ui-menu').members.map((a: any) => a.name)).toEqual(expect.arrayContaining(['label', 'items', 'ariaLabel']))
     // (one element per exported component of every .qx)
-    const components = readdirSync(join(ui, 'components'), { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.qx') && !f.startsWith('_') && f.includes('/'))
+    const components = readdirSync(join(ui, 'components'), { recursive: true, encoding: 'utf8' }).filter((f) => f.endsWith('.qx') && !f.startsWith('_') && /[\\/]/.test(f)) // (a folder's: `\\` on Windows, 14 D)
     const exported = components.flatMap((f) => [...readFileSync(join(ui, 'components', f), 'utf8').matchAll(/^export (?:default )?function ([A-Z]\w*)/gm)])
     expect(m.modules.flatMap((x: any) => x.exports).filter((e: any) => e.kind === 'custom-element-definition').length).toBe(exported.length)
   })

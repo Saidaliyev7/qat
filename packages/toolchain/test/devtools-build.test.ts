@@ -6,7 +6,7 @@
 //     that runs (against `qatjs dev`) and passes.
 import { execFileSync } from 'node:child_process'
 import { freePort } from '../../../scripts/test/free-port.mjs'
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -35,7 +35,17 @@ beforeAll(() => {
     else symlinkSync(realpathSync(join(nm, name)), join(shop, 'node_modules', name), 'junction')
   }
 })
-afterAll(() => process.env.QAT_KEEP_OUT || rmSync(out, { recursive: true, force: true }))
+// (the links first, each unlinked: on Windows a recursive rm went into the junctions, into the
+// packages' own read-only files — EPERM —, 14 D)
+const unlinkLinks = (dir: string) => {
+  if (!existsSync(dir)) return
+  for (const e of readdirSync(dir)) {
+    const p = join(dir, e)
+    if (lstatSync(p).isSymbolicLink()) unlinkSync(p)
+    else if (e.startsWith('@')) unlinkLinks(p)
+  }
+}
+afterAll(() => process.env.QAT_KEEP_OUT || (unlinkLinks(join(shop, 'node_modules')), rmSync(out, { recursive: true, force: true })))
 
 describe('qatjs compress', () => {
   it('dev-only code is stripped: no devtools, no dev hooks, no recording calls in dist/', () => {

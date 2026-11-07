@@ -29,6 +29,9 @@ export function countable(code, counter = '@qatjs/test/counter') {
  * (`options`: more compile options — Phase 10a's equivalence test turns an optimization off)
  */
 export function compileForTest(source, filename, record, counter = '@qatjs/test/counter', /** @type {Record<string, unknown>} */ options = {}) {
+  // (the graph path, as the compiler makes the ids from it: `/` on every OS — the nodes registered
+  // below are looked up by those ids, 14 D)
+  record = record.replaceAll('\\', '/')
   const r = compile(source, { filename, record, extractCss: true, program: true, invariant: true, ...options })
   const errors = r.diagnostics.filter((d) => d.severity === 'error')
   if (errors.length) throw new Error(`${filename}: ${errors.map((d) => `${d.code} ${d.line}:${d.col} ${d.message}`).join('\n')}`)

@@ -5,7 +5,8 @@ import { load, mount } from '../../compiler/test/harness'
 
 // (a path, not new URL: happy-dom replaces the global URL)
 // (its `virtual` by its path; the packages' runtime, which virtual.ts imports as `qat`)
-const src = readFileSync(process.cwd() + '/packages/ui/components/virtual-list.qx', 'utf8').replace('./virtual/virtual.ts', process.cwd() + '/packages/ui/components/virtual/virtual.ts')
+// (the path inside a JS string: `/`, which Windows takes too — a `\\` there would escape, 14 D)
+const src = readFileSync(process.cwd() + '/packages/ui/components/virtual-list.qx', 'utf8').replace('./virtual/virtual.ts', process.cwd().replaceAll('\\', '/') + '/packages/ui/components/virtual/virtual.ts')
 afterEach(() => (document.body.innerHTML = ''))
 
 describe('<VirtualList>', () => {

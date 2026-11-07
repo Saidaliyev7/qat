@@ -8,6 +8,7 @@
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
+import { relativeUnder } from '../paths.js'
 import { fileURLToPath } from 'node:url'
 import { stamp } from '@qatjs/schemas'
 import { uiRoot } from '../add.js'
@@ -117,7 +118,7 @@ function uiCopies(/** @type {Ctx} */ c) {
   /** @type {string[]} */ const queue = []
   const reach = (/** @type {string} */ from, /** @type {string} */ spec) => {
     const target = resolve(dirname(from), spec.split('?')[0])
-    if (target.startsWith(dir + '/') && !reached.has(target)) reached.add(target), queue.push(target)
+    if (relativeUnder(dir, target) && !reached.has(target)) reached.add(target), queue.push(target)
   }
   for (const s of c.sources()) for (const spec of importsOf(c.text(s) ?? '')) reach(s, spec)
   while (queue.length) {
@@ -163,7 +164,7 @@ function movedExports(/** @type {Ctx} */ c) {
   }
   walk(dir)
   // (the copies a codemod before this one added: date's calendar)
-  for (const p of c.pending()) if (p.startsWith(dir + '/') && /\.(qx|tsx|ts)$/.test(p)) exported.set(p, exportsOf(c.text(p) ?? ''))
+  for (const p of c.pending()) if (relativeUnder(dir, p) && /\.(qx|tsx|ts)$/.test(p)) exported.set(p, exportsOf(c.text(p) ?? ''))
   /** a name no copy exports: the one current qat/ui file of that surface that does, copied in (with what it imports), or null */
   const fetch = (/** @type {string} */ name, /** @type {string} */ ext) => {
     const base = join(c.ui, 'components')
