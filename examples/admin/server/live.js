@@ -3,12 +3,15 @@
 // warehouse, another admin) is a write by another connection, and every open orders page is pushed
 // the statuses that changed.
 import { mkdirSync } from 'node:fs'
+import { dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { DatabaseSync } from 'node:sqlite'
 import { live, sqlite } from '@qatjs/server/live'
 import { orders } from '../src/data.js'
 
-const file = process.env.QAT_ADMIN_DB ?? new URL('../node_modules/.qat/orders.db', import.meta.url).pathname
-mkdirSync(new URL('.', 'file://' + file).pathname, { recursive: true })
+// (a file path, not a URL's pathname: on Windows that is /D:/…, 14 D)
+const file = process.env.QAT_ADMIN_DB ?? fileURLToPath(new URL('../node_modules/.qat/orders.db', import.meta.url))
+mkdirSync(dirname(file), { recursive: true })
 const db = new DatabaseSync(file)
 db.exec('create table if not exists status (id text primary key, status text not null)')
 const seed = db.prepare('insert or ignore into status values (?, ?)')

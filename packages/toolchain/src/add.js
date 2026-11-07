@@ -14,6 +14,9 @@ import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 
+/** a path as the app's files name it: `/` on every OS (what --update lists, what the log says, 14 D) */
+const shown = (/** @type {string} */ from, /** @type {string} */ to) => relative(from, to).replaceAll('\\', '/')
+
 /**
  * where @qatjs/ui is: the project's own, else the one beside the toolchain
  * @param {string} root
@@ -180,7 +183,7 @@ export async function add(root, names, o = {}) {
   const r = { copied: [], unchanged: [], kept: [], diffs: [] }
   /** @returns {unknown} */
   const put = (/** @type {string} */ from, /** @type {string} */ dest) => {
-    const rel = relative(root, dest)
+    const rel = shown(root, dest)
     const now = readFileSync(from)
     if (existsSync(dest)) {
       const mine = readFileSync(dest)
@@ -205,7 +208,7 @@ export async function add(root, names, o = {}) {
       const gone = [...exported(readFileSync(dest, 'utf8'))].filter((n) => !nowOf.get(f)?.has(n))
       for (const n of gone) {
         const where = files.find((g) => g !== f && nowOf.get(g)?.has(n))
-        if (where) moved.push(`${n}: moved from ${relative(root, dest)} to ${relative(root, join(to, where))} — import it from there`)
+        if (where) moved.push(`${n}: moved from ${shown(root, dest)} to ${shown(root, join(to, where))} — import it from there`)
       }
     }
   }
@@ -225,10 +228,10 @@ export async function add(root, names, o = {}) {
     log(`qatjs add ${n}${folders.filter((f) => f !== n).length ? `: with ${folders.filter((f) => f !== n).join(', ')}` : ''} (gzip, qat not counted)`)
     if (existsSync(file)) for (const m of await measure(file)) log(`  ${m.name.padEnd(16)} ${kB(m.own)} own, ${kB(m.alone)} as the first component`)
   }
-  log(`  ${r.copied.length} copied into ${relative(root, to) || '.'}${r.unchanged.length ? `, ${r.unchanged.length} already there` : ''}${surface === 'tsx' ? ' (.tsx)' : ''}`)
+  log(`  ${r.copied.length} copied into ${shown(root, to) || '.'}${r.unchanged.length ? `, ${r.unchanged.length} already there` : ''}${surface === 'tsx' ? ' (.tsx)' : ''}`)
   if (r.kept.length) log(`  kept as you changed them (qatjs add --update ${names.join(' ')} shows how; --force replaces): ${r.kept.join(', ')}`)
-  if (r.copied.some((f) => f.includes(`${join('theme', 'tokens.css')}`)))
-    log(`  the theme: import '${relative(join(root, 'src'), join(to, 'theme/fonts.css')).replaceAll('\\', '/')}' and '${relative(join(root, 'src'), join(to, 'theme/tokens.css')).replaceAll('\\', '/')}' once, from your global CSS or main module`)
+  if (r.copied.some((f) => f.includes('theme/tokens.css')))
+    log(`  the theme: import '${shown(join(root, 'src'), join(to, 'theme/fonts.css'))}' and '${shown(join(root, 'src'), join(to, 'theme/tokens.css'))}' once, from your global CSS or main module`)
   return r
 }
 

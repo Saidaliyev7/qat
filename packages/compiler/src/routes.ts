@@ -149,6 +149,8 @@ export function compileRoutes(
     record?: string
   } = {},
 ): RoutesResult {
+  // (the graph path is a module path on every OS, as compile() keeps it, 14 D)
+  if (options.record?.includes('\\')) options = { ...options, record: options.record.replaceAll('\\', '/') }
   const file = options.filename ?? 'routes.js'
   const r = oxcParse(file, source, { lang: /\.ts$/.test(file) ? 'ts' : 'js', experimentalRawTransfer: RAW } as OxcOptions)
   const edits: [number, number, string][] = []

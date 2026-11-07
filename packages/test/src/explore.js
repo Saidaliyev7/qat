@@ -75,7 +75,9 @@ export async function loading(fn) {
 }
 const real = { setTimeout: G.setTimeout, clearTimeout: G.clearTimeout, setInterval: G.setInterval, clearInterval: G.clearInterval, now: Date.now, raf: G.requestAnimationFrame, caf: G.cancelAnimationFrame, ric: G.requestIdleCallback, cic: G.cancelIdleCallback, immediate: G.setImmediate }
 const T0 = 1_767_225_600_000 // (2026-01-01: every run starts at the same time)
-const SELF = new URL(import.meta.url).pathname
+// (this file in a stack frame: its path without the drive — /D:/a/… as a URL, D:/a/… in a Windows
+// frame — so that it is found on every OS, 14 D)
+const SELF = new URL(import.meta.url).pathname.replace(/^\/[A-Za-z]:/, '')
 /** a stack frame of an instrument (its timers are not the app's): @qatjs/devtools, qat/test's own sources */
 const TOOL = /[\\/](?:@qatjs[\\/])?devtools[\\/](?:src|dist)[\\/]|[\\/](?:packages|@qatjs)[\\/]test[\\/]src[\\/]/
 

@@ -113,6 +113,8 @@ export function compile(source: string, options: CompileOptions = {}): CompileRe
 }
 
 function compileFile(source: string, options: CompileOptions): CompileResult {
+  // (a recording build's path names graph ids: one module path on every OS, `/` and not `\\`, 14 D)
+  if (options.record?.includes('\\')) options = { ...options, record: options.record.replaceAll('\\', '/') }
   const file = options.filename ?? 'input.qx'
   // .tsx/.jsx (additions §3): standard TSX, no .qx syntax to scan
   const tsx = isTsx(file)

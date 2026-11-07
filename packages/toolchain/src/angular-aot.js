@@ -79,7 +79,7 @@ export function angularAot(root) {
     }
     const host = ng.createCompilerHost({ options })
     /** @type {Map<string, string>} */ const out = new Map()
-    host.writeFile = (/** @type {string} */ name, /** @type {string} */ text) => void (name.endsWith('.js') && out.set(name.replace(/\.js$/, '.ts'), text))
+    host.writeFile = (/** @type {string} */ name, /** @type {string} */ text) => void (name.endsWith('.js') && out.set(key(name.replace(/\.js$/, '.ts')), text))
     const program = ng.createProgram({ rootNames: files, options, host })
     await program.loadNgStructureAsync()
     const errors = [...program.getNgStructuralDiagnostics(), ...program.getNgSemanticDiagnostics()].filter((d) => d.category === ts.DiagnosticCategory.Error)
@@ -87,11 +87,13 @@ export function angularAot(root) {
     program.emit()
     return out
   }
+  // (TypeScript names a file with `/` on every OS, the bundler with the OS's separator: one key, 14 D)
+  const key = (/** @type {string} */ f) => f.replaceAll('\\', '/')
   return {
     /** @param {string} file absolute */
     async component(file) {
       const out = await (compiled ??= compileAll())
-      const js = out.get(file) ?? out.get(file.replace(/\.mts$/, '.ts'))
+      const js = out.get(key(file)) ?? out.get(key(file.replace(/\.mts$/, '.ts')))
       if (js == null) throw new Error(`qatjs compress: Angular (AOT) did not compile ${file}`)
       return js
     },

@@ -9,16 +9,18 @@ import { describe, expect, it } from 'vitest'
 // TS 6 — TS 7 has no such API; its checker is the job's typecheck and scripts/ci/ts7.mjs, 14)
 const ts: typeof import('typescript') = createRequire(join(import.meta.dirname, '../../language/package.json'))('typescript')
 
-const src = join(import.meta.dirname, '../src/secret.ts')
+// (TypeScript names files with `/` on every OS: the case's own name, and the import, so, 14 D)
+const posix = (p: string) => p.replaceAll('\\', '/')
+const src = posix(join(import.meta.dirname, '../src/secret.ts'))
 const errorsOf = (code: string, file = 'case.ts') => {
   const host = ts.createCompilerHost({})
-  const name = join(import.meta.dirname, file)
+  const name = posix(join(import.meta.dirname, file))
   const read = host.readFile
-  host.readFile = (f) => (f === name ? code : read(f))
+  host.readFile = (f) => (posix(f) === name ? code : read(f))
   const exists = host.fileExists
-  host.fileExists = (f) => f === name || exists(f)
+  host.fileExists = (f) => posix(f) === name || exists(f)
   const program = ts.createProgram([name], { strict: true, noEmit: true, lib: ['lib.es2023.d.ts', 'lib.dom.d.ts'], jsx: ts.JsxEmit.Preserve, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, target: ts.ScriptTarget.ES2022, types: [] }, host)
-  return ts.getPreEmitDiagnostics(program).filter((d) => d.file?.fileName === name).map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n').split('\n')[0])
+  return ts.getPreEmitDiagnostics(program).filter((d) => posix(d.file?.fileName ?? '') === name).map((d) => ts.flattenDiagnosticMessageText(d.messageText, '\n').split('\n')[0])
 }
 const I = `import { secret, reveal, type Secret } from ${JSON.stringify(src.replace(/\.ts$/, ''))}\n`
 

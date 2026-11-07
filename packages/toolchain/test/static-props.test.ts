@@ -8,14 +8,14 @@ import { staticPropsPlan } from '../src/static-props.js'
 const corpus = join(process.cwd(), 'packages/test/test/optimize/constProps')
 const ws = join(import.meta.dirname, '.out/static-props')
 const write = (f: string, text: string) => (mkdirSync(dirname(join(ws, f)), { recursive: true }), writeFileSync(join(ws, f), text))
-const plan = async () => Object.fromEntries([...(await staticPropsPlan(ws)).plan].map(([f, e]) => [relative(ws, f), e]))
+const plan = async () => Object.fromEntries([...(await staticPropsPlan(ws)).plan].map(([f, e]) => [relative(ws, f).replaceAll('\\', '/'), e]))
 const CARD = "export default function Card(props) {\n  return <p title={props.title}>{props.title}</p>\n}\n"
 
 describe('the static-props plan', () => {
   beforeEach(() => rmSync(ws, { recursive: true, force: true }))
 
   it('is the corpus plan the compiler gates read (plan.json)', async () => {
-    const made = Object.fromEntries([...(await staticPropsPlan(corpus)).plan].map(([f, e]) => [relative(corpus, f), e]))
+    const made = Object.fromEntries([...(await staticPropsPlan(corpus)).plan].map(([f, e]) => [relative(corpus, f).replaceAll('\\', '/'), e]))
     expect(made).toEqual(JSON.parse(readFileSync(join(corpus, 'plan.json'), 'utf8')))
   })
 

@@ -33,6 +33,8 @@ describe('invariant: kept in dev and tests, as a function with where it is writt
   })
   it('a recording build names the file by its graph path; `invariant: true` keeps it without dev', () => {
     expect(run(SAVE, { record: 'src/x.qx', invariant: true }).code).toContain(`"src/x.qx:6 Save"`)
+    // (a Windows path, the same name: graph ids are module paths, 14 D)
+    expect(run(SAVE, { record: 'src\\x.qx', invariant: true }).code).toContain(`"src/x.qx:6 Save"`)
   })
   it('imported from @qatjs/core/invariant: the same macro, the import reused, no QX-RESERVED', () => {
     const r = run(`import { invariant } from '@qatjs/core/invariant'\nexport default function A() {\n  let n = state(0)\n  invariant(n >= 0, 'never negative')\n  return <p>{n}</p>\n}`)

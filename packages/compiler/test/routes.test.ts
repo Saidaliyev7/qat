@@ -152,6 +152,8 @@ export default router({
     expect(compileRoutes(table, { filename: 'routes.js', dev: true }).code).toContain(`__qat_rec.rl(import.meta.url, "/p/:id", `)
     // (a plain build: none of it)
     expect(compileRoutes(table, { filename: 'routes.js' }).code).not.toContain('__qat_rec')
+    // (a Windows path names the same ids, 14 D)
+    expect(compileRoutes(table, { filename: 'routes.js', record: 'src\\routes.js' }).code).toContain(`__qat_rec.rl("src/routes.js", "/", `)
   })
   it('inside the resume wrapper, in one edit at each end', () => {
     const r = compileRoutes(table, { filename: 'routes.js', record: 'src/routes.js', resume: true })

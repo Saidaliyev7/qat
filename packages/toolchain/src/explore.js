@@ -17,7 +17,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { basename, dirname, join, relative, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { compile } from '@qatjs/compiler'
 import { parseSync } from 'oxc-parser'
 
@@ -305,7 +305,7 @@ ${f.fix ? `// Fix: ${f.fix.message}\n` : ''}// This test replays that sequence (
 import { expect, it } from 'vitest'
 import { replay } from '@qatjs/test/explore'
 ${t.allowed ? "import { providePolicy } from '@qatjs/policy'\n" : ''}import sequence from './${base}.json' with { type: 'json' }
-${t.route?.load ? t.route.imports.map((/** @type {string} */ s) => s.replace(/"file:\/\/[^"]+"/, (m) => JSON.stringify(rel(new URL(JSON.parse(m)).pathname)))).join('\n') + '\n' : ''}
+${t.route?.load ? t.route.imports.map((/** @type {string} */ s) => s.replace(/"file:\/\/[^"]+"/, (m) => JSON.stringify(rel(fileURLToPath(JSON.parse(m)))))).join('\n') + '\n' : ''}
 it(${JSON.stringify(`${t.name}${t.role ? ` as ${t.role}` : ''}: ${f.message}`)}, async () => {
 ${t.allowed ? `  // (as ${t.role}: policy.json's permissions for the role)\n  providePolicy((p) => ${JSON.stringify(t.allowed)}.includes('*') || ${JSON.stringify(t.allowed)}.includes(p))\n` : ''}${routesFile ? `  await import(${JSON.stringify(rel(routesFile))})
 ` : ''}  const { [${JSON.stringify(t.export)}]: Comp } = await import(${JSON.stringify(rel(t.file))})

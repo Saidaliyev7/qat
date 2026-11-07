@@ -3,7 +3,7 @@
 // styled-components, context): ≥ 70% of React constructs converted automatically, output that the
 // Qat compiler accepts as is, the §11 dictionary, and `--audit`.
 import { execFileSync } from 'node:child_process'
-import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { compile } from '@qatjs/compiler'
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -337,7 +337,8 @@ describe('the outside review’s findings on migrate (14 D: M2, M3, M4, M5)', ()
     rmSync(dir, { recursive: true, force: true })
     cpSync(sample, dir, { recursive: true, filter: (p) => !p.includes('node_modules') })
   }
-  const snapshot = () => Object.fromEntries(execFileSync('find', [join(dir, 'src'), '-type', 'f'], { encoding: 'utf8' }).trim().split('\n').sort().map((f) => [f, readFileSync(f, 'utf8')]))
+  // (every file under src/, by Node: Windows has no `find`, 14 D)
+  const snapshot = () => Object.fromEntries((readdirSync(join(dir, 'src'), { recursive: true, withFileTypes: true }) as any[]).filter((e) => e.isFile()).map((e) => join(e.parentPath, e.name)).sort().map((f) => [f, readFileSync(f, 'utf8')]))
   it('M2: run on its own output, it converts nothing and changes no file; --write-package still writes package.json', async () => {
     fresh()
     const { migrate } = await import('../src/migrate.js')

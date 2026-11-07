@@ -3,11 +3,14 @@
 // warehouse, an order placed elsewhere) moves its data_version, and every page showing a count
 // that changed is pushed the new one.
 import { mkdirSync } from 'node:fs'
+import { dirname } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { DatabaseSync } from 'node:sqlite'
 import { live, sqlite } from '@qatjs/server/live'
 
-const file = process.env.QAT_SHOP_STOCK ?? new URL('../node_modules/.qat/stock.db', import.meta.url).pathname
-mkdirSync(new URL('.', 'file://' + file).pathname, { recursive: true })
+// (a file path, not a URL's pathname: on Windows that is /D:/…, 14 D)
+const file = process.env.QAT_SHOP_STOCK ?? fileURLToPath(new URL('../node_modules/.qat/stock.db', import.meta.url))
+mkdirSync(dirname(file), { recursive: true })
 const db = new DatabaseSync(file)
 db.exec('create table if not exists stock (id text primary key, n integer not null)')
 db.exec("insert or ignore into stock values ('1', 12), ('2', 4), ('3', 7), ('4', 2), ('5', 30)")

@@ -26,18 +26,22 @@ export const hasAuto = (/** @type {string} */ src) => /\bmode\s*:\s*(['"])auto\1
  * @returns {{ modes: Record<string, string>, decisions: { by: 'graph', kind: 'mode', target: string, applied: true, reason: string }[] }}
  */
 export function autoModes(root, routesFile, source = readFileSync(routesFile, 'utf8')) {
-  const auto = (routeTables({ [routesFile]: source })[0]?.sites ?? []).filter((s) => s.mode === 'auto')
+  // (the compiler names files with `/`, as the import specifiers it resolves between them: on
+  // Windows too, 14 D)
+  const posix = (/** @type {string} */ f) => f.replaceAll('\\', '/')
+  const table0 = posix(routesFile)
+  const auto = (routeTables({ [table0]: source })[0]?.sites ?? []).filter((s) => s.mode === 'auto')
   /** @type {Record<string, string>} */ const modes = {}
   /** @type {{ by: 'graph', kind: 'mode', target: string, applied: true, reason: string }[]} */ const decisions = []
   if (!auto.length) return { modes, decisions }
   const rendered = adapterOf(root).adapter === 'static' ? 'static' : 'server'
   /** @type {Record<string, string>} */ const files = {}
   /** @type {Record<string, string>} */ const mods = {}
-  for (const f of modules(root)) (/\.(qx|tsx|jsx)$/.test(f) ? files : mods)[f] = readFileSync(f, 'utf8')
+  for (const f of modules(root)) (/\.(qx|tsx|jsx)$/.test(f) ? files : mods)[posix(f)] = readFileSync(f, 'utf8')
   const table = source.replace(/\bmode\s*:\s*(['"])auto\1/g, `mode: '${rendered}'`)
-  const errors = check(files, { modules: { ...mods, [routesFile]: table }, perRoute: true }).filter((d) => d.severity === 'error')
+  const errors = check(files, { modules: { ...mods, [table0]: table }, perRoute: true }).filter((d) => d.severity === 'error')
   // (an error the checks tie to no route, in the table itself: it fails every route)
-  const all = errors.filter((d) => !d.args?.route && d.file === routesFile)
+  const all = errors.filter((d) => !d.args?.route && d.file === table0)
   for (const s of auto) {
     const codes = [...new Set([...all, ...errors.filter((d) => d.args?.route === s.path)].map((d) => d.code))]
     const [mode, reason] = s.guarded

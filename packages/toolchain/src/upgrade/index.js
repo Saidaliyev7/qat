@@ -322,9 +322,10 @@ export function upgrade(root, o = {}) {
     write: (/** @type {string} */ f, /** @type {string | Buffer} */ d) => void writes.set(f, Buffer.isBuffer(d) ? d : Buffer.from(d)),
     pending: () => [...writes.keys()],
     sources: () => sourcesOf(root),
-    changed: (/** @type {string} */ file, /** @type {string} */ what) => void changed.push({ file, codemod, what }),
-    review: (/** @type {string} */ file, /** @type {string} */ what) => void review.push({ file, codemod, what }),
-    unchanged: (/** @type {string} */ file) => void unchanged.add(file),
+    // (a file as the app names it: `/` on every OS, 14 D)
+    changed: (/** @type {string} */ file, /** @type {string} */ what) => void changed.push({ file: file.replaceAll('\\', '/'), codemod, what }),
+    review: (/** @type {string} */ file, /** @type {string} */ what) => void review.push({ file: file.replaceAll('\\', '/'), codemod, what }),
+    unchanged: (/** @type {string} */ file) => void unchanged.add(file.replaceAll('\\', '/')),
   }
   /** @type {string[]} */ const ran = []
   for (const e of due) {
