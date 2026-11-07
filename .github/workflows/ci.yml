@@ -263,6 +263,8 @@ jobs:
       - name: qatjs dev (start, one transform, an HMR message) and qatjs compress examples/shop
         run: node scripts/ci/smoke.mjs
       - name: the LSP test suite (packages/language)
+        # (a hard limit: a hung language server fails the step instead of eating the job's 30 min, 14 D)
+        timeout-minutes: 8
         run: pnpm exec vitest run packages/language
 
   deterministic:
