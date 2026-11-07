@@ -77,6 +77,9 @@ const USAGE = `usage: qatjs <command>
                        operation, with the components that call it (the only check that fetches)
           --unused     dead code across the app instead: unreachable components, unread stores
                        and signals, unheard events, unimported exposes, unmatched global CSS
+          --suggest [--profile qat.profile.json]  what the graph (and a profile) say could be
+                       cheaper: states nothing writes, components rarely seen, collection chains
+                       left as written — each with its reason and a fix-it
   dts [dir] [--out dir]
           write <name>.qx.d.ts for every .qx file (next to it, or every declaration into --out)
   lsp     the .qx language server, on stdio (for editors)
@@ -87,6 +90,8 @@ const USAGE = `usage: qatjs <command>
                        stores, loads, federation, routes (@qatjs/devtools-panel; also a browser extension)
           --remote     a federation shell: load that remote from another URL (dev only)
           --shell      a federation remote: open that (production) shell with this remote from here
+          --count      count this machine's sessions into qat.profile.json: route visits and
+                       transitions, components rendered and seen; counters only (git-ignored)
   compress [dir] [--out dist] [--mode production] [--sourcemap | --sourcemap hidden] [--analyze] [--full-core] [--pwa] [--audience <name>]
            [--base /shop/] [--lib] [--static [--site https://example.com]] [--no-cache] [--compare prev/report.json] [--fail-on size,deps,budget] [--sign key.pem] [--report]
           the production build (Rolldown): exact per-route chunk sets, chunks addressed by content
@@ -96,6 +101,8 @@ const USAGE = `usage: qatjs <command>
           build). Writes report.json (diffed with --compare, default the last build's; --fail-on
           sets the exit code) and proof.json (every file's hash; --sign: signed, ed25519)
           --pwa        a route-aware service worker, an offline page and app.webmanifest
+          --profile qat.profile.json  the profile's proposals (prefetch, load when visible,
+                       merge routes) added to report.json's decisions, proposed, not applied
           --report     a recording build: @qatjs/devtools' report() (snapshot + action log) works
                        in production; state and handlers named by program-graph id
           --devtools   the devtools drawer in the build (never in one without the flag)

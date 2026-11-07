@@ -4,5 +4,6 @@ env.d.ts
 glob.d.ts
 i18n.d.ts
 src/routes.d.ts
+qat.profile.json
 .env.local
 .env.*.local

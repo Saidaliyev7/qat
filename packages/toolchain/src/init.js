@@ -38,7 +38,7 @@ export function init(dir = '.', { shell = false, remote = null, agents = false, 
   /** @type {Record<string, string>} */
   const files = {
     'package.json': JSON.stringify({ name, private: true, type: 'module', scripts: { dev: 'qatjs dev', compress: 'qatjs compress', preview: 'qatjs preview', check: 'qatjs check' }, dependencies: deps, devDependencies: { '@qatjs/toolchain': VERSION } }, null, 2) + '\n',
-    '.gitignore': 'node_modules\ndist\nenv.d.ts\nglob.d.ts\nremotes.d.ts\nsrc/routes.d.ts\n.env.local\n.env.*.local\n',
+    '.gitignore': 'node_modules\ndist\nenv.d.ts\nglob.d.ts\nremotes.d.ts\nsrc/routes.d.ts\nqat.profile.json\n.env.local\n.env.*.local\n',
     'index.html': `<!doctype html>
 <html lang="en">
   <head>
