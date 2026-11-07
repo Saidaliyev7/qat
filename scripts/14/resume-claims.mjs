@@ -9,6 +9,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { chromium } from '../../benchmarks/js-framework-benchmark/node_modules/playwright-core/index.mjs'
+import { pathToFileURL } from 'node:url'
 
 const repo = join(import.meta.dirname, '../..')
 const qat = join(repo, 'packages/toolchain/bin/qatjs.js')
@@ -42,7 +43,7 @@ const preview = (dir, env) =>
 
 /** an app's own servers (its e2e script: it builds too), on the ports it picks: the shell's URL once it answers */
 const served = async (dir, script, env) => {
-  const { port } = await import(join(dir, 'e2e/ports.js'))
+  const { port } = await import(pathToFileURL(join(dir, 'e2e/ports.js')).href)
   const p = spawn(process.execPath, [join(dir, script)], { cwd: dir, env: { ...process.env, ...env }, stdio: ['ignore', 'ignore', 'pipe'] })
   let text = ''
   p.stderr.on('data', (d) => (text = (text + d).slice(-2000)))

@@ -10,6 +10,7 @@ import { writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { createServer } from 'node:net'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 const repo = join(import.meta.dirname, '../..')
 const app = join(repo, 'examples/everything')
@@ -28,7 +29,7 @@ const ROUTE = '/'
 const freePort = () => new Promise((r) => { const s = createServer().listen(0, () => { const { port } = s.address(); s.close(() => r(port)) }) })
 
 // (the suite's servers, on the ports e2e/ports.js picks — this process's environment, which they inherit)
-const { port } = await import(join(app, 'e2e/ports.js'))
+const { port } = await import(pathToFileURL(join(app, 'e2e/ports.js')).href)
 const servers = spawn(process.execPath, [join(app, 'e2e/serve.mjs')], { cwd: app, env: { ...process.env, QAT_MODE: mode }, stdio: 'ignore' })
 const url = `http://localhost:${port.shell}`
 for (let i = 0; i < 1200 && !(await fetch(url + '/').then((r) => r.ok, () => false)); i++) await new Promise((r) => setTimeout(r, 200))

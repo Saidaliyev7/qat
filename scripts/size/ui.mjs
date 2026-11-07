@@ -10,6 +10,7 @@
 //   node scripts/size/ui.mjs [--json]      (run by `pnpm size`)
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { pathToFileURL } from 'node:url'
 
 const root = join(import.meta.dirname, '../..')
 const dir = join(root, 'packages/ui/components')
@@ -19,7 +20,7 @@ export const limitOf = (name) => (/^(Table|DataGrid)$/.test(name) ? 5000 : /Pick
 
 /** every exported component's sizes (own, the gate; alone, reported), measured as `qatjs add` prints them (D241) */
 export async function sizes() {
-  const { measure } = await import(join(root, 'packages/toolchain/src/add.js'))
+  const { measure } = await import(pathToFileURL(join(root, 'packages/toolchain/src/add.js')).href)
   const rows = []
   for (const folder of readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory() && !d.name.startsWith('_'))) {
     for (const f of readdirSync(join(dir, folder.name)).filter((f) => f.endsWith('.qx'))) {

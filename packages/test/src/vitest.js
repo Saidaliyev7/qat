@@ -9,7 +9,7 @@
 import { existsSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, relative } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { compileRoutes } from '@qatjs/compiler'
 import { compileForTest } from './transform.js'
 
@@ -26,7 +26,7 @@ async function catalogs(/** @type {string} */ root) {
   if (!existsSync(join(root, 'locales'))) return null
   try {
     const req = createRequire(join(root, 'package.json'))
-    const [{ readLocales }, { compileDictionary }] = await Promise.all([import(req.resolve('@qatjs/toolchain/src/bundle/locale.js')), import(req.resolve('@qatjs/toolchain/src/icu.js'))])
+    const [{ readLocales }, { compileDictionary }] = await Promise.all([import(pathToFileURL(req.resolve('@qatjs/toolchain/src/bundle/locale.js')).href), import(pathToFileURL(req.resolve('@qatjs/toolchain/src/icu.js')).href)]) // (a file URL: a Windows path is not one, and the catalogs were silently none, 14 D)
     return Object.fromEntries(Object.entries(readLocales(root) ?? {}).map(([l, d]) => [l, compileDictionary(/** @type {any} */ (d)).messages]))
   } catch {
     return null
