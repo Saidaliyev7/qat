@@ -9,7 +9,9 @@ across the two.
 A `.tsx` file has no macros, no blocks and no `<style>`:
 
 - reactivity is the explicit API: `const n = state(0)` is a signal, read `n()`, write `n.set(v)` or
-  `n.set((prev) => next)`;
+  `n.set((prev) => next)`. The updater form is the compiler's: an arrow or function written in the
+  call becomes `n.update(…)`. A function passed by name (`n.set(inc)`) is stored as the value, and
+  so a state that holds a function is set with an updater returning it, `cb.set(() => handler)`;
 - control flow is components from `@qatjs/core`: `<If>`, `<For>`, `<Switch>`, `<Try>`;
 - attributes are the same as in `.qx` (`class:`, `style:`, `on:`, `bind:`, `ref`, spread, `slot`),
   typed by the same `JSX` namespace, so plain `tsc` reports a wrong handler or prop type.

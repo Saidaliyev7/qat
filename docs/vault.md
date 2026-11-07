@@ -50,7 +50,8 @@ export default function App() {
 That is `examples/vault-notes`, which runs this with a passkey in Chromium (`examples/vault-notes/e2e/vault.spec.js`).
 `persist: 'vault'` compiles to `vaultStore` from `@qatjs/vault` (the store from `@qatjs/store` is unchanged).
 Add `sync: true` and it compiles to `syncStore` from `@qatjs/vault/sync`, shared by the user's devices.
-`<VaultUnlock>` and `<RecoveryCode>` are qat/ui components (`qatjs add VaultUnlock`).
+`<VaultUnlock>` and `<RecoveryCode>` are `@qatjs/ui` components: `qatjs add vault` copies both
+(`src/ui/vault/vault.qx`).
 
 ## The keys
 

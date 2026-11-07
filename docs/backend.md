@@ -94,8 +94,9 @@ devtools. A build carries none of that code.
 ## Forms from the contract
 
 `form(api.orders.create)` takes its fields from the operation's request body: `type`, `required`,
-`minLength`/`maxLength`, `min`/`max`, `pattern`, `enum`. A field the contract does not have is a
-compile error (`QX-FORM-UNKNOWN-FIELD`); when the contract changes under a form,
+`minLength`/`maxLength`, `min`/`max`, `pattern`, `enum`. A field the contract does not have is an error
+in `qatjs check` (`QX-FORM-UNKNOWN-FIELD`, from the program graph: the dev overlay does not show
+it); when the contract changes under a form,
 `QX-FORM-SCHEMA-DRIFT` says which field moved. Messages are yours; a 422 from the backend lands on
 its field.
 

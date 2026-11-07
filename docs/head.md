@@ -21,7 +21,9 @@ export default function Product({ data }) {
 - The elements move into `document.head` and stay reactive.
 - **Deduplicated**: one `title`; `meta` by `name` or `property`; `link` by `rel` + `href`. For each,
   the most recently mounted `<Head>` wins — a page's over its layout's — and unmounting restores the
-  previous one, or the page's own from `index.html`.
+  previous one, or the page's own from `index.html`. Two links with one `rel` and different `href`s
+  are two links: a `<link rel="canonical">` in `index.html` stays beside a page's own. Set the
+  canonical in `<Head>` alone, the layout's as the default.
 - A `<Head>` inside a hidden `keep` page drops out until the page is shown again.
 - On a server-rendered route the winners are written into `<head>`, and the browser's `<Head>`
   takes them over when the page resumes ([server rendering](server.md)).

@@ -49,8 +49,8 @@ export default function Orders({ orders }) {
 - **Assistive tech.** Each row says where it is in the whole: `aria-rowindex={i + 1}` in a grid,
   `aria-posinset={i + 1}` and `aria-setsize` in a list. The container carries `aria-rowcount`.
 - **Server rendering.** The first window is in the HTML: real rows, at their offsets, with the
-  total size, so the first paint and a crawler see rows, not an empty box. Give the view's size,
-  `view: 600`, or `initial` rows. Resume claims those nodes; the rest virtualizes in the browser.
+  total size, so the first paint and a crawler see rows, not an empty box. The first window is
+  `view` px tall (default 600): the rows that fill it, plus `overscan`. Resume claims those nodes; the rest virtualizes in the browser.
 - **`keep`.** A kept page that comes back has its scroll offset and its measured sizes, without
   measuring again.
 - **Filtering 100k rows.** Give it a `derived` in delta mode
