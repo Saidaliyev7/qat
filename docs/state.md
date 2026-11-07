@@ -57,12 +57,16 @@ export const cart = store({
 
 - **Actions** receive the state as their first argument and run batched: observers run once per
   action. An async action is an ordinary `async` function; only its synchronous part is batched.
-- **State is deep** for plain objects, arrays, Maps and Sets, like `state()`: `line.qty++` notifies.
+- **State is deep** for plain objects and arrays: `line.qty++` notifies. A Map or Set in a store is
+  not watched inside (`s.tags.set(k, 1)` notifies nothing): replace it in the action,
+  `s.tags = new Map(s.tags).set(k, 1)`. (A component's `state(new Map)` in `.qx` is deep.)
 - **Reading**: in `.qx`, a store reads like a signal — `cart.count` is the value, `cart.add(p)` calls
   the action, `cart.coupon = 'X'` writes. In `.ts`, `cart.count()` reads the computed and
   `cart.items.set([...])` writes; `const { items } = cart` takes out the underlying signal.
 - **`persist`**: `'local'`, `'session'`, or any object with `getItem`/`setItem`. The state hydrates
-  when the store is created and is saved on every change, under `qat:<name>`.
+  when the store is created and is saved on every change, as JSON, under `qat:<name>`. JSON keeps
+  plain data only: a Map, Set or Date field comes back as `{}` or a string. Without a `name` the
+  key is `qat:store`, so give every persisted store a name, or two of them overwrite each other.
 - **`devtools: true`** logs every action with a snapshot to `window.__QAT_DEVTOOLS__.log`, and
   `window.__QAT_DEVTOOLS__.stores[name]()` returns the current state.
 - **`redact: ['token']`**: those fields' values never leave the page through `@qatjs/devtools`
@@ -107,7 +111,10 @@ A field of a `cold` store that nothing has read for `after` milliseconds goes **
 - Rows still referenced elsewhere (a derived's filtered list) come back as the same objects, with
   what was written to them.
 
-What it saves on a store of 50 pages of data is measured in DECISIONS (D292).
+What it saves is measured by `node scripts/10b/cold.mjs`: a store holding 50 pages of data (50 ×
+400 rows), the data's share of the heap after 5 minutes without a read, with `cold` and without,
+on a CPU slowed 4×. The target is 60 % lower; a 25-second run measured 85 % lower, and the full
+5-minute run has not been made yet.
 
 **Rules:**
 - Write `cold` in the `store({ … })` literal: the compiler sees it there. A module with a cold
@@ -125,7 +132,7 @@ What it saves on a store of 50 pages of data is measured in DECISIONS (D292).
   core does not have (D288), and a bound field going cold is harmless: nothing is written.
 - `@qatjs/devtools` shows a cold field greyed, "in IndexedDB", with its size, without bringing it
   back.
-- `keep` pages do not go cold yet (that needs the router's keep, which is frozen; after Phase 14).
+- `keep` pages do not go cold: a kept page's state stays in memory as it is.
 
 ## A state that changes between deploys: `version` and `migrate`
 
@@ -149,7 +156,10 @@ version 2), then the fields are taken as this version has them: one it no longer
 a new one starts at its initial value. The version is saved beside the state.
 
 The build says when a migration must be written. `qatjs compress` compares each store with the same
-store in the builds it keeps (`dist/versions.json`):
+store in the builds it keeps (`dist/versions.json`). It reads the stores it can find: a `const x = store({ … })` literal at the top of a `.js`, `.mjs`
+or `.ts` file under `src/` (exported or not), when it is persisted — in a
+[live](compress.md#switching-in-place-qatjscoreversionlive) build, every such store. A store in a
+`.qx` file, or one made inside a function, is not compared, so its changes are not checked:
 
 - a field added with a start a missing value can take (`null`, `0`, `''`, `false`, `[]`, `{}`), or
   a field removed: nothing to write;
