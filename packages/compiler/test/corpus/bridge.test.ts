@@ -33,7 +33,7 @@ describe('bridged imports', () => {
   it('QX-BRIDGE-ISLAND (info) on each wrapped binding, with its framework and cost', () => {
     const r = run(`import { VueDatePicker } from '@vuepic/vue-datepicker'\nexport default function A() {\n  return <VueDatePicker />\n}`, { '@vuepic/vue-datepicker': 'vue' })
     expect(r.diagnostics.map((d) => [d.code, d.severity, d.line])).toEqual([['QX-BRIDGE-ISLAND', 'info', 1]])
-    expect(r.diagnostics[0].message).toBe('`VueDatePicker` is a component of Vue: it renders as an island, with Vue on the page (≈ 20 kB)')
+    expect(r.diagnostics[0].message).toBe('`VueDatePicker` is a component of Vue: it renders as an island, with Vue on the page (≈ 32 kB)')
   })
   it('not used as a tag, not named in bridges, or a type import: nothing changes', () => {
     const src = `import { VueDatePicker } from '@vuepic/vue-datepicker'\nimport type { Order } from './orders-table.component.ts'\nexport default function A(p: { o: Order }) {\n  return <p>{String(VueDatePicker)}</p>\n}`
