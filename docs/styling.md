@@ -26,8 +26,12 @@ scoped the same way; a plain `import './x.css'` is global.
 
 - `class="a b"` and `class={expr}`; `class:name={on}` toggles one class.
 - **Variants**: `class:size={value}` with a string sets `size-<value>` (replacing the previous one);
-  `true` sets the bare `size`; `null`, `undefined`, `false` and `''` set none.
-- `style:color={c}` sets one property; `style={{ color, marginTop: 4 }}` and `style="…"` work too.
+  any other truthy value (`true`, a number) sets the bare `size` (`class:size={2}` is `size`, not
+  `size-2`: pass `String(n)`); `null`, `undefined`, `false`, `0` and `''` set none.
+- `style:color={c}` sets one property; `style={{ color, marginTop: '4px' }}` and `style="…"` work
+  too. A value is set as it is, with no unit added: `marginTop: 4` sets nothing (the browser
+  refuses a length without a unit), so write `'4px'`. Unitless properties (`opacity`, `zIndex`,
+  `lineHeight`, `flexGrow`) take numbers.
   All of them set styles through the CSSOM, never as an inline `style` attribute, so a strict
   Content-Security-Policy (`style-src` without `'unsafe-inline'`) allows them.
 
@@ -45,7 +49,7 @@ a package (`@import '@qatjs/ui/theme/tokens.css'`):
 | `QX-CLASS-UNKNOWN` (error) | a static class (`class="…"`, `class:name`) no stylesheet defines — with the nearest existing name as a fix-it |
 | `QX-CSS-UNUSED` (warning) | a `<style>` rule no element of the file can match; production builds drop it (mark it `/* keep */`, or use `:global()`) |
 | `QX-TOKEN-UNKNOWN` (warning) | a `var(--token)` declared nowhere in the file or the project's CSS (Tailwind's theme included) — in a `<style>`, and in the project's own `.css` files (a `var(--x, fallback)` needs no declaration). Lint key `token-unknown` |
-| `QX-VARIANT-UNSTYLED` (warning) | `class:size={value}` where `value` has a string-union type (`state<'s' \| 'l'>`, a typed prop) and a member has no `.size-<member>` rule |
+| `QX-VARIANT-UNSTYLED` (warning) | `class:size={value}` where `value` has a string-union type written in the file (`state<'s' \| 'l'>`) and a member has no `.size-<member>` rule. A prop's type is not followed yet: `class:tone={tone}` with `tone: 'info' \| 'warn'` is not checked |
 | `QX-UI-FOCUS-REMOVED` (error) | a rule of the project's `.css` files takes the focus outline away (`outline: none`, `0`, `transparent`) and nothing puts a ring back: neither the rule (`box-shadow`, a new `outline`) nor the selector's `:focus`/`:focus-visible`/`:focus-within` rule. Where the ring is drawn elsewhere, say so in the rule: `/* qat-ignore QX-UI-FOCUS-REMOVED — why */`. Lint key `ui-focus-removed` |
 
 Dynamic `class={…}` expressions are not checked, except that the string literals they can produce
