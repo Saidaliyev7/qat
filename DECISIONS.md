@@ -7387,3 +7387,131 @@ Where the fix prompt and the main spec conflict, the fix prompt wins.
     prompts, DECISIONS, HANDOFF or the reports), writes four reports and ten races under
     `reports/14-d/`. Docs bugs it finds are fixed here, after its reports. Part A waits for the
     owner's "start", and not while Part D runs.
+- **D324 (2026-11-07) — Phase 14 Part D: what the outside review found, what was fixed, the owner's decisions on it.**
+  - **The review** (a fresh agent in its own worktree, D323) wrote `reports/14-d/`: 1 a quick start
+    from nothing (15 findings, Q1–Q15), 2 and 2b migrations (a sample, then three ≥ 10k-line apps),
+    3 a security review (H1–H4, M1–M5), 4 a docs audit (113 rows over 32 pages). Every finding
+    was fixed or stated; the resolution of 4 is `reports/14-d/4-docs-audit-resolution.md`.
+  - **Security (the review's H and M rows):**
+    - H1 (47397c8): `report()` keeps out what docs/debug.md says it does; @qatjs/report-sentry
+      attaches it only with `report: true` (the page's state a third party then holds). The
+      devtools' limits went 7 → 7.15 kB, 7 → 7.2 kB and 8 → 8.05 kB for it (a security fix in
+      a package outside the frozen set).
+    - H2 (d4a3a80): a remote can no longer replace the shell's runtime; the shell's files carry
+      SRI. Signatures stayed toolchain-only, zero runtime bytes (owner).
+    - H3 (f58d75b): a hostile participant can no longer stop a room; the relay's version defaults
+      to its own build's (owner: no unbounded case). Ledger entry `1.0/sync-relay-join`.
+    - H4 (228f841): a second escrow write is refused, revealing nothing of the record.
+    - M1 (590d431): the URL sinks a browser fetches (an element's `src` set in code, XHR, a
+      cross-origin form, a style's `url()`, `xlink:href`, `document.title`) are secret sinks.
+    - M2–M5 (57deb0e): migrate run twice converts nothing; the sample checks clean.
+  - **Migration, the claim (owner):** HospitalRun, ng-matero and jhipster, each ≥ 10k lines,
+    migrate and pass `qatjs compress` with no edit by hand (2b-migration-large.md; the fixes
+    362ddd7…1040939).
+  - **Names (owner, after Part D).**
+    - The packages are `@qatjs/*`: the runtime `@qatjs/core` (each entry beside it,
+      `@qatjs/core/deep`, `/i18n`, `/sync`, …), every other package `@qatjs/<name>`, the scaffold
+      `create-qatjs`, the command `qatjs` (and `qatjs-sync-server`). The bare `qat` name on npm and
+      the `@qat` scope belong to others, and a scaffold must never depend on a name not reserved.
+    - `qat` still runs the command for one release and says it is deprecated (bin/qat.js);
+      `qat-sync-server` had never shipped and has no alias.
+    - The product's own words stay: `package.json#qat`, `qat.federate.js`, `qat.json`, `.qat/`,
+      `TODO:qat`, `Symbol.for('qat')`, the language id.
+    - History is left as written: DECISIONS, HANDOFF, reports, CHANGELOG, measured benchmark JSON,
+      the phase-9 upgrade fixtures, ROADMAP (written from the prompts).
+    - **The codemod is `0.9/scoped-packages`**, from 0.9.0-rc.1 to 0.9.0-rc.2 (it replaced
+      `0.9/core-package`, which never shipped). 0.9.0-rc.2, not 1.0: today's compiler and qat/ui
+      already import `@qatjs/*`, so a project brought to this toolchain must move with them, or it
+      gets `@qatjs` imports while it depends on `qat`. It runs for any project that still names
+      `qat`, `@qat/*` or `create-qat`, whatever its version (a project made by 0.9.0-rc.2 before the
+      scope). It rewrites the imports under src/ (the qat/ui copies too) and the root modules and
+      index.html, package.json's dependencies and its scripts' command, tsconfig's
+      jsxImportSource, a `shared: [...]` list, the command in .github/workflows. On the three
+      migrated apps its dry run changed 76 (HospitalRun), 40 (ng-matero) and 76 (jhipster) files,
+      left nothing for review, and each then built with `qatjs compress`, no edit by hand.
+    - `qatjs check --impact` builds a ref from before the scope: when the ref's runtime has
+      another name, its packages are built at the ref (not linked from the checkout's dist), both
+      names are linked in its worktree, and the output resolves the app's and the toolchain's
+      packages.
+  - **Size, measured name-independently (owner).** size-limit keeps an external's specifier in
+    its output, so a package's number grew by its dependencies' name lengths (2–8 B per frozen
+    package after `@qat/core`), which no built app ships. `pnpm size` now runs
+    `scripts/size/size.mjs`: size-limit's checks as its CLI reads them, each ignored package
+    imported by a fixed id in the measured bundle — `qa`, `qb`, … in the order of first import —
+    never a name. `q` and a letter, not a letter alone: with `a`, `b`, … gzip weighs
+    @qatjs/load 1 B more than the names did, on the tree before the rename and after alike; with
+    the prefix, no frozen package weighs more than its baseline. A future rename moves no number.
+    - Every frozen package, measured by size.mjs on the tree before the rename (1c7722a) and on
+      HEAD: equal, @qatjs/federate 8 B less. frozen.json lowered to these numbers (`--update`),
+      none raised; 62 of 62 checks within the limits they had before the rename.
+  - **Federation keys (owner, variant 2).** A federated build imports each shared `@qatjs`
+    package by an import-map key derived from its specifier: `@qatjs/core` → `#q`,
+    `@qatjs/core/<entry>` → `#q/<entry>`, `@qatjs/<pkg>[/<entry>]` → `#<pkg>[/<entry>]`; any other
+    shared package keeps its name. Derived, so a shell and its remotes, built apart, agree; `#`
+    begins no package name and no URL; every key is shorter than the pre-rename name it stands for.
+    qat.json lists `keys` (key → name) for tools; the boot reads `imports` alone. `qatjs dev` maps
+    the key and the name to one URL and serves its modules with keyed imports (one key, dev and
+    prod). The runtime changed by two constants, no code path: checkUnits reads `#q` — and the
+    shell's shared core by its name, which it had read as `.qat` since the first rename, so the
+    trimmed-core check had not run.
+  - **Measurements name their script (owner).** First load is scripts/14/first-load.mjs: the JS
+    and CSS Chrome fetches to open '/', each body gzipped (level 9), summed; examples/everything
+    as its e2e serves it, examples/shop built and previewed.
+    - The relay's binary is `qatjs-sync-server`, with no alias (152c119: it never shipped).
+  - **Federation keys (owner, variant 2), the bytes:** examples/everything's first load is
+    41,445 B (scripts/14/first-load.mjs), against the gate of 41,449 B and the pre-rename tree's
+    41,443 B: the rename costs 2 B, accepted (owner). The keys commit (2ecfb5b) left
+    @qatjs/federate 2 B over its frozen 1,940 B; 8945038 brought it to 1,939 B (`new URL(x,
+    location)` resolves as `location.href` does).
+  - **The size guard's gap (owner's item 2).** branch.yml's `pnpm size` caught the +2 B on its
+    first push (run 42371965797, red from 12:21) and on every push after it. It did not block it:
+    it runs after the push to main, nobody read its result, nothing ran it before the push, and
+    `cancel-in-progress` hid intermediate runs. Now (261c090): `scripts/hooks/pre-push` (installed
+    by `pnpm install`'s prepare, or `pnpm hooks`) runs `scripts/size/guard.mjs` — the frozen
+    packages built, then frozen.mjs reading frozen.json, about 3 s — and refuses the push when one
+    grew (checked with a baseline lowered by 1 B); on main, branch.yml no longer cancels a run.
+    Both read frozen.json.
+  - **CSRF on server forms (owner's item 3; 1ac0229, bf9bae3).** `Origin: null` or none from
+    another site was accepted. Now `Sec-Fetch-Site`, when the browser sends it, decides:
+    `same-origin` only (a page's own post under `Referrer-Policy: no-referrer` says `Origin:
+    null` and `same-origin`). Without it (Safari before 16.4, a client that is not a browser) the
+    Origin, else the Referer's origin, must be the app's; `null`, or neither header, is refused.
+    13 cases, the owner's four among them; @qatjs/server 7,966 B, 0 B added.
+  - **Secret arrays (owner's item 4; 03c7470).** Measured trap by trap on the proxy: `map`,
+    `filter` and `forEach` ask `has` for each index, then `get`; spread, for-of, `Array.from` and
+    destructuring go through `get` and the iterator alone; `JSON.stringify` and an object spread
+    reach the wrapper's own keys. No remedy of 0 net bytes was found. The `has` trap is the
+    remedy: @qatjs/core/secret 198 → 211 B, its limit 200 → 211 B — **a security exception, byte
+    debt of 13 B: the first 13 B Part A's compress work frees repay it before any other use.**
+    Each of the eight operations is tested at run time and refused at the sink by the compiler
+    (QX-SECRET-TO-SERVER). Not done, the owner's to decide: making every element read through
+    `get` a secret at run time too (the second line of defense; the compiler is the first) costs
+    +43 B (241 B).
+  - **Head (owner's item 5):** two canonical links with different `href`s are both kept: stated in
+    docs/head.md, carried over after 1.0 (an authoring error, low impact).
+  - **CI red on main (owner's item 1).** The full matrix had failed since 2026-11-01. Triaged on
+    the branch `ci-triage` (runs 42376136803, 42403143694, 42404366095); the table is
+    `reports/14-d/5-ci-triage.md`. In short:
+    - real regressions, each with its first bad commit: report-cases' Sentry attachment
+      (47397c8, H1's opt-in; the example now opts in), docs_search's excerpt (57deb0e; the excerpt
+      starts at the match), the shop's live hub on Node 22.12 (f39fe60: node:sqlite is unflagged
+      from 22.13; the hubs keep values in memory without it), the admin e2e's `qatjs add` list
+      (797c2fe; `form` added), and four of this phase's own (bd8cbe3's message template, 4b3f05e's
+      test, 41caf77's surface entry, 03c7470's test typing);
+    - environment: Windows paths (graph ids, Angular AOT's keys, auto modes' file keys, the
+      explorer's own stack frames, URL pathnames as file paths, add and upgrade lists, tests'
+      `relative()` keys and Unix `find`), TypeScript 7's numbered symbol names in signatures, the
+      minimum Node's uncalibrated gates (calibrate.yml run 42377860741 recorded them), and a
+      stale `packages/toolchain/docs` copy that hid the docs_search failure locally;
+    - the Windows smoke's LSP step did not hang (it failed on two tests in 81 s); it now has an
+      8-minute limit.
+  - **Quick start Q1–Q15:** Q1 by the rename; Q3 by `qatjs init`'s packages (c320505) and
+    QX-DEP-MISSING; Q2 by dev's start message; Q10, Q11 (4936ffe); Q12 (replay takes a JSON
+    sequence); Q14 QX-I18N-UNTRANSLATED; Q5 by a getter message, read at each check, with no byte
+    in the frozen @qatjs/form; Q4, Q6, Q7, Q8, Q9, Q13, Q15 in the docs.
+  - **Recorded slips:** bf9bae3's message names the earlier seeds commit 9a2e0fd; it is 4b3f05e.
+    Several commits went to main without the full suite (main's branch.yml runs no tests): the
+    four "this phase's own" CI failures above. From now on the full suite and the typecheck run
+    before a push that touches code.
+  - **Next:** main green on ubuntu and windows (the triage branch merged once its run passes),
+    then the owner's "start" for Part A.
