@@ -61,12 +61,20 @@ export function searchDocs(/** @type {string} */ query, limit = 5) {
   const weight = Object.fromEntries(words.map((w) => [w, Math.log((sections.length + 1) / (1 + sections.filter((s) => s.body.includes(w) || s.head.includes(w)).length))]))
   // (and how often, saturating: a long section saying "state" forty times is not forty times the answer)
   const tf = (/** @type {number} */ n) => (n * 2.2) / (n + 1.2)
-  const scored = sections.map(({ body, head, ...s }) => ({ ...s, score: words.reduce((n, w) => n + weight[w] * tf(body.split(w).length - 1 + 2 * (head.split(w).length - 1)), 0) }))
+  const scored = sections.map(({ body, head, ...s }) => ({ ...s, body, score: words.reduce((n, w) => n + weight[w] * tf(body.split(w).length - 1 + 2 * (head.split(w).length - 1)), 0) }))
+  // (the excerpt starts at the line that has the query's rarest word, not at the section's top: a long
+  // section's match may come past what is shown, 14 D)
+  const excerpt = (/** @type {string} */ text, /** @type {string} */ body) => {
+    const rare = words.filter((w) => body.includes(w)).sort((a, b) => weight[b] - weight[a])[0]
+    const at = rare ? body.indexOf(rare) : 0
+    const from = at < 1200 ? 0 : body.lastIndexOf('\n', at) + 1
+    return text.slice(from).trim().slice(0, 1500)
+  }
   return scored
     .filter((s) => s.score > 0)
     .sort((a, b) => b.score - a.score || a.page.localeCompare(b.page) || a.heading.localeCompare(b.heading))
     .slice(0, limit)
-    .map(({ page, heading, text }) => ({ page, heading, text: text.trim().slice(0, 1500) }))
+    .map(({ page, heading, text, body }) => ({ page, heading, text: excerpt(text, body) }))
 }
 
 const TOOLS = [
